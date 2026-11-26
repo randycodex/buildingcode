@@ -89,6 +89,37 @@ try {
   assert.deepEqual(final.openQuestions, []);
   assert.deepEqual(final.recordsChecklist, recordsChecklist);
   assert.deepEqual(final.structuredFacts, structuredFacts);
+  const iphoneFact = { key: "residential-units", value: "42" };
+  const webFact = { key: "project-status", value: "Proposed" };
+  const phoneSave = await push(mutation(4, { structuredFacts: [...structuredFacts, iphoneFact] }));
+  assert.deepEqual(phoneSave.acceptedMutationIDs, [id]);
+  const staleWebEdit = mutation(5, { structuredFacts: [...structuredFacts, webFact], structuredFactKeys: [webFact.key] });
+  const webSave = await push(staleWebEdit);
+  assert.deepEqual(webSave.acceptedMutationIDs, [id]);
+  const merged = (await repository.pull(userID, { sinceEventID: phoneSave.latestEventID })).mutations[0].project;
+  assert.deepEqual(merged.structuredFacts, [...structuredFacts, iphoneFact, webFact]);
+  assert.equal(merged.structuredFactKeys, undefined);
+  assert.equal((await push(staleWebEdit)).latestEventID, webSave.latestEventID, "Retry must not add an event.");
+  await push(mutation(6, { structuredFacts, structuredFactKeys: [webFact.key] }));
+  const cleared = (await repository.pull(userID, {})).mutations[0].project;
+  assert.deepEqual(cleared.structuredFacts, [...structuredFacts, iphoneFact]);
+  assert.deepEqual(cleared.recordsChecklist, recordsChecklist);
+  const additionalPhoneFact = { key: "total-units", value: "43" };
+  const transact = sql.transaction;
+  let competingSaveRan = false;
+  sql.transaction = async queries => {
+    if (!competingSaveRan && queries.some(query => query.statement.includes("AS selection_snapshot_guard"))) {
+      competingSaveRan = true;
+      const competingSave = await push(mutation(7, { structuredFacts: [...cleared.structuredFacts, additionalPhoneFact] }));
+      assert.deepEqual(competingSave.acceptedMutationIDs, [id]);
+    }
+    return transact(queries);
+  };
+  const racedWebSave = await push(mutation(8, { structuredFacts: [webFact], structuredFactKeys: [webFact.key] }));
+  assert.equal(competingSaveRan, true);
+  assert.deepEqual(racedWebSave.acceptedMutationIDs, [id]);
+  assert.deepEqual((await repository.pull(userID, {})).mutations[0].project.structuredFacts,
+    [ ...cleared.structuredFacts, additionalPhoneFact, webFact ], "Concurrent phone writes survive the guarded web save.");
   console.log("Project Questions PostgreSQL sync passed: partial writes, full and delta reads, retries, and explicit clearing.");
 } finally {
   await db.close();

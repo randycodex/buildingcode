@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import {mergeProjectURLNames, projectURLSlug} from "../public/project-urls.js";
+import { changedProjectFactKeys, mergeProjectFactEdits } from "../public/project-fact-edits.js";
 import { emptyWorkspaceLayout, captureWorkspaceLayout, applyWorkspaceLayout, canGroupColumn } from "../public/workspace-state.js";
 
 const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
@@ -267,6 +268,7 @@ const factMotionCalls = [];
 const patches = [];
 const e = vm.createContext({ activeWorkspaceID: "alpha-workspace", document: { createElement: element },
   captureAccountRequest: () => ({}), isCurrentAccountRequest: () => editorCurrent,
+  changedProjectFactKeys,
   projectStructuredFacts: project => copy(project.structuredFacts || []), migratedProjectStructuredFacts: project => copy(project.structuredFacts),
   normalizeProjectStructuredFact: value => value.value ? value : null,
   projectRecordID: project => project.id, safeAnnotationIDPart: value => value,
@@ -316,7 +318,8 @@ occupancy.value = "R-2"; occupancy.handlers.input();
 assert.notEqual(zoningRow.hidden, true, 'Editing a fact does not hide other fields.');
 await factsEditor.flush();
 assert.deepEqual(patches[0], { description: "Changed context" });
-assert.deepEqual(Object.keys(patches[1]).sort(), ["address", "structuredFacts"]);
+assert.deepEqual(Object.keys(patches[1]).sort(), ["structuredFactKeys", "structuredFacts"]);
+assert.deepEqual(patches[1].structuredFactKeys, ["occupancy"]);
 assert.equal(patches[1].structuredFacts[0].value, "R-2");
 assert.equal(typeof factsEditor.refreshZoLa, "function");
 assert.equal(factsEditor.isRefreshing(), false);
@@ -364,8 +367,9 @@ assert.equal(patches.at(-1).description, "Retry context");
 // Two editors retain one canonical Project; older acknowledgments cannot erase a newer local edit.
 const mutations = [], pending = [], settingsNames = [];
 let canonical = copy(alpha), identities = [copy(alpha)];
-const localState = { localProjects: [] };
+const localState = { localProjects: [], syncOutbox: [] };
 const u = vm.createContext({ state: localState,
+  mergeProjectFactEdits,
   mergeProjectURLNames, projectURLSlug, syncProjectWorkspaceURL() {}, refreshProjectURLCatalog() {},
   hasCapability: () => true, requirePrivateWorkspaceWritable() {}, captureAccountRequest: () => ({}), requireCurrentAccountRequest() {},
   projectRecordID: project => project.id, projectDetailMatches: (a, b) => a.id === b.id,
@@ -378,15 +382,17 @@ const u = vm.createContext({ state: localState,
   syncProjectWorkspaceURL() {}, refreshProjectURLCatalog() {}, mergeProjectURLNames: (before, after) => [...before, ...after],
   saveWorkspaceState() {}, refreshOpenProjectPaneTheme() {}, visibleProjectArtifactIDs: () => [],
   refreshOpenSettingsWorkspace() { settingsNames.push((localState.localProjects[0] || canonical).name); },
-  projectMutationForRecord: value => copy(value),
-  pushMutation: mutation => { mutations.push(mutation); const hold = deferred(); pending.push(hold); return hold.promise; },
+  projectMutationForRecord: value => ({ project: copy(value) }),
+  syncMutationRecordID: mutation => mutation.project.id,
+  pushMutation: mutation => { mutations.push(mutation.project); const hold = deferred(); pending.push(hold); return hold.promise; },
   isSessionAuthenticationError: () => false
 });
 vm.runInContext(actual("updateProjectFolder"), u);
 const first = u.updateProjectFolder(alpha, { description: "New narrative" });
 const second = u.updateProjectFolder(alpha, { address: "New address", structuredFacts: [{ key: "occupancy", value: "R-2" }] });
 assert.equal(mutations[1].description, "New narrative", "Facts must merge the latest description, not its mount snapshot.");
-canonical = mutations[0]; pending[0].resolve(); await first;
+assert.equal(mutations[0].structuredFacts, undefined, "Context saves leave synced facts to the server.");
+canonical = { ...canonical, ...mutations[0] }; pending[0].resolve(); await first;
 assert.equal(localState.localProjects[0].address, "New address", "Older acknowledgment must preserve the newer local overlay.");
 canonical = mutations[1]; pending[1].resolve(); await second;
 assert.equal(localState.localProjects.length, 0);
@@ -397,4 +403,11 @@ assert.equal(settingsNames.at(-1), "Renamed workspace", "Open Settings must show
 canonical = { ...mutations[2], name: "Canonical rename", title: "Canonical rename" };
 pending[2].resolve(); await renamed;
 assert.equal(settingsNames.at(-1), "Canonical rename", "Settings must also refresh after the rename is acknowledged.");
+const phoneFact = { key: "residential-units", value: "42" };
+const webFact = { key: "project-status", value: "Proposed" };
+canonical.structuredFacts = [phoneFact];
+const edited = u.updateProjectFolder(alpha, { structuredFacts: [webFact], structuredFactKeys: [webFact.key] });
+assert.deepEqual(mutations.at(-1).structuredFacts, [phoneFact, webFact]);
+assert.deepEqual(copy(mutations.at(-1).structuredFactKeys), [webFact.key], "The snapshot carries only the web editor's change intent.");
+pending.at(-1).resolve(); await edited;
 console.log("Project details passed: retained sections, access revocation, stale loads, split editor patches and concurrent Project updates.");

@@ -19,10 +19,12 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 body{display:block;overflow:auto;padding:24px}main{max-width:700px;margin:auto}#editor{padding:16px}h1{font-size:20px}#notice{white-space:pre-wrap;margin:16px 0}#state{font-size:12px}button,input{font-family:inherit}
 </style></head><body><main><h1>ZoLa structured facts — local verification</h1><p>Synthetic Project and transport; shipped field editor, styles and refresh handler.</p><section id="editor" class="saved-folder-context is-project"></section><p id="notice" role="status"></p><p id="state"></p></main><script type="module">
 import {nycMappedFactFields,previewNYCPropertyRefresh,applyNYCPropertyRefresh} from '/nyc-property-facts.js';
+import {changedProjectFactKeys} from '/project-fact-edits.js';
 const projectStructuredFactStatuses = new Set(['stated','confirmed','sourced','unknown','rejected']);
 ${helpers}
 ${motion}
 ${chevrons}
+const activeWorkspaceID='synthetic-workspace';
 const captureAccountRequest=()=>1,isCurrentAccountRequest=()=>true,requireCurrentAccountRequest=()=>{};
 const projectRecordID=folder=>folder.id, safeAnnotationIDPart=value=>value,projectColor=()=>"#334455",folderType=()=>"project";
 const projectSectionExpanded=()=>true,persistProjectSectionExpansion=()=>{},clear=element=>element.replaceChildren();
@@ -38,7 +40,7 @@ appendSavedProjectFactEditor(document.querySelector('#editor'),folder,{...folder
 const server = createServer(async (request, response) => {
   try {
     if (new URL(request.url, "http://localhost").pathname === "/") {response.setHeader("content-type", "text/html"); response.end(html); return;}
-    if (["/styles.css", "/nyc-property-facts.js"].includes(request.url)) {
+    if (["/styles.css", "/nyc-property-facts.js", "/project-fact-edits.js"].includes(request.url)) {
       response.setHeader("content-type", request.url.endsWith(".css") ? "text/css" : "text/javascript");
       response.end(await readFile(new URL(`../public${request.url}`, import.meta.url))); return;
     }

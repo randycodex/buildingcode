@@ -57,6 +57,24 @@ try {
   await post("/sync/push", {batch:{user:{id:userID},mutations:[{project:{...syncedProject,updatedAt:"2026-10-10T15:03:00.000Z",openQuestions:[{id:"q",question:42,answer:"invalid"}]}}]}},400);
   await push([{project:{...syncedProject, updatedAt:"2026-10-10T15:04:00.000Z",openQuestions:[]}}]);
   assert.deepEqual((await post("/sync/pull",{})).mutations.find(m=>m.project?.clientID===projectID).project.openQuestions,[]);
+  const readProject = async () => (await post("/sync/pull", {})).mutations.find(m => m.project?.clientID === projectID).project;
+  const staleWebProject = await readProject();
+  const phoneFact = { id: "project-fact:residential-units", key: "residential-units", label: "Residential Units",
+    value: "42", status: "stated", source: "manual", sourceText: "Entered on iPhone.", updatedAt: "2026-10-10T15:05:00Z" };
+  const webFact = { id: "project-fact:project-status", key: "project-status", label: "Project Status",
+    value: "Proposed", status: "stated", source: "user", sourceText: "" };
+  await push([{ project: { ...staleWebProject, structuredFacts: [phoneFact], updatedAt: "2026-10-10T15:05:00Z" } }]);
+  await push([{ project: { ...staleWebProject, structuredFacts: [webFact], structuredFactKeys: [webFact.key],
+    updatedAt: "2026-10-10T15:06:00Z" } }]);
+  const mergedProject = await readProject();
+  assert.deepEqual(mergedProject.structuredFacts, [phoneFact, webFact], "Saving a stale web draft must retain the iPhone fact.");
+  assert.equal(mergedProject.structuredFactKeys, undefined, "Edit metadata must stay out of pulled records.");
+  await push([{ project: { ...staleWebProject, structuredFacts: [], structuredFactKeys: [webFact.key],
+    updatedAt: "2026-10-10T15:07:00Z" } }]);
+  assert.deepEqual((await readProject()).structuredFacts, [phoneFact], "Clearing a field must remove only that field.");
+  await post("/sync/push", {batch: {user: {id: userID}, mutations: [{project: {
+    ...staleWebProject, structuredFacts: [], structuredFactKeys: [webFact.key, webFact.key], updatedAt: "2026-10-10T15:08:00Z"
+  }}]}}, 400);
   console.log("Project questions sync: round trip, old-client preservation, invalid input rejection and explicit clearing passed.");
 } finally {
   globalThis.fetch = originalFetch;

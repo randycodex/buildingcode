@@ -5,6 +5,7 @@ import { freePlanMutationDecision } from "./entitlement-contract.mjs";
 import { mergeContinuityMutations } from "./continuity-merge.mjs";
 import { mergeProjectSectionSelection } from "./project-section-selections.mjs";
 import { planProjectEvidenceRemovals } from "./project-evidence-removal.mjs";
+import { materializeProjectFactEdit } from "./public/project-fact-edits.js";
 
 function safeJSON(value, fallback) {
   if (value === null || value === undefined) return fallback;
@@ -574,7 +575,12 @@ export function createPostgresSyncRepository(sql) {
   }
 
   async function push(userID, mutations, recoveryBatch = null, deleteInput = null, recoveryRemainder = null, recoveryExpected = null, {projectTrashOnly = false} = {}) {
-    if (mutations.some(({projectSection}) => projectSection?.evidenceRemovalID)) {
+    const hasEvidenceRemoval = mutations.some(({ projectSection }) => projectSection?.evidenceRemovalID);
+    const ids = mutations.flatMap(({ projectSection, project }) => {
+      if (project?.structuredFactKeys) return [project.id];
+      return !hasEvidenceRemoval && projectSection && !projectSection.deletedAt ? [projectSection.id] : [];
+    });
+    if (hasEvidenceRemoval && !ids.length) {
       for (let attempt = 1; ; attempt++) {
         try {
           return await writeBatch(userID, mutations, null, null, null, null, null, projectTrashOnly);
@@ -583,26 +589,41 @@ export function createPostgresSyncRepository(sql) {
         }
       }
     }
-    const ids = mutations.flatMap(({ projectSection }) => projectSection && !projectSection.deletedAt ? [projectSection.id] : []);
     if (!ids.length || recoveryBatch || deleteInput) {
       return writeBatch(userID, mutations, recoveryBatch, deleteInput, recoveryRemainder, recoveryExpected, null, projectTrashOnly);
     }
-    // Offline devices can submit independent excerpts on the same active link.
-    // Guard the snapshot used to merge them inside the same transaction that
-    // writes the compatibility record, the project item, and the sync event.
-    const links = sql`FROM permitext_user_content_records
+    // Merge excerpts and fact edits against the same snapshot used by the write,
+    // projections, and sync events. Retry if another device changed that snapshot.
+    const records = sql`FROM permitext_user_content_records
       WHERE user_id = ${userID} AND record_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))`;
     for (let attempt = 1; ; attempt++) {
-      const rows = await sql`SELECT record_id, mutation, server_version ${links}`;
-      const previous = new Map(rows.map(row => [row.record_id, safeJSON(row.mutation, {}).projectSection]));
+      const rows = await sql`SELECT record_id, mutation, server_version ${records}`;
+      const previous = new Map(rows.map(row => [row.record_id, safeJSON(row.mutation, {})]));
       const versions = Object.fromEntries(rows.map(row => [row.record_id, Number(row.server_version)]));
-      const merged = mutations.map(mutation => mutation.projectSection && !mutation.projectSection.deletedAt
-        ? { projectSection: mergeProjectSectionSelection(previous.get(mutation.projectSection.id), mutation.projectSection) }
-        : mutation);
+      const factRejections = {};
+      const merged = mutations.flatMap(mutation => {
+        if (!hasEvidenceRemoval && mutation.projectSection && !mutation.projectSection.deletedAt) {
+          return [{ projectSection: mergeProjectSectionSelection(
+            previous.get(mutation.projectSection.id)?.projectSection, mutation.projectSection
+          ) }];
+        }
+        if (!mutation.project?.structuredFactKeys) return [mutation];
+        const { id } = mutation.project;
+        const current = previous.get(id)?.project;
+        const { project, rejection } = materializeProjectFactEdit(current, mutation.project);
+        if (!rejection) return [{ project }];
+        factRejections[id] = current?.deletedAt ? deletedProjectWriteReason : rejection;
+        return [];
+      });
       const guard = sql`SELECT 1 / CASE WHEN (SELECT COALESCE(jsonb_object_agg(record_id, server_version), '{}'::jsonb)
-        ${links}) = ${JSON.stringify(versions)}::jsonb THEN 1 ELSE 0 END AS selection_snapshot_guard`;
+        ${records}) = ${JSON.stringify(versions)}::jsonb THEN 1 ELSE 0 END AS selection_snapshot_guard`;
       try {
-        return await writeBatch(userID, merged, null, null, null, null, guard, projectTrashOnly);
+        const result = await writeBatch(userID, merged, null, null, null, null, guard, projectTrashOnly);
+        return {
+          ...result,
+          rejectedMutationIDs: [...result.rejectedMutationIDs, ...Object.keys(factRejections)],
+          rejectionReasons: { ...result.rejectionReasons, ...factRejections }
+        };
       } catch (error) {
         if (!["22012", "40001"].includes(error?.code) || attempt >= 3) throw error;
       }

@@ -18,11 +18,12 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-project-deletion-safety-v2725";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-zoning-fact-merge-v2726";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
 import { automaticContentUpdatesEnabled, projectUpdateApplyBlocker } from "./project-update-policy.js?v=2";
+import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-edits.js?v=1";
 import {bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=1";
 import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComparison } from "./report-note-review.js?v=3";
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
@@ -180,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-project-deletion-safety-v2725";
+} from "./offline-storage.js?v=20261129-zoning-fact-merge-v2726";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -17075,6 +17076,9 @@ async function updateProjectFolder(project, details = {}) {
   const hasAddress = Object.prototype.hasOwnProperty.call(details, "address");
   const hasDescription = Object.prototype.hasOwnProperty.call(details, "description");
   const hasStructuredFacts = Object.prototype.hasOwnProperty.call(details, "structuredFacts");
+  const factEditKeys = details.structuredFactKeys;
+  const currentFacts = projectStructuredFacts(project);
+  const submittedFacts = hasStructuredFacts ? projectStructuredFacts(details) : currentFacts;
   const address = String(hasAddress ? details.address : project.address || "").trim();
   const updated = {
     ...project,
@@ -17086,9 +17090,7 @@ async function updateProjectFolder(project, details = {}) {
     title: name,
     address,
     description: String(hasDescription ? details.description : project.description || "").trim(),
-    structuredFacts: hasStructuredFacts
-      ? projectStructuredFacts({ structuredFacts: details.structuredFacts })
-      : projectStructuredFacts(project),
+    structuredFacts: factEditKeys ? mergeProjectFactEdits(currentFacts, submittedFacts, factEditKeys) : submittedFacts,
     recordsChecklist: Object.prototype.hasOwnProperty.call(details, "recordsChecklist")
       ? normalizeRecordsChecklist(details.recordsChecklist) : project.recordsChecklist || [],
     openQuestions: Object.prototype.hasOwnProperty.call(details, "openQuestions")
@@ -17132,10 +17134,15 @@ async function updateProjectFolder(project, details = {}) {
         entry.accountUserID === account.userID && entry.recordID === recordID)?.mutation?.project || {};
       // The outbox coalesces writes for this Project. Carry intentional pending
       // edits forward and leave other workflow lists to the server.
-      for (const key of ["recordsChecklist", "openQuestions"]) {
+      for (const key of ["recordsChecklist", "openQuestions", "structuredFacts"]) {
         if (Object.hasOwn(details, key)) continue;
         if (Object.hasOwn(queuedProject, key)) outgoing.project[key] = queuedProject[key];
         else delete outgoing.project[key];
+      }
+      if (!hasStructuredFacts && queuedProject.structuredFactKeys) {
+        outgoing.project.structuredFactKeys = queuedProject.structuredFactKeys;
+      } else if (factEditKeys && (!Object.hasOwn(queuedProject, "structuredFacts") || queuedProject.structuredFactKeys)) {
+        outgoing.project.structuredFactKeys = [...new Set([...(queuedProject.structuredFactKeys || []), ...factEditKeys])];
       }
       await pushMutation(outgoing);
       requireCurrentAccountRequest(requestIdentity);
@@ -40232,10 +40239,18 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
       (contextOnly || JSON.stringify(next.structuredFacts) === JSON.stringify(saved.structuredFacts))
     ) return saveSequence;
     if (JSON.stringify(next) === JSON.stringify(submitted)) return saveSequence;
+    const baseline = submitted || saved;
     submitted = next;
-    const changes = contextOnly ? { description: next.description }
-      : factsOnly ? { address: next.address, structuredFacts: next.structuredFacts }
-      : { address: next.address, description: next.description, structuredFacts: next.structuredFacts };
+    const changes = {};
+    if (!factsOnly && next.description !== baseline.description) changes.description = next.description;
+    if (!contextOnly) {
+      if (next.address !== baseline.address) changes.address = next.address;
+      const structuredFactKeys = changedProjectFactKeys(baseline.structuredFacts, next.structuredFacts);
+      if (structuredFactKeys.length) {
+        changes.structuredFacts = next.structuredFacts;
+        changes.structuredFactKeys = structuredFactKeys;
+      }
+    }
     saveSequence = updateProjectFolder(folder, changes).then((updated) => {
         if (updated === false) throw new Error("Project edits were not saved. Try again.");
         if (isCurrentAccountRequest(requestIdentity) && submitted === next) { saved = next; submitted = null; }

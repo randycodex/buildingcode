@@ -137,6 +137,7 @@ import {
 import { mergeContinuityMutations } from "./continuity-merge.mjs";
 import { mergeProjectSectionSelection } from "./project-section-selections.mjs";
 import { planProjectEvidenceRemovals } from "./project-evidence-removal.mjs";
+import { materializeProjectFactEdit } from "./public/project-fact-edits.js";
 import { applyNotebookCardMutation, commitPostgresNotebookCardMutation, notebookCreationID, notebookMutationReplay } from "./notebook-persistence.mjs";
 import { normalizedResearchProjectStructuredFacts, researchProjectFactLine, projectFactProjection } from "./project-fact-projection.mjs";
 import {
@@ -1171,7 +1172,8 @@ export function createFileStoreAdapter() {
         await writeUnlocked(store);
         return {...merge,acceptedMutationIDs:[...merge.acceptedMutationIDs,...removalPlan.additionalAcceptedIDs],
           rejectedMutationIDs:[...merge.rejectedMutationIDs,...plan.rejectedMutationIDs,...blocked.map(mutationRecordID)],
-          rejectionReasons:{...plan.rejectionReasons,...Object.fromEntries(blocked.map(mutation => [mutationRecordID(mutation),deletedProjectWriteReason]))},
+          rejectionReasons:{...plan.rejectionReasons,...merge.rejectionReasons,...initial.rejectionReasons,
+            ...Object.fromEntries(blocked.map(mutation => [mutationRecordID(mutation),deletedProjectWriteReason]))},
           latestEventID:Number(store.syncRevisionsByUserID[userID] || 0),entitlement:store.entitlements[userID] || null};
       });
     },
@@ -27722,6 +27724,14 @@ function validateMutation(mutation, userID) {
       return validationError("Project structured facts contain an invalid record.");
     }
   }
+  if (kind === "project" && record.structuredFactKeys !== undefined) {
+    const keys = record.structuredFactKeys;
+    if (record.deletedAt || !Array.isArray(record.structuredFacts) || !Array.isArray(keys) ||
+      keys.length === 0 || keys.length > 200 || new Set(keys).size !== keys.length ||
+      keys.some(key => typeof key !== "string" || !key.trim() || key.length > 120)) {
+      return validationError("Project fact edits require a list of unique changed field keys and a fact list.");
+    }
+  }
   if (kind === "workboard") {
     return validateWorkboardRecord(record);
   }
@@ -27750,6 +27760,7 @@ function mergeMutations(existing, incoming) {
 
   const acceptedMutationIDs = [];
   const rejectedMutationIDs = [];
+  const rejectionReasons = {};
   for (const mutation of incoming) {
     const id = mutationRecordID(mutation);
     if (!id) {
@@ -27772,9 +27783,14 @@ function mergeMutations(existing, incoming) {
       continue;
     }
 
-    if (kind === "project" && existingMutation) {
-      const existingProject = mutationKindAndRecord(existingMutation).record;
-      const incomingProject = mutationKindAndRecord(mutation).record;
+    if (kind === "project") {
+      const existingProject = existingMutation?.project;
+      const { project: incomingProject, rejection } = materializeProjectFactEdit(existingProject, mutation.project);
+      if (rejection) {
+        rejectedMutationIDs.push(id);
+        rejectionReasons[id] = rejection;
+        continue;
+      }
       let mergedIncomingProject = incomingProject;
       if (existingProject?.folderType === "reference" && incomingProject?.folderType === undefined) {
         mergedIncomingProject = { ...mergedIncomingProject, folderType: "reference" };
@@ -27806,7 +27822,8 @@ function mergeMutations(existing, incoming) {
       return leftID.localeCompare(rightID);
     }),
     acceptedMutationIDs,
-    rejectedMutationIDs
+    rejectedMutationIDs,
+    rejectionReasons
   };
 }
 
@@ -29640,7 +29657,7 @@ async function handlePush(request, response) {
       canonicalizedBatch.aliasesByCanonicalID
     ),
     rejectionReasons: includeSubmittedMutationReasonAliases(
-      { ...planEnforcement.rejectionReasons, ...retirementReasons },
+      { ...planEnforcement.rejectionReasons, ...merge.rejectionReasons, ...retirementReasons },
       canonicalizedBatch.aliasesByCanonicalID
     ),
     latestEventID,
