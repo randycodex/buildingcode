@@ -6299,6 +6299,81 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testReaderSelectionAddsOnlySelectedExcerptsToNote() throws {
+#if !DEBUG
+        throw XCTSkip("Reader Note insertion uses the isolated project fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-calculator-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                        "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        openFixtureBuildingChapterOne(in: app)
+
+        let first = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "This code shall be known")).firstMatch
+        let second = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "The provisions of this code shall apply")).firstMatch
+        XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        if !second.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.70))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.54)),
+                       withVelocity: .slow, thenHoldForDuration: 0)
+        }
+        XCTAssertTrue(second.isHittable)
+
+        func openNotePicker() {
+            let menuItem = app.menuItems["Add to Note"].firstMatch
+            let expandedItem = app.buttons["Add to Note"].firstMatch
+            let nextPage = app.buttons["Next Page"].firstMatch
+            let menu = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                menuItem.exists || expandedItem.exists || nextPage.isHittable
+            }, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [menu], timeout: 8), .completed)
+            if !menuItem.exists && !expandedItem.exists { nextPage.tap() }
+            let add = menuItem.exists ? menuItem : expandedItem
+            XCTAssertTrue(add.isHittable, app.debugDescription)
+            add.tap()
+        }
+
+        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.5))
+        let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
+        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        openNotePicker()
+
+        let preview = app.staticTexts["reader-note-selection-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 8), app.debugDescription)
+        let selected = preview.label.split(whereSeparator: \.isNewline).map(String.init)
+        XCTAssertGreaterThanOrEqual(selected.count, 2)
+        let confirm = app.buttons["research-add-to-notebook-confirm"]
+        XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
+        confirm.tap()
+
+        let body = nativeNotebookBody(in: app)
+        XCTAssertTrue(body.waitForExistence(timeout: 12), app.debugDescription)
+        let bodyText = nativeNotebookBodyValue(body) ?? ""
+        for excerpt in selected { XCTAssertTrue(bodyText.contains(excerpt), bodyText) }
+        XCTAssertTrue(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "§ 101.1")).firstMatch.exists)
+        XCTAssertTrue(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "§ 101.2")).firstMatch.exists)
+        XCTAssertFalse(bodyText.contains("removal and demolition"), "The untouched remainder of § 101.2 must stay out of the Note.")
+        keepScreenshot(named: "Two selected Reader excerpts with their Note citations", from: app)
+
+        app.buttons["Done"].tap()
+        XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        openNotePicker()
+        XCTAssertTrue(preview.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertEqual(preview.label.split(whereSeparator: \.isNewline).map(String.init), selected)
+        XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
+        confirm.tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 12), app.debugDescription)
+        let appended = nativeNotebookBodyValue(body) ?? ""
+        let original = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertTrue(appended.hasPrefix(original))
+        for excerpt in selected { XCTAssertTrue(appended.dropFirst(original.count).contains(excerpt)) }
+#endif
+    }
+
     func testChapterSelectionSavesBothCitedExcerptsToProjectEvidence() throws {
 #if !DEBUG
         throw XCTSkip("Chapter selection uses the isolated project fixture.")

@@ -33,7 +33,11 @@ do { _ = try make(String(repeating:"😀",count:25_001)); fatalError("Oversize p
 catch NotebookReferenceEvidencePreparer.Failure.passageTooLarge {}
 do { _ = try make(" "); fatalError("Empty authored text accepted") }
 catch NotebookReferenceEvidencePreparer.Failure.unavailable {}
-print(String(data:try JSONEncoder().encode([link]),encoding:.utf8)!)
+let quote = NotebookEvidencePassage(exact: "selected words", prefix: "preceding text ", suffix: " following text", start: nil, end: nil)
+let selection = try NotebookReferenceEvidencePreparer.makeLink(label:"BC 1001",projectID:"project",cardID:"note",codeName:"2022 NYC Building Code",
+ codeVersion:"nyc-construction-codes-2022",codeEdition:"2022",sectionID:"43",sectionNumber:"1001",
+ sectionTitle:"Exact selected passage",passage:quote,linkID:"selected-link",createdAt:"2026-01-01T12:00:00Z")
+print(String(data:try JSONEncoder().encode([link,selection]),encoding:.utf8)!)
 `;
 const dir=await mkdtemp(join(tmpdir(),'permitext-reference-insertion-'));
 try{
@@ -44,6 +48,10 @@ try{
  assert.deepEqual(saved[0].source,raw[0].source);
  assert.equal(saved[0].passages[0].exact,raw[0].passages[0].exact);
  assert.equal(saved[0].source.codeEdition,'2014');
+ assert.equal(saved[1].passages[0].exact,'selected words');
+ assert.equal(saved[1].passages[0].prefix,'preceding text ');
+ assert.equal(saved[1].passages[0].suffix,' following text');
+ assert.equal(saved[1].id,'selected-link');
  assert.match(view,/makeSearchReaderLibrary\(sourceVersion: savedVersion\)/);
  assert.match(view,/prepareCodeVersionForEvidence\(savedVersion\)/);
  assert.match(view,/referenceKind: "selectedPassage", referenceID: link.id/);

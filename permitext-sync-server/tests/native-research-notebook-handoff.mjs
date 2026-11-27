@@ -38,12 +38,13 @@ print("Native Notebook handoff labels preserve graphemes and meet backend UTF-16
 } finally { await rm(temporary, { recursive: true, force: true }); }
 
 // Review precedes the only mutation; the answer stays an immutable reference.
-const sheet = notebook.slice(notebook.indexOf('struct ResearchNotebookHandoffSheet:'), notebook.indexOf('private struct NativeNotebookEditorRoute:'));
+const sheet = notebook.slice(notebook.indexOf('struct NotebookSourceHandoffSheet:'), notebook.indexOf('private struct NativeNotebookEditorRoute:'));
+const sheetPresentation = sheet.slice(0, sheet.indexOf('private func addToNotebook()'));
 assert.match(sheet, /reference\(kind: "researchAnswer", id: handoff\.id/);
 assert.match(sheet, /private var isCurrentOwner: Bool \{ owner != nil && owner == library\.privateRequestIdentity \}/);
 assert.match(sheet, /guard isCurrentOwner, hasProject, !isSaving else \{ return \}/);
 assert.match(sheet, /clientMutationID: mutationID/);
-assert.match(sheet, /guard isCurrentOwner, !Task\.isCancelled else \{ return \}\s+savedCardID = card\.id/);
-assert.doesNotMatch(sheet, /\.task[\s\S]*saveNotebookCard|answer\.conclusion/);
+assert.match(sheet, /guard isCurrentOwner, !Task\.isCancelled else \{ return \}\s+UserDefaults\.standard\.set\(card\.id, forKey: preferenceKey\)\s+savedCardID = card\.id/);
+assert.doesNotMatch(sheetPresentation, /saveNotebookCard|answer\.conclusion/);
 assert.match(research, /pendingNotebookHandoff = ResearchNotebookHandoff\(\s+id: message\.id, question: question, projectID: current\.primaryProjectID/);
 console.log('Native Research handoff preserves answer identity, explicit destination review, stable retries and owner publication guards.');

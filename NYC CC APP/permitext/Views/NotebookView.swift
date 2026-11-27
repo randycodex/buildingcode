@@ -35,11 +35,28 @@ struct ReaderNotebookHandoff: Identifiable {
     let projectID: String?
 }
 
-/// Choose a Note for an Assistant citation or an entire Reader section.
+struct ReaderNotebookSelectionHandoff: Identifiable {
+    struct Passage: Identifiable {
+        let id = UUID().uuidString.lowercased()
+        let section: CodeSectionSummary
+        let quote: NotebookEvidencePassage
+    }
+
+    let id = UUID().uuidString.lowercased()
+    let owner: NativePrivateRequestIdentity
+    let createdAt = ISO8601DateFormatter().string(from: Date())
+    let projectID: String?
+    let codeName: String
+    let codeVersion: String
+    let passages: [Passage]
+}
+
+/// Choose a Note for an Assistant citation or Reader text.
 struct NotebookSourceHandoffSheet: View {
     private enum Source {
         case answer(ResearchNotebookHandoff)
         case section(ReaderNotebookHandoff)
+        case selection(ReaderNotebookSelectionHandoff)
     }
 
     @EnvironmentObject private var library: CodeLibraryViewModel
@@ -76,10 +93,24 @@ struct NotebookSourceHandoffSheet: View {
         _pendingDocument = State(initialValue: NotebookDocument(document: []))
     }
 
+    init(selection: ReaderNotebookSelectionHandoff) {
+        source = .selection(selection)
+        owner = selection.owner
+        _projectID = State(initialValue: selection.projectID ?? "")
+        _pendingDocument = State(initialValue: NotebookDocument(document: []))
+    }
+
     private var answer: ResearchNotebookHandoff? {
         if case let .answer(handoff) = source { return handoff }
         return nil
     }
+
+    private var readerSelection: ReaderNotebookSelectionHandoff? {
+        if case let .selection(handoff) = source { return handoff }
+        return nil
+    }
+
+    private var addTitle: String { readerSelection == nil ? "Add to Notebook" : "Add to Note" }
 
     private var isCurrentOwner: Bool { owner != nil && owner == library.privateRequestIdentity }
     private var projectName: String { library.folder(forBackendProjectID: projectID)?.name ?? "Project" }
@@ -135,6 +166,12 @@ struct NotebookSourceHandoffSheet: View {
                                 Text("The note will link to this answer and its evidence.")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
+                        } else if let readerSelection {
+                            Section("Selected text") {
+                                Text(readerSelection.passages.map(\.quote.exact).joined(separator: "\n"))
+                                    .lineLimit(5)
+                                    .accessibilityIdentifier("reader-note-selection-preview")
+                            }
                         } else {
                             Section("Reader section") {
                                 Text("The Note will include the whole section and a link to its code edition.")
@@ -148,7 +185,7 @@ struct NotebookSourceHandoffSheet: View {
                                 Task { await addToNotebook() }
                             } label: {
                                 HStack {
-                                    Text(isSaving ? "Adding…" : "Add to Notebook")
+                                    Text(isSaving ? "Adding…" : addTitle)
                                     if isSaving { ProgressView() }
                                 }
                             }
@@ -158,7 +195,7 @@ struct NotebookSourceHandoffSheet: View {
                     }
                 }
             }
-            .navigationTitle(savedCardID == nil ? "Add to Notebook" : "Notebook")
+            .navigationTitle(savedCardID == nil ? addTitle : "Notebook")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -217,8 +254,8 @@ struct NotebookSourceHandoffSheet: View {
             let card = try await library.saveNotebookCard(
                 projectID: projectID, cardID: existing?.id, expectedVersion: existing?.version ?? 0,
                 title: existing?.title ?? ResearchNotebookHandoffPresentation.boundedText(capture.title, maximumUTF16Count: 160),
-                document: document, evidenceLinks: (existing?.evidenceLinks ?? []) + [capture.link].compactMap { $0 },
-                clientMutationID: mutationID
+                document: document, evidenceLinks: (existing?.evidenceLinks ?? []) + capture.links,
+                clientMutationID: mutationID, openQuestions: existing?.openQuestions
             )
             guard isCurrentOwner, !Task.isCancelled else { return }
             UserDefaults.standard.set(card.id, forKey: preferenceKey)
@@ -233,11 +270,15 @@ struct NotebookSourceHandoffSheet: View {
     private struct SourceCapture {
         let title: String
         let blocks: [NotebookBlock]
-        let link: NotebookEvidenceLink?
+        let links: [NotebookEvidenceLink]
     }
 
     private func documentAlreadyContains(_ card: NotebookCard, capture: SourceCapture) -> Bool {
-        if let link = capture.link { return card.evidenceLinks.contains { $0.id == link.id } }
+        if !capture.links.isEmpty {
+            // One surviving link proves that this atomic append already landed.
+            let evidenceIDs = Set(card.evidenceLinks.map(\.id))
+            return capture.links.contains { evidenceIDs.contains($0.id) }
+        }
         guard let first = capture.blocks.first else { return false }
         return card.document.document.contains { $0.id == first.id }
     }
@@ -245,7 +286,7 @@ struct NotebookSourceHandoffSheet: View {
     private func captureSource(cardID: String) async throws -> SourceCapture {
         switch source {
         case let .answer(handoff):
-            return SourceCapture(title: handoff.question, blocks: pendingDocument.document, link: nil)
+            return SourceCapture(title: handoff.question, blocks: pendingDocument.document, links: [])
         case let .section(handoff):
             let reader = library.makeSearchReaderLibrary(sourceVersion: handoff.codeVersion)
             guard await reader.prepareCodeVersionForEvidence(handoff.codeVersion),
@@ -265,7 +306,32 @@ struct NotebookSourceHandoffSheet: View {
             let body = detail.officialText.components(separatedBy: "\n\n").filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             return SourceCapture(title: title,
                 blocks: [.reference(kind: "selectedPassage", id: link.id, label: label)] + body.map(NotebookBlock.paragraph),
-                link: link)
+                links: [link])
+        case let .selection(handoff):
+            let edition = NativeReaderEditionLabel.label(for: handoff.codeVersion)
+            let prefix = try NotebookReferenceEvidencePreparer.codePrefix(for: handoff.codeName)
+            let version = UserContentSyncCodeVersion.server(handoff.codeVersion)
+            let links = try handoff.passages.map { passage in
+                let section = passage.section
+                let label = "\(prefix) · \(edition) · § \(section.sectionNumber) · \(section.displayTitle)"
+                var link = try NotebookReferenceEvidencePreparer.makeLink(label: label, projectID: projectID, cardID: cardID,
+                    codeName: handoff.codeName, codeVersion: version, codeEdition: edition,
+                    sectionID: String(section.id), sectionNumber: section.sectionNumber, sectionTitle: section.displayTitle,
+                    passage: passage.quote, linkID: passage.id, createdAt: handoff.createdAt)
+                link.noteTextVersion = 1
+                return link
+            }
+            guard let first = links.first else { throw NotebookReferenceEvidencePreparer.Failure.unavailable }
+            let blocks = zip(handoff.passages, links).flatMap { passage, link in
+                let blocks = [NotebookBlock.reference(kind: "selectedPassage", id: link.id, label: link.label)] +
+                    passage.quote.exact.components(separatedBy: "\n").map(NotebookBlock.paragraph)
+                return blocks.enumerated().map { index, block in
+                    var stableBlock = block
+                    stableBlock.id = "\(link.id):\(index)"
+                    return stableBlock
+                }
+            }
+            return SourceCapture(title: first.source.sectionTitle, blocks: blocks, links: links)
         }
     }
 }
@@ -2456,17 +2522,26 @@ private enum NotebookReferenceEvidencePreparer {
                          codeVersion: String, codeEdition: String, sectionID: String, sectionNumber: String,
                          sectionTitle: String, officialText: String, scope: String? = nil,
                          linkID: String = UUID().uuidString.lowercased()) throws -> NotebookEvidenceLink {
+        try makeLink(label: label, projectID: projectID, cardID: cardID, codeName: codeName, codeVersion: codeVersion,
+            codeEdition: codeEdition, sectionID: sectionID, sectionNumber: sectionNumber, sectionTitle: sectionTitle,
+            passage: .init(exact: officialText, prefix: "", suffix: "", start: nil, end: nil), scope: scope, linkID: linkID)
+    }
+
+    static func makeLink(label: String, projectID: String, cardID: String, codeName: String,
+                         codeVersion: String, codeEdition: String, sectionID: String, sectionNumber: String,
+                         sectionTitle: String, passage: NotebookEvidencePassage, scope: String? = nil,
+                         linkID: String, createdAt: String = ISO8601DateFormatter().string(from: Date())) throws -> NotebookEvidenceLink {
         guard !codeVersion.isEmpty, !sectionID.isEmpty, !sectionNumber.isEmpty,
-              !officialText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.unavailable }
-        guard officialText.utf16.count <= 50_000 else { throw Failure.passageTooLarge }
+              !passage.exact.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.unavailable }
+        guard passage.exact.utf16.count <= 50_000 else { throw Failure.passageTooLarge }
         let source = NotebookEvidenceSource(jurisdiction: "New York City", codePrefix: try codePrefix(for: codeName),
             codeEdition: codeEdition, codeVersion: codeVersion, sourceID: sectionID, sectionID: sectionID,
             sectionNumber: sectionNumber, sectionTitle: sectionTitle.isEmpty ? "Section" : sectionTitle,
             sourceLibraryVersion: codeVersion, scope: scope)
         return NotebookEvidenceLink(id: linkID, label: label, relationshipRole: "context",
             projectID: projectID, notebookCardID: cardID, source: source,
-            passages: [NotebookEvidencePassage(exact: officialText, prefix: "", suffix: "", start: nil, end: nil)],
-            createdAt: ISO8601DateFormatter().string(from: Date()),
+            passages: [passage],
+            createdAt: createdAt,
             noteTarget: NotebookEvidenceNoteTarget(scope: "card", blockID: "", exact: ""))
     }
 }

@@ -53,6 +53,7 @@ struct NativeChapterTextReaderView: View {
     @State private var hasRequestedFallback = false
     @State private var expandedMedia: NativeReaderExpandedMedia?
     @State private var isJumpPickerPresented = false
+    @State private var notebookHandoff: ReaderNotebookSelectionHandoff?
     @State private var isSearchPresented = false
     @State private var searchQuery = ""
     @State private var searchMatches: [NativeReaderChapterFindHit] = []
@@ -172,6 +173,10 @@ struct NativeChapterTextReaderView: View {
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .fullScreenCover(item: $expandedMedia) { media in
             ZoomableImageViewer(image: media.image, accessibilityText: media.accessibilityText)
+        }
+        .sheet(item: $notebookHandoff) { handoff in
+            NotebookSourceHandoffSheet(selection: handoff)
+                .environmentObject(library.notebookDestinationLibrary)
         }
         .onChange(of: isBrowserTabActive) { _, isActive in
             guard !isActive else { return }
@@ -469,6 +474,7 @@ struct NativeChapterTextReaderView: View {
         let index = navigationIndex
         let codeSectionID = chapter.codeSectionID
         let library = library
+        let notebookHandoff = $notebookHandoff
         return ScrollView {
             Group {
                 if NativeReaderStackPolicy.usesEagerStack(displayBlocks) {
@@ -539,6 +545,34 @@ struct NativeChapterTextReaderView: View {
                     return layout.passageRange(target)
                 }
                 selection.askAssistant = { [weak library] in library?.sendToResearch($0) }
+                selection.addToNote = library?.hasProjectAccess == true ? { [weak library, weak textLayout] text, range in
+                    guard let library, let textLayout,
+                          let codeVersion = library.selectedVersion?.codeVersion,
+                          let codeName = library.codeSections.first(where: { $0.id == codeSectionID })?.name else { return false }
+                    let destination = library.notebookDestinationLibrary
+                    guard destination.hasProjectAccess, let owner = destination.privateRequestIdentity else { return false }
+
+                    var visitedTargets: Set<Int> = []
+                    var sections: [String: (summary: CodeSectionSummary, target: Int)] = [:]
+                    for block in range.start.address.block...range.end.address.block where blocks.indices.contains(block) {
+                        guard let target = index[blocks[block].id]?.sectionTargetIndex,
+                              visitedTargets.insert(target).inserted, let number = targets[target].sectionNumber,
+                              let summary = library.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID) else { continue }
+                        sections[String(summary.id)] = (summary, target)
+                    }
+                    let passages = text.citations.compactMap { citation -> ReaderNotebookSelectionHandoff.Passage? in
+                        guard let section = sections[citation.sectionID] else { return nil }
+                        let quote = textLayout.passage(section.target)?.notebookQuote(for: range, exact: citation.selectedText)
+                            ?? NotebookEvidencePassage(exact: citation.selectedText, prefix: "", suffix: "", start: nil, end: nil)
+                        return .init(section: section.summary, quote: quote)
+                    }
+                    guard passages.count == text.citations.count else { return false }
+                    let projectID = destination.activeBackendProjectID
+                        ?? library.readerSaveDestinationProject.flatMap { destination.backendProjectID(for: $0.id) }
+                    notebookHandoff.wrappedValue = .init(owner: owner, projectID: projectID, codeName: codeName,
+                                                        codeVersion: codeVersion, passages: passages)
+                    return true
+                } : nil
                 selection.saveToEvidence = { [weak library, weak textLayout, weak selection] passages, range in
                     guard let library, let textLayout else { return false }
                     let projectID = library.readerSaveDestinationProject?.id
@@ -3391,6 +3425,15 @@ struct NativeReaderPassageText {
         guard let selected = offset(for: selection, quote: quote),
               let ordinal = searchText.matches(quote).firstIndex(where: { $0.location == selected }) else { return [] }
         return [ordinal]
+    }
+
+    func notebookQuote(for selection: NativeChapterSelectionRange, exact: String) -> NotebookEvidencePassage {
+        guard let start = offset(for: selection, quote: exact) else {
+            return .init(exact: exact, prefix: "", suffix: "", start: nil, end: nil)
+        }
+        let end = start + exact.utf16.count
+        return .init(exact: exact, prefix: String(text.substring(to: start).suffix(96)),
+                     suffix: String(text.substring(from: end).prefix(96)), start: nil, end: nil)
     }
 
     func highlight(_ evidence: ReaderEvidenceText) -> NativeReaderSavedText {

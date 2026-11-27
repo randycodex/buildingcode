@@ -4014,6 +4014,8 @@ final class CodeLibraryViewModel: ObservableObject {
         activeProjectID.flatMap(backendProjectID(for:))
     }
 
+    var notebookDestinationLibrary: CodeLibraryViewModel { sharedAccountLibrary ?? self }
+
     func folder(forBackendProjectID projectID: String?) -> CodeFolder? {
         guard let projectID, let signedInAccount else { return nil }
         return folders.first { folder in
