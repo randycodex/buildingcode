@@ -1086,6 +1086,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(intent.exists)
         XCTAssertFalse(scope.exists)
         XCTAssertFalse(undo.exists)
+
+        selectSections.tap()
+        app.buttons["Select All"].tap()
+        let removalStarted = ContinuousClock.now
+        app.buttons["Remove from project"].tap()
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["No Saved Evidence yet."].exists)
+        XCTAssertFalse(app.staticTexts["Removed from this project."].exists)
+        XCTAssertFalse(app.buttons["Dismiss Undo"].exists)
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 12))
+        XCTAssertGreaterThanOrEqual(removalStarted.duration(to: .now), .seconds(10))
+        XCTAssertEqual(rows.count, 0)
 #endif
     }
 

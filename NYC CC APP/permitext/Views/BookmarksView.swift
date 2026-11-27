@@ -2109,6 +2109,7 @@ struct ProjectView: View {
     @State private var removalSessionID: UUID?
     @State private var removalFolderID: Int64?
     @State private var undoFailed = false
+    @State private var undoDeadline: ContinuousClock.Instant?
     @State private var isSelecting = false
     @State private var selectedBookmarkRowIDs: Set<String> = []
     @State private var folderEditorTarget: ProjectFolderEditorTarget?
@@ -2807,12 +2808,10 @@ struct ProjectView: View {
         ProjectSectionScreen(title: isProjectFolder ? "Evidence" : folder?.name ?? "Reference", accentColor: accentColor) {
             if !isProjectFolder { projectHeader }
             if isProjectFolder { projectDeviceSyncIssue }
-            if projectBookmarks.isEmpty {
-                projectHubEmpty("No Saved Evidence yet.")
-            } else if visibleProjectBookmarks.isEmpty {
+            if !projectBookmarks.isEmpty && visibleProjectBookmarks.isEmpty {
                 ContentUnavailableView("No matching evidence", systemImage: "bookmark.slash",
                     description: Text("Change the search to see saved evidence."))
-            } else {
+            } else if !visibleProjectBookmarks.isEmpty {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if sortMode == .recentlySaved || sortMode == .title {
                         ForEach(visibleProjectBookmarks, id: \.rowID) { bookmark in
@@ -2885,13 +2884,15 @@ struct ProjectView: View {
 
     @ViewBuilder
     private var projectEvidenceUndo: some View {
-        if !removedProjectSections.isEmpty {
+        if !removedProjectSections.isEmpty, let deadline = undoDeadline, ContinuousClock.now < deadline {
             HStack {
-                Text(undoFailed ? "Could not restore all items. Try Undo again." : "Removed from this project.")
-                    .font(.subheadline)
+                if undoFailed {
+                    Text("Could not restore all items. Try Undo again.")
+                        .font(.subheadline)
+                }
                 Spacer()
                 Button("Undo") {
-                    guard removalSessionID == library.privateSessionID, removalFolderID == folderID else {
+                    guard ContinuousClock.now < deadline, removalSessionID == library.privateSessionID, removalFolderID == folderID else {
                         removedProjectSections = []
                         return
                     }
@@ -2899,12 +2900,14 @@ struct ProjectView: View {
                     undoFailed = !removedProjectSections.isEmpty
                 }
                 .frame(minWidth: 44, minHeight: 44)
-                Button { removedProjectSections = [] } label: { Image(systemName: "xmark") }
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel("Dismiss Undo")
             }
             .buttonStyle(.plain)
             .padding(.horizontal)
+            .task(id: deadline) {
+                do { try await ContinuousClock().sleep(until: deadline) } catch { return }
+                guard undoDeadline == deadline else { return }
+                removedProjectSections = []
+            }
         }
     }
 
@@ -3111,6 +3114,7 @@ struct ProjectView: View {
         let removed = library.removeSections(sections, fromFolder: folderID)
         guard !removed.isEmpty else { return }
         removedProjectSections = removed
+        undoDeadline = .now.advanced(by: .seconds(10))
         undoFailed = false
     }
 
