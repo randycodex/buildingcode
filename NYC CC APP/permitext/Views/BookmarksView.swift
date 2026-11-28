@@ -1341,7 +1341,24 @@ extension EnvironmentValues {
     }
 }
 
+/// Keep first-use chapter layout off the main thread's animation deadline.
+@Observable final class EvidenceReaderOpening {
+    var hasSettled = false
+}
+
+private struct EvidenceReaderOpeningKey: EnvironmentKey {
+    static let defaultValue: EvidenceReaderOpening? = nil
+}
+
+extension EnvironmentValues {
+    var evidenceReaderOpening: EvidenceReaderOpening? {
+        get { self[EvidenceReaderOpeningKey.self] }
+        set { self[EvidenceReaderOpeningKey.self] = newValue }
+    }
+}
+
 struct ReaderCardPresentation<Content: View>: View {
+    @State private var opening = EvidenceReaderOpening()
     var projectPathDepth: Int? = nil
     @ViewBuilder let content: () -> Content
 
@@ -1368,7 +1385,7 @@ struct ReaderCardPresentation<Content: View>: View {
                             .accessibilityHidden(true)
                             .transition(.opacity)
 
-                        ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme) {
+                        ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme, opening: opening) {
                             ReaderFloatingCard(identifier: "project-evidence-reader-card",
                                                handleIdentifier: "project-evidence-reader-handle",
                                                dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
@@ -1377,6 +1394,7 @@ struct ReaderCardPresentation<Content: View>: View {
                                     selection.bookmark.chapterReader(in: selection.folderID, library: library)
                                 }
                                 .environment(\.isEvidenceReaderCard, true)
+                                .environment(\.evidenceReaderOpening, opening)
                                 .environment(\.openReaderDefinitionCard, openDefinition)
                             } surface: {
                                 Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
@@ -1516,6 +1534,7 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
     let id: UUID
     let reduceMotion: Bool
     let colorScheme: ColorScheme
+    let opening: EvidenceReaderOpening
     @ViewBuilder let content: () -> Content
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -1523,7 +1542,7 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
     }
 
     func makeUIViewController(context: Context) -> Controller {
-        Controller(content: content(), reduceMotion: reduceMotion)
+        Controller(content: content(), reduceMotion: reduceMotion, opening: opening)
     }
 
     func updateUIViewController(_ controller: Controller, context: Context) {
@@ -1535,7 +1554,10 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
         private let reduceMotion: Bool
         private var didBeginOpening = false
 
-        init(content: Content, reduceMotion: Bool) {
+        private let opening: EvidenceReaderOpening
+
+        init(content: Content, reduceMotion: Bool, opening: EvidenceReaderOpening) {
+            self.opening = opening
             host = UIHostingController(rootView: content)
             self.reduceMotion = reduceMotion
             super.init(nibName: nil, bundle: nil)
@@ -1573,12 +1595,13 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
             let animation = CABasicAnimation(keyPath: reduceMotion ? "opacity" : "transform.translation.y")
             animation.fromValue = reduceMotion ? 0 : view.bounds.height
             animation.toValue = reduceMotion ? 1 : 0
-            animation.duration = reduceMotion ? 0.15 : 0.22
+            animation.duration = reduceMotion ? 0.15 : (opening.hasSettled ? 0.22 : 0.16)
             animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
 
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            CATransaction.setCompletionBlock {
+            CATransaction.setCompletionBlock { [opening] in
+                opening.hasSettled = true
                 LocalPerformanceRecorder.record(.evidenceCardOpeningSettled)
             }
             layer.opacity = 1

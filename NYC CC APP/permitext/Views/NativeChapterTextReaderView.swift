@@ -973,7 +973,9 @@ struct NativeChapterTextReaderView: View {
             && rememberedViewport.wrappedValue == nil && !explicitNavigation
         // A section picked inside the Evidence card already has a mounted chapter.
         // Align it underneath the closing sheet and let the lease absorb later layout.
-        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump
+        // The Evidence card has its final viewport before its first chapter mounts.
+        let opensInSettledCard = isEvidenceReaderCard && isInitialEvidenceOpen
+        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump || opensInSettledCard
         if opensAtLinkedHighlight || (isEvidenceSectionJump && scrollState.viewportY(for: targetBlockID) == nil) {
             guard !Task.isCancelled else { return }
             jumpToInitialTarget(targetBlockID, proxy: proxy)

@@ -255,6 +255,7 @@ struct LinkedChapterReaderDestination: View {
     var isWholeSection = false
     var evidenceFolderID: Int64? = nil
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.evidenceReaderOpening) private var opening
     @ObservedObject private var sharedLibrary: CodeLibraryViewModel
     @State private var prepared: PreparedSearchReaderDestination?
     @State private var fallbackLibrary: CodeLibraryViewModel?
@@ -286,6 +287,11 @@ struct LinkedChapterReaderDestination: View {
         Group {
             if sharedLibrary.privateSessionID != sessionID {
                 ContentUnavailableView("Passage unavailable", systemImage: "lock")
+            } else if let prepared, opening?.hasSettled == false {
+                ReaderChapterTitle(title: prepared.chapter.title, currentSection: "",
+                                   accent: Color(uiColor: prepared.library.accentColor(for: prepared.chapter.codeSectionID)), compact: true)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if let prepared {
                 chapter(prepared)
             } else if let fallbackLibrary {
