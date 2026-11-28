@@ -287,11 +287,7 @@ struct LinkedChapterReaderDestination: View {
         Group {
             if sharedLibrary.privateSessionID != sessionID {
                 ContentUnavailableView("Passage unavailable", systemImage: "lock")
-            } else if let prepared, opening?.hasSettled == false {
-                ReaderChapterTitle(title: prepared.chapter.title, currentSection: "",
-                                   accent: Color(uiColor: prepared.library.accentColor(for: prepared.chapter.codeSectionID)), compact: true)
-                    .padding(.vertical, 7)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .onAppear { opening?.contentReady() }
             } else if let prepared {
                 chapter(prepared)
             } else if let fallbackLibrary {
@@ -317,6 +313,10 @@ struct LinkedChapterReaderDestination: View {
                 guard !Task.isCancelled, sharedLibrary.privateSessionID == sessionID else { return }
                 LocalPerformanceRecorder.record(.linkedChapterPrepared)
                 prepared = destination
+                if isEvidenceReaderCard, destination.nativeOpening != nil {
+                    // Recently Viewed uses this text when the saved section first becomes visible.
+                    _ = await destination.library.loadSectionDetailAsync(sectionID: destination.section.id)
+                }
             } catch {
                 guard !Task.isCancelled, sharedLibrary.privateSessionID == sessionID else { return }
                 // The single-section Reader retains source-enabling and legacy-edition recovery.

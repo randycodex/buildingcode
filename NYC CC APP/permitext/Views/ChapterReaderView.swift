@@ -22,6 +22,7 @@ struct ChapterReaderView: View {
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
+    @Environment(\.evidenceReaderOpening) private var opening
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var blocks: [CodeLibraryViewModel.ChapterReaderBlockSummary] = []
@@ -213,6 +214,7 @@ struct ChapterReaderView: View {
             library.noteChapterOpened(chapter: chapter)
             chapterSearchQuery = ""
             await loadBlocks(with: proxy)
+            if !Task.isCancelled { opening?.contentReady() }
         }
         .onDisappear {
             focusedSectionUpdateTask?.cancel()

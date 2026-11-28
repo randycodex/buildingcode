@@ -30,6 +30,7 @@ struct NativeChapterTextReaderView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.evidenceReaderOpening) private var opening
     @State private var document: NativeReaderRuntimeDocument?
     @State private var displayBlocks: [NativeReaderDisplayBlock] = []
     @StateObject private var textLayout = NativeReaderTextGroupStore()
@@ -130,7 +131,8 @@ struct NativeChapterTextReaderView: View {
                     firstBlockID: prepared.document.blocks.first?.id,
                     rememberedViewportBlockID: rememberedViewport.wrappedValue?.blockID
                 )
-                return NativeReaderScrollState(pendingInitialBlockID: requiresRestore ? target : nil)
+                return NativeReaderScrollState(pendingInitialBlockID: requiresRestore ? target : nil,
+                                              evidenceDisplayIndex: opensEvidenceWithContext ? target.flatMap { prepared.navigationIndex[$0]?.displayIndex } : nil)
             }())
         }
     }
@@ -226,6 +228,7 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterContentAppeared)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterContentAppeared")
+                opening?.contentReady()
             }
         }
         .onChange(of: pendingInitialBlockID) { oldValue, newValue in
@@ -234,6 +237,7 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterRestorationCompleted)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterRestorationCompleted")
+                opening?.contentReady()
             }
         }
         .transaction { transaction in
@@ -453,11 +457,16 @@ struct NativeChapterTextReaderView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         chapterRows(document: document, proxy: proxy,
                                     groups: textLayout.groups.prefix(Self.evidenceChapterLeadGroupCount))
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            chapterRows(document: document, proxy: proxy,
-                                        groups: textLayout.groups.dropFirst(Self.evidenceChapterLeadGroupCount))
+                        let remaining = textLayout.groups.dropFirst(Self.evidenceChapterLeadGroupCount)
+                        if let index = scrollState.evidenceDisplayIndex,
+                           let target = remaining.firstIndex(where: { $0.rows.indices.contains(index) }) {
+                            // Keep the exact saved row measurable from the first layout, even in a long chapter.
+                            lazyChapterRows(remaining[..<target], document: document, proxy: proxy)
+                            chapterRows(document: document, proxy: proxy, groups: remaining[target...target])
+                            lazyChapterRows(remaining[(target + 1)...], document: document, proxy: proxy)
+                        } else {
+                            lazyChapterRows(remaining, document: document, proxy: proxy)
                         }
-                        .scrollTargetLayout()
                     }
                 } else {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -535,6 +544,14 @@ struct NativeChapterTextReaderView: View {
         }
         .codeNavigationTopScrollEdge()
         .accessibilityIdentifier("native-reader-ready")
+    }
+
+    private func lazyChapterRows(_ groups: ArraySlice<NativeReaderTextGroup>, document: NativeReaderRuntimeDocument,
+                                 proxy: ScrollViewProxy) -> some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            chapterRows(document: document, proxy: proxy, groups: groups)
+        }
+        .scrollTargetLayout()
     }
 
     @ViewBuilder
@@ -798,6 +815,7 @@ struct NativeChapterTextReaderView: View {
                 firstBlockID: loaded.blocks.first?.id,
                 rememberedViewportBlockID: rememberedViewport.wrappedValue?.blockID
             )
+            scrollState.evidenceDisplayIndex = opensEvidenceWithContext ? initialBlockID.flatMap { prepared.navigationIndex[$0]?.displayIndex } : nil
             pendingInitialBlockID = requiresInitialRestore ? initialBlockID : nil
             document = loaded
             if !requiresInitialRestore {
@@ -974,9 +992,9 @@ struct NativeChapterTextReaderView: View {
         // A section picked inside the Evidence card already has a mounted chapter.
         // Align it underneath the closing sheet and let the lease absorb later layout.
         // The Evidence card has its final viewport before its first chapter mounts.
-        let opensInSettledCard = isEvidenceReaderCard && isInitialEvidenceOpen
-        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump || opensInSettledCard
-        if opensAtLinkedHighlight || (isEvidenceSectionJump && scrollState.viewportY(for: targetBlockID) == nil) {
+        let opensInCard = isEvidenceReaderCard && isInitialEvidenceOpen
+        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump || opensInCard
+        if (opensAtLinkedHighlight && !opensInCard) || (isEvidenceSectionJump && scrollState.viewportY(for: targetBlockID) == nil) {
             guard !Task.isCancelled else { return }
             jumpToInitialTarget(targetBlockID, proxy: proxy)
         }
@@ -1054,6 +1072,9 @@ struct NativeChapterTextReaderView: View {
                 let desired = boundedOffset(view.contentOffset.y + currentY - minY, in: view)
                 if abs(desired - view.contentOffset.y) >= 1 {
                     view.setContentOffset(CGPoint(x: view.contentOffset.x, y: desired), animated: false)
+                    if isEvidenceReaderCard, revealExactTarget, targetHasArrived(targetBlockID, minY: minY, allowsClampedPosition: allowsClampedPosition) {
+                        return minY
+                    }
                     stablePasses = 0
                 } else if revealExactTarget && abs(currentY - minY) < 1 {
                     // This rendered row is exactly at the anchor. The lease
@@ -1522,7 +1543,10 @@ private final class NativeReaderScrollState: ObservableObject {
         didSet { if let pendingInitialBlockID { exactLayoutBlockIDs.insert(pendingInitialBlockID) } }
     }
 
-    init(pendingInitialBlockID: String? = nil) {
+    var evidenceDisplayIndex: Int?
+
+    init(pendingInitialBlockID: String? = nil, evidenceDisplayIndex: Int? = nil) {
+        self.evidenceDisplayIndex = evidenceDisplayIndex
         self.pendingInitialBlockID = pendingInitialBlockID
         if let pendingInitialBlockID { exactLayoutBlockIDs.insert(pendingInitialBlockID) }
     }

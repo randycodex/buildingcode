@@ -95,6 +95,7 @@ struct ChapterHTMLReaderView: View {
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.evidenceReaderOpening) private var opening
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
@@ -124,6 +125,7 @@ struct ChapterHTMLReaderView: View {
     @State private var chapterSearchScrollRequestID = 0
     @State private var htmlChapterSearchEntries: [ChapterSearchSourceEntry] = []
     @State private var inlineReferenceDestination: CodeSectionSummary?
+    @State private var didResolveOpeningAnchor = false
     @State private var htmlLoadState: ChapterHTMLLoadState = .loading
     @State private var htmlReloadTrigger = 0
     @State private var nativeReaderRoute: NativeReaderDocumentRoute?
@@ -368,7 +370,7 @@ struct ChapterHTMLReaderView: View {
                     chapterLoadingShell
                 }
             } else if library.selectedVersion?.contentKind == .authored {
-                missingAuthoredContentView
+                missingAuthoredContentView.onAppear { opening?.contentReady() }
             } else {
                 ChapterReaderView(
                     chapter: chapter,
@@ -639,6 +641,7 @@ struct ChapterHTMLReaderView: View {
             onLoadStateChange: { state in
                 htmlLoadState = state
             },
+            onOpeningAnchorApplied: { opening?.contentReady() },
             onVisibleAnchorChange: { anchorID in
                 guard let anchor = anchorMatchingReportedAnchorID(anchorID) else { return }
                 if selectedAnchor?.anchorID != anchor.anchorID {
@@ -688,6 +691,13 @@ struct ChapterHTMLReaderView: View {
         )
         .overlay {
             chapterLoadOverlay
+        }
+        .onChange(of: htmlLoadState, initial: true) { _, state in
+            if case .failed = state { opening?.contentReady() }
+            if state == .loaded, didResolveOpeningAnchor, effectiveTargetAnchorID == nil { opening?.contentReady() }
+        }
+        .onChange(of: didResolveOpeningAnchor) { _, resolved in
+            if resolved, htmlLoadState == .loaded, effectiveTargetAnchorID == nil { opening?.contentReady() }
         }
         .background(pageBackgroundColor.ignoresSafeArea())
     }
@@ -804,6 +814,8 @@ struct ChapterHTMLReaderView: View {
             )
         }.value
 
+        guard !Task.isCancelled else { return }
+        didResolveOpeningAnchor = true
         if chapterSearchScrollRequestID == 0,
            targetAnchorID == nil || targetAnchorID == rememberedAnchorID.wrappedValue {
             let anchor = restoredInitialAnchor

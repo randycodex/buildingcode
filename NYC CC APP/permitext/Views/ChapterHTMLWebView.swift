@@ -324,6 +324,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
     let scrollSessionID: UUID
     let tracksScrollOffset: Bool
     let onLoadStateChange: ((ChapterHTMLLoadState) -> Void)?
+    var onOpeningAnchorApplied: (() -> Void)? = nil
     let onVisibleAnchorChange: ((String) -> Void)?
     let onJumpAccepted: (String) -> Void
     let onScrollOffsetChange: ((CGFloat) -> Void)?
@@ -1541,8 +1542,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             })();
             """
             webView.evaluateJavaScript(javascript) { [weak self, weak webView] result, _ in
-                guard let self, let webView, self.scrollCommandID == command,
-                      let resolved = result as? String, !resolved.isEmpty else { return }
+                guard let self, let webView, self.scrollCommandID == command else { return }
+                parent.onOpeningAnchorApplied?()
+                guard let resolved = result as? String, !resolved.isEmpty else { return }
                 if explicitJump {
                     parent.scrollCheckpoint.acceptJump { parent.onJumpAccepted(resolved) }
                 }

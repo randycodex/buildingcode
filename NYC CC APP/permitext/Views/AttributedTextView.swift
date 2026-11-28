@@ -1033,6 +1033,13 @@ extension ReaderDefinitionEntry {
 }
 
 struct ReaderDefinitionRegistry: Decodable {
+    // Shared immutable data. Both prefetch and first-use lookup decode the bundle only once.
+    static let bundled: Self? = {
+        guard let url = Bundle.main.url(forResource: "reader-definition-registry", withExtension: "json", subdirectory: "CodeContent"),
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+    }()
+
     struct Book: Decodable {
         let bundle: String
         let codeSectionID: Int64
@@ -1196,7 +1203,7 @@ final class ReaderDefinitionMatcher {
 @MainActor
 final class ReaderDefinitionStore {
     static let shared = ReaderDefinitionStore()
-    private let registry: ReaderDefinitionRegistry?
+    private let registry = ReaderDefinitionRegistry.bundled
     private struct ChapterKey: Hashable {
         let bundle: String
         let codeSectionID: Int64
@@ -1243,12 +1250,7 @@ final class ReaderDefinitionStore {
     private var chapterRecency: [ChapterKey] = []
     private let chapterCapacity = 12
 
-    private init() {
-        if let url = Bundle.main.url(forResource: "reader-definition-registry", withExtension: "json", subdirectory: "CodeContent"),
-           let data = try? Data(contentsOf: url) {
-            registry = try? JSONDecoder().decode(ReaderDefinitionRegistry.self, from: data)
-        } else { registry = nil }
-    }
+    private init() {}
 
     func hasSectionScopes(for context: ReaderDefinitionContext) -> Bool {
         chapterSelection(for: context).hasSectionScopes

@@ -1341,9 +1341,16 @@ extension EnvironmentValues {
     }
 }
 
-/// Keep first-use chapter layout off the main thread's animation deadline.
-@Observable final class EvidenceReaderOpening {
-    var hasSettled = false
+/// A single presentation is revealed once its own passage or recovery screen is laid out.
+@MainActor @Observable final class EvidenceReaderOpening {
+    private(set) var isReady = false
+    @ObservationIgnored var onReady: (() -> Void)?
+
+    func contentReady() {
+        guard !isReady else { return }
+        isReady = true
+        onReady?()
+    }
 }
 
 private struct EvidenceReaderOpeningKey: EnvironmentKey {
@@ -1358,19 +1365,18 @@ extension EnvironmentValues {
 }
 
 struct ReaderCardPresentation<Content: View>: View {
-    @State private var opening = EvidenceReaderOpening()
     var projectPathDepth: Int? = nil
     @ViewBuilder let content: () -> Content
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    @State private var selection: (id: UUID, bookmark: BookmarkedSection, folderID: Int64)?
+    @State private var selection: (id: UUID, bookmark: BookmarkedSection, folderID: Int64, opening: EvidenceReaderOpening)?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
 
     private var isDefinitionPresented: Bool { !definitions.isEmpty }
-    private var isCardPresented: Bool { selection != nil || isDefinitionPresented }
+    private var isCardPresented: Bool { selection?.opening.isReady == true || isDefinitionPresented }
 
     var body: some View {
         content()
@@ -1381,11 +1387,12 @@ struct ReaderCardPresentation<Content: View>: View {
             GeometryReader { geometry in
                 ZStack(alignment: .bottom) {
                     if let selection {
-                        Color.black.opacity(0.28)
+                        Color.black.opacity(selection.opening.isReady ? 0.28 : 0)
+                            .animation(reduceMotion ? .easeOut(duration: 0.18) : .default, value: selection.opening.isReady)
                             .accessibilityHidden(true)
                             .transition(.opacity)
 
-                        ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme, opening: opening) {
+                        ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme, opening: selection.opening) {
                             ReaderFloatingCard(identifier: "project-evidence-reader-card",
                                                handleIdentifier: "project-evidence-reader-handle",
                                                dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
@@ -1394,18 +1401,19 @@ struct ReaderCardPresentation<Content: View>: View {
                                     selection.bookmark.chapterReader(in: selection.folderID, library: library)
                                 }
                                 .environment(\.isEvidenceReaderCard, true)
-                                .environment(\.evidenceReaderOpening, opening)
+                                .environment(\.evidenceReaderOpening, selection.opening)
                                 .environment(\.openReaderDefinitionCard, openDefinition)
                             } surface: {
                                 Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
                             }
                         }
                         .equatable()
+                        .id(selection.id)
                         .frame(maxWidth: .infinity)
                         .frame(height: max(0, geometry.size.height - CodeScreenMetrics.bottomControlTabBarGap))
                         .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
                         .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .opacity : .move(edge: .bottom)))
-                        .accessibilityHidden(isDefinitionPresented)
+                        .accessibilityHidden(!selection.opening.isReady || isDefinitionPresented)
                     }
 
                     if isDefinitionPresented {
@@ -1434,7 +1442,10 @@ struct ReaderCardPresentation<Content: View>: View {
             selection = nil
             definitions = []
         }
-        .onChange(of: library.selectedTab) { _, _ in definitions = [] }
+        .onChange(of: library.selectedTab) { _, _ in
+            definitions = []
+            if selection?.opening.isReady == false { selection = nil }
+        }
         .onChange(of: library.activeProjectID) { _, _ in selection = nil }
         .onChange(of: projectPathDepth) { _, _ in selection = nil }
     }
@@ -1444,9 +1455,8 @@ struct ReaderCardPresentation<Content: View>: View {
     }
 
     private func openEvidence(_ bookmark: BookmarkedSection, _ folderID: Int64) {
-        withAnimation(.easeOut(duration: 0.15)) {
-            selection = (UUID(), bookmark, folderID)
-        }
+        guard selection?.bookmark != bookmark || selection?.folderID != folderID else { return }
+        selection = (UUID(), bookmark, folderID, EvidenceReaderOpening())
     }
 
     private func openDefinition(_ entries: [ReaderDefinitionEntry]) {
@@ -1528,8 +1538,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     }
 }
 
-/// The card and chapter have their own hosting tree. The compositor can move
-/// the card while the chapter loads without relaying out SwiftUI on each frame.
+/// Lay out the chapter at its final size, then animate the card and its text together.
 private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerRepresentable, Equatable {
     let id: UUID
     let reduceMotion: Bool
@@ -1561,6 +1570,10 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
             host = UIHostingController(rootView: content)
             self.reduceMotion = reduceMotion
             super.init(nibName: nil, bundle: nil)
+            opening.onReady = { [weak self] in
+                // Let SwiftUI commit the positioned text before animating its hosting view.
+                DispatchQueue.main.async { [weak self] in self?.beginOpeningIfReady() }
+            }
         }
 
         required init?(coder: NSCoder) { nil }
@@ -1589,24 +1602,30 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
         }
 
         private func beginOpeningIfReady() {
-            guard !didBeginOpening, view.window != nil, view.bounds.height > 0 else { return }
+            guard opening.isReady, !didBeginOpening, view.window != nil, view.bounds.height > 0 else { return }
             didBeginOpening = true
-            let layer = host.view.layer
-            let animation = CABasicAnimation(keyPath: reduceMotion ? "opacity" : "transform.translation.y")
-            animation.fromValue = reduceMotion ? 0 : view.bounds.height
-            animation.toValue = reduceMotion ? 1 : 0
-            animation.duration = reduceMotion ? 0.15 : (opening.hasSettled ? 0.22 : 0.16)
-            animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
-
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            CATransaction.setCompletionBlock { [opening] in
-                opening.hasSettled = true
-                LocalPerformanceRecorder.record(.evidenceCardOpeningSettled)
+            guard let card = host.viewIfLoaded else { return }
+            card.layoutIfNeeded()
+            UIView.performWithoutAnimation {
+                card.layer.opacity = 1
+                card.alpha = reduceMotion ? 0 : 1
+                card.transform = reduceMotion ? .identity : CGAffineTransform(translationX: 0, y: view.bounds.height)
             }
-            layer.opacity = 1
-            layer.add(animation, forKey: "evidence-card-opening")
-            CATransaction.commit()
+            let reveal = {
+                card.alpha = 1
+                card.transform = .identity
+            }
+            let settled = { LocalPerformanceRecorder.record(.evidenceCardOpeningSettled) }
+            if #available(iOS 18.0, *) {
+                UIView.animate(reduceMotion ? .easeOut(duration: 0.18) : .default, changes: reveal, completion: settled)
+            } else if reduceMotion {
+                UIView.animate(withDuration: 0.18, animations: reveal) { _ in settled() }
+            } else {
+                let animator = UIViewPropertyAnimator(duration: 0, timingParameters: UISpringTimingParameters())
+                animator.addAnimations(reveal)
+                animator.addCompletion { _ in settled() }
+                animator.startAnimation()
+            }
         }
     }
 }
@@ -2622,6 +2641,10 @@ struct ProjectView: View {
                     }
                 }
             }
+        }
+        .task(id: isProjectFolder && !projectBookmarks.isEmpty) {
+            guard isProjectFolder, !projectBookmarks.isEmpty else { return }
+            await Task.detached(priority: .utility) { _ = ReaderDefinitionRegistry.bundled }.value
         }
         .scrollIndicators(isProjectFolder ? .hidden : .automatic, axes: .vertical)
         .searchable(text: $evidenceSearchQuery, isPresented: $isEvidenceSearchPresented,

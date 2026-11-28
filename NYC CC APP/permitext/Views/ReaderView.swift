@@ -60,6 +60,7 @@ struct ReaderView: View {
         _loadedVersionFileName = State(initialValue: passage?.versionFileName)
     }
 
+    @Environment(\.evidenceReaderOpening) private var opening
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var pendingSourceEnable: ActiveCodeSourceNavigationTarget?
@@ -193,6 +194,7 @@ struct ReaderView: View {
                         LocalPerformanceRecorder.record(.passageContentAppeared)
                         #endif
                         os_signpost(.event, log: AppSignpost.reader, name: "passageContentAppeared")
+                        opening?.contentReady()
                     }
                 } else {
                     sectionLoadState
@@ -638,6 +640,7 @@ struct ReaderView: View {
                     description: "This passage belongs to a code source you turned off. Enable it to open the exact passage.",
                     accent: accentColor)
                 Button("Enable and open", action: enablePendingSource)
+                    .onAppear { opening?.contentReady() }
                     .buttonStyle(.borderedProminent)
                     .tint(accentColor)
                 Button("Cancel") { dismiss() }
@@ -654,7 +657,7 @@ struct ReaderView: View {
                         description: "This link does not match a section in the selected code library.",
                         accent: accentColor
                     )
-                    sectionRecoveryActions
+                    sectionRecoveryActions.onAppear { opening?.contentReady() }
                 case .failed(let message):
                     CodeEmptyStateCard(
                         title: "Couldn’t Load Section",
@@ -662,7 +665,7 @@ struct ReaderView: View {
                         description: message,
                         accent: accentColor
                     )
-                    sectionRecoveryActions
+                    sectionRecoveryActions.onAppear { opening?.contentReady() }
                 case .loaded:
                     EmptyView()
                 }
