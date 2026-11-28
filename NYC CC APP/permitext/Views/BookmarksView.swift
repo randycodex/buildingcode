@@ -2078,11 +2078,16 @@ struct ProjectView: View {
                 projectDashboardContent(compact: false, expandsCards: true)
                 projectDashboardContent(compact: true, expandsCards: true)
             }
-            ScrollView {
-                projectDashboardContent(compact: !dynamicTypeSize.isAccessibilitySize, expandsCards: false)
+            GeometryReader { viewport in
+                ScrollView {
+                    // Wrapped facts can select this layout while leaving room for the cards to grow.
+                    projectDashboardContent(compact: !dynamicTypeSize.isAccessibilitySize,
+                                            expandsCards: !dynamicTypeSize.isAccessibilitySize)
+                        .frame(minHeight: viewport.size.height, alignment: .topLeading)
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // The floating tab bar can cover part of the proposed content area.
@@ -2227,7 +2232,7 @@ struct ProjectView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.primary)
-            .padding(compact ? 8 : 14)
+            .padding(14)
             .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
             .projectTileSurface(colorHex: folder?.colorHex ?? CodeFolder.defaultColorHex)
         }
@@ -2761,6 +2766,7 @@ private extension View {
                         Color.clear
                             .glassEffect(.clear.tint(Color.primary.opacity(0.08)), in: shape)
                             .clipShape(shape)
+                            .opacity(0.16)
                     }
                 }
                 .allowsHitTesting(false)
