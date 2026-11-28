@@ -1985,6 +1985,7 @@ struct ProjectView: View {
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var sectionCardNamespace
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openProjectEvidenceReader) private var openProjectEvidenceReader
@@ -2096,6 +2097,7 @@ struct ProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: ProjectOverviewSection.self) { section in
             projectSectionDestination(section)
+                .cardZoomDestination(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
         }
         .toolbar {
             if isProjectFolder {
@@ -2604,6 +2606,7 @@ struct ProjectView: View {
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
             .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
+            .cardZoomSource(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
         }
         .accessibilityIdentifier("project-section-\(section.rawValue)")
     }

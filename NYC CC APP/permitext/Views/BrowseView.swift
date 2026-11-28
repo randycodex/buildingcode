@@ -41,13 +41,15 @@ struct BrowseView: View {
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.dismissReaderDefinitionCard) private var dismissReaderDefinitionCard
+    @Namespace private var chapterCardNamespace
     @State private var showsCodeSources = false
     @State private var showsReaderCodeLibrary = false
     @State private var showsPickerCodeSources = false
     @State private var browseHeading: ReaderBrowseHeading = .chapters
-    @State private var openedChapter: CodeChapter?
+    @State private var openedChapter: ChapterOpening?
     @State private var handoffInitialSection: CodeSectionSummary?
     @ObservedObject private var readerHandoff = NativeReaderHandoff.shared
     @State private var preparedNativeOpening: NativeReaderPreparedOpening?
@@ -65,6 +67,11 @@ struct BrowseView: View {
     @State private var rememberedNativeBlockIDs: [Int64: String] = [:]
     @State private var rememberedAnchorIDs: [Int64: String] = [:]
     private let tabBarClearance: CGFloat = 104
+
+    private struct ChapterOpening: Hashable {
+        let chapter: CodeChapter
+        let fromTile: Bool
+    }
 
     private var accentColor: Color {
         Color(uiColor: library.accentColor(for: activeCodeSectionID))
@@ -98,11 +105,17 @@ struct BrowseView: View {
             .toolbar {
                 CodeMainScreenToolbarTitle(title: browseHeading.rawValue, alignment: .center)
             }
-            .navigationDestination(item: $openedChapter) { chapter in
-                chapterDestination(chapter: chapter,
+            .navigationDestination(item: $openedChapter) { opening in
+                let chapter = opening.chapter
+                let destination = chapterDestination(chapter: chapter,
                     rememberedSectionID: rememberedSectionBinding(for: chapter.id),
                     rememberedAnchorID: rememberedAnchorBinding(for: chapter.id),
                     rememberedScrollOffset: rememberedScrollOffsetBinding(for: chapter.id))
+                if opening.fromTile {
+                    destination.cardZoomDestination(id: chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
+                } else {
+                    destination
+                }
             }
         }
         .preference(key: ReaderSessionSummaryKey.self, value: [browserContext: ReaderSessionSummary(
@@ -211,7 +224,9 @@ struct BrowseView: View {
                 if let preparationError {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(preparationError).font(.callout).foregroundStyle(.secondary)
-                        if let failedChapter { Button("Retry opening chapter") { prepareAndOpenChapter(failedChapter) } }
+                        if let failedChapter {
+                            Button("Retry opening chapter") { prepareAndOpenChapter(failedChapter, fromTile: false) }
+                        }
                     }
                     .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
                     .accessibilityIdentifier("reader-chapter-opening-error")
@@ -292,8 +307,9 @@ struct BrowseView: View {
     }
 
     private func chapterOpeningButton(_ chapter: CodeChapter, kind: ChapterTileKind) -> some View {
-        Button { prepareAndOpenChapter(chapter) } label: {
+        Button { prepareAndOpenChapter(chapter, fromTile: true) } label: {
             ChapterTile(chapter: chapter, palette: tilePalette(for: chapter), kind: kind)
+                .cardZoomSource(id: chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
         }
         .buttonStyle(.plain)
         .onAppear { library.prewarmChapterForBrowsing(chapter) }
@@ -312,7 +328,7 @@ struct BrowseView: View {
         failedChapter = nil
     }
 
-    private func prepareAndOpenChapter(_ chapter: CodeChapter) {
+    private func prepareAndOpenChapter(_ chapter: CodeChapter, fromTile: Bool) {
         guard library.isChapterEnabledForBrowsing(chapter) else { return }
         readerHandoff.cancel(in: browserContext)
         handoffInitialSection = nil
@@ -350,7 +366,7 @@ struct BrowseView: View {
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "chapterDestinationPrepared")
                 preparedNativeOpening = opening
-                openedChapter = chapter
+                openedChapter = ChapterOpening(chapter: chapter, fromTile: fromTile)
             } catch is CancellationError {
                 return
             } catch {
@@ -680,7 +696,7 @@ struct BrowseView: View {
             rememberedScrollOffsetBinding(for: target.chapter.id).wrappedValue = nil
             handoffInitialSection = target.section
             preparedNativeOpening = opening
-            openedChapter = target.chapter
+            openedChapter = ChapterOpening(chapter: target.chapter, fromTile: false)
             readerHandoff.finish(request, in: browserContext)
         } catch {
             guard !Task.isCancelled, request.permits(library.captureCodeSourceNavigationContext()),
