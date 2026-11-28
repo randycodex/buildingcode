@@ -613,8 +613,15 @@ struct ChapterReaderToolbarActions: ToolbarContent {
     let canOpenSections: Bool
     let onSections: () -> Void
     let onSearch: () -> Void
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
 
     var body: some ToolbarContent {
+        if !isEvidenceReaderCard {
+            toolbarButtons
+        }
+    }
+
+    private var toolbarButtons: some ToolbarContent {
         IconToolbarGroup {
             Button(action: onSections) {
                 ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")

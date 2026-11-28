@@ -279,21 +279,12 @@ extension View {
         }
     }
 
-    @ViewBuilder
     func codeNavigationTopScrollEdge() -> some View {
-        if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            overlay(alignment: .top) {
-                GeometryReader { proxy in
-                    CodeTopEdgeMaterial()
-                        .frame(height: proxy.safeAreaInsets.top)
-                        .ignoresSafeArea(.container, edges: .top)
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
+        modifier(CodeNavigationTopScrollEdge())
+    }
+
+    func codeReaderNavigationBackground(standardVisibility: Visibility? = nil) -> some View {
+        modifier(CodeReaderNavigationBackground(standardVisibility: standardVisibility))
     }
 
     @ViewBuilder
@@ -339,6 +330,50 @@ private struct TabAlignedHorizontalPadding: ViewModifier {
 
     func body(content: Content) -> some View {
         content.padding(.horizontal, CodeScreenMetrics.bottomControlHorizontalPadding - viewportInset)
+    }
+}
+
+private struct CodeNavigationTopScrollEdge: ViewModifier {
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            if isEvidenceReaderCard {
+                content.scrollEdgeEffectHidden(true, for: .top)
+            } else {
+                content.scrollEdgeEffectStyle(.soft, for: .top)
+            }
+        } else if isEvidenceReaderCard {
+            content
+        } else {
+            content.overlay(alignment: .top) {
+                GeometryReader { proxy in
+                    CodeTopEdgeMaterial()
+                        .frame(height: proxy.safeAreaInsets.top)
+                        .ignoresSafeArea(.container, edges: .top)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct CodeReaderNavigationBackground: ViewModifier {
+    let standardVisibility: Visibility?
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if isEvidenceReaderCard {
+            content
+                .toolbarBackground(Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        } else if let standardVisibility {
+            content.toolbarBackground(standardVisibility, for: .navigationBar)
+        } else {
+            content
+        }
     }
 }
 

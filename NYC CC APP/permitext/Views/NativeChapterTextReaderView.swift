@@ -30,6 +30,7 @@ struct NativeChapterTextReaderView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.evidenceReaderReady) private var evidenceReaderReady
     @State private var document: NativeReaderRuntimeDocument?
     @State private var displayBlocks: [NativeReaderDisplayBlock] = []
     @StateObject private var textLayout = NativeReaderTextGroupStore()
@@ -221,6 +222,7 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterContentAppeared)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterContentAppeared")
+                evidenceReaderReady?()
             }
         }
         .onChange(of: pendingInitialBlockID) { oldValue, newValue in
@@ -229,6 +231,7 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterRestorationCompleted)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterRestorationCompleted")
+                evidenceReaderReady?()
             }
         }
         .transaction { transaction in

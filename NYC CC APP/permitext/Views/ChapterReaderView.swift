@@ -144,7 +144,7 @@ struct ChapterReaderView: View {
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .codeReaderNavigationBackground(standardVisibility: .hidden)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor)

@@ -96,6 +96,7 @@ struct ChapterHTMLReaderView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.evidenceReaderReady) private var evidenceReaderReady
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.scenePhase) private var scenePhase
@@ -373,10 +374,10 @@ struct ChapterHTMLReaderView: View {
         .navigationDestination(item: $inlineReferenceDestination) { section in
             ReaderView(sectionID: section.id)
         }
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .codeReaderNavigationBackground(standardVisibility: .hidden)
         .toolbar {
 #if DEBUG
-            if NativeReaderRolloutPolicy.activeStage != .disabled {
+            if !isEvidenceReaderCard && NativeReaderRolloutPolicy.activeStage != .disabled {
                 ToolbarItem(placement: .topBarTrailing) {
                     readerDiagnosticSelector
                 }
@@ -620,6 +621,10 @@ struct ChapterHTMLReaderView: View {
             tracksScrollOffset: readerIsVisible && isBrowserTabActive && scenePhase == .active,
             onLoadStateChange: { state in
                 htmlLoadState = state
+                switch state {
+                case .loading: break
+                default: evidenceReaderReady?()
+                }
             },
             onVisibleAnchorChange: { anchorID in
                 guard let anchor = anchorMatchingReportedAnchorID(anchorID) else { return }

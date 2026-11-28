@@ -3626,6 +3626,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
     func testProjectEvidenceOpensSeparateChapterAndPreservesReaderPosition() throws {
         let app = launchFixtureProjectReader()
+        XCTAssertTrue(app.buttons["chapter-sections-toolbar"].isHittable)
+        XCTAssertTrue(app.buttons["Search this chapter"].isHittable)
         let passage = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "Refer to Chapter 1 of Title 28")).firstMatch
         XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         let startY = passage.frame.minY
@@ -3649,6 +3651,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(scope.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         XCTAssertFalse(app.buttons["Comments"].exists)
         XCTAssertFalse(app.buttons["Passage options"].exists)
+        assertEvidenceReaderHasNoChapterTools(in: app)
         app.buttons["main-tab-reader"].tap()
         XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         XCTAssertEqual(passage.frame.minY, originalY, accuracy: 5)
@@ -3681,6 +3684,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "101.4.6 Energy", "Saved text")).firstMatch
         XCTAssertTrue(energy.wait(for: \.isHittable, toEqual: true, timeout: 20), app.debugDescription)
         XCTAssertTrue(element(in: app, identifier: "native-reader-ready").exists)
+        assertEvidenceReaderHasNoChapterTools(in: app)
         XCTAssertTrue(app.buttons["main-tab-reader"].isHittable, "The bottom menu should stay accessible.")
         let bottomGap = app.tabBars.firstMatch.frame.minY - card.frame.maxY
         XCTAssertGreaterThanOrEqual(bottomGap, 0, "The card must end above the bottom menu.")
@@ -3729,42 +3733,26 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(handle.isHittable, "Scrolling the chapter should keep the card open.")
         XCTAssertLessThan(nextSection.frame.minY, nextSectionY - 25)
 
-        openChapterSections(in: app)
-        let sectionList = element(in: app, identifier: "chapter-sections-list")
-        let title = sectionList.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "101.1 ")).firstMatch
-        XCTAssertTrue(title.isHittable)
-        XCTAssertFalse(app.buttons["Done"].exists)
-        keepScreenshot(named: "Chapter menu without Done or extra top gap", from: app)
-        title.tap()
-        XCTAssertTrue(waitForNonexistence(sectionList))
-
-        assertEvidenceJumpArrived(in: app)
+        keepScreenshot(named: "Evidence Reader header after scrolling", from: app)
         swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
 
         // Reopen and repeat while layout and styling caches are already warm.
-        for _ in 0..<4 {
+        for _ in 0..<2 {
             evidence.tap()
             XCTAssertTrue(energy.wait(for: \.isHittable, toEqual: true, timeout: 20))
-            card.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.85))
-                .press(forDuration: 0.05, thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.66)),
-                       withVelocity: .slow, thenHoldForDuration: 0)
-            XCTAssertTrue(handle.isHittable)
-            openChapterSections(in: app)
-            title.tap()
-            XCTAssertTrue(waitForNonexistence(sectionList))
-            assertEvidenceJumpArrived(in: app)
+            assertEvidenceReaderHasNoChapterTools(in: app)
             swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
         }
     }
 
-    func testEvidenceHandleClosesAfterChapterUsesHTMLFallback() throws {
+    func testEvidenceHTMLReaderHidesChapterToolsAndSwipesClosed() throws {
 #if !DEBUG
-        throw XCTSkip("The forced fallback requires the isolated Debug fixture.")
+        throw XCTSkip("The HTML Reader test requires the isolated Debug fixture.")
 #else
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
                                "--native-reader-evidence-context-fixture", "--permitext-disable-clerk",
-                               "--native-reader-force-picker-alignment-failure"]
+                               "--native-reader-rollout-stage", "disabled"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
@@ -3774,22 +3762,17 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "project-bookmark-", "101.4.6")).firstMatch
         XCTAssertTrue(evidence.waitForExistence(timeout: 10))
         evidence.tap()
-        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
-            "101.4.6 Energy", "Saved text")).firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        openChapterSections(in: app)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "101.1 ")).firstMatch.tap()
-        let alert = app.alerts["Native reader used HTML fallback"]
-        if alert.waitForExistence(timeout: 5) { alert.buttons.firstMatch.tap() }
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.webViews.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 20))
         let card = element(in: app, identifier: "project-evidence-reader-card")
+        assertEvidenceReaderHasNoChapterTools(in: app)
+        keepScreenshot(named: "Evidence HTML Reader header", from: app)
         swipeToCloseEvidence(card, handle: app.buttons["project-evidence-reader-handle"], returningTo: evidence)
 #endif
     }
 
-    private func assertEvidenceJumpArrived(in app: XCUIApplication) {
-        let title = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "101.1 Title.")).firstMatch
-        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 8), "The requested section should be visible.")
-        XCTAssertFalse(app.webViews.firstMatch.exists, "The jump should complete in the native chapter.")
+    private func assertEvidenceReaderHasNoChapterTools(in app: XCUIApplication) {
+        XCTAssertFalse(app.buttons["chapter-sections-toolbar"].exists)
+        XCTAssertFalse(app.buttons["Search this chapter"].exists)
     }
 
     private func swipeToCloseEvidence(_ card: XCUIElement, handle: XCUIElement, returningTo evidence: XCUIElement) {

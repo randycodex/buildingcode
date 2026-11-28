@@ -1334,10 +1334,19 @@ private struct OpenProjectEvidenceReaderKey: EnvironmentKey {
     static let defaultValue: ((BookmarkedSection, Int64) -> Void)? = nil
 }
 
+private struct EvidenceReaderReadyKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var openProjectEvidenceReader: ((BookmarkedSection, Int64) -> Void)? {
         get { self[OpenProjectEvidenceReaderKey.self] }
         set { self[OpenProjectEvidenceReaderKey.self] = newValue }
+    }
+
+    var evidenceReaderReady: (() -> Void)? {
+        get { self[EvidenceReaderReadyKey.self] }
+        set { self[EvidenceReaderReadyKey.self] = newValue }
     }
 }
 
@@ -1348,7 +1357,8 @@ struct ReaderCardPresentation<Content: View>: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    @State private var selection: (bookmark: BookmarkedSection, folderID: Int64)?
+    @State private var selection: (id: UUID, bookmark: BookmarkedSection, folderID: Int64)?
+    @State private var presentedEvidenceID: UUID?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
 
@@ -1364,6 +1374,7 @@ struct ReaderCardPresentation<Content: View>: View {
             GeometryReader { geometry in
                 ZStack(alignment: .bottom) {
                     if let selection {
+                        let isEvidencePresented = presentedEvidenceID == selection.id
                         Color.black.opacity(0.28)
                             .accessibilityHidden(true)
                             .transition(.opacity)
@@ -1377,14 +1388,23 @@ struct ReaderCardPresentation<Content: View>: View {
                                 }
                                 .environment(\.isEvidenceReaderCard, true)
                                 .environment(\.openReaderDefinitionCard, openDefinition)
+                                .environment(\.evidenceReaderReady, { presentEvidenceCard(id: selection.id) })
                             }
                         } surface: {
                             Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
                         }
                         .frame(height: max(0, geometry.size.height - CodeScreenMetrics.bottomControlTabBarGap))
                         .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
-                        .accessibilityHidden(isDefinitionPresented)
+                        .offset(y: isEvidencePresented || reduceMotion ? 0 : geometry.size.height)
+                        .opacity(isEvidencePresented || !reduceMotion ? 1 : 0)
+                        .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .opacity : .move(edge: .bottom)))
+                        .allowsHitTesting(isEvidencePresented)
+                        .accessibilityHidden(!isEvidencePresented || isDefinitionPresented)
+                        .task(id: selection.id) {
+                            // Keep the existing loading and recovery UI reachable if content takes longer.
+                            try? await Task.sleep(for: .milliseconds(800))
+                            if !Task.isCancelled { presentEvidenceCard(id: selection.id) }
+                        }
                     }
 
                     if isDefinitionPresented {
@@ -1423,7 +1443,20 @@ struct ReaderCardPresentation<Content: View>: View {
     }
 
     private func openEvidence(_ bookmark: BookmarkedSection, _ folderID: Int64) {
-        withAnimation(animation) { selection = (bookmark, folderID) }
+        withAnimation(.easeOut(duration: 0.15)) {
+            selection = (UUID(), bookmark, folderID)
+        }
+    }
+
+    private func presentEvidenceCard(id: UUID) {
+        guard selection?.id == id, presentedEvidenceID != id else { return }
+        // The offscreen Reader can lay out the saved passage without interrupting the slide.
+        withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.26)) {
+            presentedEvidenceID = id
+        } completion: {
+            guard selection?.id == id else { return }
+            LocalPerformanceRecorder.record(.evidenceCardOpeningSettled)
+        }
     }
 
     private func openDefinition(_ entries: [ReaderDefinitionEntry]) {

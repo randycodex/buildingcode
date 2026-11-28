@@ -61,6 +61,7 @@ struct ReaderView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.evidenceReaderReady) private var evidenceReaderReady
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var pendingSourceEnable: ActiveCodeSourceNavigationTarget?
     @State private var pendingSourceContext: CodeLibraryViewModel.CodeSourceNavigationContext?
@@ -193,6 +194,7 @@ struct ReaderView: View {
                         LocalPerformanceRecorder.record(.passageContentAppeared)
                         #endif
                         os_signpost(.event, log: AppSignpost.reader, name: "passageContentAppeared")
+                        evidenceReaderReady?()
                     }
                 } else {
                     sectionLoadState
@@ -204,6 +206,7 @@ struct ReaderView: View {
         }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .codeReaderNavigationBackground()
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 ReaderCurrentSectionBookmarkButton(sectionID: sectionID, accentColor: accentColor)

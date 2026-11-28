@@ -18,7 +18,7 @@ enum LocalPerformanceRecorder {
         case chapterOpenRequested, chapterDestinationPrepared, nativeChapterContentAppeared, nativeChapterRestorationCompleted
         case newNoteOpenRequested, notebookEditorLoadRequested, notebookEditorShellLoaded
         case notebookEditorDocumentMounted, notebookEditorReady
-        case evidencePassageOpenRequested, linkedChapterPrepared
+        case evidencePassageOpenRequested, evidenceCardOpeningSettled, linkedChapterPrepared
         case evidenceChapterJumpRequested, evidenceCardDismissRequested, evidenceCardDismissCompleted
         case nativeChapterPositioningStarted, nativeChapterTargetPositioned, nativeChapterTransitionSettled
         case nativeChapterPositioningFailed, nativeChapterFallbackRequested
