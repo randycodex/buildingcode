@@ -2390,6 +2390,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                 let remembered = rememberedSources[context].flatMap { source in
                     library.availableVersions.contains(where: { $0.fileName == source.versionFileName }) ? source : nil
                 }
+                let source = summary?.source ?? remembered?.source ?? (context == .primary ? "Reader 1" : "Reader 2")
                 Button {
                     if requestedReaderContext != nil && context == visibleReaderContext {
                         requestedReaderContext = nil
@@ -2400,10 +2401,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                         if context == .secondary { hasOpenedSecondary = true }
                     }
                 } label: {
-                    Text(summary?.source ?? remembered?.source ?? (context == .primary ? "Reader 1" : "Reader 2"))
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
+                    readingSwitcherLabel(source)
                         .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity)
                         .frame(height: readingSwitcherHeight)
@@ -2418,6 +2416,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(source))
                 .accessibilityIdentifier("reader-session-\(context.rawValue)")
                 .accessibilityValue(preparing ? "Preparing" : "")
                 .accessibilityHint(hint)
@@ -2440,6 +2439,26 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
         .codeLiquidGlassCapsule()
         .padding(.top, CodeScreenMetrics.readerControlsTopPadding)
         .codePlacementAboveTabBar()
+    }
+
+    private func readingSwitcherLabel(_ source: String) -> some View {
+        let separator = source.range(of: " · ", options: .backwards)
+        let name = separator.map { String(source[..<$0.lowerBound]) } ?? source
+        let editionSuffix = separator.map { String(source[$0.lowerBound...]) }
+        return ViewThatFits(in: .horizontal) {
+            Text(source)
+                .fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: 0) {
+                Text(ReaderCodePickerIdentity.abbreviation(for: name))
+                    .minimumScaleFactor(0.75)
+                if let editionSuffix {
+                    Text(editionSuffix)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+        }
+        .font(.caption.weight(.semibold))
+        .lineLimit(1)
     }
 
     @ViewBuilder

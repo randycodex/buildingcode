@@ -601,6 +601,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         assertSource("Plumbing Code", in: primary)
         XCTAssertFalse(app.buttons["reader-code-picker"].exists)
 
+        primary.tap()
+        XCTAssertTrue(app.navigationBars["Code Library"].waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@",
+                                        "reader-code-", "2025 Energy Conservation Code")).firstMatch.tap()
+        XCTAssertTrue(browser.waitForExistence(timeout: 20))
+        assertSource("Energy Conservation Code · 2025", in: primary)
+        assertSource("Mechanical Code", in: secondary)
+        XCTAssertEqual(primary.frame.height, sectionSelectorHeight, accuracy: 1)
+        keepScreenshot(named: "Long Reader code name uses its abbreviation and year", from: app)
+
 #endif
     }
 

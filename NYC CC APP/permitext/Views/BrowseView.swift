@@ -23,6 +23,17 @@ enum ReaderCodePickerIdentity {
             return name
         }
     }
+
+    static func abbreviation(for value: String) -> String {
+        let name = normalizedName(value)
+        let profile = CodeSectionThemeProfile(codeSectionName: name)
+        if profile != .building || name.contains("building code"),
+           let prefix = CodeSectionThemeProfile.notebookReferenceProfiles.first(where: { $0.value == profile })?.key {
+            return prefix.uppercased()
+        }
+        let words = name.split { !$0.isLetter && !$0.isNumber }
+        return words.count > 1 ? String(words.compactMap(\.first)).uppercased() : String(value.prefix(4))
+    }
 }
 
 struct BrowseView: View {
