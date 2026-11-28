@@ -30,7 +30,6 @@ struct NativeChapterTextReaderView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
-    @Environment(\.evidenceReaderReady) private var evidenceReaderReady
     @State private var document: NativeReaderRuntimeDocument?
     @State private var displayBlocks: [NativeReaderDisplayBlock] = []
     @StateObject private var textLayout = NativeReaderTextGroupStore()
@@ -161,6 +160,11 @@ struct NativeChapterTextReaderView: View {
             ReaderDefinitionContext(versionFileName: route.sourceURL.path,
                                     codeSectionID: codeSectionID, chapterNumber: chapter.chapterNumber, chapterID: chapter.id)
         })
+        .codeEvidenceChapterHeader(accent: accentColor) {
+            ReaderChapterTitle(title: chapter.title, currentSection: currentSectionTarget?.menuLabel ?? "",
+                               accent: accentColor, compact: true)
+                .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+        }
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .fullScreenCover(item: $expandedMedia) { media in
             ZoomableImageViewer(image: media.image, accessibilityText: media.accessibilityText)
@@ -222,7 +226,6 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterContentAppeared)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterContentAppeared")
-                evidenceReaderReady?()
             }
         }
         .onChange(of: pendingInitialBlockID) { oldValue, newValue in
@@ -231,7 +234,6 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterRestorationCompleted)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterRestorationCompleted")
-                evidenceReaderReady?()
             }
         }
         .transaction { transaction in
@@ -303,9 +305,11 @@ struct NativeChapterTextReaderView: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                ReaderChapterTitle(title: chapter.title, currentSection: currentSectionTarget?.menuLabel ?? "", accent: accentColor)
-                .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+            if !isEvidenceReaderCard {
+                ToolbarItem(placement: .principal) {
+                    ReaderChapterTitle(title: chapter.title, currentSection: currentSectionTarget?.menuLabel ?? "", accent: accentColor)
+                        .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+                }
             }
             ChapterReaderToolbarActions(canOpenSections: !sectionTargets.isEmpty) {
                 closeChapterSearch()
@@ -3885,7 +3889,7 @@ enum NativeReaderAttributedTextBuilder {
 }
 
 // Avoid flashing a loading indicator during cached reads or position restoration.
-private struct NativeReaderLoadingPlaceholder: View {
+struct NativeReaderLoadingPlaceholder: View {
     @State private var showProgress = false
 
     var body: some View {

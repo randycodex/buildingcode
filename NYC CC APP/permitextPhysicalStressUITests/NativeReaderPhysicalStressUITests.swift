@@ -3745,6 +3745,33 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
     }
 
+    func testEvidenceCompactHeaderFitsTheChapterSevenTitle() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-compact-header-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-evidence"].tap()
+        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "project-bookmark-", "702.1")).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        evidence.tap()
+
+        let card = element(in: app, identifier: "project-evidence-reader-card")
+        let title = app.staticTexts["reader-chapter-title"]
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertEqual(title.label, "Fire and Smoke Protection Features")
+        let titleBottom = title.frame.maxY - card.frame.minY
+        print("Evidence title ends \(titleBottom) pt below card top")
+        XCTAssertLessThan(titleBottom, 68)
+        let heading = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "702.1 Definitions")).firstMatch
+        XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        keepScreenshot(named: "Evidence compact Chapter 7 header", from: app)
+        swipeToCloseEvidence(card, handle: app.buttons["project-evidence-reader-handle"], returningTo: evidence)
+    }
+
     func testEvidenceHTMLReaderHidesChapterToolsAndSwipesClosed() throws {
 #if !DEBUG
         throw XCTSkip("The HTML Reader test requires the isolated Debug fixture.")

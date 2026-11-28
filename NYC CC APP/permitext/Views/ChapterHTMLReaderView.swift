@@ -96,7 +96,6 @@ struct ChapterHTMLReaderView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
-    @Environment(\.evidenceReaderReady) private var evidenceReaderReady
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.scenePhase) private var scenePhase
@@ -356,6 +355,15 @@ struct ChapterHTMLReaderView: View {
                 } else if hasActivatedHTMLReader {
                     htmlReader(chapterURL: chapterURL, readAccessURL: readAccessURL)
                         .codeNavigationTopScrollEdge()
+                        .codeEvidenceChapterHeader(accent: accentColor) {
+                            ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel(in: jumpTargets),
+                                               accent: accentColor, compact: true)
+                                .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+                                .padding(.horizontal, CodeScreenMetrics.toolbarButtonSize)
+                                .overlay(alignment: .trailing) {
+                                    ReaderCurrentSectionBookmarkButton(sectionID: currentBookmarkSectionID, accentColor: accentColor)
+                                }
+                        }
                 } else {
                     chapterLoadingShell
                 }
@@ -372,7 +380,7 @@ struct ChapterHTMLReaderView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $inlineReferenceDestination) { section in
-            ReaderView(sectionID: section.id)
+            referencedSectionReader(section)
         }
         .codeReaderNavigationBackground(standardVisibility: .hidden)
         .toolbar {
@@ -385,7 +393,7 @@ struct ChapterHTMLReaderView: View {
 #endif
             // The native and legacy text Readers supply their own toolbars.
             // Only the HTML presentation uses this wrapper's anchor picker.
-            if !usesNativeRolloutReader && chapterURL != nil {
+            if !isEvidenceReaderCard && !usesNativeRolloutReader && chapterURL != nil {
                 let targets = jumpTargets
                 ToolbarItem(placement: .principal) {
                     ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel(in: targets), accent: accentColor)
@@ -506,7 +514,7 @@ struct ChapterHTMLReaderView: View {
             .environmentObject(library)
         }
         .navigationDestination(item: $openedSection) { section in
-            ReaderView(sectionID: section.id)
+            referencedSectionReader(section)
                 .environmentObject(library)
         }
         .onDisappear {
@@ -529,6 +537,15 @@ struct ChapterHTMLReaderView: View {
             Text(nativeReaderFallbackMessage ?? "The native reader could not validate this chapter.")
         }
 #endif
+    }
+
+    @ViewBuilder
+    private func referencedSectionReader(_ section: CodeSectionSummary) -> some View {
+        if isEvidenceReaderCard {
+            ReaderView(sectionID: section.id).toolbar(.visible, for: .navigationBar)
+        } else {
+            ReaderView(sectionID: section.id)
+        }
     }
 
     private var readerDiagnosticSelector: some View {
@@ -621,10 +638,6 @@ struct ChapterHTMLReaderView: View {
             tracksScrollOffset: readerIsVisible && isBrowserTabActive && scenePhase == .active,
             onLoadStateChange: { state in
                 htmlLoadState = state
-                switch state {
-                case .loading: break
-                default: evidenceReaderReady?()
-                }
             },
             onVisibleAnchorChange: { anchorID in
                 guard let anchor = anchorMatchingReportedAnchorID(anchorID) else { return }

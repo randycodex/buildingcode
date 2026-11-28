@@ -1334,19 +1334,10 @@ private struct OpenProjectEvidenceReaderKey: EnvironmentKey {
     static let defaultValue: ((BookmarkedSection, Int64) -> Void)? = nil
 }
 
-private struct EvidenceReaderReadyKey: EnvironmentKey {
-    static let defaultValue: (() -> Void)? = nil
-}
-
 extension EnvironmentValues {
     var openProjectEvidenceReader: ((BookmarkedSection, Int64) -> Void)? {
         get { self[OpenProjectEvidenceReaderKey.self] }
         set { self[OpenProjectEvidenceReaderKey.self] = newValue }
-    }
-
-    var evidenceReaderReady: (() -> Void)? {
-        get { self[EvidenceReaderReadyKey.self] }
-        set { self[EvidenceReaderReadyKey.self] = newValue }
     }
 }
 
@@ -1358,7 +1349,6 @@ struct ReaderCardPresentation<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var selection: (id: UUID, bookmark: BookmarkedSection, folderID: Int64)?
-    @State private var presentedEvidenceID: UUID?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
 
@@ -1374,37 +1364,30 @@ struct ReaderCardPresentation<Content: View>: View {
             GeometryReader { geometry in
                 ZStack(alignment: .bottom) {
                     if let selection {
-                        let isEvidencePresented = presentedEvidenceID == selection.id
                         Color.black.opacity(0.28)
                             .accessibilityHidden(true)
                             .transition(.opacity)
 
-                        ReaderFloatingCard(identifier: "project-evidence-reader-card",
-                                           handleIdentifier: "project-evidence-reader-handle",
-                                           dismissLabel: "Close Evidence Reader", onDismiss: dismissReader) {
-                            ProjectEvidenceReaderHost {
+                        ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme) {
+                            ReaderFloatingCard(identifier: "project-evidence-reader-card",
+                                               handleIdentifier: "project-evidence-reader-handle",
+                                               dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
+                                               handleHeight: 28) {
                                 NavigationStack {
                                     selection.bookmark.chapterReader(in: selection.folderID, library: library)
                                 }
                                 .environment(\.isEvidenceReaderCard, true)
                                 .environment(\.openReaderDefinitionCard, openDefinition)
-                                .environment(\.evidenceReaderReady, { presentEvidenceCard(id: selection.id) })
+                            } surface: {
+                                Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
                             }
-                        } surface: {
-                            Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
                         }
+                        .equatable()
+                        .frame(maxWidth: .infinity)
                         .frame(height: max(0, geometry.size.height - CodeScreenMetrics.bottomControlTabBarGap))
                         .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
-                        .offset(y: isEvidencePresented || reduceMotion ? 0 : geometry.size.height)
-                        .opacity(isEvidencePresented || !reduceMotion ? 1 : 0)
                         .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .opacity : .move(edge: .bottom)))
-                        .allowsHitTesting(isEvidencePresented)
-                        .accessibilityHidden(!isEvidencePresented || isDefinitionPresented)
-                        .task(id: selection.id) {
-                            // Keep the existing loading and recovery UI reachable if content takes longer.
-                            try? await Task.sleep(for: .milliseconds(800))
-                            if !Task.isCancelled { presentEvidenceCard(id: selection.id) }
-                        }
+                        .accessibilityHidden(isDefinitionPresented)
                     }
 
                     if isDefinitionPresented {
@@ -1448,17 +1431,6 @@ struct ReaderCardPresentation<Content: View>: View {
         }
     }
 
-    private func presentEvidenceCard(id: UUID) {
-        guard selection?.id == id, presentedEvidenceID != id else { return }
-        // The offscreen Reader can lay out the saved passage without interrupting the slide.
-        withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.26)) {
-            presentedEvidenceID = id
-        } completion: {
-            guard selection?.id == id else { return }
-            LocalPerformanceRecorder.record(.evidenceCardOpeningSettled)
-        }
-    }
-
     private func openDefinition(_ entries: [ReaderDefinitionEntry]) {
         withAnimation(animation) {
             isDefinitionExpanded = false
@@ -1487,6 +1459,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     let dismissLabel: String
     let onDismiss: () -> Void
     var onExpand: (() -> Void)? = nil
+    var handleHeight: CGFloat = 32
     @ViewBuilder let content: () -> Content
     @ViewBuilder let surface: () -> Surface
 
@@ -1498,7 +1471,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
             Capsule()
                 .fill(.secondary)
                 .frame(width: 44, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 32)
+                .frame(maxWidth: .infinity, minHeight: handleHeight)
                 .contentShape(Rectangle())
                 .gesture(handleGesture)
                 .accessibilityElement(children: .ignore)
@@ -1537,18 +1510,81 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     }
 }
 
-/// Keep the chapter's navigation and toolbars independent of the Evidence list.
-private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerRepresentable {
+/// The card and chapter have their own hosting tree. The compositor can move
+/// the card while the chapter loads without relaying out SwiftUI on each frame.
+private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerRepresentable, Equatable {
+    let id: UUID
+    let reduceMotion: Bool
+    let colorScheme: ColorScheme
     @ViewBuilder let content: () -> Content
 
-    func makeUIViewController(context: Context) -> UIHostingController<Content> {
-        let controller = UIHostingController(rootView: content())
-        controller.view.backgroundColor = .clear
-        return controller
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.reduceMotion == rhs.reduceMotion && lhs.colorScheme == rhs.colorScheme
     }
 
-    func updateUIViewController(_ controller: UIHostingController<Content>, context: Context) {
-        controller.rootView = content()
+    func makeUIViewController(context: Context) -> Controller {
+        Controller(content: content(), reduceMotion: reduceMotion)
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.host.rootView = content()
+    }
+
+    final class Controller: UIViewController {
+        let host: UIHostingController<Content>
+        private let reduceMotion: Bool
+        private var didBeginOpening = false
+
+        init(content: Content, reduceMotion: Bool) {
+            host = UIHostingController(rootView: content)
+            self.reduceMotion = reduceMotion
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+            view.clipsToBounds = true
+            addChild(host)
+            host.view.backgroundColor = .clear
+            host.view.layer.opacity = 0
+            host.view.frame = view.bounds
+            host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            beginOpeningIfReady()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            beginOpeningIfReady()
+        }
+
+        private func beginOpeningIfReady() {
+            guard !didBeginOpening, view.window != nil, view.bounds.height > 0 else { return }
+            didBeginOpening = true
+            let layer = host.view.layer
+            let animation = CABasicAnimation(keyPath: reduceMotion ? "opacity" : "transform.translation.y")
+            animation.fromValue = reduceMotion ? 0 : view.bounds.height
+            animation.toValue = reduceMotion ? 1 : 0
+            animation.duration = reduceMotion ? 0.15 : 0.22
+            animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            CATransaction.setCompletionBlock {
+                LocalPerformanceRecorder.record(.evidenceCardOpeningSettled)
+            }
+            layer.opacity = 1
+            layer.add(animation, forKey: "evidence-card-opening")
+            CATransaction.commit()
+        }
     }
 }
 

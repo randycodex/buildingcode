@@ -254,6 +254,7 @@ struct LinkedChapterReaderDestination: View {
     let passages: [NotebookEvidencePassage]
     var isWholeSection = false
     var evidenceFolderID: Int64? = nil
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @ObservedObject private var sharedLibrary: CodeLibraryViewModel
     @State private var prepared: PreparedSearchReaderDestination?
     @State private var fallbackLibrary: CodeLibraryViewModel?
@@ -294,7 +295,11 @@ struct LinkedChapterReaderDestination: View {
                         selectedExcerpts: isWholeSection ? [] : passages.map(\.exact))
                 }
             } else {
-                ProgressView("Opening passage…")
+                if isEvidenceReaderCard {
+                    NativeReaderLoadingPlaceholder()
+                } else {
+                    ProgressView("Opening passage…")
+                }
             }
         }
         .task(id: sharedLibrary.activeCodeSourceRevision) {

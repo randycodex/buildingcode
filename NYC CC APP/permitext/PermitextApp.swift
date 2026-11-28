@@ -1035,6 +1035,14 @@ private struct Phase3EntitledResearchHarness: View {
                 return
             }
         }
+        if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-compact-header-fixture") {
+            guard let chapter = library.chapters(for: chapterOne.codeSectionID).first(where: { $0.chapterNumber == "7" }),
+                  let definitions = library.sections(for: chapter).first(where: { $0.sectionNumber == "702.1" }),
+                  library.saveSection(sectionID: definitions.id, toFolderIDs: [acceptanceProject.id]) else {
+                failureMessage = "The Evidence header fixture could not save Building Code Section 702.1."
+                return
+            }
+        }
         if ProcessInfo.processInfo.arguments.contains("--native-project-evidence-toolbar-fixture") {
             guard let scope = library.sections(for: chapterOne).first(where: { $0.sectionNumber == "101.2" }),
                   library.saveSection(sectionID: scope.id, toFolderIDs: [acceptanceProject.id]) else {

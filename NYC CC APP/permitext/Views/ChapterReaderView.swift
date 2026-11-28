@@ -22,6 +22,7 @@ struct ChapterReaderView: View {
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var blocks: [CodeLibraryViewModel.ChapterReaderBlockSummary] = []
     @State private var selectedJumpSectionID: Int64?
@@ -145,15 +146,27 @@ struct ChapterReaderView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .codeReaderNavigationBackground(standardVisibility: .hidden)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor)
+        .codeEvidenceChapterHeader(accent: accentColor) {
+            ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor, compact: true)
                 .sourceProblemReporting(sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                ReaderCurrentSectionBookmarkButton(
-                    sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id,
-                    accentColor: accentColor)
+                .padding(.horizontal, CodeScreenMetrics.toolbarButtonSize)
+                .overlay(alignment: .trailing) {
+                    ReaderCurrentSectionBookmarkButton(
+                        sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id, accentColor: accentColor
+                    )
+                }
+        }
+        .toolbar {
+            if !isEvidenceReaderCard {
+                ToolbarItem(placement: .principal) {
+                    ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor)
+                        .sourceProblemReporting(sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ReaderCurrentSectionBookmarkButton(
+                        sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id,
+                        accentColor: accentColor)
+                }
             }
 
             ChapterReaderToolbarActions(canOpenSections: blocks.contains { !duplicateHeadingSectionIDs.contains($0.id) }) {
@@ -928,6 +941,7 @@ struct ReaderChapterTitle: View {
     let title: String
     let currentSection: String
     let accent: Color
+    var compact = false
 
     var body: some View {
         Text(title)
@@ -935,10 +949,38 @@ struct ReaderChapterTitle: View {
             .foregroundStyle(accent)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .frame(maxWidth: 250, minHeight: CodeScreenMetrics.toolbarButtonSize)
+            .frame(maxWidth: compact ? .infinity : 250, minHeight: compact ? 20 : CodeScreenMetrics.toolbarButtonSize)
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(currentSection)
             .accessibilityIdentifier("reader-chapter-title")
+    }
+}
+
+extension View {
+    func codeEvidenceChapterHeader<Header: View>(accent: Color, @ViewBuilder header: () -> Header) -> some View {
+        modifier(EvidenceChapterHeader(accent: accent, header: header()))
+    }
+}
+
+private struct EvidenceChapterHeader<Header: View>: ViewModifier {
+    let accent: Color
+    let header: Header
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+
+    func body(content: Content) -> some View {
+        if isEvidenceReaderCard {
+            VStack(spacing: 0) {
+                header
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
+                    .padding(.vertical, 7)
+                    .background { CodeAppBackdrop(accent: accent) }
+                content
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        } else {
+            content
+        }
     }
 }
 
