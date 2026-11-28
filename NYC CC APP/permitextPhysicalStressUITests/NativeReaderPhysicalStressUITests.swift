@@ -5924,10 +5924,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.5))
         let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
         start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(app.menuItems["Look Up"].exists, "A cross-provision selection should offer Apple's text actions.")
+        XCTAssertEqual(app.menuItems.matching(identifier: "Copy").count, 1)
+        XCTAssertTrue(element(in: app, identifier: "reader-selection-end-handle").isHittable)
         keepScreenshot(named: "One selection across Building Code 101.1 and 101.2", from: app)
 
-        let ask = app.menuItems["Ask Assistant"].firstMatch
-        XCTAssertTrue(ask.waitForExistence(timeout: 10), app.debugDescription)
+        let ask = revealReaderMenuItem("Ask Assistant", in: app)
+        XCTAssertTrue(ask.isHittable, app.debugDescription)
+        XCTAssertTrue(app.buttons["Share…"].exists || app.menuItems["Share…"].exists)
+        keepScreenshot(named: "Expanded iOS menu for one chapter selection", from: app)
         ask.tap()
         let excerpts = app.buttons["2 selected passages"]
         XCTAssertTrue(excerpts.waitForExistence(timeout: 15), app.debugDescription)
@@ -5970,10 +5976,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
         start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
 
-        let save = app.menuItems["Save to Evidence"].firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue(app.menuItems["Copy"].exists)
-        XCTAssertTrue(app.menuItems["Ask Assistant"].exists)
+        XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        let save = revealReaderMenuItem("Save to Evidence", in: app)
+        XCTAssertTrue(save.isHittable, app.debugDescription)
         save.tap()
 
         app.buttons["main-tab-saved"].tap()
@@ -6009,10 +6014,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #if !DEBUG
         throw XCTSkip("Chapter selection uses the isolated Assistant fixture.")
 #else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        let app = launchFixtureProjectReader()
 
         func paragraph(containing text: String) -> XCUIElement {
             app.textViews.matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", text, text)).firstMatch
@@ -6055,7 +6057,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let secondFrame = second.frame
         screen.withOffset(CGVector(dx: secondFrame.minX + secondFrame.width * 0.18,
                                    dy: secondFrame.minY + secondFrame.height * 0.08)).tap()
-        XCTAssertTrue(ask.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(revealReaderMenuItem("Ask Assistant", in: app).isHittable, app.debugDescription)
 
         let lowerLine = second.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.7))
         end.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -6073,8 +6075,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(end.frame.midY, endY, accuracy: 1)
         keepScreenshot(named: "Chapter selection adjusted with both handles", from: app)
 
-        XCTAssertTrue(ask.waitForExistence(timeout: 10), app.debugDescription)
-        ask.tap()
+        let action = revealReaderMenuItem("Ask Assistant", in: app)
+        XCTAssertTrue(action.isHittable, app.debugDescription)
+        action.tap()
         let excerpts = app.buttons["2 selected passages"]
         XCTAssertTrue(excerpts.waitForExistence(timeout: 15), app.debugDescription)
         // The isolated backend uses a fixed citation label. Test its separate excerpts here,
@@ -6086,6 +6089,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(secondExcerpt.waitForExistence(timeout: 5), app.debugDescription)
         keepScreenshot(named: "Both excerpts after adjusting the selection handles", from: app)
 #endif
+    }
+
+    private func revealReaderMenuItem(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        let item = app.menuItems[title].firstMatch
+        let expandedItem = app.buttons[title].firstMatch
+        let next = app.buttons["Next Page"].firstMatch
+        for _ in 0..<5 {
+            if item.exists && item.isHittable { return item }
+            if expandedItem.exists && expandedItem.isHittable { return expandedItem }
+            guard next.exists && next.isHittable else { break }
+            next.tap()
+        }
+        return item
     }
 
     func testChapterSelectionHandleScrollsBeyondTheViewport() {

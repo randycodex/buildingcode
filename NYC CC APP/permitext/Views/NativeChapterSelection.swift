@@ -115,7 +115,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
 
     private weak var scrollView: UIScrollView?
     private weak var origin: RichTextView?
-    private weak var nativeSelectionView: RichTextView?
+    private weak var suspendedNativeView: RichTextView?
     private weak var nativeHandleOrigin: RichTextView?
     private weak var nativeMenuView: RichTextView?
     private var expandedMenuRange: NativeChapterSelectionRange?
@@ -162,6 +162,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         return gesture
     }()
     private lazy var editMenu = UIEditMenuInteraction(delegate: self)
+    private var menuTextView: ChapterMenuTextView?
     private lazy var selectionTap: UITapGestureRecognizer = {
         let gesture = UITapGestureRecognizer(target: self, action: #selector(handleSelectionTap(_:)))
         gesture.cancelsTouchesInView = false
@@ -178,13 +179,12 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             previous.removeGestureRecognizer(press)
             previous.removeGestureRecognizer(pointerDrag)
             previous.removeGestureRecognizer(selectionTap)
-            previous.removeInteraction(editMenu)
+            menuTextView?.removeFromSuperview()
         }
         self.scrollView = scrollView
         scrollView.addGestureRecognizer(press)
         scrollView.addGestureRecognizer(pointerDrag)
         scrollView.addGestureRecognizer(selectionTap)
-        scrollView.addInteraction(editMenu)
     }
 
     func register(_ view: RichTextView, address: NativeChapterSelectionAddress) {
@@ -198,6 +198,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         if removed { mountedText.removeValue(forKey: address) }
         if highlighted[address]?.view === view { highlighted.removeValue(forKey: address) }
         view.showChapterSelection(nil)
+        if suspendedNativeView === view { restoreNativeSelectability() }
         if nativeHandleOrigin === view {
             nativeSelectionDidEnd(in: view)
         } else if removed && adjustableRange != nil {
@@ -215,6 +216,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         nativeRange = nil
         nativeSelection?.selectedTextRange = nil
         clearHighlight()
+        menuTextView?.text = nil
     }
 
     func nativeSelectionMenu(for range: NativeChapterSelectionRange, in view: RichTextView,
@@ -239,9 +241,18 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         return UIAction(title: "Select Passage", image: UIImage(systemName: "text.alignleft"),
                         attributes: .keepsMenuPresented) { [weak self, weak nativeView] _ in
             guard let self else { return }
+            if let nativeView, let target = nativeView.chapterSelectionTarget,
+               let start = target.localOffset(expanded.start), let end = target.localOffset(expanded.end), end > start {
+                nativeView.selectedRange = NSRange(location: start, length: end - start)
+                self.nativeSelectionDidChange(in: nativeView)
+                nativeView.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.reloadVisibleMenu() }
+                return
+            }
             if self.menuID != nil {
+                guard let content = self.resolveText?(expanded), !content.text.isEmpty, let scrollView = self.scrollView else { return }
                 self.applySelection(expanded)
-                self.finalText = self.resolveText?(expanded)
+                self.finalText = content
+                self.prepareMenuText(content.text, in: scrollView)
                 self.editMenu.reloadVisibleMenu()
                 self.editMenu.updateVisibleMenuPosition(animated: true)
             } else {
@@ -300,6 +311,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         for entry in highlighted.values { entry.view?.showChapterSelection(nil) }
         highlighted.removeAll()
         selection = nil
+        restoreNativeSelectability()
         if nativeRange == nil { scrollObservation = nil }
         layoutSelectionHandles()
     }
@@ -308,12 +320,11 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         menuID = nil
         finalText = nil
         editMenu.dismissMenu()
+        if let menuTextView, menuTextView.isFirstResponder { menuTextView.resignFirstResponder() }
     }
 
     private func finishDrag() {
         stopAutoscroll()
-        nativeSelectionView?.isSelectable = true
-        nativeSelectionView = nil
         handleAdjustment = nil
         isDragging = false
         initialPosition = nil
@@ -327,6 +338,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         var candidate = touch.view
         while let view = candidate, view !== scrollView {
             if let text = view as? RichTextView, text.chapterSelectionTarget?.controller === self {
+                if suspendedNativeView === text { restoreNativeSelectability() }
                 origin = text
                 initialTouch = touch.location(in: text)
                 return true
@@ -356,7 +368,10 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     }
 
     func nativeSelectionDidChange(in view: RichTextView) {
-        guard !isDragging else { return }
+        guard !isDragging, suspendedNativeView !== view else {
+            if view.selectedRange.length > 0 { view.selectedTextRange = nil }
+            return
+        }
         guard view.selectedRange.length > 0, let target = view.chapterSelectionTarget else {
             nativeSelectionDidEnd(in: view)
             return
@@ -374,11 +389,12 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
 
     func nativeSelectionDidEnd(in view: RichTextView) {
         guard nativeHandleOrigin === view else { return }
-        nativeHandleOrigin = nil
-        let range = nativeRange
-        nativeRange = nil
         // UIKit can dismiss its per-block selection before the scroll view delivers its first offset change.
-        if let range { applySelection(range) }
+        if let range = nativeRange {
+            beginChapterSelection(in: view)
+            applySelection(range)
+            finishDrag()
+        }
     }
 
     func clearNativeSelection(in view: RichTextView) {
@@ -599,17 +615,48 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         menuID = id
         let bounds = visibleMenuAnchor(for: selection, in: scrollView)
         let point = bounds.isNull ? scrollView.convert(fingerInWindow, from: window) : CGPoint(x: bounds.midX, y: bounds.midY)
-        editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: id as NSUUID, sourcePoint: point))
+        let menuTextView = prepareMenuText(content.text, in: scrollView)
+        editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: id as NSUUID,
+            sourcePoint: menuTextView.convert(point, from: scrollView)))
+    }
+
+    @discardableResult
+    private func prepareMenuText(_ text: String, in scrollView: UIScrollView) -> ChapterMenuTextView {
+        // UIKit's system actions read the selection from a text responder. The
+        // chapter can span several text views, so supply its exact text in one.
+        let view = menuTextView ?? ChapterMenuTextView()
+        if menuTextView == nil {
+            view.onCopy = { [weak self] in self?.clear() }
+            view.addInteraction(editMenu)
+            menuTextView = view
+        }
+        if view.superview !== scrollView { scrollView.addSubview(view) }
+        view.frame = scrollView.bounds
+        if view.text != text { view.text = text }
+        if !view.isFirstResponder { view.becomeFirstResponder() }
+        view.selectedRange = NSRange(location: 0, length: text.utf16.count)
+        return view
     }
 
     private func beginChapterSelection(in view: RichTextView?) {
         isDragging = true
+        let nativeView = nativeHandleOrigin ?? view
         nativeHandleOrigin = nil
         nativeRange = nil
-        nativeSelectionView = view
-        view?.isSelectable = false
-        view?.resignFirstResponder()
-        view?.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.dismissMenu() }
+        if let nativeView {
+            if suspendedNativeView !== nativeView { restoreNativeSelectability() }
+            suspendedNativeView = nativeView
+            nativeView.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.dismissMenu() }
+            nativeView.selectedTextRange = nil
+            nativeView.isSelectable = false
+            nativeView.resignFirstResponder()
+        }
+    }
+
+    private func restoreNativeSelectability() {
+        let view = suspendedNativeView
+        suspendedNativeView = nil
+        view?.isSelectable = true
     }
 
     private func extendSelection() {
@@ -723,12 +770,15 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration,
                              suggestedActions: [UIMenuElement]) -> UIMenu? {
         guard let finalText, let menuID, configuration.identifier as? NSUUID == menuID as NSUUID else { return nil }
-        let copy = UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in
-            UIPasteboard.general.string = finalText.text
-            self?.clear()
+        var actions = menuTextView?.isFirstResponder == true ? suggestedActions : []
+        if !containsCopy(in: actions) {
+            let copy = UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in
+                UIPasteboard.general.string = finalText.text
+                self?.clear()
+            }
+            actions.insert(copy, at: 0)
         }
-        guard !finalText.citations.isEmpty else { return UIMenu(children: [copy]) }
-        var actions: [UIMenuElement] = [copy]
+        guard !finalText.citations.isEmpty else { return UIMenu(children: actions) }
         if let selection, let save = evidenceAction(for: finalText.citations, range: selection) { actions.append(save) }
         if let selection, let expand = selectPassageAction(for: selection) { actions.append(expand) }
         return ReaderSelectionMenuBuilder.menu(selectedText: finalText.text, suggestedActions: actions) { [weak self] _ in
@@ -738,10 +788,19 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         }
     }
 
+    private func containsCopy(in actions: [UIMenuElement]) -> Bool {
+        actions.contains { element in
+            if let command = element as? UICommand { return command.action == #selector(UIResponder.copy(_:)) }
+            if let menu = element as? UIMenu { return containsCopy(in: menu.children) }
+            return false
+        }
+    }
+
     func editMenuInteraction(_ interaction: UIEditMenuInteraction,
                              targetRectFor configuration: UIEditMenuConfiguration) -> CGRect {
-        guard let scrollView, let selection else { return .null }
-        return visibleMenuAnchor(for: selection, in: scrollView)
+        guard let scrollView, let selection, let menuTextView else { return .null }
+        let bounds = visibleMenuAnchor(for: selection, in: scrollView)
+        return bounds.isNull ? bounds : menuTextView.convert(bounds, from: scrollView)
     }
 
     private func visibleMenuAnchor(for selection: NativeChapterSelectionRange, in scrollView: UIScrollView) -> CGRect {
@@ -766,6 +825,29 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             self.menuID = nil
             self.finalText = nil
         }
+    }
+}
+
+private final class ChapterMenuTextView: UITextView {
+    var onCopy: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero, textContainer: nil)
+        isEditable = false
+        isSelectable = true
+        isScrollEnabled = false
+        accessibilityElementsHidden = true
+        layer.opacity = 0
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
+
+    override func copy(_ sender: Any?) {
+        super.copy(sender)
+        onCopy?()
     }
 }
 
