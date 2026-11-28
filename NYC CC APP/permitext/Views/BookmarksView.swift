@@ -1387,9 +1387,14 @@ struct ReaderCardPresentation<Content: View>: View {
         .accessibilityHidden(isCardPresented)
         .overlay {
             GeometryReader { geometry in
+                // The viewport extends behind the tab bar during motion. Keep the
+                // resting cards above it, using the tab content's original safe area.
+                let gap = CodeScreenMetrics.bottomControlTabBarGap
+                let bottomPadding = geometry.safeAreaInsets.bottom + gap
+                let definitionHeight = max(0, geometry.size.height * (isDefinitionExpanded ? 1 : 0.52) - gap)
                 ZStack(alignment: .bottom) {
                     if let selection {
-                        cardBackdrop
+                        cardBackdrop(onDismiss: dismissReader)
                             .opacity(selection.opening.isReady ? 1 : 0)
                             .animation(reduceMotion ? .easeOut(duration: 0.18) : .default, value: selection.opening.isReady)
                             .transition(.opacity)
@@ -1414,15 +1419,16 @@ struct ReaderCardPresentation<Content: View>: View {
                             .equatable()
                             .id(selection.id)
                             .frame(maxWidth: .infinity)
-                            .frame(height: max(0, geometry.size.height - CodeScreenMetrics.bottomControlTabBarGap))
-                            .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
+                            .frame(height: max(0, geometry.size.height - gap))
+                            .padding(.bottom, bottomPadding)
                             .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .opacity : .move(edge: .bottom)))
                             .accessibilityHidden(!selection.opening.isReady || isDefinitionPresented)
                         }
                     }
 
                     if isDefinitionPresented {
-                        cardBackdrop.transition(.opacity)
+                        cardBackdrop(onDismiss: dismissDefinition)
+                            .transition(.opacity)
                     }
                     cardViewport {
                         if isDefinitionPresented {
@@ -1434,9 +1440,9 @@ struct ReaderCardPresentation<Content: View>: View {
                             } surface: {
                                 ReaderSheetSurface()
                             }
-                            .frame(height: max(0, geometry.size.height * (isDefinitionExpanded ? 1 : 0.52) - CodeScreenMetrics.bottomControlTabBarGap))
-                            .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
-                            .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                            .frame(height: definitionHeight)
+                            .padding(.bottom, bottomPadding)
+                            .transition(reduceMotion ? .opacity : .offset(y: definitionHeight + bottomPadding))
                         }
                     }
                 }
@@ -1464,25 +1470,24 @@ struct ReaderCardPresentation<Content: View>: View {
         }
     }
 
-    private var cardBackdrop: some View {
+    private func cardBackdrop(onDismiss: @escaping () -> Void) -> some View {
         let tint = colorScheme == .dark
             ? Color(red: 35 / 255, green: 43 / 255, blue: 55 / 255).opacity(0.42)
             : Color.black.opacity(0.28)
 
-        return Color.clear
+        return tint
             .contentShape(Rectangle())
-            .background {
-                tint.padding(.horizontal, -horizontalInset)
-                    .ignoresSafeArea(.container)
-                    .allowsHitTesting(false)
-            }
+            .onTapGesture(perform: onDismiss)
             .accessibilityHidden(true)
+            .padding(.horizontal, -horizontalInset)
+            .ignoresSafeArea(.container)
     }
 
     private func cardViewport<Card: View>(@ViewBuilder content: () -> Card) -> some View {
         ZStack(alignment: .bottom, content: content)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .clipped()
+            .ignoresSafeArea(.container, edges: .bottom)
     }
 
     private var animation: Animation {
@@ -1565,6 +1570,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
             }
         }
         .clipShape(shape)
+        .contentShape(shape)
         .offset(y: reduceMotion ? 0 : dragOffset)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
@@ -1633,7 +1639,6 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
         override func viewDidLoad() {
             super.viewDidLoad()
             view.backgroundColor = .clear
-            view.clipsToBounds = true
             addChild(host)
             host.view.backgroundColor = .clear
             host.view.layer.opacity = 0
@@ -1654,14 +1659,15 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
         }
 
         private func beginOpeningIfReady() {
-            guard opening.isReady, !didBeginOpening, view.window != nil, view.bounds.height > 0 else { return }
+            guard opening.isReady, !didBeginOpening, let window = view.window, view.bounds.height > 0 else { return }
             didBeginOpening = true
             guard let card = host.viewIfLoaded else { return }
             card.layoutIfNeeded()
+            let distanceToBottom = window.bounds.maxY - view.convert(view.bounds, to: window).minY
             UIView.performWithoutAnimation {
                 card.layer.opacity = 1
                 card.alpha = reduceMotion ? 0 : 1
-                card.transform = reduceMotion ? .identity : CGAffineTransform(translationX: 0, y: view.bounds.height)
+                card.transform = reduceMotion ? .identity : CGAffineTransform(translationX: 0, y: distanceToBottom)
             }
             let reveal = {
                 card.alpha = 1

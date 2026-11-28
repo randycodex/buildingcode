@@ -3777,7 +3777,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let definitionBottomGap = app.tabBars.firstMatch.frame.minY - definitionCard.frame.maxY
         XCTAssertGreaterThanOrEqual(definitionBottomGap, 0)
         XCTAssertLessThan(definitionBottomGap, 24)
-        dismissDefinitionCard(definitionCard, in: app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        XCTAssertTrue(waitForNonexistence(definitionCard), "Tapping outside the definition should close it.")
         XCTAssertTrue(energy.isHittable)
 
         let nextSectionY = nextSection.frame.minY
@@ -3790,12 +3791,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "Evidence Reader header after scrolling", from: app)
         swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
 
-        // Reopen and repeat while layout and styling caches are already warm.
-        for _ in 0..<2 {
+        // Exercise both dismissal gestures while layout and styling caches are warm.
+        for dismissWithOutsideTap in [true, false] {
             evidence.tap()
             XCTAssertTrue(energy.wait(for: \.isHittable, toEqual: true, timeout: 20))
             assertEvidenceReaderHasNoChapterTools(in: app)
-            swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
+            if dismissWithOutsideTap {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.4)).tap()
+                XCTAssertTrue(waitForNonexistence(card), "Tapping beside Evidence should close the card.")
+                XCTAssertTrue(evidence.isHittable)
+            } else {
+                swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
+            }
         }
     }
 
