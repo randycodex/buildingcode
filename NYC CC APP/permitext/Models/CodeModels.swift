@@ -3756,14 +3756,26 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
         #if DEBUG
         if phase3ResearchFixtureEnabled {
             var conversation = try phase3ResearchConversation(id: request.conversationID)
-            let existing = conversation.messages.contains { $0.requestID == request.requestID }
-            if !existing {
+            let messages = conversation.messages.filter { $0.requestID == request.requestID }
+            let stoppedRevision = request.stoppedRevision
+            let canStop = stoppedRevision.map { revision in
+                !messages.contains { $0.role == "assistant" || ($0.failure?.stoppedRevision ?? -1) >= revision }
+            } ?? false
+            if messages.isEmpty || canStop {
+                conversation.messages.removeAll { $0.requestID == request.requestID }
+                let failure = ResearchMessageFailure(
+                    code: stoppedRevision == nil ? "RESEARCH_INTERRUPTED" : "RESEARCH_CANCELLED",
+                    status: stoppedRevision == nil ? "failed" : "cancelled",
+                    failedAt: phase3ResearchTimestamp(),
+                    message: stoppedRevision == nil ? "Assistant was interrupted before an answer was saved." : "Assistant was cancelled.",
+                    stoppedRevision: stoppedRevision
+                )
                 conversation.messages.append(ResearchMessage(id: "phase3-question-\(request.requestID)", role: "user", question: request.question, requestID: request.requestID,
-                    failure: ResearchMessageFailure(code: "RESEARCH_INTERRUPTED", status: "failed", failedAt: phase3ResearchTimestamp(), message: "Assistant was interrupted before an answer was saved."),
-                    createdAt: request.startedAt ?? phase3ResearchTimestamp()))
+                    failure: failure, createdAt: messages.first?.createdAt ?? request.startedAt ?? phase3ResearchTimestamp()))
+                if stoppedRevision != nil { conversation.revision = (conversation.revision ?? 0) + 1 }
                 phase3ResearchConversations[conversation.id] = conversation
             }
-            return ResearchRetainInterruptedResponse(conversation: conversation, requestID: request.requestID, retained: !existing, replayed: existing)
+            return ResearchRetainInterruptedResponse(conversation: conversation, requestID: request.requestID, retained: messages.isEmpty || canStop, replayed: !messages.isEmpty && !canStop)
         }
         #endif
         throw URLError(.unsupportedURL)
@@ -3920,6 +3932,11 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
                 // A server may finish after client cancellation. Deliberately
                 // complete this synthetic response so the UI boundary is tested.
                 await Task.detached { try? await Task.sleep(for: .seconds(5)) }.value
+            }
+            if try phase3ResearchConversation(id: request.conversationID).messages.contains(where: {
+                $0.requestID == request.requestID && ($0.failure?.stoppedRevision ?? -1) >= request.expectedRevision
+            }) {
+                throw PermitextBackendHTTPError.serverStatus(499, "Fixture response stopped", code: "RESEARCH_CANCELLED")
             }
             if let phase3ResearchFailureCode {
                 var failed = try phase3ResearchConversation(id: request.conversationID)

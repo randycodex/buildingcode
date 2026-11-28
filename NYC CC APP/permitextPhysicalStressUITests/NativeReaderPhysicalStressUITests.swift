@@ -3217,6 +3217,44 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "Deleted Notebook stays empty after foreground cache refresh", from: app)
     }
 
+    func testAssistantStopKeepsQuestionUntilAnExplicitRetry() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--phase3-seeded-selection-fixture", "--research-delayed-response-fixture"]
+        app.launch()
+        let composer = element(in: app, identifier: "research-composer")
+        XCTAssertTrue(composer.waitForExistence(timeout: 45))
+        let question = "Which code names are listed in the passage?"
+        composer.tap()
+        composer.typeText(question)
+        app.buttons["Send message"].tap()
+        let disclosure = app.buttons["Continue to Assistant"]
+        if disclosure.waitForExistence(timeout: 1) { disclosure.tap() }
+        let stop = app.buttons["research-cancel-request"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 3))
+        XCTAssertEqual(stop.label, "Stop response")
+        keepScreenshot(named: "Assistant stop symbol", from: app)
+        stop.tap()
+
+        let stopped = app.staticTexts["Assistant was cancelled. Your question is still here."]
+        XCTAssertTrue(stopped.waitForExistence(timeout: 3))
+        XCTAssertFalse(stop.exists)
+        let answer = element(in: app, identifier: "research-answer")
+        let noRestart = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in stop.exists || answer.exists }, object: nil)
+        noRestart.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [noRestart], timeout: 6), .completed)
+
+        app.buttons["Assistant history"].tap()
+        app.buttons.matching(identifier: "research-history-row").firstMatch.tap()
+        XCTAssertTrue(stopped.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts.matching(identifier: question).count, 1)
+        XCTAssertFalse(stop.exists)
+        XCTAssertFalse(answer.exists)
+        app.buttons["Try again"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 15))
+        XCTAssertEqual(app.staticTexts.matching(identifier: question).count, 1)
+    }
+
     func testResearchLateCompletionCannotReplaceNewConversation() {
         let app = XCUIApplication()
         app.launchArguments += ["--phase3-entitled-research-fixture", "--permitext-disable-clerk", "--phase3-seeded-selection-fixture", "--research-delayed-response-fixture"]

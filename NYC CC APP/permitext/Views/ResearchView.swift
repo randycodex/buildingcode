@@ -38,6 +38,7 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
     var failure: ResearchRequestFailurePresentation? = nil
     var contextRevision: Int? = nil
     var startedAt: String? = nil
+    var stoppedRevision: Int? = nil
 
     var recoveryMessage: String {
         failure?.message ?? "Assistant was interrupted before an answer was saved. Retry to recover the same request. Your question is still here."
@@ -64,16 +65,20 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
 
     static func recover(messages: [ResearchMessage], cached: ResearchQuestionAttempt?) -> ResearchQuestionAttempt? {
         if let cached, !ResearchRequestReconciliation.containsCompletedRequest(messages: messages, requestID: cached.id, question: cached.question) {
+            if cached.stoppedRevision != nil { return cached }
             return messages.compactMap { serverFailure($0, messages: messages) }.first { $0.id == cached.id } ?? cached
         }
         return messages.reversed().compactMap { serverFailure($0, messages: messages) }.first
     }
 
     func shouldRetainOnServer(_ conversation: ResearchConversation) -> Bool {
-        // A cached interrupted attempt is terminal after reopening; active requests
-        // are separately excluded by the view. Existing server records always win.
-        !conversation.messages.contains { $0.requestID == id }
-            && (contextRevision == nil || contextRevision == (conversation.contextRevision ?? 0))
+        guard contextRevision == nil || contextRevision == (conversation.contextRevision ?? 0) else { return false }
+        let existing = conversation.messages.filter { $0.requestID == id }
+        guard let stoppedRevision else { return existing.isEmpty }
+        return !existing.contains { message in
+            message.role == "assistant" ||
+                (message.failure?.stoppedRevision.map { $0 >= stoppedRevision } ?? false)
+        }
     }
 
     var retryAttempt: ResearchQuestionAttempt {
@@ -393,7 +398,7 @@ struct ResearchRequestFailurePresentation: Equatable, Codable, Sendable {
             "RESEARCH_VERIFICATION_FAILED", "INVALID_RESEARCH_RESPONSE", "INVALID_RESEARCH_VERIFICATION", "RESEARCH_SPEND_CAP",
             "RESEARCH_EVAL_SPEND_CAP", "RESEARCH_OFFICIAL_GUIDANCE_UNAVAILABLE",
             "RESEARCH_EVIDENCE_NOT_FOUND", "RESEARCH_EVIDENCE_REQUIRED",
-            "RESEARCH_TURNS_REQUIRED", "RESEARCH_CAPACITY_REVIEW"
+            "RESEARCH_TURNS_REQUIRED", "RESEARCH_CAPACITY_REVIEW", "RESEARCH_CANCELLED"
         ]
         let code = (error as? PermitextBackendHTTPError)?.serverCode?
             .trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -1417,7 +1422,8 @@ private struct ResearchSessionView: View {
     }
 
     private var researchComposer: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let isGenerating = pendingQuestionAttempt != nil
+        return VStack(alignment: .leading, spacing: 8) {
             if let composerBlockMessage {
                 Text(composerBlockMessage)
                     .font(.caption)
@@ -1439,22 +1445,22 @@ private struct ResearchSessionView: View {
                     .focused($isComposerFocused)
                     .accessibilityIdentifier("research-composer")
                 Button {
-                    if isSending {
+                    if isGenerating {
                         cancelActiveResearchRequest()
                     } else {
                         startQuestionRequest()
                     }
                 } label: {
-                    Image(systemName: isSending ? "xmark" : "arrow.up")
-                        .font(.title3.weight(isSending ? .semibold : .bold))
+                    Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
+                        .font(.title3.weight(isGenerating ? .semibold : .bold))
                         .foregroundStyle(.primary)
                         .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!isSending && (question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || researchSendIsBlocked))
-                .accessibilityLabel(isSending ? "Cancel Assistant request" : "Send message")
-                .accessibilityIdentifier(isSending ? "research-cancel-request" : "research-send-message")
+                .disabled(!isGenerating && (isSending || question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || researchSendIsBlocked))
+                .accessibilityLabel(isGenerating ? "Stop response" : "Send message")
+                .accessibilityIdentifier(isGenerating ? "research-cancel-request" : "research-send-message")
             }
             .padding(.leading, CodeScreenMetrics.cardPadding)
             .padding(.trailing, 4)
@@ -2119,29 +2125,31 @@ private struct ResearchSessionView: View {
             ) { question = saved }
             restoreCachedQuestionAttempt(for: current, accountID: identity.account.accountID)
             if loadedAuthoritativeConversation, pendingQuestionAttempt == nil,
-               let cached = try? cache.load(ResearchQuestionAttempt.self, accountID: identity.account.accountID, projectID: current.id, scope: ResearchQuestionAttempt.cacheScope)?.value,
-               cached.shouldRetainOnServer(current),
-               !retainingInterruptedIdentities.contains(identity) {
-                retainingInterruptedIdentities.append(identity)
-                Task {
-                    defer { retainingInterruptedIdentities.removeAll { $0 == identity } }
-                    do {
-                        let recovered = try await library.retainInterruptedResearch(conversationID: current.id, attempt: cached, contextRevision: current.contextRevision ?? 0)
-                        guard isCurrent(identity), pendingQuestionAttempt == nil,
-                              conversation?.id == current.id, conversation?.updatedAt == current.updatedAt else { return }
-                        conversation = recovered
-                        cacheConversation(recovered)
-                        restoreCachedQuestionAttempt(for: recovered, accountID: identity.account.accountID)
-                    } catch {
-                        guard isCurrent(identity) else { return }
-                        invalidateConversationIfRequired(error, id: current.id)
-                        if !NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
-                            conversation = nil
-                            errorMessage = error.localizedDescription
-                        }
-                        // Recoverable metadata failures preserve the local attempt
-                        // and draft; a later reopening can retry the migration.
-                    }
+               let cached = try? cache.load(ResearchQuestionAttempt.self, accountID: identity.account.accountID, projectID: current.id, scope: ResearchQuestionAttempt.cacheScope)?.value {
+                retainQuestionOnServer(cached, in: current, identity: identity)
+            }
+        }
+    }
+
+    private func retainQuestionOnServer(_ attempt: ResearchQuestionAttempt, in current: ResearchConversation, identity: NativeResearchRequestIdentity) {
+        guard attempt.shouldRetainOnServer(current), !retainingInterruptedIdentities.contains(identity) else { return }
+        retainingInterruptedIdentities.append(identity)
+        Task {
+            defer { retainingInterruptedIdentities.removeAll { $0 == identity } }
+            guard library.privateRequestIdentity == identity.account else { return }
+            do {
+                let recovered = try await library.retainInterruptedResearch(conversationID: current.id, attempt: attempt, contextRevision: current.contextRevision ?? 0)
+                guard isCurrent(identity), pendingQuestionAttempt == nil,
+                      conversation?.id == current.id, conversation?.updatedAt == current.updatedAt else { return }
+                conversation = recovered
+                cacheConversation(recovered)
+                restoreCachedQuestionAttempt(for: recovered, accountID: identity.account.accountID)
+            } catch {
+                guard isCurrent(identity) else { return }
+                invalidateConversationIfRequired(error, id: current.id)
+                if !NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
+                    conversation = nil
+                    errorMessage = error.localizedDescription
                 }
             }
         }
@@ -2291,7 +2299,7 @@ private struct ResearchSessionView: View {
     }
 
     private func startQuestionRequest() {
-        guard isCurrentOwner else { return }
+        guard isCurrentOwner, activeResearchRequestTask == nil, !researchSendIsBlocked else { return }
         let normalized = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard normalized.count >= 3 else { return }
         let attempt = ResearchQuestionAttempt(id: UUID().uuidString, question: normalized, contextRevision: conversation?.contextRevision ?? 0, startedAt: ISO8601DateFormatter().string(from: Date()))
@@ -2340,19 +2348,27 @@ private struct ResearchSessionView: View {
     }
 
     private func startQuestionRequest(_ attempt: ResearchQuestionAttempt) {
-        guard isCurrentOwner, !researchSendIsBlocked else { return }
-        guard activeResearchRequestTask == nil else { return }
+        guard let identity = requestIdentity(), identity.conversationID == conversation?.id,
+              activeResearchRequestTask == nil, !researchSendIsBlocked else { return }
         activeResearchRequestTask = Task {
-            await sendQuestion(attempt)
+            await sendQuestion(attempt, identity: identity)
         }
     }
 
     private func cancelActiveResearchRequest() {
+        guard var attempt = pendingQuestionAttempt, let current = conversation,
+              let identity = requestIdentity(), identity.conversationID == current.id else { return }
         activeResearchRequestTask?.cancel()
+        activeResearchRequestTask = nil
+        pendingQuestionAttempt = nil
+        isSending = false
+        attempt.stoppedRevision = current.revision ?? 0
+        retainQuestionFailure(attempt, error: URLError(.cancelled), conversationID: current.id)
+        retainQuestionOnServer(attempt, in: current, identity: identity)
     }
 
-    private func sendQuestion(_ attempt: ResearchQuestionAttempt) async {
-        guard let identity = requestIdentity(), identity.conversationID == conversation?.id else { return }
+    private func sendQuestion(_ attempt: ResearchQuestionAttempt, identity: NativeResearchRequestIdentity) async {
+        guard !Task.isCancelled, isCurrent(identity), identity.conversationID == conversation?.id else { return }
         guard let id = conversation?.id, !isSending, !researchSendIsBlocked else {
             activeResearchRequestTask = nil
             return
@@ -2373,7 +2389,7 @@ private struct ResearchSessionView: View {
         errorMessage = nil
         questionErrorMessage = nil
         defer {
-            if isCurrent(identity) {
+            if !Task.isCancelled, isCurrent(identity) {
                 if pendingQuestionAttempt?.id == attempt.id { pendingQuestionAttempt = nil }
                 isSending = false
                 activeResearchRequestTask = nil
@@ -2398,13 +2414,13 @@ private struct ResearchSessionView: View {
             errorMessage = nil
             questionErrorMessage = nil
         } catch {
-            guard isCurrent(identity) else { return }
+            guard !Task.isCancelled, isCurrent(identity) else { return }
             if let id = identity.conversationID, NativePrivateCachePolicy.requiresInvalidation(after: error) {
                 invalidateConversationIfRequired(error, id: id)
                 errorMessage = error.localizedDescription
                 return
             }
-            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled {
                 retainQuestionFailure(attempt, error: URLError(.cancelled), conversationID: id)
                 return
             }
@@ -2412,11 +2428,11 @@ private struct ResearchSessionView: View {
                 from: error,
                 matching: id
             ) {
-                guard isCurrent(identity) else { return }
+                guard !Task.isCancelled, isCurrent(identity) else { return }
                 conversation = authoritative
                 cacheConversation(authoritative)
                 await loadHistory(forceNetwork: true)
-                guard isCurrent(identity) else { return }
+                guard !Task.isCancelled, isCurrent(identity) else { return }
                 if ResearchRequestReconciliation.containsCompletedRequest(
                     messages: authoritative.messages,
                     requestID: attempt.id,
@@ -2424,7 +2440,7 @@ private struct ResearchSessionView: View {
                 ) {
                     clearCachedQuestionAttempt(conversationID: id)
                     await library.refreshResearchTurnAllowance(showsErrors: false)
-                    guard isCurrent(identity) else { return }
+                    guard !Task.isCancelled, isCurrent(identity) else { return }
                     failedQuestionAttempt = nil
                     questionErrorMessage = nil
                 } else {
@@ -2446,18 +2462,18 @@ private struct ResearchSessionView: View {
                 attempt: attempt,
                 priorMessageIDs: messageIDsBeforeRequest
             ) {
-                guard isCurrent(identity) else { return }
+                guard !Task.isCancelled, isCurrent(identity) else { return }
                 conversation = authoritative
                 cacheConversation(authoritative)
                 clearCachedQuestionAttempt(conversationID: id)
                 await loadHistory(forceNetwork: true)
-                guard isCurrent(identity) else { return }
+                guard !Task.isCancelled, isCurrent(identity) else { return }
                 await library.refreshResearchTurnAllowance(showsErrors: false)
-                guard isCurrent(identity) else { return }
+                guard !Task.isCancelled, isCurrent(identity) else { return }
                 errorMessage = nil
                 questionErrorMessage = nil
             } else {
-                guard isCurrent(identity) else { return }
+                guard !Task.isCancelled, isCurrent(identity) else { return }
                 retainQuestionFailure(attempt, error: error, conversationID: id)
             }
         }
@@ -2470,7 +2486,7 @@ private struct ResearchSessionView: View {
     ) async -> ResearchConversation? {
         guard let identity = requestIdentity() else { return nil }
         for delay in [0, 2, 4, 6] {
-            guard isCurrent(identity) else { return nil }
+            guard !Task.isCancelled, isCurrent(identity) else { return nil }
             if delay > 0 {
                 do {
                     try await Task.sleep(for: .seconds(delay))
@@ -2481,11 +2497,11 @@ private struct ResearchSessionView: View {
                     return nil
                 }
             }
-            guard isCurrent(identity) else { return nil }
+            guard !Task.isCancelled, isCurrent(identity) else { return nil }
             guard let authoritative = try? await library.researchConversation(id: conversationID) else {
                 continue
             }
-            guard isCurrent(identity) else { return nil }
+            guard !Task.isCancelled, isCurrent(identity) else { return nil }
             if ResearchRequestReconciliation.matchesCompletedAttempt(
                 messages: authoritative.messages,
                 requestID: attempt.id,

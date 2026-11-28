@@ -6818,17 +6818,26 @@ final class EntitlementAndSyncContractTests: XCTestCase {
             XCTAssertEqual(request.url?.path, "/research/conversations/retain-interrupted-question")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
             let object = try XCTUnwrap(JSONSerialization.jsonObject(with: permitextRequestBody(request)) as? [String: Any])
-            XCTAssertEqual(object["requestID"] as? String, "original-request")
             XCTAssertEqual(object["question"] as? String, "Retained question")
             XCTAssertEqual(object["contextRevision"] as? Int, 2)
+            let requestID = try XCTUnwrap(object["requestID"] as? String)
+            if requestID == "stopped-request" {
+                XCTAssertEqual(object["stoppedRevision"] as? Int, 7)
+            } else {
+                XCTAssertEqual(requestID, "original-request")
+                XCTAssertNil(object["stoppedRevision"])
+            }
             let conversation = ResearchConversation(id: "conversation", title: "Retained", createdAt: "before", updatedAt: "now", contextRevision: 2)
-            return (200, try JSONEncoder().encode(ResearchRetainInterruptedResponse(conversation: conversation, requestID: "original-request", retained: true, replayed: false)))
+            return (200, try JSONEncoder().encode(ResearchRetainInterruptedResponse(conversation: conversation, requestID: requestID, retained: true, replayed: false)))
         }, for: host)
         let transport = PermitextBackendHTTPTransport(baseURL: try XCTUnwrap(URL(string: "https://\(host)/")), session: session)
         let client = PermitextBackendClient(transport: transport)
         let account = SignedInAccount(appUserID: "clerk:retain", authProvider: .clerk, authProviderUserID: "retain", appleUserID: "", displayName: "Test", signedInAt: Date(), backendSessionToken: "test-token")
         let result = try await client.retainInterruptedResearch(account: account, conversationID: "conversation", attempt: ResearchQuestionAttempt(id: "original-request", question: "Retained question", contextRevision: 2), contextRevision: 2)
         XCTAssertEqual(result.id, "conversation")
+        let stopped = ResearchQuestionAttempt(id: "stopped-request", question: "Retained question", contextRevision: 2, stoppedRevision: 7)
+        let stoppedResult = try await client.retainInterruptedResearch(account: account, conversationID: "conversation", attempt: stopped, contextRevision: 2)
+        XCTAssertEqual(stoppedResult.id, "conversation")
     }
 
     func testResearch409RetainsAuthoritativeConversationForRecovery() async throws {
@@ -7444,7 +7453,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
     }
 
     func testResearchReconcilesLostResponsesButNotExplicitVerificationOrSpendRejections() {
-        for code in ["RESEARCH_VERIFICATION_FAILED", "RESEARCH_SPEND_CAP", "RESEARCH_EVAL_SPEND_CAP"] {
+        for code in ["RESEARCH_VERIFICATION_FAILED", "RESEARCH_SPEND_CAP", "RESEARCH_EVAL_SPEND_CAP", "RESEARCH_CANCELLED"] {
             let error = PermitextBackendHTTPError.serverStatus(502, "Rejected", code: code)
             XCTAssertFalse(ResearchRequestFailurePresentation.shouldReconcileCompletion(after: error))
         }
@@ -7468,8 +7477,9 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
 
         XCTAssertTrue(researchSource.contains("@State private var activeResearchRequestTask: Task<Void, Never>?"))
-        XCTAssertTrue(researchSource.contains(".accessibilityLabel(\"Cancel Assistant request\")"))
-        XCTAssertTrue(researchSource.contains(".accessibilityIdentifier(\"research-cancel-request\")"))
+        XCTAssertTrue(researchSource.contains("\"stop.fill\""))
+        XCTAssertTrue(researchSource.contains("\"Stop response\""))
+        XCTAssertTrue(researchSource.contains("\"research-cancel-request\""))
         XCTAssertTrue(researchSource.contains("activeResearchRequestTask?.cancel()"))
         XCTAssertTrue(researchSource.contains("try Task.checkCancellation()"))
         XCTAssertTrue(researchSource.contains("failedQuestionAttempt = attempt"))
