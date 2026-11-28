@@ -1396,7 +1396,7 @@ struct ReaderCardPresentation<Content: View>: View {
                             ReaderFloatingCard(identifier: "project-evidence-reader-card",
                                                handleIdentifier: "project-evidence-reader-handle",
                                                dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
-                                               handleHeight: 28) {
+                                               handleHeight: 28, showsGlassEdge: true) {
                                 NavigationStack {
                                     selection.bookmark.chapterReader(in: selection.folderID, library: library)
                                 }
@@ -1488,6 +1488,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     let onDismiss: () -> Void
     var onExpand: (() -> Void)? = nil
     var handleHeight: CGFloat = 32
+    var showsGlassEdge = false
     @ViewBuilder let content: () -> Content
     @ViewBuilder let surface: () -> Surface
 
@@ -1495,6 +1496,8 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     @GestureState(resetTransaction: Transaction(animation: .smooth(duration: 0.22))) private var dragOffset: CGFloat = 0
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: ReaderSheetSurface.cornerRadius, style: .continuous)
+
         VStack(spacing: 0) {
             Capsule()
                 .fill(.secondary)
@@ -1512,7 +1515,19 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
             content()
         }
         .background { surface().allowsHitTesting(false) }
-        .clipShape(RoundedRectangle(cornerRadius: ReaderSheetSurface.cornerRadius, style: .continuous))
+        .overlay {
+            if showsGlassEdge {
+                // The chapter paints an opaque background. Draw the same sheet glass over its perimeter.
+                ReaderSheetSurface()
+                    .mask {
+                        shape.strokeBorder(lineWidth: 5)
+                            .blur(radius: 1.5)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .clipShape(shape)
         .offset(y: reduceMotion ? 0 : dragOffset)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
