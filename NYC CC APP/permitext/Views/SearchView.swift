@@ -272,6 +272,7 @@ struct SearchView: View {
     @State private var searchNavigationPath = NavigationPath()
     @State private var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
     @State private var passageDetail: PreparedSearchReaderDestination?
+    @State private var isPassageExpanded = false
     @State private var pendingPassageDetail: PreparedSearchReaderDestination?
     @State private var openingRoute: SearchReaderRoute?
     @State private var openingQuery: String?
@@ -423,10 +424,6 @@ struct SearchView: View {
             .sheet(item: $historyCollection, onDismiss: historySheetDidDismiss) { collection in
                 historySheet(collection)
             }
-            .sheet(item: $passageDetail) { prepared in
-                PreparedPassagePreview(prepared: prepared, library: library,
-                    onClose: { passageDetail = nil }, onHandoff: { pendingPassageDetail = nil })
-            }
             .navigationDestination(for: SearchReaderRoute.self) { route in
                 if let prepared = preparedDestinations[route] {
                     SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library)
@@ -434,6 +431,23 @@ struct SearchView: View {
                 } else {
                     ContentUnavailableView("Reader unavailable", systemImage: "text.page.slash",
                         description: Text("Return to Search and open the section again."))
+                }
+            }
+        }
+        .accessibilityHidden(passageDetail != nil)
+        .overlay {
+            ReaderFloatingCardPresentation(isPresented: passageDetail != nil,
+                                           isExpanded: isPassageExpanded, onDismiss: dismissPassage) {
+                if let prepared = passageDetail {
+                    ReaderFloatingCard(identifier: "search-passage-card",
+                                       handleIdentifier: "search-passage-handle",
+                                       dismissLabel: "Close passage", onDismiss: dismissPassage,
+                                       onExpand: { isPassageExpanded = true }) {
+                        PreparedPassagePreview(prepared: prepared, library: library,
+                            onClose: dismissPassage, onHandoff: { pendingPassageDetail = nil })
+                    } surface: {
+                        ReaderSheetSurface()
+                    }
                 }
             }
         }
@@ -1006,6 +1020,10 @@ struct SearchView: View {
     }
 
     private func handleSearchTabRetap() {
+        if passageDetail != nil {
+            dismissPassage()
+            return
+        }
         if !searchNavigationPath.isEmpty {
             searchNavigationPath.removeLast()
             return
@@ -1357,7 +1375,7 @@ struct SearchView: View {
 
     private func releaseScrollAnchorForPassageDetail() {
         // `scrollPosition(id:anchor:)` otherwise keeps realigning its last
-        // history/family/result ID to the top while the loading state and detail sheet
+        // history/family/result ID to the top while the loading state and passage card
         // change layout. Preserve the recorded return position, but detach the
         // live anchor so the visible list stays exactly where the user tapped.
         if let scrollTargetID {
@@ -1374,12 +1392,13 @@ struct SearchView: View {
 
     private func presentPassageDetail(_ prepared: PreparedSearchReaderDestination) {
         // A warm corpus can finish before the history sheet's dismissal animation.
-        // Present only once its presenter is free, using the prepared item itself.
+        // Reveal the card after the history sheet is gone.
         if isHistorySheetPresented {
             pendingPassageDetail = prepared
             historyCollection = nil
         } else {
             pendingPassageDetail = nil
+            isPassageExpanded = false
             passageDetail = prepared
         }
     }
@@ -1390,7 +1409,12 @@ struct SearchView: View {
         pendingPassageDetail = nil
         guard library.selectedTab == .search, openingScope == sessionScope,
               openingSourceRevision == library.activeCodeSourceRevision else { return }
+        isPassageExpanded = false
         passageDetail = prepared
+    }
+
+    private func dismissPassage() {
+        passageDetail = nil
     }
 
     @ViewBuilder
@@ -1709,9 +1733,6 @@ struct PreparedPassagePreview: View {
         NavigationStack {
             SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library, showsDetail: true)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        SheetCloseButton(title: "Close passage", action: onClose)
-                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button(readerDestinationLabel(.primary)) { handoff(to: .primary) }
@@ -1725,8 +1746,7 @@ struct PreparedPassagePreview: View {
         }
         // Replace the independent library when a different passage is presented.
         .id(prepared.id)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .environment(\.usesFloatingPassageSurface, true)
     }
 
     private func readerDestinationLabel(_ destination: BrowserContextID) -> String {

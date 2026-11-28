@@ -2061,6 +2061,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         result.tap()
 
         let close = app.buttons["Close passage"]
+        let card = element(in: app, identifier: "search-passage-card")
         XCTAssertTrue(close.waitForExistence(timeout: 20))
         XCTAssertTrue(app.navigationBars[section].waitForExistence(timeout: 15))
         let edition = app.staticTexts.matching(NSPredicate(format:
@@ -2068,10 +2069,23 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(edition.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Comments"].exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-comment-")).firstMatch.exists)
-        close.tap()
+        let searchTab = app.buttons["main-tab-search"]
+        XCTAssertTrue(searchTab.isHittable)
+        XCTAssertGreaterThan(card.frame.minY, app.frame.height * 0.40)
+        XCTAssertLessThan(card.frame.maxY, searchTab.frame.minY)
+        XCTAssertLessThan(searchTab.frame.minY - card.frame.maxY, 28)
+        XCTAssertTrue(app.buttons["Open passage in a permanent Reader"].isHittable)
+        keepScreenshot(named: "Search passage floats above bottom navigation", from: app)
+        let handle = close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        handle.press(forDuration: 0.05, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: 150)),
+                     withVelocity: .slow, thenHoldForDuration: 0)
         let returned = NSPredicate { _, _ in
             !close.exists && field.exists && field.isHittable && field.value as? String == section
         }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
+        result.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
 #endif
     }

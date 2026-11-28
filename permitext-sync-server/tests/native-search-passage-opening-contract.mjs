@@ -18,7 +18,7 @@ function declaration(start) {
   assert.equal(depth, 0);
   return source.slice(a, b);
 }
-assert.match(source, /\.sheet\(item: \$passageDetail\) \{ prepared in/);
+assert.match(source, /ReaderFloatingCardPresentation\(isPresented: passageDetail != nil,\s+isExpanded: isPassageExpanded, onDismiss: dismissPassage\)/);
 assert.match(source, /\.sheet\(item: \$historyCollection, onDismiss: historySheetDidDismiss\)/);
 assert.doesNotMatch(source, /showsPassageDetail|preparedDestinations\.values\.first/);
 const snapshot = source.slice(source.indexOf('struct SearchSessionSnapshot:'), source.indexOf('    static func load(cache:')) + '}';
@@ -97,6 +97,7 @@ actor SearchSessionPersistence {
  var historyCollection: String? = nil
  var isHistorySheetPresented = false
  var passageDetail: PreparedSearchReaderDestination? = nil
+ var isPassageExpanded = false
  var pendingPassageDetail: PreparedSearchReaderDestination? = nil
  var query = ""
  var cachedFilteredResults: [Int] = []

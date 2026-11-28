@@ -2,6 +2,17 @@ import SwiftUI
 import os.signpost
 import UIKit
 
+private struct UsesFloatingPassageSurfaceKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var usesFloatingPassageSurface: Bool {
+        get { self[UsesFloatingPassageSurfaceKey.self] }
+        set { self[UsesFloatingPassageSurfaceKey.self] = newValue }
+    }
+}
+
 /// Tracks unfinished reference work independently of the already-visible passage.
 struct ReaderReferenceLoadState {
     private(set) var isComplete = false
@@ -61,6 +72,7 @@ struct ReaderView: View {
     }
 
     @Environment(\.evidenceReaderOpening) private var opening
+    @Environment(\.usesFloatingPassageSurface) private var usesFloatingPassageSurface
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var pendingSourceEnable: ActiveCodeSourceNavigationTarget?
@@ -115,9 +127,19 @@ struct ReaderView: View {
     }
 
     var body: some View {
+        if #available(iOS 18.0, *), usesFloatingPassageSurface {
+            readerContent.containerBackground(.clear, for: .navigation)
+        } else {
+            readerContent
+        }
+    }
+
+    private var readerContent: some View {
         ZStack {
-            CodeAppBackdrop(accent: accentColor)
-                .ignoresSafeArea()
+            if !usesFloatingPassageSurface {
+                CodeAppBackdrop(accent: accentColor)
+                    .ignoresSafeArea()
+            }
 
             ScrollView {
                 if let detail {
@@ -206,7 +228,7 @@ struct ReaderView: View {
         }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .codeReaderNavigationBackground()
+        .codeReaderNavigationBackground(standardVisibility: usesFloatingPassageSurface ? .hidden : nil)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 ReaderCurrentSectionBookmarkButton(sectionID: sectionID, accentColor: accentColor)

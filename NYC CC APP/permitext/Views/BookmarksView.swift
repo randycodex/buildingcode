@@ -1371,7 +1371,6 @@ struct ReaderCardPresentation<Content: View>: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.tabNavigationHorizontalInset) private var horizontalInset
     @State private var selection: (id: UUID, bookmark: BookmarkedSection, folderID: Int64, opening: EvidenceReaderOpening)?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
@@ -1391,15 +1390,14 @@ struct ReaderCardPresentation<Content: View>: View {
                 // resting cards above it, using the tab content's original safe area.
                 let gap = CodeScreenMetrics.bottomControlTabBarGap
                 let bottomPadding = geometry.safeAreaInsets.bottom + gap
-                let definitionHeight = max(0, geometry.size.height * (isDefinitionExpanded ? 1 : 0.52) - gap)
                 ZStack(alignment: .bottom) {
                     if let selection {
-                        cardBackdrop(onDismiss: dismissReader)
+                        ReaderCardBackdrop(onDismiss: dismissReader)
                             .opacity(selection.opening.isReady ? 1 : 0)
                             .animation(reduceMotion ? .easeOut(duration: 0.18) : .default, value: selection.opening.isReady)
                             .transition(.opacity)
                     }
-                    cardViewport {
+                    ReaderCardViewport {
                         if let selection {
                             ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme, opening: selection.opening) {
                                 ReaderFloatingCard(identifier: "project-evidence-reader-card",
@@ -1425,30 +1423,23 @@ struct ReaderCardPresentation<Content: View>: View {
                             .accessibilityHidden(!selection.opening.isReady || isDefinitionPresented)
                         }
                     }
-
-                    if isDefinitionPresented {
-                        cardBackdrop(onDismiss: dismissDefinition)
-                            .transition(.opacity)
-                    }
-                    cardViewport {
-                        if isDefinitionPresented {
-                            ReaderFloatingCard(identifier: "reader-definition-card",
-                                               handleIdentifier: "reader-definition-handle",
-                                               dismissLabel: "Dismiss definition", onDismiss: dismissDefinition,
-                                               onExpand: { withAnimation(animation) { isDefinitionExpanded = true } }) {
-                                ReaderDefinitionContent(entries: definitions)
-                            } surface: {
-                                ReaderSheetSurface()
-                            }
-                            .frame(height: definitionHeight)
-                            .padding(.bottom, bottomPadding)
-                            .transition(reduceMotion ? .opacity : .offset(y: definitionHeight + bottomPadding))
-                        }
-                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .allowsHitTesting(isCardPresented)
+            .allowsHitTesting(selection?.opening.isReady == true)
+        }
+        .overlay {
+            ReaderFloatingCardPresentation(isPresented: isDefinitionPresented,
+                                           isExpanded: isDefinitionExpanded, onDismiss: dismissDefinition) {
+                ReaderFloatingCard(identifier: "reader-definition-card",
+                                   handleIdentifier: "reader-definition-handle",
+                                   dismissLabel: "Dismiss definition", onDismiss: dismissDefinition,
+                                   onExpand: { isDefinitionExpanded = true }) {
+                    ReaderDefinitionContent(entries: definitions)
+                } surface: {
+                    ReaderSheetSurface()
+                }
+            }
         }
         .onChange(of: library.privateSessionID) { _, _ in
             selection = nil
@@ -1470,40 +1461,14 @@ struct ReaderCardPresentation<Content: View>: View {
         }
     }
 
-    private func cardBackdrop(onDismiss: @escaping () -> Void) -> some View {
-        let tint = colorScheme == .dark
-            ? Color(red: 35 / 255, green: 43 / 255, blue: 55 / 255).opacity(0.42)
-            : Color.black.opacity(0.28)
-
-        return tint
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onDismiss)
-            .accessibilityHidden(true)
-            .padding(.horizontal, -horizontalInset)
-            .ignoresSafeArea(.container)
-    }
-
-    private func cardViewport<Card: View>(@ViewBuilder content: () -> Card) -> some View {
-        ZStack(alignment: .bottom, content: content)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .clipped()
-            .ignoresSafeArea(.container, edges: .bottom)
-    }
-
-    private var animation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.28)
-    }
-
     private func openEvidence(_ bookmark: BookmarkedSection, _ folderID: Int64) {
         guard selection?.bookmark != bookmark || selection?.folderID != folderID else { return }
         selection = (UUID(), bookmark, folderID, EvidenceReaderOpening())
     }
 
     private func openDefinition(_ entries: [ReaderDefinitionEntry]) {
-        withAnimation(animation) {
-            isDefinitionExpanded = false
-            definitions = entries
-        }
+        isDefinitionExpanded = false
+        definitions = entries
     }
 
     private func dismissReader() {
@@ -1518,8 +1483,76 @@ struct ReaderCardPresentation<Content: View>: View {
     }
 
     private func dismissDefinition() {
-        guard isDefinitionPresented else { return }
-        withAnimation(animation) { definitions = [] }
+        definitions = []
+    }
+}
+
+struct ReaderFloatingCardPresentation<Content: View>: View {
+    let isPresented: Bool
+    let isExpanded: Bool
+    let onDismiss: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var animation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.28)
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let gap = CodeScreenMetrics.bottomControlTabBarGap
+            let bottomPadding = geometry.safeAreaInsets.bottom + gap
+            let height = max(0, geometry.size.height * (isExpanded ? 1 : 0.52) - gap)
+            ZStack(alignment: .bottom) {
+                if isPresented {
+                    ReaderCardBackdrop(onDismiss: onDismiss)
+                        .transition(.opacity)
+                }
+                ReaderCardViewport {
+                    if isPresented {
+                        content()
+                            .frame(height: height)
+                            .padding(.bottom, bottomPadding)
+                            .transition(reduceMotion ? .opacity : .offset(y: height + bottomPadding))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(animation, value: isPresented)
+            .animation(animation, value: isExpanded)
+        }
+        .allowsHitTesting(isPresented)
+    }
+}
+
+private struct ReaderCardBackdrop: View {
+    let onDismiss: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.tabNavigationHorizontalInset) private var horizontalInset
+
+    var body: some View {
+        let tint = colorScheme == .dark
+            ? Color(red: 35 / 255, green: 43 / 255, blue: 55 / 255).opacity(0.42)
+            : Color.black.opacity(0.28)
+
+        tint
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onDismiss)
+            .accessibilityHidden(true)
+            .padding(.horizontal, -horizontalInset)
+            .ignoresSafeArea(.container)
+    }
+}
+
+private struct ReaderCardViewport<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ZStack(alignment: .bottom, content: content)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .clipped()
+            .ignoresSafeArea(.container, edges: .bottom)
     }
 }
 
