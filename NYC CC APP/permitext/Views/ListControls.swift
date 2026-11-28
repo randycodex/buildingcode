@@ -279,8 +279,8 @@ extension View {
         }
     }
 
-    func codeNavigationTopScrollEdge() -> some View {
-        modifier(CodeNavigationTopScrollEdge())
+    func codeNavigationTopScrollEdge(hidesEffect: Bool = false) -> some View {
+        modifier(CodeNavigationTopScrollEdge(hidesEffect: hidesEffect))
     }
 
     func codeReaderNavigationBackground(standardVisibility: Visibility? = nil) -> some View {
@@ -334,10 +334,17 @@ private struct TabAlignedHorizontalPadding: ViewModifier {
 }
 
 private struct CodeNavigationTopScrollEdge: ViewModifier {
+    let hidesEffect: Bool
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if hidesEffect {
+            if #available(iOS 26.0, *) {
+                content.clipped().scrollEdgeEffectHidden(true, for: .top)
+            } else {
+                content.clipped()
+            }
+        } else if #available(iOS 26.0, *) {
             if isEvidenceReaderCard {
                 content.scrollEdgeEffectHidden(true, for: .top)
             } else {

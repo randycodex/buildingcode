@@ -224,7 +224,7 @@ struct ReaderView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .scrollIndicators(.hidden)
-            .codeNavigationTopScrollEdge()
+            .codeNavigationTopScrollEdge(hidesEffect: usesFloatingPassageSurface)
         }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
