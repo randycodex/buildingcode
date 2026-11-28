@@ -1475,10 +1475,10 @@ private struct ProjectFactsView: View {
             if index == 0 || FactPresentation.position(ordered[index - 1].wrappedValue.key).0 != section {
                 factHeading(section)
             }
-            HStack(alignment: .center, spacing: 4) {
-                pinButton(for: draft)
-                // An empty multiline field does not report the placeholder's baseline.
-                ProjectFactRowLayout(verticalAlignment: draft.value.isEmpty ? .center : .firstTextBaseline) {
+            // An empty multiline field does not report the placeholder's baseline.
+            ProjectFactRowLayout(verticalAlignment: draft.value.isEmpty ? .center : .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    pinButton(for: draft)
                     if draft.key == nil {
                         TextField("Fact name", text: binding.label, axis: .vertical)
                             .textFieldStyle(.plain)
@@ -1486,16 +1486,16 @@ private struct ProjectFactsView: View {
                     } else {
                         Text(draft.label)
                     }
-                } value: { alignment in
-                    VStack(alignment: alignment, spacing: 4) {
-                        TextField("Add value", text: binding.value,
-                                  prompt: Text("Add value").foregroundColor(.secondary), axis: .vertical)
-                            .textFieldStyle(.plain)
-                            .accessibilityLabel(draft.label.isEmpty ? "Fact value" : draft.label)
-                            .accessibilityIdentifier("project-fact-value-\(draft.id)")
-                        if !draft.value.isEmpty, draft.value == draft.initialValue, let original = draft.original {
-                            ProjectStructuredFactStatus(status: original.status)
-                        }
+                }
+            } value: { alignment in
+                VStack(alignment: alignment, spacing: 4) {
+                    TextField("Add value", text: binding.value,
+                              prompt: Text("Add value").foregroundColor(.secondary), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .accessibilityLabel(draft.label.isEmpty ? "Fact value" : draft.label)
+                        .accessibilityIdentifier("project-fact-value-\(draft.id)")
+                    if !draft.value.isEmpty, draft.value == draft.initialValue, let original = draft.original {
+                        ProjectStructuredFactStatus(status: original.status)
                     }
                 }
             }
@@ -1515,10 +1515,10 @@ private struct ProjectFactsView: View {
                 pinsDraft.insert(draft.pinKey)
             }
         } label: {
-            Image(systemName: isPinned ? "pin.fill" : "pin")
+            Text(Image(systemName: isPinned ? "pin.fill" : "pin"))
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(isPinned ? Color.primary : Color.secondary)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44, alignment: .trailing)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1526,6 +1526,7 @@ private struct ProjectFactsView: View {
         .accessibilityLabel("\(isPinned ? "Unpin" : "Pin") \(draft.label.isEmpty ? "fact" : draft.label)")
         .accessibilityAddTraits(isPinned ? .isSelected : [])
         .accessibilityIdentifier("project-fact-pin-\(draft.id)")
+        .padding(.vertical, -8) // Let the tap area extend into the row's vertical padding.
     }
 
     private var addFactButton: some View {

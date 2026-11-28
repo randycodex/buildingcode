@@ -1742,6 +1742,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(construction.isHittable)
         XCTAssertGreaterThan(construction.frame.height, singleLineEditorHeight,
                              "Long values expand in the trailing column.")
+        let constructionLabel = app.staticTexts["Construction Type"]
+        let constructionPin = app.buttons["project-fact-pin-construction-type"]
+        XCTAssertLessThan(constructionPin.frame.maxX, constructionLabel.frame.minX)
+        XCTAssertEqual(constructionPin.frame.midY, constructionLabel.frame.midY, accuracy: 4,
+                       "The pin follows the field label when its value wraps.")
+        keepScreenshot(named: "Pin beside a field with a wrapped value", from: app)
         let commercialOverlay = app.textFields["project-fact-value-commercial-overlays"]
         let specialDistrict = app.textFields["project-fact-value-special-purpose-districts"]
         reveal(commercialOverlay, in: app)
@@ -1750,11 +1756,17 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(specialDistrict.isHittable)
         let location = app.textFields["project-fact-value-location"]
         reveal(location, in: app)
+        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        if location.frame.maxY >= tabBarTop - 12 {
+            app.swipeUp()
+        }
         XCTAssertTrue(location.isHittable)
         XCTAssertFalse(app.buttons["Remove Location"].exists)
-        location.tap()
-        location.typeKey("a", modifierFlags: .command)
-        location.typeText(XCUIKeyboardKey.delete.rawValue)
+        let endOfLocation = location.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5))
+        endOfLocation.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        endOfLocation.tap()
+        location.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "New York City".count))
         XCTAssertEqual(location.value as? String, "Add value")
         overviewBar.buttons["Save"].tap()
         XCTAssertFalse(app.staticTexts["Location"].exists)
