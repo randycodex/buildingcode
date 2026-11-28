@@ -42,6 +42,7 @@ struct BrowseView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
+    @Environment(\.dismissReaderDefinitionCard) private var dismissReaderDefinitionCard
     @State private var showsCodeSources = false
     @State private var showsReaderCodeLibrary = false
     @State private var showsPickerCodeSources = false
@@ -155,6 +156,7 @@ struct BrowseView: View {
         }
         .onChange(of: openedChapter) { _, chapter in
             if chapter == nil { preparedNativeOpening = nil }
+            if isBrowserTabActive { dismissReaderDefinitionCard?() }
         }
         .onChange(of: readerHandoff.reselections[browserContext]) { _, request in
             guard request != nil, isBrowserTabActive else { return }

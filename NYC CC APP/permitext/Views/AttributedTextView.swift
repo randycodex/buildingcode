@@ -1337,10 +1337,19 @@ private struct OpenReaderDefinitionCardKey: EnvironmentKey {
     static let defaultValue: (([ReaderDefinitionEntry]) -> Void)? = nil
 }
 
+private struct DismissReaderDefinitionCardKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var openReaderDefinitionCard: (([ReaderDefinitionEntry]) -> Void)? {
         get { self[OpenReaderDefinitionCardKey.self] }
         set { self[OpenReaderDefinitionCardKey.self] = newValue }
+    }
+
+    var dismissReaderDefinitionCard: (() -> Void)? {
+        get { self[DismissReaderDefinitionCardKey.self] }
+        set { self[DismissReaderDefinitionCardKey.self] = newValue }
     }
 }
 

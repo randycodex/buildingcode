@@ -1382,6 +1382,7 @@ struct ReaderCardPresentation<Content: View>: View {
         content()
         .environment(\.openProjectEvidenceReader, projectPathDepth == nil ? nil : openEvidence)
         .environment(\.openReaderDefinitionCard, openDefinition)
+        .environment(\.dismissReaderDefinitionCard, dismissDefinition)
         .accessibilityHidden(isCardPresented)
         .overlay {
             GeometryReader { geometry in
@@ -1443,11 +1444,19 @@ struct ReaderCardPresentation<Content: View>: View {
             definitions = []
         }
         .onChange(of: library.selectedTab) { _, _ in
-            definitions = []
             if selection?.opening.isReady == false { selection = nil }
         }
-        .onChange(of: library.activeProjectID) { _, _ in selection = nil }
-        .onChange(of: projectPathDepth) { _, _ in selection = nil }
+        .onChange(of: library.selectedReaderContext) { _, _ in
+            if projectPathDepth == nil { definitions = [] }
+        }
+        .onChange(of: library.activeProjectID) { _, _ in
+            selection = nil
+            if projectPathDepth != nil { definitions = [] }
+        }
+        .onChange(of: projectPathDepth) { _, _ in
+            selection = nil
+            definitions = []
+        }
     }
 
     private var animation: Animation {
@@ -1471,12 +1480,14 @@ struct ReaderCardPresentation<Content: View>: View {
         LocalPerformanceRecorder.record(.evidenceCardDismissRequested)
         withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.22), completionCriteria: .removed) {
             selection = nil
+            definitions = []
         } completion: {
             LocalPerformanceRecorder.record(.evidenceCardDismissCompleted)
         }
     }
 
     private func dismissDefinition() {
+        guard isDefinitionPresented else { return }
         withAnimation(animation) { definitions = [] }
     }
 }

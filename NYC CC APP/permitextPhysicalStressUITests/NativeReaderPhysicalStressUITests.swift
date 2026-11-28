@@ -3624,6 +3624,59 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)
     }
 
+    func testReaderDefinitionRemainsOpenAcrossBottomTabs() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        openFixtureBuildingChapterOne(in: app)
+        jumpToSection("101.4.5", in: app)
+
+        let probe = element(in: app, identifier: "definition-visible-glyph")
+        for _ in 0..<10 {
+            if (probe.value as? String)?.hasPrefix("ready:") == true { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.68))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.48)),
+                       withVelocity: .slow, thenHoldForDuration: 0)
+        }
+        let glyph = (probe.value as? String ?? "").split(separator: ":")
+        guard glyph.count == 5, glyph[0] == "ready", glyph[3] == "true",
+              let x = Double(glyph[1]), let y = Double(glyph[2]) else {
+            XCTFail("The Equipment definition link should be visible in Reader.")
+            return
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+
+        let card = element(in: app, identifier: "reader-definition-card")
+        let handle = app.buttons["reader-definition-handle"]
+        let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch
+        XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        let compactTop = card.frame.minY
+        let drag = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        drag.press(forDuration: 0.05, thenDragTo: drag.withOffset(CGVector(dx: 0, dy: -150)),
+                   withVelocity: .slow, thenHoldForDuration: 0)
+        var previousTop: CGFloat?
+        let expansionSettled = NSPredicate { _, _ in
+            let top = card.frame.minY
+            defer { previousTop = top }
+            return top < compactTop - 100 && previousTop.map { abs(top - $0) < 1 } == true
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expansionSettled, object: nil)],
+                                     timeout: 5), .completed)
+        let expandedTop = card.frame.minY
+
+        app.buttons["main-tab-search"].tap()
+        XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 10))
+        XCTAssertFalse(card.isHittable)
+        app.buttons["main-tab-reader"].tap()
+        XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertEqual(card.frame.minY, expandedTop, accuracy: 5)
+        dismissDefinitionCard(card, in: app)
+    }
+
     func testProjectEvidenceOpensSeparateChapterAndPreservesReaderPosition() throws {
         let app = launchFixtureProjectReader()
         XCTAssertTrue(app.buttons["chapter-sections-toolbar"].isHittable)
