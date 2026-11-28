@@ -1187,17 +1187,13 @@ private struct ResearchSessionView: View {
                 }
             }
 
-            if orderedSummaries.isEmpty && !isLoading && errorMessage == nil && historyErrorMessage == nil {
-                ContentUnavailableView(
-                    projectFolderID == nil && historyProjectID != nil ? "No matching conversations" : "No conversations yet",
-                    image: "Astroid",
-                    description: Text("Tap the plus button to start a conversation.")
-                )
-                .padding(.top, 70)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+            if projectFolderID == nil, historyProjectID != nil, orderedSummaries.isEmpty,
+               !isLoading, errorMessage == nil, historyErrorMessage == nil {
+                ContentUnavailableView("No matching conversations", image: "Astroid")
+                    .padding(.top, 70)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
-
 
             ForEach(Array(orderedSummaries.enumerated()), id: \.element.id) { index, item in
                 let group = groups.label(for: item)
