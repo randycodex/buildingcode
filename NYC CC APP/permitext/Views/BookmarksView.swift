@@ -1234,6 +1234,47 @@ private enum FactPresentation {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return emptyValues.contains(trimmed.lowercased()) ? nil : trimmed
     }
+
+    static func summaryValues(for folder: CodeFolder) -> [String: String] {
+        let unmappedDesignations: Set<String> = ["none mapped", "no mapped intersection found"]
+        var values: [String: String] = [:]
+        for fact in folder.structuredFacts {
+            guard hasRecordedValue(fact),
+                  fact.status.caseInsensitiveCompare("rejected") != .orderedSame else { continue }
+            let value = fact.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if fact.source == "nyc-planning", unmappedDesignations.contains(value.lowercased()) {
+                continue
+            }
+            let key = presentationKey(for: fact)
+            values[key] = values[key] ?? value
+        }
+        if let address = recordedValue(folder.address) {
+            values["address"] = address
+        }
+        return values
+    }
+
+    static func defaultSummaryFields(values: [String: String]) -> [Field] {
+        let lotArea: Field = values["zoning-lot-area"] != nil
+            ? ("zoning-lot-area", "Zoning Lot Area") : ("tax-lot-area", "Tax Lot Area")
+        let transitZone: Field = values["appendix-i-transit-zone"] == nil && values["parking-geography"] == nil
+            ? ("transit-zone", "Transit Zone (Legacy)") : ("appendix-i-transit-zone", "Appendix I Transit Zone")
+        return [
+            ("address", "Address"),
+            ("zoning-districts", "Zoning District(s)"),
+            ("zoning-map", "Zoning Map"),
+            ("block", "Block"),
+            ("tax-lots", "Tax Lot(s)"),
+            lotArea,
+            ("community-district", "Community District"),
+            ("special-purpose-district", "Special Purpose District(s)"),
+            ("mih-area-options", "MIH Area / Options"),
+            ("affordable-housing-zoning-status", "Affordable Housing Zoning Status"),
+            transitZone,
+            ("parking-geography", "Transit Zone for Parking"),
+            ("environmental-designations", "E-Designation")
+        ]
+    }
 }
 
 private struct ProjectFactDraft: Identifiable {
@@ -1243,6 +1284,8 @@ private struct ProjectFactDraft: Identifiable {
     var value: String
     let initialValue: String
     let original: ProjectStructuredFact?
+
+    var pinKey: String { key ?? "manual-\(id)" }
 
     init(id: String, key: String? = nil, label: String, value: String, original: ProjectStructuredFact? = nil) {
         self.id = id
@@ -1342,6 +1385,8 @@ private struct ProjectFactsView: View {
     @State private var editingFolder: CodeFolder?
     @State private var editingSessionID: UUID?
     @State private var factsDraft: [ProjectFactDraft] = []
+    @State private var initialPins: Set<String> = []
+    @State private var pinsDraft: Set<String> = []
     @State private var saveError: String?
 
     private var folder: CodeFolder? { library.folder(id: folderID) }
@@ -1430,24 +1475,27 @@ private struct ProjectFactsView: View {
             if index == 0 || FactPresentation.position(ordered[index - 1].wrappedValue.key).0 != section {
                 factHeading(section)
             }
-            // An empty multiline field does not report the placeholder's baseline.
-            ProjectFactRowLayout(verticalAlignment: draft.value.isEmpty ? .center : .firstTextBaseline) {
-                if draft.key == nil {
-                    TextField("Fact name", text: binding.label, axis: .vertical)
-                        .textFieldStyle(.plain)
-                        .accessibilityIdentifier("project-fact-label-\(draft.id)")
-                } else {
-                    Text(draft.label)
-                }
-            } value: { alignment in
-                VStack(alignment: alignment, spacing: 4) {
-                    TextField("Add value", text: binding.value,
-                              prompt: Text("Add value").foregroundColor(.secondary), axis: .vertical)
-                        .textFieldStyle(.plain)
-                        .accessibilityLabel(draft.label.isEmpty ? "Fact value" : draft.label)
-                        .accessibilityIdentifier("project-fact-value-\(draft.id)")
-                    if !draft.value.isEmpty, draft.value == draft.initialValue, let original = draft.original {
-                        ProjectStructuredFactStatus(status: original.status)
+            HStack(alignment: .center, spacing: 4) {
+                pinButton(for: draft)
+                // An empty multiline field does not report the placeholder's baseline.
+                ProjectFactRowLayout(verticalAlignment: draft.value.isEmpty ? .center : .firstTextBaseline) {
+                    if draft.key == nil {
+                        TextField("Fact name", text: binding.label, axis: .vertical)
+                            .textFieldStyle(.plain)
+                            .accessibilityIdentifier("project-fact-label-\(draft.id)")
+                    } else {
+                        Text(draft.label)
+                    }
+                } value: { alignment in
+                    VStack(alignment: alignment, spacing: 4) {
+                        TextField("Add value", text: binding.value,
+                                  prompt: Text("Add value").foregroundColor(.secondary), axis: .vertical)
+                            .textFieldStyle(.plain)
+                            .accessibilityLabel(draft.label.isEmpty ? "Fact value" : draft.label)
+                            .accessibilityIdentifier("project-fact-value-\(draft.id)")
+                        if !draft.value.isEmpty, draft.value == draft.initialValue, let original = draft.original {
+                            ProjectStructuredFactStatus(status: original.status)
+                        }
                     }
                 }
             }
@@ -1458,6 +1506,26 @@ private struct ProjectFactsView: View {
         if let saveError {
             Text(saveError).font(.footnote).foregroundStyle(.secondary)
         }
+    }
+
+    private func pinButton(for draft: ProjectFactDraft) -> some View {
+        let isPinned = pinsDraft.contains(draft.pinKey)
+        return Button {
+            if pinsDraft.remove(draft.pinKey) == nil {
+                pinsDraft.insert(draft.pinKey)
+            }
+        } label: {
+            Image(systemName: isPinned ? "pin.fill" : "pin")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(isPinned ? Color.primary : Color.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(draft.key == nil && FactPresentation.recordedValue(draft.value) == nil)
+        .accessibilityLabel("\(isPinned ? "Unpin" : "Pin") \(draft.label.isEmpty ? "fact" : draft.label)")
+        .accessibilityAddTraits(isPinned ? .isSelected : [])
+        .accessibilityIdentifier("project-fact-pin-\(draft.id)")
     }
 
     private var addFactButton: some View {
@@ -1477,6 +1545,9 @@ private struct ProjectFactsView: View {
         editingFolder = folder
         editingSessionID = library.privateSessionID
         saveError = nil
+        initialPins = library.projectHeaderPins(for: folderID)
+            ?? Set(FactPresentation.defaultSummaryFields(values: FactPresentation.summaryValues(for: folder)).map(\.key))
+        pinsDraft = initialPins
         let existingKeys = Set(folder.structuredFacts.map(FactPresentation.presentationKey(for:)))
         factsDraft = folder.structuredFacts.map { fact in
             let value = FactPresentation.hasRecordedValue(fact) ? fact.value : ""
@@ -1492,6 +1563,10 @@ private struct ProjectFactsView: View {
 
     private func save() {
         guard let original = editingFolder, let session = editingSessionID else { return }
+        guard library.privateSessionID == session, folder?.clientID == original.clientID else {
+            saveError = "This Project is no longer available in this account."
+            return
+        }
         var facts: [ProjectStructuredFact] = []
         for draft in factsDraft {
             let label = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1505,16 +1580,25 @@ private struct ProjectFactsView: View {
                 saveError = "Give each fact a name."
                 return
             }
-            facts.append(ProjectStructuredFact(id: draft.id, key: draft.original?.key ?? draft.key ?? "manual-\(draft.id)",
+            facts.append(ProjectStructuredFact(id: draft.id, key: draft.original?.key ?? draft.pinKey,
                 label: label, value: value, status: value.isEmpty ? "unknown" : "stated", source: "manual",
                 sourceText: draft.original == nil ? "Entered on iPhone." : "Edited on iPhone.", updatedAt: Date()))
         }
-        if facts == original.structuredFacts || library.updateProjectFacts(folderID: folderID, facts: facts,
-            expectedClientID: original.clientID, expectedFacts: original.structuredFacts, sessionID: session) {
-            cancel()
-        } else {
+        guard facts == original.structuredFacts || library.updateProjectFacts(folderID: folderID, facts: facts,
+            expectedClientID: original.clientID, expectedFacts: original.structuredFacts, sessionID: session) else {
             saveError = library.statusMessage ?? "Your changes could not be saved. Try again."
+            return
         }
+        if pinsDraft != initialPins {
+            var pins = pinsDraft
+            for draft in factsDraft where draft.key == nil && pins.remove(draft.pinKey) != nil {
+                if let fact = facts.first(where: { $0.id == draft.id }) {
+                    pins.insert(FactPresentation.presentationKey(for: fact))
+                }
+            }
+            library.setProjectHeaderPins(pins, for: folderID)
+        }
+        cancel()
     }
 
     private func cancel() {
@@ -1522,6 +1606,8 @@ private struct ProjectFactsView: View {
         editingFolder = nil
         editingSessionID = nil
         factsDraft = []
+        initialPins = []
+        pinsDraft = []
         saveError = nil
     }
 }
@@ -2021,7 +2107,9 @@ struct ProjectView: View {
     }
 
     private var projectHeader: some View {
-        let summaryValues = isProjectFolder ? folder.map(projectSummaryValues(for:)) ?? [:] : [:]
+        let summaryValues = isProjectFolder ? folder.map(FactPresentation.summaryValues(for:)) ?? [:] : [:]
+        let defaultFields = FactPresentation.defaultSummaryFields(values: summaryValues)
+        let pins = library.projectHeaderPins(for: folderID) ?? Set(defaultFields.map(\.key))
         return VStack(alignment: .leading, spacing: CodeScreenMetrics.sectionSpacingBelowEyebrow) {
             HStack(alignment: .top, spacing: 10) {
                 if !isProjectFolder {
@@ -2035,7 +2123,7 @@ struct ProjectView: View {
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let address = summaryValues["address"] {
+                    if pins.contains("address"), let address = summaryValues["address"] {
                         Text(address)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -2061,7 +2149,7 @@ struct ProjectView: View {
             }
 
             if isProjectFolder {
-                projectSummary(values: summaryValues)
+                projectSummary(values: summaryValues, defaultFields: defaultFields, pins: pins)
             }
 
             if !isProjectFolder,
@@ -2075,47 +2163,17 @@ struct ProjectView: View {
         }
     }
 
-    private func projectSummaryValues(for folder: CodeFolder) -> [String: String] {
-        let unmappedDesignations: Set<String> = ["none mapped", "no mapped intersection found"]
-        var values: [String: String] = [:]
-        for fact in folder.structuredFacts {
-            guard FactPresentation.hasRecordedValue(fact),
-                  fact.status.caseInsensitiveCompare("rejected") != .orderedSame else { continue }
-            let value = fact.value.trimmingCharacters(in: .whitespacesAndNewlines)
-            if fact.source == "nyc-planning", unmappedDesignations.contains(value.lowercased()) {
-                continue
-            }
-            let key = FactPresentation.presentationKey(for: fact)
-            values[key] = values[key] ?? value
-        }
-        if let address = FactPresentation.recordedValue(folder.address) {
-            values["address"] = address
-        }
-        return values
-    }
-
     @ViewBuilder
-    private func projectSummary(values: [String: String]) -> some View {
-        let lotArea: FactPresentation.Field = values["zoning-lot-area"] != nil
-            ? ("zoning-lot-area", "Zoning Lot Area") : ("tax-lot-area", "Tax Lot Area")
-        let transitZone: FactPresentation.Field = values["appendix-i-transit-zone"] == nil && values["parking-geography"] == nil
-            ? ("transit-zone", "Transit Zone (Legacy)") : ("appendix-i-transit-zone", "Appendix I Transit Zone")
-        let fields: [FactPresentation.Field] = [
-            ("zoning-districts", "Zoning District(s)"),
-            ("zoning-map", "Zoning Map"),
-            ("block", "Block"),
-            ("tax-lots", "Tax Lot(s)"),
-            lotArea,
-            ("community-district", "Community District"),
-            ("special-purpose-district", "Special Purpose District(s)"),
-            ("mih-area-options", "MIH Area / Options"),
-            ("affordable-housing-zoning-status", "Affordable Housing Zoning Status"),
-            transitZone,
-            ("parking-geography", "Transit Zone for Parking"),
-            ("environmental-designations", "E-Designation")
-        ]
-        let recordedFields = fields.compactMap { field in
-            values[field.key].map { (key: field.key, label: field.label, value: $0) }
+    private func projectSummary(values: [String: String], defaultFields: [FactPresentation.Field],
+                                pins: Set<String>) -> some View {
+        let projectFields: [FactPresentation.Field] = (folder?.structuredFacts ?? []).map {
+            (FactPresentation.presentationKey(for: $0), $0.label)
+        }
+        let fields = defaultFields + FactPresentation.standardFields + projectFields
+        var remainingPins = pins.subtracting(["address"])
+        let recordedFields = fields.compactMap { field -> (key: String, label: String, value: String)? in
+            guard let value = values[field.key], remainingPins.remove(field.key) != nil else { return nil }
+            return (key: field.key, label: field.label, value: value)
         }
 
         if !recordedFields.isEmpty {

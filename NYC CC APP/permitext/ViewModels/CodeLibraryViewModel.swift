@@ -3889,32 +3889,44 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func projectOverviewTab(for folderID: Int64) -> ProjectOverviewTab {
-        guard let key = projectTabDefaultsKey("ProjectOverview", for: folderID),
+        guard let key = projectPreferenceKey("ProjectOverview.selectedTab", for: folderID),
               let value = preferencesDefaults.string(forKey: key) else { return .context }
         return ProjectOverviewTab(rawValue: value) ?? .context
     }
 
     func setProjectOverviewTab(_ tab: ProjectOverviewTab, for folderID: Int64) {
-        guard let key = projectTabDefaultsKey("ProjectOverview", for: folderID) else { return }
+        guard let key = projectPreferenceKey("ProjectOverview.selectedTab", for: folderID) else { return }
         preferencesDefaults.set(tab.rawValue, forKey: key)
     }
 
     func projectReviewTab(for folderID: Int64) -> ProjectReviewTab {
-        guard let key = projectTabDefaultsKey("ProjectReview", for: folderID),
+        guard let key = projectPreferenceKey("ProjectReview.selectedTab", for: folderID),
               let value = preferencesDefaults.string(forKey: key) else { return .questions }
         return ProjectReviewTab(rawValue: value) ?? .questions
     }
 
     func setProjectReviewTab(_ tab: ProjectReviewTab, for folderID: Int64) {
-        guard let key = projectTabDefaultsKey("ProjectReview", for: folderID) else { return }
+        guard let key = projectPreferenceKey("ProjectReview.selectedTab", for: folderID) else { return }
         preferencesDefaults.set(tab.rawValue, forKey: key)
     }
 
-    private func projectTabDefaultsKey(_ page: String, for folderID: Int64) -> String? {
+    func projectHeaderPins(for folderID: Int64) -> Set<String>? {
+        guard let key = projectPreferenceKey("ProjectHeader.pinnedFacts", for: folderID),
+              let pins = preferencesDefaults.stringArray(forKey: key) else { return nil }
+        return Set(pins)
+    }
+
+    func setProjectHeaderPins(_ pins: Set<String>, for folderID: Int64) {
+        guard let key = projectPreferenceKey("ProjectHeader.pinnedFacts", for: folderID) else { return }
+        objectWillChange.send()
+        preferencesDefaults.set(pins.sorted(), forKey: key)
+    }
+
+    private func projectPreferenceKey(_ preference: String, for folderID: Int64) -> String? {
         guard let project = folder(id: folderID), project.folderType == .project else { return nil }
         let accountID = signedInAccount?.appUserID
         let projectID = UserContentProjectIdentity.stable(project.clientID, userID: accountID) ?? project.clientID
-        return "\(page).selectedTab.\(accountID ?? "local").\(projectID)"
+        return "\(preference).\(accountID ?? "local").\(projectID)"
     }
 
     func backendProjectID(for folderID: Int64) -> String? {

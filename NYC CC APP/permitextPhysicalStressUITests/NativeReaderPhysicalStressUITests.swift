@@ -1087,6 +1087,72 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testProjectFactPinsAreSavedPerProject() throws {
+#if !DEBUG
+        throw XCTSkip("Project fact editing uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-overview-fixture", "--native-project-zoning-summary-fixture",
+                               "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+
+        let closeProject = app.buttons["project-close"]
+        let address = app.staticTexts["project-header-address"]
+        let occupancy = element(in: app, identifier: "project-summary-occupancy")
+        let overview = app.navigationBars["Overview"]
+        let occupancyPin = app.buttons["project-fact-pin-occupancy"]
+        let addressPin = app.buttons["project-fact-pin-project-fact:address"]
+        func openProject(_ name: String) {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                            "saved-folder-", name)).firstMatch.tap()
+            XCTAssertTrue(closeProject.waitForExistence(timeout: 10))
+        }
+        func editFacts() {
+            app.buttons["project-section-overview"].tap()
+            let zoning = element(in: app, identifier: "project-overview-tabs").buttons["Zoning"]
+            XCTAssertTrue(zoning.waitForExistence(timeout: 10))
+            if !zoning.isSelected { zoning.tap() }
+            overview.buttons["project-zoning-edit"].tap()
+            XCTAssertTrue(addressPin.waitForExistence(timeout: 10))
+        }
+
+        openProject("Acceptance Project")
+        XCTAssertTrue(address.exists)
+        XCTAssertFalse(occupancy.exists)
+        editFacts()
+        addressPin.tap()
+        XCTAssertFalse(addressPin.isSelected)
+        overview.buttons["Cancel"].tap()
+        overview.buttons["project-zoning-edit"].tap()
+        XCTAssertTrue(addressPin.isSelected)
+
+        addressPin.tap()
+        XCTAssertTrue(occupancyPin.isHittable)
+        occupancyPin.tap()
+        XCTAssertTrue(occupancyPin.isSelected)
+        keepScreenshot(named: "Fact pins in editing mode", from: app)
+        overview.buttons["Save"].tap()
+        overview.buttons.firstMatch.tap()
+        XCTAssertTrue(occupancy.waitForExistence(timeout: 10))
+        XCTAssertFalse(address.exists)
+        closeProject.tap()
+
+        openProject("Correction Project")
+        XCTAssertEqual(address.label, "2 Centre Street")
+        XCTAssertFalse(occupancy.exists)
+        closeProject.tap()
+
+        openProject("Acceptance Project")
+        XCTAssertTrue(occupancy.exists)
+        XCTAssertFalse(address.exists)
+        editFacts()
+        XCTAssertFalse(addressPin.isSelected)
+        XCTAssertTrue(occupancyPin.isSelected)
+#endif
+    }
+
     func testProjectSectionsOpenWithBackNavigation() throws {
 #if !DEBUG
         throw XCTSkip("Project overview acceptance uses the isolated Debug fixture.")
@@ -1636,7 +1702,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThan(bbl.frame.minY, borough.frame.minY)
         XCTAssertLessThan(borough.frame.minY, zipCode.frame.minY)
         XCTAssertLessThan(zipCode.frame.minY, taxLotEditor.frame.minY)
-        XCTAssertEqual(taxLotLabel.frame.minX, readOnlyLabelEdge, accuracy: 2)
+        let taxLotPin = app.buttons["project-fact-pin-tax-lot-area"]
+        XCTAssertEqual(taxLotPin.frame.minX, readOnlyLabelEdge, accuracy: 2)
+        XCTAssertLessThan(taxLotPin.frame.maxX, taxLotLabel.frame.minX)
         XCTAssertEqual(taxLotEditor.frame.maxX, readOnlyValueEdge, accuracy: 2)
         XCTAssertEqual(taxLotLabel.frame.midY, taxLotEditor.frame.midY, accuracy: 4)
         XCTAssertEqual(borough.value as? String, "Add value")
@@ -1684,8 +1752,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         reveal(location, in: app)
         XCTAssertTrue(location.isHittable)
         XCTAssertFalse(app.buttons["Remove Location"].exists)
-        location.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
-        location.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "New York City".count))
+        location.tap()
+        location.typeKey("a", modifierFlags: .command)
+        location.typeText(XCUIKeyboardKey.delete.rawValue)
         XCTAssertEqual(location.value as? String, "Add value")
         overviewBar.buttons["Save"].tap()
         XCTAssertFalse(app.staticTexts["Location"].exists)
