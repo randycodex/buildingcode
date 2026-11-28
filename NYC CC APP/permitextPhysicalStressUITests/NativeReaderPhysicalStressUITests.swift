@@ -5461,7 +5461,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "The Fuel Gas paragraph containing the Title 28 link was unavailable."
         )
 
-        // The attributed link is on the third line of this fixture paragraph.
+        // Bring the link below the navigation bar before tapping its attributed run.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.42))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.68))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
         sourceParagraph.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: 0.42)).tap()
 
         XCTAssertTrue(

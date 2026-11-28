@@ -255,6 +255,15 @@ extension NSAttributedString.Key {
 }
 
 enum ReaderEnactedTextLinkStyle {
+    // Match the web Reader's light and dark definition colors.
+    static let definitionColor = UIColor { traits in
+        UIColor(hex: definitionHex(isDark: traits.userInterfaceStyle == .dark)) ?? .systemBlue
+    }
+
+    static func definitionHex(isDark: Bool) -> String {
+        isDark ? "#8FC7FF" : "#2473AD"
+    }
+
     // UIKit's uniform link color would override the saved portion of a link.
     // Apply the foreground to the text runs while preserving the actionable URL.
     static let textViewAttributes: [NSAttributedString.Key: Any] = [
@@ -265,17 +274,30 @@ enum ReaderEnactedTextLinkStyle {
         guard original.length > 0 else { return original }
 
         let fullRange = NSRange(location: 0, length: original.length)
-        var linkedRanges: [NSRange] = []
+        var links: [(range: NSRange, foreground: UIColor?)] = []
         original.enumerateAttribute(.link, in: fullRange) { value, range, _ in
-            if value != nil { linkedRanges.append(range) }
+            guard let value else { return }
+            let url = value as? URL
+            let foreground: UIColor?
+            if url?.scheme == "permitext-definition" {
+                foreground = definitionColor
+            } else if url?.scheme == nil, url?.fragment != nil {
+                // Authored jumps and section references already carry the source code's accent.
+                foreground = nil
+            } else {
+                foreground = .secondaryLabel
+            }
+            links.append((range, foreground))
         }
-        guard !linkedRanges.isEmpty else { return original }
+        guard !links.isEmpty else { return original }
 
         let result = NSMutableAttributedString(attributedString: original)
-        for range in linkedRanges {
+        for (range, foreground) in links {
             result.removeAttribute(.underlineStyle, range: range)
             original.enumerateAttribute(.nativeReaderSavedForeground, in: range) { savedColor, subrange, _ in
-                result.addAttribute(.foregroundColor, value: savedColor as? UIColor ?? UIColor.secondaryLabel, range: subrange)
+                if let color = savedColor as? UIColor ?? foreground {
+                    result.addAttribute(.foregroundColor, value: color, range: subrange)
+                }
             }
         }
         return result
@@ -1188,7 +1210,7 @@ final class ReaderDefinitionMatcher {
             if result == nil { result = NSMutableAttributedString(attributedString: original) }
             result?.removeAttribute(.underlineStyle, range: match.range)
             result?.addAttribute(.link, value: url, range: match.range)
-            result?.addAttribute(.foregroundColor, value: UIColor.secondaryLabel, range: match.range)
+            result?.addAttribute(.foregroundColor, value: ReaderEnactedTextLinkStyle.definitionColor, range: match.range)
         }
         return result ?? original
     }

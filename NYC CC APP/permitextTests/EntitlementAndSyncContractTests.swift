@@ -11766,37 +11766,68 @@ final class ReaderDefinitionContractTests: XCTestCase {
         let definition = try XCTUnwrap(linked.attribute(.link, at: 14, effectiveRange: nil) as? URL)
         XCTAssertEqual(matcher.definitions(for: definition).map(\.id), ["fixture"])
         XCTAssertEqual(linked.attribute(.font, at: 14, effectiveRange: nil) as? UIFont, UIFont.boldSystemFont(ofSize: 17))
-        XCTAssertEqual(linked.attribute(.foregroundColor, at: 14, effectiveRange: nil) as? UIColor, UIColor.secondaryLabel)
+        let definitionColor = try XCTUnwrap(linked.attribute(.foregroundColor, at: 14, effectiveRange: nil) as? UIColor)
+        XCTAssertEqual(definitionColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)), UIColor(hex: "#2473AD"))
+        XCTAssertEqual(definitionColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)), UIColor(hex: "#8FC7FF"))
         XCTAssertNil(linked.attribute(.underlineStyle, at: 14, effectiveRange: nil))
     }
 
-    func testEnactedTextLinkStyleMutesEveryLinkWithoutChangingPlainText() throws {
-        let original = NSMutableAttributedString(string: "linked and plain")
-        let link = try XCTUnwrap(URL(string: "https://example.com/code-reference"))
-        let accent = UIColor.systemOrange
-        original.addAttributes(
-            [
-                .link: link,
-                .foregroundColor: accent,
-                .underlineStyle: NSUnderlineStyle.single.rawValue
+    func testEnactedTextLinkStylePreservesCodeAccentAndPlainText() throws {
+        let original = NativeReaderAttributedTextBuilder.attributedText(
+            runs: [
+                .init(text: "Chapter 1", styles: [], linkTarget: "#JD_T28C001"),
+                .init(text: " and ", styles: [], linkTarget: nil),
+                .init(text: "outside source", styles: [], linkTarget: "https://example.com/source")
             ],
-            range: NSRange(location: 0, length: 6)
+            fallbackText: "",
+            theme: ReaderTheme(),
+            role: .body,
+            accentColor: .systemOrange
         )
-        original.addAttribute(.foregroundColor, value: accent, range: NSRange(location: 11, length: 5))
-
         let styled = ReaderEnactedTextLinkStyle.applying(to: original)
 
-        XCTAssertEqual(styled.attribute(.link, at: 0, effectiveRange: nil) as? URL, link)
-        XCTAssertEqual(styled.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, UIColor.secondaryLabel)
+        XCTAssertEqual(styled.string, original.string)
+        XCTAssertEqual(styled.attribute(.link, at: 0, effectiveRange: nil) as? URL, URL(string: "#JD_T28C001"))
+        XCTAssertEqual(styled.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, .systemOrange)
         XCTAssertNil(styled.attribute(.underlineStyle, at: 0, effectiveRange: nil))
-        XCTAssertEqual(styled.attribute(.foregroundColor, at: 11, effectiveRange: nil) as? UIColor, accent)
+        XCTAssertEqual(styled.attribute(.foregroundColor, at: 10, effectiveRange: nil) as? UIColor, .label)
+        XCTAssertEqual(styled.attribute(.foregroundColor, at: 18, effectiveRange: nil) as? UIColor, .secondaryLabel)
+    }
+
+    func testInlineSectionRangeLinksOnlyTheTwoReferences() throws {
+        let passage = "The other codes listed in Sections 101.4.1 through 101.4.6 and referenced elsewhere."
+        let style = UITraitCollection(userInterfaceStyle: .dark)
+        for profile in [CodeSectionThemeProfile.building, .plumbing] {
+            let accent = profile.accentColor
+            let rendered = NativeReaderAttributedTextBuilder.attributedText(
+                runs: [], fallbackText: passage, theme: .default, role: .body, accentColor: accent
+            )
+            let styled = ReaderEnactedTextLinkStyle.applying(to: rendered)
+            let source = styled.string as NSString
+            for (label, section) in [("Sections 101.4.1", "101.4.1"), ("101.4.6", "101.4.6")] {
+                let offset = source.range(of: label).location
+                let url = try XCTUnwrap(styled.attribute(.link, at: offset, effectiveRange: nil) as? URL)
+                XCTAssertEqual(NativeReaderLinkResolver.reference(for: url)?.token, section)
+                let color = try XCTUnwrap(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor)
+                XCTAssertEqual(color.resolvedColor(with: style), UIColor(hex: profile.darkAccentHex))
+            }
+            let separator = source.range(of: "through").location
+            XCTAssertNil(styled.attribute(.link, at: separator, effectiveRange: nil))
+            XCTAssertEqual(styled.attribute(.foregroundColor, at: separator, effectiveRange: nil) as? UIColor, .label)
+            XCTAssertEqual(styled.string, passage)
+        }
+        let qualified = "See Section 303.1, Exception 2 of the New York City Building Code."
+        let link = try XCTUnwrap(NativeReaderLinkResolver.inlineSectionLinks(in: qualified).first?.1)
+        XCTAssertEqual(NativeReaderLinkResolver.reference(for: link),
+                       NativeReaderReference(kind: .section, codePrefix: "BC", token: "303.1", exceptionNumber: "2"))
     }
 
     func testSavedCharactersInDefinitionAndAuthoredLinksKeepTheirColorAndDestination() throws {
         let entry = ReaderDefinitionEntry(id: "fixture", term: "FIRE WALL", aliases: [], text: "Fixture", resolution: "direct", applicability: "definition-chapter", source: .init(file: "fixture", anchor: "fixture", sectionNumber: "202", chapter: "2", code: "BC", bundle: "2022"))
         let source = NSMutableAttributedString(string: "fire wall and § 203")
-        let reference = try XCTUnwrap(URL(string: "https://example.com/code-reference"))
+        let reference = try XCTUnwrap(URL(string: "#JD_BC203"))
         source.addAttribute(.link, value: reference, range: NSRange(location: 14, length: 5))
+        source.addAttribute(.foregroundColor, value: UIColor.systemPurple, range: NSRange(location: 14, length: 5))
         let address = NativeChapterSelectionAddress(block: 0)
         let saved = NativeReaderSavedText.ranges([address: [NSRange(location: 5, length: 4), NSRange(location: 16, length: 3)]])
         let accent = UIColor.systemOrange
@@ -11807,8 +11838,11 @@ final class ReaderDefinitionContractTests: XCTestCase {
         let definition = try XCTUnwrap(styled.attribute(.link, at: 5, effectiveRange: nil) as? URL)
         XCTAssertEqual(matcher.definitions(for: definition).map(\.id), ["fixture"])
         XCTAssertEqual(styled.attribute(.link, at: 16, effectiveRange: nil) as? URL, reference)
-        for offset in [0, 4, 14, 15] {
-            XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, .secondaryLabel)
+        for offset in [0, 4] {
+            XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, ReaderEnactedTextLinkStyle.definitionColor)
+        }
+        for offset in [14, 15] {
+            XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, .systemPurple)
         }
         for offset in [5, 8, 16, 18] {
             XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, accent)
@@ -11867,7 +11901,12 @@ extension ReaderDefinitionContractTests {
         let text = try await webView.evaluateJavaScript("document.querySelector('p').textContent") as? String
         XCTAssertEqual(text, "A permit is required.")
         let definitionStyle = try await webView.evaluateJavaScript("const style=getComputedStyle(document.querySelector('.reader-definition-term')); [style.color,style.textDecorationLine]") as? [String]
-        XCTAssertEqual(definitionStyle, ["rgb(110, 110, 115)", "none"])
+        XCTAssertEqual(definitionStyle, ["rgb(36, 115, 173)", "none"])
+        let darkDefinitionColor = try await webView.evaluateJavaScript("""
+            document.documentElement.style.colorScheme = 'dark';
+            getComputedStyle(document.querySelector('.reader-definition-term')).color
+            """) as? String
+        XCTAssertEqual(darkDefinitionColor, "rgb(143, 199, 255)")
         let popup = try await webView.evaluateJavaScript("document.querySelector('.reader-definition-term').click(); document.querySelector('[role=dialog]').textContent") as? String
         XCTAssertTrue(popup?.contains("An official document") == true)
         XCTAssertTrue(popup?.contains("2022 edition") == true)

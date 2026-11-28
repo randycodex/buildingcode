@@ -1277,10 +1277,19 @@ struct NativeChapterTextReaderView: View {
             scroll(to: blockID, proxy: proxy, document: document)
             return
         }
-        if let reference = NativeReaderLinkResolver.reference(for: url),
-           let destination = resolvedReference(reference) {
-            onOpenReference?(destination)
-            return
+        if let reference = NativeReaderLinkResolver.reference(for: url) {
+            let sectionNumbers = reference.sectionNumberCandidates
+            if reference.codePrefix == nil, !sectionNumbers.isEmpty,
+               let target = sectionTargets.first(where: { target in
+                   target.sectionNumber.map(sectionNumbers.contains) == true
+               }) {
+                scroll(to: target.blockID, proxy: proxy, document: document)
+                return
+            }
+            if let destination = resolvedReference(reference) {
+                onOpenReference?(destination)
+                return
+            }
         }
         guard url.scheme != nil else { return }
         openURL(url)
@@ -2137,9 +2146,13 @@ enum NativeReaderLinkResolver {
     private static let hashExpression = try! NSRegularExpression(
         pattern: #"(?i)hash\s*:\s*['\"]#([^'\"]+)"#
     )
-    private static let namedSectionPattern = try! NSRegularExpression(
-        pattern: #"(?i)\b(?:(BC|PC|MC|FGC|AC|FC|ZR)\s+)?section\s+([A-Z]?\d{2,}(?:[.-][0-9A-Za-z]+)*)"#
-    )
+    static let inlineSectionNumber = #"[A-Z]?[0-9]{2,}(?:-[0-9]+)?(?:\.[0-9]+)*(?:\([A-Za-z0-9]+\))*"#
+    static let inlineSectionPhrase =
+        #"(?<![A-Z0-9_])(?:(?:(BC|PC|MC|FGC|AC|FC|ZR)\s+)?(?:Sections?\s+|§{1,2}\s*)|(BC|PC|MC|FGC|AC|FC|ZR)\s+)("#
+        + inlineSectionNumber + #")((?:\s*(?:,\s*(?:(?:and|or)\s+)?|(?:and|or|through|to)\s+)"#
+        + inlineSectionNumber + #")*)(?![A-Z0-9]|[.-][A-Z0-9])"#
+    private static let inlineSectionExpression = try! NSRegularExpression(pattern: inlineSectionPhrase, options: .caseInsensitive)
+    private static let inlineSectionNumberExpression = try! NSRegularExpression(pattern: inlineSectionNumber, options: .caseInsensitive)
     private static let namedCodePattern = try! NSRegularExpression(
         pattern: #"(?i)^\s*(?:,\s*exception\s+(\d+))?\s+of\s+the\s+(?:(?:new\s+york\s+city|nyc)\s+)?(building\s+code|plumbing\s+code|mechanical\s+code|fuel\s+gas\s+code|fire\s+code)\b"#
     )
@@ -2155,20 +2168,31 @@ enum NativeReaderLinkResolver {
         return (prefix, Range(match.range(at: 1), in: excerpt).map { String(excerpt[$0]) })
     }
 
-    static func namedSectionLinks(in text: String) -> [(NSRange, URL)] {
-        guard text.range(of: "section", options: .caseInsensitive) != nil else { return [] }
-        return namedSectionPattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
-            guard match.range(at: 1).location == NSNotFound,
-                  let span = Range(match.range, in: text),
-                  let token = Range(match.range(at: 2), in: text),
-                  let qualified = qualifiedSection(in: String(text[span.upperBound...].prefix(140))) else { return nil }
-            var destination = URLComponents()
-            destination.fragment = "JD_\(qualified.prefix)\(text[token])"
-            if let exceptionNumber = qualified.exceptionNumber {
-                destination.queryItems = [URLQueryItem(name: "exception", value: exceptionNumber)]
+    static func inlineSectionLinks(in text: String) -> [(NSRange, URL)] {
+        let characters = text as NSString
+        let fullRange = NSRange(location: 0, length: characters.length)
+        return inlineSectionExpression.matches(in: text, range: fullRange).flatMap { phrase -> [(NSRange, URL)] in
+            let prefixRange = phrase.range(at: 1).location == NSNotFound ? phrase.range(at: 2) : phrase.range(at: 1)
+            let namedPrefix = prefixRange.location == NSNotFound ? nil : characters.substring(with: prefixRange).uppercased()
+            let phraseEnd = NSMaxRange(phrase.range)
+            let qualifier = namedPrefix == nil ? qualifiedSection(in: characters.substring(
+                with: NSRange(location: phraseEnd, length: min(140, characters.length - phraseEnd))
+            )) : nil
+            let prefix = namedPrefix ?? qualifier?.prefix ?? ""
+            let numbersStart = phrase.range(at: 3).location
+            let numbers = inlineSectionNumberExpression.matches(
+                in: text, range: NSRange(location: numbersStart, length: phraseEnd - numbersStart)
+            )
+            return numbers.enumerated().compactMap { index, number in
+                var destination = URLComponents()
+                destination.fragment = "JD_\(prefix)\(characters.substring(with: number.range).uppercased())"
+                if numbers.count == 1, let exceptionNumber = qualifier?.exceptionNumber {
+                    destination.queryItems = [URLQueryItem(name: "exception", value: exceptionNumber)]
+                }
+                let start = index == 0 ? phrase.range.location : number.range.location
+                guard let url = destination.url else { return nil }
+                return (NSRange(location: start, length: NSMaxRange(number.range) - start), url)
             }
-            guard let url = destination.url else { return nil }
-            return (match.range, url)
         }
     }
 
@@ -3453,6 +3477,13 @@ enum NativeReaderTypographyRole: Equatable, Sendable {
     case footnote
     case note
 
+    var linksInlineReferences: Bool {
+        switch self {
+        case .majorHeading, .heading: return false
+        case .body, .caption, .footnote, .note: return true
+        }
+    }
+
     var cacheComponent: String {
         switch self {
         case .majorHeading(let level):
@@ -3766,7 +3797,7 @@ enum NativeReaderAttributedTextBuilder {
                 )
             )
         }
-        for (range, url) in NativeReaderLinkResolver.namedSectionLinks(in: result.string) {
+        for (range, url) in role.linksInlineReferences ? NativeReaderLinkResolver.inlineSectionLinks(in: result.string) : [] {
             var hasAuthoredLink = false
             result.enumerateAttribute(.link, in: range) { value, _, stop in
                 if value != nil { hasAuthoredLink = true; stop.pointee = true }

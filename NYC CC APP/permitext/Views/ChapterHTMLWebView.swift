@@ -970,7 +970,8 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 var root = document.body;
                 if (!root || root.dataset.nycccInlineReferencesReady === 'true') { return; }
                 root.dataset.nycccInlineReferencesReady = 'true';
-                var pattern = /\\b(?:(Sections?)\\s+|((?:BC|PC|MC|FGC|AC))\\s+)([0-9]{3}(?:\\.[0-9A-Za-z-]+)+)\\b/gi;
+                var pattern = new RegExp(\(Self.javascriptString(NativeReaderLinkResolver.inlineSectionPhrase)), 'gi');
+                var numberPattern = new RegExp(\(Self.javascriptString(NativeReaderLinkResolver.inlineSectionNumber)), 'gi');
                 var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
                 var textNodes = [];
                 var node;
@@ -981,7 +982,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                     continue;
                   }
                   pattern.lastIndex = 0;
-                  if (parent.closest('a, button, script, style, textarea, select, .Section, .Subsection, .nyccc-block-actions')) {
+                  if (parent.closest('a, button, script, style, textarea, select, .Section, .Subsection, .nyccc-link-text, .nyccc-block-actions')) {
                     continue;
                   }
                   textNodes.push(node);
@@ -997,28 +998,39 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                     if (match.index > lastIndex) {
                       fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
                     }
-                    var link = document.createElement('button');
-                    link.type = 'button';
-                    link.className = 'nyccc-inline-reference';
-                    link.textContent = match[0];
-                    link.dataset.sectionNumber = match[3].toUpperCase();
-                    link.dataset.codePrefix = (match[2] || '').toUpperCase();
-                    if (!match[2]) {
+                    var codePrefix = (match[1] || match[2] || '').toUpperCase();
+                    var suffix = '';
+                    if (!codePrefix) {
                       var block = textNode.parentElement.closest('p, li, td, th, caption, figcaption, div');
                       if (block) {
-                        var suffix = document.createRange();
-                        suffix.selectNodeContents(block);
-                        suffix.setStart(textNode, pattern.lastIndex);
-                        link.dataset.referenceSuffix = suffix.toString().slice(0, 140);
+                        var remainder = document.createRange();
+                        remainder.selectNodeContents(block);
+                        remainder.setStart(textNode, pattern.lastIndex);
+                        suffix = remainder.toString().slice(0, 140);
                       }
                     }
-                    link.setAttribute('aria-label', 'Open ' + match[0]);
-                    link.addEventListener('click', function(event) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      openInlineReference(link.dataset.sectionNumber, link.dataset.codePrefix, link.dataset.referenceSuffix);
+                    var numbers = [match[3], ...Array.from(match[4].matchAll(numberPattern), entry => entry[0])];
+                    var phraseCursor = 0;
+                    numbers.forEach(function(number, index) {
+                      var numberStart = match[0].indexOf(number, phraseCursor);
+                      var linkStart = index === 0 ? 0 : numberStart;
+                      var numberEnd = numberStart + number.length;
+                      if (linkStart > phraseCursor) {
+                        fragment.appendChild(document.createTextNode(match[0].slice(phraseCursor, linkStart)));
+                      }
+                      var link = document.createElement('button');
+                      link.type = 'button';
+                      link.className = 'nyccc-inline-reference';
+                      link.textContent = match[0].slice(linkStart, numberEnd);
+                      link.setAttribute('aria-label', 'Open ' + link.textContent);
+                      link.addEventListener('click', function(event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openInlineReference(number, codePrefix, suffix);
+                      });
+                      fragment.appendChild(link);
+                      phraseCursor = numberEnd;
                     });
-                    fragment.appendChild(link);
                     lastIndex = pattern.lastIndex;
                   }
                   if (lastIndex < text.length) {
@@ -1990,7 +2002,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
               border-bottom: 0 !important;
               border-radius: 0 !important;
               background: transparent !important;
-              color: \(secondaryColor) !important;
+              color: \(accentHex) !important;
               font: inherit !important;
               line-height: inherit !important;
               text-align: inherit !important;
@@ -2001,6 +2013,11 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             .nyccc-inline-reference:focus-visible {
               outline: 2px solid \(accentHex) !important;
               outline-offset: 2px !important;
+            }
+            @supports not (color: light-dark(black, white)) {
+              .reader-definition-term {
+                color: \(ReaderEnactedTextLinkStyle.definitionHex(isDark: isDark)) !important;
+              }
             }
             .Section.nyccc-collapsible-heading h6::before {
               content: "" !important;
@@ -2073,6 +2090,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
               color: \(secondaryColor) !important;
               text-decoration: none !important;
               border-bottom: 0 !important;
+            }
+            a[href^="#"]:is(:link, :visited) {
+              color: \(accentHex) !important;
             }
             annotationdrawer, AnnotationDrawer, codeoptions, CodeOptions, .clearfix { display: none !important; }
             scrolltable, .xsl-table, .xsl-table--body {
