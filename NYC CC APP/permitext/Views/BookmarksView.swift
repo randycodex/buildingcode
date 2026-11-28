@@ -1304,7 +1304,9 @@ private struct ProjectOverviewView: View {
     }
 
     var body: some View {
-        Group {
+        // Keep the pinned picker mounted across the two content views so its
+        // native selection animation can finish.
+        VStack(spacing: 0) {
             switch tab {
             case .context:
                 ProjectContextView(folderID: folderID, isEditing: $isEditing)
@@ -1319,6 +1321,7 @@ private struct ProjectOverviewView: View {
             }
             .codeOpaqueSegmentedPicker()
             .disabled(isEditing)
+            .accessibilityIdentifier("project-overview-tabs")
             .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
             .padding(.top, 8)
         }

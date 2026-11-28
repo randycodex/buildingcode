@@ -1153,10 +1153,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         overviewCard.tap()
         let overviewBar = app.navigationBars["Overview"]
         XCTAssertTrue(overviewBar.waitForExistence(timeout: 5))
-        let contextTab = app.buttons["Context"]
-        let factsTab = app.buttons["Zoning"]
+        let overviewTabs = app.segmentedControls["project-overview-tabs"]
+        let contextTab = overviewTabs.buttons["Context"]
+        let factsTab = overviewTabs.buttons["Zoning"]
         XCTAssertTrue(contextTab.isHittable)
+        XCTAssertTrue(contextTab.isSelected)
         XCTAssertTrue(factsTab.isHittable)
+        let overviewTabsFrame = overviewTabs.frame
         XCTAssertTrue(app.staticTexts["project-context-text"].isHittable)
         XCTAssertEqual(app.tabBars.buttons.count, 4)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
@@ -1180,6 +1183,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "Overview Context tab", from: app)
         factsTab.tap()
         XCTAssertTrue(app.staticTexts["Building"].waitForExistence(timeout: 5))
+        XCTAssertTrue(factsTab.isSelected)
+        XCTAssertEqual(overviewTabs.frame, overviewTabsFrame)
         XCTAssertFalse(savedContext.isHittable)
         let editZoning = overviewBar.buttons["project-zoning-edit"]
         XCTAssertEqual(editZoning.frame.width, editZoning.frame.height, accuracy: 1)
@@ -1217,6 +1222,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                       "Reopening Overview should restore Zoning.")
         contextTab.tap()
         XCTAssertTrue(savedContext.waitForExistence(timeout: 5))
+        XCTAssertTrue(contextTab.isSelected)
         XCTAssertTrue(savedContext.label.hasPrefix("Phone edit."))
         overviewBar.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(overviewCard.waitForExistence(timeout: 5))
