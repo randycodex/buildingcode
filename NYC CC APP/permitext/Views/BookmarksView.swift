@@ -1228,7 +1228,12 @@ private enum FactPresentation {
 
     static func hasRecordedValue(_ fact: ProjectStructuredFact) -> Bool {
         fact.status.caseInsensitiveCompare("unknown") != .orderedSame &&
-            !emptyValues.contains(fact.value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+            recordedValue(fact.value) != nil
+    }
+
+    static func recordedValue(_ value: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return emptyValues.contains(trimmed.lowercased()) ? nil : trimmed
     }
 }
 
@@ -2016,18 +2021,28 @@ struct ProjectView: View {
     }
 
     private var projectHeader: some View {
-        VStack(alignment: .leading, spacing: CodeScreenMetrics.sectionSpacingBelowEyebrow) {
+        let summaryValues = isProjectFolder ? folder.map(projectSummaryValues(for:)) ?? [:] : [:]
+        return VStack(alignment: .leading, spacing: CodeScreenMetrics.sectionSpacingBelowEyebrow) {
             HStack(alignment: .top, spacing: 10) {
                 if !isProjectFolder {
                     Circle()
                         .fill(accentColor)
                         .frame(width: 12, height: 12)
                 }
-                Text(folder?.name ?? (isProjectFolder ? "Project" : "Reference"))
-                    .accessibilityIdentifier("project-workspace-name")
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(folder?.name ?? (isProjectFolder ? "Project" : "Reference"))
+                        .accessibilityIdentifier("project-workspace-name")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let address = summaryValues["address"] {
+                        Text(address)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("project-header-address")
+                    }
+                }
                 Spacer(minLength: 0)
                 if !isProjectFolder {
                     Button {
@@ -2045,8 +2060,8 @@ struct ProjectView: View {
                 }
             }
 
-            if isProjectFolder, let folder {
-                projectSummary(for: folder)
+            if isProjectFolder {
+                projectSummary(values: summaryValues)
             }
 
             if !isProjectFolder,
@@ -2060,38 +2075,67 @@ struct ProjectView: View {
         }
     }
 
-    private func projectSummary(for folder: CodeFolder) -> some View {
-        let fields = [
-            (key: "address", label: "Address"),
-            (key: "tax-lot-area", label: "Tax Lot Area"),
-            (key: "occupancy", label: "Occupancy"),
-            (key: "construction-type", label: "Construction Type"),
-            (key: "building-area", label: "Building Area"),
-            (key: "zoning-districts", label: "Zoning District")
-        ]
-        let address = folder.address.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func projectSummaryValues(for folder: CodeFolder) -> [String: String] {
+        let unmappedDesignations: Set<String> = ["none mapped", "no mapped intersection found"]
+        var values: [String: String] = [:]
+        for fact in folder.structuredFacts {
+            guard FactPresentation.hasRecordedValue(fact),
+                  fact.status.caseInsensitiveCompare("rejected") != .orderedSame else { continue }
+            let value = fact.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            if fact.source == "nyc-planning", unmappedDesignations.contains(value.lowercased()) {
+                continue
+            }
+            let key = FactPresentation.presentationKey(for: fact)
+            values[key] = values[key] ?? value
+        }
+        if let address = FactPresentation.recordedValue(folder.address) {
+            values["address"] = address
+        }
+        return values
+    }
 
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading),
-                                        count: dynamicTypeSize.isAccessibilitySize ? 1 : 2),
-                         alignment: .leading, spacing: 8) {
-            ForEach(fields, id: \.key) { field in
-                let fact = folder.structuredFacts.lazy
-                    .filter { $0.key == field.key }
-                    .map { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .first { !$0.isEmpty }
-                let value = field.key == "address" && !address.isEmpty ? address : fact
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(field.label)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(value ?? "—")
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder
+    private func projectSummary(values: [String: String]) -> some View {
+        let lotArea: FactPresentation.Field = values["zoning-lot-area"] != nil
+            ? ("zoning-lot-area", "Zoning Lot Area") : ("tax-lot-area", "Tax Lot Area")
+        let transitZone: FactPresentation.Field = values["appendix-i-transit-zone"] == nil && values["parking-geography"] == nil
+            ? ("transit-zone", "Transit Zone (Legacy)") : ("appendix-i-transit-zone", "Appendix I Transit Zone")
+        let fields: [FactPresentation.Field] = [
+            ("zoning-districts", "Zoning District(s)"),
+            ("zoning-map", "Zoning Map"),
+            ("block", "Block"),
+            ("tax-lots", "Tax Lot(s)"),
+            lotArea,
+            ("community-district", "Community District"),
+            ("special-purpose-district", "Special Purpose District(s)"),
+            ("mih-area-options", "MIH Area / Options"),
+            ("affordable-housing-zoning-status", "Affordable Housing Zoning Status"),
+            transitZone,
+            ("parking-geography", "Transit Zone for Parking"),
+            ("environmental-designations", "E-Designation")
+        ]
+        let recordedFields = fields.compactMap { field in
+            values[field.key].map { (key: field.key, label: field.label, value: $0) }
+        }
+
+        if !recordedFields.isEmpty {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading),
+                                     count: dynamicTypeSize.isAccessibilitySize ? 1 : 2),
+                      alignment: .leading, spacing: 8) {
+                ForEach(recordedFields, id: \.key) { field in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(field.label)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(field.value)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(field.label)
+                    .accessibilityValue(field.value)
+                    .accessibilityIdentifier("project-summary-\(field.key)")
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(field.label)
-                .accessibilityValue(value ?? "Not provided")
-                .accessibilityIdentifier("project-summary-\(field.key)")
             }
         }
     }
@@ -2115,7 +2159,7 @@ struct ProjectView: View {
 
     private func projectSectionLink(_ section: ProjectOverviewSection, compact: Bool, expands: Bool) -> some View {
         let label = section.cardLabel
-        let minimumHeight: CGFloat = dynamicTypeSize.isAccessibilitySize ? 140 : (compact ? 74 : 116)
+        let minimumHeight: CGFloat = dynamicTypeSize.isAccessibilitySize ? 140 : (compact ? 64 : 104)
         return NavigationLink(value: section) {
             HStack(spacing: 8) {
                 Image(systemName: label.systemImage)

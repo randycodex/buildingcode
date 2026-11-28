@@ -960,7 +960,17 @@ private struct Phase3EntitledResearchHarness: View {
         }
 
         let overviewFixture = ProcessInfo.processInfo.arguments.contains("--native-project-overview-fixture")
-        let overviewFacts: [ProjectStructuredFact] = overviewFixture ? [
+        let zoningSummaryFixture = ProcessInfo.processInfo.arguments.contains("--native-project-zoning-summary-fixture")
+        let zoningSummaryFacts = zoningSummaryFixture ? [
+            ("block", "Block", "958"),
+            ("tax-lots", "Tax Lot(s)", "12, 14"),
+            ("community-district", "Community District", "Brooklyn 6"),
+            ("zoning-map", "Zoning Map", "16d"),
+            ("mih-area-options", "MIH Area / Applicable Option(s)", "Option 1"),
+            ("appendix-i-transit-zone", "Appendix I Transit Zone", "Outer Transit Zone"),
+            ("environmental-designations", "Environmental E-Designations", "No mapped intersection found")
+        ] : []
+        let overviewFacts: [ProjectStructuredFact] = overviewFixture ? ([
             ("tax-lot-area", "Tax Lot Area", "5,000 sq ft"),
             ("occupancy", "Occupancy", "R-2 — 8 permanent dwelling units (assumed)"),
             ("construction-type", "Construction Type", "Type III-B (assumed) — masonry exterior walls and wood floor joists"),
@@ -974,10 +984,11 @@ private struct Phase3EntitledResearchHarness: View {
             ("work-type", "Work type", "Alteration"),
             ("location", "Location", "New York City"),
             ("edition", "Code edition", "2022")
-        ].map { key, label, value in
+        ] + zoningSummaryFacts).map { key, label, value in
             ProjectStructuredFact(id: key, key: key, label: label, value: value,
                                   status: key == "tax-lot-area" ? "stated" : "confirmed",
-                                  source: "Synthetic fixture", sourceText: "", updatedAt: nil)
+                                  source: key == "environmental-designations" ? "nyc-planning" : "Synthetic fixture",
+                                  sourceText: "", updatedAt: nil)
         } : []
         guard let acceptanceProject = library.createFolder(
             name: "Acceptance Project",
@@ -993,6 +1004,7 @@ private struct Phase3EntitledResearchHarness: View {
             name: "Correction Project",
             address: "2 Centre Street",
             description: "Alternate Project context",
+            structuredFacts: zoningSummaryFixture ? overviewFacts.filter { $0.key == "tax-lot-area" } : [],
             colorHex: CodeFolder.presetColorHexes[1],
             folderType: .project
         ) != nil else {

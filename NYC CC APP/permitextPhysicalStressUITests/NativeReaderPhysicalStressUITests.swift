@@ -1073,7 +1073,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         throw XCTSkip("Project overview acceptance uses the isolated Debug fixture.")
 #else
         let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture", "--native-project-overview-fixture", "--permitext-disable-clerk"]
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-overview-fixture", "--native-project-zoning-summary-fixture", "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch
@@ -1081,16 +1082,20 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let root = element(in: app, identifier: "project-folder-root")
         XCTAssertTrue(root.waitForExistence(timeout: 10))
         let reportsCard = app.buttons["project-section-reports"]
-        let expectedSummary = ["address": "100 Acceptance Court, Brooklyn, NY 11215", "tax-lot-area": "5,000 sq ft",
-                               "occupancy": "R-2 — 8 permanent dwelling units (assumed)",
-                               "construction-type": "Type III-B (assumed) — masonry exterior walls and wood floor joists",
-                               "building-area": "9,600 gross sq ft above grade", "zoning-districts": "R7-2, R7A"]
+        let expectedSummary = [
+            "zoning-districts": "R7-2, R7A", "community-district": "Brooklyn 6",
+            "block": "958", "tax-lots": "12, 14", "zoning-map": "16d", "zoning-lot-area": "6000",
+            "mih-area-options": "Option 1", "appendix-i-transit-zone": "Outer Transit Zone"
+        ]
         for (field, value) in expectedSummary {
             let item = element(in: app, identifier: "project-summary-\(field)")
             XCTAssertTrue(item.isHittable)
             XCTAssertEqual(item.value as? String, value)
         }
-        XCTAssertFalse(element(in: app, identifier: "project-summary-building-height").exists)
+        for field in ["address", "tax-lot-area", "occupancy", "construction-type", "building-area",
+                      "building-height", "special-purpose-district", "environmental-designations"] {
+            XCTAssertFalse(element(in: app, identifier: "project-summary-\(field)").exists)
+        }
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-section-"))
         XCTAssertEqual(cards.count, 6)
         for (section, title) in [("overview", "Overview"), ("review", "Review"), ("notebook", "Notes"),
@@ -1099,7 +1104,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         let projectName = app.staticTexts["project-workspace-name"]
         XCTAssertEqual(projectName.frame.minX, app.buttons["project-section-overview"].frame.minX, accuracy: 1)
-        XCTAssertEqual(element(in: app, identifier: "project-summary-address").frame.minX, projectName.frame.minX, accuracy: 1)
+        let address = app.staticTexts["project-header-address"]
+        let zoningDistrict = element(in: app, identifier: "project-summary-zoning-districts")
+        let zoningMap = element(in: app, identifier: "project-summary-zoning-map")
+        XCTAssertEqual(address.label, "100 Acceptance Court, Brooklyn, NY 11215")
+        XCTAssertEqual(address.frame.minX, projectName.frame.minX, accuracy: 1)
+        XCTAssertLessThanOrEqual(projectName.frame.maxY, address.frame.minY)
+        XCTAssertLessThan(address.frame.maxY, zoningDistrict.frame.minY)
+        XCTAssertEqual(zoningDistrict.frame.minY, zoningMap.frame.minY, accuracy: 1)
         for (left, right) in [("overview", "review"), ("notebook", "evidence"), ("calculator", "reports")] {
             let leading = app.buttons["project-section-\(left)"]
             let trailing = app.buttons["project-section-\(right)"]
@@ -1240,6 +1252,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         app.buttons["main-tab-saved"].tap()
         XCTAssertTrue(element(in: app, identifier: "projects-root").waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                        "saved-folder-", "Correction Project")).firstMatch.tap()
+        let taxLotArea = element(in: app, identifier: "project-summary-tax-lot-area")
+        XCTAssertTrue(taxLotArea.waitForExistence(timeout: 10))
+        XCTAssertEqual(taxLotArea.value as? String, "5,000 sq ft")
+        XCTAssertFalse(element(in: app, identifier: "project-summary-zoning-lot-area").exists)
+        XCTAssertFalse(element(in: app, identifier: "project-summary-zoning-districts").exists)
+        keepScreenshot(named: "Project header with only recorded property facts", from: app)
 #endif
     }
 
@@ -1509,7 +1529,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #else
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-project-overview-fixture", "--permitext-disable-clerk",
+                               "--native-project-overview-fixture", "--native-project-zoning-summary-fixture",
+                               "--permitext-disable-clerk",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
