@@ -1277,7 +1277,6 @@ private struct ChapterTile: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             Text(chapter.chapterNumber)
                 .font(.system(size: chapterNumberSize, weight: .bold))
@@ -1298,8 +1297,7 @@ private struct ChapterTile: View {
         .padding(cardPadding)
         .frame(maxWidth: .infinity)
         .frame(height: cardHeight)
-        .background(tileFill, in: shape)
-        .contentShape(shape)
+        .codeTileSurface(fill: tileFill)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(chapter.displayLabel): \(chapter.title)"))
     }
@@ -1348,6 +1346,23 @@ struct CodeAppBackdrop: View {
 }
 
 extension View {
+    func codeTileSurface(fill: Color, usesGlass: Bool = true) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return background {
+            shape.fill(fill)
+                .overlay {
+                    if #available(iOS 26.0, *), usesGlass {
+                        Color.clear
+                            .glassEffect(.clear.tint(Color.primary.opacity(0.08)), in: shape)
+                            .clipShape(shape)
+                            .opacity(0.16)
+                    }
+                }
+                .allowsHitTesting(false)
+        }
+        .contentShape(shape)
+    }
+
     /// A floating control surface that follows the system's Liquid Glass
     /// treatment on iOS 26 and retains a material fallback on older systems.
     @ViewBuilder

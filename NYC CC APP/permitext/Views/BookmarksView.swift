@@ -728,7 +728,7 @@ private var filteredSavedEmptyState: some View {
         .foregroundStyle(Color.primary)
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: tileHeight ?? 140, maxHeight: tileHeight, alignment: .leading)
-        .projectTileSurface(colorHex: folder.colorHex, usesGlass: folder.folderType == .project)
+        .codeTileSurface(fill: projectTileBackgroundColor(for: folder.colorHex), usesGlass: folder.folderType == .project)
         .accessibilityElement(children: .combine)
     }
 
@@ -2237,7 +2237,7 @@ struct ProjectView: View {
             .foregroundStyle(.primary)
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
-            .projectTileSurface(colorHex: folder?.colorHex ?? CodeFolder.defaultColorHex)
+            .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
         }
         .accessibilityIdentifier("project-section-\(section.rawValue)")
     }
@@ -2759,26 +2759,6 @@ private enum ProjectFolderEditorTarget: Identifiable {
         .preferredColorScheme(.light)
 }
 #endif
-
-private extension View {
-    func projectTileSurface(colorHex: String, usesGlass: Bool = true) -> some View {
-        let fill = projectTileBackgroundColor(for: colorHex)
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
-        return background {
-            shape.fill(fill)
-                .overlay {
-                    if #available(iOS 26.0, *), usesGlass {
-                        Color.clear
-                            .glassEffect(.clear.tint(Color.primary.opacity(0.08)), in: shape)
-                            .clipShape(shape)
-                            .opacity(0.16)
-                    }
-                }
-                .allowsHitTesting(false)
-        }
-        .contentShape(shape)
-    }
-}
 
 private func projectTileBackgroundColor(for hex: String) -> Color {
     let project = PlatformColor(hex: hex) ?? .systemBlue
