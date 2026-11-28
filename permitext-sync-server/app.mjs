@@ -7489,6 +7489,10 @@ async function commitResearchConversationMessage(userID, payload) {
   } catch (error) {
     if (error.code !== "RESEARCH_CONVERSATION_CHANGED" || !payload.recoveryBase) throw error;
     const current = await storedResearchConversation(userID, payload.conversation.id);
+    if (researchRequestStoppedSince(current, payload.recoveryBase.requestID,
+      researchConversationRevision(payload.recoveryBase.conversation))) {
+      throw Object.assign(new Error("Research was cancelled."), { code: "RESEARCH_CANCELLED" });
+    }
     if (!canRebaseRetainedResearchQuestion(userID, payload.recoveryBase, current)) throw error;
     // Retry the same atomic CAS transaction once. Any subsequent mutation still
     // fails, and the reservation/immutable answer can be committed only once.
@@ -7631,6 +7635,7 @@ export function researchProgressResponder(request, response, enabled) {
   response.once("close", () => {
     if (!response.writableEnded) cancel();
   });
+  if (request.aborted || response.destroyed) cancel();
 
   const start = () => {
     if (!enabled || started || response.headersSent || response.writableEnded) return;
@@ -7690,6 +7695,7 @@ export function researchProgressResponder(request, response, enabled) {
   };
   return {
     enabled,
+    cancel,
     delta: text => { assertActive(); write({ type: "delta", text, status: "unreviewed" }); },
     signal: cancellationController.signal,
     startedAt,
@@ -20644,9 +20650,15 @@ function researchMessagesForRequest(conversation, requestID) {
   };
 }
 
+function researchRequestStoppedSince(conversation, requestID, revision) {
+  if (!requestID || !Number.isSafeInteger(revision)) return false;
+  const stoppedRevision = researchMessagesForRequest(conversation, requestID).user?.failure?.stoppedRevision;
+  return Number.isSafeInteger(stoppedRevision) && stoppedRevision >= revision;
+}
+
 // A failed question is history, not an answer or a charge. Merge only into the
 // latest same-context conversation; a concurrent successful answer wins.
-export function researchConversationWithFailedQuestion(current, { userID, requestID, question, contextRevision, projectID, startedAt, code, origin = "server", status = "failed", failedAt = new Date().toISOString() }) {
+export function researchConversationWithFailedQuestion(current, { userID, requestID, question, contextRevision, projectID, startedAt, code, origin = "server", status = "failed", stoppedRevision, failedAt = new Date().toISOString() }) {
   if (!current || !requestID || researchContextRevision(current) !== contextRevision ||
       String(current.primaryProjectID || "") !== String(projectID || "")) return null;
   const prior = researchMessagesForRequest(current, requestID);
@@ -20659,6 +20671,7 @@ export function researchConversationWithFailedQuestion(current, { userID, reques
     researchRequestID: requestID,
     failure: {
       code, status, failedAt, origin,
+      ...(stoppedRevision != null ? { stoppedRevision } : {}),
       message: status === "cancelled" ? researchFailureRecovery({ code: "RESEARCH_CANCELLED" }).text
         : origin === "client-recovery" ? researchFailureRecovery({ code: "RESEARCH_INTERRUPTED" }).text
         : researchFailureRecovery({ code }).text
@@ -20677,6 +20690,8 @@ export function researchConversationWithFailedQuestion(current, { userID, reques
 async function persistFailedResearchQuestion(userID, conversation, details) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const current = await storedResearchConversation(userID, conversation.id);
+    if (researchRequestStoppedSince(current, details.requestID,
+      details.stoppedRevision ?? researchConversationRevision(conversation))) return current;
     if (details.origin === "client-recovery" && researchMessagesForRequest(current, details.requestID).user) return current;
     const next = researchConversationWithFailedQuestion(current, {
       ...details, userID, contextRevision: researchContextRevision(conversation),
@@ -20702,8 +20717,15 @@ async function handleRetainInterruptedResearchQuestion(request, response) {
   if (!conversation) return;
   const requestID = normalizedResearchText(context.body.requestID, 100);
   const question = normalizedResearchText(context.body.question, 2_000);
+  const stoppedRevision = context.body.stoppedRevision;
+  const explicitlyStopped = stoppedRevision != null;
   if (!requestID || question.length < 3 || !Number.isSafeInteger(context.body.contextRevision)) {
     sendError(response, 400, "The original question, request identifier, and context revision are required.");
+    return;
+  }
+  if (explicitlyStopped && (!Number.isSafeInteger(stoppedRevision) || stoppedRevision < 0 ||
+      stoppedRevision > researchConversationRevision(conversation))) {
+    sendError(response, 400, "Stopping Research requires a valid conversation revision.");
     return;
   }
   const prior = researchMessagesForRequest(conversation, requestID);
@@ -20711,16 +20733,18 @@ async function handleRetainInterruptedResearchQuestion(request, response) {
     sendJSON(response, 409, { code: "RESEARCH_REQUEST_ID_CONFLICT", error: "That request identifier belongs to another question." });
     return;
   }
-  if (!prior.user && researchContextRevision(conversation) !== context.body.contextRevision) {
+  if ((!prior.user || explicitlyStopped) && !prior.assistant &&
+      researchContextRevision(conversation) !== context.body.contextRevision) {
     sendJSON(response, 409, { code: "RESEARCH_CONTEXT_CHANGED", error: "Review current Research before retaining this interrupted question.", conversation: await researchConversationForClient(conversation, { userID: context.userID }) });
     return;
   }
   const parsedStart = Date.parse(context.body.startedAt || "");
   const startedAt = Number.isFinite(parsedStart) && parsedStart <= Date.now()
     ? new Date(parsedStart).toISOString() : new Date().toISOString();
-  const saved = prior.user || prior.assistant ? conversation : await persistFailedResearchQuestion(context.userID, conversation, {
-    requestID, question, startedAt, code: "RESEARCH_INTERRUPTED", origin: "client-recovery"
-  });
+  const saved = prior.assistant || (prior.user && !explicitlyStopped) ? conversation :
+    await persistFailedResearchQuestion(context.userID, conversation, explicitlyStopped
+      ? { requestID, question, startedAt, code: "RESEARCH_CANCELLED", origin: "client-stop", status: "cancelled", stoppedRevision }
+      : { requestID, question, startedAt, code: "RESEARCH_INTERRUPTED", origin: "client-recovery" });
   const retained = researchMessagesForRequest(saved, requestID);
   if (retained.user && normalizedResearchText(retained.user.question, 2_000) !== question) {
     sendJSON(response, 409, { code: "RESEARCH_REQUEST_ID_CONFLICT", error: "That request identifier belongs to another question." });
@@ -20731,7 +20755,8 @@ async function handleRetainInterruptedResearchQuestion(request, response) {
     return;
   }
   sendJSON(response, 200, { conversation: await researchConversationForClient(saved, { userID: context.userID }),
-    requestID, retained: Boolean(retained.user?.failure), replayed: Boolean(prior.user || prior.assistant), charged: false });
+    requestID, retained: Boolean(retained.user?.failure),
+    replayed: researchConversationRevision(saved) === researchConversationRevision(conversation), charged: false });
 }
 
 export function appendCompletedResearchExchange(conversation, userMessage, assistantMessage) {
@@ -21143,6 +21168,10 @@ async function handleResearchConversationMessage(request, response) {
   }
   if (requestedV2 && (context.body.expectedRevision !== researchConversationRevision(conversation) ||
       context.body.expectedEvidenceSetVersion !== Number(conversation.evidenceSetVersion || 1))) {
+    if (researchRequestStoppedSince(conversation, researchRequestID, context.body.expectedRevision)) {
+      progressResponse.error(499, "Research was cancelled.", { code: "RESEARCH_CANCELLED" });
+      return;
+    }
     sendJSON(response, 409, { error: "The included passages changed. Reopen this conversation before asking.", code: "RESEARCH_CONTEXT_CHANGED" }); return;
   }
   // Presentation sidecar stays outside verdict history and operational logs.
@@ -21368,7 +21397,7 @@ async function handleResearchConversationMessage(request, response) {
       if (requestedV2) {
         const configuration = researchV2Configuration(process.env);
         const budget = configuration.spending === "evaluation" ? createResearchV2Budget({ path: configuration.evaluationBudgetPath }) : null;
-        v2Call = createResearchV2ApplicationCall({ apiKey: process.env.OPENAI_API_KEY, evaluationBudget:budget,assistant:conversationalAssistant,
+        const call = createResearchV2ApplicationCall({ apiKey: process.env.OPENAI_API_KEY, evaluationBudget:budget,assistant:conversationalAssistant,
           provider: async (requestBody, signal, imageTokens) => {
             requestBody.safety_identifier = createHash("sha256").update(String(context.userID)).digest("hex");
             const { payload } = await requestResearchProvider({ apiKey:process.env.OPENAI_API_KEY, requestBody,
@@ -21379,6 +21408,15 @@ async function handleResearchConversationMessage(request, response) {
               settleProviderSpend:settleResearchProviderSpend });
             return payload;
           } });
+        v2Call = context.body.supportsExplicitStop === true ? async (requestBody, options) => {
+          // A proxy can leave the original connection open after the app stops it.
+          const latest = await storedResearchConversation(context.userID, conversation.id);
+          if (researchRequestStoppedSince(latest, researchRequestID, researchConversationRevision(originalConversation))) {
+            progressResponse.cancel();
+          }
+          progressResponse.assertActive();
+          return call(requestBody, options);
+        } : call;
       }
       const packageForFast=conversationOnly?conversationEvidencePackage:await assembledResearchEvidenceForTurn({question,messages:activeMessages,pinnedEvidence,
         originSurface:conversation.origin?.surface||"",projectFacts:combinedProjectFacts,topicContext,corpusPlan,

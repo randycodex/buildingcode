@@ -19,7 +19,7 @@ Object.assign(process.env,{NODE_ENV:'test',OPENAI_API_KEY:'offline-project-conte
  PERMITEXT_RESEARCH_USER_DAILY_CAP_USD:'7',PERMITEXT_RESEARCH_USER_MONTHLY_CAP_USD:'7',PERMITEXT_RESEARCH_DAILY_CAP_USD:'7',PERMITEXT_RESEARCH_MONTHLY_CAP_USD:'7',
  PERMITEXT_RESEARCH_INPUT_USD_PER_MILLION_TOKENS:'.1',PERMITEXT_RESEARCH_CACHED_INPUT_USD_PER_MILLION_TOKENS:'.01',PERMITEXT_RESEARCH_OUTPUT_USD_PER_MILLION_TOKENS:'.5',PERMITEXT_RESEARCH_PRICING_VERSION:'offline-context-test'});
 if(postgres)process.env.PERMITEXT_SYNC_DATABASE_URL=postgres.connectionString;
-const nativeFetch=globalThis.fetch;let server,calls=0,figureCounts=0,figureCalls=0,figureHash;
+const nativeFetch=globalThis.fetch;let server,calls=0,figureCounts=0,figureCalls=0,figureHash,providerGate;
 function assertSelectedFigure(parts){
  const images=parts.filter(part=>part.type==='input_image');
  assert.equal(images.length,1,'Only the selected Reader figure reaches the provider');
@@ -38,6 +38,12 @@ globalThis.fetch=async(url,options)=>{
  }
  if(String(url)!=='https://api.openai.com/v1/responses')return nativeFetch(url,options);
  calls++;const body=JSON.parse(options.body);let output;
+ if (providerGate) {
+  const gate = providerGate;
+  providerGate = null;
+  gate.started();
+  await gate.wait;
+ }
  const text=t=>[{type:'message',role:'assistant',content:[{type:'output_text',text:t}]}];
  if(body.text?.format?.name==='assistant_conversational_intent'){const c=JSON.parse(body.input);if(c.currentQuestion==='Reconsider earlier evidence')assert(c.priorEvidence.length>0);output=text(JSON.stringify({question:c.currentQuestion,subject:'Current question',reference:'latest exchange',clarification:'',evidenceIDs:c.currentQuestion==='Reconsider earlier evidence'?[c.priorEvidence.find(s=>s.sectionID).id]:[]}));}
  else if(body.tools?.some(t=>t.type==='web_search'))output=[{type:'web_search_call',action:{type:'search'}},{type:'message',role:'assistant',content:[{type:'output_text',text:'Public source finding.',annotations:[{type:'url_citation',url:'https://www.nyc.gov/example',title:'Official example'}]}]}];
@@ -97,6 +103,41 @@ try{
  process.env.PERMITEXT_ASSISTANT_EXPERIMENTAL='0';await send('Summarize project facts.','current','obsolete-mode');assert.equal(conversation.messages.at(-1).answer.researchEngine,'assistant-luna-20261116-v1');
  const oldClient=await post('/research/conversations/message',{conversationID:conversation.id,question:'Summarize project facts.',requestID:'old-client-no-mode',expectedRevision:conversation.revision,expectedEvidenceSetVersion:conversation.evidenceSetVersion||1});assert.equal(oldClient.conversation.messages.at(-1).answer.researchEngine,'assistant-luna-20261116-v1');
  assert.equal(figureCounts,0,'Text-only Assistant turns do not call image token counting');
+
+ // Hold the first inference open even after a separate client request stops it.
+ // This exercises cancellation when the original HTTP connection stays open.
+ const draft = (await post('/research/conversations/create', {analysisMode:'conversation_only'}, 201)).conversation;
+ const stopInput = {conversationID:draft.id, question:'Use web', requestID:'stopped-native-turn',
+  researchEngine:'v2', expectedRevision:draft.revision, expectedEvidenceSetVersion:draft.evidenceSetVersion || 1,
+  supportsExplicitStop:true};
+ let releaseProvider, providerStarted;
+ const started = new Promise(resolve => { providerStarted = resolve; });
+ providerGate = {started:providerStarted, wait:new Promise(resolve => { releaseProvider = resolve; })};
+ const inFlight = post('/research/conversations/message', stopInput, 499);
+ let stopped, callsAtStop;
+ try {
+  await started;
+  callsAtStop = calls;
+  const stop = {conversationID:draft.id, requestID:stopInput.requestID, question:stopInput.question,
+   contextRevision:draft.contextRevision || 0, stoppedRevision:draft.revision};
+  stopped = await post('/research/conversations/retain-interrupted-question', stop);
+  assert.equal(stopped.conversation.messages[0].failure.status, 'cancelled');
+  assert.equal(stopped.conversation.messages[0].failure.stoppedRevision, draft.revision);
+  const repeatedStop = await post('/research/conversations/retain-interrupted-question', stop);
+  assert.equal(repeatedStop.conversation.revision, stopped.conversation.revision);
+  const staleRetry = await post('/research/conversations/message', stopInput, 499);
+  assert.equal(staleRetry.code, 'RESEARCH_CANCELLED');
+ } finally {
+  releaseProvider();
+ }
+ assert.equal((await inFlight).code, 'RESEARCH_CANCELLED');
+ assert.equal(calls, callsAtStop, 'Stopping blocks all later provider calls for this attempt');
+ const stoppedChat = (await post('/research/conversations/get', {conversationID:draft.id})).conversation;
+ assert.equal(stoppedChat.revision, stopped.conversation.revision);
+ assert.deepEqual(stoppedChat.messages.map(message => message.role), ['user']);
+ const retried = await post('/research/conversations/message', {...stopInput, expectedRevision:stoppedChat.revision});
+ assert.deepEqual(retried.conversation.messages.map(message => message.role), ['user', 'assistant']);
+ assert.equal(retried.conversation.messages[0].requestID, stopInput.requestID);
 
  const mapPassage={sectionID:'6881',
   selectedText:'Within the boroughs of Staten Island (Richmond County) and Queens, the fire districts shall comprise such areas indicated on the "fire district maps" as per Figures D106.1(1) and D106.1(2).'};
