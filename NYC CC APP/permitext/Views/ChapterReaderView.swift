@@ -348,7 +348,7 @@ struct ChapterReaderView: View {
     }
 
     private func jumpPickerSheet(proxy: ScrollViewProxy) -> some View {
-        ChapterSectionPicker(accent: accentColor, chapter: chapter, onClose: { isJumpPickerPresented = false }) {
+        ChapterSectionPicker(chapter: chapter, onClose: { isJumpPickerPresented = false }) {
             ForEach(visibleJumpBlocks) { block in
                 let title = jumpSheetLabel(for: block)
                 ChapterSectionPickerRow(

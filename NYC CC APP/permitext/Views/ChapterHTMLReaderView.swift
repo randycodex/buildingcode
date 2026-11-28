@@ -95,6 +95,7 @@ struct ChapterHTMLReaderView: View {
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.scenePhase) private var scenePhase
@@ -136,7 +137,7 @@ struct ChapterHTMLReaderView: View {
     }
 
     private var pageBackgroundColor: Color {
-        Color(uiColor: ChapterHTMLWebView.pageBackgroundUIColor(for: colorScheme))
+        Color(uiColor: ChapterHTMLWebView.pageBackgroundUIColor(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard))
     }
 
     private var htmlStore: PublishedHTMLContentStore {
@@ -706,7 +707,7 @@ struct ChapterHTMLReaderView: View {
     }
 
     private var jumpPickerSheet: some View {
-        ChapterSectionPicker(accent: accentColor, chapter: chapter, onClose: { isJumpPickerPresented = false }) {
+        ChapterSectionPicker(chapter: chapter, onClose: { isJumpPickerPresented = false }) {
             ForEach(jumpTargets) { target in
                 ChapterSectionPickerRow(
                     title: target.menuLabel,

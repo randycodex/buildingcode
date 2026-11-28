@@ -45,6 +45,7 @@ struct AttributedTextView: View {
     let supportsInlineImages: Bool
     var definitionsAlreadyApplied = false
     @Environment(\.readerDefinitionContext) private var definitionContext
+    @Environment(\.openReaderDefinitionCard) private var openReaderDefinitionCard
     @Environment(\.openURL) private var openExternalURL
     @State private var definitionPresentation: ReaderDefinitionPresentation?
     @State private var textPreparation = ReaderAttributedTextPreparationCache()
@@ -57,7 +58,13 @@ struct AttributedTextView: View {
     private func openReaderLink(_ url: URL) {
         if url.scheme == "permitext-definition", let definitionContext {
             let entries = ReaderDefinitionStore.shared.matcher(for: definitionContext).definitions(for: url)
-            if !entries.isEmpty { definitionPresentation = ReaderDefinitionPresentation(entries: entries) }
+            if !entries.isEmpty {
+                if let openReaderDefinitionCard {
+                    openReaderDefinitionCard(entries)
+                } else {
+                    definitionPresentation = ReaderDefinitionPresentation(entries: entries)
+                }
+            }
             return
         }
         if let onOpenLink { onOpenLink(url) } else { openExternalURL(url) }
@@ -1302,43 +1309,62 @@ private struct ReaderDefinitionPresentation: Identifiable {
     var id: String { entries.map(\.id).joined(separator: ",") }
 }
 
+private struct OpenReaderDefinitionCardKey: EnvironmentKey {
+    static let defaultValue: (([ReaderDefinitionEntry]) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var openReaderDefinitionCard: (([ReaderDefinitionEntry]) -> Void)? {
+        get { self[OpenReaderDefinitionCardKey.self] }
+        set { self[OpenReaderDefinitionCardKey.self] = newValue }
+    }
+}
+
 private struct ReaderDefinitionPopover: View {
     let entries: [ReaderDefinitionEntry]
     let onClose: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack { Spacer(); Button("Close", action: onClose).accessibilityLabel("Close definition") }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(entries) { entry in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(entry.source.term ?? entry.term).font(.headline)
-                            Text(entry.text).textSelection(.enabled)
-                            Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
-                            if entry.resolution == "multiple-definitions" {
-                                Text("This term refers to several definitions. Check each source for applicability.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
-                                Text("This entry refers to another section. Its definition still needs verification.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }
+        ReaderDefinitionContent(entries: entries)
+            .accessibilityIdentifier("reader-definition-card")
+            .accessibilityAction(.escape, onClose)
+            .padding(.top, 18)
+            .frame(idealWidth: 340,
+                   maxWidth: horizontalSizeClass == .compact ? .infinity : 380,
+                   maxHeight: horizontalSizeClass == .compact ? .infinity : 380)
+            // A compact popover anchored to a text block can be clipped if the block exceeds the viewport.
+            .presentationCompactAdaptation(.sheet)
+            .readerSheetSurface()
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+    }
+}
+
+struct ReaderDefinitionContent: View {
+    let entries: [ReaderDefinitionEntry]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(entries) { entry in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(entry.source.term ?? entry.term).font(.headline)
+                        Text(entry.text).textSelection(.enabled)
+                        Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
+                        if entry.resolution == "multiple-definitions" {
+                            Text("This term refers to several definitions. Check each source for applicability.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
+                            Text("This entry refers to another section. Its definition still needs verification.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 18)
         }
-        .padding(18)
-        .frame(idealWidth: 340,
-               maxWidth: horizontalSizeClass == .compact ? .infinity : 380,
-               maxHeight: horizontalSizeClass == .compact ? .infinity : 380)
-        .presentationBackground(Color(uiColor: .systemBackground))
-        // A text block can extend beyond the viewport. Compact popovers anchored
-        // to that block can be clipped; a sheet does not depend on its geometry.
-        .presentationCompactAdaptation(.sheet)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     private func sourceLabel(_ entry: ReaderDefinitionEntry) -> String {

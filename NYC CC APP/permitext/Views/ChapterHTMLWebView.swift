@@ -105,10 +105,11 @@ private enum HTMLAssetPathResolver {
 
     static func injectInitialReaderStyle(
         into html: String,
-        colorScheme: ColorScheme
+        colorScheme: ColorScheme,
+        isEvidenceReaderCard: Bool
     ) -> String {
         let isDark = colorScheme == .dark
-        let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme)
+        let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
         let textColor = isDark ? "#f5f5f7" : "#111111"
         let bootstrapStyle = """
         <style id="nyccc-initial-reader-style">
@@ -151,8 +152,8 @@ enum PreparedChapterHTMLCache {
         return cache
     }()
 
-    static func preparedHTML(chapterURL: URL, readAccessURL: URL, colorScheme: ColorScheme) -> String? {
-        let key = cacheKey(chapterURL: chapterURL, colorScheme: colorScheme)
+    static func preparedHTML(chapterURL: URL, readAccessURL: URL, colorScheme: ColorScheme, isEvidenceReaderCard: Bool = false) -> String? {
+        let key = "\(chapterURL.path)|\(ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard))" as NSString
         if let cached = cache.object(forKey: key) {
             return cached as String
         }
@@ -167,7 +168,8 @@ enum PreparedChapterHTMLCache {
         )
         let preparedHTML = HTMLAssetPathResolver.injectInitialReaderStyle(
             into: normalizedAssetsHTML,
-            colorScheme: colorScheme
+            colorScheme: colorScheme,
+            isEvidenceReaderCard: isEvidenceReaderCard
         )
         cache.setObject(preparedHTML as NSString, forKey: key, cost: stringMemoryCost(preparedHTML))
         return preparedHTML
@@ -181,10 +183,6 @@ enum PreparedChapterHTMLCache {
 
     static func removeAll() {
         cache.removeAllObjects()
-    }
-
-    private static func cacheKey(chapterURL: URL, colorScheme: ColorScheme) -> NSString {
-        "\(chapterURL.path)|\(colorScheme == .dark ? "dark" : "light")" as NSString
     }
 
     private static func stringMemoryCost(_ value: String) -> Int {
@@ -291,15 +289,18 @@ final class ChapterHTMLScrollCheckpoint {
 }
 
 struct ChapterHTMLWebView: UIViewRepresentable {
-    static func pageBackgroundUIColor(for colorScheme: ColorScheme) -> UIColor {
-        colorScheme == .dark ? .black : .white
+    static func pageBackgroundUIColor(for colorScheme: ColorScheme, isEvidenceReaderCard: Bool) -> UIColor {
+        if isEvidenceReaderCard { return EvidenceReaderCardSurface.color(for: colorScheme) }
+        return colorScheme == .dark ? .black : .white
     }
 
-    nonisolated fileprivate static func pageBackgroundHex(for colorScheme: ColorScheme) -> String {
-        colorScheme == .dark ? "#000000" : "#ffffff"
+    nonisolated fileprivate static func pageBackgroundHex(for colorScheme: ColorScheme, isEvidenceReaderCard: Bool) -> String {
+        if isEvidenceReaderCard { return EvidenceReaderCardSurface.hex(for: colorScheme) }
+        return colorScheme == .dark ? "#000000" : "#ffffff"
     }
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     var definitionContext: ReaderDefinitionContext? = nil
     let chapterURL: URL
     let readAccessURL: URL
@@ -341,7 +342,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         configuration.userContentController.add(context.coordinator, name: Coordinator.researchSelectionMessageName)
         configuration.userContentController.addUserScript(
             WKUserScript(
-                source: Coordinator.initialReaderBootstrapScript(for: colorScheme),
+                source: Coordinator.initialReaderBootstrapScript(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard),
                 injectionTime: .atDocumentStart,
                 forMainFrameOnly: true
             )
@@ -350,7 +351,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         let webView = ChapterResearchWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.scrollView.delegate = context.coordinator
-        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme)
+        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
         webView.backgroundColor = pageBackgroundColor
         webView.scrollView.backgroundColor = pageBackgroundColor
         webView.scrollView.minimumZoomScale = 1
@@ -386,7 +387,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         webView.scrollView.verticalScrollIndicatorInsets.bottom = readerControlsClearance
         context.coordinator.parent = self
         context.coordinator.webView = webView
-        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme)
+        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
         webView.backgroundColor = pageBackgroundColor
         webView.scrollView.backgroundColor = pageBackgroundColor
 
@@ -498,6 +499,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             htmlLoadGeneration &+= 1
             let loadGeneration = htmlLoadGeneration
             let colorScheme = parent?.colorScheme ?? .light
+            let isEvidenceReaderCard = parent?.isEvidenceReaderCard ?? false
             let beganAt = ProcessInfo.processInfo.systemUptime
             htmlLoadBeganAt = beganAt
             #if DEBUG
@@ -507,7 +509,8 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 if let preparedHTML = PreparedChapterHTMLCache.preparedHTML(
                     chapterURL: chapterURL,
                     readAccessURL: readAccessURL,
-                    colorScheme: colorScheme
+                    colorScheme: colorScheme,
+                    isEvidenceReaderCard: isEvidenceReaderCard
                 ) {
                     #if DEBUG
                     let prepareMilliseconds = max(
@@ -728,6 +731,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             let css = Self.readerCSS(
                 theme: parent.readerTheme,
                 colorScheme: parent.colorScheme,
+                isEvidenceReaderCard: parent.isEvidenceReaderCard,
                 accentHex: parent.accentHex
             )
             let javascript = """
@@ -1707,10 +1711,10 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             }
         }
 
-        private static func readerCSS(theme: ReaderTheme, colorScheme: ColorScheme, accentHex: String) -> String {
+        private static func readerCSS(theme: ReaderTheme, colorScheme: ColorScheme, isEvidenceReaderCard: Bool, accentHex: String) -> String {
             let isDark = colorScheme == .dark
             let textColor = isDark ? "#f5f5f7" : "#111111"
-            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme)
+            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
             let secondaryColor = isDark ? "#b5b5bc" : "#5d6168"
             let borderColor = isDark ? "#6f6f76" : "#c6c6cc"
             let softBorderColor = isDark ? "#4b4b50" : "#d8d8de"
@@ -2132,9 +2136,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             return encoded
         }
 
-        static func initialReaderBootstrapScript(for colorScheme: ColorScheme) -> String {
+        static func initialReaderBootstrapScript(for colorScheme: ColorScheme, isEvidenceReaderCard: Bool) -> String {
             let isDark = colorScheme == .dark
-            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme)
+            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
             let textColor = isDark ? "#f5f5f7" : "#111111"
 
             return """

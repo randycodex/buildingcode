@@ -243,7 +243,7 @@ struct NativeChapterTextReaderView: View {
                         openingPassage(document: document, proxy: proxy)
                     }
                 }
-                .background(CodeAppBackdrop.color)
+                .background(CodeAppBackdrop(accent: accentColor))
             }
         }
         .task(id: "\(route.id)|\(searchQuery)|\(isBrowserTabActive)") {
@@ -1236,7 +1236,7 @@ struct NativeChapterTextReaderView: View {
         proxy: ScrollViewProxy,
         document: NativeReaderRuntimeDocument
     ) -> some View {
-        ChapterSectionPicker(accent: accentColor, onClose: { isJumpPickerPresented = false }) {
+        ChapterSectionPicker(onClose: { isJumpPickerPresented = false }) {
             ForEach(sectionTargets) { target in
                 ChapterSectionPickerRow(
                     title: target.menuLabel,

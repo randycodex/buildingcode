@@ -1330,8 +1330,31 @@ private struct ChapterTile: View {
     }
 }
 
+private struct IsEvidenceReaderCardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var isEvidenceReaderCard: Bool {
+        get { self[IsEvidenceReaderCardKey.self] }
+        set { self[IsEvidenceReaderCardKey.self] = newValue }
+    }
+}
+
+enum EvidenceReaderCardSurface {
+    static func hex(for colorScheme: ColorScheme) -> String {
+        colorScheme == .dark ? "#1c1c1e" : "#ffffff"
+    }
+
+    static func color(for colorScheme: ColorScheme) -> UIColor {
+        PlatformColor(hex: hex(for: colorScheme)) ?? .secondarySystemGroupedBackground
+    }
+}
+
 struct CodeAppBackdrop: View {
     let accent: Color
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
 
     static let color = Color(uiColor: UIColor { traits in
         if traits.userInterfaceStyle == .dark {
@@ -1341,7 +1364,7 @@ struct CodeAppBackdrop: View {
     })
 
     var body: some View {
-        Self.color
+        isEvidenceReaderCard ? Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)) : Self.color
     }
 }
 

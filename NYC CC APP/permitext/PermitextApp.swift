@@ -873,6 +873,12 @@ private struct Phase3EntitledResearchHarness: View {
         }
         .scrollIndicators(.hidden)
         .modifier(GlobalSearchPresentation())
+        .background {
+            if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-context-fixture") {
+                NativeDefinitionVisibleGlyphProbe(phrase: "extinguishing device, equipment or system.", term: "equipment")
+                    .frame(width: 1, height: 1)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if ProcessInfo.processInfo.arguments.contains("--research-server-failure-fixture") {
                 TimelineView(.periodic(from: .now, by: 0.25)) { _ in
@@ -1892,7 +1898,8 @@ private struct PermitextTabNavigation: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() },
                 projectScoped: project != nil,
                 isCodeLibrary: project == nil,
-                waitsForSecondaryReader: true
+                waitsForSecondaryReader: true,
+                projectPathDepth: projectHomePath.count
             )
         }
     }
@@ -2249,6 +2256,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     var projectScoped = false
     var isCodeLibrary = false
     var waitsForSecondaryReader = false
+    var projectPathDepth = 0
 
     private var secondaryIsReady: Bool { !waitsForSecondaryReader || isSecondaryReaderReady }
 
@@ -2290,9 +2298,10 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
             } else {
                 TabView(selection: selection) {
                     if !isCodeLibrary {
-                        saved.tabItem { Label(projectScoped ? "Project" : "Saved", systemImage: "folder") }.tag(AppTab.bookmarks.rawValue)
+                        projectContent
+                            .tabItem { Label(projectScoped ? "Project" : "Saved", systemImage: "folder") }.tag(AppTab.bookmarks.rawValue)
                     }
-                    readers.tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
+                    readerContent.tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
                     if !isCodeLibrary {
                         research.tabItem { Label("Assistant", systemImage: "sparkle") }.tag(AppTab.research.rawValue)
                     }
@@ -2331,6 +2340,14 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
 
     private func activateSelectedReading() {
         if library.selectedReaderContext == .secondary { hasOpenedSecondary = true }
+    }
+
+    private var projectContent: some View {
+        ReaderCardPresentation(projectPathDepth: projectPathDepth) { saved }
+    }
+
+    private var readerContent: some View {
+        ReaderCardPresentation { readers }
     }
 
     private var readers: some View {
@@ -2459,7 +2476,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
         TabView(selection: selection) {
             if !isCodeLibrary {
                 Tab(value: AppTab.bookmarks.rawValue) {
-                    saved.codeFloatingTabNavigationViewport()
+                    projectContent.codeFloatingTabNavigationViewport()
                 } label: {
                     Image(systemName: "folder")
                         .accessibilityLabel(projectScoped ? "Project" : "Saved")
@@ -2467,7 +2484,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                 }
             }
             Tab(value: AppTab.browse.rawValue) {
-                readers.codeFloatingTabNavigationViewport()
+                readerContent.codeFloatingTabNavigationViewport()
             } label: {
                 Image(systemName: "book")
                     .accessibilityLabel("Reader")

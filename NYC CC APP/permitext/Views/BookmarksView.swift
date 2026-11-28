@@ -1298,16 +1298,14 @@ private struct ProjectFactDraft: Identifiable {
 }
 
 private struct ProjectEvidenceRowButtonStyle: PrimitiveButtonStyle {
-    var onTrigger: () -> Void = {}
-
     func makeBody(configuration: Configuration) -> some View {
         // The standard NavigationLink can activate on a horizontal drag in a
         // vertical ScrollView. Require a recognized tap for Evidence rows.
         configuration.label
-            .onTapGesture { onTrigger(); configuration.trigger() }
+            .onTapGesture { configuration.trigger() }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onTrigger(); configuration.trigger() }
+            .accessibilityAction { configuration.trigger() }
     }
 }
 
@@ -1329,6 +1327,193 @@ private struct ProjectSectionScreen<Content: View>: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .tint(Color.appChrome)
+    }
+}
+
+private struct OpenProjectEvidenceReaderKey: EnvironmentKey {
+    static let defaultValue: ((BookmarkedSection, Int64) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var openProjectEvidenceReader: ((BookmarkedSection, Int64) -> Void)? {
+        get { self[OpenProjectEvidenceReaderKey.self] }
+        set { self[OpenProjectEvidenceReaderKey.self] = newValue }
+    }
+}
+
+struct ReaderCardPresentation<Content: View>: View {
+    var projectPathDepth: Int? = nil
+    @ViewBuilder let content: () -> Content
+
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var selection: (bookmark: BookmarkedSection, folderID: Int64)?
+    @State private var definitions: [ReaderDefinitionEntry] = []
+    @State private var isDefinitionExpanded = false
+
+    private var isDefinitionPresented: Bool { !definitions.isEmpty }
+    private var isCardPresented: Bool { selection != nil || isDefinitionPresented }
+
+    var body: some View {
+        content()
+        .environment(\.openProjectEvidenceReader, projectPathDepth == nil ? nil : openEvidence)
+        .environment(\.openReaderDefinitionCard, openDefinition)
+        .accessibilityHidden(isCardPresented)
+        .overlay {
+            GeometryReader { geometry in
+                ZStack(alignment: .bottom) {
+                    if let selection {
+                        Color.black.opacity(0.28)
+                            .accessibilityHidden(true)
+                            .transition(.opacity)
+
+                        ReaderFloatingCard(identifier: "project-evidence-reader-card",
+                                           handleIdentifier: "project-evidence-reader-handle",
+                                           dismissLabel: "Close Evidence Reader", onDismiss: dismissReader) {
+                            ProjectEvidenceReaderHost {
+                                NavigationStack {
+                                    selection.bookmark.chapterReader(in: selection.folderID, library: library)
+                                }
+                                .environment(\.isEvidenceReaderCard, true)
+                                .environment(\.openReaderDefinitionCard, openDefinition)
+                            }
+                        } surface: {
+                            Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
+                        }
+                        .frame(height: max(0, geometry.size.height - CodeScreenMetrics.bottomControlTabBarGap))
+                        .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                        .accessibilityHidden(isDefinitionPresented)
+                    }
+
+                    if isDefinitionPresented {
+                        Color.black.opacity(0.28)
+                            .accessibilityHidden(true)
+                            .transition(.opacity)
+                        ReaderFloatingCard(identifier: "reader-definition-card",
+                                           handleIdentifier: "reader-definition-handle",
+                                           dismissLabel: "Dismiss definition", onDismiss: dismissDefinition,
+                                           onExpand: { withAnimation(animation) { isDefinitionExpanded = true } }) {
+                            ReaderDefinitionContent(entries: definitions)
+                        } surface: {
+                            ReaderSheetSurface()
+                        }
+                        .frame(height: max(0, geometry.size.height * (isDefinitionExpanded ? 1 : 0.52) - CodeScreenMetrics.bottomControlTabBarGap))
+                        .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+            }
+            .allowsHitTesting(isCardPresented)
+        }
+        .onChange(of: library.privateSessionID) { _, _ in
+            selection = nil
+            definitions = []
+        }
+        .onChange(of: library.selectedTab) { _, _ in definitions = [] }
+        .onChange(of: library.activeProjectID) { _, _ in selection = nil }
+        .onChange(of: projectPathDepth) { _, _ in selection = nil }
+    }
+
+    private var animation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.28)
+    }
+
+    private func openEvidence(_ bookmark: BookmarkedSection, _ folderID: Int64) {
+        withAnimation(animation) { selection = (bookmark, folderID) }
+    }
+
+    private func openDefinition(_ entries: [ReaderDefinitionEntry]) {
+        withAnimation(animation) {
+            isDefinitionExpanded = false
+            definitions = entries
+        }
+    }
+
+    private func dismissReader() {
+        withAnimation(animation) { selection = nil }
+    }
+
+    private func dismissDefinition() {
+        withAnimation(animation) { definitions = [] }
+    }
+}
+
+struct ReaderFloatingCard<Content: View, Surface: View>: View {
+    let identifier: String
+    let handleIdentifier: String
+    let dismissLabel: String
+    let onDismiss: () -> Void
+    var onExpand: (() -> Void)? = nil
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let surface: () -> Surface
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState(resetTransaction: Transaction(animation: .smooth(duration: 0.22))) private var dragOffset: CGFloat = 0
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button(action: onDismiss) {
+                Capsule()
+                    .fill(.secondary)
+                    .frame(width: 44, height: 5)
+                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(dismissLabel)
+            .accessibilityHint("Drag down or activate to close the card")
+            .accessibilityIdentifier(handleIdentifier)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                    .updating($dragOffset) { value, offset, _ in
+                        offset = max(0, value.translation.height)
+                    }
+                    .onEnded { value in
+                        let distance = value.translation.height
+                        if distance > 64 || (distance > 24 && value.predictedEndTranslation.height > 120) {
+                            onDismiss()
+                        } else if distance < -64 || (distance < -24 && value.predictedEndTranslation.height < -120) {
+                            onExpand?()
+                        }
+                    }
+            )
+
+            content()
+        }
+        .background { surface().allowsHitTesting(false) }
+        .clipShape(RoundedRectangle(cornerRadius: ReaderSheetSurface.cornerRadius, style: .continuous))
+        .offset(y: reduceMotion ? 0 : dragOffset)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
+        .accessibilityAction(.escape, onDismiss)
+    }
+}
+
+/// Keep the chapter's navigation and toolbars independent of the Evidence list.
+private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerRepresentable {
+    @ViewBuilder let content: () -> Content
+
+    func makeUIViewController(context: Context) -> UIHostingController<Content> {
+        let controller = UIHostingController(rootView: content())
+        controller.view.backgroundColor = .clear
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIHostingController<Content>, context: Context) {
+        controller.rootView = content()
+    }
+}
+
+private extension BookmarkedSection {
+    func chapterReader(in folderID: Int64, library: CodeLibraryViewModel) -> LinkedChapterReaderDestination {
+        LinkedChapterReaderDestination(sectionID: id, codeVersion: codeVersion,
+            codeSectionID: codeSectionID, passages: selectedExcerpts.map {
+                NotebookEvidencePassage(exact: $0, prefix: "", suffix: "", start: nil, end: nil)
+            }, evidenceFolderID: folderID, sharedLibrary: library)
     }
 }
 
@@ -1622,6 +1807,7 @@ struct ProjectView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openProjectEvidenceReader) private var openProjectEvidenceReader
     @Environment(\.scenePhase) private var scenePhase
     @State private var sortMode: BookmarkSortMode = .codeOrder
     @State private var removedProjectSections: [ProjectEvidenceRemoval] = []
@@ -2628,6 +2814,7 @@ struct ProjectView: View {
     @ViewBuilder
     private func projectBookmarkRow(_ bookmark: BookmarkedSection, showsSource: Bool = false) -> some View {
         let isSelected = selectedBookmarkRowIDs.contains(bookmark.rowID)
+        let label = projectBookmarkContent(bookmark, showsSource: showsSource).contentShape(Rectangle())
         Group {
             if isSelecting {
                 Button { toggleSelection(bookmark.rowID) } label: {
@@ -2639,31 +2826,31 @@ struct ProjectView: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
+            } else if isProjectFolder, let openProjectEvidenceReader {
+                Button {
+                    if isEvidenceSearchPresented {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                    LocalPerformanceRecorder.record(.evidencePassageOpenRequested)
+                    openProjectEvidenceReader(bookmark, folderID)
+                } label: { label }
+                .contextMenu {
+                    if library.hasResearchAccess {
+                        Button("Ask Assistant", systemImage: "sparkle") { askAssistant(about: [bookmark]) }
+                    }
+                }
             } else {
                 NavigationLink {
                     if isProjectFolder {
-                        LinkedChapterReaderDestination(sectionID: bookmark.id, codeVersion: bookmark.codeVersion,
-                            codeSectionID: bookmark.codeSectionID, passages: bookmark.selectedExcerpts.map {
-                                NotebookEvidencePassage(exact: $0, prefix: "", suffix: "", start: nil, end: nil)
-                            }, evidenceFolderID: folderID, sharedLibrary: library)
+                        bookmark.chapterReader(in: folderID, library: library)
                     } else {
                         ReaderView(sectionID: bookmark.id, codeVersion: bookmark.codeVersion, codeSectionID: bookmark.codeSectionID,
                             returnsToProjectsAfterRemoval: true, selectedExcerpts: bookmark.selectedExcerpts)
                     }
-                } label: {
-                    projectBookmarkContent(bookmark, showsSource: showsSource)
-                        .contentShape(Rectangle())
-                }
-                .contextMenu {
-                    if isProjectFolder && library.hasResearchAccess {
-                        Button("Ask Assistant", systemImage: "sparkle") { askAssistant(about: [bookmark]) }
-                    }
-                }
+                } label: { label }
             }
         }
-        .buttonStyle(ProjectEvidenceRowButtonStyle(onTrigger: {
-            if isProjectFolder && !isSelecting { LocalPerformanceRecorder.record(.evidencePassageOpenRequested) }
-        }))
+        .buttonStyle(ProjectEvidenceRowButtonStyle())
         .accessibilityIdentifier("project-bookmark-\(bookmark.rowID)")
         .padding(.vertical, CodeScreenMetrics.rowVerticalPadding)
     }
