@@ -6,6 +6,8 @@ private let nativeReaderLegacyScrollCoordinateSpace = "nativeReaderScroll"
 private let nativeReaderContentCoordinateSpace = "nativeReaderContent"
 
 struct NativeChapterTextReaderView: View {
+    private static let evidenceChapterLeadGroupCount = 4
+
     let chapter: CodeChapter
     let initialSectionID: Int64
     let opensAtChapterTop: Bool
@@ -27,6 +29,7 @@ struct NativeChapterTextReaderView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.openURL) private var openURL
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @State private var document: NativeReaderRuntimeDocument?
     @State private var displayBlocks: [NativeReaderDisplayBlock] = []
     @StateObject private var textLayout = NativeReaderTextGroupStore()
@@ -232,7 +235,7 @@ struct NativeChapterTextReaderView: View {
             transaction.animation = nil
         }
         .overlay {
-            if pendingInitialBlockID != nil {
+            if pendingInitialBlockID != nil && !isEvidenceSectionJump {
                 // Keep the native scroll view mounted and laying out while
                 // the preview covers its temporary starting position.
                 Group {
@@ -313,7 +316,14 @@ struct NativeChapterTextReaderView: View {
                 }
             }
         }
-        .sheet(isPresented: $isJumpPickerPresented) {
+        .sheet(isPresented: $isJumpPickerPresented, onDismiss: {
+            // A lazy row can miss the scroll request during the sheet transition.
+            // Reissue any unresolved Evidence jump after UIKit restores the viewport.
+            if isEvidenceSectionJump, let blockID = pendingInitialBlockID,
+               scrollState.viewportY(for: blockID) == nil {
+                jumpToInitialTarget(blockID, proxy: proxy)
+            }
+        }) {
             jumpPicker(proxy: proxy, document: document)
         }
     }
@@ -429,6 +439,19 @@ struct NativeChapterTextReaderView: View {
                         chapterRows(document: document, proxy: proxy)
                     }
                     .scrollTargetLayout()
+                } else if isEvidenceReaderCard && !textLayout.groups.isEmpty {
+                    // A jump back from linked Evidence needs real geometry at
+                    // the chapter start, where a lazy stack can retain an
+                    // estimate even after scrolling back to its upper bound.
+                    VStack(alignment: .leading, spacing: 0) {
+                        chapterRows(document: document, proxy: proxy,
+                                    groups: textLayout.groups.prefix(Self.evidenceChapterLeadGroupCount))
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            chapterRows(document: document, proxy: proxy,
+                                        groups: textLayout.groups.dropFirst(Self.evidenceChapterLeadGroupCount))
+                        }
+                        .scrollTargetLayout()
+                    }
                 } else {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         chapterRows(document: document, proxy: proxy)
@@ -508,11 +531,15 @@ struct NativeChapterTextReaderView: View {
     }
 
     @ViewBuilder
-    private func chapterRows(document: NativeReaderRuntimeDocument, proxy: ScrollViewProxy) -> some View {
+    private func chapterRows(
+        document: NativeReaderRuntimeDocument,
+        proxy: ScrollViewProxy,
+        groups: ArraySlice<NativeReaderTextGroup>? = nil
+    ) -> some View {
         let projectID = library.readerSaveDestinationProject?.id
         let evidence = library.readerEvidence
         if !textLayout.groups.isEmpty {
-            ForEach(textLayout.groups) { group in
+            ForEach(groups ?? textLayout.groups[...]) { group in
                 if group.rows.count == 1 || group.rows.dropFirst().contains(where: { scrollState.exactLayoutBlockIDs.contains($0.id) }) {
                     readerBlocks(Array(group.rows), document: document, proxy: proxy, tracksOffsets: true, projectID: projectID, evidence: evidence)
                 } else {
@@ -937,16 +964,18 @@ struct NativeChapterTextReaderView: View {
 
         let opensAtLinkedHighlight = linkedHighlight?.firstBlockID == targetBlockID
             && rememberedViewport.wrappedValue == nil && !explicitNavigation
-        if opensAtLinkedHighlight, !Task.isCancelled {
+        // A section picked inside the Evidence card already has a mounted chapter.
+        // Align it underneath the closing sheet and let the lease absorb later layout.
+        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump
+        if opensAtLinkedHighlight || (isEvidenceSectionJump && scrollState.viewportY(for: targetBlockID) == nil) {
+            guard !Task.isCancelled else { return }
             jumpToInitialTarget(targetBlockID, proxy: proxy)
         }
-        var alignedY = await alignInitialTarget(targetBlockID, proxy: proxy, revealExactTarget: opensAtLinkedHighlight)
+        var alignedY = await alignInitialTarget(targetBlockID, proxy: proxy, revealExactTarget: canRevealMeasuredTarget)
         guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return }
         if let minY = alignedY {
             LocalPerformanceRecorder.record(.nativeChapterTargetPositioned)
-            // A fresh evidence link already has an exact measured target.
-            // Reveal it during the push and let the lease absorb later layout.
-            if !opensAtLinkedHighlight {
+            if !canRevealMeasuredTarget {
                 // UIKit can update the safe area and content offset mid-push.
                 await scrollState.waitForNavigationTransition()
                 LocalPerformanceRecorder.record(.nativeChapterTransitionSettled)
@@ -972,6 +1001,10 @@ struct NativeChapterTextReaderView: View {
         traceRestoration("revealed")
         explicitNavigation = false
         persistLocation(blockID: targetBlockID)
+    }
+
+    private var isEvidenceSectionJump: Bool {
+        isEvidenceReaderCard && explicitNavigation
     }
 
     private var isInitialEvidenceOpen: Bool {
@@ -1004,7 +1037,7 @@ struct NativeChapterTextReaderView: View {
         var stablePasses = 0
         var previousY: CGFloat?
         let allowsClampedPosition = isInitialEvidenceOpen
-        for _ in 0..<100 {
+        for attempt in 0..<100 {
             guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return nil }
             let minY = initialTargetY(for: targetBlockID)
             if let view = scrollState.scrollView, view.bounds.height > 0,
@@ -1023,7 +1056,11 @@ struct NativeChapterTextReaderView: View {
                 } else { stablePasses = 0 }
                 previousY = currentY
             } else {
-                jumpToInitialTarget(targetBlockID, proxy: proxy)
+                // Give the Evidence card's lazy rows a layout pass before
+                // sending another request while the picker is closing.
+                if !isEvidenceSectionJump || (attempt > 0 && attempt.isMultiple(of: 8)) {
+                    jumpToInitialTarget(targetBlockID, proxy: proxy)
+                }
                 stablePasses = 0
                 previousY = nil
             }
@@ -1244,6 +1281,7 @@ struct NativeChapterTextReaderView: View {
                     isCurrent: currentSectionTargetIndex.map { sectionTargets[$0].id == target.id } ?? false,
                     accent: accentColor
                 ) {
+                    if isEvidenceReaderCard { LocalPerformanceRecorder.record(.evidenceChapterJumpRequested) }
                     isJumpPickerPresented = false
                     scroll(to: target.blockID, proxy: proxy, document: document)
                 }

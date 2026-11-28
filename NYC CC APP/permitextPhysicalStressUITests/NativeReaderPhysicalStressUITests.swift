@@ -3738,9 +3738,64 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         title.tap()
         XCTAssertTrue(waitForNonexistence(sectionList))
 
-        handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
-                   withVelocity: .slow, thenHoldForDuration: 0)
+        assertEvidenceJumpArrived(in: app)
+        swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
+
+        // Reopen and repeat while layout and styling caches are already warm.
+        for _ in 0..<4 {
+            evidence.tap()
+            XCTAssertTrue(energy.wait(for: \.isHittable, toEqual: true, timeout: 20))
+            card.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.85))
+                .press(forDuration: 0.05, thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.66)),
+                       withVelocity: .slow, thenHoldForDuration: 0)
+            XCTAssertTrue(handle.isHittable)
+            openChapterSections(in: app)
+            title.tap()
+            XCTAssertTrue(waitForNonexistence(sectionList))
+            assertEvidenceJumpArrived(in: app)
+            swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
+        }
+    }
+
+    func testEvidenceHandleClosesAfterChapterUsesHTMLFallback() throws {
+#if !DEBUG
+        throw XCTSkip("The forced fallback requires the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk",
+                               "--native-reader-force-picker-alignment-failure"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-evidence"].tap()
+        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "project-bookmark-", "101.4.6")).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        evidence.tap()
+        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
+            "101.4.6 Energy", "Saved text")).firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        openChapterSections(in: app)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "101.1 ")).firstMatch.tap()
+        let alert = app.alerts["Native reader used HTML fallback"]
+        if alert.waitForExistence(timeout: 5) { alert.buttons.firstMatch.tap() }
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
+        let card = element(in: app, identifier: "project-evidence-reader-card")
+        swipeToCloseEvidence(card, handle: app.buttons["project-evidence-reader-handle"], returningTo: evidence)
+#endif
+    }
+
+    private func assertEvidenceJumpArrived(in app: XCUIApplication) {
+        let title = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "101.1 Title.")).firstMatch
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 8), "The requested section should be visible.")
+        XCTAssertFalse(app.webViews.firstMatch.exists, "The jump should complete in the native chapter.")
+    }
+
+    private func swipeToCloseEvidence(_ card: XCUIElement, handle: XCUIElement, returningTo evidence: XCUIElement) {
+        let touch = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        touch.press(forDuration: 0.05, thenDragTo: touch.withOffset(CGVector(dx: 0, dy: 180)),
+                    withVelocity: .slow, thenHoldForDuration: 0)
         XCTAssertTrue(waitForNonexistence(card), "Dragging from the top handle should dismiss the Evidence Reader.")
         XCTAssertTrue(evidence.isHittable, "Closing should return to the same Evidence row.")
     }

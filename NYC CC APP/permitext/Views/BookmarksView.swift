@@ -1434,7 +1434,13 @@ struct ReaderCardPresentation<Content: View>: View {
     }
 
     private func dismissReader() {
-        withAnimation(animation) { selection = nil }
+        guard selection != nil else { return }
+        LocalPerformanceRecorder.record(.evidenceCardDismissRequested)
+        withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.22), completionCriteria: .removed) {
+            selection = nil
+        } completion: {
+            LocalPerformanceRecorder.record(.evidenceCardDismissCompleted)
+        }
     }
 
     private func dismissDefinition() {
@@ -1456,31 +1462,18 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Button(action: onDismiss) {
-                Capsule()
-                    .fill(.secondary)
-                    .frame(width: 44, height: 5)
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(dismissLabel)
-            .accessibilityHint("Drag down or activate to close the card")
-            .accessibilityIdentifier(handleIdentifier)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 8, coordinateSpace: .global)
-                    .updating($dragOffset) { value, offset, _ in
-                        offset = max(0, value.translation.height)
-                    }
-                    .onEnded { value in
-                        let distance = value.translation.height
-                        if distance > 64 || (distance > 24 && value.predictedEndTranslation.height > 120) {
-                            onDismiss()
-                        } else if distance < -64 || (distance < -24 && value.predictedEndTranslation.height < -120) {
-                            onExpand?()
-                        }
-                    }
-            )
+            Capsule()
+                .fill(.secondary)
+                .frame(width: 44, height: 5)
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .contentShape(Rectangle())
+                .gesture(handleGesture)
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(dismissLabel)
+                .accessibilityHint("Drag down or activate to close the card")
+                .accessibilityIdentifier(handleIdentifier)
+                .accessibilityAction(.default, onDismiss)
 
             content()
         }
@@ -1490,6 +1483,24 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
         .accessibilityAction(.escape, onDismiss)
+    }
+
+    private var handleGesture: some Gesture {
+        // Give a drag and a tap one recognition path, including small drags
+        // that should return the card to its original position.
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .updating($dragOffset) { value, offset, _ in
+                offset = max(0, value.translation.height)
+            }
+            .onEnded { value in
+                let distance = value.translation.height
+                if distance > 64 || (distance > 24 && value.predictedEndTranslation.height > 120) {
+                    onDismiss()
+                } else if distance < -64 || (distance < -24 && value.predictedEndTranslation.height < -120) {
+                    onExpand?()
+                }
+            }
+            .exclusively(before: TapGesture().onEnded { onDismiss() })
     }
 }
 
