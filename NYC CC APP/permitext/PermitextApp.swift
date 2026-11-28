@@ -2227,8 +2227,6 @@ private struct AppLaunchLoadingView: View {
 private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Research: View>: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.openPermitextSearch) private var openSearch
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
     @ScaledMetric(relativeTo: .caption) private var scaledReadingSwitcherHeight = CodeScreenMetrics.sectionSelectorHeight
     @State private var hasOpenedSecondary = false
     @State private var isSecondaryReaderReady = false
@@ -2423,20 +2421,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .background {
-            GeometryReader { geometry in
-                let segmentWidth = geometry.size.width / 2
-                let isPrimary = highlightedReaderContext == .primary
-                let isLeft = isPrimary == (layoutDirection == .leftToRight)
-                readerSelectionIndicator
-                    .frame(width: max(0, segmentWidth - 6), height: max(0, geometry.size.height - 6))
-                    .position(x: segmentWidth * (isLeft ? 0.5 : 1.5), y: geometry.size.height / 2)
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: highlightedReaderContext)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-        .codeLiquidGlassCapsule()
+        .codeGlassSegmentedTrack(leadingSelected: highlightedReaderContext == .primary)
         .padding(.top, CodeScreenMetrics.readerControlsTopPadding)
         .codePlacementAboveTabBar()
     }
@@ -2459,16 +2444,6 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
         }
         .font(.caption.weight(.semibold))
         .lineLimit(1)
-    }
-
-    @ViewBuilder
-    private var readerSelectionIndicator: some View {
-        let tint = Color.primary.opacity(0.15)
-        if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.clear.tint(tint), in: Capsule())
-        } else {
-            Capsule().fill(tint)
-        }
     }
 
     @available(iOS 18.0, *)

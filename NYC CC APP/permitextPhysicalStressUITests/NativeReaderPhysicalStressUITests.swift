@@ -461,7 +461,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch.tap()
         app.buttons["project-section-overview"].tap()
-        let overviewTabs = app.segmentedControls["project-overview-tabs"]
+        let overviewTabs = element(in: app, identifier: "project-overview-tabs")
         XCTAssertTrue(overviewTabs.waitForExistence(timeout: 10))
         let sectionSelectorHeight = overviewTabs.frame.height
         keepScreenshot(named: "Overview selector height reference", from: app)
@@ -1172,7 +1172,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         overviewCard.tap()
         let overviewBar = app.navigationBars["Overview"]
         XCTAssertTrue(overviewBar.waitForExistence(timeout: 5))
-        let overviewTabs = app.segmentedControls["project-overview-tabs"]
+        let overviewTabs = element(in: app, identifier: "project-overview-tabs")
         let contextTab = overviewTabs.buttons["Context"]
         let factsTab = overviewTabs.buttons["Zoning"]
         XCTAssertTrue(contextTab.isHittable)
@@ -1306,7 +1306,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         reviewCard.tap()
         let review = app.navigationBars["Review"]
         XCTAssertTrue(review.waitForExistence(timeout: 5))
-        let tabs = app.segmentedControls["project-review-tabs"]
+        let tabs = element(in: app, identifier: "project-review-tabs")
         XCTAssertTrue(tabs.waitForExistence(timeout: 5))
         tabs.buttons["Questions"].tap()
         XCTAssertFalse(app.keyboards.firstMatch.exists)

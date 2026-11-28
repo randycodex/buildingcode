@@ -728,8 +728,7 @@ private var filteredSavedEmptyState: some View {
         .foregroundStyle(Color.primary)
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: tileHeight ?? 140, maxHeight: tileHeight, alignment: .leading)
-        .background(projectTileBackgroundColor(for: folder.colorHex), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .projectTileSurface(colorHex: folder.colorHex, usesGlass: folder.folderType == .project)
         .accessibilityElement(children: .combine)
     }
 
@@ -1315,13 +1314,11 @@ private struct ProjectOverviewView: View {
             }
         }
         .codePinnedTopBar {
-            Picker("Overview section", selection: $tab) {
-                Text("Context").tag(ProjectOverviewTab.context)
-                Text("Zoning").tag(ProjectOverviewTab.zoning)
+            CodeGlassSectionPicker(title: "Overview section", identifier: "project-overview-tabs",
+                                  selection: $tab, leading: .context, trailing: .zoning) { tab in
+                tab == .context ? "Context" : "Zoning"
             }
-            .codeOpaqueSegmentedPicker()
             .disabled(isEditing)
-            .accessibilityIdentifier("project-overview-tabs")
             .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
             .padding(.top, 8)
         }
@@ -2174,9 +2171,7 @@ struct ProjectView: View {
             .foregroundStyle(.primary)
             .padding(compact ? 8 : 14)
             .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
-            .background(projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex),
-                        in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .projectTileSurface(colorHex: folder?.colorHex ?? CodeFolder.defaultColorHex)
         }
         .accessibilityIdentifier("project-section-\(section.rawValue)")
     }
@@ -2696,6 +2691,25 @@ private enum ProjectFolderEditorTarget: Identifiable {
         .preferredColorScheme(.light)
 }
 #endif
+
+private extension View {
+    func projectTileSurface(colorHex: String, usesGlass: Bool = true) -> some View {
+        let fill = projectTileBackgroundColor(for: colorHex)
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return background {
+            shape.fill(fill)
+                .overlay {
+                    if #available(iOS 26.0, *), usesGlass {
+                        Color.clear
+                            .glassEffect(.clear.tint(Color.primary.opacity(0.08)), in: shape)
+                            .clipShape(shape)
+                    }
+                }
+                .allowsHitTesting(false)
+        }
+        .contentShape(shape)
+    }
+}
 
 private func projectTileBackgroundColor(for hex: String) -> Color {
     let project = PlatformColor(hex: hex) ?? .systemBlue
