@@ -75,6 +75,10 @@ private enum ChapterReaderPresentation: String, CaseIterable, Identifiable {
     }
 }
 
+enum ReaderEvidenceOpeningPosition {
+    static let viewportFraction: CGFloat = 0.375
+}
+
 struct ChapterHTMLReaderView: View {
     let chapter: CodeChapter
     let initialSection: CodeSectionSummary
@@ -86,6 +90,7 @@ struct ChapterHTMLReaderView: View {
     var rememberedScrollOffset: Binding<Double?> = .constant(nil)
     var preparedNativeOpening: NativeReaderPreparedOpening? = nil
     var linkedPassage: LinkedReaderPassage? = nil
+    var opensEvidenceWithContext = false
 
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
     @EnvironmentObject private var library: CodeLibraryViewModel
@@ -305,6 +310,7 @@ struct ChapterHTMLReaderView: View {
         guard let targetAnchorID else { return nil }
         if chapterSearchScrollRequestID > 0 || nativeFallbackIgnoresSavedOffset || linkedPassage != nil { return targetAnchorID }
         guard !opensAtChapterTop, (rememberedScrollOffset.wrappedValue ?? 0) <= 0 else { return nil }
+        if opensEvidenceWithContext, targetAnchorID == initialAnchor?.anchorID { return targetAnchorID }
         if rememberedAnchorID.wrappedValue == targetAnchorID { return targetAnchorID }
         return firstContentAnchor?.anchorID == targetAnchorID ? nil : targetAnchorID
     }
@@ -329,6 +335,7 @@ struct ChapterHTMLReaderView: View {
                         rememberedNativeViewport: rememberedNativeViewport,
                         rememberedAnchorID: rememberedAnchorID,
                         linkedPassage: linkedPassage,
+                        opensEvidenceWithContext: opensEvidenceWithContext,
                         onNativeFallbackToHTML: { message, requestedAnchorID in
                             if let requestedAnchorID {
                                 targetAnchorID = requestedAnchorID
@@ -593,6 +600,7 @@ struct ChapterHTMLReaderView: View {
             targetSearchText: chapterSearchScrollQuery,
             targetSearchRequestID: chapterSearchScrollRequestID,
             linkedPassage: targetAnchorID == initialAnchor?.anchorID ? linkedPassage : nil,
+            initialEvidenceAnchorID: opensEvidenceWithContext ? initialAnchor?.anchorID : nil,
             readerTheme: library.readerTheme,
             accentHex: library.accentHex(for: chapter.codeSectionID, colorScheme: colorScheme),
             colorScheme: colorScheme,

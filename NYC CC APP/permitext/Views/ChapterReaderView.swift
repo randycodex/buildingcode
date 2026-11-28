@@ -16,6 +16,7 @@ struct ChapterReaderView: View {
     var rememberedNativeViewport: Binding<NativeReaderViewportPosition?> = .constant(nil)
     var rememberedAnchorID: Binding<String?> = .constant(nil)
     var linkedPassage: LinkedReaderPassage? = nil
+    var opensEvidenceWithContext = false
     var onNativeFallbackToHTML: ((String, String?) -> Void)? = nil
     var onNativeOpenReference: ((CodeSectionSummary) -> Void)? = nil
 
@@ -86,6 +87,7 @@ struct ChapterReaderView: View {
                     rememberedViewport: rememberedNativeViewport,
                     rememberedAnchorID: rememberedAnchorID,
                     linkedPassage: linkedPassage,
+                    opensEvidenceWithContext: opensEvidenceWithContext,
                     onFallbackToHTML: onNativeFallbackToHTML,
                     onOpenReference: onNativeOpenReference
                 )

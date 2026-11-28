@@ -1021,6 +1021,14 @@ private struct Phase3EntitledResearchHarness: View {
                 _ = library.saveSection(sectionID: section.id, toFolderIDs: [acceptanceProject.id])
             }
         }
+        if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-context-fixture") {
+            library.selectReaderSaveDestination(.project(acceptanceProject.clientID))
+            guard let energy = library.sections(for: chapterOne).first(where: { $0.sectionNumber == "101.4.6" }),
+                  library.saveSection(sectionID: energy.id, toFolderIDs: [acceptanceProject.id]) else {
+                failureMessage = "The Evidence positioning fixture could not save Building Code Section 101.4.6."
+                return
+            }
+        }
         if ProcessInfo.processInfo.arguments.contains("--native-project-evidence-toolbar-fixture") {
             guard let scope = library.sections(for: chapterOne).first(where: { $0.sectionNumber == "101.2" }),
                   library.saveSection(sectionID: scope.id, toFolderIDs: [acceptanceProject.id]) else {

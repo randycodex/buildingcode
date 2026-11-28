@@ -3659,6 +3659,37 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Evidence"].waitForExistence(timeout: 10))
     }
 
+    func testProjectEvidenceOpensWithSavedProvisionAndChapterContextVisible() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-evidence"].tap()
+        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "project-bookmark-", "101.4.6")).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        evidence.tap()
+
+        let energy = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
+            "101.4.6 Energy", "Saved text")).firstMatch
+        XCTAssertTrue(energy.wait(for: \.isHittable, toEqual: true, timeout: 20), app.debugDescription)
+        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").exists)
+        let headingPosition = (energy.frame.minY - app.frame.minY) / app.frame.height
+        XCTAssertGreaterThan(headingPosition, 0.30, "The saved heading should clear the toolbar and leave the preceding text in view.")
+        XCTAssertLessThan(headingPosition, 0.46, "The saved heading should leave room for the passage below it.")
+        let precedingText = app.textViews.matching(NSPredicate(format: "label CONTAINS %@",
+            "The operation and maintenance of any manual")).firstMatch
+        let nextSection = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "Section BC 102: Applicability")).firstMatch
+        XCTAssertTrue(precedingText.isHittable, app.debugDescription)
+        XCTAssertTrue(nextSection.isHittable, app.debugDescription)
+        XCTAssertLessThan(precedingText.frame.minY, energy.frame.minY)
+        XCTAssertGreaterThan(nextSection.frame.minY, energy.frame.minY)
+        keepScreenshot(named: "Evidence opens Energy with surrounding chapter context", from: app)
+    }
+
     func testReaderFindKeepsGroupedTextAndJumpsFromMatchList() {
         let app = launchFixtureProjectReader()
         let scope = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "The provisions of this code shall apply")).firstMatch

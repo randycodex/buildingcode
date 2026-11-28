@@ -307,6 +307,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
     let targetSearchText: String?
     let targetSearchRequestID: Int
     var linkedPassage: LinkedReaderPassage? = nil
+    var initialEvidenceAnchorID: String? = nil
     let readerTheme: ReaderTheme
     let accentHex: String
     let colorScheme: ColorScheme
@@ -1349,6 +1350,8 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         func scroll(to anchorID: String?, matching query: String? = nil, in webView: WKWebView) {
             guard !isAwaitingDocument, let parent, let anchorID, !anchorID.isEmpty else { return }
             let explicitJump = hasNewJumpRequest
+            let opensWithContext = parent.targetSearchRequestID == 0 && lastSearchScrollTarget == nil
+                && anchorID == parent.initialEvidenceAnchorID && (parent.restoreScrollOffset() ?? 0) <= 0
             let command = beginProgrammaticScroll()
             lastScrolledAnchorID = anchorID
             lastSearchScrollTarget = SearchScrollTarget(anchorID: anchorID, query: query, requestID: parent.targetSearchRequestID)
@@ -1372,6 +1375,11 @@ struct ChapterHTMLWebView: UIViewRepresentable {
               var resolvedAnchor = target.id || \(Self.javascriptString(anchorID));
               if (window.__nycccRevealAnchor) {
                 target = window.__nycccRevealAnchor(\(Self.javascriptString(anchorID))) || target;
+              }
+
+              var contextInset = \(opensWithContext ? "window.innerHeight * \(ReaderEvidenceOpeningPosition.viewportFraction)" : "0");
+              function scrollWithContext(rect, inset) {
+                window.scrollTo({ top: Math.max(0, rect.top + window.scrollY - inset), behavior: 'auto' });
               }
 
               var passage = \(linkedPassageJSON);
@@ -1439,8 +1447,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                     if (!style.parentNode) document.head.append(style);
                     CSS.highlights.set('nyccc-linked-passage', new Highlight(...ranges.map(function(match) { return match.range; })));
                   }
-                  var y = ranges[0].range.getBoundingClientRect().top + window.scrollY - Math.max(80, window.innerHeight * 0.22);
-                  window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+                  scrollWithContext(ranges[0].range.getBoundingClientRect(), contextInset || Math.max(80, window.innerHeight * 0.22));
+                } else if (contextInset) {
+                  scrollWithContext(heading.getBoundingClientRect(), contextInset);
                 } else {
                   heading.scrollIntoView({ block: 'start' });
                 }
@@ -1518,7 +1527,11 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                   scrollTextNode(textMatchNode(document.body || document.documentElement, parts, 'anyToken'));
               }
               if (!matched) {
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (contextInset) {
+                  scrollWithContext(target.getBoundingClientRect(), contextInset);
+                } else {
+                  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
               }
               return resolvedAnchor;
             })();

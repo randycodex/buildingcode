@@ -14,6 +14,7 @@ struct NativeChapterTextReaderView: View {
     let initialAnchorID: String?
     let route: NativeReaderDocumentRoute
     let linkedPassage: LinkedReaderPassage?
+    let opensEvidenceWithContext: Bool
     var rememberedSectionID: Binding<Int64?> = .constant(nil)
     var rememberedBlockID: Binding<String?> = .constant(nil)
     var rememberedViewport: Binding<NativeReaderViewportPosition?> = .constant(nil)
@@ -76,6 +77,7 @@ struct NativeChapterTextReaderView: View {
         rememberedViewport: Binding<NativeReaderViewportPosition?> = .constant(nil),
         rememberedAnchorID: Binding<String?> = .constant(nil),
         linkedPassage: LinkedReaderPassage? = nil,
+        opensEvidenceWithContext: Bool = false,
         onFallbackToHTML: ((String, String?) -> Void)? = nil,
         onOpenReference: ((CodeSectionSummary) -> Void)? = nil
     ) {
@@ -91,6 +93,7 @@ struct NativeChapterTextReaderView: View {
         self.rememberedViewport = rememberedViewport
         self.rememberedAnchorID = rememberedAnchorID
         self.linkedPassage = linkedPassage
+        self.opensEvidenceWithContext = opensEvidenceWithContext
         self.onFallbackToHTML = onFallbackToHTML
         self.onOpenReference = onOpenReference
         if let prepared = preparedNativeOpening?.document(matching: route)
@@ -232,8 +235,15 @@ struct NativeChapterTextReaderView: View {
             if pendingInitialBlockID != nil {
                 // Keep the native scroll view mounted and laying out while
                 // the preview covers its temporary starting position.
-                openingPassage(document: document, proxy: proxy)
-                    .background(CodeAppBackdrop.color)
+                Group {
+                    if isInitialEvidenceOpen {
+                        NativeReaderLoadingPlaceholder()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        openingPassage(document: document, proxy: proxy)
+                    }
+                }
+                .background(CodeAppBackdrop.color)
             }
         }
         .task(id: "\(route.id)|\(searchQuery)|\(isBrowserTabActive)") {
@@ -941,7 +951,9 @@ struct NativeChapterTextReaderView: View {
                 await scrollState.waitForNavigationTransition()
                 LocalPerformanceRecorder.record(.nativeChapterTransitionSettled)
                 guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return }
-                if initialTargetY(for: targetBlockID) != minY || !targetHasArrived(targetBlockID, minY: minY) {
+                if initialTargetY(for: targetBlockID) != minY || !targetHasArrived(
+                    targetBlockID, minY: minY, allowsClampedPosition: isInitialEvidenceOpen
+                ) {
                     alignedY = await alignInitialTarget(targetBlockID, proxy: proxy)
                 }
             }
@@ -954,7 +966,7 @@ struct NativeChapterTextReaderView: View {
             return
         }
         traceRestoration("alignment-result", detail: "success=true desiredMinY=\(targetY)")
-        beginRestorationLease(blockID: targetBlockID, minY: targetY)
+        beginRestorationLease(blockID: targetBlockID, minY: targetY, allowsClampedPosition: isInitialEvidenceOpen)
         scrollState.visibleBlockID = targetBlockID
         pendingInitialBlockID = nil
         traceRestoration("revealed")
@@ -962,10 +974,18 @@ struct NativeChapterTextReaderView: View {
         persistLocation(blockID: targetBlockID)
     }
 
+    private var isInitialEvidenceOpen: Bool {
+        opensEvidenceWithContext && !explicitNavigation && rememberedBlockID.wrappedValue == nil
+    }
+
     private func initialTargetY(for blockID: String) -> CGFloat {
-        guard !explicitNavigation, let saved = rememberedViewport.wrappedValue,
+        guard !explicitNavigation, let view = scrollState.scrollView else { return 0 }
+        if isInitialEvidenceOpen {
+            return view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
+        }
+        guard let saved = rememberedViewport.wrappedValue,
               saved.blockID == blockID, saved.routeID == route.id, saved.theme == library.readerTheme,
-              rememberedBlockID.wrappedValue == blockID, let view = scrollState.scrollView,
+              rememberedBlockID.wrappedValue == blockID,
               abs(Double(view.bounds.width) - saved.width) < 1 else { return 0 }
         return CGFloat(saved.minY)
     }
@@ -983,6 +1003,7 @@ struct NativeChapterTextReaderView: View {
 #endif
         var stablePasses = 0
         var previousY: CGFloat?
+        let allowsClampedPosition = isInitialEvidenceOpen
         for _ in 0..<100 {
             guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return nil }
             let minY = initialTargetY(for: targetBlockID)
@@ -997,7 +1018,7 @@ struct NativeChapterTextReaderView: View {
                     // will correct shifts from any remaining offscreen layout.
                     return minY
                 } else if let previousY, abs(previousY - currentY) < 1,
-                          currentY >= minY - 1, currentY < view.bounds.height {
+                          currentY >= (allowsClampedPosition ? 0 : minY) - 1, currentY < view.bounds.height {
                     stablePasses += 1
                 } else { stablePasses = 0 }
                 previousY = currentY
@@ -1037,10 +1058,10 @@ struct NativeChapterTextReaderView: View {
     }
 
     @MainActor
-    private func beginRestorationLease(blockID: String, minY: CGFloat) {
+    private func beginRestorationLease(blockID: String, minY: CGFloat, allowsClampedPosition: Bool) {
         releaseRestorationLease(reason: "replaced")
         guard let view = scrollState.scrollView else { return }
-        let lease = NativeReaderRestorationLease(blockID: blockID, minY: minY,
+        let lease = NativeReaderRestorationLease(blockID: blockID, minY: minY, allowsClampedPosition: allowsClampedPosition,
             width: view.bounds.width, previousOffset: view.contentOffset.y,
             previousHeight: view.contentSize.height,
             previousOrigin: scrollState.viewportY(for: blockID).map { $0 + view.contentOffset.y })
@@ -1061,13 +1082,13 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func restorationHasArrived(_ lease: NativeReaderRestorationLease) -> Bool {
-        targetHasArrived(lease.blockID, minY: lease.minY)
+        targetHasArrived(lease.blockID, minY: lease.minY, allowsClampedPosition: lease.allowsClampedPosition)
     }
 
-    private func targetHasArrived(_ blockID: String, minY: CGFloat) -> Bool {
+    private func targetHasArrived(_ blockID: String, minY: CGFloat, allowsClampedPosition: Bool) -> Bool {
         guard let view = scrollState.scrollView,
               let y = scrollState.viewportY(for: blockID), y.isFinite,
-              y >= minY - 1, y < view.bounds.height else { return false }
+              y >= (allowsClampedPosition ? 0 : minY) - 1, y < view.bounds.height else { return false }
         return abs(boundedOffset(view.contentOffset.y + y - minY, in: view) - view.contentOffset.y) < 1
     }
 
@@ -1435,6 +1456,7 @@ private struct NativeReaderRestorationLease {
     let id = UUID()
     let blockID: String
     let minY: CGFloat
+    let allowsClampedPosition: Bool
     let width: CGFloat
     var previousOffset: CGFloat
     var previousHeight: CGFloat

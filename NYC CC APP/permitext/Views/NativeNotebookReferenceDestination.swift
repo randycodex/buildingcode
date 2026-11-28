@@ -323,7 +323,7 @@ struct LinkedChapterReaderDestination: View {
                 rememberedNativeSectionID: $rememberedSectionID, rememberedNativeBlockID: $rememberedBlockID,
                 rememberedNativeViewport: $rememberedViewport, rememberedAnchorID: $rememberedAnchorID,
                 rememberedScrollOffset: $rememberedScrollOffset, preparedNativeOpening: prepared.nativeOpening,
-                linkedPassage: linkedPassage)
+                linkedPassage: linkedPassage, opensEvidenceWithContext: evidenceFolderID != nil)
         }
     }
 
