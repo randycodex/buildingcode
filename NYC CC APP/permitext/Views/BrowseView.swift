@@ -1407,6 +1407,7 @@ enum CodeScreenMetrics {
         }
         return 0
     }
+    static let sectionSelectorHeight: CGFloat = 32
     static let bottomControlHeight: CGFloat = 52
     static let bottomControlTabBarGap: CGFloat = 8
     static let readerControlsTopPadding: CGFloat = 6

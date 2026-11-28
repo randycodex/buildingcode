@@ -2229,6 +2229,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     @Environment(\.openPermitextSearch) private var openSearch
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
+    @ScaledMetric(relativeTo: .caption) private var scaledReadingSwitcherHeight = CodeScreenMetrics.sectionSelectorHeight
     @State private var hasOpenedSecondary = false
     @State private var isSecondaryReaderReady = false
     @State private var requestedReaderContext: BrowserContextID?
@@ -2251,6 +2252,11 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
 
     private var highlightedReaderContext: BrowserContextID {
         requestedReaderContext ?? library.selectedReaderContext
+    }
+
+    private var showsReadingSwitcher: Bool { chapterFindOwners[visibleReaderContext] == nil }
+    private var readingSwitcherHeight: CGFloat {
+        max(CodeScreenMetrics.sectionSelectorHeight, scaledReadingSwitcherHeight)
     }
 
     private var readyRequestedReaderContext: BrowserContextID? {
@@ -2340,7 +2346,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                         .accessibilityHidden(visibleReaderContext != .secondary)
                 }
             }
-            .environment(\.readerControlsClearance, CodeScreenMetrics.bottomControlHeight +
+            .environment(\.readerControlsClearance, (showsReadingSwitcher ? readingSwitcherHeight : CodeScreenMetrics.bottomControlHeight) +
                 CodeScreenMetrics.readerControlsTopPadding + CodeScreenMetrics.bottomControlTabBarGap)
             .onPreferenceChange(SecondaryReaderReadyKey.self) { ready in
                 isSecondaryReaderReady = ready
@@ -2357,7 +2363,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                     }
                 }
             }
-            if chapterFindOwners[visibleReaderContext] == nil {
+            if showsReadingSwitcher {
                 readingSwitcher
             }
         }
@@ -2400,7 +2406,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity)
-                        .frame(height: CodeScreenMetrics.bottomControlHeight)
+                        .frame(height: readingSwitcherHeight)
                         .overlay(alignment: .trailing) {
                             if preparing {
                                 ProgressView()

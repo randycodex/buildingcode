@@ -181,6 +181,7 @@ struct CodeSearchBar<Field: View>: View {
 extension View {
     func codeOpaqueSegmentedPicker() -> some View {
         pickerStyle(.segmented)
+            .frame(minHeight: CodeScreenMetrics.sectionSelectorHeight)
             .background(CodeAppBackdrop.color, in: Capsule())
     }
 

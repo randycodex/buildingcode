@@ -460,6 +460,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-overview"].tap()
+        let overviewTabs = app.segmentedControls["project-overview-tabs"]
+        XCTAssertTrue(overviewTabs.waitForExistence(timeout: 10))
+        let sectionSelectorHeight = overviewTabs.frame.height
+        keepScreenshot(named: "Overview selector height reference", from: app)
         app.buttons["main-tab-reader"].tap()
         let primary = app.buttons["reader-session-primary"]
         let secondary = app.buttons["reader-session-secondary"]
@@ -475,7 +480,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             }, object: nil)], timeout: 20), .completed)
         }
         XCTAssertTrue(browser.waitForExistence(timeout: 15))
+        XCTAssertEqual(primary.frame.height, sectionSelectorHeight, accuracy: 1)
+        XCTAssertEqual(secondary.frame.height, sectionSelectorHeight, accuracy: 1)
         XCTAssertFalse(app.buttons["reader-code-picker"].exists)
+        keepScreenshot(named: "Compact Reader picker above the tab bar", from: app)
         let tabBar = app.tabBars.firstMatch
         let readerGap = tabBar.frame.minY - primary.frame.maxY
         app.buttons["main-tab-search"].tap()
@@ -513,6 +521,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(findField.waitForExistence(timeout: 10))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         assertFloatingMenuWidth(findControls.frame, in: app)
+        XCTAssertEqual(findControls.frame.height, 52, accuracy: 1)
         XCTAssertTrue(sections.isHittable)
         XCTAssertFalse(findControls.buttons["Sections"].exists)
         XCTAssertFalse(primary.exists)
@@ -534,7 +543,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [hasMatches], timeout: 10), .completed)
         findField.typeText("\n")
         XCTAssertTrue(waitForNonexistence(app.keyboards.firstMatch))
-        XCTAssertEqual(findControls.frame.minY, selectorFrame.minY, accuracy: 4)
+        XCTAssertEqual(findControls.frame.maxY, selectorFrame.maxY, accuracy: 4)
         nextMatch.tap()
         app.buttons["Close chapter find"].tap()
         XCTAssertTrue(primary.waitForExistence(timeout: 10))
@@ -3397,8 +3406,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let primary = app.buttons["reader-session-primary"]
         let secondary = app.buttons["reader-session-secondary"]
         XCTAssertTrue(primary.waitForExistence(timeout: 15))
-        XCTAssertEqual(primary.frame.height, 52, accuracy: 1)
-        XCTAssertEqual(secondary.frame.height, 52, accuracy: 1)
+        XCTAssertEqual(primary.frame.height, 32, accuracy: 1)
+        XCTAssertEqual(secondary.frame.height, 32, accuracy: 1)
         XCTAssertGreaterThan(primary.frame.minY, app.frame.height * 0.65)
         XCTAssertLessThanOrEqual(primary.frame.maxY, reader.frame.minY + 1)
         primary.tap()
