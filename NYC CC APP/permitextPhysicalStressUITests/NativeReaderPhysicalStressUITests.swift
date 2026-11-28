@@ -2071,11 +2071,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-comment-")).firstMatch.exists)
         let searchTab = app.buttons["main-tab-search"]
         XCTAssertTrue(searchTab.isHittable)
-        XCTAssertGreaterThan(card.frame.minY, app.frame.height * 0.40)
+        XCTAssertLessThan(card.frame.minY - app.frame.minY, app.frame.height * 0.15)
         XCTAssertLessThan(card.frame.maxY, searchTab.frame.minY)
         XCTAssertLessThan(searchTab.frame.minY - card.frame.maxY, 28)
         XCTAssertTrue(app.buttons["Open passage in a permanent Reader"].isHittable)
-        keepScreenshot(named: "Search passage floats above bottom navigation", from: app)
+        keepScreenshot(named: "Full-height Search passage above bottom navigation", from: app)
         let handle = close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         handle.press(forDuration: 0.05, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: 150)),
                      withVelocity: .slow, thenHoldForDuration: 0)
@@ -2085,7 +2085,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
         result.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 20))
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: card.frame.minX - app.frame.minX + 4,
+            dy: card.frame.minY - app.frame.minY + 4
+        )).tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
 #endif
     }

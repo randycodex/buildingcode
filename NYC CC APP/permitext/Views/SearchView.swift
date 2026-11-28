@@ -272,7 +272,6 @@ struct SearchView: View {
     @State private var searchNavigationPath = NavigationPath()
     @State private var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
     @State private var passageDetail: PreparedSearchReaderDestination?
-    @State private var isPassageExpanded = false
     @State private var pendingPassageDetail: PreparedSearchReaderDestination?
     @State private var openingRoute: SearchReaderRoute?
     @State private var openingQuery: String?
@@ -437,12 +436,11 @@ struct SearchView: View {
         .accessibilityHidden(passageDetail != nil)
         .overlay {
             ReaderFloatingCardPresentation(isPresented: passageDetail != nil,
-                                           isExpanded: isPassageExpanded, onDismiss: dismissPassage) {
+                                           isExpanded: true, onDismiss: dismissPassage) {
                 if let prepared = passageDetail {
                     ReaderFloatingCard(identifier: "search-passage-card",
                                        handleIdentifier: "search-passage-handle",
-                                       dismissLabel: "Close passage", onDismiss: dismissPassage,
-                                       onExpand: { isPassageExpanded = true }) {
+                                       dismissLabel: "Close passage", onDismiss: dismissPassage) {
                         PreparedPassagePreview(prepared: prepared, library: library,
                             onClose: dismissPassage, onHandoff: { pendingPassageDetail = nil })
                     } surface: {
@@ -1398,7 +1396,6 @@ struct SearchView: View {
             historyCollection = nil
         } else {
             pendingPassageDetail = nil
-            isPassageExpanded = false
             passageDetail = prepared
         }
     }
@@ -1409,7 +1406,6 @@ struct SearchView: View {
         pendingPassageDetail = nil
         guard library.selectedTab == .search, openingScope == sessionScope,
               openingSourceRevision == library.activeCodeSourceRevision else { return }
-        isPassageExpanded = false
         passageDetail = prepared
     }
 
