@@ -3654,6 +3654,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let handle = app.buttons["reader-definition-handle"]
         let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch
         XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        keepScreenshot(named: "Definitions card over Reader", from: app)
         let compactTop = card.frame.minY
         let drag = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         drag.press(forDuration: 0.05, thenDragTo: drag.withOffset(CGVector(dx: 0, dy: -150)),

@@ -1371,6 +1371,7 @@ struct ReaderCardPresentation<Content: View>: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.tabNavigationHorizontalInset) private var horizontalInset
     @State private var selection: (id: UUID, bookmark: BookmarkedSection, folderID: Int64, opening: EvidenceReaderOpening)?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
@@ -1388,54 +1389,58 @@ struct ReaderCardPresentation<Content: View>: View {
             GeometryReader { geometry in
                 ZStack(alignment: .bottom) {
                     if let selection {
-                        Color.black.opacity(selection.opening.isReady ? 0.28 : 0)
+                        cardBackdrop
+                            .opacity(selection.opening.isReady ? 1 : 0)
                             .animation(reduceMotion ? .easeOut(duration: 0.18) : .default, value: selection.opening.isReady)
-                            .accessibilityHidden(true)
                             .transition(.opacity)
-
-                        ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme, opening: selection.opening) {
-                            ReaderFloatingCard(identifier: "project-evidence-reader-card",
-                                               handleIdentifier: "project-evidence-reader-handle",
-                                               dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
-                                               handleHeight: 28, showsGlassEdge: true) {
-                                NavigationStack {
-                                    selection.bookmark.chapterReader(in: selection.folderID, library: library)
+                    }
+                    cardViewport {
+                        if let selection {
+                            ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme, opening: selection.opening) {
+                                ReaderFloatingCard(identifier: "project-evidence-reader-card",
+                                                   handleIdentifier: "project-evidence-reader-handle",
+                                                   dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
+                                                   handleHeight: 28, showsGlassEdge: true) {
+                                    NavigationStack {
+                                        selection.bookmark.chapterReader(in: selection.folderID, library: library)
+                                    }
+                                    .environment(\.isEvidenceReaderCard, true)
+                                    .environment(\.evidenceReaderOpening, selection.opening)
+                                    .environment(\.openReaderDefinitionCard, openDefinition)
+                                } surface: {
+                                    Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
                                 }
-                                .environment(\.isEvidenceReaderCard, true)
-                                .environment(\.evidenceReaderOpening, selection.opening)
-                                .environment(\.openReaderDefinitionCard, openDefinition)
-                            } surface: {
-                                Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
                             }
+                            .equatable()
+                            .id(selection.id)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: max(0, geometry.size.height - CodeScreenMetrics.bottomControlTabBarGap))
+                            .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
+                            .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .opacity : .move(edge: .bottom)))
+                            .accessibilityHidden(!selection.opening.isReady || isDefinitionPresented)
                         }
-                        .equatable()
-                        .id(selection.id)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: max(0, geometry.size.height - CodeScreenMetrics.bottomControlTabBarGap))
-                        .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
-                        .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .opacity : .move(edge: .bottom)))
-                        .accessibilityHidden(!selection.opening.isReady || isDefinitionPresented)
                     }
 
                     if isDefinitionPresented {
-                        Color.black.opacity(0.28)
-                            .accessibilityHidden(true)
-                            .transition(.opacity)
-                        ReaderFloatingCard(identifier: "reader-definition-card",
-                                           handleIdentifier: "reader-definition-handle",
-                                           dismissLabel: "Dismiss definition", onDismiss: dismissDefinition,
-                                           onExpand: { withAnimation(animation) { isDefinitionExpanded = true } }) {
-                            ReaderDefinitionContent(entries: definitions)
-                        } surface: {
-                            ReaderSheetSurface()
+                        cardBackdrop.transition(.opacity)
+                    }
+                    cardViewport {
+                        if isDefinitionPresented {
+                            ReaderFloatingCard(identifier: "reader-definition-card",
+                                               handleIdentifier: "reader-definition-handle",
+                                               dismissLabel: "Dismiss definition", onDismiss: dismissDefinition,
+                                               onExpand: { withAnimation(animation) { isDefinitionExpanded = true } }) {
+                                ReaderDefinitionContent(entries: definitions)
+                            } surface: {
+                                ReaderSheetSurface()
+                            }
+                            .frame(height: max(0, geometry.size.height * (isDefinitionExpanded ? 1 : 0.52) - CodeScreenMetrics.bottomControlTabBarGap))
+                            .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
+                            .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                         }
-                        .frame(height: max(0, geometry.size.height * (isDefinitionExpanded ? 1 : 0.52) - CodeScreenMetrics.bottomControlTabBarGap))
-                        .padding(.bottom, CodeScreenMetrics.bottomControlTabBarGap)
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
             }
             .allowsHitTesting(isCardPresented)
         }
@@ -1457,6 +1462,27 @@ struct ReaderCardPresentation<Content: View>: View {
             selection = nil
             definitions = []
         }
+    }
+
+    private var cardBackdrop: some View {
+        let tint = colorScheme == .dark
+            ? Color(red: 35 / 255, green: 43 / 255, blue: 55 / 255).opacity(0.42)
+            : Color.black.opacity(0.28)
+
+        return Color.clear
+            .contentShape(Rectangle())
+            .background {
+                tint.padding(.horizontal, -horizontalInset)
+                    .ignoresSafeArea(.container)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func cardViewport<Card: View>(@ViewBuilder content: () -> Card) -> some View {
+        ZStack(alignment: .bottom, content: content)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .clipped()
     }
 
     private var animation: Animation {
