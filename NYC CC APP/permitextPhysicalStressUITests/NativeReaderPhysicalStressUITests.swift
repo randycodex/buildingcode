@@ -3403,6 +3403,32 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(details.value as? String, "Expanded")
     }
 
+    func testAssistantSwipeDeleteOpensConfirmation() throws {
+#if !DEBUG
+        throw XCTSkip("Requires the isolated Assistant conversation fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--phase3-seeded-selection-fixture"]
+        app.launch()
+        let back = app.buttons["Assistant history"]
+        XCTAssertTrue(back.waitForExistence(timeout: 45))
+        back.tap()
+
+        let row = app.buttons.matching(identifier: "research-history-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.swipeLeft()
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        keepScreenshot(named: "Assistant swipe delete", from: app)
+        delete.tap()
+        let confirmation = app.alerts["Delete conversation?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 5))
+#endif
+    }
+
     func testAssistantPinsInHistoryAndKeepsChatMenuFocused() throws {
 #if !DEBUG
         throw XCTSkip("Requires the isolated Assistant pin fixture.")

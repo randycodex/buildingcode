@@ -1266,8 +1266,10 @@ private struct ResearchSessionView: View {
                         Button(role: .destructive) {
                             requestDeletion(id: item.id)
                         } label: {
-                            Label("Delete", systemImage: "trash")
+                            Image(systemName: "trash")
                         }
+                        .tint(.red)
+                        .accessibilityLabel("Delete")
                     }
                 }
             }
