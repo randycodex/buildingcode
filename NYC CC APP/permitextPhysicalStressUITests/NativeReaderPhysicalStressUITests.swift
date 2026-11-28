@@ -2472,6 +2472,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let quotation = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
             "alteration, movement, addition, replacement, repair", "Saved text")).firstMatch
         XCTAssertTrue(quotation.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["Saved passage"].exists)
         XCTAssertFalse(app.buttons["Comments"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(editor.waitForExistence(timeout: 10), app.debugDescription)
@@ -5908,9 +5909,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                                                               "designation \"BC\".", "Saved text")).firstMatch
         XCTAssertTrue(savedParagraph.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         XCTAssertFalse(app.buttons["Passage options"].exists)
-        app.buttons["Saved passage"].tap()
-        XCTAssertTrue(app.navigationBars["Saved passage"].waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "designation \"BC\".")).firstMatch.exists)
+        XCTAssertFalse(app.buttons["Saved passage"].exists)
+        XCTAssertTrue(app.buttons["Search this chapter"].isHittable)
+        let neighboringProvision = paragraph(containing: "Refer to Chapter 1 of Title 28")
+        reveal(neighboringProvision, in: app)
+        XCTAssertTrue(neighboringProvision.isHittable, "The saved passage opens in the full chapter.")
 #endif
     }
 
