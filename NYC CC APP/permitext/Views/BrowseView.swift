@@ -68,6 +68,7 @@ struct BrowseView: View {
     private struct ChapterOpening: Hashable {
         let chapter: CodeChapter
         let fromTile: Bool
+        let opensAtChapterTop: Bool
     }
 
     private var accentColor: Color {
@@ -103,13 +104,9 @@ struct BrowseView: View {
                 CodeMainScreenToolbarTitle(title: browseHeading.rawValue, alignment: .center)
             }
             .navigationDestination(item: $openedChapter) { opening in
-                let chapter = opening.chapter
-                let destination = chapterDestination(chapter: chapter,
-                    rememberedSectionID: rememberedSectionBinding(for: chapter.id),
-                    rememberedAnchorID: rememberedAnchorBinding(for: chapter.id),
-                    rememberedScrollOffset: rememberedScrollOffsetBinding(for: chapter.id))
+                let destination = chapterDestination(opening)
                 if opening.fromTile {
-                    destination.cardZoomDestination(id: chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
+                    destination.cardZoomDestination(id: opening.chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
                 } else {
                     destination
                 }
@@ -309,6 +306,12 @@ struct BrowseView: View {
                 .cardZoomSource(id: chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Start at Beginning", systemImage: "arrow.counterclockwise") {
+                clearChapterReadingPosition(for: chapter.id)
+                prepareAndOpenChapter(chapter, fromTile: true)
+            }
+        }
         .onAppear { library.prewarmChapterForBrowsing(chapter) }
     }
 
@@ -336,6 +339,10 @@ struct BrowseView: View {
         os_signpost(.event, log: AppSignpost.reader, name: "chapterOpenRequested")
         let generation = preparationGeneration
         let source = chapterPreparationScope
+        let hasSavedPosition = BrowserContextID.storedNativeBlockID(for: chapter.id, context: browserContext) != nil
+            || BrowserContextID.storedAnchorID(for: chapter.id, context: browserContext) != nil
+            || BrowserContextID.storedSectionID(for: chapter.id, context: browserContext) != nil
+            || BrowserContextID.storedScrollOffset(for: chapter.id, context: browserContext) != nil
         preparationSource = source
         preparingChapter = chapter
         preparationTimeoutTask = Task { @MainActor in
@@ -363,7 +370,7 @@ struct BrowseView: View {
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "chapterDestinationPrepared")
                 preparedNativeOpening = opening
-                openedChapter = ChapterOpening(chapter: chapter, fromTile: fromTile)
+                openedChapter = ChapterOpening(chapter: chapter, fromTile: fromTile, opensAtChapterTop: !hasSavedPosition)
             } catch is CancellationError {
                 return
             } catch {
@@ -380,31 +387,44 @@ struct BrowseView: View {
     }
 
     @ViewBuilder
-    private func chapterDestination(
-        chapter: CodeChapter,
-        rememberedSectionID: Binding<Int64?>,
-        rememberedAnchorID: Binding<String?>,
-        rememberedScrollOffset: Binding<Double?>,
-        initialSection overrideInitialSection: CodeSectionSummary? = nil
-    ) -> some View {
-        if let initialSection = overrideInitialSection ?? handoffInitialSection ?? library.firstSection(for: chapter) {
+    private func chapterDestination(_ opening: ChapterOpening) -> some View {
+        let chapter = opening.chapter
+        let sectionID = rememberedSectionBinding(for: chapter.id)
+        let nativeBlockID = rememberedNativeBlockBinding(for: chapter.id)
+        let nativeViewport = BrowserContextID.nativePositionBinding(for: chapter.id, context: browserContext)
+        let anchorID = rememberedAnchorBinding(for: chapter.id)
+        let scrollOffset = rememberedScrollOffsetBinding(for: chapter.id)
+        if let initialSection = handoffInitialSection ?? library.firstSection(for: chapter) {
             ChapterHTMLReaderView(
                 chapter: chapter,
                 initialSection: initialSection,
-                opensAtChapterTop: handoffInitialSection == nil,
-                rememberedNativeSectionID: rememberedSectionID,
-                rememberedNativeBlockID: rememberedNativeBlockBinding(for: chapter.id),
-                rememberedNativeViewport: BrowserContextID.nativePositionBinding(for: chapter.id, context: browserContext),
-                rememberedAnchorID: rememberedAnchorID,
-                rememberedScrollOffset: rememberedScrollOffset,
+                opensAtChapterTop: opening.opensAtChapterTop,
+                rememberedNativeSectionID: sectionID,
+                rememberedNativeBlockID: nativeBlockID,
+                rememberedNativeViewport: nativeViewport,
+                rememberedAnchorID: anchorID,
+                rememberedScrollOffset: scrollOffset,
                 preparedNativeOpening: preparedNativeOpening
             )
         } else {
             ChapterLaunchView(
                 chapter: chapter,
-                rememberedSectionID: rememberedSectionID
+                opensAtChapterTop: opening.opensAtChapterTop,
+                rememberedSectionID: sectionID,
+                rememberedNativeBlockID: nativeBlockID,
+                rememberedNativeViewport: nativeViewport,
+                rememberedAnchorID: anchorID,
+                rememberedScrollOffset: scrollOffset
             )
         }
+    }
+
+    private func clearChapterReadingPosition(for chapterID: Int64) {
+        rememberedSectionBinding(for: chapterID).wrappedValue = nil
+        rememberedNativeBlockBinding(for: chapterID).wrappedValue = nil
+        BrowserContextID.nativePositionBinding(for: chapterID, context: browserContext).wrappedValue = nil
+        rememberedAnchorBinding(for: chapterID).wrappedValue = nil
+        rememberedScrollOffsetBinding(for: chapterID).wrappedValue = nil
     }
 
     private func headingBoundary(_ heading: ReaderBrowseHeading, order: Int) -> some View {
@@ -686,14 +706,11 @@ struct BrowseView: View {
                   readerHandoff.requests[browserContext]?.id == request.id else { return }
             updateCodeSection(target.chapter.codeSectionID)
             BrowserContextID.persistVersionFileName(library.selectedVersionFileName, for: browserContext)
+            clearChapterReadingPosition(for: target.chapter.id)
             rememberedSectionBinding(for: target.chapter.id).wrappedValue = target.section.id
-            rememberedNativeBlockBinding(for: target.chapter.id).wrappedValue = nil
-            BrowserContextID.nativePositionBinding(for: target.chapter.id, context: browserContext).wrappedValue = nil
-            rememberedAnchorBinding(for: target.chapter.id).wrappedValue = nil
-            rememberedScrollOffsetBinding(for: target.chapter.id).wrappedValue = nil
             handoffInitialSection = target.section
             preparedNativeOpening = opening
-            openedChapter = ChapterOpening(chapter: target.chapter, fromTile: false)
+            openedChapter = ChapterOpening(chapter: target.chapter, fromTile: false, opensAtChapterTop: false)
             readerHandoff.finish(request, in: browserContext)
         } catch {
             guard !Task.isCancelled, request.permits(library.captureCodeSourceNavigationContext()),
@@ -877,7 +894,12 @@ struct BrowseView: View {
 
 private struct ChapterLaunchView: View {
     let chapter: CodeChapter
-    var rememberedSectionID: Binding<Int64?> = .constant(nil)
+    let opensAtChapterTop: Bool
+    let rememberedSectionID: Binding<Int64?>
+    let rememberedNativeBlockID: Binding<String?>
+    let rememberedNativeViewport: Binding<NativeReaderViewportPosition?>
+    let rememberedAnchorID: Binding<String?>
+    let rememberedScrollOffset: Binding<Double?>
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var initialSection: CodeSectionSummary?
@@ -892,8 +914,12 @@ private struct ChapterLaunchView: View {
                 ChapterHTMLReaderView(
                     chapter: chapter,
                     initialSection: initialSection,
-                    opensAtChapterTop: true,
-                    rememberedNativeSectionID: rememberedSectionID
+                    opensAtChapterTop: opensAtChapterTop,
+                    rememberedNativeSectionID: rememberedSectionID,
+                    rememberedNativeBlockID: rememberedNativeBlockID,
+                    rememberedNativeViewport: rememberedNativeViewport,
+                    rememberedAnchorID: rememberedAnchorID,
+                    rememberedScrollOffset: rememberedScrollOffset
                 )
             } else {
                 VStack(spacing: 12) {
