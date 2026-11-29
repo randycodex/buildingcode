@@ -15,6 +15,10 @@ const context=source.slice(source.indexOf('struct ReaderDefinitionContext: Hasha
 // AppKit supplies real Foundation attributed strings and font traits on this host.
 // UIKit-specific font/color names only are mapped; production matching code stays intact.
 const host=s=>s.replaceAll('UIFont','NSFont').replaceAll('.traitItalic','.italic').replaceAll('UIColor.secondaryLabel','NSColor.secondaryLabelColor');
+const hostDefinitionStyle='enum ReaderEnactedTextLinkStyle { static var definitionColor: NSColor { .systemBlue } }';
+// Compare both matchers with the same definition color so the intentional palette change does not affect parity.
+const baselineMatcher=host(extract(baseline).replace('UIColor.secondaryLabel', 'ReaderEnactedTextLinkStyle.definitionColor'))
+    .replaceAll('ReaderDefinitionMatcher','BaselineReaderDefinitionMatcher');
 const harness=String.raw`
 @main struct Verify {
  static func main() throws {
@@ -88,7 +92,7 @@ const harness=String.raw`
 `;
 assert.ok(extract(source).includes('func decorating'));
 const dir=await mkdtemp(join(tmpdir(),'permitext-definition-decoration-'));
-await writeFile(join(dir,'verify.swift'),`import Foundation\nimport AppKit\n${context}\n${models}\n${host(extract(baseline)).replaceAll('ReaderDefinitionMatcher','BaselineReaderDefinitionMatcher')}\n${host(extract(source))}\n${harness}`);
+await writeFile(join(dir,'verify.swift'),`import Foundation\nimport AppKit\n${context}\n${models}\n${hostDefinitionStyle}\n${baselineMatcher}\n${host(extract(source))}\n${harness}`);
 execFileSync('xcrun',['swiftc','-O','-parse-as-library',join(dir,'verify.swift'),'-o',join(dir,'verify')],{stdio:'inherit'});
 const corpus=execFileSync('python3',['-c',String.raw`
 import json,sys
