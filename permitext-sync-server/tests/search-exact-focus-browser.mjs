@@ -68,10 +68,15 @@ async function verifySourceDetail(page, { owner, rows, title, scheme }) {
     const row = rows.nth(index);
     await row.click();
     await row.and(current).waitFor();
-    await passage.waitFor();
     assert.equal(await current.count(), 1);
     assert.equal(await row.locator(title).evaluate(node => getComputedStyle(node).color), expectedColor);
-    assert.equal(await passage.evaluate(node => getComputedStyle(node).color), expectedColor);
+    if (owner === "saved") {
+      const section = await evidenceDetailSection(detail, row);
+      await section.locator(".reader-section-title[data-evidence-painted]").waitFor();
+    } else {
+      await passage.waitFor();
+      assert.equal(await passage.evaluate(node => getComputedStyle(node).color), expectedColor);
+    }
     assert.equal(await detail.locator(":scope > .panel-header > div:first-child").isVisible(), false);
     assert.equal(await detail.locator(".reader-column-tabs").isVisible(), false);
     assert.equal(await detail.locator(".selector-stack").isVisible(), false);
@@ -93,6 +98,96 @@ async function verifySourceDetail(page, { owner, rows, title, scheme }) {
   await close.click();
   await detail.waitFor({ state: "detached" });
   assert.equal(await current.count(), 0);
+}
+
+async function evidenceDetailSection(detail, row) {
+  const key = await row.locator("..").getAttribute("data-saved-evidence-key");
+  const [, sectionID] = key.split(":");
+  assert.match(sectionID, /^\d+$/);
+  return detail.locator(`.chapter-section[data-section-id="${sectionID}"]`);
+}
+
+async function verifyEvidenceSaveHighlight(page, scheme) {
+  const detail = page.locator('.reader-panel[aria-label="Evidence detail"]');
+  const row = page.locator(".saved-panel .saved-section-open:visible").filter({ hasText: /Whole section/ }).first();
+  await row.waitFor();
+  const section = await evidenceDetailSection(detail, row);
+  const wholeKey = await row.locator("..").getAttribute("data-saved-evidence-key");
+  await row.click();
+  const heading = section.locator(".reader-section-title");
+  const whole = section.locator(".reader-section-saved-marker");
+  const block = section.locator(".annotated-code-block").filter({ has: page.locator(".section-block, .section-html") }).first();
+  const body = block.locator(":scope > :first-child");
+  const passage = block.locator(".inline-bookmark-toggle");
+  await heading.waitFor();
+  const sectionID = await section.getAttribute("data-section-id");
+  const headingPart = await heading.getAttribute("data-evidence-part");
+  const passagePart = await body.getAttribute("data-evidence-part");
+  const paint = (part, saved) => page.waitForFunction(({ sectionID, part, saved }) => {
+    const node = document.querySelector(`[aria-label="Evidence detail"] .chapter-section[data-section-id="${sectionID}"] [data-evidence-part="${part}"]`);
+    if (!node) return false;
+    const painted = [...(CSS.highlights.get("reader-saved-evidence") || [])].some(range => node.contains(range.startContainer));
+    return painted === saved;
+  }, { sectionID, part, saved });
+  const toggle = async (button, saved) => {
+    await button.click();
+    await button.and(page.locator(saved ? ".is-saved:not([aria-busy])" : ":not(.is-saved):not([aria-busy])")).waitFor();
+    assert.equal(await detail.locator(".reader-save-confirmation").count(), 0);
+    assert.equal(await detail.locator(".is-source-target").count(), 0);
+  };
+  assert.equal(await heading.evaluate(node => getComputedStyle(node).getPropertyValue("--reader-notes-active-text").trim()),
+    scheme === "dark" ? "#91e8ef" : "#00636d");
+  await paint(headingPart, true);
+  await paint(passagePart, true);
+  await toggle(whole, false);
+  await paint(headingPart, false);
+  await paint(passagePart, false);
+
+  await block.hover();
+  await toggle(passage, true);
+  await paint(headingPart, false);
+  await paint(passagePart, true);
+  await section.locator(".reader-section-heading-row").hover();
+  await toggle(whole, true);
+  await paint(headingPart, true);
+  await paint(passagePart, true);
+  await toggle(whole, false);
+  await paint(headingPart, false);
+  await paint(passagePart, true);
+  const blockID = await block.getAttribute("data-block-id");
+  const savedPassageRow = page.locator(`.saved-panel [data-saved-evidence-key=${JSON.stringify(wholeKey + blockID)}] > .saved-section-open`);
+  await savedPassageRow.click();
+  await savedPassageRow.and(page.locator('[aria-current="true"]')).waitFor();
+  await paint(passagePart, true);
+  await toggle(passage, false);
+  await paint(passagePart, false);
+
+  const quote = await body.evaluate(node => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    let text, words;
+    while ((text = walker.nextNode())) {
+      words = text.data.match(/[A-Za-z]{3,}(?: [A-Za-z]+){1,2}/);
+      if (words) break;
+    }
+    if (!words) throw new Error("The fixture passage must have selectable text.");
+    const range = document.createRange();
+    range.setStart(text, words.index);
+    range.setEnd(text, words.index + words[0].length);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    return words[0];
+  });
+  await page.getByRole("group", { name: "Selected passage" }).getByRole("button", { name: "Save to Evidence", exact: true }).click();
+  await paint(passagePart, true);
+  assert.equal(await body.evaluate(node => [...CSS.highlights.get("reader-saved-evidence")]
+    .filter(range => node.contains(range.startContainer)).map(range => range.toString()).join("")), quote);
+  await paint(headingPart, false);
+  await toggle(whole, false);
+  await paint(passagePart, false);
+
+  await section.locator(".reader-section-heading-row").hover();
+  await toggle(whole, true);
+  await paint(headingPart, true);
 }
 
 try {
@@ -195,10 +290,11 @@ try {
     await verifySourceDetail(page, { owner: "search", rows: page.locator(".search-panel .result-row-main:visible"), title: ".result-title", scheme });
     await page.getByRole("button", { name: "Evidence", exact: true }).click();
     await verifySourceDetail(page, { owner: "saved", rows: page.locator(".saved-panel .saved-section-open:visible"), title: ".saved-section-title", scheme });
+    await verifyEvidenceSaveHighlight(page, scheme);
     await page.close();
   }
   assert.deepEqual(errors, []);
-  console.log("Search and Evidence detail cards match their current rows in light and dark, transfer the highlight, and clear it on close. Search focus returns on desktop and tablet.");
+  console.log("Search and Evidence detail cards match their current rows in light and dark. Evidence highlights track whole-section and passage bookmarks without a save banner. Search focus returns on desktop and tablet.");
 } finally {
   await browser.close();
 }
