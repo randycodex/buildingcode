@@ -840,6 +840,8 @@ private struct Phase3EntitledResearchHarness: View {
     let configuration: Phase3EntitledResearchConfiguration
 
     @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.colorScheme) private var colorScheme
     @State private var chapter: CodeChapter?
     @State private var initialSection: CodeSectionSummary?
     @State private var failureMessage: String?
@@ -896,6 +898,13 @@ private struct Phase3EntitledResearchHarness: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Phase 3 entitled Research fixture ready")
                     .accessibilityIdentifier("phase3-research-fixture-ready")
+                    .allowsHitTesting(false)
+            }
+            if ProcessInfo.processInfo.arguments.contains("--native-reader-link-accessibility-fixture") {
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("reader-differentiate-without-color")
+                    .accessibilityValue("\(differentiateWithoutColor ? "on" : "off"):\(colorScheme == .dark ? "dark" : "light")")
                     .allowsHitTesting(false)
             }
         }

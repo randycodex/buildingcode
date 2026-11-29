@@ -8517,7 +8517,8 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         XCTAssertFalse(attributedTextSource.contains("let id = UUID()"))
         XCTAssertTrue(attributedTextSource.contains("requiresTextUpdate"))
         XCTAssertTrue(attributedTextSource.contains("cachedMeasuredSize"))
-        XCTAssertTrue(attributedTextSource.contains("guard !replacements.isEmpty else { return ReaderEnactedTextLinkStyle.applying(to: attributedText) }"))
+        XCTAssertTrue(attributedTextSource.contains("guard !replacements.isEmpty else {"))
+        XCTAssertTrue(attributedTextSource.contains("return ReaderEnactedTextLinkStyle.applying(to: attributedText, differentiateWithoutColor: differentiateWithoutColor)"))
     }
 
     func testChapterSelectionClipsEndpointsAndKeepsSubsectionCitationsInDocumentOrder() {
@@ -11837,6 +11838,9 @@ final class ReaderDefinitionContractTests: XCTestCase {
         XCTAssertNil(styled.attribute(.underlineStyle, at: 0, effectiveRange: nil))
         XCTAssertEqual(styled.attribute(.foregroundColor, at: 10, effectiveRange: nil) as? UIColor, .label)
         XCTAssertEqual(styled.attribute(.foregroundColor, at: 18, effectiveRange: nil) as? UIColor, .secondaryLabel)
+        let differentiated = ReaderEnactedTextLinkStyle.applying(to: original, differentiateWithoutColor: true)
+        XCTAssertEqual(differentiated.attribute(.underlineStyle, at: 0, effectiveRange: nil) as? Int, NSUnderlineStyle.single.rawValue)
+        XCTAssertNil(differentiated.attribute(.underlineStyle, at: 18, effectiveRange: nil))
     }
 
     func testInlineSectionRangeLinksOnlyTheTwoReferences() throws {
@@ -11893,6 +11897,19 @@ final class ReaderDefinitionContractTests: XCTestCase {
             XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, accent)
         }
         XCTAssertNil(ReaderEnactedTextLinkStyle.textViewAttributes[.foregroundColor])
+
+        let differentiated = ReaderEnactedTextLinkStyle.applying(to: decorated, differentiateWithoutColor: true)
+        let dotted = NSUnderlineStyle.single.union(.patternDot).rawValue
+        for (offset, url, underline) in [(0, definition, dotted), (5, definition, dotted),
+                                         (14, reference, NSUnderlineStyle.single.rawValue),
+                                         (16, reference, NSUnderlineStyle.single.rawValue)] {
+            XCTAssertEqual(differentiated.attribute(.link, at: offset, effectiveRange: nil) as? URL, url)
+            XCTAssertEqual(differentiated.attribute(.underlineStyle, at: offset, effectiveRange: nil) as? Int, underline)
+            XCTAssertEqual(differentiated.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor,
+                           styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor)
+            XCTAssertNil(styled.attribute(.underlineStyle, at: offset, effectiveRange: nil))
+        }
+        XCTAssertNil(differentiated.attribute(.underlineStyle, at: 10, effectiveRange: nil))
     }
 
     func testDefinitionRegistryDoesNotDefaultUnknownEdition() throws {

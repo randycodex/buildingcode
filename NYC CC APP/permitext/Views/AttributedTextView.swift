@@ -270,30 +270,38 @@ enum ReaderEnactedTextLinkStyle {
         .underlineStyle: 0
     ]
 
-    static func applying(to original: NSAttributedString) -> NSAttributedString {
+    static func applying(to original: NSAttributedString, differentiateWithoutColor: Bool = false) -> NSAttributedString {
         guard original.length > 0 else { return original }
 
         let fullRange = NSRange(location: 0, length: original.length)
-        var links: [(range: NSRange, foreground: UIColor?)] = []
+        var links: [(range: NSRange, foreground: UIColor?, underline: NSUnderlineStyle?)] = []
         original.enumerateAttribute(.link, in: fullRange) { value, range, _ in
             guard let value else { return }
             let url = value as? URL
             let foreground: UIColor?
+            let underline: NSUnderlineStyle?
             if url?.scheme == "permitext-definition" {
                 foreground = definitionColor
+                underline = [.single, .patternDot]
             } else if url?.scheme == nil, url?.fragment != nil {
                 // Authored jumps and section references already carry the source code's accent.
                 foreground = nil
+                underline = .single
             } else {
                 foreground = .secondaryLabel
+                underline = nil
             }
-            links.append((range, foreground))
+            links.append((range, foreground, underline))
         }
         guard !links.isEmpty else { return original }
 
         let result = NSMutableAttributedString(attributedString: original)
-        for (range, foreground) in links {
-            result.removeAttribute(.underlineStyle, range: range)
+        for (range, foreground, underline) in links {
+            if differentiateWithoutColor, let underline {
+                result.addAttribute(.underlineStyle, value: underline.rawValue, range: range)
+            } else {
+                result.removeAttribute(.underlineStyle, range: range)
+            }
             original.enumerateAttribute(.nativeReaderSavedForeground, in: range) { savedColor, subrange, _ in
                 if let color = savedColor as? UIColor ?? foreground {
                     result.addAttribute(.foregroundColor, value: color, range: subrange)
@@ -305,6 +313,7 @@ enum ReaderEnactedTextLinkStyle {
 }
 
 private struct AttributedTextContainer: UIViewRepresentable {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     let attributedText: NSAttributedString
     let contentWidth: CGFloat
     let fillImagesToWidth: Bool
@@ -371,8 +380,13 @@ private struct AttributedTextContainer: UIViewRepresentable {
             sourceChanged: sourceChanged,
             contentWidth: contentWidth,
             fillImagesToWidth: fillImagesToWidth,
-            contentSizeCategory: contentSizeCategory
+            contentSizeCategory: contentSizeCategory,
+            differentiateWithoutColor: differentiateWithoutColor
         ) {
+            if coordinator.lastRenderedDifferentiateWithoutColor != differentiateWithoutColor {
+                // A shared underline would override the dotted and solid text runs.
+                uiView.linkTextAttributes = differentiateWithoutColor ? [:] : ReaderEnactedTextLinkStyle.textViewAttributes
+            }
             let renderedText = renderedAttributedText()
             if !uiView.attributedText.isEqual(to: renderedText) {
                 uiView.attributedText = renderedText
@@ -381,7 +395,8 @@ private struct AttributedTextContainer: UIViewRepresentable {
                 source: attributedText,
                 contentWidth: contentWidth,
                 fillImagesToWidth: fillImagesToWidth,
-                contentSizeCategory: contentSizeCategory
+                contentSizeCategory: contentSizeCategory,
+                differentiateWithoutColor: differentiateWithoutColor
             )
         }
         uiView.chapterSelectionTarget = chapterSelectionTarget
@@ -435,7 +450,9 @@ private struct AttributedTextContainer: UIViewRepresentable {
     private func renderedAttributedText() -> NSAttributedString {
         // Native Reader images are separate blocks, so resizing text never
         // requires rebuilding its attributed string to fit inline images.
-        guard supportsInlineImages else { return ReaderEnactedTextLinkStyle.applying(to: attributedText) }
+        guard supportsInlineImages else {
+            return ReaderEnactedTextLinkStyle.applying(to: attributedText, differentiateWithoutColor: differentiateWithoutColor)
+        }
         guard attributedText.length > 0 else { return attributedText }
 
         let fullRange = NSRange(location: 0, length: attributedText.length)
@@ -469,13 +486,15 @@ private struct AttributedTextContainer: UIViewRepresentable {
             replacements.append((range, replacement))
         }
 
-        guard !replacements.isEmpty else { return ReaderEnactedTextLinkStyle.applying(to: attributedText) }
+        guard !replacements.isEmpty else {
+            return ReaderEnactedTextLinkStyle.applying(to: attributedText, differentiateWithoutColor: differentiateWithoutColor)
+        }
         let rendered = NSMutableAttributedString(attributedString: attributedText)
         for (range, replacement) in replacements.reversed() {
             rendered.replaceCharacters(in: range, with: replacement)
         }
 
-        return ReaderEnactedTextLinkStyle.applying(to: rendered)
+        return ReaderEnactedTextLinkStyle.applying(to: rendered, differentiateWithoutColor: differentiateWithoutColor)
     }
 
     private func fittedImage(from image: UIImage, maxWidth: CGFloat, fillToWidth: Bool) -> UIImage {
@@ -532,6 +551,7 @@ private struct AttributedTextContainer: UIViewRepresentable {
         private var lastRenderedContentWidth: CGFloat?
         private var lastRenderedFillImagesToWidth: Bool?
         private var lastRenderedContentSizeCategory: UIContentSizeCategory?
+        private(set) var lastRenderedDifferentiateWithoutColor = false
         private var measuredSource: NSAttributedString?
         private var measuredWidth: CGFloat?
         private var measuredContentSizeCategory: UIContentSizeCategory?
@@ -559,23 +579,27 @@ private struct AttributedTextContainer: UIViewRepresentable {
             sourceChanged: Bool,
             contentWidth: CGFloat,
             fillImagesToWidth: Bool,
-            contentSizeCategory: UIContentSizeCategory
+            contentSizeCategory: UIContentSizeCategory,
+            differentiateWithoutColor: Bool = false
         ) -> Bool {
             sourceChanged || lastRenderedContentWidth != contentWidth
                 || lastRenderedFillImagesToWidth != fillImagesToWidth
                 || lastRenderedContentSizeCategory != contentSizeCategory
+                || lastRenderedDifferentiateWithoutColor != differentiateWithoutColor
         }
 
         func didUpdateText(
             source: NSAttributedString,
             contentWidth: CGFloat,
             fillImagesToWidth: Bool,
-            contentSizeCategory: UIContentSizeCategory
+            contentSizeCategory: UIContentSizeCategory,
+            differentiateWithoutColor: Bool = false
         ) {
             lastRenderedSource = source
             lastRenderedContentWidth = contentWidth
             lastRenderedFillImagesToWidth = fillImagesToWidth
             lastRenderedContentSizeCategory = contentSizeCategory
+            lastRenderedDifferentiateWithoutColor = differentiateWithoutColor
             measuredSource = nil
             measuredWidth = nil
             measuredContentSizeCategory = nil

@@ -3743,7 +3743,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         runCycles(1, in: app, captureSavedList: true)
     }
 
-    private func openFixtureBuildingChapterOne(in app: XCUIApplication) {
+    private func openFixtureBuildingChapterOne(in app: XCUIApplication, usesNativeReader: Bool = true) {
         app.buttons["main-tab-reader"].tap()
         let primary = app.buttons["reader-session-primary"]
         XCTAssertTrue(primary.waitForExistence(timeout: 15))
@@ -3753,7 +3753,53 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(code.waitForExistence(timeout: 10))
         code.tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter 1:")).firstMatch.tap()
-        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 30))
+        let reader = usesNativeReader ? element(in: app, identifier: "native-reader-ready") : app.webViews.firstMatch
+        XCTAssertTrue(reader.waitForExistence(timeout: 30))
+    }
+
+    func testReaderLinkUnderlinesWithSystemAccessibilitySetting() throws {
+#if !DEBUG
+        throw XCTSkip("Reader appearance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        for usesNativeReader in [true, false] {
+            app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                                   "--native-reader-link-accessibility-fixture", "--permitext-disable-clerk"]
+            if !usesNativeReader { app.launchArguments += ["--native-reader-rollout-stage", "disabled"] }
+            app.launch()
+            XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+            let differentiate = element(in: app, identifier: "reader-differentiate-without-color")
+            XCTAssertTrue(differentiate.waitForExistence(timeout: 5))
+            let original = try XCTUnwrap(differentiate.value as? String)
+            try XCTSkipUnless(original.hasPrefix("on:"), "Enable Differentiate Without Color on the test device.")
+            if usesNativeReader {
+                let wasDark = original.hasSuffix(":dark")
+                addTeardownBlock { XCUIDevice.shared.appearance = wasDark ? .dark : .light }
+            }
+            XCUIDevice.shared.appearance = .light
+            XCTAssertTrue(waitForValueContaining("on:light", on: differentiate))
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                "saved-folder-", "Acceptance Project")).firstMatch.tap()
+            openFixtureBuildingChapterOne(in: app, usesNativeReader: usesNativeReader)
+
+            let reference = usesNativeReader ? app.textViews.matching(NSPredicate(format: "label CONTAINS %@",
+                "The other codes listed in Sections 101.4.1")).firstMatch : app.webViews.buttons["Open Sections 101.4.1"].firstMatch
+            let engine = usesNativeReader ? "Native Reader" : "HTML Reader"
+            keepScreenshot(named: "\(engine) light link styles at chapter start", from: app)
+            for _ in 0..<5 where !reference.isHittable {
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.75))
+                let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.58))
+                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0)
+            }
+            XCTAssertTrue(reference.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
+            keepScreenshot(named: "\(engine) light link styles", from: app)
+            XCUIDevice.shared.appearance = .dark
+            XCTAssertTrue(waitForValueContaining("on:dark", on: differentiate))
+            XCTAssertTrue(reference.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            keepScreenshot(named: "\(engine) dark link styles", from: app)
+            app.terminate()
+        }
+#endif
     }
 
     private func launchFixtureProjectReader() -> XCUIApplication {

@@ -301,6 +301,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     var definitionContext: ReaderDefinitionContext? = nil
     let chapterURL: URL
     let readAccessURL: URL
@@ -428,6 +429,10 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             context.coordinator.applyReaderScripts(to: webView)
         }
 
+        if context.coordinator.appliedDifferentiateWithoutColor != differentiateWithoutColor {
+            context.coordinator.applyLinkDifferentiation(to: webView)
+        }
+
         if context.coordinator.appliedBookmarkedAnchorIDs != bookmarkedAnchorIDs ||
             context.coordinator.appliedBookmarkedSectionNumbers != bookmarkedSectionNumbers {
             context.coordinator.applyBookmarkDecorations(to: webView)
@@ -473,6 +478,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         var appliedTheme: ReaderTheme?
         var appliedAccentHex: String?
         var appliedColorScheme: ColorScheme?
+        var appliedDifferentiateWithoutColor: Bool?
         var appliedBookmarkedAnchorIDs: Set<String> = []
         var appliedBookmarkedSectionNumbers: Set<String> = []
         var appliedExpandAllTrigger = 0
@@ -677,6 +683,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             #endif
             resetLoadRecovery()
             reportLoadState(.loaded)
+            applyLinkDifferentiation(to: webView)
             applyReaderScripts(to: webView)
             applyDefinitionLinks(to: webView)
             applyBookmarkDecorations(to: webView)
@@ -721,6 +728,13 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 error: nil,
                 message: "The chapter reader restarted. Try loading the chapter again."
             )
+        }
+
+        func applyLinkDifferentiation(to webView: WKWebView) {
+            guard let parent else { return }
+            let enabled = parent.differentiateWithoutColor
+            appliedDifferentiateWithoutColor = enabled
+            webView.evaluateJavaScript("document.documentElement.classList.toggle('nyccc-differentiate-links', \(enabled));")
         }
 
         func applyReaderScripts(to webView: WKWebView) {
@@ -1745,7 +1759,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             html {
               -webkit-text-size-adjust: 100%;
               background: \(backgroundColor);
-              color-scheme: \(isDark ? "dark" : "light");
+              color-scheme: \(isDark ? "dark" : "light") !important;
             }
             html,
             body {
@@ -2093,6 +2107,12 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             }
             a[href^="#"]:is(:link, :visited) {
               color: \(accentHex) !important;
+            }
+            .nyccc-differentiate-links :is(.nyccc-inline-reference, a[href^="#"]:not([href="#"])) {
+              text-decoration: underline solid !important;
+            }
+            .nyccc-differentiate-links .reader-definition-term {
+              text-decoration: underline dotted !important;
             }
             annotationdrawer, AnnotationDrawer, codeoptions, CodeOptions, .clearfix { display: none !important; }
             scrolltable, .xsl-table, .xsl-table--body {
