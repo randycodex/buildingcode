@@ -11,6 +11,12 @@
 /* Every open column stays active, independently of which one has focus. */
 .workflow-toolbar .reader-shortcut{appearance:none;flex:0 0 auto;height:var(--workspace-menu-height);min-height:var(--workspace-menu-height);line-height:1;outline:0;border:1px solid transparent;padding-inline:10px;color:var(--workspace-menu-active);font-family:var(--ui-font-family);white-space:nowrap;cursor:pointer;transition:background 160ms}
 .workflow-toolbar .reader-shortcut:not(:disabled):hover{color:var(--workspace-menu-active)}
+.workflow-toolbar :is([data-reader-pane-id="utility:saved"], [data-reader-pane-id^="utility:saved:"]) {
+  --workspace-menu-active: light-dark(var(--text-primary), #fff);
+}
+.workflow-toolbar #toggle-analysis[aria-pressed="false"]:not(:hover, :focus-visible) {
+  color: light-dark(var(--text-secondary), #787878);
+}
 .workflow-toolbar .reader-shortcut[data-reader-pane-id^="utility:search"]{gap:6px}
 .workflow-toolbar .reader-shortcut:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .reader-shortcut-tooltip{position:fixed;z-index:1500;box-sizing:border-box;max-width:min(360px,calc(100vw - 16px));padding:8px 10px;border-radius:10px;background:var(--menu-surface);color:var(--text-primary);box-shadow:var(--shadow-panel);font:12px/1.5 var(--ui-font-family);overflow-wrap:anywhere;pointer-events:none}
