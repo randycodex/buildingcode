@@ -964,19 +964,40 @@ extension View {
     }
 }
 
+private struct FloatingChapterSourceKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    var floatingChapterSource: String? {
+        get { self[FloatingChapterSourceKey.self] }
+        set { self[FloatingChapterSourceKey.self] = newValue }
+    }
+}
+
 private struct EvidenceChapterHeader<Header: View>: ViewModifier {
     let accent: Color
     let header: Header
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.floatingChapterSource) private var source
 
     func body(content: Content) -> some View {
         if isEvidenceReaderCard {
             VStack(spacing: 0) {
-                header
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
-                    .padding(.vertical, 7)
-                    .background { CodeAppBackdrop(accent: accent) }
+                VStack(spacing: 1) {
+                    header
+                    if let source {
+                        Text(source)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("reader-source-edition")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
+                .padding(.vertical, 7)
+                .background { CodeAppBackdrop(accent: accent) }
                 content
             }
             .toolbar(.hidden, for: .navigationBar)

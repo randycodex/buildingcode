@@ -64,6 +64,7 @@ struct NativeChapterTextReaderView: View {
     @State private var isFindListPresented = false
     @State private var findListSelection: NativeReaderChapterFindHit?
     @State private var pendingFindSubmission: String?
+    @State private var hasMountedSearchChapter = false
 
     init(
         chapter: CodeChapter,
@@ -98,6 +99,7 @@ struct NativeChapterTextReaderView: View {
         self.opensEvidenceWithContext = opensEvidenceWithContext
         self.onFallbackToHTML = onFallbackToHTML
         self.onOpenReference = onOpenReference
+        let openingBlockID = preparedNativeOpening.flatMap { $0.route == route ? $0.initialBlockID : nil }
         if let prepared = preparedNativeOpening?.document(matching: route)
             ?? NativeReaderDocumentStore.shared.preparedDocumentIfCached(for: route) {
             _document = State(initialValue: prepared.document)
@@ -112,7 +114,7 @@ struct NativeChapterTextReaderView: View {
             // StateObject evaluates this initializer once for the mounted chapter.
             // Parent updates while scrolling must not repeat the opening passage search.
             _scrollState = StateObject(wrappedValue: {
-                let target = (rememberedBlockID.wrappedValue == nil ? highlight?.firstBlockID : nil)
+                let target = (rememberedBlockID.wrappedValue == nil ? (highlight?.firstBlockID ?? openingBlockID) : nil)
                     ?? NativeReaderLocationResolver.initialBlockID(
                     in: prepared.document,
                     prepared: prepared,
@@ -143,7 +145,11 @@ struct NativeChapterTextReaderView: View {
         ScrollViewReader { proxy in
             Group {
                 if let document {
-                    reader(document: document, proxy: proxy)
+                    if let opening, opening.revealsPositioningPreview {
+                        searchCardReader(document: document, proxy: proxy, opening: opening)
+                    } else {
+                        reader(document: document, proxy: proxy)
+                    }
                 } else if let failureMessage {
                     failureView(message: failureMessage)
                 } else {
@@ -211,6 +217,31 @@ struct NativeChapterTextReaderView: View {
         }
     }
 
+    private func searchCardReader(document: NativeReaderRuntimeDocument, proxy: ScrollViewProxy,
+                                  opening: EvidenceReaderOpening) -> some View {
+        Group {
+            if hasMountedSearchChapter || pendingInitialBlockID == nil {
+                reader(document: document, proxy: proxy)
+            } else {
+                Color.clear
+            }
+        }
+        .overlay {
+            if pendingInitialBlockID != nil, !explicitNavigation {
+                openingPassage(document: document, proxy: proxy)
+                    .background(CodeAppBackdrop(accent: accentColor))
+                    .onAppear { opening.contentReady() }
+                    .task(id: opening.hasStartedAnimation) {
+                        guard opening.hasStartedAnimation, !hasMountedSearchChapter else { return }
+                        // Commit the frame containing the match before mounting
+                        // the scrollable chapter behind it.
+                        do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
+                        hasMountedSearchChapter = true
+                    }
+            }
+        }
+    }
+
     private func reader(
         document: NativeReaderRuntimeDocument,
         proxy: ScrollViewProxy
@@ -240,7 +271,7 @@ struct NativeChapterTextReaderView: View {
             transaction.animation = nil
         }
         .overlay {
-            if pendingInitialBlockID != nil && !isEvidenceSectionJump {
+            if pendingInitialBlockID != nil && !isEvidenceSectionJump && opening?.revealsPositioningPreview != true {
                 // Keep the native scroll view mounted and laying out while
                 // the preview covers its temporary starting position.
                 Group {
@@ -670,8 +701,9 @@ struct NativeChapterTextReaderView: View {
                 let matchesViewport = !explicitNavigation && saved?.routeID == route.id && saved?.blockID == target
                     && saved?.theme == library.readerTheme
                     && abs((saved?.width ?? 0) - Double(geometry.size.width)) < 1
+                let blockLimit = opening?.revealsPositioningPreview == true ? 6 : 12
                 VStack(alignment: .leading, spacing: 0) {
-                    readerBlocks(Array(displayBlocks[index..<min(displayBlocks.count, index + 12)]),
+                    readerBlocks(Array(displayBlocks[index..<min(displayBlocks.count, index + blockLimit)]),
                                  document: document, proxy: proxy, tracksOffsets: false,
                                  projectID: library.readerSaveDestinationProject?.id, evidence: library.readerEvidence)
                 }
@@ -1037,7 +1069,8 @@ struct NativeChapterTextReaderView: View {
     private func initialTargetY(for blockID: String) -> CGFloat {
         guard !explicitNavigation, let view = scrollState.scrollView else { return 0 }
         if isInitialEvidenceOpen {
-            return view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
+            return opening?.revealsPositioningPreview == true
+                ? 0 : view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
         }
         guard let saved = rememberedViewport.wrappedValue,
               saved.blockID == blockID, saved.routeID == route.id, saved.theme == library.readerTheme,

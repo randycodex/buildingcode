@@ -605,14 +605,16 @@ struct NativeReaderPreparedDocument: Equatable, Sendable {
 struct NativeReaderPreparedOpening: Sendable {
     let route: NativeReaderDocumentRoute
     private let prepared: NativeReaderPreparedDocument
+    let initialBlockID: String?
 
-    init?(route: NativeReaderDocumentRoute, prepared: NativeReaderPreparedDocument) {
+    init?(route: NativeReaderDocumentRoute, prepared: NativeReaderPreparedDocument, initialBlockID: String? = nil) {
         guard prepared.document.documentID == route.documentID,
               prepared.document.sourcePath == route.relativeSourcePath,
               prepared.document.sourceSHA256 == route.sourceSHA256,
               prepared.document.isValidatedNativeContent else { return nil }
         self.route = route
         self.prepared = prepared
+        self.initialBlockID = initialBlockID.flatMap { prepared.navigationIndex[$0] == nil ? nil : $0 }
     }
 
     func document(matching route: NativeReaderDocumentRoute) -> NativeReaderPreparedDocument? {

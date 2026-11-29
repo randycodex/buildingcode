@@ -151,13 +151,17 @@ struct PreparedSearchReaderDestination: Identifiable {
 
     nonisolated var id: ObjectIdentifier { ObjectIdentifier(library) }
 
-    var canReusePreparedPassage: Bool {
-        guard library.selectedVersion?.contentKind == .authored, let passage else { return false }
-        return passage.versionFileName == library.selectedVersionFileName
-            && passage.context == library.captureCodeSourceNavigationContext()
+    var canReusePreparedChapter: Bool { nativeOpening != nil }
+
+    var chapterOpeningSection: CodeSectionSummary {
+        guard let fireSubsection else { return section }
+        return CodeSectionSummary(id: section.id, chapterNumber: chapter.chapterNumber,
+                                  sectionNumber: fireSubsection.number, title: fireSubsection.heading,
+                                  kind: section.kind)
     }
 
-    static func prepare(route: SearchReaderRoute, sharedLibrary: CodeLibraryViewModel, prepareChapter: Bool = true) async throws -> Self {
+    static func prepare(route: SearchReaderRoute, sharedLibrary: CodeLibraryViewModel,
+                        prepareChapter: Bool = true, searchQuery: String = "") async throws -> Self {
         try Task.checkCancellation()
         let context = sharedLibrary.captureCodeSourceNavigationContext()
         let revision = sharedLibrary.activeCodeSourceRevision
@@ -228,11 +232,14 @@ struct PreparedSearchReaderDestination: Identifiable {
             // Invalid/unsupported native content still takes the Reader's existing
             // HTML fallback. Never substitute a different edition or source.
             if let prepared = try? await NativeReaderDocumentStore.shared.loadPreparedDocument(for: nativeRoute) {
-                nativeOpening = NativeReaderPreparedOpening(route: nativeRoute, prepared: prepared)
-                if let target = NativeReaderLocationResolver.initialBlockID(in: prepared.document, prepared: prepared,
+                let headingTarget = NativeReaderLocationResolver.initialBlockID(in: prepared.document, prepared: prepared,
                     rememberedBlockID: nil, rememberedAnchorID: nil, initialAnchorID: nil,
-                    initialSectionNumber: section.sectionNumber, initialSectionTitle: section.displayTitle),
-                   let index = prepared.navigationIndex[target]?.displayIndex {
+                    initialSectionNumber: route.fireSubsection?.number ?? section.sectionNumber,
+                    initialSectionTitle: route.fireSubsection?.heading ?? section.displayTitle)
+                let match = await Self.searchOpeningBlock(in: prepared, headingTarget: headingTarget, query: searchQuery)
+                nativeOpening = NativeReaderPreparedOpening(route: nativeRoute, prepared: prepared,
+                    initialBlockID: searchQuery.isEmpty ? nil : match ?? headingTarget)
+                if let target = match ?? headingTarget, let index = prepared.navigationIndex[target]?.displayIndex {
                     let range = NativeReaderAttributedTextPrefetchPlanner.indexRange(
                         blockCount: prepared.displayBlocks.count, centerIndex: index, direction: 1)
                     await NativeReaderAttributedTextCache.shared.prewarm(
@@ -248,6 +255,21 @@ struct PreparedSearchReaderDestination: Identifiable {
                     fireSubsection: route.fireSubsection)
     }
 
+    private static func searchOpeningBlock(in prepared: NativeReaderPreparedDocument,
+                                           headingTarget: String?, query: String) async -> String? {
+        let phrase = NativeSearchCitation(query).query.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard phrase.contains(where: \.isLetter),
+              let headingTarget, let location = prepared.navigationIndex[headingTarget] else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            for block in prepared.displayBlocks[location.displayIndex...] {
+                guard prepared.navigationIndex[block.id]?.sectionTargetIndex == location.sectionTargetIndex else { break }
+                let text = NativeReaderSearchIndex.searchableText(for: block.block)
+                if !NativeReaderSearchIndex.exactRanges(of: phrase, in: text).isEmpty { return block.id }
+            }
+            return nil
+        }.value
+    }
+
     enum PreparationError: LocalizedError {
         case unavailable
         case requiresEnable(ActiveCodeSourceNavigationTarget)
@@ -255,8 +277,9 @@ struct PreparedSearchReaderDestination: Identifiable {
     }
 }
 
-private struct SearchPassageReuseContext: Equatable {
+private struct SearchChapterReuseContext: Equatable {
     let workspace: SearchWorkspaceScope
+    let query: String
     let source: CodeLibraryViewModel.CodeSourceNavigationContext
     let contentRevision: UUID
     let bookmarkRevision: Int
@@ -268,6 +291,7 @@ struct SearchView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var historyCollection: HistoryCollection?
     @State private var isHistorySheetPresented = false
     private enum HistoryCollection: String, Identifiable {
@@ -284,8 +308,9 @@ struct SearchView: View {
     @State private var searchFilterCodeSectionIDs: Set<Int64>
     @State private var searchNavigationPath = NavigationPath()
     @State private var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
-    @State private var preparedPassageReuseContext: SearchPassageReuseContext?
-    @State private var passageDetail: PreparedSearchReaderDestination?
+    @State private var preparedChapterReuseContext: SearchChapterReuseContext?
+    @State private var passageDetail: (prepared: PreparedSearchReaderDestination, opening: EvidenceReaderOpening)?
+    @State private var chapterPrewarmer = SearchChapterPrewarmer()
     @State private var pendingPassageDetail: PreparedSearchReaderDestination?
     @State private var openingRoute: SearchReaderRoute?
     @State private var openingQuery: String?
@@ -447,16 +472,24 @@ struct SearchView: View {
                 }
             }
         }
-        .accessibilityHidden(passageDetail != nil)
+        .accessibilityHidden(passageDetail?.opening.isReady == true)
         .overlay {
             ReaderFloatingCardPresentation(isPresented: passageDetail != nil,
-                                           isExpanded: true, onDismiss: dismissPassage) {
-                if let prepared = passageDetail {
+                                           isExpanded: true, onDismiss: dismissPassage,
+                                           opening: passageDetail?.prepared.canReusePreparedChapter == true ? nil : passageDetail?.opening) {
+                if let passageDetail {
                     ReaderFloatingCard(identifier: "search-passage-card",
                                        handleIdentifier: "search-passage-handle",
-                                       dismissLabel: "Close passage", onDismiss: dismissPassage) {
-                        PreparedPassagePreview(prepared: prepared, library: library,
-                            onClose: dismissPassage, onHandoff: { pendingPassageDetail = nil })
+                                       dismissLabel: "Close passage", onDismiss: dismissPassage,
+                                       showsGlassEdge: true) {
+                        NavigationStack {
+                            SearchChapterReaderDestination(prepared: passageDetail.prepared, sharedLibrary: library,
+                                                           onHandoff: dismissPassage)
+                                .toolbar(.hidden, for: .navigationBar)
+                        }
+                        .environment(\.isEvidenceReaderCard, true)
+                        .environment(\.evidenceReaderOpening, passageDetail.opening)
+                        .environment(\.isBrowserTabActive, true)
                     } surface: {
                         ReaderSheetSurface()
                     }
@@ -529,14 +562,14 @@ struct SearchView: View {
             }
         }
         .onChange(of: sessionScope) { _, _ in
-            preparedPassageReuseContext = nil
+            preparedChapterReuseContext = nil
             resultPreviews.removeAll()
             historyCollection = nil
             rebuildJumpBackInCache()
             if let openingScope, openingScope != sessionScope { cancelReaderOpening() }
         }
         .onChange(of: library.activeCodeSourceRevision) { _, revision in
-            preparedPassageReuseContext = nil
+            preparedChapterReuseContext = nil
             if let openingSourceRevision, openingSourceRevision != revision {
                 cancelReaderOpening()
             }
@@ -1354,6 +1387,12 @@ struct SearchView: View {
 
         }
         .id("result:\(result.searchIdentity)")
+        .task(id: previewRequestID, priority: .utility) {
+            guard previewsEnabled, expandedSearchGroups.contains(groupID),
+                  let context = chapterReuseContext(for: query) else { return }
+            await chapterPrewarmer.prewarm(route: SearchReaderRoute(result: result),
+                                           context: context, library: library)
+        }
         .task(id: previewRequestID) {
             let requestedQuery = query
             let requestedContext = previewRequestID
@@ -1409,7 +1448,7 @@ struct SearchView: View {
             historyCollection = nil
         } else {
             pendingPassageDetail = nil
-            passageDetail = prepared
+            showPreparedChapter(prepared)
         }
     }
 
@@ -1419,7 +1458,26 @@ struct SearchView: View {
         pendingPassageDetail = nil
         guard library.selectedTab == .search, openingScope == sessionScope,
               openingSourceRevision == library.activeCodeSourceRevision else { return }
-        passageDetail = prepared
+        showPreparedChapter(prepared)
+    }
+
+    private func showPreparedChapter(_ prepared: PreparedSearchReaderDestination) {
+        let opening = EvidenceReaderOpening(started: .searchCardOpeningStarted, settled: .searchCardOpeningSettled,
+                                            revealsPositioningPreview: true)
+        guard prepared.canReusePreparedChapter else {
+            passageDetail = (prepared, opening)
+            return
+        }
+        // A validated native match is available at insertion. Use the existing
+        // SwiftUI slide directly and begin chapter layout after its first frame.
+        opening.onReady = { [weak opening] in
+            LocalPerformanceRecorder.record(.searchCardOpeningStarted)
+            DispatchQueue.main.async { [weak opening] in opening?.animationStarted() }
+        }
+        let animation = reduceMotion ? Animation.easeOut(duration: 0.15) : .smooth(duration: 0.28)
+        withAnimation(animation) {
+            passageDetail = (prepared, opening)
+        }
     }
 
     private func dismissPassage() {
@@ -1469,6 +1527,24 @@ struct SearchView: View {
         pendingPassageDetail = nil
     }
 
+    private func chapterReuseContext(for query: String) -> SearchChapterReuseContext? {
+        guard let source = library.captureCodeSourceNavigationContext() else { return nil }
+        return SearchChapterReuseContext(workspace: sessionScope, query: query, source: source,
+                                         contentRevision: library.searchContentRevision,
+                                         bookmarkRevision: library.bookmarkRevision)
+    }
+
+    private func acceptPreparedChapter(_ prepared: PreparedSearchReaderDestination, for route: SearchReaderRoute,
+                                       reuseContext: SearchChapterReuseContext?) {
+        // Session and theme can change while preparation awaits.
+        prepared.library.synchronizeIndependentReaderSession(from: library)
+        LocalPerformanceRecorder.record(.searchResultDestinationPrepared)
+        os_signpost(.event, log: AppSignpost.reader, name: "searchResultDestinationPrepared")
+        preparedDestinations = [route: prepared]
+        preparedChapterReuseContext = prepared.canReusePreparedChapter ? reuseContext : nil
+        presentPassageDetail(prepared)
+    }
+
     private func openReader(_ route: SearchReaderRoute, globalProgress: Bool = false) {
         cancelReaderOpening()
         releaseScrollAnchorForPassageDetail()
@@ -1483,16 +1559,21 @@ struct SearchView: View {
         let scope = sessionScope
         let sourceContext = library.captureCodeSourceNavigationContext()
         let sourceRevision = library.activeCodeSourceRevision
-        let contentRevision = library.searchContentRevision
-        let reuseContext = sourceContext.map {
-            SearchPassageReuseContext(workspace: scope, source: $0, contentRevision: contentRevision,
-                                      bookmarkRevision: library.bookmarkRevision)
+        let requestedQuery = query
+        let reuseContext = chapterReuseContext(for: requestedQuery)
+        openingScope = scope
+        openingSourceRevision = sourceRevision
+        if let reuseContext,
+           let cached = (reuseContext == preparedChapterReuseContext ? preparedDestinations[route] : nil)
+            ?? chapterPrewarmer.prepared(route: route, matching: reuseContext),
+           cached.canReusePreparedChapter {
+            LocalPerformanceRecorder.record(.searchChapterReuseHit)
+            acceptPreparedChapter(cached, for: route, reuseContext: reuseContext)
+            return
         }
         openingRoute = route
         openingQuery = query
         openingFilters = searchFilterCodeSectionIDs
-        openingScope = scope
-        openingSourceRevision = sourceRevision
         showsGlobalOpeningProgress = globalProgress
         openingTimeoutTask = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
@@ -1511,17 +1592,9 @@ struct SearchView: View {
         }
         openingTask = Task { @MainActor in
             do {
-                let prepared: PreparedSearchReaderDestination
-                if let reuseContext, reuseContext == preparedPassageReuseContext,
-                   reuseContext.contentRevision == library.searchContentRevision,
-                   reuseContext.bookmarkRevision == library.bookmarkRevision,
-                   let cached = preparedDestinations[route], cached.canReusePreparedPassage {
-                    prepared = cached
-                } else {
-                    prepared = try await PreparedSearchReaderDestination.prepare(
-                        route: route, sharedLibrary: library, prepareChapter: false
-                    )
-                }
+                let prepared = try await PreparedSearchReaderDestination.prepare(
+                    route: route, sharedLibrary: library, searchQuery: requestedQuery
+                )
                 guard !Task.isCancelled, openingGeneration == generation, sessionScope == scope,
                       library.activeCodeSourceRevision == sourceRevision,
                       library.captureCodeSourceNavigationContext() == sourceContext else { return }
@@ -1529,19 +1602,8 @@ struct SearchView: View {
                 openingTimeoutTask = nil
                 openingRoute = nil
                 openingTask = nil
-                // Session/theme may change while preparation awaits, even when
-                // account identity is unchanged. This preserves source selection.
-                prepared.library.synchronizeIndependentReaderSession(from: library)
-                // Retain the resolved independent model rather than creating a
-                // fresh model inside the animated destination.
-                #if PERMITEXT_LOCAL_PERFORMANCE
-                LocalPerformanceRecorder.record(.searchResultDestinationPrepared)
-                #endif
-                os_signpost(.event, log: AppSignpost.reader, name: "searchResultDestinationPrepared")
-                preparedDestinations = [route: prepared]
-                preparedPassageReuseContext = prepared.canReusePreparedPassage ? reuseContext : nil
                 showsOpeningIndicator = false
-                presentPassageDetail(prepared)
+                acceptPreparedChapter(prepared, for: route, reuseContext: reuseContext)
             } catch PreparedSearchReaderDestination.PreparationError.requiresEnable(let target) {
                 guard !Task.isCancelled, openingGeneration == generation, sessionScope == scope,
                       let sourceContext, library.captureCodeSourceNavigationContext() == sourceContext else { return }
@@ -1751,24 +1813,73 @@ struct SearchView: View {
     }
 }
 
+@MainActor
+private final class SearchChapterPrewarmer {
+    private var context: SearchChapterReuseContext?
+    private var order: [SearchReaderRoute] = []
+    private var destinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
+
+    func prepared(route: SearchReaderRoute, matching context: SearchChapterReuseContext) -> PreparedSearchReaderDestination? {
+        guard self.context == context else { return nil }
+        return destinations.removeValue(forKey: route)
+    }
+
+    func prewarm(route: SearchReaderRoute, context: SearchChapterReuseContext, library: CodeLibraryViewModel) async {
+        guard !Task.isCancelled else { return }
+        if self.context != context {
+            self.context = context
+            order.removeAll(keepingCapacity: true)
+            destinations.removeAll(keepingCapacity: true)
+        }
+        // Keep only the first visible candidate in each of two chapters.
+        guard order.count < 2, !order.contains(where: {
+            $0.sourceVersion == route.sourceVersion && $0.codeSectionID == route.codeSectionID
+                && $0.chapterNumber == route.chapterNumber
+        }) else { return }
+        order.append(route)
+        do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+        guard self.context == context,
+              let destination = try? await PreparedSearchReaderDestination.prepare(
+                route: route, sharedLibrary: library, searchQuery: context.query
+              ), !Task.isCancelled, self.context == context else { return }
+        if destination.canReusePreparedChapter {
+            destinations[route] = destination
+            LocalPerformanceRecorder.record(.searchChapterPrewarmCompleted)
+        }
+    }
+}
+
+private struct ReaderHandoffMenu: View {
+    let onOpen: (BrowserContextID) -> Void
+
+    var body: some View {
+        Menu {
+            Button(readerDestinationLabel(.primary)) { onOpen(.primary) }
+            Button(readerDestinationLabel(.secondary)) { onOpen(.secondary) }
+        } label: {
+            ToolbarActionIcon(systemImage: "book")
+        }
+        .accessibilityLabel("Open passage in a permanent Reader")
+    }
+
+    private func readerDestinationLabel(_ destination: BrowserContextID) -> String {
+        let reader = destination == .primary ? "Reader 1" : "Reader 2"
+        let source = BrowserContextID.rememberedSources()[destination]?.source ?? "Empty"
+        return "Open in \(reader) · \(source)"
+    }
+}
+
 struct PreparedPassagePreview: View {
     let prepared: PreparedSearchReaderDestination
     let library: CodeLibraryViewModel
     let onClose: () -> Void
-    var onHandoff: () -> Void = {}
 
     var body: some View {
         NavigationStack {
             SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library, showsDetail: true)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button(readerDestinationLabel(.primary)) { handoff(to: .primary) }
-                            Button(readerDestinationLabel(.secondary)) { handoff(to: .secondary) }
-                        } label: {
-                            ToolbarActionIcon(systemImage: "book")
-                        }
-                        .accessibilityLabel("Open passage in a permanent Reader")
+                        ReaderHandoffMenu { handoff(to: $0) }
                     }
                 }
         }
@@ -1777,17 +1888,10 @@ struct PreparedPassagePreview: View {
         .environment(\.usesFloatingPassageSurface, true)
     }
 
-    private func readerDestinationLabel(_ destination: BrowserContextID) -> String {
-        let reader = destination == .primary ? "Reader 1" : "Reader 2"
-        let source = BrowserContextID.rememberedSources()[destination]?.source ?? "Empty"
-        return "Open in \(reader) · \(source)"
-    }
-
     private func handoff(to destination: BrowserContextID) {
         guard let source = prepared.library.selectedVersion?.codeVersion else { return }
         let route = SearchReaderRoute(sectionID: prepared.section.id, sourceVersion: source)
         onClose()
-        onHandoff()
         NativeReaderHandoff.shared.open(route, in: destination, library: library)
     }
 }
@@ -1795,6 +1899,7 @@ struct PreparedPassagePreview: View {
 private struct SearchChapterReaderDestination: View {
     @ObservedObject private var sharedLibrary: CodeLibraryViewModel
     @StateObject private var library: CodeLibraryViewModel
+    @Environment(\.isEvidenceReaderCard) private var isFloatingChapter
     @State private var accountPresentationID = UUID()
     let chapter: CodeChapter
     let initialSection: CodeSectionSummary
@@ -1802,12 +1907,21 @@ private struct SearchChapterReaderDestination: View {
     let passage: ReaderView.PreparedPassage?
     let fireSubsection: NativeFireCodeSubsection?
     let showsDetail: Bool
+    let onHandoff: (() -> Void)?
 
-    init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false) {
+    private var chapterSourceLabel: String {
+        let code = library.codeSectionName(id: chapter.codeSectionID)
+        let edition = library.selectedVersion.map { NativeReaderEditionLabel.label(for: $0.codeVersion) }
+        return [code, edition].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false,
+         onHandoff: (() -> Void)? = nil) {
+        self.onHandoff = onHandoff
         self.showsDetail = showsDetail
         self.sharedLibrary = sharedLibrary
         self.chapter = prepared.chapter
-        self.initialSection = prepared.section
+        self.initialSection = showsDetail ? prepared.section : prepared.chapterOpeningSection
         self.nativeOpening = prepared.nativeOpening
         self.passage = prepared.passage
         self.fireSubsection = prepared.fireSubsection
@@ -1830,7 +1944,21 @@ private struct SearchChapterReaderDestination: View {
                     preparedPassage: verifiedPassage
                 )
             } else {
-                ChapterHTMLReaderView(chapter: chapter, initialSection: initialSection, preparedNativeOpening: nativeOpening)
+                ChapterHTMLReaderView(chapter: chapter, initialSection: initialSection,
+                                      preparedNativeOpening: nativeOpening, opensEvidenceWithContext: isFloatingChapter)
+                    .environment(\.floatingChapterSource, isFloatingChapter ? chapterSourceLabel : nil)
+                    .overlay(alignment: .topLeading) {
+                        if isFloatingChapter, let edition = library.selectedVersion?.codeVersion {
+                            ReaderHandoffMenu { destination in
+                                onHandoff?()
+                                NativeReaderHandoff.shared.open(
+                                    SearchReaderRoute(sectionID: initialSection.id, sourceVersion: edition,
+                                                      codeSectionID: chapter.codeSectionID),
+                                    in: destination, library: sharedLibrary)
+                            }
+                            .padding(.leading, CodeScreenMetrics.screenHorizontalPadding)
+                        }
+                    }
             }
         }
         .environmentObject(library)

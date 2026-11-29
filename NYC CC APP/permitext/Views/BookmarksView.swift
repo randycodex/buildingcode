@@ -1343,14 +1343,28 @@ extension EnvironmentValues {
 
 /// A single presentation is revealed once its own passage or recovery screen is laid out.
 @MainActor @Observable final class EvidenceReaderOpening {
+    let id = UUID()
+    let started: LocalPerformanceRecorder.Milestone
+    let settled: LocalPerformanceRecorder.Milestone
+    let revealsPositioningPreview: Bool
     private(set) var isReady = false
+    private(set) var hasStartedAnimation = false
     @ObservationIgnored var onReady: (() -> Void)?
+
+    init(started: LocalPerformanceRecorder.Milestone, settled: LocalPerformanceRecorder.Milestone,
+         revealsPositioningPreview: Bool = false) {
+        self.started = started
+        self.settled = settled
+        self.revealsPositioningPreview = revealsPositioningPreview
+    }
 
     func contentReady() {
         guard !isReady else { return }
         isReady = true
         onReady?()
     }
+
+    func animationStarted() { hasStartedAnimation = true }
 }
 
 private struct EvidenceReaderOpeningKey: EnvironmentKey {
@@ -1366,12 +1380,12 @@ extension EnvironmentValues {
 
 struct ReaderCardPresentation<Content: View>: View {
     var projectPathDepth: Int? = nil
+    var onOpenEvidenceInReader: ((BookmarkedSection, Int64) -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var selection: (id: UUID, bookmark: BookmarkedSection, folderID: Int64, opening: EvidenceReaderOpening)?
+    @State private var selection: (bookmark: BookmarkedSection, folderID: Int64, opening: EvidenceReaderOpening)?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
 
@@ -1380,53 +1394,29 @@ struct ReaderCardPresentation<Content: View>: View {
 
     var body: some View {
         content()
-        .environment(\.openProjectEvidenceReader, projectPathDepth == nil ? nil : openEvidence)
+        .environment(\.openProjectEvidenceReader, onOpenEvidenceInReader == nil ? nil : openEvidence)
         .environment(\.openReaderDefinitionCard, openDefinition)
         .environment(\.dismissReaderDefinitionCard, dismissDefinition)
         .accessibilityHidden(isCardPresented)
         .overlay {
-            GeometryReader { geometry in
-                // The viewport extends behind the tab bar during motion. Keep the
-                // resting cards above it, using the tab content's original safe area.
-                let gap = CodeScreenMetrics.bottomControlTabBarGap
-                let bottomPadding = geometry.safeAreaInsets.bottom + gap
-                ZStack(alignment: .bottom) {
-                    if let selection {
-                        ReaderCardBackdrop(onDismiss: dismissReader)
-                            .opacity(selection.opening.isReady ? 1 : 0)
-                            .animation(reduceMotion ? .easeOut(duration: 0.18) : .default, value: selection.opening.isReady)
-                            .transition(.opacity)
-                    }
-                    ReaderCardViewport {
-                        if let selection {
-                            ProjectEvidenceReaderHost(id: selection.id, reduceMotion: reduceMotion, colorScheme: colorScheme, opening: selection.opening) {
-                                ReaderFloatingCard(identifier: "project-evidence-reader-card",
-                                                   handleIdentifier: "project-evidence-reader-handle",
-                                                   dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
-                                                   handleHeight: 28, handleHitHeight: 44, showsGlassEdge: true) {
-                                    NavigationStack {
-                                        selection.bookmark.chapterReader(in: selection.folderID, library: library)
-                                    }
-                                    .environment(\.isEvidenceReaderCard, true)
-                                    .environment(\.evidenceReaderOpening, selection.opening)
-                                    .environment(\.openReaderDefinitionCard, openDefinition)
-                                } surface: {
-                                    Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
-                                }
-                            }
-                            .equatable()
-                            .id(selection.id)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: max(0, geometry.size.height - gap))
-                            .padding(.bottom, bottomPadding)
-                            .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .opacity : .move(edge: .bottom)))
-                            .accessibilityHidden(!selection.opening.isReady || isDefinitionPresented)
+            ReaderFloatingCardPresentation(isPresented: selection != nil,
+                                           isExpanded: true, onDismiss: dismissReader, opening: selection?.opening) {
+                if let selection {
+                    ReaderFloatingCard(identifier: "project-evidence-reader-card",
+                                       handleIdentifier: "project-evidence-reader-handle",
+                                       dismissLabel: "Close Evidence", onDismiss: dismissReader,
+                                       handleHeight: 28, handleHitHeight: 44) {
+                        ProjectEvidencePassagePreview(bookmark: selection.bookmark, library: library) {
+                            dismissReader()
+                            onOpenEvidenceInReader?(selection.bookmark, selection.folderID)
                         }
+                        .environment(\.evidenceReaderOpening, selection.opening)
+                    } surface: {
+                        ReaderSheetSurface()
                     }
+                    .accessibilityHidden(isDefinitionPresented)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .allowsHitTesting(selection?.opening.isReady == true)
         }
         .overlay {
             ReaderFloatingCardPresentation(isPresented: isDefinitionPresented,
@@ -1463,7 +1453,8 @@ struct ReaderCardPresentation<Content: View>: View {
 
     private func openEvidence(_ bookmark: BookmarkedSection, _ folderID: Int64) {
         guard selection?.bookmark != bookmark || selection?.folderID != folderID else { return }
-        selection = (UUID(), bookmark, folderID, EvidenceReaderOpening())
+        selection = (bookmark, folderID,
+                     EvidenceReaderOpening(started: .evidenceCardOpeningStarted, settled: .evidenceCardOpeningSettled))
     }
 
     private func openDefinition(_ entries: [ReaderDefinitionEntry]) {
@@ -1491,9 +1482,13 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
     let isPresented: Bool
     let isExpanded: Bool
     let onDismiss: () -> Void
+    var opening: EvidenceReaderOpening? = nil
     @ViewBuilder let content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isVisible: Bool { isPresented && (opening?.isReady ?? true) }
 
     private var animation: Animation {
         reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.28)
@@ -1505,24 +1500,40 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
             let bottomPadding = geometry.safeAreaInsets.bottom + gap
             let height = max(0, geometry.size.height * (isExpanded ? 1 : 0.52) - gap)
             ZStack(alignment: .bottom) {
-                if isPresented {
+                if isVisible {
                     ReaderCardBackdrop(onDismiss: onDismiss)
                         .transition(.opacity)
                 }
                 ReaderCardViewport {
                     if isPresented {
-                        content()
-                            .frame(height: height)
-                            .padding(.bottom, bottomPadding)
-                            .transition(reduceMotion ? .opacity : .offset(y: height + bottomPadding))
+                        Group {
+                            if let opening {
+                                PositionedReaderCardHost(reduceMotion: reduceMotion, colorScheme: colorScheme,
+                                                         opening: opening, content: content)
+                                    .equatable()
+                                    .id(opening.id)
+                            } else {
+                                content()
+                            }
+                        }
+                        .frame(height: height)
+                        .padding(.bottom, bottomPadding)
+                        .transition(.asymmetric(
+                            insertion: opening == nil ? slide(distance: height + bottomPadding) : .identity,
+                            removal: slide(distance: height + bottomPadding)))
+                        .accessibilityHidden(!isVisible)
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(animation, value: isPresented)
+            .animation(animation, value: isVisible)
             .animation(animation, value: isExpanded)
         }
-        .allowsHitTesting(isPresented)
+        .allowsHitTesting(isVisible)
+    }
+
+    private func slide(distance: CGFloat) -> AnyTransition {
+        reduceMotion ? .opacity : .offset(y: distance)
     }
 }
 
@@ -1636,16 +1647,15 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     }
 }
 
-/// Lay out the chapter at its final size, then animate the card and its text together.
-private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerRepresentable, Equatable {
-    let id: UUID
+/// Lay out the text at the final size, then animate it with the card.
+private struct PositionedReaderCardHost<Content: View>: UIViewControllerRepresentable, Equatable {
     let reduceMotion: Bool
     let colorScheme: ColorScheme
     let opening: EvidenceReaderOpening
     @ViewBuilder let content: () -> Content
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.id == rhs.id && lhs.reduceMotion == rhs.reduceMotion && lhs.colorScheme == rhs.colorScheme
+        lhs.opening.id == rhs.opening.id && lhs.reduceMotion == rhs.reduceMotion && lhs.colorScheme == rhs.colorScheme
     }
 
     func makeUIViewController(context: Context) -> Controller {
@@ -1713,22 +1723,80 @@ private struct ProjectEvidenceReaderHost<Content: View>: UIViewControllerReprese
                 card.alpha = 1
                 card.transform = .identity
             }
-            let settled = { LocalPerformanceRecorder.record(.evidenceCardOpeningSettled) }
-            if #available(iOS 18.0, *) {
-                UIView.animate(reduceMotion ? .easeOut(duration: 0.18) : .default, changes: reveal, completion: settled)
-            } else if reduceMotion {
-                UIView.animate(withDuration: 0.18, animations: reveal) { _ in settled() }
-            } else {
-                let animator = UIViewPropertyAnimator(duration: 0, timingParameters: UISpringTimingParameters())
-                animator.addAnimations(reveal)
-                animator.addCompletion { _ in settled() }
-                animator.startAnimation()
+            LocalPerformanceRecorder.record(opening.started)
+            let settled = { [opening] in LocalPerformanceRecorder.record(opening.settled) }
+            UIView.animate(withDuration: reduceMotion ? 0.15 : 0.28, delay: 0, options: .curveEaseOut,
+                           animations: reveal) { _ in settled() }
+            if opening.revealsPositioningPreview {
+                DispatchQueue.main.async { [opening] in opening.animationStarted() }
             }
         }
     }
 }
 
-private extension BookmarkedSection {
+private struct ProjectEvidencePassagePreview: View {
+    let bookmark: BookmarkedSection
+    let library: CodeLibraryViewModel
+    let onOpenReader: () -> Void
+
+    @Environment(\.evidenceReaderOpening) private var opening
+    @State private var sourceLibrary: CodeLibraryViewModel?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: onOpenReader) {
+                Label("Open in Reader", systemImage: "book")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+            .codeTabAlignedHorizontalPadding()
+            .accessibilityIdentifier("evidence-open-in-reader")
+
+            if !bookmark.selectedExcerpts.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(bookmark.evidenceDisplayTitle)
+                            .font(CodeTypography.codeSectionTitle)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("evidence-passage-title")
+                        Text([bookmark.codeSectionName, NativeReaderEditionLabel.label(for: bookmark.codeVersion)]
+                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        ForEach(bookmark.selectedExcerpts.indices, id: \.self) { index in
+                            Text(bookmark.selectedExcerpts[index])
+                                .textSelection(.enabled)
+                                .accessibilityIdentifier("evidence-passage-excerpt-\(index)")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .codeTabAlignedHorizontalPadding()
+                    .padding(.vertical, 12)
+                }
+                .codeNavigationTopScrollEdge(hidesEffect: true)
+                .onAppear { opening?.contentReady() }
+            } else if let sourceLibrary {
+                NavigationStack {
+                    ReaderView(sectionID: bookmark.id, codeVersion: bookmark.codeVersion,
+                               codeSectionID: bookmark.codeSectionID, usesCompactSourceHeader: true,
+                               showsSearchPassageHeading: true, isSavedEvidencePreview: true)
+                        .toolbar(.hidden, for: .navigationBar)
+                }
+                .environmentObject(sourceLibrary)
+                .environment(\.usesFloatingPassageSurface, true)
+            }
+        }
+        .task {
+            // A whole-section save has no stored excerpt. Resolve that edition's
+            // section rather than presenting the truncated list preview.
+            if bookmark.selectedExcerpts.isEmpty, sourceLibrary == nil {
+                sourceLibrary = library.makeSearchReaderLibrary(sourceVersion: bookmark.codeVersion)
+            }
+        }
+    }
+}
+
+extension BookmarkedSection {
     func chapterReader(in folderID: Int64, library: CodeLibraryViewModel) -> LinkedChapterReaderDestination {
         LinkedChapterReaderDestination(sectionID: id, codeVersion: codeVersion,
             codeSectionID: codeSectionID, passages: selectedExcerpts.map {

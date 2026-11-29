@@ -18,7 +18,7 @@ function declaration(start) {
   assert.equal(depth, 0);
   return source.slice(a, b);
 }
-assert.match(source, /ReaderFloatingCardPresentation\(isPresented: passageDetail != nil,\s+isExpanded: true, onDismiss: dismissPassage\)/);
+assert.match(source, /ReaderFloatingCardPresentation\(isPresented: passageDetail != nil,\s+isExpanded: true, onDismiss: dismissPassage,\s+opening: passageDetail/);
 assert.match(source, /\.sheet\(item: \$historyCollection, onDismiss: historySheetDidDismiss\)/);
 assert.doesNotMatch(source, /showsPassageDetail|preparedDestinations\.values\.first/);
 const snapshot = source.slice(source.indexOf('struct SearchSessionSnapshot:'), source.indexOf('    static func load(cache:')) + '}';
@@ -26,14 +26,15 @@ const methods = [
   '    private var isHistoryVisible:', '    private var positionReady:', '    private var scrollPositionBinding:',
   '    private func releaseScrollAnchorForPassageDetail()', '    private func presentPassageDetail(',
   '    private func historySheetDidDismiss()', '    private func cancelReaderOpening()',
+  '    private func chapterReuseContext(', '    private func acceptPreparedChapter(',
   '    private func openReader(', '    private func restoreSearchSession()', '    private func persistSearchSession()'
-].map(declaration).join('\n').split('\n').filter(line => !line.includes('os_signpost(')).join('\n')
+].map(declaration).join('\n').split('\n').filter(line => !line.includes('os_signpost(') && !line.includes('LocalPerformanceRecorder.record(')).join('\n')
   // The facade uses reference semantics for inspection across awaited tasks;
   // explicit captures adapt the View struct's binding to that test class.
   .replace('Binding(get: { scrollTargetID }, set: { value in', 'Binding(get: { [self] in scrollTargetID }, set: { [self] value in');
 const fixture = String.raw`
 ${declaration('struct SearchWorkspaceScope:')}
-${declaration('private struct SearchPassageReuseContext:')}
+${declaration('private struct SearchChapterReuseContext:')}
 struct Binding<Value> { let get: () -> Value; let set: (Value) -> Void }
 struct NavigationPath { }
 enum Tab { case search, reader }
@@ -81,7 +82,7 @@ actor SearchSessionPersistence {
 @MainActor struct PreparedSearchReaderDestination: Identifiable {
  let library: CodeLibraryViewModel
  let route: SearchReaderRoute
- let canReusePreparedPassage = true
+ let canReusePreparedChapter = true
  ${declaration('    nonisolated var id: ObjectIdentifier')}
  enum PreparationError: LocalizedError { case unavailable, requiresEnable(ActiveCodeSourceNavigationTarget) }
  struct Request {
@@ -89,8 +90,7 @@ actor SearchSessionPersistence {
   let completion: CheckedContinuation<PreparedSearchReaderDestination, any Error>
  }
  static var requests: [Request] = []
- static func prepare(route: SearchReaderRoute, sharedLibrary: CodeLibraryViewModel, prepareChapter: Bool) async throws -> Self {
-  precondition(!prepareChapter, "Search passage cards must not prepare an entire chapter")
+ static func prepare(route: SearchReaderRoute, sharedLibrary: CodeLibraryViewModel, searchQuery: String) async throws -> Self {
   return try await withCheckedThrowingContinuation { requests.append(Request(route: route, completion: $0)) }
  }
  static func finish(_ index: Int) {
@@ -98,11 +98,29 @@ actor SearchSessionPersistence {
   request.completion.resume(returning: Self(library: CodeLibraryViewModel(), route: request.route))
  }
 }
+struct EvidenceReaderOpening {
+ enum Event { case searchCardOpeningStarted, searchCardOpeningSettled }
+ let started: Event
+ let settled: Event
+ let revealsPositioningPreview: Bool
+}
+@MainActor private final class SearchChapterPrewarmer {
+ private var cached: (route: SearchReaderRoute, context: SearchChapterReuseContext, destination: PreparedSearchReaderDestination)?
+ func seed(route: SearchReaderRoute, context: SearchChapterReuseContext) {
+  cached = (route, context, .init(library: CodeLibraryViewModel(), route: route))
+ }
+ func prepared(route: SearchReaderRoute, matching context: SearchChapterReuseContext) -> PreparedSearchReaderDestination? {
+  guard let item = cached, item.route == route, item.context == context else { return nil }
+  cached = nil
+  return item.destination
+ }
+}
 @MainActor final class SearchProbe {
  let library = CodeLibraryViewModel()
  var historyCollection: String? = nil
  var isHistorySheetPresented = false
- var passageDetail: PreparedSearchReaderDestination? = nil
+ var passageDetail: (prepared: PreparedSearchReaderDestination, opening: EvidenceReaderOpening)? = nil
+ private let chapterPrewarmer = SearchChapterPrewarmer()
  var pendingPassageDetail: PreparedSearchReaderDestination? = nil
  var query = ""
  var cachedFilteredResults: [Int] = []
@@ -112,7 +130,7 @@ actor SearchSessionPersistence {
  var didResolveAutomaticExpansion = false
  var searchFilterCodeSectionIDs: Set<Int64> = []
  var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
- private var preparedPassageReuseContext: SearchPassageReuseContext?
+ private var preparedChapterReuseContext: SearchChapterReuseContext?
  var openingRoute: SearchReaderRoute? = nil
  var openingQuery: String? = nil
  var openingFilters: Set<Int64>? = nil
@@ -143,12 +161,19 @@ actor SearchSessionPersistence {
  var lastSavedSession = SearchSessionSnapshot()
  var sessionStorageMessage: String? = nil
  ${declaration('    private var sessionScope:').replace('private ', '')}
+ private func showPreparedChapter(_ prepared: PreparedSearchReaderDestination) {
+  passageDetail = (prepared, .init(started: .searchCardOpeningStarted, settled: .searchCardOpeningSettled,
+                                  revealsPositioningPreview: true))
+ }
  func dismissKeyboard() { }
  func scheduleSearch() { }
  func openPendingDeepLinkedSectionIfNeeded() { }
  func rebuildSearchCaches() { }
  ${methods}
  func open(_ route: SearchReaderRoute) { openReader(route) }
+ func seed(_ route: SearchReaderRoute) {
+  chapterPrewarmer.seed(route: route, context: chapterReuseContext(for: query)!)
+ }
  func dismissHistory() { historySheetDidDismiss() }
  func cancel() { cancelReaderOpening() }
  func writeScroll(_ id: String) { scrollPositionBinding.set(id) }
@@ -179,13 +204,13 @@ actor SearchSessionPersistence {
   precondition(recent.showsOpeningIndicator && !recent.tracksPosition)
   await settle()
   await finish(0, recent)
-  precondition(recent.passageDetail?.route == old && recent.pendingPassageDetail == nil)
+  precondition(recent.passageDetail?.prepared.route == old && recent.pendingPassageDetail == nil)
   recent.writeScroll("history:reordered-under-card")
   precondition(recent.scrollTargetID == nil)
-  let firstID = recent.passageDetail!.id
+  let firstID = recent.passageDetail!.prepared.id
   recent.open(current)
   await settle(); await finish(1, recent)
-  precondition(recent.passageDetail?.route == current && recent.passageDetail!.id != firstID)
+  precondition(recent.passageDetail?.prepared.route == current && recent.passageDetail!.prepared.id != firstID)
   recent.passageDetail = nil
   recent.writeScroll("history:after-close")
   precondition(recent.scrollTargetID == "history:after-close")
@@ -194,10 +219,11 @@ actor SearchSessionPersistence {
   recent.open(current)
   await recent.openingTask?.value
   precondition(PreparedSearchReaderDestination.requests.count == originalRequestCount)
-  precondition(recent.passageDetail?.id == retained)
-  for changes in ["content", "saved work", "sources", "project", "account"] {
+  precondition(recent.passageDetail?.prepared.id == retained)
+  for changes in ["query", "content", "saved work", "sources", "project", "account"] {
    recent.passageDetail = nil
    switch changes {
+   case "query": recent.query = "different phrase"
    case "content": recent.library.searchContentRevision = UUID()
    case "saved work": recent.library.bookmarkRevision += 1
    case "sources": recent.library.activeCodeSourceRevision = UUID()
@@ -210,6 +236,16 @@ actor SearchSessionPersistence {
    await finish(index, recent)
   }
 
+  let warmed = SearchProbe()
+  warmed.query = "fire prevention"
+  warmed.seed(current)
+  let beforeWarm = PreparedSearchReaderDestination.requests.count
+  warmed.open(current)
+  await warmed.openingTask?.value
+  precondition(PreparedSearchReaderDestination.requests.count == beforeWarm)
+  precondition(warmed.passageDetail?.prepared.route == current)
+  precondition(warmed.passageDetail?.opening.revealsPositioningPreview == true)
+
   let fast = SearchProbe()
   fast.historyCollection = "Last opened"; fast.isHistorySheetPresented = true
   let fastIndex = PreparedSearchReaderDestination.requests.count
@@ -218,7 +254,7 @@ actor SearchSessionPersistence {
   precondition(fast.historyCollection == nil && fast.passageDetail == nil && fast.pendingPassageDetail?.route == old)
   precondition(!fast.tracksPosition)
   fast.dismissHistory()
-  precondition(!fast.isHistorySheetPresented && fast.passageDetail?.route == old && fast.pendingPassageDetail == nil)
+  precondition(!fast.isHistorySheetPresented && fast.passageDetail?.prepared.route == old && fast.pendingPassageDetail == nil)
   let slow = SearchProbe()
   let slowIndex = PreparedSearchReaderDestination.requests.count
   slow.isHistorySheetPresented = true
@@ -226,7 +262,7 @@ actor SearchSessionPersistence {
   slow.dismissHistory()
   precondition(slow.passageDetail == nil)
   await finish(slowIndex, slow)
-  precondition(slow.passageDetail?.route == current)
+  precondition(slow.passageDetail?.prepared.route == current)
 
   // A second tap or a cancelled/session-invalidated handoff cannot open stale content.
   let double = SearchProbe()
@@ -236,7 +272,7 @@ actor SearchSessionPersistence {
   PreparedSearchReaderDestination.finish(doubleIndex); await settle()
   precondition(double.passageDetail == nil)
   await finish(doubleIndex + 1, double)
-  precondition(double.passageDetail?.route == current)
+  precondition(double.passageDetail?.prepared.route == current)
   for invalidation in ["cancel", "account", "project", "sources", "tab"] {
    let stale = SearchProbe(); stale.isHistorySheetPresented = true
    let index = PreparedSearchReaderDestination.requests.count
@@ -266,7 +302,7 @@ actor SearchSessionPersistence {
   precondition(cold.query.isEmpty && cold.restoredSessionScope == cold.sessionScope)
   precondition(cold.scrollTargetID == nil && cold.pendingScrollTargetID == nil && cold.openingRoute == old)
   await finish(index, cold)
-  precondition(cold.passageDetail?.route == old)
+  precondition(cold.passageDetail?.prepared.route == old)
 
   // Normal restoration still retains the query, selected result and return position.
   let restored = SearchProbe(); restored.restoredSessionScope = nil
@@ -297,8 +333,8 @@ actor SearchSessionPersistence {
   result.open(current); await settle()
   precondition(result.resultPositionID == "result:2022:7" && result.historyPositionID == "history:2014:7")
   await finish(PreparedSearchReaderDestination.requests.count - 1, result)
-  precondition(result.passageDetail?.route == current)
-  print("PASS: Search passage reuse, source and workspace invalidation, stable scroll position, history dismissal and cold restoration")
+  precondition(result.passageDetail?.prepared.route == current)
+  print("PASS: Search chapter reuse, source and workspace invalidation, stable scroll position, history dismissal and cold restoration")
  }
 }
 `;

@@ -1044,6 +1044,15 @@ private struct Phase3EntitledResearchHarness: View {
                 return
             }
         }
+        if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-excerpt-fixture") {
+            library.selectReaderSaveDestination(.project(acceptanceProject.clientID))
+            let request = ResearchSelectionRequest(sectionID: String(section1011.id),
+                selectedText: "All section numbers in this code shall be deemed to be preceded by the designation \"BC\".")
+            guard library.saveReaderSelectionToEvidence([request]) else {
+                failureMessage = "The Evidence excerpt fixture could not save the selected text."
+                return
+            }
+        }
         if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-compact-header-fixture") {
             guard let chapter = library.chapters(for: chapterOne.codeSectionID).first(where: { $0.chapterNumber == "7" }),
                   let definitions = library.sections(for: chapter).first(where: { $0.sectionNumber == "702.1" }),
@@ -1820,6 +1829,11 @@ private struct PermitextTabNavigation: View {
     var researchCacheDirectoryURL: URL? = nil
     var filterDefaults: UserDefaults = .standard
 
+    private struct ProjectEvidenceDestination: Hashable {
+        let bookmark: BookmarkedSection
+        let folderID: Int64
+    }
+
     private struct ProjectDestination: Identifiable {
         let id: Int64
     }
@@ -1897,6 +1911,9 @@ private struct PermitextTabNavigation: View {
                                 .toolbar {
                                     ToolbarItem(placement: .topBarLeading) { closeProjectButton }
                                 }
+                                .navigationDestination(for: ProjectEvidenceDestination.self) { destination in
+                                    destination.bookmark.chapterReader(in: destination.folderID, library: library)
+                                }
                         }
                         .background {
                             TabBarReselectListener(
@@ -1916,7 +1933,10 @@ private struct PermitextTabNavigation: View {
                 projectScoped: project != nil,
                 isCodeLibrary: project == nil,
                 waitsForSecondaryReader: true,
-                projectPathDepth: projectHomePath.count
+                projectPathDepth: projectHomePath.count,
+                onOpenEvidenceInReader: { bookmark, folderID in
+                    projectHomePath.append(ProjectEvidenceDestination(bookmark: bookmark, folderID: folderID))
+                }
             )
         }
     }
@@ -2274,6 +2294,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     var isCodeLibrary = false
     var waitsForSecondaryReader = false
     var projectPathDepth = 0
+    var onOpenEvidenceInReader: ((BookmarkedSection, Int64) -> Void)? = nil
 
     private var secondaryIsReady: Bool { !waitsForSecondaryReader || isSecondaryReaderReady }
 
@@ -2360,7 +2381,8 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     }
 
     private var projectContent: some View {
-        ReaderCardPresentation(projectPathDepth: projectPathDepth) { saved }
+        ReaderCardPresentation(projectPathDepth: projectPathDepth,
+                               onOpenEvidenceInReader: onOpenEvidenceInReader) { saved }
     }
 
     private var readerContent: some View {

@@ -47,6 +47,7 @@ struct ReaderView: View {
     let usesCompactSourceHeader: Bool
     let showsSearchPassageHeading: Bool
     let selectedExcerpts: [String]
+    let isSavedEvidencePreview: Bool
     let fireSubsection: NativeFireCodeSubsection?
 
     init(
@@ -58,7 +59,8 @@ struct ReaderView: View {
         showsSearchPassageHeading: Bool = false,
         selectedExcerpts: [String] = [],
         fireSubsection: NativeFireCodeSubsection? = nil,
-        preparedPassage: PreparedPassage? = nil
+        preparedPassage: PreparedPassage? = nil,
+        isSavedEvidencePreview: Bool = false
     ) {
         self.sectionID = sectionID
         self.codeVersion = codeVersion
@@ -67,6 +69,7 @@ struct ReaderView: View {
         self.usesCompactSourceHeader = usesCompactSourceHeader
         self.showsSearchPassageHeading = showsSearchPassageHeading
         self.selectedExcerpts = selectedExcerpts
+        self.isSavedEvidencePreview = isSavedEvidencePreview
         self.fireSubsection = fireSubsection
         let passage = preparedPassage.flatMap { $0.detail.id == sectionID ? $0 : nil }
         _detail = State(initialValue: passage?.detail)
@@ -155,8 +158,10 @@ struct ReaderView: View {
                             CodeEyebrow(text: sourceContextLabel(for: detail), accent: accentColor)
                         }
 
-                        header(detail: detail)
-                            .sourceProblemReporting(sectionID: sectionID)
+                        if !isSavedEvidencePreview {
+                            header(detail: detail)
+                                .sourceProblemReporting(sectionID: sectionID)
+                        }
 
                         if !selectedExcerpts.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
@@ -187,7 +192,8 @@ struct ReaderView: View {
                                 fallbackText: detail.contentBlocks.isEmpty
                                     ? library.bodyNSText(for: detail)
                                     : NSAttributedString(string: ""),
-                                onOpenImage: { expandedInlineImage = $0 }
+                                onOpenImage: { expandedInlineImage = $0 },
+                                isSavedEvidencePreview: isSavedEvidencePreview
                             )
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -206,12 +212,12 @@ struct ReaderView: View {
                             FigureListSection(title: "Official Figures", figures: detail.figures)
                         }
 
-                        if !detail.customDiagrams.isEmpty {
+                        if !isSavedEvidencePreview && !detail.customDiagrams.isEmpty {
                             CodeHairline().padding(.top, 2)
                             FigureListSection(title: "Practice Diagrams", figures: detail.customDiagrams)
                         }
 
-                        if isBookmarked && library.hasCapability(.projects) {
+                        if !isSavedEvidencePreview && isBookmarked && library.hasCapability(.projects) {
                             CodeHairline().padding(.top, 2)
                             projectsEditor
                         }
@@ -630,7 +636,7 @@ struct ReaderView: View {
     }
 
     private func resumeReferences(for detail: ReaderSectionDetail, expectedVersionFileName: String) async {
-        guard library.selectedVersionFileName == expectedVersionFileName,
+        guard !isSavedEvidencePreview, library.selectedVersionFileName == expectedVersionFileName,
               let token = referenceLoadState.begin() else { return }
         let session = library.privateRequestIdentity
         let resolved = await library.resolveReferencesAsync(for: detail)

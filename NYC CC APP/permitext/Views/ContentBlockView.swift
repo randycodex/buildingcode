@@ -36,6 +36,7 @@ struct ContentBlockListView: View {
     var onOpenImage: ((UIImage) -> Void)?
     var onContentTap: (() -> Void)? = nil
     var onSelectionChange: ((Bool) -> Void)? = nil
+    var isSavedEvidencePreview = false
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     private var htmlStore: PublishedHTMLContentStore {
@@ -100,7 +101,18 @@ struct ContentBlockListView: View {
     private func attributedText(for block: CodeContentBlock) -> NSAttributedString {
         let text = block.plainText ?? block.html ?? ""
         if let html = block.html, !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return library.renderHTMLTextBlock(html, fallbackText: text)
+            let rendered = library.renderHTMLTextBlock(html, fallbackText: text)
+            // Some bundled passage fragments end with the next code section's
+            // structural heading. It belongs in the chapter, outside the preview.
+            if isSavedEvidencePreview,
+               html.range(of: #"<h6\b[^>]*>\s*(?:<a\b[^>]*>\s*</a>\s*)?Section\s+"#,
+                          options: [.regularExpression, .caseInsensitive]) != nil,
+               let boundary = rendered.string.range(of: #"(?:^|\n)\s*Section\s+(?:[A-Z][A-Z0-9-]*\s+)?[A-Z]?\d+(?:[-.]\d+)*:[^\n]+\s*$"#,
+                                                    options: [.regularExpression, .caseInsensitive]) {
+                let range = rendered.string.startIndex..<boundary.lowerBound
+                return rendered.attributedSubstring(from: NSRange(range, in: rendered.string))
+            }
+            return rendered
         }
         return library.renderPlainTextBlock(text)
     }
