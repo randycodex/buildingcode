@@ -3879,6 +3879,44 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         return app
     }
 
+    func testChapterTileResumesReadingPositionUntilReset() {
+        let app = launchFixtureProjectReader()
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        let chapter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter 1:")).firstMatch
+        let passage = app.textViews.matching(NSPredicate(format: "label CONTAINS %@",
+            "Refer to Chapter 1 of Title 28")).firstMatch
+
+        func startAtBeginning() {
+            back.tap()
+            XCTAssertTrue(chapter.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            chapter.press(forDuration: 0.7)
+            let reset = app.buttons["Start at Beginning"].firstMatch
+            XCTAssertTrue(reset.waitForExistence(timeout: 10))
+            reset.tap()
+            XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        }
+
+        startAtBeginning()
+        let topY = passage.frame.minY
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.70))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.53)),
+                   withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertTrue(passage.isHittable)
+        let scrolledY = passage.frame.minY
+        XCTAssertGreaterThan(topY - scrolledY, 30)
+
+        back.tap()
+        XCTAssertTrue(chapter.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        chapter.tap()
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            passage.isHittable && abs(passage.frame.minY - scrolledY) <= 5
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 20), .completed)
+
+        startAtBeginning()
+        XCTAssertEqual(passage.frame.minY, topY, accuracy: 5)
+    }
+
     func testSavedProjectPassagesHighlightedWhenOpeningReader() {
         let app = launchFixtureProjectReader()
         let saved = app.textViews.matching(NSPredicate(
