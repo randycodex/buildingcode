@@ -1998,9 +1998,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
     func testInstalledFireCodeSearchOpensAtMatch() {
         let app = XCUIApplication()
-        app.launch()
+        app.activate()
         let searchTab = app.buttons["main-tab-search"]
-        XCTAssertTrue(searchTab.waitForExistence(timeout: 25))
+        if !searchTab.waitForExistence(timeout: 5) {
+            let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "saved-folder-")).firstMatch
+            let library = app.buttons["Code Library"].firstMatch
+            let entry = project.exists ? project : library
+            XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
+            entry.tap()
+        }
+        XCTAssertTrue(searchTab.waitForExistence(timeout: 15), app.debugDescription)
         searchTab.tap()
         let field = app.textFields["Search codes"]
         XCTAssertTrue(field.waitForExistence(timeout: 15))
