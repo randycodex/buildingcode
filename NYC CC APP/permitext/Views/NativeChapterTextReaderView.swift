@@ -2520,6 +2520,9 @@ enum NativeReaderLocationResolver {
         let normalizedTitle = normalizedSectionNumber(initialSectionTitle)
         let numericPrefix = normalizedSection.prefix { $0.isASCII && ($0.isNumber || $0 == ".") }
         if !normalizedSection.isEmpty, !normalizedTitle.isEmpty {
+            // Some sources, including the Fire Code, supply the numbered
+            // title verbatim and encode that title as a paragraph.
+            let title = titleFollowingSectionNumber(normalizedTitle, number: normalizedSection) ?? normalizedTitle
             let rows = prepared?.displayBlocks ?? NativeReaderDisplayBlock.blocks(from: document.blocks)
             let matches = rows.filter { display in
                 let raw = display.block.plainText
@@ -2528,12 +2531,10 @@ enum NativeReaderLocationResolver {
                 if !numericPrefix.isEmpty, let first = raw.first,
                    first.isASCII && (first.isLetter || first.isNumber),
                    !raw.utf8.starts(with: numericPrefix.utf8) { return false }
-                let text = normalizedSectionNumber(raw)
-                guard text.hasPrefix(normalizedSection) else { return false }
-                let suffix = String(text.dropFirst(normalizedSection.count))
-                guard let first = suffix.first, first.isWhitespace || ".:;".contains(first) else { return false }
-                let body = suffix.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".:;")))
-                return body == normalizedTitle || body.hasPrefix(normalizedTitle + " ")
+                guard let body = titleFollowingSectionNumber(normalizedSectionNumber(raw), number: normalizedSection),
+                      body.hasPrefix(title) else { return false }
+                guard let next = body.dropFirst(title.count).first else { return true }
+                return next.isWhitespace || ".:;".contains(next)
             }
             if matches.count == 1 { return matches[0].id }
         }
@@ -2549,6 +2550,15 @@ enum NativeReaderLocationResolver {
             return heading.id
         }
         return document.blocks.first?.id
+    }
+
+    private static func titleFollowingSectionNumber(_ text: String, number: String) -> String? {
+        guard text.hasPrefix(number) else { return nil }
+        let suffix = text.dropFirst(number.count)
+        guard let first = suffix.first, first.isWhitespace || ".:;".contains(first),
+              first != "." || suffix.dropFirst().first?.isNumber != true else { return nil }
+        let title = suffix.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".:;")))
+        return title.isEmpty ? nil : title
     }
 
     static func blockID(

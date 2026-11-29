@@ -1992,15 +1992,38 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #else
         let app = XCUIApplication()
         let result = exactFireSubsectionSearchResult(in: app)
+        assertFireSubsectionOpensAtMatch(result, in: app)
+#endif
+    }
+
+    func testInstalledFireCodeSearchOpensAtMatch() {
+        let app = XCUIApplication()
+        app.launch()
+        let searchTab = app.buttons["main-tab-search"]
+        XCTAssertTrue(searchTab.waitForExistence(timeout: 25))
+        searchTab.tap()
+        let field = app.textFields["Search codes"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        let clear = app.buttons["Clear search"]
+        if clear.exists { clear.tap() }
+        field.tap()
+        field.typeText("FC 403.1\n")
+        let result = app.buttons.matching(NSPredicate(format:
+            "identifier BEGINSWITH %@ AND label CONTAINS %@ AND label CONTAINS %@",
+            "search-result-", "Public Gatherings", "403.1 General.")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 35), app.debugDescription)
+        assertFireSubsectionOpensAtMatch(result, in: app)
+    }
+
+    private func assertFireSubsectionOpensAtMatch(_ result: XCUIElement, in app: XCUIApplication) {
         result.tap()
         let card = element(in: app, identifier: "search-passage-card")
         XCTAssertTrue(card.waitForExistence(timeout: 20))
-        let passage = card.descendants(matching: .any).matching(NSPredicate(format:
-            "label CONTAINS %@ OR value CONTAINS %@", "403.1 General.", "403.1 General.")).firstMatch
-        XCTAssertTrue(passage.waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertTrue(app.buttons["Close passage"].exists)
-        keepScreenshot(named: "Fire Code exact subsection in Chapter 4", from: app)
-#endif
+        let passage = passageHeading(for: "403.1", in: app)
+        XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 15), app.debugDescription)
+        XCTAssertTrue(passage.label.contains("General.") || (passage.value as? String)?.contains("General.") == true)
+        XCTAssertLessThan(passage.frame.minY - card.frame.minY, 170, "The matching subsection opens near the top of the card.")
+        keepScreenshot(named: "Fire Code Search card at FC 403.1", from: app)
     }
 
     func testTopicalSearchShowsZoningFirstAndReturnsFromReader() throws {

@@ -9045,6 +9045,24 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         }
     }
 
+    func testFireCodeNumberedParagraphLocation() async throws {
+        let store = NativeReaderDocumentStore(corpusRootURL: corpusRootURL)
+        let source = "2026-enacted-administrative-code/chapters/30000095.html"
+        let resolved = await store.debugValidatedRoute(forRelativeSourcePath: source)
+        let route = try XCTUnwrap(resolved)
+        let prepared = try await store.loadPreparedDocument(for: route)
+        let subsection = try XCTUnwrap(prepared.displayBlocks.first {
+            $0.block.kind == .paragraph && $0.block.plainText.hasPrefix("403.1 General.")
+        })
+        XCTAssertEqual(NativeReaderLocationResolver.initialBlockID(
+            in: prepared.document, prepared: prepared, rememberedBlockID: nil,
+            rememberedAnchorID: nil, initialAnchorID: nil,
+            initialSectionNumber: "403.1", initialSectionTitle: "403.1 General."
+        ), subsection.id)
+        let owner = try XCTUnwrap(prepared.navigationIndex[subsection.id]?.sectionTargetIndex)
+        XCTAssertTrue(prepared.sectionTargets[owner].title.localizedCaseInsensitiveContains("Public Gatherings"))
+    }
+
     func testStableBlockAndAnchorLocationResolution() async throws {
         let store = NativeReaderDocumentStore(corpusRootURL: corpusRootURL)
         let sourcePath = "2026-existing-building-code/chapters/1.html"
