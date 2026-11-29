@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-source-detail-v2722";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-search-result-labels-v2723";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -180,7 +180,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-source-detail-v2722";
+} from "./offline-storage.js?v=20261129-search-result-labels-v2723";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -9516,8 +9516,8 @@ function stripLeadingSectionNumber(value, sectionNumber) {
   let text = String(value || "").trim();
   const number = String(sectionNumber || "").trim();
   if (!text || !number) return text;
-  const numberPattern = new RegExp(`^(?:\\.\\.\\.\\s*)?(?:§\\s*)?${escapeRegExp(number)}(?:\\b|[\\s.:;-]+)`, "i");
-  return text.replace(numberPattern, (match) => match.startsWith("...") ? "..." : "").trim();
+  const numberPattern = new RegExp(`^(…|\\.\\.\\.)?\\s*(?:(?:Section\\s+|§+\\s*))?${escapeRegExp(number)}(?![\\w(]|[.-]\\d)(?:\\s*[:;—–-]\\s*|\\.?(?=\\s|$)\\s*)`, "i");
+  return text.replace(numberPattern, (_, ellipsis) => ellipsis ? `${ellipsis} ` : "").trim();
 }
 
 function snippetWithoutDuplicateTitle(result) {
@@ -9534,27 +9534,22 @@ function snippetWithoutDuplicateTitle(result) {
   return snippet;
 }
 
-function searchResultPresentation(result, query = "") {
+function searchResultPresentation(result, query = "", { workspaceSearch = false } = {}) {
   const clean = (value) => String(value || "").replace(/\s+/g, " ").trim();
-  const subsection = result.matchedSubsection;
+  const subsection = workspaceSearch ? null : result.matchedSubsection;
   const number = clean(subsection?.number || result.sectionNumber);
-  const parent = clean(subsection ? result.sectionNumber : result.headerLine).replace(/^SECTION\s+/i, "");
   const title = clean(stripLeadingSectionNumber(subsection?.heading || result.title || "", number));
-  const parentTitle = clean(subsection ? result.title : result.headingLine);
-  // Numbered list items sometimes contain an entire paragraph as their title.
-  // Keep the supplied parent citation; never manufacture a subsection number.
+  const parentTitle = workspaceSearch ? "" : clean(subsection ? result.title : result.headingLine);
+  // A full numbered paragraph belongs in the excerpt.
   const heading = result.definitionTerm ? `Definition: ${result.definitionTerm.toLocaleLowerCase()}`
     : title && title.length <= 110 ? title : parentTitle && parentTitle.length <= 110 ? parentTitle : "Code passage";
-  const citation = [result.codePrefix || "BC", researchCodeEdition(result),
-    parent && parent !== number && parent !== `${result.codePrefix || "BC"} ${number}` ? `Section ${parent}` : "",
-    number ? `${parent && !number.startsWith(parent.replace(/^[A-Z]+\s+/, "")) ? "" : "§ "}${number}` : ""
-  ].filter(Boolean).join(" · ");
   const candidates = [clean(result.snippet), title !== heading ? title : ""].filter(Boolean);
   const queryText = clean(query).toLocaleLowerCase();
   let excerpt = candidates.find((text) => queryText && text.toLocaleLowerCase().includes(queryText)) || candidates[0] || "";
   excerpt = stripLeadingSectionNumber(excerpt, number);
-  if (heading && excerpt.toLocaleLowerCase().startsWith(heading.toLocaleLowerCase())) {
-    excerpt = excerpt.slice(heading.length).replace(/^[\s.:;—–-]+/, "");
+  if (heading) {
+    const headingPattern = new RegExp(`^(…|\\.\\.\\.)?\\s*${escapeRegExp(heading)}(?=[\\s.:;—–-]|$)[\\s.:;—–-]*`, "i");
+    excerpt = excerpt.replace(headingPattern, (_, ellipsis) => ellipsis ? `${ellipsis} ` : "").trim();
   }
   // The server/offline matcher already bounds excerpts. Preserve separate
   // windows that expose distant query terms, such as a row in a long table.
@@ -9567,8 +9562,11 @@ function searchResultPresentation(result, query = "") {
     if (end < excerpt.length) { const boundary = excerpt.lastIndexOf(" ", end); if (boundary > start + 120) end = boundary; }
     excerpt = `${start ? "… " : ""}${excerpt.slice(start, end).trim()}${end < excerpt.length ? " …" : ""}`;
   }
-  const scope = parentTitle && parentTitle.length <= 110 && parentTitle.toLowerCase() !== heading.toLowerCase() && !result.definitionTerm ? parentTitle : '';
-  return { citation, heading, excerpt, scope, number };
+  const matchedNumber = workspaceSearch && clean(result.matchedSubsection?.number);
+  if (matchedNumber && !new RegExp(`(^|[^\\w.])${escapeRegExp(matchedNumber)}(?![\\w(]|[.-]\\d)`, "i").test(excerpt)) {
+    excerpt = [clean(result.matchedSubsection.heading) || matchedNumber, excerpt].filter(Boolean).join(" ");
+  }
+  return { heading, excerpt, number };
 }
 
 function recentlyViewedPreviewHasEnactedText(entry) {
@@ -23483,12 +23481,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       mainButton.className = "result-row-main";
       mainButton.type = "button";
       mainButton.dataset.searchResultKey = positionKey;
-      const presentation = searchResultPresentation(result, query);
-      const citation = document.createElement("span");
-      citation.className = "result-chapter";
-      citation.id = `search-result-citation-${crypto.randomUUID()}`;
-      citation.textContent = presentation.citation;
-      mainButton.setAttribute("aria-describedby", citation.id);
+      const presentation = searchResultPresentation(result, query, { workspaceSearch: true });
       const heading = document.createElement("strong");
       heading.className = "result-heading";
       const title = document.createElement("span");
@@ -23506,10 +23499,6 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       snippet.classList.toggle("has-separated-matches", snippetText.includes(" … "));
       appendHighlighted(snippet, snippetText, query);
       markResearchSelectable(snippet, detail);
-      if (presentation.scope) {
-        const scope = document.createElement('span'); scope.className = 'result-parent-scope';
-        scope.textContent = presentation.scope; mainButton.append(scope);
-      }
       mainButton.append(heading);
       if (snippetText) mainButton.append(snippet);
       mainButton.addEventListener("click", (event) => {
@@ -23542,10 +23531,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       const actions = document.createElement("div");
       actions.className = "search-result-header-actions";
       actions.append(openNewButton, saveButton);
-      const header = document.createElement("div");
-      header.className = "result-row-header";
-      header.append(citation, actions);
-      row.append(header, mainButton);
+      row.append(mainButton, actions);
       if (openResultKey === positionKey) setSourceResultRowOpen(mainButton, true);
       const chapter = ensureSearchResultChapter(groupBody, result, searchInstance, sourceKey,
         sourceKey === preferredSourceKey ? preferredChapterKey : "");

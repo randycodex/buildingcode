@@ -42,7 +42,7 @@ const project = { id: "p1", clientID: "local-p1" };
 const matches = Array.from({ length: 80 }, (_, index) => ({ id: String(index % 40), sectionNumber: `100.${index}`, codePrefix: "BC",
   chapterID: `chapter-${index % 3 + 1}`, chapterNumber: String(index % 3 + 1), chapterTitle: `Chapter ${index % 3 + 1}: Topic ${index % 3 + 1}`,
   codeVersion: index < 40 ? defaultSyncCodeVersion : historicalConstructionSyncCodeVersion,
-  blockID: index % 2 ? "paragraph" : "", title: `Heading ${index}`, excerpt: `Complete result ${index}`, citation: `Citation ${index}` }));
+  blockID: index % 2 ? "paragraph" : "", title: `Heading ${index}`, excerpt: `Complete result ${index}` }));
 let links = matches.filter((_value, index) => index % 3 === 0).map((item, index) => ({ ...item, sectionID: item.id, folderClientID: index % 2 ? "other-project" : "local-p1" }));
 links.push(...Array.from({ length: 1000 }, (_, index) => ({ sectionID: `unrelated-${index}`, codeVersion: defaultSyncCodeVersion, folderClientID: "local-p1" })));
 const panel = new Node("article"); panel.className = "search-panel"; panel.connected = true;
@@ -64,9 +64,11 @@ const c = vm.createContext({
   researchCodeEdition: item => item.codeVersion === historicalConstructionSyncCodeVersion ? "2014" : "2022",
   normalizeSearchResultSources: value => value || [],
   prependWorkspaceButtonIcon() {},
+  openSourceResultKey: () => "", paneIDForUtilityInstance: () => "utility:search",
+  textNode: value => Object.assign(new Node("#text"), { textContent: value }),
   saveWorkspaceState() {},
   wireProjectSectionMotion() {}, searchPositionState: instance => (instance.searchPosition ||= { selectedResult: "" }),
-  searchResultPresentation: item => ({ heading: item.title, excerpt: item.excerpt, citation: item.citation }),
+  searchResultPresentation: item => ({ heading: item.title, excerpt: item.excerpt, number: item.sectionNumber }),
   appendHighlighted: (node, text) => { node.textContent = text; }, markResearchSelectable() {},
   searchGroupCountText: count => String(count)
 });
@@ -85,7 +87,10 @@ const assertRows = (items, resultNode = results) => {
   const mainButtons = resultNode.querySelectorAll(".result-row-main");
   assert.deepEqual(new Set(mainButtons.map(button => button.dataset.searchResultKey)), new Set(items.map(item => c.searchResultPositionKey(item))));
   assert.deepEqual(new Set(mainButtons.map(button => button.querySelector(".result-title").textContent)), new Set(items.map(item => item.title)));
-  assert.deepEqual(new Set(resultNode.querySelectorAll(".result-chapter").map(node => node.textContent)), new Set(items.map(item => item.citation)));
+  assert.deepEqual(mainButtons.map(button => button.querySelector(".result-number").textContent).sort(), items.map(item => item.sectionNumber).sort());
+  for (const label of [".result-chapter", ".result-parent-scope"]) {
+    assert.equal(resultNode.querySelectorAll(label).length, 0, "Grouped rows display their source context only in the group headings");
+  }
 };
 const start = performance.now();
 c.appendSearchResultGroups(results, matches, "means of egress", instance);
@@ -101,7 +106,7 @@ assert.deepEqual(chapters.slice(0,3).map(chapter => chapter.dataset.chapterKey),
 assert.ok(chapters.every(chapter => chapter.open === false), 'All chapters start collapsed in current and historical editions');
 assert.equal(chapters[0].querySelector('.search-chapter-count').textContent, '14');
 chapters[0].open = true; chapters[0].events.toggle();
-const next = matches.slice(0, 5).map((item, index) => ({ ...item, id: `next-${index}`, title: `Next ${index}`, citation: `Next citation ${index}` }));
+const next = matches.slice(0, 5).map((item, index) => ({ ...item, id: `next-${index}`, title: `Next ${index}` }));
 links.push({ ...next[0], sectionID: next[0].id, folderID: "p1" });
 reads = 0;
 c.appendSearchResultGroups(results, [...matches, ...next], "means of egress", instance);
@@ -145,7 +150,7 @@ assertRows(matches, pendingResults);
 assert.ok(pendingResults.querySelectorAll(".search-result-save").every(button => !button.hidden));
 assert.equal(reads, 1, "80 pending controls share current private state, including writes after public rendering");
 console.log(JSON.stringify({ results: 80, initialSummaryReads: 1, initialBookmarkPaints: 80, revalidationSummaryReads: 1, pendingUpgradeSummaryReads: 1, renderMS: +duration.toFixed(2) }));
-console.log("Search bookmark render passed: real eager and pending gates, one summary per append, fresh later pages/access updates, exact edition/block/Project identity, duplicate suppression, unchanged citation/title/target output, and revoked account/workspace privacy.");
+console.log("Search bookmark render passed: real eager and pending gates, one summary per append, fresh later pages/access updates, exact edition/block/Project identity, compact result labels, duplicate suppression, and revoked account/workspace privacy.");
 
 current = true; selected = "p1";
 const collapsedResults = new Node("div"); panel.append(collapsedResults);

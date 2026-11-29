@@ -122,6 +122,24 @@ try {
   const openNew = result.locator("..").getByRole("button", { name: "Open in new Reader", exact: true });
   await verifyKeyboardReturn(desktop, openNew, /1004\.5 Multiple occupancies\./);
 
+  await runQuery(desktop, "FC 201");
+  const fireDefinitions = desktop.locator(".search-chapter-group[open]")
+    .filter({ has: desktop.locator(".search-chapter-title", { hasText: "Chapter 2: Definitions" }) });
+  const definitionRow = fireDefinitions.locator(".result-row")
+    .filter({ has: desktop.locator(".result-number", { hasText: /^FC 201$/ }) });
+  await definitionRow.waitFor();
+  assert.equal(await fireDefinitions.locator(".search-chapter-title").count(), 1);
+  assert.equal(await definitionRow.locator(".result-heading").innerText(), "FC 201 General");
+  assert.match(await definitionRow.locator("p").innerText(), /^201\.1 Scope\./);
+  assert.equal(await definitionRow.locator(".result-chapter, .result-parent-scope").count(), 0);
+
+  await runQuery(desktop, "FC 403.1");
+  const subsectionRow = desktop.locator(".result-row:visible")
+    .filter({ has: desktop.locator(".result-number", { hasText: /^FC 403$/ }) });
+  await subsectionRow.waitFor();
+  assert.match(await subsectionRow.locator(".result-title").innerText(), /Public Gatherings/i);
+  assert.match(await subsectionRow.locator("p").innerText(), /^403\.1 General\./);
+
   await runQuery(desktop, "PC 403.1");
   await firstVisible.filter({ hasText: "Minimum number of fixtures" }).waitFor();
   assert.equal(await firstVisible.evaluate(node => node.closest(".search-result-group").dataset.codePrefix), "PC");

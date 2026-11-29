@@ -66,6 +66,19 @@ vm.runInContext(['escapeRegExp','stripLeadingSectionNumber','searchResultPresent
 const paragraph={codePrefix:'BC',sectionNumber:'2.1.',headerLine:'SECTION BC 403',title:'Stairs shall comply. '.repeat(20),headingLine:'SHALL APPLY TO ALL WALLS. '.repeat(15),snippet:'Stairs shall comply. '.repeat(20)};
 const compact=presentation.searchResultPresentation(paragraph,'stairs');
 assert.equal(compact.heading,'Code passage','A full legal paragraph never becomes a giant result heading');
-assert.equal(compact.scope,'');assert.equal(compact.number,'2.1.');assert.match(compact.excerpt,/Stairs/);
+assert.equal(compact.number,'2.1.');assert.match(compact.excerpt,/Stairs/);
 assert.equal(presentation.searchResultPresentation(fire,'FC 403.1').number,'403.1');
+const grouped = (result, query = "") => presentation.searchResultPresentation(result, query, {workspaceSearch:true});
+const definitions = grouped({sectionNumber:'FC 201', title:'Section FC 201 : General', snippet:'FC 201: General 201.1 Scope. The following terms shall have the meanings shown.'}, 'Scope');
+assert.equal(definitions.number,'FC 201');
+assert.equal(definitions.heading,'General');
+assert.match(definitions.excerpt,/^201\.1 Scope\./);
+assert.match(grouped({sectionNumber:'201',title:'General',snippet:'201.1 Scope. Definitions apply.'}).excerpt,/^201\.1 Scope\./);
+assert.match(grouped({sectionNumber:'201',title:'Scope',snippet:'Scopes vary.'}).excerpt,/^Scopes vary\./);
+const subsection = grouped({...fire,title:'FC 403 : Emergency preparedness',snippet:'The plan shall be provided.'}, '403.1');
+assert.equal(subsection.number,'FC 403');
+assert.equal(subsection.heading,'Emergency preparedness');
+assert.match(subsection.excerpt,/^403\.1 General\./);
+assert.equal(grouped({...fire,title:'Emergency preparedness',snippet:'… 403.1 General. The plan shall be provided.'}, '403.1').excerpt,
+  '… 403.1 General. The plan shall be provided.');
 console.log('Search expansion passed: strongest source preview, manual closure/reload, query/scope changes, ranked-result preservation, canonical chapter labels and missing-metadata fallbacks.');
