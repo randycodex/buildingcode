@@ -87,7 +87,7 @@ try {
     const rows = aliases.map(block);
     root.append(...rows);
     rows.forEach((row,i) => owner.mount(row,i+1));
-    owner.update({}, [{label:'101.2 Scope.', payload:{sectionID:2}, record:{
+    owner.update(undefined, [{label:'101.2 Scope.', payload:{sectionID:2}, record:{
       selectedExcerpts:['repeat'], selectedExcerptOccurrences:{repeat:[1]}
     }}]);
     const target = rows[1].firstChild.firstChild;
@@ -99,8 +99,29 @@ try {
     range.setStart(rows[0].firstChild.firstChild, 0);
     const split = owner.capture(range,{sectionID:1});
     const aliasDestination = owner.firstTarget(2) === rows[1] && !owner.firstTarget(1);
+    owner.update({}, [{label:'101.2 Scope.', payload:{sectionID:2}}]);
+    const wholeOwner = show();
+    owner.update(undefined, [{label:'101.2 Scope.', payload:{sectionID:2}, record:{}}]);
+    const wholeAlias = show();
+    root.remove(); await new Promise(resolve=>setTimeout(resolve,0));
+    root.replaceChildren(); document.body.append(root);
+
+    const saved = createReaderEvidenceSection(root, '101.4.5 Fire prevention.', ['<p>The <em>Fire Code</em> shall apply.</p>'],
+      () => { throw Error('A whole-section highlight should not rebuild the source text.'); });
+    root._readerEvidence = saved;
+    heading.textContent = '101.4.5 Fire prevention.';
+    root.append(heading);
+    saved.mount(heading, 0);
+    saved.update({});
+    const wholeHeading = show();
+    const body = block('<p>The <em>Fire Code</em> shall apply.</p>');
+    root.append(body);
+    saved.mount(body, 1);
+    const wholeWithMountedBody = show();
+    saved.update(undefined);
+    const afterUnsave = show();
     return {captured,exact,onlySecond,uniqueOnly,invalid,across,coloredAcross,rebound,merged,afterRemove,
-      aliasSave,aliasPaint,split,aliasDestination};
+      aliasSave,aliasPaint,split,aliasDestination,wholeOwner,wholeAlias,wholeHeading,wholeWithMountedBody,afterUnsave};
   },source);
   assert.deepEqual(results.captured,{selectedExcerpts:['lot line'],selectedExcerptOccurrences:{'lot line':[1]}});
   assert.equal(results.exact,'lot line');
@@ -118,5 +139,10 @@ try {
   assert.deepEqual(results.split.map(record => [record.sectionID,record.selectedExcerpts[0]]),[
     [1, 'repeat'], [2, '101.2 Scope. repeat repeat']
   ]);
+  assert.equal(results.wholeOwner,'repeat');
+  assert.equal(results.wholeAlias,'101.2 Scope. repeat repeat');
+  assert.equal(results.wholeHeading,'101.4.5 Fire prevention.');
+  assert.equal(results.wholeWithMountedBody,'101.4.5 Fire prevention. The Fire Code shall apply.');
+  assert.equal(results.afterUnsave,'');
   console.log('Evidence selection passed across virtual rows, inline links, catalog subsections and multiple paragraphs. Legacy ambiguity, queue coalescing, stale-device saves and delete/re-save passed.');
 } finally { await browser.close(); }

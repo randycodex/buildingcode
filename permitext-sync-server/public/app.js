@@ -1,4 +1,4 @@
-import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=1";
+import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=2";
 import { normalizeNoteResearch } from "./note-research.js?v=1";
 import {buildProjectWorkspaceURL, createProjectURLCatalog, mergeProjectURLNames, parseProjectWorkspaceURL, projectURLSlug} from './project-urls.js?v=1';
 import { createReaderShortcuts, readerShortcutLabel } from "./reader-shortcuts.js?v=22";
@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261127-note-reconnect-v2720";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-evidence-tint-v2721";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -180,7 +180,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261127-note-reconnect-v2720";
+} from "./offline-storage.js?v=20261129-evidence-tint-v2721";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -18870,10 +18870,12 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   });
   const evidence = sectionWrapper._readerEvidence;
   evidence.payload = readerPassagePayload(section, reader, annotationTargetForSection(section, reader));
-  sectionWrapper._refreshReaderEvidence = keys => evidence.update(keys?.excerpts?.get(evidenceKey),
-    [...(sectionWrapper._readerEvidenceAliases?.values() || [])].map(source => ({
-      ...source, record: keys?.excerpts?.get(savedEvidenceKey(source.payload))
+  sectionWrapper._refreshReaderEvidence = keys => {
+    const savedRecord = key => keys?.has(key) ? keys.excerpts?.get(key) ?? {} : undefined;
+    evidence.update(savedRecord(evidenceKey), [...(sectionWrapper._readerEvidenceAliases?.values() || [])].map(source => ({
+      ...source, record: savedRecord(savedEvidenceKey(source.payload))
     })));
+  };
   sectionWrapper._refreshReaderEvidence(savedKeys);
   evidence.mount(sectionHeading, 0);
   const savedSection = Boolean(savedWholeSectionRecord);

@@ -124,7 +124,7 @@ export function coalesceQueuedReaderSelection(previous, incoming) {
 }
 
 export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
-  let projection, savedSignature = '', ranges = [], aliases = [];
+  let projection, savedSignature = '', ranges = [], aliases = [], wholeSection = false;
   const normalized = text => text.replace(/\s+/g, ' ').trim();
   function content() {
     if (projection) return projection;
@@ -144,17 +144,34 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
   }
   function mount(node, index) {
     node.dataset.evidencePart = String(index);
-    if (ranges.length) paint(node);
+    if (wholeSection || ranges.length) paint(node);
   }
   function paint(node) {
     clearPart(node);
-    if (!ranges.length || !globalThis.CSS?.highlights || typeof Highlight === 'undefined') return;
+    if ((!wholeSection && !ranges.length) || !globalThis.CSS?.highlights || typeof Highlight === 'undefined') return;
+    let colored;
+    if (wholeSection) {
+      // A whole-section save has no quote to relocate. Each mounted part is
+      // already just the heading or enacted content, without Reader controls.
+      const range = node.ownerDocument.createRange();
+      range.selectNodeContents(node);
+      colored = [range];
+    } else {
+      colored = paintedRanges(node);
+    }
+    if (!colored.length) return;
+    ensureHighlight(node.ownerDocument);
+    for (const range of colored) highlight.add(range);
+    node.dataset.evidencePainted = '';
+    highlightedParts.set(node, colored);
+  }
+  function paintedRanges(node) {
     const {parts, start} = content();
     const i = Number(node.dataset.evidencePart), base = start[i];
     const matched = ranges.filter(([from,to]) => from < base + parts[i].length && to > base);
-    if (!matched.length) return;
+    if (!matched.length) return [];
     const {text, points} = passageMap(node, true);
-    if (text !== parts[i]) return;
+    if (text !== parts[i]) return [];
     const colored = [];
     for (const [from, to] of matched) {
       const at = Math.max(0, from-base), end = Math.min(points.length, to-base);
@@ -176,11 +193,7 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
       }
       flush();
     }
-    if (!colored.length) return;
-    ensureHighlight(node.ownerDocument);
-    for (const range of colored) highlight.add(range);
-    node.dataset.evidencePainted = '';
-    highlightedParts.set(node, colored);
+    return colored;
   }
   // Some web catalog rows only repeat a heading inside the preceding section's
   // authored body. Native saves still use the subsection ID of that heading.
@@ -195,16 +208,26 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
     return boundaries.map((item,i) => ({...item,to:boundaries[i+1]?.from ?? text.length}));
   }
   function update(record, aliasRecords = []) {
+    // An existing save with no excerpts covers the whole provision.
     const fields = readerExcerptFields(record);
     aliases = aliasRecords;
-    const signature = JSON.stringify([fields,...aliases.map(a=>[a.payload.sectionID,a.label,a.record])]);
+    const signature = JSON.stringify([Boolean(record),fields,...aliases.map(a=>[a.payload.sectionID,a.label,a.record])]);
     if (signature === savedSignature) return;
     savedSignature = signature;
     ranges = [];
-    if (fields.selectedExcerpts.length || aliases.some(a=>a.record?.selectedExcerpts?.length)) {
+    wholeSection = Boolean(record) && !fields.selectedExcerpts.length && !aliases.length;
+    if (!wholeSection && (record || aliases.some(a=>a.record))) {
       const {text} = content();
-      for (const part of provisions()) {
-        const evidence = part.source ? readerExcerptFields(part.source.record) : fields;
+      const parts = provisions();
+      for (const part of parts) {
+        const saved = part.source ? part.source.record : record;
+        if (!saved) continue;
+        const evidence = part.source ? readerExcerptFields(saved) : fields;
+        const sectionID = String(part.source?.payload.sectionID ?? root.dataset.sectionId ?? '');
+        if (!evidence.selectedExcerpts.length && parts.length === aliases.length + 1) {
+          ranges.push([part.from, part.to, sectionID]);
+          continue;
+        }
         const provisionText = text.slice(part.from,part.to);
         for (const quote of evidence.selectedExcerpts) {
           const exact = normalized(quote), matches = occurrences(provisionText,exact);
@@ -212,7 +235,7 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
           for (const n of ordinals) {
             if (n < matches.length) {
               const from = part.from + matches[n];
-              ranges.push([from, from + exact.length, String(part.source?.payload.sectionID ?? root.dataset.sectionId ?? '')]);
+              ranges.push([from, from + exact.length, sectionID]);
             }
           }
         }
