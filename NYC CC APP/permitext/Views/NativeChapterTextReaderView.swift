@@ -1,3 +1,4 @@
+import Observation
 import os.signpost
 import SwiftUI
 import UIKit
@@ -39,7 +40,7 @@ struct NativeChapterTextReaderView: View {
     @State private var navigationIndex = NativeReaderNavigationIndex.empty
     @State private var linkedHighlight: NativeReaderLinkedHighlight?
     @StateObject private var scrollState = NativeReaderScrollState()
-    @State private var currentSectionTargetIndex: Int?
+    @State private var sectionPresentation = NativeReaderSectionPresentation()
     private var pendingInitialBlockID: String? {
         get { scrollState.pendingInitialBlockID }
         nonmutating set {
@@ -163,9 +164,7 @@ struct NativeChapterTextReaderView: View {
                                     codeSectionID: codeSectionID, chapterNumber: chapter.chapterNumber, chapterID: chapter.id)
         })
         .codeEvidenceChapterHeader(accent: accentColor) {
-            ReaderChapterTitle(title: chapter.title, currentSection: currentSectionTarget?.menuLabel ?? "",
-                               accent: accentColor, compact: true)
-                .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+            chapterTitle(compact: true)
         }
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .fullScreenCover(item: $expandedMedia) { media in
@@ -311,8 +310,7 @@ struct NativeChapterTextReaderView: View {
         .toolbar {
             if !isEvidenceReaderCard {
                 ToolbarItem(placement: .principal) {
-                    ReaderChapterTitle(title: chapter.title, currentSection: currentSectionTarget?.menuLabel ?? "", accent: accentColor)
-                        .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+                    chapterTitle()
                 }
             }
             ChapterReaderToolbarActions(canOpenSections: !sectionTargets.isEmpty) {
@@ -573,7 +571,8 @@ struct NativeChapterTextReaderView: View {
                     let sectionID = group.rows.first(where: { $0.block.kind == .paragraph })?.block.sectionID ?? ""
                     let highlights = group.rows.flatMap { searchMatchesByBlock[$0.id] ?? [] }
                     NativeReaderGroupedTextView(
-                        group: group, routeID: route.id, theme: library.readerTheme,
+                        group: group, routeID: route.id, composition: textLayout.groupedComposition,
+                        theme: library.readerTheme,
                         accent: library.accentColor(for: chapter.codeSectionID),
                         saved: savedText(for: index, projectID: projectID, evidence: evidence), selection: scrollState.chapterSelection,
                         highlights: highlights, activeSearchMatchID: highlights.contains { $0.id == activeSearchMatchID } ? activeSearchMatchID : nil,
@@ -743,7 +742,7 @@ struct NativeChapterTextReaderView: View {
         scrollState.visibleBlockID = nil
         scrollState.isScrollActive = false
         scrollState.isDecelerating = false
-        currentSectionTargetIndex = nil
+        sectionPresentation.index = nil
         failureMessage = nil
         hasRequestedFallback = false
         expandedMedia = nil
@@ -1295,16 +1294,12 @@ struct NativeChapterTextReaderView: View {
         openURL(url)
     }
 
-    private var currentSectionTarget: NativeReaderSectionTarget? {
-        currentSectionTargetIndex.map { sectionTargets[$0] } ?? sectionTargets.first
-    }
-
-    private var currentBookmarkSectionID: Int64? {
-        guard pendingInitialBlockID == nil else { return nil }
-        return NativeReaderBookmarkTargetResolver.sectionID(
-            at: currentSectionTargetIndex ?? sectionTargets.indices.first,
-            targets: sectionTargets,
-            resolve: { sectionSummary(for: $0)?.id }
+    private func chapterTitle(compact: Bool = false) -> some View {
+        NativeReaderTrackedChapterTitle(
+            title: chapter.title, accent: accentColor, compact: compact,
+            targets: sectionTargets, presentation: sectionPresentation,
+            isRestoring: pendingInitialBlockID != nil,
+            resolveSection: { sectionSummary(for: $0)?.id }
         )
     }
 
@@ -1317,7 +1312,7 @@ struct NativeChapterTextReaderView: View {
                 ChapterSectionPickerRow(
                     title: target.menuLabel,
                     depth: target.pickerDepth,
-                    isCurrent: currentSectionTargetIndex.map { sectionTargets[$0].id == target.id } ?? false,
+                    isCurrent: sectionPresentation.index.map { sectionTargets[$0].id == target.id } ?? false,
                     accent: accentColor
                 ) {
                     if isEvidenceReaderCard { LocalPerformanceRecorder.record(.evidenceChapterJumpRequested) }
@@ -1461,8 +1456,8 @@ struct NativeChapterTextReaderView: View {
     ) {
         guard let targetIndex else { return }
         let target = sectionTargets[targetIndex]
-        if currentSectionTargetIndex != targetIndex {
-            currentSectionTargetIndex = targetIndex
+        if sectionPresentation.index != targetIndex {
+            sectionPresentation.index = targetIndex
         }
 
         if updatesRememberedSection,
@@ -1527,6 +1522,34 @@ struct NativeChapterTextReaderView: View {
         )
     }
 
+}
+
+@MainActor @Observable
+private final class NativeReaderSectionPresentation {
+    var index: Int?
+}
+
+private struct NativeReaderTrackedChapterTitle: View {
+    let title: String
+    let accent: Color
+    let compact: Bool
+    let targets: [NativeReaderSectionTarget]
+    let presentation: NativeReaderSectionPresentation
+    let isRestoring: Bool
+    let resolveSection: (NativeReaderSectionTarget) -> Int64?
+
+    var body: some View {
+        // Keep the scroll-driven observation in the title. The chapter rows
+        // do not depend on which section is currently reported.
+        let index = presentation.index ?? targets.indices.first
+        let current = index.flatMap { targets.indices.contains($0) ? targets[$0] : nil }
+        let sectionID = isRestoring ? nil : NativeReaderBookmarkTargetResolver.sectionID(
+            at: index, targets: targets, resolve: resolveSection
+        )
+        ReaderChapterTitle(title: title, currentSection: current?.menuLabel ?? "",
+                           accent: accent, compact: compact)
+            .sourceProblemReporting(sectionID: sectionID)
+    }
 }
 
 private struct NativeReaderRestorationLease {
@@ -4035,6 +4058,7 @@ enum NativeReaderStackPolicy {
 
 private final class NativeReaderTextGroupStore: ObservableObject {
     @Published private(set) var groups: [NativeReaderTextGroup] = []
+    let groupedComposition = NativeReaderGroupedTextComposition()
     private var prepared: NativeReaderPreparedDocument?
     private var textByTarget: [Int: NativeReaderPassageText] = [:]
     private var savedByTarget: [Int: (evidence: ReaderEvidenceText, saved: NativeReaderSavedText)] = [:]
@@ -4045,6 +4069,7 @@ private final class NativeReaderTextGroupStore: ObservableObject {
     }
 
     func prepare(_ document: NativeReaderPreparedDocument) {
+        groupedComposition.removeAll()
         prepared = document
         findIndex?.cancel()
         findIndex = nil
@@ -4139,9 +4164,10 @@ struct NativeReaderTextGroup: Identifiable, Equatable {
 
 /// Uses the same selectable UIKit text host as the live reader. Each grouped
 /// passage adds its typography and authored links to the shared text storage.
-struct NativeReaderGroupedTextView: View, Equatable {
+private struct NativeReaderGroupedTextView: View, Equatable {
     let group: NativeReaderTextGroup
     let routeID: String
+    let composition: NativeReaderGroupedTextComposition
     let theme: ReaderTheme
     let accent: UIColor
     let saved: NativeReaderSavedText
@@ -4153,10 +4179,9 @@ struct NativeReaderGroupedTextView: View, Equatable {
 
     @Environment(\.readerDefinitionContext) private var definitionContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @StateObject private var composition = NativeReaderGroupedTextComposition()
-
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.group == rhs.group && lhs.saved == rhs.saved && lhs.selection === rhs.selection && lhs.routeID == rhs.routeID
+            && lhs.composition === rhs.composition
             && lhs.theme == rhs.theme && lhs.accent.isEqual(rhs.accent) && lhs.highlights == rhs.highlights
             && lhs.activeSearchMatchID == rhs.activeSearchMatchID
     }
@@ -4282,8 +4307,7 @@ struct NativeReaderGroupedTextView: View, Equatable {
     }
 }
 
-@MainActor
-private final class NativeReaderGroupedTextComposition: ObservableObject {
+private final class NativeReaderGroupedTextComposition {
     struct Key: Equatable {
         let group: NativeReaderTextGroup
         let routeID: String
@@ -4294,13 +4318,38 @@ private final class NativeReaderGroupedTextComposition: ObservableObject {
         let dynamicTypeSize: DynamicTypeSize
     }
 
-    private var cached: (key: Key, text: NSAttributedString, components: [NSRange])?
+    private final class Entry: NSObject {
+        let key: Key
+        let text: NSAttributedString
+        let components: [NSRange]
+
+        init(key: Key, text: NSAttributedString, components: [NSRange]) {
+            self.key = key
+            self.text = text
+            self.components = components
+        }
+    }
+
+    // Lazy rows can be recomposed or remounted as they enter the viewport.
+    // Retain their immutable text for this chapter with a bounded cache.
+    private let cache: NSCache<NSString, Entry> = {
+        let cache = NSCache<NSString, Entry>()
+        cache.countLimit = 64
+        cache.totalCostLimit = 6 * 1024 * 1024
+        return cache
+    }()
 
     func content(for key: Key, build: () -> (text: NSAttributedString, components: [NSRange]))
         -> (text: NSAttributedString, components: [NSRange]) {
-        if let cached, cached.key == key { return (cached.text, cached.components) }
+        let groupID = key.group.id as NSString
+        if let cached = cache.object(forKey: groupID), cached.key == key {
+            return (cached.text, cached.components)
+        }
         let content = build()
-        cached = (key, content.text, content.components)
+        cache.setObject(Entry(key: key, text: content.text, components: content.components),
+                        forKey: groupID, cost: max(1, content.text.length * 8))
         return content
     }
+
+    func removeAll() { cache.removeAllObjects() }
 }
