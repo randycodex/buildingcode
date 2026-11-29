@@ -45,6 +45,7 @@ struct ReaderView: View {
     let codeSectionID: Int64?
     let returnsToProjectsAfterRemoval: Bool
     let usesCompactSourceHeader: Bool
+    let showsSearchPassageHeading: Bool
     let selectedExcerpts: [String]
     let fireSubsection: NativeFireCodeSubsection?
 
@@ -54,6 +55,7 @@ struct ReaderView: View {
         codeSectionID: Int64? = nil,
         returnsToProjectsAfterRemoval: Bool = false,
         usesCompactSourceHeader: Bool = false,
+        showsSearchPassageHeading: Bool = false,
         selectedExcerpts: [String] = [],
         fireSubsection: NativeFireCodeSubsection? = nil,
         preparedPassage: PreparedPassage? = nil
@@ -63,6 +65,7 @@ struct ReaderView: View {
         self.codeSectionID = codeSectionID
         self.returnsToProjectsAfterRemoval = returnsToProjectsAfterRemoval
         self.usesCompactSourceHeader = usesCompactSourceHeader
+        self.showsSearchPassageHeading = showsSearchPassageHeading
         self.selectedExcerpts = selectedExcerpts
         self.fireSubsection = fireSubsection
         let passage = preparedPassage.flatMap { $0.detail.id == sectionID ? $0 : nil }
@@ -143,7 +146,11 @@ struct ReaderView: View {
 
             ScrollView {
                 if let detail {
+                    let firePassage = showsFireParent ? nil : fireSubsection?.body(in: detail.officialText)
                     VStack(alignment: .leading, spacing: CodeScreenMetrics.contentSpacingBelowTitle) {
+                        if showsSearchPassageHeading {
+                            searchPassageHeading(detail: detail, fireSubsection: firePassage == nil ? nil : fireSubsection)
+                        }
                         if !library.codeSections.isEmpty {
                             CodeEyebrow(text: sourceContextLabel(for: detail), accent: accentColor)
                         }
@@ -163,12 +170,13 @@ struct ReaderView: View {
                             }
                         }
 
-                        if let fireSubsection, !showsFireParent,
-                           let passage = fireSubsection.body(in: detail.officialText) {
-                            Text(fireSubsection.heading)
-                                .font(CodeTypography.codeSectionTitle)
-                                .accessibilityAddTraits(.isHeader)
-                                .accessibilityIdentifier("passage-fire-subsection")
+                        if let fireSubsection, let passage = firePassage {
+                            if !showsSearchPassageHeading {
+                                Text(fireSubsection.heading)
+                                    .font(CodeTypography.codeSectionTitle)
+                                    .accessibilityAddTraits(.isHeader)
+                                    .accessibilityIdentifier("passage-fire-subsection")
+                            }
                             if !passage.isEmpty {
                                 Text(passage).textSelection(.enabled)
                             }
@@ -426,6 +434,24 @@ struct ReaderView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("passage-section-context")
+    }
+
+    private func searchPassageHeading(detail: ReaderSectionDetail, fireSubsection: NativeFireCodeSubsection?) -> some View {
+        let heading: Text
+        if let fireSubsection {
+            heading = Text(fireSubsection.heading)
+        } else if detail.kind == .textBlock {
+            heading = Text(detail.displayTitle)
+        } else {
+            let number = Text(detail.sectionNumber).foregroundColor(accentColor)
+            heading = Text("\(number) \(detail.displayTitle)")
+        }
+        return heading
+            .font(CodeTypography.codeSectionTitle)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(fireSubsection == nil ? "passage-section-title" : "passage-fire-subsection")
     }
 
     private func sourceContextLabel(for detail: ReaderSectionDetail) -> String {

@@ -1793,6 +1793,7 @@ private struct SearchChapterReaderDestination: View {
                     sectionID: initialSection.id,
                     codeVersion: library.selectedVersion?.codeVersion,
                     usesCompactSourceHeader: true,
+                    showsSearchPassageHeading: true,
                     fireSubsection: fireSubsection,
                     preparedPassage: verifiedPassage
                 )

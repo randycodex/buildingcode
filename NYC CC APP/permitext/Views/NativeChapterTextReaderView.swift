@@ -1676,21 +1676,27 @@ struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
 
     static func blocks(from blocks: [NativeReaderRuntimeBlock]) -> [NativeReaderDisplayBlock] {
         var currentIndentation: CGFloat = 0
-        return blocks.flatMap { block in
+        var result: [NativeReaderDisplayBlock] = []
+        result.reserveCapacity(blocks.count)
+        for block in blocks {
             if block.kind == .heading {
                 currentIndentation = NativeReaderHeadingPresentation(block: block).indentation
             }
-            let expandedBlocks = provisionDisplayBlocks(from: block)
-            return expandedBlocks.map { expandedBlock in
-                NativeReaderDisplayBlock(
-                    id: expandedBlock.block.id,
-                    sourceBlockID: block.id,
-                    block: expandedBlock.block,
-                    hierarchyIndentation: currentIndentation,
-                    usesCompactSpacing: expandedBlock.usesCompactSpacing
-                )
+            if let provisions = splitProvisions(in: block) {
+                for provision in provisions {
+                    result.append(NativeReaderDisplayBlock(
+                        id: provision.id, sourceBlockID: block.id, block: provision,
+                        hierarchyIndentation: currentIndentation, usesCompactSpacing: true
+                    ))
+                }
+            } else {
+                result.append(NativeReaderDisplayBlock(
+                    id: block.id, sourceBlockID: block.id, block: block,
+                    hierarchyIndentation: currentIndentation, usesCompactSpacing: false
+                ))
             }
         }
+        return result
     }
 
     static func sourceBlockID(
@@ -1702,19 +1708,17 @@ struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
         })?.id
     }
 
-    private static func provisionDisplayBlocks(
-        from block: NativeReaderRuntimeBlock
-    ) -> [(block: NativeReaderRuntimeBlock, usesCompactSpacing: Bool)] {
-        guard block.kind == .paragraph else {
-            return [(block, false)]
-        }
+    private static func splitProvisions(in block: NativeReaderRuntimeBlock) -> [NativeReaderRuntimeBlock]? {
+        guard block.kind == .paragraph else { return nil }
 
         let sourceRuns = block.runs.isEmpty
             ? [NativeReaderRuntimeTextRun(text: block.plainText, styles: [], linkTarget: nil)]
             : block.runs
+        // A single line cannot contain two provision starts.
+        guard sourceRuns.contains(where: { $0.text.utf8.contains(0x0A) }) else { return nil }
         let lines = textLines(from: sourceRuns)
         guard lines.filter({ isProvisionLine(text(from: $0)) }).count >= 2 else {
-            return [(block, false)]
+            return nil
         }
 
         var segments: [[NativeReaderRuntimeTextRun]] = []
@@ -1737,19 +1741,11 @@ struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
 
         return segments.enumerated().map { index, runs in
             let displayID = index == 0 ? block.id : block.id + "::segment-" + String(index)
-            return (
-                NativeReaderRuntimeBlock(
-                    id: displayID,
-                    kind: block.kind,
-                    sourceOrder: block.sourceOrder,
-                    sectionID: block.sectionID,
-                    anchorIDs: block.anchorIDs,
-                    plainText: text(from: runs),
-                    runs: runs,
-                    headingLevel: block.headingLevel,
-                    listItems: block.listItems
-                ),
-                true
+            return NativeReaderRuntimeBlock(
+                id: displayID, kind: block.kind, sourceOrder: block.sourceOrder,
+                sectionID: block.sectionID, anchorIDs: block.anchorIDs,
+                plainText: text(from: runs), runs: runs, headingLevel: block.headingLevel,
+                listItems: block.listItems
             )
         }
     }

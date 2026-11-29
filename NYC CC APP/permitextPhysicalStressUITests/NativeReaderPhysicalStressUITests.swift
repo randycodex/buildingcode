@@ -2039,7 +2039,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         let clear = app.buttons["Clear search"]
         if clear.exists { clear.tap() }
-        let section = "403.2.3.3"
+        let section = "101.4.5"
         field.tap()
         field.typeText(section + "\n")
 
@@ -2051,19 +2051,22 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         // A different result can mention this section in its excerpt. Use the
         // original 2022 source identity for the enacted section itself.
-        let result = app.buttons["search-result-2022 CONSTRUCTION CODES|261"]
+        let result = app.buttons["search-result-2022 CONSTRUCTION CODES|9"]
         let actionable = NSPredicate { _, _ in result.exists && result.isHittable }
         guard XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: actionable, object: nil)], timeout: 15) == .completed else {
             XCTFail("The exact 2022 Building Code result was not visible. \(app.debugDescription)")
             return
         }
-        XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Concrete and masonry walls"))
+        XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Fire prevention"))
         result.tap()
 
         let close = app.buttons["Close passage"]
         let card = element(in: app, identifier: "search-passage-card")
         XCTAssertTrue(close.waitForExistence(timeout: 20))
         XCTAssertTrue(app.navigationBars[section].waitForExistence(timeout: 15))
+        let heading = app.staticTexts["passage-section-title"]
+        XCTAssertTrue(heading.isHittable)
+        XCTAssertEqual(heading.label, "101.4.5 Fire prevention.")
         let edition = app.staticTexts.matching(NSPredicate(format:
             "label CONTAINS[c] %@ AND label CONTAINS %@", "Building Code", "2022")).firstMatch
         XCTAssertTrue(edition.waitForExistence(timeout: 10))

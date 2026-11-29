@@ -121,6 +121,44 @@ private func documentRelativePath(for document: NativeReaderChapterDocument) -> 
     "\(document.packageID)/prepared/native-reader-v1/chapters/\(document.documentID).json.lzfse"
 }
 
+private func encodedRuntimeDocument(_ document: NativeReaderChapterDocument) throws -> Data {
+    let data = try CorpusInventoryGenerator.encodedCompactJSON(document)
+    // Keep ordinary documents in their existing representation. On large documents,
+    // group plain paragraphs into typed columns to avoid tens of thousands of
+    // keyed objects and redundant copies of the same string in text runs.
+    let minimumParagraphCount = 4_096
+    guard document.blocks.count >= minimumParagraphCount else { return data }
+    var positions: [Int] = []
+    var ids: [String] = []
+    var sourceOrders: [Int] = []
+    var sectionIDs: [Any] = []
+    var texts: [String] = []
+    for (position, block) in document.blocks.enumerated() {
+        guard block.kind == .paragraph, block.anchorIDs.isEmpty, block.headingLevel == nil,
+              block.listItems.isEmpty, block.table == nil, block.media.isEmpty, block.caption == nil,
+              block.runs.count == 1, let run = block.runs.first, run.text.utf8.elementsEqual(block.plainText.utf8),
+              run.styles.isEmpty, run.linkTarget == nil else { continue }
+        positions.append(position)
+        ids.append(block.id)
+        sourceOrders.append(block.sourceOrder)
+        sectionIDs.append(block.sectionID.map { $0 as Any } ?? NSNull())
+        texts.append(block.plainText)
+    }
+    guard positions.count >= minimumParagraphCount,
+          var payload = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let blocks = payload["blocks"] as? [[String: Any]], blocks.count == document.blocks.count else { return data }
+    let packedPositions = Set(positions)
+    payload["blocks"] = [
+        "otherBlocks": blocks.indices.filter { !packedPositions.contains($0) }.map { blocks[$0] },
+        "positions": positions,
+        "ids": ids,
+        "sourceOrders": sourceOrders,
+        "sectionIDs": sectionIDs,
+        "texts": texts
+    ]
+    return try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys, .withoutEscapingSlashes])
+}
+
 private func verifyDocumentSet(
     sourceRoot: URL,
     expectedPaths: Set<String>,
@@ -205,7 +243,7 @@ private func analyzeChaptersInIsolatedWorkers(
                         throw CommandLineError.workerFailed("\(chapterURL.path) exited \(process.terminationStatus)")
                     }
                     let analysis = try JSONDecoder().decode(NativeReaderChapterAnalysis.self, from: data)
-                    let documentData = try CorpusInventoryGenerator.encodedCompactJSON(analysis.document)
+                    let documentData = try encodedRuntimeDocument(analysis.document)
                     let documentPath = documentRelativePath(for: analysis.document)
                     let documentURL = sourceRoot.appendingPathComponent(documentPath)
                     let compressedData = try writeOrCheckCompressedDocument(
