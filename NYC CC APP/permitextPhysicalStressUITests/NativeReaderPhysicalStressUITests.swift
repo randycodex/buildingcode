@@ -2026,6 +2026,72 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testSearchActionsAndIndependentEditionExpansion() throws {
+#if !DEBUG
+        throw XCTSkip("Requires the isolated Debug account fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--compact-search-history-fixture",
+                               "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons["Search"].tap()
+        let field = app.textFields["Search codes"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
+
+        let actions = app.buttons["search-actions"]
+        func openCodeSources(expectsHistorySort: Bool) {
+            XCTAssertTrue(actions.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            actions.tap()
+            let sources = app.buttons["Code sources"]
+            XCTAssertTrue(sources.waitForExistence(timeout: 5))
+            XCTAssertEqual(app.buttons["Sort"].exists, expectsHistorySort)
+            sources.tap()
+            let closeSources = app.buttons["active-sources-close"]
+            XCTAssertTrue(closeSources.waitForExistence(timeout: 10))
+            closeSources.tap()
+        }
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@",
+            "search-recent-passage-")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        openCodeSources(expectsHistorySort: true)
+
+        field.tap()
+        field.typeText("101.4.5\n")
+        let scroll = app.scrollViews["search-results-scroll"]
+        func edition(_ year: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@",
+                "search-group-", "Building Code · \(year)")).firstMatch
+        }
+        func isExpanded(_ group: XCUIElement) -> Bool {
+            (group.value as? String)?.hasPrefix("Expanded") == true
+        }
+        let modern = edition("2022")
+        let historical = edition("2014")
+        XCTAssertTrue(modern.wait(for: \.isHittable, toEqual: true, timeout: 45))
+        openCodeSources(expectsHistorySort: false)
+        if !isExpanded(modern) { modern.tap() }
+        XCTAssertTrue(isExpanded(modern))
+
+        for _ in 0..<8 where !historical.isHittable {
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+                .press(forDuration: 0.05, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.48)),
+                       withVelocity: .slow, thenHoldForDuration: 0)
+        }
+        XCTAssertTrue(historical.isHittable)
+        XCTAssertFalse(isExpanded(historical))
+        let headerY = historical.frame.minY
+        historical.tap()
+        XCTAssertTrue(isExpanded(historical))
+        XCTAssertEqual(historical.frame.minY, headerY, accuracy: 4, "Expanding an edition should keep its header in place.")
+        XCTAssertTrue(isExpanded(modern), "Opening the 2014 edition should leave 2022 expanded.")
+        historical.tap()
+        XCTAssertFalse(isExpanded(historical))
+        XCTAssertEqual(historical.frame.minY, headerY, accuracy: 4, "Collapsing an edition should keep its header in place.")
+        XCTAssertTrue(isExpanded(modern))
+#endif
+    }
+
     func testExact2022SearchResultOpensPassageAndReturnsToQuery() throws {
 #if !DEBUG
         throw XCTSkip("Requires the isolated Debug account fixture.")
@@ -3916,7 +3982,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let heading = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "702.1 Definitions")).firstMatch
         XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 20))
         keepScreenshot(named: "Evidence compact Chapter 7 header", from: app)
-        swipeToCloseEvidence(card, handle: app.buttons["project-evidence-reader-handle"], returningTo: evidence)
+        let handle = app.buttons["project-evidence-reader-handle"]
+        XCTAssertGreaterThanOrEqual(handle.frame.height, 43.5)
+        swipeToCloseEvidence(card, handle: handle, returningTo: evidence, startingAt: 0.84)
     }
 
     func testEvidenceHTMLReaderHidesChapterToolsAndSwipesClosed() throws {
@@ -3949,8 +4017,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Search this chapter"].exists)
     }
 
-    private func swipeToCloseEvidence(_ card: XCUIElement, handle: XCUIElement, returningTo evidence: XCUIElement) {
-        let touch = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    private func swipeToCloseEvidence(_ card: XCUIElement, handle: XCUIElement, returningTo evidence: XCUIElement,
+                                      startingAt verticalFraction: CGFloat = 0.5) {
+        let touch = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: verticalFraction))
         touch.press(forDuration: 0.05, thenDragTo: touch.withOffset(CGVector(dx: 0, dy: 180)),
                     withVelocity: .slow, thenHoldForDuration: 0)
         XCTAssertTrue(waitForNonexistence(card), "Dragging from the top handle should dismiss the Evidence Reader.")

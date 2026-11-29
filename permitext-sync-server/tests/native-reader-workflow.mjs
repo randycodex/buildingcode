@@ -201,7 +201,7 @@ ${handoff}
   precondition(handoffs.shouldRestoreVersion(in:.secondary),"Manual cancellation releases restoration suppression")
   handoffs.finish(current,in:.secondary)
   precondition(handoffs.requests[.primary]?.id == untouched,"Late old completion cannot consume another Reader's request")
-  print("PASS: native destination account isolation/deletion/access/storage guards, preserved membership and scoped removal; concise result metadata and single-group-only expansion; explicit Reader handoff isolation, cold restoration race, manual cancellation and stale-session/revision rejection")
+  print("PASS: native destination account isolation/deletion/access/storage guards, preserved membership and scoped removal; concise result metadata and automatic first-group expansion; explicit Reader handoff isolation, cold restoration race, manual cancellation and stale-session/revision rejection")
  }
 }
 `;

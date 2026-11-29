@@ -1403,7 +1403,7 @@ struct ReaderCardPresentation<Content: View>: View {
                                 ReaderFloatingCard(identifier: "project-evidence-reader-card",
                                                    handleIdentifier: "project-evidence-reader-handle",
                                                    dismissLabel: "Close Evidence Reader", onDismiss: dismissReader,
-                                                   handleHeight: 28, showsGlassEdge: true) {
+                                                   handleHeight: 28, handleHitHeight: 44, showsGlassEdge: true) {
                                     NavigationStack {
                                         selection.bookmark.chapterReader(in: selection.folderID, library: library)
                                     }
@@ -1563,6 +1563,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     let onDismiss: () -> Void
     var onExpand: (() -> Void)? = nil
     var handleHeight: CGFloat = 32
+    var handleHitHeight: CGFloat? = nil
     var showsGlassEdge = false
     @ViewBuilder let content: () -> Content
     @ViewBuilder let surface: () -> Surface
@@ -1574,10 +1575,19 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
         let shape = RoundedRectangle(cornerRadius: ReaderSheetSurface.cornerRadius, style: .continuous)
 
         VStack(spacing: 0) {
+            Color.clear.frame(height: handleHeight)
+                .accessibilityHidden(true)
+            content()
+        }
+        .background { surface().allowsHitTesting(false) }
+        .overlay(alignment: .top) {
+            // Extend the gesture over the card header while keeping the visible spacing.
             Capsule()
                 .fill(.secondary)
                 .frame(width: 44, height: 5)
-                .frame(maxWidth: .infinity, minHeight: handleHeight)
+                .frame(maxWidth: .infinity)
+                .frame(height: handleHeight)
+                .frame(height: handleHitHeight ?? handleHeight, alignment: .top)
                 .contentShape(Rectangle())
                 .gesture(handleGesture)
                 .accessibilityElement(children: .ignore)
@@ -1586,10 +1596,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
                 .accessibilityHint("Drag down or activate to close the card")
                 .accessibilityIdentifier(handleIdentifier)
                 .accessibilityAction(.default, onDismiss)
-
-            content()
         }
-        .background { surface().allowsHitTesting(false) }
         .overlay {
             if showsGlassEdge {
                 // The chapter paints an opaque background. Draw the same sheet glass over its perimeter.

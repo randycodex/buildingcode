@@ -108,6 +108,8 @@ actor SearchSessionPersistence {
  var cachedFilteredResults: [Int] = []
  var isSearchRequestPending = false
  var restoredSessionScope: SearchWorkspaceScope? = .init(accountID: "A", projectID: nil)
+ var expandedSearchGroups: Set<String> = []
+ var didResolveAutomaticExpansion = false
  var searchFilterCodeSectionIDs: Set<Int64> = []
  var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
  private var preparedPassageReuseContext: SearchPassageReuseContext?
@@ -277,7 +279,9 @@ actor SearchSessionPersistence {
   precondition(restored.query == saved.query && restored.selectedResultIdentity == "2022:7")
   precondition(restored.resultPositionID == "result:2022:7" && restored.pendingScrollTargetID == "result:2022:7")
 
-  let newProject = SearchProbe(); newProject.restoredSessionScope = nil
+  let newProject = SearchProbe()
+  newProject.expandedSearchGroups = ["2022", "2014"]
+  newProject.didResolveAutomaticExpansion = true
   newProject.library.searchWorkspaceProjectID = "new-project"
   let readCount = await SearchSessionPersistence.shared.reads
   let restoringNewProject = Task { await newProject.restore() }
@@ -285,6 +289,7 @@ actor SearchSessionPersistence {
   await SearchSessionPersistence.shared.finish(SearchSessionSnapshot())
   await restoringNewProject.value
   precondition(newProject.query.isEmpty && newProject.selectedResultIdentity == nil && newProject.resultPositionID == nil)
+  precondition(newProject.expandedSearchGroups.isEmpty && !newProject.didResolveAutomaticExpansion)
 
   // Result openings share the same detachment while preserving history separately.
   let result = SearchProbe(); result.query = "concrete"; result.cachedFilteredResults = [1]

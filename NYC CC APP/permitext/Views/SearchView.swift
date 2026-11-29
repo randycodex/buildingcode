@@ -612,6 +612,7 @@ struct SearchView: View {
                                     Divider()
                                 }
                                 .background(familyBackground)
+                                .id("edition:\(group.id)")
                                 if expandedSearchGroups.contains(group.id) {
                                     ForEach(group.results, id: \.searchIdentity) { result in
                                         searchResultLink(result, groupID: group.id)
@@ -667,8 +668,8 @@ struct SearchView: View {
     private var searchToolbar: some ToolbarContent {
         CodeMainScreenToolbarTitle(title: "Search", alignment: .center)
         IconToolbarGroup {
-            if isHistoryVisible && !cachedRecentEntries.isEmpty {
-                Menu {
+            Menu {
+                if isHistoryVisible && !cachedRecentEntries.isEmpty {
                     Menu("Sort", systemImage: "arrow.up.arrow.down") {
                         Picker("Sort recently opened passages", selection: $recentlyOpenedOrder) {
                             ForEach(RecentlyOpenedOrder.allCases) { order in
@@ -677,21 +678,15 @@ struct SearchView: View {
                         }
                         .pickerStyle(.inline)
                     }
-                    Button("Code sources", systemImage: "books.vertical") { showsCodeSources = true }
-                } label: {
-                    ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
                 }
-                .menuStyle(.button)
-                .menuIndicator(.hidden)
-                .accessibilityLabel("Search actions")
-                .accessibilityIdentifier("search-actions")
-            } else {
-                Button { showsCodeSources = true } label: {
-                    ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
-                }
-                .accessibilityLabel("Code sources")
-                .accessibilityIdentifier("search-manage-code-sources")
+                Button("Code sources", systemImage: "books.vertical") { showsCodeSources = true }
+            } label: {
+                ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
             }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .accessibilityLabel("Search actions")
+            .accessibilityIdentifier("search-actions")
         }
     }
 
@@ -763,6 +758,8 @@ struct SearchView: View {
             passageDetail = nil
             pendingPassageDetail = nil
             searchNavigationPath = NavigationPath()
+            expandedSearchGroups.removeAll()
+            didResolveAutomaticExpansion = false
         }
         let requestedScope = sessionScope
         let requestedAccountID = requestedScope.accountID
@@ -1384,7 +1381,7 @@ struct SearchView: View {
     }
 
     private var previewRequestID: String {
-        "\(sessionScope)|\(library.activeCodeSourceRevision.uuidString)|\(query)|\(searchFilterCodeSectionIDs.sorted())|\(expandedSearchGroups.sorted())|\(previewsEnabled)"
+        "\(sessionScope)|\(library.activeCodeSourceRevision.uuidString)|\(query)|\(searchFilterCodeSectionIDs.sorted())|\(previewsEnabled)"
     }
 
     private func releaseScrollAnchorForPassageDetail() {
@@ -1651,8 +1648,11 @@ struct SearchView: View {
         let title = compactGroupTitle(group)
         return Button {
             didResolveAutomaticExpansion = true
-            expandedSearchGroups = expanded ? [] : [group.id]
-            scrollTargetID = "family:\(group.familyName)"
+            if expanded {
+                expandedSearchGroups.remove(group.id)
+            } else {
+                expandedSearchGroups.insert(group.id)
+            }
         } label: {
             HStack(spacing: 12) {
                 Text(group.editionLabel)
