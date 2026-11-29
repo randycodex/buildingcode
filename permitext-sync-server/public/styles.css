@@ -22475,6 +22475,7 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 }
 
 .search-panel .result-row[data-source-result-open] :is(.result-heading, .result-number, .result-title, p, mark),
+.search-panel .search-jump-tile[data-source-result-open] :is(strong, .search-jump-code, .search-jump-time, .search-jump-preview),
 .saved-panel .saved-section-row[data-source-result-open] :is(.saved-section-meta, .saved-section-title, .saved-paragraph-preview) {
   color: var(--reader-notes-active-text);
 }

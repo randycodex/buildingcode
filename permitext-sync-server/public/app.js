@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-evidence-save-color-v2728";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-search-detail-color-v2729";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-evidence-save-color-v2728";
+} from "./offline-storage.js?v=20261129-search-detail-color-v2729";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -6592,14 +6592,17 @@ function sourceResultReaderOwner(paneID, paneIDs = state.paneOrder || []) {
   return /^utility:(?:search|saved)(?::|$)/.test(owner) && paneIDs.includes(owner) ? owner : "";
 }
 
+function openSourceResultPanel(owner) {
+  if (!owner) return null;
+  return track.querySelector(`.reader-panel[data-result-reader-owner="${CSS.escape(owner)}"]`);
+}
+
 function openSourceResultKey(owner) {
-  if (!owner) return "";
-  return track.querySelector(`.reader-panel[data-result-reader-owner="${CSS.escape(owner)}"][data-source-result-key]`)
-    ?.dataset.sourceResultKey || "";
+  return openSourceResultPanel(owner)?.dataset.sourceResultKey || "";
 }
 
 function setSourceResultRowOpen(button, isOpen) {
-  button.closest(".result-row, .saved-section-row")?.toggleAttribute("data-source-result-open", isOpen);
+  button.closest(".result-row, .saved-section-row, .search-jump-tile")?.toggleAttribute("data-source-result-open", isOpen);
   if (isOpen) button.setAttribute("aria-current", "true");
   else button.removeAttribute("aria-current");
 }
@@ -6608,12 +6611,13 @@ function syncOpenSourceResultRows(owner) {
   const list = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(owner)}"]`);
   if (!list) return;
   for (const row of list.querySelectorAll("[data-source-result-open]")) {
-    setSourceResultRowOpen(row.querySelector(".result-row-main, .saved-section-open"), false);
+    setSourceResultRowOpen(row.querySelector(".result-row-main, .saved-section-open, .search-jump-open"), false);
   }
-  const key = openSourceResultKey(owner);
-  if (!key) return;
-  const escapedKey = CSS.escape(key);
-  const button = list.querySelector(`.result-row-main[data-search-result-key="${escapedKey}"], .saved-section-row[data-saved-evidence-key="${escapedKey}"] > .saved-section-open`);
+  const detail = openSourceResultPanel(owner);
+  const key = detail?.dataset.sourceResultKey;
+  const recentIdentity = detail?.dataset.sourceResultRecentIdentity;
+  const button = (key && list.querySelector(`.result-row-main[data-search-result-key="${CSS.escape(key)}"], .saved-section-row[data-saved-evidence-key="${CSS.escape(key)}"] > .saved-section-open`)) ||
+    (recentIdentity && list.querySelector(`.search-jump-tile[data-recent-view-identity="${CSS.escape(recentIdentity)}"] > .search-jump-open`));
   if (button) setSourceResultRowOpen(button, true);
 }
 
@@ -22517,7 +22521,7 @@ function updateVisibleSearchHistoryEntry(panel, entry) {
 async function openRecentlyViewedInReader(searchInstance, entry) {
   if (!searchInstance?.id || !entry) return;
   try {
-    await openSearchResultDetail(recentViewNavigationSource(entry), searchInstance);
+    await openSearchResultDetail(recentViewNavigationSource(entry), searchInstance, { recentIdentity: recentViewIdentity(entry) });
   } catch (error) {
     console.warn("Could not open recently viewed section.", error);
     presentWorkspaceIssue(error?.message || "This section could not be loaded. Try opening it again.");
@@ -22706,6 +22710,7 @@ async function renderSearchHistory(panel, instance, options = {}) {
 
   if (jumpSection) {
     results.append(jumpSection);
+    syncOpenSourceResultRows(paneIDForUtilityInstance(instance));
     const list = jumpSection.querySelector(".search-jump-list");
     requestAnimationFrame(() => {
       if (!list.isConnected || String(instance.query || "").trim()) return;
@@ -23842,7 +23847,7 @@ const sectionDetailOpeningAttempts = new Map();
 const sectionDetailSearchContexts = new WeakMap();
 const searchReaderFocusOrigins = new WeakMap();
 
-async function openSearchResultDetail(item, searchInstance, { trigger, resultKey, keyboard, forceNewReader = false } = {}) {
+async function openSearchResultDetail(item, searchInstance, { trigger, resultKey, recentIdentity, keyboard, forceNewReader = false } = {}) {
   if (workspaceColumnsRequireProject() || searchInstance?.key !== "search") return null;
   const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
   const generation = state.workflowNavigationGeneration || 0;
@@ -23855,6 +23860,7 @@ async function openSearchResultDetail(item, searchInstance, { trigger, resultKey
     JSON.stringify(searchInstance.querySourceKeys) === sourceKeys;
   const reader = await openSourceInReader(item, paneID, { sourceSurface: "search", isCurrent, forceNewReader,
     sourceResultKey: forceNewReader ? undefined : resultKey || "",
+    sourceResultRecentIdentity: recentIdentity,
     evidenceAnchor: item.evidenceAnchor || null, searchQuery: query, searchMatchMode: searchInstance.matchMode });
   if (!reader || !isCurrent()) return reader;
   if (trigger) searchReaderFocusOrigins.set(reader, { paneID, searchInstance, searchKey, resultKey, forceNewReader });
@@ -43334,17 +43340,20 @@ function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options =
       content.querySelectorAll(".is-source-target").forEach((candidate) => {
         candidate.classList.remove("is-source-target");
       });
+      let section = target.closest?.(".chapter-section");
       // Evidence uses saved text ranges, which are updated when a bookmark changes.
       if (options.followSavedState || options.savedExcerpts) highlightReaderDestination(content, null);
       if (options.savedExcerpts) {
-        const section = target.closest(".chapter-section");
         target = section?._readerEvidence?.firstTarget(item.sectionID) || section || target;
-      } else if (!options.followSavedState) target.classList.add("is-source-target");
+        section = target.closest?.(".chapter-section");
+      } else if (!options.followSavedState) {
+        const colorTarget = section && target.matches?.(".reader-section-title") ? section : target;
+        colorTarget.classList.add("is-source-target");
+      }
       reader.sourceRevealToken = null;
       if (evidenceAnchor?.passages?.length) {
         revealNotebookEvidencePassages(target, evidenceAnchor);
       }
-      const section = target.closest?.(".chapter-section");
       const scrollTarget = options.researchPassage&&precisePassage?target:section ? readerSearchMatchScrollTarget(content, section, target) : target;
       if (options.immediate) {
         cancelReaderSectionAlignment(content);
@@ -43602,6 +43611,8 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
   if (options.sourceResultKey !== undefined && destinationPanel?.dataset.resultReaderOwner === anchorPaneID) {
     if (options.sourceResultKey) destinationPanel.dataset.sourceResultKey = options.sourceResultKey;
     else delete destinationPanel.dataset.sourceResultKey;
+    if (fromSearch) destinationPanel.dataset.sourceResultRecentIdentity = options.sourceResultRecentIdentity ||
+      recentViewIdentity({ ...navigationItem, projectID: activeRecentViewProjectID() });
     syncOpenSourceResultRows(anchorPaneID);
   }
   scrollPaneIntoView(paneID, createdReader || options.forceNewReader ? "smooth" : "auto", { includeSourceList: !options.forceNewReader });
