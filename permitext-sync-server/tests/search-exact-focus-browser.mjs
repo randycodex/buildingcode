@@ -11,12 +11,23 @@ const browser = await chromium.launch({
 });
 const errors = [];
 
-async function openSearch(viewport, hasTouch = false) {
-  const page = await browser.newPage({ viewport, hasTouch, reducedMotion: "reduce" });
+async function openProject(viewport, { hasTouch = false, colorScheme = "dark" } = {}) {
+  const page = await browser.newPage({ viewport, hasTouch, colorScheme, reducedMotion: "reduce" });
   page.setDefaultTimeout(15000);
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(fixtureURL.href, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Synthetic Project 1", exact: true }).click();
+  const workspace = page.locator("#workspace-actions");
+  await workspace.waitFor();
+  if (!await workspace.filter({ hasText: "Synthetic Project 1" }).count()) {
+    await workspace.click();
+    await page.getByRole("menuitemradio", { name: "Synthetic Project 1", exact: true }).click();
+  }
+  await workspace.filter({ hasText: "Synthetic Project 1" }).waitFor();
+  return page;
+}
+
+async function openSearch(viewport, options) {
+  const page = await openProject(viewport, options);
   await page.getByRole("button", { name: "Search", exact: true }).click();
   return page;
 }
@@ -33,11 +44,55 @@ async function verifyKeyboardReturn(page, trigger, title, returnTarget = trigger
   const passage = page.locator(".reader-content [data-search-reader-focus]:focus");
   await passage.waitFor();
   assert.match(await passage.innerText(), title);
+  if (await trigger.evaluate(node => node.classList.contains("search-open-new-reader"))) {
+    const reader = page.locator(".reader-panel:visible");
+    assert.equal(await reader.getAttribute("data-result-reader-owner"), null);
+    assert.equal(await reader.locator(".reader-column-tabs").isVisible(), true);
+    assert.equal(await reader.locator(".panel-title").isVisible(), true);
+  }
   const close = page.locator(".reader-panel:visible .reader-close");
   await close.focus();
   await page.keyboard.press("Enter");
   await close.waitFor({ state: "detached" });
   await returnTarget.and(page.locator(":focus")).waitFor();
+}
+
+async function verifySourceDetail(page, { owner, rows, title, scheme }) {
+  const detail = page.locator(`.reader-panel[data-result-reader-owner^="utility:${owner}"]`);
+  const close = detail.getByRole("button", { name: owner === "search" ? "Close Search detail" : "Close Evidence detail" });
+  const passage = detail.locator(".is-source-target :is(.section-block, .section-html, p)").first();
+  const current = rows.and(page.locator('[aria-current="true"]'));
+  const expectedColor = scheme === "dark" ? "rgb(145, 232, 239)" : "rgb(0, 99, 109)";
+  await rows.nth(1).waitFor();
+  for (const index of [0, 1]) {
+    const row = rows.nth(index);
+    await row.click();
+    await row.and(current).waitFor();
+    await passage.waitFor();
+    assert.equal(await current.count(), 1);
+    assert.equal(await row.locator(title).evaluate(node => getComputedStyle(node).color), expectedColor);
+    assert.equal(await passage.evaluate(node => getComputedStyle(node).color), expectedColor);
+    assert.equal(await detail.locator(":scope > .panel-header > div:first-child").isVisible(), false);
+    assert.equal(await detail.locator(".reader-column-tabs").isVisible(), false);
+    assert.equal(await detail.locator(".selector-stack").isVisible(), false);
+    const card = await detail.evaluate(node => {
+      const header = node.querySelector(".panel-header");
+      const body = node.querySelector(".reader-body");
+      return {
+        joins: Math.abs(header.getBoundingClientRect().bottom - body.getBoundingClientRect().top) < 1,
+        sameSurface: getComputedStyle(header).backgroundColor === getComputedStyle(body).backgroundColor,
+        rounded: parseFloat(getComputedStyle(body).borderBottomLeftRadius) > 0
+      };
+    });
+    assert.deepEqual(card, { joins: true, sameSurface: true, rounded: true });
+    const citation = await row.boundingBox();
+    const panel = await detail.boundingBox();
+    assert.ok(citation.x >= -1 && panel.x + panel.width <= page.viewportSize().width + 1,
+      "The result and its detail share the viewport when both columns fit");
+  }
+  await close.click();
+  await detail.waitFor({ state: "detached" });
+  assert.equal(await current.count(), 0);
 }
 
 try {
@@ -89,13 +144,22 @@ try {
     "An in-flight Reader must respect focus moved by the user");
   await desktop.close();
 
-  const tablet = await openSearch({ width: 768, height: 1024 }, true);
+  const tablet = await openSearch({ width: 768, height: 1024 }, { hasTouch: true });
   await runQuery(tablet, "1004.5");
   const tabletResult = tablet.locator(".result-row-main").filter({ hasText: "1004.5 Multiple occupancies." }).first();
   await tabletResult.waitFor();
   await verifyKeyboardReturn(tablet, tabletResult, /1004\.5 Multiple occupancies\./);
+  await tablet.close();
+  for (const scheme of ["dark", "light"]) {
+    const page = await openSearch({ width: 1600, height: 900 }, { colorScheme: scheme });
+    await runQuery(page, "fire escape");
+    await verifySourceDetail(page, { owner: "search", rows: page.locator(".search-panel .result-row-main:visible"), title: ".result-title", scheme });
+    await page.getByRole("button", { name: "Evidence", exact: true }).click();
+    await verifySourceDetail(page, { owner: "saved", rows: page.locator(".saved-panel .saved-section-open:visible"), title: ".saved-section-title", scheme });
+    await page.close();
+  }
   assert.deepEqual(errors, []);
-  console.log("Exact matches are visible by default, manual collapse survives reload, and Search Reader keyboard focus returns on desktop and tablet.");
+  console.log("Search and Evidence detail cards match their current rows in light and dark, transfer the highlight, and clear it on close. Search focus returns on desktop and tablet.");
 } finally {
   await browser.close();
 }

@@ -22434,6 +22434,70 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
   border-radius: 4px;
 }
 
+#panel-track > .reader-panel[data-result-reader-owner]:not(.is-collapsed, .is-column-strip) {
+  --source-detail-surface: color-mix(in srgb, var(--surface) 95%, var(--text-primary));
+  --source-detail-width: calc(var(--workspace-content-max-width) + 2 * var(--space-4));
+  --source-detail-top: var(--space-3);
+  --source-detail-controls-height: var(--panel-title-row-height);
+  --reader-controls-surface: var(--source-detail-surface);
+  --reader-scrollbar-track-top: 0px;
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 0;
+}
+
+/* Keep source jumps aligned below Close without painting the Reader's fade. */
+#panel-track > .reader-panel[data-result-reader-owner]:not(.is-collapsed, .is-column-strip)::before {
+  height: calc(var(--source-detail-top) + var(--source-detail-controls-height) + var(--space-2));
+  background: none;
+}
+
+#panel-track > .reader-panel[data-result-reader-owner] >
+  :is(.panel-header, .reader-body) {
+  justify-self: center;
+  width: 100%;
+  max-width: var(--source-detail-width);
+  background: var(--source-detail-surface);
+}
+
+#panel-track > .reader-panel[data-result-reader-owner]:not(.is-collapsed, .is-column-strip) > .panel-header {
+  position: relative;
+  inset: auto;
+  grid-row: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin-block: var(--source-detail-top) 0;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--source-detail-surface);
+  box-shadow: none;
+}
+
+.reader-panel[data-result-reader-owner] > :is(.selector-stack, .reader-column-tabs, .reader-internal-search),
+.reader-panel[data-result-reader-owner] > .panel-header > :not(.panel-actions),
+.reader-panel[data-result-reader-owner] > .panel-header > .panel-actions > :not(.reader-close) {
+  display: none;
+}
+
+#panel-track > .reader-panel[data-result-reader-owner] > .reader-body {
+  grid-row: 2;
+  margin-block-end: var(--source-detail-top);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  overflow: hidden;
+}
+
+#panel-track > .reader-panel[data-result-reader-owner] .reader-content {
+  padding-block-start: var(--space-2);
+}
+
+#panel-track > .reader-panel[data-result-reader-owner] > .reader-to-top {
+  inset-inline-end: calc(max(var(--panel-padding), (100% - var(--source-detail-width)) / 2) + var(--space-3));
+}
+
+.search-panel .result-row[data-source-result-open] :is(.result-chapter, .result-parent-scope, .result-heading, .result-number, .result-title, p, mark),
+.saved-panel .saved-section-row[data-source-result-open] :is(.saved-section-meta, .saved-section-title, .saved-paragraph-preview) {
+  color: var(--reader-notes-active-text);
+}
+
 /* Notes shares a title row across two panes and their non-interactive divider. */
 #panel-track[data-workspace-theme="header-colors"] > :is(.notebook-index-panel, .notebook-panel) > .notebook-shared-header {
   position: relative;

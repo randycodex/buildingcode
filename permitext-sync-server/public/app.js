@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-evidence-tint-v2721";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-source-detail-v2722";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -180,7 +180,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-evidence-tint-v2721";
+} from "./offline-storage.js?v=20261129-source-detail-v2722";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -5154,8 +5154,11 @@ function renderReaderTabs(panel, reader) {
     add.addEventListener('click', () => openReaderTabPicker(reader, add)); strip.append(add);
   }
   const content = panel.querySelector('.reader-body');
-  content.id = `reader-tabpanel-${reader.id}`; content.setAttribute('role', 'tabpanel');
-  content.setAttribute('aria-labelledby', `reader-tab-${reader.id}-${reader.activeTabID}`);
+  content.id = `reader-tabpanel-${reader.id}`;
+  if (!panel.dataset.resultReaderOwner) {
+    content.setAttribute('role', 'tabpanel');
+    content.setAttribute('aria-labelledby', `reader-tab-${reader.id}-${reader.activeTabID}`);
+  }
 }
 
 function sectionRouteIDFromLocation() {
@@ -6532,6 +6535,31 @@ function sourceResultReaderOwner(paneID, paneIDs = state.paneOrder || []) {
   const reader = (state.readers || []).find(candidate => paneIDForReader(candidate) === paneID);
   const owner = reader?.sourceOwnerPaneID || reader?.searchPreviewPaneID || reader?.savedSourcePaneID || "";
   return /^utility:(?:search|saved)(?::|$)/.test(owner) && paneIDs.includes(owner) ? owner : "";
+}
+
+function openSourceResultKey(owner) {
+  if (!owner) return "";
+  return track.querySelector(`.reader-panel[data-result-reader-owner="${CSS.escape(owner)}"][data-source-result-key]`)
+    ?.dataset.sourceResultKey || "";
+}
+
+function setSourceResultRowOpen(button, isOpen) {
+  button.closest(".result-row, .saved-section-row")?.toggleAttribute("data-source-result-open", isOpen);
+  if (isOpen) button.setAttribute("aria-current", "true");
+  else button.removeAttribute("aria-current");
+}
+
+function syncOpenSourceResultRows(owner) {
+  const list = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(owner)}"]`);
+  if (!list) return;
+  for (const row of list.querySelectorAll("[data-source-result-open]")) {
+    setSourceResultRowOpen(row.querySelector(".result-row-main, .saved-section-open"), false);
+  }
+  const key = openSourceResultKey(owner);
+  if (!key) return;
+  const escapedKey = CSS.escape(key);
+  const button = list.querySelector(`.result-row-main[data-search-result-key="${escapedKey}"], .saved-section-row[data-saved-evidence-key="${escapedKey}"] > .saved-section-open`);
+  if (button) setSourceResultRowOpen(button, true);
 }
 
 function includeSourceResultReaders(paneIDs, orderedIDs) {
@@ -22116,7 +22144,7 @@ async function closeWorkspaceReader(reader, panel, options = {}) {
   const identity = (owner || returnFocus) && captureAccountRequest();
   const workspaceID = activeWorkspaceID;
   const generation = state.workflowNavigationGeneration || 0;
-  if (owner && track._researchColumnLayout) capturePaneResizeWidths({ manual: false });
+  if (owner && track._researchColumnLayout?.manual) capturePaneResizeWidths({ manual: false });
   if (panel) {
     // Close synchronously so pending Reader requests cannot repaint a removed passage.
     cancelReaderPanelRequests(panel);
@@ -22127,6 +22155,7 @@ async function closeWorkspaceReader(reader, panel, options = {}) {
     state.sectionDetail = null;
     state.sectionDetails = {};
   } else removeWorkspaceReader(reader);
+  if (owner) syncOpenSourceResultRows(owner);
   await transitionWorkspace("utility", { deferStateSave: true });
   if (!identity || !isCurrentAccountRequest(identity) || activeWorkspaceID !== workspaceID ||
       (state.workflowNavigationGeneration || 0) !== generation) return;
@@ -23360,6 +23389,7 @@ function ensureSearchResultChapter(body, result, instance, sourceKey, preferredC
 }
 
 function appendSearchResultGroups(results, searchResults, query, searchInstance) {
+  const openResultKey = openSourceResultKey(paneIDForUtilityInstance(searchInstance));
   const panel = results.closest(".search-panel");
   // This append is synchronous; use one fresh Project snapshot for its results.
   // Later pages and access notifications resolve their own current state.
@@ -23453,7 +23483,6 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       mainButton.className = "result-row-main";
       mainButton.type = "button";
       mainButton.dataset.searchResultKey = positionKey;
-      if (searchPositionState(searchInstance).selectedResult === positionKey) mainButton.setAttribute("aria-current", "true");
       const presentation = searchResultPresentation(result, query);
       const citation = document.createElement("span");
       citation.className = "result-chapter";
@@ -23486,8 +23515,6 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       mainButton.addEventListener("click", (event) => {
         if (window.getSelection && String(window.getSelection()).trim()) return;
         searchPositionState(searchInstance).selectedResult = positionKey;
-        results.querySelectorAll(".result-row-main[aria-current]").forEach((button) => button.removeAttribute("aria-current"));
-        mainButton.setAttribute("aria-current", "true");
         saveWorkspaceState();
         recordRecentSearch(query);
         void openSearchResultDetail(detail, searchInstance, {
@@ -23519,6 +23546,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       header.className = "result-row-header";
       header.append(citation, actions);
       row.append(header, mainButton);
+      if (openResultKey === positionKey) setSourceResultRowOpen(mainButton, true);
       const chapter = ensureSearchResultChapter(groupBody, result, searchInstance, sourceKey,
         sourceKey === preferredSourceKey ? preferredChapterKey : "");
       const chapterBody = chapter.querySelector(".search-chapter-body");
@@ -23718,6 +23746,7 @@ async function openSearchResultDetail(item, searchInstance, { trigger, resultKey
     workflowPaneIsVisible(paneID) && searchPositionState(searchInstance).key === searchKey &&
     JSON.stringify(searchInstance.querySourceKeys) === sourceKeys;
   const reader = await openSourceInReader(item, paneID, { sourceSurface: "search", isCurrent, forceNewReader,
+    sourceResultKey: forceNewReader ? undefined : resultKey || "",
     evidenceAnchor: item.evidenceAnchor || null, searchQuery: query, searchMatchMode: searchInstance.matchMode });
   if (!reader || !isCurrent()) return reader;
   if (trigger) searchReaderFocusOrigins.set(reader, { paneID, searchInstance, searchKey, resultKey, forceNewReader });
@@ -42629,7 +42658,7 @@ function openSavedEvidenceMenu(row, anchor, menu) {
   menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
 
-function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnapshot) {
+function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnapshot, openResultKey) {
   const row = document.createElement("article");
   row.className = `saved-row saved-section-row code-theme-${codeTheme(item.codePrefix || item.code || "BC")}`;
   row.dataset.savedEvidenceKey = savedEvidenceKey(item);
@@ -42704,10 +42733,11 @@ function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnaps
     if (options.selectionController?.isActive()) {
       if (selectableSavedItem) options.selectionController.toggle(item);
     } else {
-      void openSavedItemInReader(readerItem, paneID);
+      void openSavedItemInReader(readerItem, paneID, { resultKey: row.dataset.savedEvidenceKey });
     }
   });
   row.append(openButton);
+  if (openResultKey === row.dataset.savedEvidenceKey) setSourceResultRowOpen(openButton, true);
   if (options.inbox) {
     const assign = document.createElement("button");
     assign.type = "button";
@@ -42828,8 +42858,9 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
     localIDs: new Set((state.localAnnotations || []).map((annotation) => String(annotation?.id || ""))),
     clearRecords: currentBulkClearRecords()
   };
+  const openResultKey = openSourceResultKey(paneID);
   if (options.inbox) {
-    savedItems.forEach(item => appendSavedEvidenceRow(content, item, paneID, options, annotationSnapshot));
+    savedItems.forEach(item => appendSavedEvidenceRow(content, item, paneID, options, annotationSnapshot, openResultKey));
     return;
   }
   const codeGroups = new Map();
@@ -42933,7 +42964,7 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
         codeBody.append(chapterHeader);
         return;
       }
-      appendSavedEvidenceRow(codeBody, entry.item, paneID, options, annotationSnapshot);
+      appendSavedEvidenceRow(codeBody, entry.item, paneID, options, annotationSnapshot, openResultKey);
     });
 
     content.append(codeGroup);
@@ -43377,8 +43408,8 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
   if (!reader) {
     if (isProAccount() || state.readers.length < 1) {
       if (notifyReaderColumnLimit()) return null;
-      if ((fromSearch || fromSaved) && !options.forceNewReader && currentColumnWorkflowView() === "research" && track._researchColumnLayout) {
-        // Opening the Reader adds width on the right and retains the list's scroll layout.
+      if ((fromSearch || fromSaved) && !options.forceNewReader && currentColumnWorkflowView() === "research" && track._researchColumnLayout?.manual) {
+        // Automatic widths can refit the list and detail together. Preserve user-resized widths.
         capturePaneResizeWidths({ manual: false });
       }
       reader = newReaderState(sourceFields);
@@ -43449,6 +43480,11 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
   if (destinationPanel && paneIsCollapsed(paneID)) setPaneCollapsed(destinationPanel, false);
   columnExpansionController().reveal(destinationPanel);
   if (!sourceNavigation?.positioned) revealReaderSourceTarget(reader, navigationItem, options.evidenceAnchor, targetOptions);
+  if (options.sourceResultKey !== undefined && destinationPanel?.dataset.resultReaderOwner === anchorPaneID) {
+    if (options.sourceResultKey) destinationPanel.dataset.sourceResultKey = options.sourceResultKey;
+    else delete destinationPanel.dataset.sourceResultKey;
+    syncOpenSourceResultRows(anchorPaneID);
+  }
   scrollPaneIntoView(paneID, createdReader || options.forceNewReader ? "smooth" : "auto", { includeSourceList: !options.forceNewReader });
   const note = workingResearchNote();
   if (note && currentWorkflowView() === 'research') rememberWorkingResearchNote(researchProjectID(workspaceProject()), note,
@@ -43485,7 +43521,7 @@ function savedItemDetailIDsForPane(savedPaneID) {
 
 const savedItemOpeningAttempts = new Map();
 
-async function openSavedItemInReader(item, savedPaneID, { forceNewReader = false } = {}) {
+async function openSavedItemInReader(item, savedPaneID, { forceNewReader = false, resultKey = "" } = {}) {
   if (!String(item?.sectionID || item?.id || "").trim()) return null;
   const fromEvidence = /^utility:saved(?::|$)/.test(savedPaneID);
   const attempt = {};
@@ -43498,6 +43534,7 @@ async function openSavedItemInReader(item, savedPaneID, { forceNewReader = false
   try {
     return await openSourceInReader(item, savedPaneID, { sourceSurface: "saved", isCurrent,
       forceNewReader: forceNewReader || (!fromEvidence && currentColumnWorkflowView() !== 'notebook'),
+      sourceResultKey: fromEvidence && !forceNewReader ? resultKey : undefined,
       evidenceAnchor: item.evidenceAnchor || null });
   } finally {
     if (savedItemOpeningAttempts.get(savedPaneID) === attempt) savedItemOpeningAttempts.delete(savedPaneID);
@@ -48493,12 +48530,34 @@ function preparePaneCollapse(panel) {
   const notesList = panel.classList.contains('notebook-index-panel');
   const header = panel.querySelector(report ? ".report-draft-header" : ":scope > header");
   if (!header || detachedProjectWindow) return;
+  const wasResultDetail = Boolean(panel.dataset.resultReaderOwner);
   const resultOwner = sourceResultReaderOwner(panel.dataset.paneId);
+  const sourceDetailLabel = resultOwner ? (resultOwner.startsWith("utility:search") ? "Search detail" : "Evidence detail") : "";
   if (resultOwner) panel.dataset.resultReaderOwner = resultOwner;
   else delete panel.dataset.resultReaderOwner;
   if (panel.classList.contains("reader-panel")) {
     const reader = state.readers.find(item => paneIDForReader(item) === panel.dataset.paneId);
     if (reader && !panel.dataset.readerTabPending) updateReaderLocationTitle(panel, reader);
+    const body = panel.querySelector(".reader-body");
+    if (resultOwner) {
+      panel.removeAttribute("aria-labelledby");
+      panel.setAttribute("aria-label", sourceDetailLabel);
+      body?.removeAttribute("role");
+      body?.removeAttribute("aria-labelledby");
+    } else if (reader && wasResultDetail) {
+      ensureWorkspacePanelAccessibleName(panel);
+      body?.setAttribute("role", "tabpanel");
+      body?.setAttribute("aria-labelledby", `reader-tab-${reader.id}-${reader.activeTabID}`);
+    }
+    if (resultOwner || (reader && wasResultDetail)) {
+      const close = header.querySelector(".reader-close");
+      if (close) {
+        const position = reader ? readerPositionLabel(reader) : "Reader";
+        close.title = sourceDetailLabel ? `Close ${sourceDetailLabel}`
+          : position.startsWith("Reader") ? "Close Reader column" : `Close ${position} column`;
+        close.setAttribute("aria-label", close.title);
+      }
+    }
   }
   if (!paneCanCollapse(panel.dataset.paneId)) {
     panel._collapseAnimation?.cancel();
@@ -48517,7 +48576,7 @@ function preparePaneCollapse(panel) {
   const label = codeLabel ? [codeLabel, readerLocation || chapterLabel].filter(Boolean).join(" · ") : title;
   header.tabIndex = -1;
   header.setAttribute("role", "group");
-  header.setAttribute("aria-label", `${label} column header`);
+  header.setAttribute("aria-label", sourceDetailLabel ? `${sourceDetailLabel} actions` : `${label} column header`);
   if (header.dataset.collapseBound !== "true") {
     header.dataset.collapseBound = "true";
 
@@ -48716,7 +48775,7 @@ function appendPaneSequence(panes) {
       const divider = existingDividers.get(dividerKey(previousPaneID, nextPaneID)) || createDivider(previousPaneID, nextPaneID);
       const insideResult = Boolean(previousPaneID && next?.dataset.resultReaderOwner === previousPaneID);
       divider.classList.toggle("source-result-divider", insideResult);
-      if (insideResult) divider.setAttribute("aria-label", "Resize list and Reader");
+      if (insideResult) divider.setAttribute("aria-label", "Resize list and detail");
       else if (previousPaneID && nextPaneID) divider.setAttribute("aria-label", currentColumnWorkflowView() === "research" ? "Resize column" : "Resize adjacent columns");
       nodes.push(divider);
     }
@@ -52724,6 +52783,7 @@ function getWorkspacePaneHydrator() {
             restoreReaderScrollPositions(new Map([[job.id, job.descriptor.scrollPosition]]));
           }
         }
+        if (!sourceNavigation && pane.dataset.resultReaderOwner) syncOpenSourceResultRows(pane.dataset.resultReaderOwner);
         if (job.descriptor.scrollTop != null) pane.scrollTop = job.descriptor.scrollTop;
         // Even a same-value assignment cancels an in-flight smooth scroll.
         if (track.scrollLeft !== scrollLeft) track.scrollLeft = scrollLeft;
