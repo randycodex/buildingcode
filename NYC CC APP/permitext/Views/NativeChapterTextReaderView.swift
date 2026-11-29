@@ -64,9 +64,6 @@ struct NativeChapterTextReaderView: View {
     @State private var isFindListPresented = false
     @State private var findListSelection: NativeReaderChapterFindHit?
     @State private var pendingFindSubmission: String?
-    @State private var lastRecordedSectionTargetID: String?
-    @State private var settledScrollTask: Task<Void, Never>?
-    @State private var nearbyMediaPrefetchTask: Task<Void, Never>?
 
     init(
         chapter: CodeChapter,
@@ -177,13 +174,13 @@ struct NativeChapterTextReaderView: View {
             let canPersist = pendingInitialBlockID == nil
                 && (scrollState.restorationLease.map(restorationHasArrived) ?? true)
             releaseRestorationLease(reason: "inactive-tab")
-            settledScrollTask?.cancel()
-            settledScrollTask = nil
+            scrollState.settledScrollTask?.cancel()
+            scrollState.settledScrollTask = nil
             if canPersist, let visibleBlockID = scrollState.visibleBlockID {
                 persistLocation(blockID: visibleBlockID)
             }
-            nearbyMediaPrefetchTask?.cancel()
-            nearbyMediaPrefetchTask = nil
+            scrollState.nearbyMediaPrefetchTask?.cancel()
+            scrollState.nearbyMediaPrefetchTask = nil
             scrollState.textPrefetchTask?.cancel()
             scrollState.textPrefetchTask = nil
             scrollState.isScrollActive = false
@@ -200,13 +197,13 @@ struct NativeChapterTextReaderView: View {
             scrollState.findNavigationTask?.cancel()
             scrollState.chapterSelection.clear()
             releaseRestorationLease(reason: "disappear")
-            settledScrollTask?.cancel()
-            settledScrollTask = nil
+            scrollState.settledScrollTask?.cancel()
+            scrollState.settledScrollTask = nil
             // Navigation teardown can change the scroll offset after the last
             // visible frame. Keep the settled reading position, not that
             // dismissal geometry. Tab changes persist before teardown above.
-            nearbyMediaPrefetchTask?.cancel()
-            nearbyMediaPrefetchTask = nil
+            scrollState.nearbyMediaPrefetchTask?.cancel()
+            scrollState.nearbyMediaPrefetchTask = nil
             scrollState.textPrefetchTask?.cancel()
             scrollState.textPrefetchTask = nil
             scrollState.isScrollActive = false
@@ -757,11 +754,11 @@ struct NativeChapterTextReaderView: View {
         appliedSearchRouteID = nil
         isChapterSearchInProgress = false
         activeSearchMatchID = nil
-        lastRecordedSectionTargetID = nil
-        settledScrollTask?.cancel()
-        settledScrollTask = nil
-        nearbyMediaPrefetchTask?.cancel()
-        nearbyMediaPrefetchTask = nil
+        scrollState.lastRecordedSectionTargetID = nil
+        scrollState.settledScrollTask?.cancel()
+        scrollState.settledScrollTask = nil
+        scrollState.nearbyMediaPrefetchTask?.cancel()
+        scrollState.nearbyMediaPrefetchTask = nil
         scrollState.textPrefetchTask?.cancel()
         scrollState.textPrefetchTask = nil
         scrollState.lastTextPrefetchCenterIndex = nil
@@ -839,11 +836,11 @@ struct NativeChapterTextReaderView: View {
         around displayBlockID: String?,
         document: NativeReaderRuntimeDocument
     ) {
-        settledScrollTask?.cancel()
-        settledScrollTask = nil
+        scrollState.settledScrollTask?.cancel()
+        scrollState.settledScrollTask = nil
         guard !scrollState.isScrollActive, let displayBlockID else { return }
 
-        settledScrollTask = Task { @MainActor in
+        scrollState.settledScrollTask = Task { @MainActor in
             do {
                 try await Task.sleep(for: .milliseconds(250))
             } catch {
@@ -856,7 +853,7 @@ struct NativeChapterTextReaderView: View {
             guard isStillSettled() else { return }
             if let index = navigationIndex[displayBlockID]?.sectionTargetIndex {
                 let target = sectionTargets[index]
-                if target.id != lastRecordedSectionTargetID, let sectionID = sectionSummary(for: target)?.id {
+                if target.id != scrollState.lastRecordedSectionTargetID, let sectionID = sectionSummary(for: target)?.id {
                     // Recently Viewed reads the official passage for its preview. A cold
                     // lookup can parse chapter HTML; warm it off the scrolling thread.
                     _ = await library.loadSectionDetailAsync(sectionID: sectionID)
@@ -865,7 +862,7 @@ struct NativeChapterTextReaderView: View {
             }
             persistLocation(blockID: displayBlockID)
             scheduleNearbyMediaPrefetch(around: displayBlockID, document: document)
-            settledScrollTask = nil
+            scrollState.settledScrollTask = nil
         }
     }
 
@@ -874,8 +871,8 @@ struct NativeChapterTextReaderView: View {
         around displayBlockID: String?,
         document: NativeReaderRuntimeDocument
     ) {
-        nearbyMediaPrefetchTask?.cancel()
-        nearbyMediaPrefetchTask = nil
+        scrollState.nearbyMediaPrefetchTask?.cancel()
+        scrollState.nearbyMediaPrefetchTask = nil
         guard let displayBlockID,
               let focusedIndex = navigationIndex[displayBlockID]?.sourceIndex
         else { return }
@@ -887,7 +884,7 @@ struct NativeChapterTextReaderView: View {
             .compactMap { NativeReaderDocumentStore.resolvedMediaURL(for: $0, route: route) }
         guard !urls.isEmpty else { return }
 
-        nearbyMediaPrefetchTask = Task(priority: .utility) {
+        scrollState.nearbyMediaPrefetchTask = Task(priority: .utility) {
             await ImageBlockCache.shared.prefetchInlineImages(
                 from: Array(Set(urls)),
                 maxPixelSize: 1_600
@@ -1227,8 +1224,8 @@ struct NativeChapterTextReaderView: View {
         if phase != .idle {
             // Tracking starts before isScrolling becomes true. A new gesture
             // must cancel idle work even while it stays within the same block.
-            settledScrollTask?.cancel()
-            settledScrollTask = nil
+            scrollState.settledScrollTask?.cancel()
+            scrollState.settledScrollTask = nil
             releaseRestorationLease(reason: "phase-\(phase)")
         }
         // Tracking also blocks a late geometry update from queuing fresh idle
@@ -1366,8 +1363,8 @@ struct NativeChapterTextReaderView: View {
         activeSearchMatchID = hit.id
         scrollState.chapterSelection.clear()
         releaseRestorationLease(reason: "find-match")
-        settledScrollTask?.cancel()
-        settledScrollTask = nil
+        scrollState.settledScrollTask?.cancel()
+        scrollState.settledScrollTask = nil
         pendingInitialBlockID = nil
         scrollState.findNavigationTask?.cancel()
         let group = textLayout.groups.first { $0.rows.indices.contains(hit.displayIndex) }
@@ -1443,7 +1440,7 @@ struct NativeChapterTextReaderView: View {
     ) {
         scrollState.findNavigationTask?.cancel()
         releaseRestorationLease(reason: "new-navigation")
-        settledScrollTask?.cancel()
+        scrollState.settledScrollTask?.cancel()
         explicitNavigation = true
         pendingInitialBlockID = blockID
         // The shared measured restoration task owns arrival and persistence.
@@ -1468,8 +1465,8 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func recordCurrentSection(_ target: NativeReaderSectionTarget) {
-        guard lastRecordedSectionTargetID != target.id else { return }
-        lastRecordedSectionTargetID = target.id
+        guard scrollState.lastRecordedSectionTargetID != target.id else { return }
+        scrollState.lastRecordedSectionTargetID = target.id
         if let sectionNumber = target.sectionNumber, !sectionNumber.isEmpty {
             library.noteSectionOpened(
                 anchor: PublishedHTMLAnchor(
@@ -1597,6 +1594,9 @@ private final class NativeReaderScrollState: ObservableObject {
     var blockPositions: [String: CGFloat] = [:]
     var contentTopInViewport: CGFloat = 0
     var visibleBlockID: String?
+    var lastRecordedSectionTargetID: String?
+    var settledScrollTask: Task<Void, Never>?
+    var nearbyMediaPrefetchTask: Task<Void, Never>?
     var isScrollActive = false
     var isDecelerating = false
     var lastTextPrefetchCenterIndex: Int?

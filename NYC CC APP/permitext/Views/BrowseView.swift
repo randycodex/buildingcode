@@ -63,9 +63,6 @@ struct BrowseView: View {
     @State private var browseCodeSectionID: Int64?
     @State private var hasSeededBrowseSection = false
     @State private var pendingReaderCodeSectionName: String?
-    @State private var rememberedSectionIDs: [Int64: Int64] = [:]
-    @State private var rememberedNativeBlockIDs: [Int64: String] = [:]
-    @State private var rememberedAnchorIDs: [Int64: String] = [:]
     private let tabBarClearance: CGFloat = 104
 
     private struct ChapterOpening: Hashable {
@@ -712,20 +709,16 @@ struct BrowseView: View {
         BrowserContextID.persistCodeSectionID(id, for: browserContext)
     }
 
+    // Saving the viewport should leave the mounted chapter's layout alone.
     private func rememberedSectionBinding(for chapterID: Int64) -> Binding<Int64?> {
         Binding(
             get: {
-                rememberedSectionIDs[chapterID] ?? BrowserContextID.storedSectionID(
+                BrowserContextID.storedSectionID(
                     for: chapterID,
                     context: browserContext
                 )
             },
             set: { newValue in
-                if let newValue {
-                    rememberedSectionIDs[chapterID] = newValue
-                } else {
-                    rememberedSectionIDs.removeValue(forKey: chapterID)
-                }
                 BrowserContextID.persistSectionID(
                     newValue,
                     for: chapterID,
@@ -738,20 +731,14 @@ struct BrowseView: View {
     private func rememberedAnchorBinding(for chapterID: Int64) -> Binding<String?> {
         Binding(
             get: {
-                rememberedAnchorIDs[chapterID] ?? BrowserContextID.storedAnchorID(
+                BrowserContextID.storedAnchorID(
                     for: chapterID,
                     context: browserContext
                 )
             },
             set: { newValue in
-                let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-                if let trimmed, !trimmed.isEmpty {
-                    rememberedAnchorIDs[chapterID] = trimmed
-                } else {
-                    rememberedAnchorIDs.removeValue(forKey: chapterID)
-                }
                 BrowserContextID.persistAnchorID(
-                    trimmed,
+                    newValue,
                     for: chapterID,
                     context: browserContext
                 )
@@ -762,20 +749,14 @@ struct BrowseView: View {
     private func rememberedNativeBlockBinding(for chapterID: Int64) -> Binding<String?> {
         Binding(
             get: {
-                rememberedNativeBlockIDs[chapterID] ?? BrowserContextID.storedNativeBlockID(
+                BrowserContextID.storedNativeBlockID(
                     for: chapterID,
                     context: browserContext
                 )
             },
             set: { newValue in
-                let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-                if let trimmed, !trimmed.isEmpty {
-                    rememberedNativeBlockIDs[chapterID] = trimmed
-                } else {
-                    rememberedNativeBlockIDs.removeValue(forKey: chapterID)
-                }
                 BrowserContextID.persistNativeBlockID(
-                    trimmed,
+                    newValue,
                     for: chapterID,
                     context: browserContext
                 )

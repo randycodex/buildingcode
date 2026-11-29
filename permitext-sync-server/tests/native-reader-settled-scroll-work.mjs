@@ -32,13 +32,14 @@ struct NativeReaderRuntimeDocument { let id: String }
 }
 @MainActor final class ScrollState {
     var isScrollActive = false
+    var lastRecordedSectionTargetID: String?
+    var settledScrollTask: Task<Void, Never>?
     var isDecelerating = false
     var visibleBlockID: String? = "long-paragraph"
 }
 @MainActor final class ReaderHarness {
     let scrollState = ScrollState()
     let library = Library()
-    var settledScrollTask: Task<Void, Never>?
     var isBrowserTabActive = true
     var pendingInitialBlockID: String?
     var initialTargetIsVisible = false
@@ -50,7 +51,6 @@ struct NativeReaderRuntimeDocument { let id: String }
     struct Location { let sectionTargetIndex: Int? }
     struct Target { let id: String; let sectionID: Int64 }
     struct Summary { let id: Int64 }
-    var lastRecordedSectionTargetID: String?
     let sectionTargets = [Target(id: "first", sectionID: 1), Target(id: "second", sectionID: 2)]
     let navigationIndex = ["late-layout-block": Location(sectionTargetIndex: 1)]
     func sectionSummary(for target: Target) -> Summary? { Summary(id: target.sectionID) }
@@ -82,9 +82,9 @@ func check(_ value: @autoclosure () -> Bool, _ message: String) {
         for phase in ScrollPhase.allCases where phase != .idle {
             let reader = ReaderHarness()
             reader.scrollPhaseDidChange(.idle, document: document)
-            let pending = reader.settledScrollTask!
+            let pending = reader.scrollState.settledScrollTask!
             reader.scrollPhaseDidChange(phase, document: document)
-            check(pending.isCancelled && reader.settledScrollTask == nil,
+            check(pending.isCancelled && reader.scrollState.settledScrollTask == nil,
                   "Idle to \\(phase) in the same block must immediately cancel settled work")
             check(reader.scrollState.isScrollActive &&
                   reader.scrollState.isDecelerating == (phase == .decelerating),
@@ -99,7 +99,7 @@ func check(_ value: @autoclosure () -> Bool, _ message: String) {
         // Run the real late geometry publication path, not just the scheduling
         // helper: the top block changes while a touch is down before movement.
         tracking.visibleBlockDidChange("late-layout-block", document: document)
-        check(tracking.scrollState.visibleBlockID == "late-layout-block" && tracking.settledScrollTask == nil,
+        check(tracking.scrollState.visibleBlockID == "late-layout-block" && tracking.scrollState.settledScrollTask == nil,
               "Tracking plus a late block update must not queue another idle timer")
         check(tracking.rememberedSectionUpdates == [false],
               "Tracking cannot persist a remembered section through geometry publication")
@@ -107,19 +107,19 @@ func check(_ value: @autoclosure () -> Bool, _ message: String) {
         check(tracking.persisted.isEmpty && tracking.media.isEmpty,
               "Late geometry during tracking must not cause delayed persistence or media prefetch")
         tracking.scrollPhaseDidChange(.idle, document: document)
-        await tracking.settledScrollTask!.value
+        await tracking.scrollState.settledScrollTask!.value
         check(tracking.persisted == ["late-layout-block"] && tracking.media == ["chapter-a:late-layout-block"],
               "After touch ends, the final observed block persists once")
         check(tracking.library.requested == [2], "A settled new section prepares its exact history preview")
-        tracking.lastRecordedSectionTargetID = "second"
+        tracking.scrollState.lastRecordedSectionTargetID = "second"
         tracking.scrollPhaseDidChange(.idle, document: document)
-        await tracking.settledScrollTask!.value
+        await tracking.scrollState.settledScrollTask!.value
         check(tracking.library.requested == [2], "The same section must not reload its preview")
 
         let interrupted = ReaderHarness()
         interrupted.library.holdsPreview = true
         interrupted.visibleBlockDidChange("late-layout-block", document: document)
-        let preparing = interrupted.settledScrollTask!
+        let preparing = interrupted.scrollState.settledScrollTask!
         while interrupted.library.resumePreview == nil { try? await Task.sleep(for: .milliseconds(10)) }
         interrupted.scrollPhaseDidChange(.tracking, document: document)
         interrupted.library.resumePreview?.resume()
@@ -129,10 +129,10 @@ func check(_ value: @autoclosure () -> Bool, _ message: String) {
         let idle = ReaderHarness()
         idle.scrollPhaseDidChange(.idle, document: document)
         check(idle.persisted.isEmpty && idle.media.isEmpty, "Settled work remains deferred")
-        await idle.settledScrollTask!.value
+        await idle.scrollState.settledScrollTask!.value
         check(idle.persisted == ["long-paragraph"] && idle.media == ["chapter-a:long-paragraph"],
               "Uninterrupted idle persists the exact passage and prefetches once")
-        check(idle.settledScrollTask == nil && idle.textPrefetches == 1,
+        check(idle.scrollState.settledScrollTask == nil && idle.textPrefetches == 1,
               "Successful settled work clears its task and retains idle text prefetch")
 
         // Exercise wake-time protections independently of phase cancellation.
@@ -140,7 +140,7 @@ func check(_ value: @autoclosure () -> Bool, _ message: String) {
         for change in ["active", "inactive-tab", "navigation", "new-block", "cancelled"] {
             let reader = ReaderHarness()
             reader.scrollPhaseDidChange(.idle, document: document)
-            let pending = reader.settledScrollTask!
+            let pending = reader.scrollState.settledScrollTask!
             switch change {
             case "active": reader.scrollState.isScrollActive = true
             case "inactive-tab": reader.isBrowserTabActive = false
@@ -154,10 +154,10 @@ func check(_ value: @autoclosure () -> Bool, _ message: String) {
         }
         let resumed = ReaderHarness()
         resumed.scrollPhaseDidChange(.idle, document: document)
-        let old = resumed.settledScrollTask!
+        let old = resumed.scrollState.settledScrollTask!
         resumed.scrollPhaseDidChange(.tracking, document: document)
         resumed.scrollPhaseDidChange(.idle, document: document)
-        let current = resumed.settledScrollTask!
+        let current = resumed.scrollState.settledScrollTask!
         await old.value
         await current.value
         check(resumed.persisted.count == 1 && resumed.media.count == 1,

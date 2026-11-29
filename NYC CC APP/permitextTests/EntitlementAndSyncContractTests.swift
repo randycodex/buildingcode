@@ -1,4 +1,5 @@
 import XCTest
+import Observation
 import StoreKit
 import SQLite3
 import UIKit
@@ -36,10 +37,21 @@ extension EntitlementAndSyncContractTests {
             return (section: section, chapter: target.chapter, anchor: anchor)
         }
         let start = clock.now
+        let historyChanged = expectation(description: "Search observes a Reader visit")
+        withObservationTracking {
+            _ = cold.workspaceRecentlyViewedSections
+        } onChange: {
+            historyChanged.fulfill()
+        }
+        var wholeLibraryChangeCount = 0
+        let libraryChanges = cold.objectWillChange.sink { _ in wholeLibraryChangeCount += 1 }
         for (section, chapter, anchor) in targets {
             coldCommit += clock.measure { cold.noteSectionOpened(anchor: anchor, chapter: chapter) }
             XCTAssertEqual(cold.recentlyViewedSections.first?.sectionID, section.id, "The visit must appear immediately")
         }
+        libraryChanges.cancel()
+        XCTAssertEqual(wholeLibraryChangeCount, 0, "Recording visits must leave the Reader's library subscription idle")
+        await fulfillment(of: [historyChanged], timeout: 1)
         let immediateVisits = cold.recentlyViewedSections
         let expectedIDs = targets.map { $0.section.id }.reversed()
         XCTAssertEqual(immediateVisits.map(\.sectionID), Array(expectedIDs))

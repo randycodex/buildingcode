@@ -3,6 +3,7 @@ import AuthenticationServices
 import ClerkKit
 import CryptoKit
 import Network
+import Observation
 import os
 import os.signpost
 import Security
@@ -142,6 +143,13 @@ enum ClerkCallbackRoutingPolicy {
     }
 }
 
+// History changes on scroll. Track it only in views that read it.
+@MainActor @Observable
+private final class SearchActivityState {
+    var recentlyViewedSections: [RecentlyViewedEntry] = []
+    var projects: [String: ProjectSearchActivity] = [:]
+}
+
 @MainActor
 final class CodeLibraryViewModel: ObservableObject {
     private enum PostClerkAuthenticationAction: Equatable {
@@ -187,8 +195,15 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published private(set) var isSearchInProgress = false
     @Published private(set) var recentSearches: [String] = []
     @Published private(set) var pinnedSearches: [String] = []
-    @Published private(set) var recentlyViewedSections: [RecentlyViewedEntry] = []
-    @Published private var projectSearchActivity: [String: ProjectSearchActivity] = [:]
+    private let searchActivity = SearchActivityState()
+    private(set) var recentlyViewedSections: [RecentlyViewedEntry] {
+        get { searchActivity.recentlyViewedSections }
+        set { searchActivity.recentlyViewedSections = newValue }
+    }
+    private var projectSearchActivity: [String: ProjectSearchActivity] {
+        get { searchActivity.projects }
+        set { searchActivity.projects = newValue }
+    }
     @Published private(set) var searchTabRetapCount = 0
     @Published private(set) var bookmarks: [BookmarkedSection] = []
     @Published private(set) var removedSavedPassages: [SavedPassageRemoval] = []
