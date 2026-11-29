@@ -52,6 +52,24 @@ export function captureTrash(userID, existing, accepted, now = new Date()) {
     title:labels.filter(([kind])=>counts[kind]).map(([kind,label])=>`${counts[kind]} ${label}`).join(', '),records};
 }
 
+export function captureProjectTrashBatches(userID, existing, accepted) {
+  const batch = captureTrash(userID, existing, accepted);
+  if (!batch) return [];
+  const projectIDs = new Set(batch.records.filter(item => item.kind === 'project' && item.record.folderType !== 'reference')
+    .flatMap(item => item.projectIDs));
+  const batches = [...projectIDs].map(projectID => ({
+    ...batch,
+    id: createHash('sha256').update(JSON.stringify([batch.id, projectID])).digest('hex'),
+    records: batch.records.filter(item => item.projectIDs.includes(projectID))
+      .map(item => ({...item, projectIDs:[projectID]}))
+  }));
+  // An unlink remains an undoable change to membership, separate from Project deletion.
+  const unlinks = batch.records.filter(item => item.evidenceRemovalID &&
+    !item.projectIDs.some(projectID => projectIDs.has(projectID)));
+  if (unlinks.length) batches.push({...batch, records:unlinks});
+  return batches;
+}
+
 export function trashSummary(batch) {
   const {records, userID, ...summary} = batch;
   const counts = {};
@@ -72,6 +90,8 @@ export function trashSummary(batch) {
     counts.projectSection ? label(counts.projectSection,'passage link') : ''
   ].filter(Boolean).join(' · ');
   return {...summary, title, description, count:records.length, containsWorkspaces: folders.length > 0,
+    projectNames: folders.filter(item => item.record.folderType !== 'reference')
+      .map(item => String(item.record.name || item.record.title || 'Project').replace(/\s+/g,' ').trim().slice(0,200)),
     projectIDs: [...new Set(records.flatMap(item => trashRecordProjectIDs(item, batch)))]};
 }
 

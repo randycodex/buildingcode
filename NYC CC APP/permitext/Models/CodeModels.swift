@@ -2743,6 +2743,7 @@ struct BackendUserContentPushRequest: Codable, Hashable, Sendable {
     let batch: ServerUserContentBatch
     var syncSchemaVersion: Int = 2
     var clientCapabilities: [String] = PermitextCapabilityID.allCases.map(\.rawValue)
+    var projectTrashOnly: Bool? = true
 }
 
 struct BackendUserContentRejection: Codable, Hashable, Sendable {
@@ -7025,6 +7026,7 @@ struct ContentTrashEntry: Codable, Identifiable, Equatable {
     let deletedAt: String
     let expiresAt: String
     let count: Int
+    var projectNames: [String]? = nil
 }
 struct ContentTrashResponse: Decodable {
     let entries: [ContentTrashEntry]

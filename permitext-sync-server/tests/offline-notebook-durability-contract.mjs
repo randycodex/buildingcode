@@ -386,6 +386,7 @@ const corrected = {...unfinished,resolution:'Reviewed the supporting source'};
 let submitted = [], failure;
 const syncContext = vm.createContext({
   normalizeNotebookQuestions,
+  requireAvailableProject() {},
   requireCurrentAccountRequest() {},
   captureAccountRequest: () => questionIdentity,
   reconcileNotebookDocumentAssets: async value => value,

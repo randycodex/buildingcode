@@ -6,6 +6,25 @@ export const workspaceProjectKey = (record, userID) => syncProjectIdentity(recor
   (record.localFolderID == null ? null : `legacy-project-${record.localFolderID}`);
 export const workspaceLinkKey = (record, userID) => syncProjectIdentity(record.folderClientID, userID) ||
   (record.localFolderID == null ? null : `legacy-project-${record.localFolderID}`);
+export const deletedProjectWriteReason = {
+  code: 'PROJECT_DELETED',
+  message: 'This Project was deleted. Restore it before saving changes to it.'
+};
+
+export function projectTargetForWrite(mutation, userID) {
+  const [kind, record] = Object.entries(mutation)[0] || [];
+  if (!record || record.deletedAt) return null;
+  if (kind === 'project') return workspaceProjectKey(record, userID);
+  if (kind === 'projectSection') return workspaceLinkKey(record, userID);
+  if (kind === 'savedItem' || kind === 'annotation') return syncProjectIdentity(record.workspaceProjectID, userID);
+  return null;
+}
+
+export function writesToDeletedProject(userID, existing, mutation) {
+  const key = projectTargetForWrite(mutation, userID);
+  return Boolean(key && existing.some(({project}) => project?.userID === userID &&
+    project.deletedAt && project.folderType !== 'reference' && workspaceProjectKey(project, userID) === key));
+}
 const stamp = record => Date.parse(record?.updatedAt || '') || 0;
 const owned = (mutations, userID) => mutations.filter(m => Object.values(m)[0]?.userID === userID);
 export function workspaceContentState(userID, mutations) {

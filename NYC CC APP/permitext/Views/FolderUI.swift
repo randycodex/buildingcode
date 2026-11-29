@@ -197,17 +197,19 @@ struct FolderEditorSheet: View {
                 }
             }
             .confirmationDialog(
-                "Delete this folder?",
+                existing?.folderType == .project ? "Move this project to Trash?" : "Delete this saved collection?",
                 isPresented: $showsDeleteConfirm,
                 titleVisibility: .visible
             ) {
-                Button("Delete", role: .destructive) {
+                Button(existing?.folderType == .project ? "Move to Trash" : "Delete Permanently", role: .destructive) {
                     onDelete()
                     dismiss()
                 }
                 Button("Cancel", role: .cancel) { }
             } message: {
-                Text("Saved sections keep their saved records. Only this folder grouping is removed.")
+                Text(existing?.folderType == .project
+                     ? "You can restore this project and its contents within 30 days."
+                     : "This permanently removes the collection.")
             }
             .onAppear {
                 if let existing {

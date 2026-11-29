@@ -2751,14 +2751,10 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         try store.deleteFolder(id: projectID, codeVersion: projectVersion)
         XCTAssertTrue(try store.allFolders().isEmpty)
         XCTAssertTrue(try store.folderMembership(codeVersion: evidenceVersion).isEmpty)
-        let queuedCrossCodeDelete = try XCTUnwrap(
-            store.pendingSyncQueueItems(limit: 50).first {
-                $0.entityType == .folderSection &&
-                    $0.operationType == .delete &&
-                    $0.payload.codeVersion == evidenceVersion
-            }
-        )
-        XCTAssertEqual(queuedCrossCodeDelete.payload.sectionID, reusedSectionID)
+        let deletions = try store.pendingSyncQueueItems(limit: 50).filter { $0.operationType == .delete }
+        XCTAssertEqual(deletions.count, 1)
+        XCTAssertEqual(deletions.first?.entityType, .folder)
+        XCTAssertEqual(deletions.first?.payload.folderID, projectID)
     }
 
     func testLegacyProjectEvidenceSchemaMigratesToCodeVersionAwareIdentity() throws {

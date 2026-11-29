@@ -90,8 +90,10 @@ for(const changed of [false,true]) {
  let summary = {projectSections:[evidence],savedItems:[],annotations:[]};
  const calls = [], timers = new Map();
  const c = vm.createContext({visibleEvidenceSyncScope:null,visibleEvidenceSyncTimer:null,
-  activeWorkspaceID:'w',accountGeneration:1,syncedContent:content,
+  activeWorkspaceID:'w',activeWorkspaceRecord:()=>({projectID:'p'}),accountGeneration:1,syncedContent:content,
   workspaceProject:()=>project,projectDetailKey:item=>item.id,
+  workspaceProjectUnavailable:()=>false, renderWorkspaceDeletionWarning(){},
+  setWorkspaceProjectAvailability(id, available) { assert.equal(id,'p'); if (!available) calls.push('deleted'); },
   track:{querySelectorAll:()=>[saved,reader]}, readerPrivateContentAllowed:()=>true,
   workspacePrivatePresentationAllowed:()=>true,canRunForegroundSync:()=>true,hasCapability:()=>true,
   activeAccount:()=>({userID:'u',sessionToken:'token'}),
@@ -102,6 +104,7 @@ for(const changed of [false,true]) {
   visibleSyncedTargetKey:item=>String(item.sectionID),syncCheckpointRequiresFullPull,
   async postJSON(path,body){
    assert.equal(path,'/sync/checkpoint'); assert.equal(body.sinceEventID,c.syncedContent.latestEventID);
+   assert.equal(body.watchProjectID,'p');
    calls.push('checkpoint'); if (allowResponse) await allowResponse; return checkpoint;
   },
   async loadSyncedContent(){calls.push('pull');summary=nextSummary;c.syncedContent={...content,latestEventID:checkpoint.latestEventID};},
@@ -130,9 +133,12 @@ for(const changed of [false,true]) {
  focused=false; checkpoint={...checkpoint,changed:false};
  await fire(6000); assert.deepEqual(calls.splice(0),['checkpoint','evidence','reader'],'Removal updates both mounted consumers');
 
- saved.hidden=true;reader.hidden=true;c.scheduleVisibleEvidenceSync();assert.equal(timers.size,0);
+ saved.hidden=true;reader.hidden=true;c.scheduleVisibleEvidenceSync();
+ checkpoint={...content,projectAvailable:false,changed:true};
+ await fire(6000);
+ assert.deepEqual(calls.splice(0),['checkpoint','deleted'],'Deletion is reported in Notes without reloading any editor');
  saved.hidden=false;c.scheduleVisibleEvidenceSync();
- checkpoint={...content,latestEventID:10,changed:true}; nextSummary={...summary,projectSections:[evidence]};
+ checkpoint={...content,latestEventID:10,projectAvailable:true,changed:true}; nextSummary={...summary,projectSections:[evidence]};
  await fire(0); assert.deepEqual(calls.splice(0),['checkpoint','pull','evidence','reader'],'Reopening checks immediately and publishes Undo');
 
  let release; allowResponse=new Promise(resolve=>{release=resolve;});

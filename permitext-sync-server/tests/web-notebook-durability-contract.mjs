@@ -56,6 +56,7 @@ function harness() {
       storeTail = operation.catch(() => {});
       return operation;
     },
+    requireAvailableProject() {},
     captureAccountRequest: () => identity,
     isCurrentAccountRequest: (candidate) => candidate.generation === generation,
     requireCurrentAccountRequest(candidate) { if (candidate.generation !== generation) throw Object.assign(new Error("Account changed"), { code: "ACCOUNT_CONTEXT_CHANGED" }); },

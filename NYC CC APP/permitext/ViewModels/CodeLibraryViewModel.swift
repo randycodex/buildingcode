@@ -5972,8 +5972,8 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    /// Verify durable recovery before allowing bulk local removal, including unsynced creations.
-    func performRecoverableSettingsDeletion(_ delete: () -> Void) async {
+    /// Sync existing edits before deleting from Settings. Project removal also verifies Trash.
+    func performRecoverableSettingsDeletion(requireTrash: Bool = true, _ delete: () -> Void) async {
         guard !isContentTrashBusy, let account = signedInAccount,
               let backend = accountBackendClient as? PermitextBackendClient else { return }
         let session = privateSessionID
@@ -5986,17 +5986,19 @@ final class CodeLibraryViewModel: ObservableObject {
                 contentTrashMessage = "Finish syncing or resolve sync conflicts before deleting saved content."
                 return
             }
-            _ = try await backend.contentTrash(account: account)
+            if requireTrash { _ = try await backend.contentTrash(account: account) }
             guard session == privateSessionID else { return }
             delete()
             await syncNow()
             guard session == privateSessionID else { return }
-            let result = try await backend.contentTrash(account: account)
-            guard session == privateSessionID else { return }
-            contentTrashEntries = result.entries
+            if requireTrash {
+                let result = try await backend.contentTrash(account: account)
+                guard session == privateSessionID else { return }
+                contentTrashEntries = result.entries
+            }
             contentTrashMessage = pendingUserContentSyncCount == 0 && userContentSyncConflicts.isEmpty
-                ? "Saved content moved to Trash. Open Trash to undo."
-                : "Deletion is waiting to sync. Reconnect and check Trash before restoring."
+                ? (requireTrash ? "Deleted projects are available in Trash." : "Saved content was permanently deleted.")
+                : "Deletion is waiting to sync. Reconnect to finish."
         } catch {
             guard session == privateSessionID else { return }
             contentTrashMessage = "Recovery could not be verified. Check your connection and try again. If deletion was already queued, it will finish syncing when you reconnect."

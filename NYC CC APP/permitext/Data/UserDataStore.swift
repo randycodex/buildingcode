@@ -2668,7 +2668,9 @@ final class UserDataStore: UserContentRepository {
     func deleteFolder(id: Int64, codeVersion: String) throws {
         let clientID = try folderClientID(id: id, codeVersion: codeVersion)
         let folderType = try folderType(id: id, codeVersion: codeVersion)
-        let evidenceReferences = try evidenceReferences(inFolder: id)
+        // A Project tombstone retires its links on the server in the same
+        // transaction, keeping the whole Project in one recovery snapshot.
+        let evidenceReferences = folderType == .project ? [] : try evidenceReferences(inFolder: id)
         try performTransaction {
             // Manual cascade — folder_sections doesn't have a FK constraint, so
             // we wipe membership rows first.

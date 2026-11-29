@@ -5,7 +5,7 @@ const source = await readFile(new URL('../public/app.js',import.meta.url),'utf8'
 const extract = (start,end) => source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
 const state={localSavedItems:[],localProjectSections:[]}, queue=new Map(), project={id:'p'};
 const context=vm.createContext({state,queue,Date,Set,document:{activeElement:null},activeWorkspaceID:'w',
-  requirePrivateWorkspaceWritable(){},captureAccountRequest:()=>({userID:'u'}),requireCurrentAccountRequest(){},
+  requirePrivateWorkspaceWritable(){},requireAvailableProject(){},workspaceProjectUnavailable:()=>false,captureAccountRequest:()=>({userID:'u'}),requireCurrentAccountRequest(){},
   activeAccount:()=>({userID:'u'}),workspaceProject:()=>project,savedItemForSection:()=>null,
   primarySavedPaneID:()=>'',currentContentSummary:()=>({projects:[]}),hasCapability:()=>true,
   projectRecordID:p=>p.id,syncCodeVersion:x=>x,defaultSyncCodeVersion:'edition',setLocalSectionSaved(){},syncReaderNoteBookmarkButtons(){},syncSearchResultBookmarkButtons(){},

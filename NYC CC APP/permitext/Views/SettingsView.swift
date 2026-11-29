@@ -1073,9 +1073,9 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     projectManagementSection
                     CodeHairline()
-                    settingsDangerButton(title: "Move All Projects and Saved Collections to Trash", systemImage: "minus.circle", action: .clearProjects, disabled: library.folders.isEmpty)
-                    settingsDangerButton(title: "Move All Saved Passages to Trash", systemImage: "bookmark.slash", action: .clearBookmarks)
-                    settingsDangerButton(title: "Move All Notes to Trash", systemImage: "note.text", action: .clearNotes)
+                    settingsDangerButton(title: "Delete All Projects and Saved Collections", systemImage: "minus.circle", action: .clearProjects, disabled: library.folders.isEmpty)
+                    settingsDangerButton(title: "Delete All Saved Passages", systemImage: "bookmark.slash", action: .clearBookmarks)
+                    settingsDangerButton(title: "Delete All Notes", systemImage: "note.text", action: .clearNotes)
                 }.padding(.top, 14)
             }.disabled(library.isContentTrashBusy)
             if library.isContentTrashBusy { ProgressView("Verifying recovery and syncing…") }
@@ -1194,7 +1194,7 @@ struct SettingsView: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.primary)
 
-            Text("Move \(deletionDescription) to Trash on every synced device. Restore within 30 days. Saved passages and notes remain.")
+            Text("Delete \(deletionDescription) across synced devices. Projects can be restored within 30 days. Saved collections are deleted permanently.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1203,11 +1203,11 @@ struct SettingsView: View {
                 let ids = selectedProjectIDs
                 showsProjectDeleteWarning = false
                 Task {
-                    await library.performRecoverableSettingsDeletion {
+                    await library.performRecoverableSettingsDeletion(requireTrash: projectCount > 0) {
                         let deletedIDs = library.deleteFolders(ids: ids)
                         selectedProjectIDs.subtract(deletedIDs)
                     }
-                    showsContentTrash = true
+                    showsContentTrash = projectCount > 0
                 }
             }
             .buttonStyle(.borderedProminent)
@@ -1904,14 +1904,17 @@ struct SettingsView: View {
         case .clearNotes: count = library.settingsNoteCount
         case .clearSearches: return action.message
         }
-        return "\(count) items on this device. " + action.message + " Move them to Trash across synced devices and restore within 30 days."
+        let recovery = action == .clearProjects
+            ? " Projects can be restored from Trash within 30 days. Saved collections are deleted permanently."
+            : " This permanently deletes them across synced devices."
+        return "\(count) items on this device. " + action.message + recovery
     }
 
     private func performClearAction(_ action: ClearSettingsAction) {
         pendingClearAction = nil
         if action == .clearSearches { library.clearRecentSearches(); return }
         Task {
-            await library.performRecoverableSettingsDeletion {
+            await library.performRecoverableSettingsDeletion(requireTrash: action == .clearProjects) {
                 switch action {
                 case .clearProjects:
                     let deletedIDs = library.deleteFolders(ids: Set(library.folders.map(\.id)))
@@ -1921,7 +1924,7 @@ struct SettingsView: View {
                 case .clearSearches: break
                 }
             }
-            showsContentTrash = true
+            showsContentTrash = action == .clearProjects
         }
     }
 
@@ -2131,7 +2134,11 @@ private enum ClearSettingsAction: Identifiable, Equatable {
     }
 
     var confirmationButtonTitle: String {
-        self == .clearSearches ? buttonTitle : "Move to Trash"
+        switch self {
+        case .clearSearches: buttonTitle
+        case .clearProjects: "Delete"
+        case .clearBookmarks, .clearNotes: "Delete Permanently"
+        }
     }
 
     var confirmationTitle: String {
@@ -2150,7 +2157,7 @@ private enum ClearSettingsAction: Identifiable, Equatable {
     var message: String {
         switch self {
         case .clearProjects:
-            return "Includes all Projects and saved collections. Saved passages and notes remain."
+            return "Includes all Projects and saved collections."
         case .clearSearches:
             return "This removes recent searches and Recently Viewed sections from this account across synced devices. Pinned searches remain."
         case .clearBookmarks:
@@ -2281,21 +2288,25 @@ private struct ContentTrashView: View {
     @State private var permanentEntryID: String?
     @State private var confirmation = ""
 
+    private var projectEntries: [ContentTrashEntry] {
+        library.contentTrashEntries.filter { $0.projectNames?.isEmpty == false }
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text("Restore deleted saved content within 30 days. Changes apply across your synced devices. Newer saved work is kept when restoring.")
+                    Text("Restore a deleted project and its contents within 30 days.")
                         .font(.footnote).foregroundStyle(.secondary)
                     if let message = library.contentTrashMessage { Text(message).font(.footnote) }
                     if library.isContentTrashBusy { ProgressView("Syncing…") }
                 }
-                if library.contentTrashEntries.isEmpty {
-                    Text("No recoverable items to show.").foregroundStyle(.secondary)
+                if projectEntries.isEmpty {
+                    Text("No deleted projects.").foregroundStyle(.secondary)
                 }
-                ForEach(library.contentTrashEntries) { entry in
+                ForEach(projectEntries) { entry in
                     Section {
-                        Text(entry.title).font(.headline)
+                        Text(entry.projectNames?.joined(separator: ", ") ?? entry.title).font(.headline)
                         Text("Available until \(String(entry.expiresAt.prefix(10)))").font(.caption).foregroundStyle(.secondary)
                         Button("Restore / Undo") { Task { await library.updateContentTrash(action: "restore", id: entry.id) } }
                         Button("Delete Permanently…", role: .destructive) {
@@ -2303,7 +2314,7 @@ private struct ContentTrashView: View {
                         }
                     }
                 }
-                if !library.contentTrashEntries.isEmpty {
+                if !projectEntries.isEmpty && projectEntries.count == library.contentTrashEntries.count {
                     Button("Empty Trash…", role: .destructive) {
                         permanentEntryID = nil; permanentAction = "empty"; confirmation = ""
                     }

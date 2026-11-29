@@ -26,6 +26,7 @@ const context = vm.createContext({
   activeWorkspaceID: 'general', defaultSyncCodeVersion: 'BC2022',
   document: { activeElement: null },
   requirePrivateWorkspaceWritable() {},
+  requireAvailableProject() {},
   captureAccountRequest: () => accountID,
   requireCurrentAccountRequest: identity => { if (identity !== accountID) throw Error('Account changed'); },
   isCurrentAccountRequest: identity => identity === accountID,

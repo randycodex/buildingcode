@@ -5,7 +5,7 @@ import {capturePaneScrollPositions} from '../public/workflow-views.js';
 const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const actual=name=>{const start=source.indexOf(`async function ${name}(`);return source.slice(start,source.indexOf('\n}',start)+2);};
 const events=[], state={localProjectSections:[]};let finish;
-const c=vm.createContext({state, requirePrivateWorkspaceWritable(){},captureAccountRequest:()=>1,activeAccount:()=>({userID:'a'}),hasCapability:()=>true,
+const c=vm.createContext({state, requirePrivateWorkspaceWritable(){},requireAvailableProject(){},projectRecordID:project=>project.id,captureAccountRequest:()=>1,activeAccount:()=>({userID:'a'}),hasCapability:()=>true,
  projectSectionRecordForSection:()=>({id:'project-section',sectionID:'s'}),projectSectionMutationForSection:()=>({id:'mutation'}),
  enqueueSyncMutation(){events.push('outbox');},saveWorkspaceState(){events.push('persist');},
  syncReaderNoteBookmarkButtons(){assert.equal(state.localProjectSections.length,1);events.push('reader');},

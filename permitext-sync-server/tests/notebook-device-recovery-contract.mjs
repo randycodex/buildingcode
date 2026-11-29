@@ -33,4 +33,27 @@ await new Promise(resolve=>setImmediate(resolve));
 generation=2; releaseImage();
 await assert.rejects(pending,{code:"ACCOUNT_CONTEXT_CHANGED"});
 assert.ok(source.includes("await appendNotebookDeviceRecovery(shell, projectID, requestIdentity);"));
+{
+  const localEvidence = {projectSection:{folderClientID:"project",selectedText:"Unsynced quoted passage"}};
+  const localNote = {annotation:{noteBody:"Unsynced section note"}};
+  let file, checkpoints=0;
+  const recoveryContext=vm.createContext({
+    Blob,
+    captureAccountRequest:()=>identity, requireCurrentAccountRequest(){},
+    activeWorkspaceRecord:()=>({projectID:"project"}), workspaceProjectUnavailable:()=>true,
+    workspaceProject:()=>({id:"project"}), projectDetailKey:project=>project.id,
+    notebookColumnMounts:new Map([["note",{panel:{dataset:{projectId:"project"}},persistForNavigation(){checkpoints++;}}]]),
+    notebookDeviceRecoveryBundle:async()=>({drafts:[ownerDraft]}),
+    syncProjectIdentity:value=>value || null,
+    state:{syncOutbox:[{accountUserID:identity.userID,workspaceProjectID:"project",mutation:localNote}],
+      syncConflicts:[{accountUserID:identity.userID,mutation:localEvidence},
+        {accountUserID:"other-owner",workspaceProjectID:"project",mutation:{annotation:{noteBody:"Unrelated note"}}}]},
+    downloadCodeMemoBlob:(blob)=>{file=blob;}
+  });
+  const exportStart=source.indexOf("async function downloadUnavailableProjectWork(");
+  vm.runInContext(source.slice(exportStart,source.indexOf("\n}",exportStart)+2),recoveryContext);
+  await recoveryContext.downloadUnavailableProjectWork();
+  assert.equal(checkpoints,1);
+  assert.deepEqual(JSON.parse(await file.text()),{drafts:[ownerDraft],changes:[localNote,localEvidence]});
+}
 console.log("Notebook device recovery passed: owner/project-only authored drafts and image bytes, no revoked server snapshots, no entitlement or network dependency, account-change export suppression.");

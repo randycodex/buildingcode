@@ -1,6 +1,6 @@
 import { planSavedEvidenceDelete } from "./saved-evidence-delete.mjs";
-import {workspaceContentRetirements} from './workspace-content.mjs';
-import { captureTrash, restoreTrash, trashSummary, trashContents, trashBatchForWorkspace, trashBatchWithoutWorkspace } from "./trash-recovery.mjs";
+import {deletedProjectWriteReason, projectTargetForWrite, workspaceContentRetirements} from './workspace-content.mjs';
+import { captureProjectTrashBatches, captureTrash, restoreTrash, trashSummary, trashContents, trashBatchForWorkspace, trashBatchWithoutWorkspace } from "./trash-recovery.mjs";
 import { freePlanMutationDecision } from "./entitlement-contract.mjs";
 import { mergeContinuityMutations } from "./continuity-merge.mjs";
 import { mergeProjectSectionSelection } from "./project-section-selections.mjs";
@@ -78,6 +78,7 @@ export function postgresMutationRejectionReason({ userID, mutation, context = {}
       message: "This sync record belongs to a different per codes account."
     };
   }
+  if (context.deleted_project === true) return deletedProjectWriteReason;
 
   const planDecision = freePlanMutationDecision({
     mutation, entitlement: activePro ? { plan: "pro" } : null
@@ -144,6 +145,19 @@ export function createPostgresSyncRepository(sql) {
     return sql`TRUE`;
   }
 
+  function deletedProjectPredicate(userID, mutation) {
+    const {kind, record} = mutationEntry(mutation);
+    const key = projectTargetForWrite(mutation, userID);
+    if (!key) return sql`FALSE`;
+    const projectRecordID = kind === 'project' ? record.id : `${userID}:project:${record.codeVersion}:${key}`;
+    return sql`EXISTS (
+      SELECT 1 FROM permitext_projects
+      WHERE user_id = ${userID} AND deleted_at IS NOT NULL AND folder_type <> 'reference'
+      AND (client_id = ${key} OR record_id = ${projectRecordID}
+        OR (client_id IS NULL AND 'legacy-project-' || local_folder_id = ${key}))
+    )`;
+  }
+
   function compatibilityQuery(userID, mutation, restoring = false, preserveProjectFields = false) {
     const recordID = mutationRecordID(mutation);
     const { kind, record } = mutationEntry(mutation);
@@ -168,6 +182,7 @@ export function createPostgresSyncRepository(sql) {
         ${mutationJSON}::jsonb, ${updatedAt(record)}::timestamptz,
         ${deletedAt(record)}::timestamptz, 1
       WHERE ${restoring ? sql`TRUE` : quotaPredicate(userID, mutation)}
+        AND NOT (${restoring ? sql`FALSE` : deletedProjectPredicate(ownerUserID, mutation)})
       ON CONFLICT (record_id) DO UPDATE SET
         user_id = EXCLUDED.user_id,
         entity_kind = EXCLUDED.entity_kind,
@@ -234,6 +249,7 @@ export function createPostgresSyncRepository(sql) {
     const recordID = mutationRecordID(mutation);
     return sql`
       SELECT
+        ${deletedProjectPredicate(userID, mutation)} AS deleted_project,
         EXISTS (
           SELECT 1
           FROM permitext_entitlements
@@ -557,11 +573,11 @@ export function createPostgresSyncRepository(sql) {
     };
   }
 
-  async function push(userID, mutations, recoveryBatch = null, deleteInput = null, recoveryRemainder = null, recoveryExpected = null) {
+  async function push(userID, mutations, recoveryBatch = null, deleteInput = null, recoveryRemainder = null, recoveryExpected = null, {projectTrashOnly = false} = {}) {
     if (mutations.some(({projectSection}) => projectSection?.evidenceRemovalID)) {
       for (let attempt = 1; ; attempt++) {
         try {
-          return await writeBatch(userID, mutations, null, null, null, null);
+          return await writeBatch(userID, mutations, null, null, null, null, null, projectTrashOnly);
         } catch (error) {
           if (!["22012", "40001"].includes(error?.code) || attempt >= 3) throw error;
         }
@@ -569,7 +585,7 @@ export function createPostgresSyncRepository(sql) {
     }
     const ids = mutations.flatMap(({ projectSection }) => projectSection && !projectSection.deletedAt ? [projectSection.id] : []);
     if (!ids.length || recoveryBatch || deleteInput) {
-      return writeBatch(userID, mutations, recoveryBatch, deleteInput, recoveryRemainder, recoveryExpected);
+      return writeBatch(userID, mutations, recoveryBatch, deleteInput, recoveryRemainder, recoveryExpected, null, projectTrashOnly);
     }
     // Offline devices can submit independent excerpts on the same active link.
     // Guard the snapshot used to merge them inside the same transaction that
@@ -586,14 +602,14 @@ export function createPostgresSyncRepository(sql) {
       const guard = sql`SELECT 1 / CASE WHEN (SELECT COALESCE(jsonb_object_agg(record_id, server_version), '{}'::jsonb)
         ${links}) = ${JSON.stringify(versions)}::jsonb THEN 1 ELSE 0 END AS selection_snapshot_guard`;
       try {
-        return await writeBatch(userID, merged, null, null, null, null, guard);
+        return await writeBatch(userID, merged, null, null, null, null, guard, projectTrashOnly);
       } catch (error) {
         if (!["22012", "40001"].includes(error?.code) || attempt >= 3) throw error;
       }
     }
   }
 
-  async function writeBatch(userID, mutations, recoveryBatch, deleteInput, recoveryRemainder, recoveryExpected, selectionGuard = null) {
+  async function writeBatch(userID, mutations, recoveryBatch, deleteInput, recoveryRemainder, recoveryExpected, selectionGuard = null, projectTrashOnly = false) {
     let deletePlan = null;
     let cascade = [];
     const nativeEvidenceRemoval = mutations.some(({projectSection}) => projectSection?.evidenceRemovalID);
@@ -601,7 +617,7 @@ export function createPostgresSyncRepository(sql) {
     let evidenceActionWrites = [];
     let evidenceUndoSources = [];
     const needsRecovery = nativeEvidenceRemoval || deleteInput || recoveryBatch || mutations.some(m => m.codeVersionClear || Object.values(m).some(r => r?.deletedAt || (m.annotation && !String(r?.noteBody || "").trim())));
-    let original = [], expectedEvent = 0, captured = null, skipped = 0;
+    let original = [], expectedEvent = 0, capturedBatches = [], skipped = 0;
     if (needsRecovery) {
       // Native Remove and Undo affect only membership links for the specified sections.
       // Projects and collection clears are also needed to resolve legacy IDs and visibility.
@@ -649,7 +665,8 @@ export function createPostgresSyncRepository(sql) {
         cascade = workspaceContentRetirements(userID, original, mutations);
         mutations = [...mutations, ...cascade];
         if (deletePlan) deletePlan.mutations = mutations;
-        captured = captureTrash(userID,original,mutations);
+        capturedBatches = projectTrashOnly ? captureProjectTrashBatches(userID, original, mutations)
+          : [captureTrash(userID, original, mutations)].filter(Boolean);
       }
     }
     const continuityMutations = mutations.filter(({ continuity }) => Boolean(continuity));
@@ -684,7 +701,7 @@ export function createPostgresSyncRepository(sql) {
       rejectionContextIndexes.push(queries.length);
       queries.push(rejectionContextQuery(userID, mutation));
     }
-    if (captured) {
+    for (const captured of capturedBatches) {
       // Keep snapshots only for changes actually accepted in this transaction.
       const candidates = captured.records.map(item => ({...item, triggers: standardMutations.filter(mutation =>
         captureTrash(userID, [{[item.kind]: item.record}], [mutation]) !== null

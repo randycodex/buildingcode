@@ -20386,6 +20386,7 @@ dialog.report-export-review {
 }
 .workspace-shell { grid-template-rows: auto minmax(0, 1fr); }
 .workspace-shell:has(> .workspace-issue:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
+.workspace-shell:has(> .workspace-issue:not([hidden]) + .workspace-issue:not([hidden])) { grid-template-rows: auto auto auto minmax(0, 1fr); }
 .workspace-shell > .topbar {
   --workspace-menu-height: calc(var(--header-height) - 1px);
   --workspace-menu-font-size: 14px;

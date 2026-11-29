@@ -9,7 +9,7 @@ const account = {userID:'test', sessionToken:'test'};
 const remote = {id:'link', sectionID:1, userID:'test', selectedExcerpts:['old'], selectedExcerptOccurrences:{old:[0]}};
 const sync = vm.createContext({
   state, coalesceQueuedReaderSelection, mergeReaderExcerptFields, activeAccount:() => account,
-  requirePrivateWorkspaceWritable(){}, captureAccountRequest(){}, requireCurrentAccountRequest(){},
+  requirePrivateWorkspaceWritable(){},requireAvailableProject(){},workspaceProjectUnavailable:()=>false,projectRecordID:project=>project.id, captureAccountRequest(){}, requireCurrentAccountRequest(){},
   hasCapability:() => true, savedEvidenceKey:item => item.sectionID, projectSectionBelongsToProject:() => true,
   currentContentSummary:() => ({projectSections:state.localProjectSections.length ? state.localProjectSections : [remote]}),
   projectSectionRecordForSection:(project,payload) => ({...payload,id:'link',userID:'test'}),

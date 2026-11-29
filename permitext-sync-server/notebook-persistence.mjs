@@ -1,4 +1,9 @@
 import { createHash } from "node:crypto";
+import {deletedProjectWriteReason} from "./workspace-content.mjs";
+
+function deletedProjectError() {
+  return Object.assign(new Error(deletedProjectWriteReason.message), {code:deletedProjectWriteReason.code});
+}
 
 export function notebookCreationID(userID, projectID, clientMutationID) {
   const hex = createHash("sha256").update(JSON.stringify([userID, projectID, clientMutationID])).digest("hex");
@@ -23,8 +28,11 @@ export function notebookVersionConflict(artifactType = "notebookCard") {
 }
 
 export function applyNotebookCardMutation(store, userID, {
-  artifact, expectedVersion, expectedDeletedAt = null, links = [], expectedLinks = [], events = [], requireEmptyProjectNoteProjectID = null
+  artifact, expectedVersion, expectedDeletedAt = null, links = [], expectedLinks = [], events = [],
+  requireEmptyProjectNoteProjectID = null, requiredProjectRecordID = null
 }) {
+  if (requiredProjectRecordID && !(store.mutationsByUserID?.[userID] || [])
+    .some(({project}) => project?.id === requiredProjectRecordID && !project.deletedAt)) throw deletedProjectError();
   const artifactType = artifact.envelope.type;
   const artifacts = store.foundationArtifactsByUserID?.[userID] || [];
   const index = artifacts.findIndex((item) => item.envelope?.id === artifact.envelope.id);
@@ -66,7 +74,8 @@ export function applyNotebookCardMutation(store, userID, {
 }
 
 export async function commitPostgresNotebookCardMutation(sql, userID, {
-  artifact, expectedVersion, expectedDeletedAt = null, links = [], expectedLinks = [], events = [], requireEmptyProjectNoteProjectID = null
+  artifact, expectedVersion, expectedDeletedAt = null, links = [], expectedLinks = [], events = [],
+  requireEmptyProjectNoteProjectID = null, requiredProjectRecordID = null
 }, revisions = null) {
   const artifactType = artifact.envelope.type;
   if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0 ||
@@ -74,6 +83,13 @@ export async function commitPostgresNotebookCardMutation(sql, userID, {
       artifact.envelope.version !== expectedVersion + 1) throw notebookVersionConflict(artifactType);
   const envelope = artifact.envelope;
   const queries = [];
+  if (requiredProjectRecordID) queries.push(sql`
+    WITH active_project AS MATERIALIZED (
+      SELECT record_id FROM permitext_projects
+      WHERE user_id = ${userID} AND record_id = ${requiredProjectRecordID} AND deleted_at IS NULL
+      FOR SHARE
+    ) SELECT 1 / COUNT(*)::int AS notebook_active_project_guard FROM active_project
+  `);
   if (requireEmptyProjectNoteProjectID) queries.push(sql`
     SELECT 1 / (CASE WHEN NOT EXISTS (
       SELECT id FROM permitext_project_links WHERE user_id = ${userID}
@@ -140,6 +156,11 @@ export async function commitPostgresNotebookCardMutation(sql, userID, {
     const results = await sql.transaction([...queries, ...(revisions?.queries || [])], { isolationLevel: "Serializable" });
     if (revisions) return revisions.result(results.slice(queries.length));
   } catch (error) {
+    if (requiredProjectRecordID && ["22012", "40001"].includes(String(error?.code)) &&
+        !(await sql`SELECT record_id FROM permitext_projects
+          WHERE user_id = ${userID} AND record_id = ${requiredProjectRecordID} AND deleted_at IS NULL`).length) {
+      throw deletedProjectError();
+    }
     if (["22012", "23505", "40001"].includes(String(error?.code))) throw notebookVersionConflict(artifactType);
     throw error;
   }

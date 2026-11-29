@@ -21,7 +21,7 @@ import { createResearchSourceBodyReader } from "./research-source-body-cache.mjs
 import { loadPreparedPassages } from "./research-prepared-passages.mjs";
 import { isAmbiguousResearchProjectCorrection } from "./research-project-scope.mjs";
 import { planSavedEvidenceDelete, validateSavedEvidenceDelete } from "./saved-evidence-delete.mjs";
-import {workspaceContentRetirements} from './workspace-content.mjs';
+import {deletedProjectWriteReason, workspaceContentRetirements, writesToDeletedProject} from './workspace-content.mjs';
 import { createRetryableLazyLoader } from "./retryable-lazy-loader.mjs";
 import { normalizeProjectQuestions, normalizeRecordsChecklist, selectedReportEvidenceItems, uniqueReportItems } from "./public/project-workflow.js";
 import { searchWords, matchesSearchWords, searchWordPosting, searchWordsSnippet } from "./public/search-words.js";
@@ -56,7 +56,7 @@ import { researchEvidenceBoundaryInterpretation, explicitlyMissingResearchDocume
 export { researchEvidenceBoundaryInterpretation } from "./research-evidence-boundary.mjs";
 import { isResearchPracticalNextStep, researchPracticalNextStepPrompt, researchPracticalNextStepTarget } from "./research-practical-next-step.mjs";
 import { researchQuestionIntentInstruction, researchQuestionIsRuleExplanation, researchQuestionIsConversationRecall } from "./research-question-intent.mjs";
-import { captureTrash, restoreTrash, trashSummary, trashContents, trashBatchForWorkspace, trashBatchWithoutWorkspace } from "./trash-recovery.mjs";
+import { captureProjectTrashBatches, captureTrash, restoreTrash, trashSummary, trashContents, trashBatchForWorkspace, trashBatchWithoutWorkspace } from "./trash-recovery.mjs";
 import {notebookTrashMetadata, isNotebookTrashArtifact, notebookTrashSummary, notebookTrashContents, planNotebookTrashMutation} from './notebook-trash.mjs';
 import { researchFeedbackCategories, researchUsefulnessValues, researchOutsideCheckingValues, feedbackSourceRecords, updateFeedbackCase, feedbackRegressionExport, feedbackQualityReport } from "./research-feedback.mjs";
 import { internalReviewArchivePolicy, internalReviewView } from "./internal-review-archive.mjs";
@@ -1146,12 +1146,13 @@ export function createFileStoreAdapter() {
   }));
   return {
     kind: "file",
-    async pushUserContent(userID, incoming) {
+    async pushUserContent(userID, incoming, {projectTrashOnly = false} = {}) {
       return withFileStoreLock(dataPath, async () => {
         const store = await readUnlocked();
         const existing = await canonicalizeMutations(store.mutationsByUserID[userID] || []);
         const entries = (store.trashByUserID?.[userID] || []).filter(b => Date.parse(b.expiresAt) > Date.now());
-        const removalPlan = planProjectEvidenceRemovals(userID, existing, incoming, entries);
+        const blocked = incoming.filter(mutation => writesToDeletedProject(userID, existing, mutation));
+        const removalPlan = planProjectEvidenceRemovals(userID, existing, incoming.filter(mutation => !blocked.includes(mutation)), entries);
         const plan = enforceFreePlanMutationBatch(existing, removalPlan.mutations, store.entitlements[userID] || null);
         const initial = mergeMutations(existing, plan.acceptedMutations);
         const submitted = plan.acceptedMutations.filter(m => initial.acceptedMutationIDs.includes(mutationRecordID(m)));
@@ -1159,16 +1160,18 @@ export function createFileStoreAdapter() {
         const merge = mergeMutations(existing, [...submitted, ...cascade]);
         merge.rejectedMutationIDs.push(...initial.rejectedMutationIDs);
         const accepted = [...submitted, ...cascade].filter(m => merge.acceptedMutationIDs.includes(mutationRecordID(m)));
-        const batch = captureTrash(userID, existing, accepted);
+        const batches = projectTrashOnly ? captureProjectTrashBatches(userID, existing, accepted)
+          : [captureTrash(userID, existing, accepted)].filter(Boolean);
         store.trashByUserID ||= {};
-        if (batch && !entries.some(b => b.id === batch.id)) entries.push(batch);
+        for (const batch of batches) if (!entries.some(b => b.id === batch.id)) entries.push(batch);
         store.trashByUserID[userID] = entries;
         rememberFileProjectURLNames(store,userID,existing,accepted);
         store.mutationsByUserID[userID] = merge.mutations;
         if (merge.acceptedMutationIDs.length) store.syncRevisionsByUserID[userID] = Number(store.syncRevisionsByUserID[userID] || 0) + 1;
         await writeUnlocked(store);
         return {...merge,acceptedMutationIDs:[...merge.acceptedMutationIDs,...removalPlan.additionalAcceptedIDs],
-          rejectedMutationIDs:[...merge.rejectedMutationIDs,...plan.rejectedMutationIDs],rejectionReasons:plan.rejectionReasons,
+          rejectedMutationIDs:[...merge.rejectedMutationIDs,...plan.rejectedMutationIDs,...blocked.map(mutationRecordID)],
+          rejectionReasons:{...plan.rejectionReasons,...Object.fromEntries(blocked.map(mutation => [mutationRecordID(mutation),deletedProjectWriteReason]))},
           latestEventID:Number(store.syncRevisionsByUserID[userID] || 0),entitlement:store.entitlements[userID] || null};
       });
     },
@@ -6441,10 +6444,10 @@ async function createPostgresStoreAdapter() {
       await ensureSchema();
       return syncRepository.trashAction(userID, action, id, projectID);
     },
-    async pushUserContent(userID, mutations) {
+    async pushUserContent(userID, mutations, options) {
       await ensureSchema();
       await migrateLegacyStateIfNeeded();
-      return syncRepository.push(userID, mutations);
+      return syncRepository.push(userID, mutations, null, null, null, null, options);
     },
     async pullUserContent(userID, options) {
       await ensureSchema();
@@ -16870,6 +16873,7 @@ async function handleNotebookCardSave(request, response) {
     });
     const artifactRevisions = await commitStoredNotebookCardMutation(storageOwnerUserID, {
       revisionChanges,
+      requiredProjectRecordID: access.project.id,
       artifact, expectedVersion: commitVersion,
       links: activeProjectLink ? [] : [link],
       expectedLinks: activeProjectLink ? [activeProjectLink] : [],
@@ -16885,6 +16889,10 @@ async function handleNotebookCardSave(request, response) {
       artifactRevisions
     });
   } catch (error) {
+    if (error?.code === "PROJECT_DELETED") {
+      sendJSON(response, 409, { error: error.message, code: error.code });
+      return;
+    }
     if (error?.code === "NOTEBOOK_VERSION_CONFLICT") {
       const current = await ownedNotebookArtifact(storageOwnerUserID, cardID, { includeDeleted: true });
       if (await replaySavedMutation(current)) return;
@@ -29561,7 +29569,7 @@ async function handlePush(request, response) {
           .filter((mutation) => mutation.project)
           .map((mutation) => normalizedMutationRecordID(mutation)))
       : [];
-    const result = await adapter.pushUserContent(userID, incoming);
+    const result = await adapter.pushUserContent(userID, incoming, {projectTrashOnly: body.projectTrashOnly === true});
     if (includesProjectMutation) {
       await recordMeaningfulSyncActivity(
         userID,
@@ -29865,7 +29873,12 @@ async function handleSyncCheckpoint(request, response) {
   const context = await authenticatedUserContext(request, response, userID);
   if (!context) return;
 
-  const latestEventID = await latestSyncEventID(userID);
+  const watchedProjectID = typeof body.watchProjectID === "string" ? body.watchProjectID.trim() : "";
+  const [latestEventID, watchedProject] = await Promise.all([
+    latestSyncEventID(userID),
+    watchedProjectID && watchedProjectID.length <= maxSyncRecordIDCharacters
+      ? projectAccessForUser(userID, watchedProjectID) : null
+  ]);
   const contentMapVersion = Number((await canonicalSectionIDs()).schemaVersion || 0);
   const entitlementFingerprint = syncEntitlementFingerprint(context.entitlement);
   const changed =
@@ -29885,7 +29898,8 @@ async function handleSyncCheckpoint(request, response) {
     latestEventID,
     syncRevision: latestEventID,
     contentMapVersion,
-    entitlementFingerprint
+    entitlementFingerprint,
+    ...(watchedProjectID ? {projectAvailable:Boolean(watchedProject?.permissions.includes(organizationPermissions.projectView))} : {})
   });
 }
 

@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-workspace-toolbar-colors-v2724";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-project-deletion-safety-v2725";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -180,7 +180,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-workspace-toolbar-colors-v2724";
+} from "./offline-storage.js?v=20261129-project-deletion-safety-v2725";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -675,6 +675,60 @@ let foregroundSyncLeaderTimer = null;
 let foregroundSyncPromise = null;
 let visibleEvidenceSyncTimer = null;
 let visibleEvidenceSyncScope = null;
+const unavailableWorkspaceProjects = new Set();
+
+function workspaceProjectUnavailable(projectID = activeWorkspaceRecord()?.projectID) {
+  const {userID, generation} = captureAccountRequest();
+  const key = syncProjectIdentity(projectID, userID);
+  return Boolean(key && unavailableWorkspaceProjects.has(JSON.stringify([userID, generation, key])));
+}
+
+function setWorkspaceProjectAvailability(projectID, available) {
+  const {userID, generation} = captureAccountRequest();
+  const key = JSON.stringify([userID, generation, syncProjectIdentity(projectID, userID)]);
+  if (available) unavailableWorkspaceProjects.delete(key);
+  else unavailableWorkspaceProjects.add(key);
+  renderWorkspaceDeletionWarning();
+}
+
+function renderWorkspaceDeletionWarning() {
+  const warning = document.querySelector("#workspace-deletion-warning");
+  const hidden = !workspaceProjectUnavailable();
+  if (warning && warning.hidden !== hidden) warning.hidden = hidden;
+}
+
+function requireAvailableProject(projectID) {
+  if (!workspaceProjectUnavailable(projectID)) return;
+  const error = new Error("This Project is no longer available. Restore it before saving to it.");
+  error.code = "PROJECT_DELETED";
+  throw error;
+}
+
+async function downloadUnavailableProjectWork() {
+  const identity = captureAccountRequest();
+  const workspace = activeWorkspaceRecord();
+  const projectID = workspace?.projectID;
+  if (!projectID || !workspaceProjectUnavailable(projectID)) return;
+  const project = workspaceProject();
+  try {
+    const draftProjectID = project ? projectDetailKey(project) : projectID;
+    await Promise.all([...notebookColumnMounts.values()]
+      .filter(mount => mount.panel?.dataset.projectId === draftProjectID)
+      .map(mount => mount.persistForNavigation?.()));
+    const bundle = await notebookDeviceRecoveryBundle(draftProjectID, identity);
+    requireCurrentAccountRequest(identity);
+    const key = syncProjectIdentity(projectID, identity.userID);
+    const changes = [...(state.syncOutbox || []), ...(state.syncConflicts || [])].filter(entry => {
+      if (entry.accountUserID !== identity.userID) return false;
+      const link = entry.mutation.projectSection;
+      return syncProjectIdentity(entry.workspaceProjectID, identity.userID) === key || Boolean(link &&
+        syncProjectIdentity(link.folderClientID, identity.userID) === key);
+    }).map(entry => entry.mutation);
+    downloadCodeMemoBlob(new Blob([JSON.stringify({...bundle, changes}, null, 2)], {type:"application/json"}), "permitext-project-recovery.json");
+  } catch (error) {
+    if (isCurrentAccountRequest(identity)) void showWebNotice("Could not download local work", error.message);
+  }
+}
 let serverReachable = navigator.onLine !== false;
 let foregroundSyncLastActivityAt = Date.now();
 let foregroundSyncLastFullPullAt = 0;
@@ -12485,6 +12539,7 @@ workspaceIssueAction?.addEventListener("click", () => {
   dismissWorkspaceIssue();
 });
 workspaceIssueDismiss?.addEventListener("click", dismissWorkspaceIssue);
+document.querySelector("#download-unavailable-project-work")?.addEventListener("click", downloadUnavailableProjectWork);
 
 const pendingProSaveKey = "permitext.pendingProSave.v1";
 const proUpgradeIntentKey = "permitext.proUpgradeIntent.v1";
@@ -14141,6 +14196,7 @@ async function refreshNotebookPendingStatus(requestIdentity = captureAccountRequ
 }
 
 async function synchronizeNotebookDraft(draft, requestIdentity = captureAccountRequest(), options = {}) {
+  requireAvailableProject(draft.projectID);
   requireCurrentAccountRequest(requestIdentity);
   if (draft.accountUserID !== requestIdentity.userID) throw accountContextChangedError();
   if (draft.recoveryConflict || (draft.scope && draft.scope !== "notebook-card")) return null;
@@ -14171,6 +14227,9 @@ async function synchronizeNotebookDraft(draft, requestIdentity = captureAccountR
     ...(submittedDraft.openQuestions !== undefined ? {openQuestions: submittedDraft.openQuestions} : {})
   }); } catch (error) {
     requireCurrentAccountRequest(requestIdentity);
+    if (error.payload?.code === "PROJECT_DELETED" || (error.status === 404 && error.message === "Project not found.")) {
+      setWorkspaceProjectAvailability(draft.projectID, false);
+    }
     let invalidLegacyQuestions = false;
     if (!submittedDraft.omitQuestionUpdates) {
       try { normalizeNotebookQuestions(submittedDraft.openQuestions || []); }
@@ -14813,7 +14872,7 @@ function enqueueSyncMutation(mutation, account, options = {}) {
   mutation = withoutWorkspaceLayoutSync(mutation);
   if (!mutation) return null;
   const currentAccount = activeAccount();
-  const { record } = mutationKindAndRecord(mutation);
+  const {kind, record} = mutationKindAndRecord(mutation);
   if (!account || currentAccount?.userID !== account.userID ||
       currentAccount?.sessionToken !== account.sessionToken ||
       (record?.userID && record.userID !== account.userID)) {
@@ -14835,6 +14894,8 @@ function enqueueSyncMutation(mutation, account, options = {}) {
     accountUserID: account.userID,
     recordID,
     mutation,
+    workspaceProjectID: options.workspaceProjectID ?? (["annotation", "savedItem"].includes(kind)
+      ? activeWorkspaceRecord()?.projectID || null : null),
     operationGroupID: options.operationGroupID || null,
     queuedAt: new Date(Math.max(Date.now(), (Date.parse(previous?.queuedAt) || 0) + 1)).toISOString(),
     attemptCount: 0,
@@ -14895,6 +14956,14 @@ function prepareSyncOutboxForFlush(account) {
       return;
     }
     const { kind, record } = mutationKindAndRecord(entry.mutation);
+    const projectID = kind === "projectSection" ? record.folderClientID : kind === "project"
+      ? record.clientID || record.id : entry.workspaceProjectID;
+    if (projectID && !record?.deletedAt && workspaceProjectUnavailable(projectID)) {
+      changed = true;
+      quarantinedEntries.push({...entry, conflictedAt: new Date().toISOString(), rejectionCode: "PROJECT_DELETED",
+        lastError: "This Project is no longer available. Your change is preserved on this browser."});
+      return;
+    }
     let mutation = entry.mutation;
     if (kind === "workboard") {
       const projectID = recoverQueuedWorkboardProjectID(record);
@@ -15024,12 +15093,15 @@ async function resolveSyncConflict(entry, keepLocal) {
   if (keepLocal) {
     const { kind, record } = mutationKindAndRecord(entry.mutation);
     if (!kind || !record) return;
+    if (entry.rejectionCode === "PROJECT_DELETED") {
+      requireAvailableProject(record.folderClientID || record.clientID || entry.workspaceProjectID);
+    }
     const resolvedRecord = kind === "annotation" && Object.prototype.hasOwnProperty.call(record, "noteBody")
       ? { ...record, noteBody: detailNoteValueForTarget(record) }
       : record;
     enqueueSyncMutation({
       [kind]: { ...resolvedRecord, userID: account.userID, updatedAt: new Date().toISOString() }
-    }, account);
+    }, account, {workspaceProjectID:entry.workspaceProjectID});
     await flushSyncOutbox({ refresh: true });
     requireCurrentAccountRequest(requestIdentity);
   } else {
@@ -15112,7 +15184,11 @@ async function flushSyncOutbox(options = {}) {
           clientCapabilities: permitextClientCapabilities,
           batch: {
             user: { id: account.userID },
-            mutations: entries.map((item) => item.mutation)
+            mutations: entries.map(({mutation, workspaceProjectID}) => {
+              if (workspaceProjectID && mutation.annotation) return {annotation:{...mutation.annotation, workspaceProjectID}};
+              if (workspaceProjectID && mutation.savedItem) return {savedItem:{...mutation.savedItem, workspaceProjectID}};
+              return mutation;
+            })
           }
         }, { token: account.sessionToken });
         latestPayload = payload;
@@ -15124,6 +15200,12 @@ async function flushSyncOutbox(options = {}) {
           });
         }
         const rejected = new Set(payload.rejectedMutationIDs || []);
+        for (const item of entries) {
+          if (payload.rejectionReasons?.[item.recordID]?.code !== "PROJECT_DELETED") continue;
+          const {record} = mutationKindAndRecord(item.mutation);
+          const projectID = record.folderClientID || record.clientID || item.workspaceProjectID || record.id;
+          if (projectID) setWorkspaceProjectAvailability(projectID, false);
+        }
         acceptedMutationIDs.push(...accepted);
         rejectedMutationIDs.push(...rejected);
         const completedEntryIDs = new Set(entries
@@ -15564,13 +15646,19 @@ async function checkVisibleEvidenceSync(scope, shouldApply) {
   const account = activeAccount();
   const content = syncedContent;
   const baseline = content?.status === "connected" && content.userID === account.userID && Number.isSafeInteger(content.latestEventID);
-  const checkpoint = baseline ? await postJSON("/sync/checkpoint", {
+  const checkpoint = baseline || scope.watchProjectID ? await postJSON("/sync/checkpoint", {
     auth: {accountUserID: account.userID},
+    ...(scope.watchProjectID ? {watchProjectID: scope.watchProjectID} : {}),
     sinceEventID: content.latestEventID,
     contentMapVersion: content.contentMapVersion,
     entitlementFingerprint: content.entitlementFingerprint
   }, {token: account.sessionToken}) : null;
   if (!shouldApply()) return;
+  if (scope.watchProjectID && typeof checkpoint?.projectAvailable === "boolean") {
+    if (checkpoint.projectAvailable) scope.verified = true;
+    if (scope.verified) setWorkspaceProjectAvailability(scope.watchProjectID, checkpoint.projectAvailable);
+    if (!checkpoint.projectAvailable || !visibleEvidenceSyncPanels().length) return;
+  }
   if (syncCheckpointRequiresFullPull({checkpoint,
     latestEventID: content?.latestEventID, contentMapVersion: content?.contentMapVersion,
     entitlementFingerprint: content?.entitlementFingerprint, maximumStalenessMs: Infinity})) {
@@ -15601,32 +15689,36 @@ async function checkVisibleEvidenceSync(scope, shouldApply) {
 }
 
 function scheduleVisibleEvidenceSync(immediate = false) {
-  const project = canRunForegroundSync() && workspacePrivatePresentationAllowed() && hasCapability("saved-work") &&
-    visibleEvidenceSyncPanels().length ? workspaceProject() : null;
-  if (!project) {
+  renderWorkspaceDeletionWarning();
+  const watchProjectID = activeWorkspaceRecord()?.projectID;
+  const watching = watchProjectID && canRunForegroundSync() && workspacePrivatePresentationAllowed() && hasCapability("saved-work");
+  if (!watching) {
     window.clearTimeout(visibleEvidenceSyncTimer);
     visibleEvidenceSyncTimer = null;
     if (visibleEvidenceSyncScope) visibleEvidenceSyncScope.paused = true;
     return;
   }
-  const projectID = projectDetailKey(project);
+  const project = workspaceProject();
+  const projectID = project ? projectDetailKey(project) : watchProjectID;
   const previous = visibleEvidenceSyncScope;
   const newScope = !previous || previous.workspaceID !== activeWorkspaceID || previous.projectID !== projectID ||
     !isCurrentAccountRequest(previous.identity);
   if (newScope) {
-    visibleEvidenceSyncScope = {identity: captureAccountRequest(), workspaceID: activeWorkspaceID, projectID,
-      content: syncedContent, snapshot: projectEvidenceSyncSnapshot(project), checking: false};
+    visibleEvidenceSyncScope = {identity: captureAccountRequest(), workspaceID: activeWorkspaceID, projectID, watchProjectID,
+      verified: Boolean(workspaceProject(syncedContent?.summary?.projects || [])) || workspaceProjectUnavailable(watchProjectID),
+      content: syncedContent, snapshot: project ? projectEvidenceSyncSnapshot(project) : null, checking: false};
   }
   const scope = visibleEvidenceSyncScope;
-  const checkNow = newScope || scope.paused || immediate;
+  const evidenceVisible = visibleEvidenceSyncPanels().length > 0;
+  const checkNow = newScope || scope.paused || immediate || (evidenceVisible && !scope.evidenceVisible);
+  scope.evidenceVisible = evidenceVisible;
   scope.paused = false;
   if (scope.checking || (visibleEvidenceSyncTimer !== null && !checkNow)) return;
   window.clearTimeout(visibleEvidenceSyncTimer);
   visibleEvidenceSyncTimer = window.setTimeout(async () => {
     visibleEvidenceSyncTimer = null;
     const shouldApply = () => visibleEvidenceSyncScope === scope && activeWorkspaceID === scope.workspaceID &&
-      isCurrentAccountRequest(scope.identity) && canRunForegroundSync() && workspacePrivatePresentationAllowed() && hasCapability("saved-work") &&
-      visibleEvidenceSyncPanels().length > 0;
+      isCurrentAccountRequest(scope.identity) && canRunForegroundSync() && workspacePrivatePresentationAllowed() && hasCapability("saved-work");
     if (!shouldApply()) return;
     scope.checking = true;
     try { await checkVisibleEvidenceSync(scope, shouldApply); }
@@ -16339,13 +16431,13 @@ async function flushPendingContentWrites() {
   return flushSyncOutbox({refresh:false});
 }
 
-async function pushMutation(mutation) {
+async function pushMutation(mutation, options = {}) {
   const requestIdentity = captureAccountRequest();
   const account = activeAccount();
   if (!account) {
     throw new Error("Sign in from Account before saving from the web.");
   }
-  const entry = enqueueSyncMutation(mutation, account);
+  const entry = enqueueSyncMutation(mutation, account, options);
   let result = await flushSyncOutbox({ refresh: true });
   requireCurrentAccountRequest(requestIdentity);
   if ((state.syncOutbox || []).some((item) => item.id === entry.id && item.queuedAt === entry.queuedAt)) {
@@ -17315,6 +17407,7 @@ function showBookmarkUndo(payload, projects, requestIdentity, workspaceID, paneI
 
 async function persistSectionBookmark(sectionPayload, saved, options = {}) {
   requirePrivateWorkspaceWritable();
+  if (saved) requireAvailableProject();
   const requestIdentity = captureAccountRequest();
   const account = activeAccount();
   let targetProject = workspaceProject();
@@ -17354,6 +17447,7 @@ async function persistSectionBookmark(sectionPayload, saved, options = {}) {
     requireCurrentAccountRequest(requestIdentity);
     if (!targetProject || !workspaceProject() ||
         projectRecordID(targetProject) !== projectRecordID(workspaceProject())) return false;
+    requireAvailableProject(projectRecordID(targetProject));
   }
   if (syncCodeVersion(sectionPayload.codeVersion) === defaultSyncCodeVersion) {
     setLocalSectionSaved(sectionPayload, saved, sectionPayload.codeVersion);
@@ -17386,7 +17480,7 @@ async function persistSectionBookmark(sectionPayload, saved, options = {}) {
   }
   // Persist the outbox before any rendering/network await can interrupt this save.
   if (account) enqueueSyncMutation(mutation, account);
-  if (saved && targetProject) await persistSectionInProject(targetProject, sectionPayload);
+  if (saved && targetProject && !await persistSectionInProject(targetProject, sectionPayload)) return false;
   if (options.refreshSavedPanes !== false) void refreshOpenSavedPanes().catch(() => {});
   requireCurrentAccountRequest(requestIdentity);
   if (!account) {
@@ -17410,6 +17504,7 @@ async function persistSectionBookmark(sectionPayload, saved, options = {}) {
 
 async function persistSectionInProject(project, sectionPayload) {
   requirePrivateWorkspaceWritable();
+  requireAvailableProject(projectRecordID(project));
   const requestIdentity = captureAccountRequest();
   const account = activeAccount();
   if (!hasCapability("projects")) {
@@ -17444,6 +17539,7 @@ async function persistSectionInProject(project, sectionPayload) {
     requireCurrentAccountRequest(requestIdentity);
     if (isSessionAuthenticationError(error)) clearExpiredAccountSession();
     // Keep the local project link and queued mutation available while sync recovers.
+    if (workspaceProjectUnavailable(projectRecordID(project))) return false;
   }
   requireCurrentAccountRequest(requestIdentity);
   void refreshProjectSourceConsumers([project]).catch(() => {});
@@ -17453,6 +17549,7 @@ async function persistSectionInProject(project, sectionPayload) {
 
 async function persistSectionFolderSelection(sectionPayload, selectedFolders, visibleFolders) {
   requirePrivateWorkspaceWritable();
+  selectedFolders.forEach(folder => requireAvailableProject(projectRecordID(folder)));
   const requestIdentity = captureAccountRequest();
   const account = activeAccount();
   const selectedByID = new Map(selectedFolders.map((folder) => [projectRecordID(folder), folder]));
@@ -17547,6 +17644,9 @@ async function persistSectionFolderSelection(sectionPayload, selectedFolders, vi
       queued = true;
       if (isSessionAuthenticationError(error)) clearExpiredAccountSession();
     }
+  }
+  if (selectedFolders.some(folder => workspaceProjectUnavailable(projectRecordID(folder)))) {
+    return { saved: false, changed: false, queued: true };
   }
   requireCurrentAccountRequest(requestIdentity);
   await refreshOpenSavedPanes();
@@ -17891,13 +17991,18 @@ function scheduleAnnotationPush(record, onStatus = () => {}) {
   onStatus("local");
   if (!account) return;
   const mutation = annotationMutationForRecord(record);
-  enqueueSyncMutation(mutation, account);
+  const entry = enqueueSyncMutation(mutation, account);
   const timerKey = String(record.id || "");
   clearTimeout(annotationPushTimers.get(timerKey));
   annotationPushTimers.set(timerKey, window.setTimeout(async () => {
     try {
       requireCurrentAccountRequest(requestIdentity);
-      await pushMutation(mutation);
+      if (entry?.workspaceProjectID && workspaceProjectUnavailable(entry.workspaceProjectID)) {
+        await flushSyncOutbox({refresh:false});
+        onStatus("conflict");
+        return;
+      }
+      await pushMutation(mutation, {workspaceProjectID:entry?.workspaceProjectID});
       requireCurrentAccountRequest(requestIdentity);
       state.localAnnotations = (state.localAnnotations || []).filter((item) =>
         String(item.id || "") !== timerKey || String(item.updatedAt || "") !== String(record.updatedAt || "")
@@ -17947,6 +18052,7 @@ function detailNoteValueForTarget(target) {
 
 function setAnnotationNoteValue(target, value, onStatus = () => {}) {
   if (!target?.sectionID) return false;
+  requireAvailableProject();
   const currentNote = noteValueForTarget(target);
   const nextNote = String(value || "");
   if (
@@ -24550,8 +24656,9 @@ async function renderSectionDetail(searchID, detail) {
         return;
       }
       syncReaderNoteControls(sectionTarget.sectionID, "", textarea.value, { source: textarea, target: sectionTarget });
-    } catch {
-      saveState.textContent = "Couldn’t save on this device";
+    } catch (error) {
+      saveState.textContent = error.code === "PROJECT_DELETED"
+        ? "Project unavailable · Copy this text" : "Couldn’t save on this device";
     }
   };
   textarea.addEventListener("focusin", () => {
@@ -32959,7 +33066,7 @@ async function renderProjectNotebook(project, options = {}) {
 
     function scheduleNotebookAutosave(delay = 700) {
       window.clearTimeout(notebookAutosaveTimer);
-      if (notebookReadOnly || disposed || !isCurrentAccountRequest(requestIdentity) || saveConflict || !dirty || !activeCard) return;
+      if (notebookReadOnly || disposed || !isCurrentAccountRequest(requestIdentity) || saveConflict || !dirty || !activeCard || workspaceProjectUnavailable(projectID)) return;
       if (!notebookDraftSaveTitle({ cardID: activeCard.id, title: activeCard.title, document: draftDocument })) return;
       notebookAutosaveTimer = window.setTimeout(() => {
         notebookAutosaveTimer = null;
