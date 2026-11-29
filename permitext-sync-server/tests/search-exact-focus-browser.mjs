@@ -133,6 +133,27 @@ try {
   assert.match(await definitionRow.locator("p").innerText(), /^201\.1 Scope\./);
   assert.equal(await definitionRow.locator(".result-chapter, .result-parent-scope").count(), 0);
 
+  const searchDetail = desktop.locator('.reader-panel[data-result-reader-owner^="utility:search"]');
+  const fireResult = definitionRow.locator(".result-row-main");
+  await fireResult.click();
+  await fireResult.and(desktop.locator('[aria-current="true"]')).waitFor();
+  await runQuery(desktop, "");
+  const recentFire = desktop.getByRole("button", { name: /^FC 201.*General.*Fire Code/i });
+  const currentRecentFire = recentFire.and(desktop.locator('[aria-current="true"]'));
+  await currentRecentFire.waitFor();
+  const activePassage = searchDetail.locator(".is-source-target :is(.section-block, .section-html, p)").first();
+  const color = node => getComputedStyle(node).color;
+  assert.equal(await activePassage.evaluate(color), "rgb(145, 232, 239)");
+  assert.equal(await recentFire.locator(".search-jump-preview").evaluate(color), "rgb(145, 232, 239)");
+  const closeDetail = searchDetail.getByRole("button", { name: "Close Search detail" });
+  await closeDetail.click();
+  await currentRecentFire.waitFor({ state: "detached" });
+  await recentFire.click();
+  await currentRecentFire.waitFor();
+  assert.equal(await recentFire.locator("strong").evaluate(color), await activePassage.evaluate(color));
+  await closeDetail.click();
+  await currentRecentFire.waitFor({ state: "detached" });
+
   await runQuery(desktop, "FC 403.1");
   const subsectionRow = desktop.locator(".result-row:visible")
     .filter({ has: desktop.locator(".result-number", { hasText: /^FC 403$/ }) });
