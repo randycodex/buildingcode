@@ -2088,11 +2088,17 @@ private struct ProjectFactsView: View {
     }
 }
 
+private struct DirectProjectSection: Hashable {
+    let section: ProjectOverviewSection
+}
+
 struct ProjectView: View {
     let folderID: Int64
+    var sectionNavigationPath: Binding<NavigationPath>? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var sectionCardNamespace
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -2206,6 +2212,9 @@ struct ProjectView: View {
         .navigationDestination(for: ProjectOverviewSection.self) { section in
             projectSectionDestination(section)
                 .cardZoomDestination(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
+        }
+        .navigationDestination(for: DirectProjectSection.self) { route in
+            projectSectionDestination(route.section)
         }
         .toolbar {
             if isProjectFolder {
@@ -2702,19 +2711,30 @@ struct ProjectView: View {
     private func projectSectionLink(_ section: ProjectOverviewSection, compact: Bool, expands: Bool) -> some View {
         let label = section.cardLabel
         let minimumHeight: CGFloat = dynamicTypeSize.isAccessibilitySize ? 140 : (compact ? 64 : 104)
-        return NavigationLink(value: section) {
-            HStack(spacing: 8) {
-                Image(systemName: label.systemImage)
-                    .font(.body.weight(.medium))
-                    .accessibilityHidden(true)
-                Text(label.title).font(.headline)
+        let tile = HStack(spacing: 8) {
+            Image(systemName: label.systemImage)
+                .font(.body.weight(.medium))
+                .accessibilityHidden(true)
+            Text(label.title).font(.headline)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(.primary)
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
+        .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
+        return Group {
+            if colorScheme == .light, let sectionNavigationPath {
+                Button {
+                    // The system push casts a shadow around the white destination.
+                    var transaction = Transaction(animation: nil)
+                    transaction.disablesAnimations = true
+                    sectionNavigationPath.transaction(transaction).wrappedValue.append(DirectProjectSection(section: section))
+                } label: { tile }
+            } else {
+                NavigationLink(value: section) {
+                    tile.cardZoomSource(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(.primary)
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
-            .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
-            .cardZoomSource(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
         }
         .accessibilityIdentifier("project-section-\(section.rawValue)")
     }

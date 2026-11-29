@@ -1906,7 +1906,7 @@ private struct PermitextTabNavigation: View {
                 saved: Group {
                     if let project {
                         NavigationStack(path: $projectHomePath) {
-                            ProjectView(folderID: project.id)
+                            ProjectView(folderID: project.id, sectionNavigationPath: $projectHomePath)
                                 .toolbar(.visible, for: .navigationBar)
                                 .toolbar {
                                     ToolbarItem(placement: .topBarLeading) { closeProjectButton }
