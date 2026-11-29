@@ -125,6 +125,7 @@ export function coalesceQueuedReaderSelection(previous, incoming) {
 
 export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
   let projection, savedSignature = '', ranges = [], aliases = [], wholeSection = false;
+  let savedBlocks = new Set();
   const normalized = text => text.replace(/\s+/g, ' ').trim();
   function content() {
     if (projection) return projection;
@@ -142,17 +143,18 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
     projection = {parts, start, text};
     return projection;
   }
-  function mount(node, index) {
+  function mount(node, index, blockID = '') {
     node.dataset.evidencePart = String(index);
-    if (wholeSection || ranges.length) paint(node);
+    if (blockID) node.dataset.evidenceBlockId = blockID;
+    if (wholeSection || ranges.length || savedBlocks.has(blockID)) paint(node);
   }
   function paint(node) {
     clearPart(node);
-    if ((!wholeSection && !ranges.length) || !globalThis.CSS?.highlights || typeof Highlight === 'undefined') return;
+    const wholePart = wholeSection || savedBlocks.has(node.dataset.evidenceBlockId);
+    if ((!wholePart && !ranges.length) || !globalThis.CSS?.highlights || typeof Highlight === 'undefined') return;
     let colored;
-    if (wholeSection) {
-      // A whole-section save has no quote to relocate. Each mounted part is
-      // already just the heading or enacted content, without Reader controls.
+    if (wholePart) {
+      // The mounted part contains the heading or enacted content without Reader controls.
       const range = node.ownerDocument.createRange();
       range.selectNodeContents(node);
       colored = [range];
@@ -207,14 +209,15 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
     boundaries.sort((a,b) => a.from-b.from);
     return boundaries.map((item,i) => ({...item,to:boundaries[i+1]?.from ?? text.length}));
   }
-  function update(record, aliasRecords = []) {
+  function update(record, aliasRecords = [], blockIDs = []) {
     // An existing save with no excerpts covers the whole provision.
     const fields = readerExcerptFields(record);
     aliases = aliasRecords;
-    const signature = JSON.stringify([Boolean(record),fields,...aliases.map(a=>[a.payload.sectionID,a.label,a.record])]);
+    const signature = JSON.stringify([Boolean(record), fields, [...blockIDs], ...aliases.map(a=>[a.payload.sectionID,a.label,a.record])]);
     if (signature === savedSignature) return;
     savedSignature = signature;
     ranges = [];
+    savedBlocks = new Set(blockIDs);
     wholeSection = Boolean(record) && !fields.selectedExcerpts.length && !aliases.length;
     if (!wholeSection && (record || aliases.some(a=>a.record))) {
       const {text} = content();

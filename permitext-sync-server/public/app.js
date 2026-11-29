@@ -1,4 +1,4 @@
-import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=2";
+import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=3";
 import { normalizeNoteResearch } from "./note-research.js?v=1";
 import {buildProjectWorkspaceURL, createProjectURLCatalog, mergeProjectURLNames, parseProjectWorkspaceURL, projectURLSlug} from './project-urls.js?v=1';
 import { createReaderShortcuts, readerShortcutLabel } from "./reader-shortcuts.js?v=22";
@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-zoning-fact-merge-v2726";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-evidence-save-color-v2728";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-zoning-fact-merge-v2726";
+} from "./offline-storage.js?v=20261129-evidence-save-color-v2728";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -17178,11 +17178,18 @@ function workspaceSavedEvidenceKeys(summary = currentContentSummary()) {
   const project = workspaceProject(summary.projects || []);
   const keys = new Set();
   keys.excerpts = new Map();
+  keys.blocks = new Map();
   if (project) for (const item of summary.projectSections || []) {
     if (!projectSectionBelongsToProject(item, project)) continue;
     const key = savedEvidenceKey(item);
     keys.add(key);
     if (item.selectedExcerpts?.length) keys.excerpts.set(key, mergeReaderExcerptFields(keys.excerpts.get(key) || {}, item));
+    const blockID = normalizeAnnotationBlockID(item.blockID || item.anchorID || item.contentBlockID);
+    if (blockID) {
+      const sectionKey = savedEvidenceKey({ ...item, blockID: "", anchorID: "", contentBlockID: "" });
+      if (!keys.blocks.has(sectionKey)) keys.blocks.set(sectionKey, new Set());
+      keys.blocks.get(sectionKey).add(blockID);
+    }
   }
   return keys;
 }
@@ -17715,6 +17722,7 @@ async function removeSectionFromProject(project, item, options = {}) {
     deletion.projectSection
   ];
   saveWorkspaceState();
+  syncReaderNoteBookmarkButtons(sectionID, false, item.codeVersion);
   if (options.refreshPanes !== false) await refreshProjectMembershipPanes(project);
   requireCurrentAccountRequest(requestIdentity);
 
@@ -18999,6 +19007,7 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
     blockID: ""
   }, "", savedKeys);
   const evidenceKey = savedEvidenceKey({sectionID:section.id, codeVersion:sectionWrapper.dataset.codeVersion});
+  const evidenceDetail = /^utility:saved(?::|$)/.test(reader.sourceOwnerPaneID || reader.savedSourcePaneID || "");
   sectionWrapper._readerEvidence = createReaderEvidenceSection(sectionWrapper, sectionHeading.textContent, blocks, block => {
     if (block.kind === "image") return null;
     if (!block.html) return document.createTextNode(block.plainText || "");
@@ -19013,7 +19022,7 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
     const savedRecord = key => keys?.has(key) ? keys.excerpts?.get(key) ?? {} : undefined;
     evidence.update(savedRecord(evidenceKey), [...(sectionWrapper._readerEvidenceAliases?.values() || [])].map(source => ({
       ...source, record: savedRecord(savedEvidenceKey(source.payload))
-    })));
+    })), evidenceDetail ? keys?.blocks?.get(evidenceKey) : undefined);
   };
   sectionWrapper._refreshReaderEvidence(savedKeys);
   evidence.mount(sectionHeading, 0);
@@ -19049,7 +19058,7 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
     const marker = options.highlightedBlocks?.find(item => item.id === target.blockID);
     if (marker) marker.classes.forEach(name => node.classList.add(name));
     if (windowed) { linkInlineCodeReferences(node, panel, reader); decorateReaderDefinitions(node, reader); }
-    evidence.mount(node.firstElementChild, index + 1);
+    evidence.mount(node.firstElementChild, index + 1, evidenceDetail ? target.blockID : "");
     return node;
   };
   const appendBlock = (block, index) => sectionWrapper.append(createBlock(block, index));
@@ -19715,6 +19724,7 @@ function showSectionProjectAssignment(panel, sectionPayload, focusTarget = null,
 function showReaderSaveConfirmation(panel, sectionPayload, options = {}) {
   if (!panel) return;
   panel.querySelector(".reader-save-confirmation")?.remove();
+  if (/^utility:saved(?::|$)/.test(panel.dataset?.resultReaderOwner || "")) return;
   const confirmation = document.createElement("div");
   confirmation.className = "reader-save-confirmation";
   const message = document.createElement("span");
@@ -20324,7 +20334,6 @@ function renderInlineCommentBox(section, reader, target = annotationTargetForSec
       if (removingSavedPassage) {
         const payload = readerPassagePayload(section, reader, target);
         await persistSectionBookmark(payload, false, { undoPaneID: bookmarkButton.closest(".workspace-panel")?.dataset.paneId });
-        if (allowed()) syncReaderNoteBookmarkButtons(section.id, false, target.codeVersion);
         return;
       }
       const panel = options.panel || bookmarkButton.closest(".reader-panel");
@@ -43325,11 +43334,12 @@ function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options =
       content.querySelectorAll(".is-source-target").forEach((candidate) => {
         candidate.classList.remove("is-source-target");
       });
+      // Evidence uses saved text ranges, which are updated when a bookmark changes.
+      if (options.followSavedState || options.savedExcerpts) highlightReaderDestination(content, null);
       if (options.savedExcerpts) {
-        highlightReaderDestination(content, null);
         const section = target.closest(".chapter-section");
         target = section?._readerEvidence?.firstTarget(item.sectionID) || section || target;
-      } else target.classList.add("is-source-target");
+      } else if (!options.followSavedState) target.classList.add("is-source-target");
       reader.sourceRevealToken = null;
       if (evidenceAnchor?.passages?.length) {
         revealNotebookEvidencePassages(target, evidenceAnchor);
@@ -43555,6 +43565,7 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
     Boolean(workspaceSavedEvidenceKeys().excerpts?.has(savedEvidenceKey(detail)));
   const targetOptions = {
     savedExcerpts,
+    followSavedState: fromSaved && !options.forceNewReader && !notebookOpening && /^utility:saved(?::|$)/.test(anchorPaneID),
     wholeSection: fromSaved && !detail.blockID && !options.evidenceAnchor?.passages?.length,
     preferPassage: ownedSource || fromResearch || options.sourceSurface === "search-detail",
     researchPassage: fromResearch, searchQuery: options.searchQuery, searchMatchMode: options.searchMatchMode,
