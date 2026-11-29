@@ -63,6 +63,7 @@ blocked.library.hasDestination = false
 blocked.tap()
 precondition(!blocked.library.saved && !blocked.displayedIsBookmarked && blocked.message == nil && blocked.library.selectionRequests == 1)
 typealias UIColor = String
+enum ReaderSavedEvidenceStyle { static let foreground: UIColor = "evidence-teal" }
 struct NativeChapterSelectionAddress: Hashable { let block: Int }
 ${text.slice(c, d)}
 let address = NativeChapterSelectionAddress(block: 1)
@@ -71,11 +72,24 @@ source.addAttribute(.link, value:"https://example.test", range:NSRange(location:
 source.addAttribute(.backgroundColor, value:"search", range:NSRange(location:14,length:11))
 let saved = NativeReaderSavedText.whole.applying(to: source, address: address, accent: "accent")
 precondition(saved.string == source.string)
-precondition(saved.attribute(.foregroundColor, at:0, effectiveRange:nil) as? String == "accent")
+precondition(saved.attribute(.foregroundColor, at:0, effectiveRange:nil) as? String == "evidence-teal")
 precondition(saved.attribute(.link, at:8, effectiveRange:nil) as? String == "https://example.test")
 precondition(saved.attribute(.foregroundColor, at:16, effectiveRange:nil) as? String == "original")
 precondition(source.attribute(.foregroundColor, at:0, effectiveRange:nil) as? String == "original")
 precondition(NativeReaderSavedText.none.applying(to: source, address: address, accent: "accent").isEqual(to:source))
+let resultStyle = NativeReaderSavedText.none.emphasizingSearchResult()
+let result = resultStyle.applying(to: source, address: address, accent: "code-accent")
+precondition(result.string == source.string && !resultStyle.contains(block: 1))
+precondition(result.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? String == "code-accent")
+precondition(result.attribute(.foregroundColor, at: 8, effectiveRange: nil) as? String == "original")
+precondition(result.attribute(.foregroundColor, at: 16, effectiveRange: nil) as? String == "original")
+precondition(result.attribute(.nativeReaderSavedForeground, at: 0, effectiveRange: nil) == nil)
+let savedResult = NativeReaderSavedText.ranges([address: [NSRange(location: 7, length: 6)]])
+ .emphasizingSearchResult()
+let savedResultText = savedResult.applying(to: source, address: address, accent: "code-accent")
+precondition(savedResult.contains(block: 1))
+precondition(savedResultText.attribute(.nativeReaderSavedForeground, at: 8, effectiveRange: nil) as? String == "evidence-teal")
+
 print("PASS: save/remove button toggles immediately, removal failures retain saved state; saved color preserves source cache, text, links and search highlights")
 `;
 const directory = await mkdtemp(join(tmpdir(), 'permitext-bookmark-actions-'));

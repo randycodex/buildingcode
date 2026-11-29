@@ -340,6 +340,7 @@ struct BrowseView: View {
         let generation = preparationGeneration
         let source = chapterPreparationScope
         let hasSavedPosition = BrowserContextID.storedNativeBlockID(for: chapter.id, context: browserContext) != nil
+            || BrowserContextID.nativePositionBinding(for: chapter.id, context: browserContext).wrappedValue != nil
             || BrowserContextID.storedAnchorID(for: chapter.id, context: browserContext) != nil
             || BrowserContextID.storedSectionID(for: chapter.id, context: browserContext) != nil
             || BrowserContextID.storedScrollOffset(for: chapter.id, context: browserContext) != nil

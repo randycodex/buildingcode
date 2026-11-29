@@ -304,7 +304,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         }
     }
 
-    func showSavedEvidence(_ ranges: [NativeChapterSelectionAddress: [NSRange]], accent: UIColor) {
+    func showSavedEvidence(_ ranges: [NativeChapterSelectionAddress: [NSRange]]) {
         guard !ranges.isEmpty else { return }
         // Install the committed foreground in the mounted text views before
         // the action clears the selection. SwiftUI reconciles on its next update.
@@ -313,7 +313,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             let spans = target.localSavedSpans(ranges)
             guard !spans.isEmpty, let source = view.attributedText else { continue }
             // Find backgrounds are already installed in the mounted text.
-            let saved = NativeReaderSavedText.applying(to: source, spans: spans, accent: accent,
+            let saved = NativeReaderSavedText.applying(to: source, spans: spans,
                                                        preserveForegroundWithBackground: false)
             if !source.isEqual(to: saved) { view.attributedText = saved }
         }

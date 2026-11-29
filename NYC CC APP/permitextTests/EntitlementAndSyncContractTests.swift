@@ -8592,8 +8592,12 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         let saved = NativeReaderSavedText.ranges([address: [range]])
             .applying(to: content, address: address, accent: .systemOrange)
         let tinted = NativeReaderFindTint.applying(to: saved, ranges: [range], activeRanges: [range])
+        let whole = NativeReaderSavedText.whole.applying(to: content, address: address, accent: .systemOrange)
         XCTAssertEqual(tinted.string, content.string)
-        XCTAssertEqual(tinted.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? UIColor, .systemOrange)
+        XCTAssertEqual(tinted.attribute(.foregroundColor, at: 5, effectiveRange: nil) as? UIColor, ReaderSavedEvidenceStyle.foreground)
+        XCTAssertEqual(whole.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, ReaderSavedEvidenceStyle.foreground)
+        XCTAssertEqual(ReaderSavedEvidenceStyle.foreground.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)), UIColor(hex: "#00636D"))
+        XCTAssertEqual(ReaderSavedEvidenceStyle.foreground.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)), UIColor(hex: "#91E8EF"))
         XCTAssertNotNil(tinted.attribute(.backgroundColor, at: 5, effectiveRange: nil))
         XCTAssertNil(saved.attribute(.backgroundColor, at: 5, effectiveRange: nil))
     }
@@ -8617,14 +8621,14 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         ])
         selection.register(view, address: first)
 
-        selection.showSavedEvidence([second: [NSRange(location: 0, length: 4)]], accent: .systemGreen)
+        selection.showSavedEvidence([second: [NSRange(location: 0, length: 4)]])
         selection.clear()
         let displayed = try XCTUnwrap(view.attributedText)
 
         XCTAssertEqual(displayed.string, original.string)
         XCTAssertEqual(displayed.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, .label)
-        XCTAssertEqual(displayed.attribute(.foregroundColor, at: secondOffset, effectiveRange: nil) as? UIColor, .systemGreen)
-        XCTAssertEqual(displayed.attribute(.nativeReaderSavedForeground, at: secondOffset + 3, effectiveRange: nil) as? UIColor, .systemGreen)
+        XCTAssertEqual(displayed.attribute(.foregroundColor, at: secondOffset, effectiveRange: nil) as? UIColor, ReaderSavedEvidenceStyle.foreground)
+        XCTAssertEqual(displayed.attribute(.nativeReaderSavedForeground, at: secondOffset + 3, effectiveRange: nil) as? UIColor, ReaderSavedEvidenceStyle.foreground)
         XCTAssertNil(displayed.attribute(.nativeReaderSavedForeground, at: secondOffset + 4, effectiveRange: nil))
         XCTAssertEqual(displayed.attribute(.backgroundColor, at: secondOffset, effectiveRange: nil) as? UIColor,
                        tinted.attribute(.backgroundColor, at: secondOffset, effectiveRange: nil) as? UIColor)
@@ -11894,6 +11898,7 @@ final class ReaderDefinitionContractTests: XCTestCase {
         let address = NativeChapterSelectionAddress(block: 0)
         let saved = NativeReaderSavedText.ranges([address: [NSRange(location: 5, length: 4), NSRange(location: 16, length: 3)]])
         let accent = UIColor.systemOrange
+        let savedColor = ReaderSavedEvidenceStyle.foreground
         let matcher = ReaderDefinitionMatcher(entries: [entry])
         // The ungrouped Reader decorates definitions after applying the saved color.
         let decorated = matcher.decorating(saved.applying(to: source, address: address, accent: accent))
@@ -11908,15 +11913,15 @@ final class ReaderDefinitionContractTests: XCTestCase {
             XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, .systemPurple)
         }
         for offset in [5, 8, 16, 18] {
-            XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, accent)
+            XCTAssertEqual(styled.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor, savedColor)
         }
         XCTAssertNil(ReaderEnactedTextLinkStyle.textViewAttributes[.foregroundColor])
 
         let differentiated = ReaderEnactedTextLinkStyle.applying(to: decorated, differentiateWithoutColor: true)
-        let dotted = NSUnderlineStyle.single.union(.patternDot).rawValue
-        for (offset, url, underline) in [(0, definition, dotted), (5, definition, dotted),
-                                         (14, reference, NSUnderlineStyle.single.rawValue),
-                                         (16, reference, NSUnderlineStyle.single.rawValue)] {
+        let single = NSUnderlineStyle.single.rawValue
+        let expected: [(Int, URL, Int?)] = [(0, definition, nil), (5, definition, nil),
+                                           (14, reference, single), (16, reference, single)]
+        for (offset, url, underline) in expected {
             XCTAssertEqual(differentiated.attribute(.link, at: offset, effectiveRange: nil) as? URL, url)
             XCTAssertEqual(differentiated.attribute(.underlineStyle, at: offset, effectiveRange: nil) as? Int, underline)
             XCTAssertEqual(differentiated.attribute(.foregroundColor, at: offset, effectiveRange: nil) as? UIColor,

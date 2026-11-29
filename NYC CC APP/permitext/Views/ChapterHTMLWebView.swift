@@ -310,6 +310,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
     let targetSearchRequestID: Int
     var linkedPassage: LinkedReaderPassage? = nil
     var initialEvidenceAnchorID: String? = nil
+    var searchResultAnchorID: String? = nil
     let readerTheme: ReaderTheme
     let accentHex: String
     let colorScheme: ColorScheme
@@ -1093,6 +1094,18 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 setTimeout(reportVisibleAnchor, 0);
               };
 
+              window.__nycccHighlightSearchResult = function(anchor) {
+                var heading = anchor && anchor.closest('.Section, .Subsection');
+                if (!heading) return;
+                var start = headingOuterBlock(heading);
+                start.classList.add('nyccc-search-result');
+                var child = start.nextElementSibling;
+                while (child && !child.matches('.Section, .Subsection, .Subarticle') && !childStartsBoundary(child, 'subsection')) {
+                  child.classList.add('nyccc-search-result');
+                  child = child.nextElementSibling;
+                }
+              };
+
               window.__nycccRevealAnchor = function(anchorID) {
                 buildSectionCards();
                 var target = document.getElementById(anchorID);
@@ -1408,6 +1421,10 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 target = window.__nycccRevealAnchor(\(Self.javascriptString(anchorID))) || target;
               }
 
+              if (\(anchorID == parent.searchResultAnchorID ? "true" : "false") && window.__nycccHighlightSearchResult) {
+                window.__nycccHighlightSearchResult(document.getElementById(resolvedAnchor) || target);
+              }
+
               var contextInset = \(opensWithContext ? "window.innerHeight * \(ReaderEvidenceOpeningPosition.viewportFraction)" : "0");
               function scrollWithContext(rect, inset) {
                 window.scrollTo({ top: Math.max(0, rect.top + window.scrollY - inset), behavior: 'auto' });
@@ -1472,10 +1489,6 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 if (ranges.length) {
                   ranges.sort(function(a, b) { return a.start - b.start; });
                   if (window.Highlight && CSS.highlights) {
-                    var style = document.getElementById('nyccc-linked-passage') || document.createElement('style');
-                    style.id = 'nyccc-linked-passage';
-                    style.textContent = '::highlight(nyccc-linked-passage) { color: \(parent.accentHex); }';
-                    if (!style.parentNode) document.head.append(style);
                     CSS.highlights.set('nyccc-linked-passage', new Highlight(...ranges.map(function(match) { return match.range; })));
                   }
                   scrollWithContext(ranges[0].range.getBoundingClientRect(), contextInset || Math.max(80, window.innerHeight * 0.22));
@@ -1761,6 +1774,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
               background: \(backgroundColor);
               color-scheme: \(isDark ? "dark" : "light") !important;
             }
+            ::highlight(nyccc-linked-passage) {
+              color: \(ReaderSavedEvidenceStyle.foregroundHex(isDark: isDark));
+            }
             html,
             body {
               width: 100% !important;
@@ -1810,6 +1826,10 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             }
             .nyccc-section-card {
               scroll-margin-top: 96px;
+            }
+            .nyccc-search-result,
+            .nyccc-search-result :is(div, p, li, h6, span, strong, em, td, th):not(a *, .nyccc-link-text, .nyccc-link-text *, .reader-definition-term, .reader-definition-term *) {
+              color: \(accentHex) !important;
             }
             .nyccc-section-card + .nyccc-section-card {
               margin-top: 1.25rem !important;
@@ -2110,9 +2130,6 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             }
             .nyccc-differentiate-links :is(.nyccc-inline-reference, a[href^="#"]:not([href="#"])) {
               text-decoration: underline solid !important;
-            }
-            .nyccc-differentiate-links .reader-definition-term {
-              text-decoration: underline dotted !important;
             }
             annotationdrawer, AnnotationDrawer, codeoptions, CodeOptions, .clearfix { display: none !important; }
             scrolltable, .xsl-table, .xsl-table--body {

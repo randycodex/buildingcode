@@ -606,8 +606,10 @@ struct NativeReaderPreparedOpening: Sendable {
     let route: NativeReaderDocumentRoute
     private let prepared: NativeReaderPreparedDocument
     let initialBlockID: String?
+    let searchResultTargetIndex: Int?
 
-    init?(route: NativeReaderDocumentRoute, prepared: NativeReaderPreparedDocument, initialBlockID: String? = nil) {
+    init?(route: NativeReaderDocumentRoute, prepared: NativeReaderPreparedDocument, initialBlockID: String? = nil,
+          searchResultTargetIndex: Int? = nil) {
         guard prepared.document.documentID == route.documentID,
               prepared.document.sourcePath == route.relativeSourcePath,
               prepared.document.sourceSHA256 == route.sourceSHA256,
@@ -615,6 +617,7 @@ struct NativeReaderPreparedOpening: Sendable {
         self.route = route
         self.prepared = prepared
         self.initialBlockID = initialBlockID.flatMap { prepared.navigationIndex[$0] == nil ? nil : $0 }
+        self.searchResultTargetIndex = searchResultTargetIndex.flatMap { prepared.sectionTargets.indices.contains($0) ? $0 : nil }
     }
 
     func document(matching route: NativeReaderDocumentRoute) -> NativeReaderPreparedDocument? {

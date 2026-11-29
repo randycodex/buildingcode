@@ -19,6 +19,7 @@ struct ChapterReaderView: View {
     var opensEvidenceWithContext = false
     var onNativeFallbackToHTML: ((String, String?) -> Void)? = nil
     var onNativeOpenReference: ((CodeSectionSummary) -> Void)? = nil
+    var highlightsInitialSection = false
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
@@ -241,6 +242,7 @@ struct ChapterReaderView: View {
         let barWidth: CGFloat = showsHierarchyBar ? hierarchyBarWidth(forDepth: depth) : 0
         let barOpacity: Double = showsHierarchyBar ? hierarchyBarOpacity(forDepth: depth) : 0
         let contentLeftPadding: CGFloat = showsHierarchyBar ? (barWidth + 10) : 0
+        let isSearchResult = highlightsInitialSection && block.id == initialSectionID
 
         return VStack(alignment: .leading, spacing: 10) {
             if let groupLabel = block.groupLabel {
@@ -256,13 +258,14 @@ struct ChapterReaderView: View {
                     if block.kind == .textBlock {
                         Text(block.displayTitle)
                             .font(.title3.weight(.semibold))
+                            .foregroundStyle(isSearchResult ? accentColor : Color.primary)
                     } else {
                         Text(block.sectionNumber)
                             .font(.headline.weight(.semibold))
                             .foregroundStyle(accentColor)
                         Text(block.displayTitle)
                             .font(.headline.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(isSearchResult ? accentColor : Color.primary)
                             .multilineTextAlignment(.leading)
                     }
 
@@ -273,7 +276,8 @@ struct ChapterReaderView: View {
                     onOpenImage: { expandedInlineImage = $0 },
                     onSelectionChange: { hasSelection in
                         hasActiveTextSelection = hasSelection
-                    }
+                    },
+                    searchResultAccent: isSearchResult ? library.accentColor(for: chapter.codeSectionID) : nil
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -734,6 +738,7 @@ private struct ChapterBlockBodyView: View {
     let sectionID: Int64
     let onOpenImage: (UIImage) -> Void
     let onSelectionChange: ((Bool) -> Void)?
+    var searchResultAccent: UIColor? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var detail: ReaderSectionDetail?
@@ -746,14 +751,16 @@ private struct ChapterBlockBodyView: View {
                     detail: detail,
                     fallbackText: bodyText ?? NSAttributedString(string: ""),
                     onOpenImage: onOpenImage,
-                    onSelectionChange: onSelectionChange
+                    onSelectionChange: onSelectionChange,
+                    searchResultAccent: searchResultAccent
                 )
             } else if let detail, let bodyText, !bodyText.string.isEmpty {
                 ContentBlockListView(
                     detail: detail,
                     fallbackText: bodyText,
                     onOpenImage: onOpenImage,
-                    onSelectionChange: onSelectionChange
+                    onSelectionChange: onSelectionChange,
+                    searchResultAccent: searchResultAccent
                 )
             } else {
                 // Reserve a small space so layout doesn't jump when the body

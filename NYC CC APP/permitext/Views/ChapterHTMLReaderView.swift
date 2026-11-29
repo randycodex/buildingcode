@@ -91,6 +91,7 @@ struct ChapterHTMLReaderView: View {
     var preparedNativeOpening: NativeReaderPreparedOpening? = nil
     var linkedPassage: LinkedReaderPassage? = nil
     var opensEvidenceWithContext = false
+    var highlightsInitialSection = false
 
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
     @EnvironmentObject private var library: CodeLibraryViewModel
@@ -375,7 +376,8 @@ struct ChapterHTMLReaderView: View {
                 ChapterReaderView(
                     chapter: chapter,
                     initialSectionID: initialSection.id,
-                    rememberedSectionID: rememberedNativeSectionID
+                    rememberedSectionID: rememberedNativeSectionID,
+                    highlightsInitialSection: highlightsInitialSection
                 )
             }
         }
@@ -622,6 +624,7 @@ struct ChapterHTMLReaderView: View {
             targetSearchRequestID: chapterSearchScrollRequestID,
             linkedPassage: targetAnchorID == initialAnchor?.anchorID ? linkedPassage : nil,
             initialEvidenceAnchorID: opensEvidenceWithContext ? initialAnchor?.anchorID : nil,
+            searchResultAnchorID: highlightsInitialSection ? initialAnchor?.anchorID : nil,
             readerTheme: library.readerTheme,
             accentHex: library.accentHex(for: chapter.codeSectionID, colorScheme: colorScheme),
             colorScheme: colorScheme,

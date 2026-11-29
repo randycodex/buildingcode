@@ -17,6 +17,7 @@ struct NativeChapterTextReaderView: View {
     let initialAnchorID: String?
     let route: NativeReaderDocumentRoute
     let linkedPassage: LinkedReaderPassage?
+    private let searchResultTargetIndex: Int?
     let opensEvidenceWithContext: Bool
     var rememberedSectionID: Binding<Int64?> = .constant(nil)
     var rememberedBlockID: Binding<String?> = .constant(nil)
@@ -97,6 +98,7 @@ struct NativeChapterTextReaderView: View {
         self.rememberedViewport = rememberedViewport
         self.rememberedAnchorID = rememberedAnchorID
         self.linkedPassage = linkedPassage
+        self.searchResultTargetIndex = preparedNativeOpening.flatMap { $0.route == route ? $0.searchResultTargetIndex : nil }
         self.opensEvidenceWithContext = opensEvidenceWithContext
         self.onFallbackToHTML = onFallbackToHTML
         self.onOpenReference = onOpenReference
@@ -596,7 +598,7 @@ struct NativeChapterTextReaderView: View {
                                   case let .ranges(ranges) = textLayout.savedText(evidence, target: target) else { continue }
                             savedRanges.merge(ranges, uniquingKeysWith: +)
                         }
-                        selection?.showSavedEvidence(savedRanges, accent: library.accentColor(for: codeSectionID))
+                        selection?.showSavedEvidence(savedRanges)
                     }
                     return true
                 }
@@ -657,11 +659,18 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func savedText(for targetIndex: Int?, projectID: Int64?, evidence: [Int64: [Int64: ReaderEvidenceText]]) -> NativeReaderSavedText {
-        if let linkedHighlight, linkedHighlight.targetIndex == targetIndex { return linkedHighlight.savedText }
-        guard let projectID, !evidence.isEmpty, let targetIndex,
-              let sectionID = sectionSummary(for: sectionTargets[targetIndex])?.id,
-              let excerpts = evidence[sectionID]?[projectID] else { return .none }
-        return textLayout.savedText(excerpts, target: targetIndex)
+        guard let targetIndex else { return .none }
+        let saved: NativeReaderSavedText
+        if let linkedHighlight, linkedHighlight.targetIndex == targetIndex {
+            saved = linkedHighlight.savedText
+        } else if let projectID, !evidence.isEmpty,
+                  let sectionID = sectionSummary(for: sectionTargets[targetIndex])?.id,
+                  let excerpts = evidence[sectionID]?[projectID] {
+            saved = textLayout.savedText(excerpts, target: targetIndex)
+        } else {
+            saved = .none
+        }
+        return targetIndex == searchResultTargetIndex ? saved.emphasizingSearchResult() : saved
     }
 
     private func readerBlocks(
@@ -3276,12 +3285,21 @@ enum NativeReaderSavedText: Equatable {
     case none
     case whole
     case ranges([NativeChapterSelectionAddress: [NSRange]])
+    case searchResult(savedRanges: [NativeChapterSelectionAddress: [NSRange]] = [:])
+
+    func emphasizingSearchResult() -> Self {
+        switch self {
+        case .none: return .searchResult()
+        case .ranges(let ranges): return .searchResult(savedRanges: ranges)
+        case .whole, .searchResult: return self
+        }
+    }
 
     func contains(block: Int) -> Bool {
         switch self {
         case .none: return false
         case .whole: return true
-        case .ranges(let ranges): return ranges.keys.contains { $0.block == block }
+        case .ranges(let ranges), .searchResult(let ranges): return ranges.keys.contains { $0.block == block }
         }
     }
 
@@ -3291,15 +3309,24 @@ enum NativeReaderSavedText: Equatable {
         case .none: return source
         case .whole: spans = [NSRange(location: 0, length: source.length)]
         case .ranges(let ranges): spans = ranges[address] ?? []
+        case .searchResult(let ranges):
+            let result = NSMutableAttributedString(attributedString: source)
+            source.enumerateAttributes(in: NSRange(location: 0, length: source.length)) { attributes, range, _ in
+                if attributes[.link] == nil && attributes[.backgroundColor] == nil {
+                    result.addAttribute(.foregroundColor, value: accent, range: range)
+                }
+            }
+            return Self.applying(to: result, spans: ranges[address] ?? [])
         }
-        return Self.applying(to: source, spans: spans, accent: accent)
+        return Self.applying(to: source, spans: spans)
     }
 
-    static func applying(to source: NSAttributedString, spans: [NSRange], accent: UIColor,
+    static func applying(to source: NSAttributedString, spans: [NSRange],
                          preserveForegroundWithBackground: Bool = true) -> NSAttributedString {
         guard !spans.isEmpty else { return source }
         let result = NSMutableAttributedString(attributedString: source)
-        let colors: [NSAttributedString.Key: Any] = [.foregroundColor: accent, .nativeReaderSavedForeground: accent]
+        let color = ReaderSavedEvidenceStyle.foreground
+        let colors: [NSAttributedString.Key: Any] = [.foregroundColor: color, .nativeReaderSavedForeground: color]
         for span in spans where NSMaxRange(span) <= source.length {
             if !preserveForegroundWithBackground {
                 result.addAttributes(colors, range: span)

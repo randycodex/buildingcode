@@ -37,6 +37,7 @@ struct ContentBlockListView: View {
     var onContentTap: (() -> Void)? = nil
     var onSelectionChange: ((Bool) -> Void)? = nil
     var isSavedEvidencePreview = false
+    var searchResultAccent: UIColor? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     private var htmlStore: PublishedHTMLContentStore {
@@ -52,7 +53,7 @@ struct ContentBlockListView: View {
     var body: some View {
         if detail.contentBlocks.isEmpty {
             AttributedTextView(
-                attributedText: fallbackText,
+                attributedText: tintSearchResult(fallbackText),
                 onOpenImage: onOpenImage,
                 onContentTap: onContentTap,
                 onSelectionChange: onSelectionChange
@@ -66,7 +67,7 @@ struct ContentBlockListView: View {
                             TableCaptionTextView(text: caption)
                         } else {
                             AttributedTextView(
-                                attributedText: attributedText(for: block),
+                                attributedText: tintSearchResult(attributedText(for: block)),
                                 onOpenImage: onOpenImage,
                                 onContentTap: onContentTap,
                                 onSelectionChange: onSelectionChange
@@ -96,6 +97,11 @@ struct ContentBlockListView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func tintSearchResult(_ source: NSAttributedString) -> NSAttributedString {
+        guard let searchResultAccent else { return source }
+        return NativeReaderSavedText.searchResult().applying(to: source, address: .init(block: 0), accent: searchResultAccent)
     }
 
     private func attributedText(for block: CodeContentBlock) -> NSAttributedString {

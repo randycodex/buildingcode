@@ -282,7 +282,7 @@ enum ReaderEnactedTextLinkStyle {
             let underline: NSUnderlineStyle?
             if url?.scheme == "permitext-definition" {
                 foreground = definitionColor
-                underline = [.single, .patternDot]
+                underline = nil
             } else if url?.scheme == nil, url?.fragment != nil {
                 // Authored jumps and section references already carry the source code's accent.
                 foreground = nil
@@ -384,7 +384,7 @@ private struct AttributedTextContainer: UIViewRepresentable {
             differentiateWithoutColor: differentiateWithoutColor
         ) {
             if coordinator.lastRenderedDifferentiateWithoutColor != differentiateWithoutColor {
-                // A shared underline would override the dotted and solid text runs.
+                // Let the reference runs supply their own underlines when enabled.
                 uiView.linkTextAttributes = differentiateWithoutColor ? [:] : ReaderEnactedTextLinkStyle.textViewAttributes
             }
             let renderedText = renderedAttributedText()

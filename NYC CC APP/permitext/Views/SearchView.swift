@@ -161,7 +161,7 @@ struct PreparedSearchReaderDestination: Identifiable {
     }
 
     static func prepare(route: SearchReaderRoute, sharedLibrary: CodeLibraryViewModel,
-                        prepareChapter: Bool = true, searchQuery: String = "") async throws -> Self {
+                        prepareChapter: Bool = true, searchQuery: String? = nil) async throws -> Self {
         try Task.checkCancellation()
         let context = sharedLibrary.captureCodeSourceNavigationContext()
         let revision = sharedLibrary.activeCodeSourceRevision
@@ -232,13 +232,22 @@ struct PreparedSearchReaderDestination: Identifiable {
             // Invalid/unsupported native content still takes the Reader's existing
             // HTML fallback. Never substitute a different edition or source.
             if let prepared = try? await NativeReaderDocumentStore.shared.loadPreparedDocument(for: nativeRoute) {
+                let sectionNumber = route.fireSubsection?.number ?? section.sectionNumber
                 let headingTarget = NativeReaderLocationResolver.initialBlockID(in: prepared.document, prepared: prepared,
                     rememberedBlockID: nil, rememberedAnchorID: nil, initialAnchorID: nil,
-                    initialSectionNumber: route.fireSubsection?.number ?? section.sectionNumber,
+                    initialSectionNumber: sectionNumber,
                     initialSectionTitle: route.fireSubsection?.heading ?? section.displayTitle)
-                let match = await Self.searchOpeningBlock(in: prepared, headingTarget: headingTarget, query: searchQuery)
+                let query = searchQuery ?? ""
+                let match = await Self.searchOpeningBlock(in: prepared, headingTarget: headingTarget, query: query)
+                let highlightedTarget: Int? = headingTarget.flatMap { heading in
+                    guard searchQuery != nil, let index = prepared.navigationIndex[heading]?.sectionTargetIndex,
+                          let number = prepared.sectionTargets[index].sectionNumber,
+                          NativeReaderLocationResolver.normalizedSectionNumber(number) ==
+                            NativeReaderLocationResolver.normalizedSectionNumber(sectionNumber) else { return nil }
+                    return index
+                }
                 nativeOpening = NativeReaderPreparedOpening(route: nativeRoute, prepared: prepared,
-                    initialBlockID: searchQuery.isEmpty ? nil : match ?? headingTarget)
+                    initialBlockID: query.isEmpty ? nil : match ?? headingTarget, searchResultTargetIndex: highlightedTarget)
                 if let target = match ?? headingTarget, let index = prepared.navigationIndex[target]?.displayIndex {
                     let range = NativeReaderAttributedTextPrefetchPlanner.indexRange(
                         blockCount: prepared.displayBlocks.count, centerIndex: index, direction: 1)
@@ -1943,7 +1952,8 @@ private struct SearchChapterReaderDestination: View {
                 )
             } else {
                 ChapterHTMLReaderView(chapter: chapter, initialSection: initialSection,
-                                      preparedNativeOpening: nativeOpening, opensEvidenceWithContext: isFloatingChapter)
+                                      preparedNativeOpening: nativeOpening, opensEvidenceWithContext: isFloatingChapter,
+                                      highlightsInitialSection: isFloatingChapter)
                     .environment(\.floatingChapterSource, isFloatingChapter ? chapterSourceLabel : nil)
                     .overlay(alignment: .topLeading) {
                         if isFloatingChapter, let edition = library.selectedVersion?.codeVersion {

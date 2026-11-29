@@ -125,6 +125,19 @@ struct ReaderTheme: Codable, Equatable, Hashable, Sendable {
     }
 }
 
+#if canImport(UIKit)
+enum ReaderSavedEvidenceStyle {
+    // Match --reader-notes-active-text in the web Reader.
+    static let foreground = UIColor { traits in
+        UIColor(hex: foregroundHex(isDark: traits.userInterfaceStyle == .dark)) ?? .systemTeal
+    }
+
+    static func foregroundHex(isDark: Bool) -> String {
+        isDark ? "#91E8EF" : "#00636D"
+    }
+}
+#endif
+
 enum CodeSectionThemeProfile: Sendable {
     case building
     case fuelGas
