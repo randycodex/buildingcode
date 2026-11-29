@@ -133,6 +133,36 @@ const permanent=record('savedItem',{id:'permanent-save',sectionID:404});
 await repo.push(user,[permanent]);
 await nativePush([{savedItem:{...permanent.savedItem,updatedAt:new Date(Date.now()+8000).toISOString(),deletedAt:new Date().toISOString()}}]);
 assert.equal((await repo.trashAction(user,'list')).entries.length,0,'Standalone iOS deletes are permanent');
+const zoningProject = record('project', {
+ id: 'ws-zoning', clientID: 'ws-zoning', name: 'Zoning Project',
+ structuredFacts: [{ key: 'borough', value: 'Queens' }]
+});
+const zoningEvidence = record('projectSection', { id: 'zoning-link', folderClientID: 'ws-zoning', sectionID: 505 });
+assert.equal((await nativePush([zoningProject, zoningEvidence])).acceptedMutationIDs.length, 2);
+const mixedActionAt = new Date(Date.now() + 10000).toISOString();
+const evidenceRemovalID = 'd0d1dec0-621d-4ee6-a3a0-318098e7e3ec';
+const mixedResult = await nativePush([
+ { project: {
+  ...zoningProject.project, updatedAt: mixedActionAt,
+  structuredFacts: [{ key: 'project-status', value: 'Proposed' }], structuredFactKeys: ['project-status']
+ } },
+ { projectSection: {
+  ...zoningEvidence.projectSection, updatedAt: mixedActionAt, deletedAt: mixedActionAt,
+  evidenceRemovalID, evidenceActionAt: mixedActionAt
+ } }
+]);
+assert.deepEqual(mixedResult.acceptedMutationIDs.sort(), ['ws-zoning', 'zoning-link']);
+const mixedSnapshot = (await repo.pull(user, {})).mutations;
+assert.deepEqual(mixedSnapshot.find(({ project }) => project?.id === 'ws-zoning').project.structuredFacts,
+ [{ key: 'borough', value: 'Queens' }, { key: 'project-status', value: 'Proposed' }]);
+assert.equal(mixedSnapshot.find(({ projectSection }) => projectSection?.id === 'zoning-link').projectSection.deletedAt, mixedActionAt);
+const undoAt = new Date(Date.parse(mixedActionAt) + 1000).toISOString();
+assert.deepEqual((await nativePush([{ projectSection: {
+ ...zoningEvidence.projectSection, updatedAt: undoAt, evidenceRemovalID, evidenceActionAt: undoAt
+} }])).acceptedMutationIDs, ['zoning-link']);
+const afterUndo = (await repo.pull(user, {})).mutations;
+assert.equal(afterUndo.find(({ projectSection }) => projectSection?.id === 'zoning-link').projectSection.deletedAt, undefined);
+await repo.trashAction(user, 'empty', undefined, 'ws-zoning');
 const stamp=new Date(Date.now()+12000).toISOString();
 const second=record('project',{id:'ws-c',clientID:'ws-c',name:'Workspace C'});
 await repo.push(user,[second]);
