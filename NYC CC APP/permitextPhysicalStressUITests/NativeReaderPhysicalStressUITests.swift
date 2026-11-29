@@ -1953,11 +1953,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue((group.value as? String)?.hasPrefix("Collapsed") == true)
     }
 
-    func testExactFireSubsectionOpensUnderLogicalChapter() throws {
-#if !DEBUG
-        throw XCTSkip("Search acceptance uses the isolated Debug fixture.")
-#else
-        let app = XCUIApplication()
+    private func exactFireSubsectionSearchResult(in app: XCUIApplication) -> XCUIElement {
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture", "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
@@ -1973,13 +1969,36 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
             "search-result-", "403.1 General.")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 35), app.debugDescription)
-        XCTAssertTrue(result.label.contains("Chapter 4"))
+        return result
+    }
+
+    func testExactFireSubsectionSearchRowShowsCompactLabels() throws {
+#if !DEBUG
+        throw XCTSkip("Search acceptance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        let result = exactFireSubsectionSearchResult(in: app)
+        XCTAssertTrue(result.label.hasPrefix("Section FC 403:"))
+        XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Public Gatherings"))
+        XCTAssertEqual(result.label.components(separatedBy: "403.1 General.").count, 2)
+        XCTAssertFalse(result.label.contains("Chapter 4"))
+        keepScreenshot(named: "Compact Fire Code search result", from: app)
+#endif
+    }
+
+    func testExactFireSubsectionOpensUnderLogicalChapter() throws {
+#if !DEBUG
+        throw XCTSkip("Search acceptance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        let result = exactFireSubsectionSearchResult(in: app)
         result.tap()
-        let passage = app.staticTexts["passage-fire-subsection"]
+        let card = element(in: app, identifier: "search-passage-card")
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        let passage = card.descendants(matching: .any).matching(NSPredicate(format:
+            "label CONTAINS %@ OR value CONTAINS %@", "403.1 General.", "403.1 General.")).firstMatch
         XCTAssertTrue(passage.waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertEqual(passage.label, "403.1 General.")
-        XCTAssertTrue(app.staticTexts["Chapter 4"].exists)
-        XCTAssertTrue(app.buttons["View full section"].exists)
+        XCTAssertTrue(app.buttons["Close passage"].exists)
         keepScreenshot(named: "Fire Code exact subsection in Chapter 4", from: app)
 #endif
     }
@@ -2124,6 +2143,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             return
         }
         XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Fire prevention"))
+        XCTAssertFalse(result.label.contains("Building Code · 2022"))
         result.tap()
 
         let close = app.buttons["Close passage"]

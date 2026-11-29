@@ -36,7 +36,7 @@ assert.match(browse,/rememberedSectionBinding\(for: target.chapter.id\).wrappedV
 assert.match(browse,/persistVersionFileName\(library.selectedVersionFileName, for: browserContext\)/);
 assert.match(browse,/guard !Task.isCancelled, request.permits\(library.captureCodeSourceNavigationContext\(\)\)/);
 assert.match(search,/didResolveAutomaticExpansion = true/);
-assert.match(search,/let preview = result.snippet.isEmpty\s*\? await library.searchPreview[\s\S]*?: result.snippet/, 'Parent metadata must not cause existing snippets to hydrate full passage');
+assert.match(search,/let needsPreview = result.snippet.isEmpty && resultPreviews\[result.searchIdentity\] == nil[\s\S]*?let preview = needsPreview\s*\? await library.searchPreview/, 'Only missing previews trigger a passage lookup');
 assert.match(browse,/private func seedBrowseSectionIfNeeded\(\) \{[\s\S]*?guard readerHandoff.shouldRestoreVersion\(in: browserContext\) else \{ return \}/);
 for (const start of ['private func prepareAndOpenChapter(', 'private func selectReaderCode(']) {
  const method = browse.slice(browse.indexOf(start), browse.indexOf('\n    }',browse.indexOf(start)));
@@ -162,11 +162,20 @@ ${handoff}
   let secondary=CodeLibraryViewModel(defaults);secondary.sharedAccountLibrary=library
   secondary.selectReaderSaveDestination(.project("p2"))
   precondition(library.readerSaveDestinationChoice == .project("p2") && secondary.readerSaveDestination == .project("p2"),"Secondary selection updates the shared Project choice")
-  let p=NativeSearchResultPresentation(sectionNumber:"403.1.1",title:"The building shall comply with section 403.1.1.",isParagraph:true,codeName:"Building Code",edition:"2022",chapterNumber:"4",parentLabels:["403 High-rise buildings"],snippet:"The building shall comply with section 403.1.1.")
-  precondition(p.source == "Building Code · 2022" && p.heading == "Passage 403.1.1" && p.context == "Chapter 4 · 403 High-rise buildings")
+  let p=NativeSearchResultPresentation(sectionNumber:"403.1.1",title:"The building shall comply with section 403.1.1.",isParagraph:true,parentLabel:"403 High-rise buildings",snippet:"The building shall comply with section 403.1.1.")
+  precondition(p.heading == "Passage 403.1.1" && p.context.isEmpty)
   precondition(!p.heading.contains("shall") && p.excerpt.contains("shall"),"Paragraph text appears once as excerpt, never duplicated as heading")
-  let long=NativeSearchResultPresentation(sectionNumber:"1",title:"1 Scope",isParagraph:false,codeName:"2022 Code",edition:"2022",chapterNumber:"",parentLabels:[],snippet:"1 Scope " + String(repeating:"Façade 🚪 concrete ",count:50))
-  precondition(long.source == "2022 Code" && long.excerpt.count <= 240 && !long.excerpt.hasPrefix("1 Scope"))
+  let long=NativeSearchResultPresentation(sectionNumber:"1",title:"1 Scope",isParagraph:false,snippet:"1 Scope " + String(repeating:"Façade 🚪 concrete ",count:50))
+  precondition(long.excerpt.count <= 240 && !long.excerpt.hasPrefix("1 Scope"))
+  let ordinal=NativeSearchResultPresentation(sectionNumber:"3.1.",title:"The building shall comply.",isParagraph:true,parentLabel:"403.3.1.1 Airflow",snippet:"3.1. The building shall comply.")
+  precondition(ordinal.context == "403.3.1.1 Airflow" && ordinal.excerpt == "The building shall comply.")
+  let definitions=NativeSearchResultPresentation(sectionNumber:"FC 201",title:"Section FC 201 : General",isParagraph:false,snippet:"FC 201: General 201.1 Scope. The following terms apply.")
+  precondition(definitions.heading == "FC 201 General" && definitions.excerpt.hasPrefix("201.1 Scope."))
+  let fireMatch=NativeFireCodeSubsection(number:"403.1",heading:"403.1 General.",chapterNumber:"4")
+  let match=NativeSearchResultPresentation(sectionNumber:"FC 403",title:"Emergency preparedness",isParagraph:false,snippet:"The plan shall be provided.",matchedSubsection:fireMatch)
+  precondition(match.heading == "FC 403 Emergency preparedness" && match.excerpt.hasPrefix("403.1 General."))
+  let nestedNumber=NativeSearchResultPresentation(sectionNumber:"201",title:"General",isParagraph:false,snippet:"201.1 Scope. Definitions apply.")
+  precondition(nestedNumber.excerpt.hasPrefix("201.1 Scope."))
   precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:["2022"],isSearching:false,isPending:false) == "2022")
   precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:[],isSearching:false,isPending:false) == nil)
   precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:["ZR","BC"],isSearching:false,isPending:false) == "ZR")

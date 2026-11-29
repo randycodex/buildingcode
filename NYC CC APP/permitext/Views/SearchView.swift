@@ -302,7 +302,7 @@ struct SearchView: View {
     @State private var query = ""
     @State private var previewLimiter = SearchPreviewLimiter(limit: 2)
     @State private var resultPreviews: [String: String] = [:]
-    @State private var resultParentLabels: [String: [String]] = [:]
+    @State private var resultParentLabels: [String: String] = [:]
     @State private var didResolveAutomaticExpansion = false
     @State private var expandedSearchGroups: Set<String> = []
     @State private var searchFilterCodeSectionIDs: Set<Int64>
@@ -1396,22 +1396,25 @@ struct SearchView: View {
         .task(id: previewRequestID) {
             let requestedQuery = query
             let requestedContext = previewRequestID
-            guard previewsEnabled, expandedSearchGroups.contains(groupID),
-                  resultParentLabels[result.searchIdentity] == nil || (result.snippet.isEmpty && resultPreviews[result.searchIdentity] == nil) else { return }
+            let needsPreview = result.snippet.isEmpty && resultPreviews[result.searchIdentity] == nil
+            let needsParent = resultParentLabels[result.searchIdentity] == nil &&
+                NativeSearchResultPresentation.needsParentContext(sectionNumber: result.sectionNumber,
+                                                                   isParagraph: result.kind == .textBlock)
+            guard previewsEnabled, expandedSearchGroups.contains(groupID), needsPreview || needsParent else { return }
             guard await previewLimiter.acquire() else { return }
             guard !Task.isCancelled, previewRequestID == requestedContext else {
                 await previewLimiter.release()
                 return
             }
-            let preview = result.snippet.isEmpty
+            let preview = needsPreview
                 ? await library.searchPreview(for: result, query: requestedQuery)
-                : result.snippet
-            let parents = await library.searchParentLabels(for: result)
+                : nil
+            let parents = needsParent ? await library.searchParentLabels(for: result) : []
             await previewLimiter.release()
             guard !Task.isCancelled, previewRequestID == requestedContext,
                   previewsEnabled, expandedSearchGroups.contains(groupID) else { return }
-            resultPreviews[result.searchIdentity] = preview
-            resultParentLabels[result.searchIdentity] = parents
+            if let preview { resultPreviews[result.searchIdentity] = preview }
+            if needsParent { resultParentLabels[result.searchIdentity] = parents.last ?? "" }
         }
     }
 
@@ -1754,19 +1757,14 @@ struct SearchView: View {
 
     private func resultRow(_ result: CodeSearchResult) -> some View {
         let accent = Color(uiColor: library.accentColor(for: result.codeSectionID))
-        let subsection = result.fireSubsection
         let presentation = NativeSearchResultPresentation(
-            sectionNumber: subsection?.number ?? result.sectionNumber,
-            title: subsection?.heading ?? result.displayTitle.displayTitle(for: result.sectionNumber),
+            sectionNumber: result.sectionNumber,
+            title: result.displayTitle,
             isParagraph: result.kind == .textBlock,
-            codeName: result.sourceCodeName ?? "Code",
-            edition: result.sourceVersion.map { NativeReaderEditionLabel.label(for: $0) } ?? "",
-            chapterNumber: result.displayChapterNumber,
-            parentLabels: subsection == nil ? resultParentLabels[result.searchIdentity] ?? [] : [],
-            snippet: resultPreviews[result.searchIdentity] ?? result.snippet)
+            parentLabel: resultParentLabels[result.searchIdentity],
+            snippet: resultPreviews[result.searchIdentity] ?? result.snippet,
+            matchedSubsection: result.fireSubsection)
         return VStack(alignment: .leading, spacing: 5) {
-            Text(presentation.source)
-                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
             Text(presentation.heading)
                 .font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
             if !presentation.context.isEmpty {

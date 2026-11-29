@@ -76,32 +76,35 @@ struct NativeFireCodeSubsection: Codable, Hashable, Sendable {
 }
 
 struct NativeSearchResultPresentation: Equatable {
-    let source: String
     let context: String
     let heading: String
     let excerpt: String
 
-    init(sectionNumber: String, title: String, isParagraph: Bool, codeName: String,
-         edition: String, chapterNumber: String, parentLabels: [String], snippet: String) {
+    init(sectionNumber: String, title: String, isParagraph: Bool, parentLabel: String? = nil,
+         snippet: String, matchedSubsection: NativeFireCodeSubsection? = nil) {
         let number = Self.normalized(sectionNumber)
         let cleanTitle = Self.normalized(title)
-        let cleanCode = Self.normalized(codeName)
-        source = edition.isEmpty || cleanCode.localizedCaseInsensitiveContains(edition)
-            ? cleanCode : [cleanCode, edition].filter { !$0.isEmpty }.joined(separator: " · ")
-        let parent = parentLabels.last.map(Self.normalized) ?? ""
-        context = ([chapterNumber.isEmpty ? "" : "Chapter \(chapterNumber)", parent])
-            .filter { !$0.isEmpty }.joined(separator: " · ")
+        let titleWithoutNumber = number.isEmpty ? cleanTitle : Self.removingPrefix(number, from: cleanTitle, isSectionNumber: true)
+        context = Self.needsParentContext(sectionNumber: number, isParagraph: isParagraph)
+            ? parentLabel.map(Self.normalized) ?? "" : ""
         if isParagraph {
             heading = number.isEmpty ? "Passage" : "Passage \(number)"
-        } else if cleanTitle.hasPrefix(number + " ") || cleanTitle.hasPrefix(number + ". ") || number.isEmpty {
-            heading = cleanTitle
         } else {
-            heading = [number, cleanTitle].filter { !$0.isEmpty }.joined(separator: " ")
+            heading = [number, titleWithoutNumber].filter { !$0.isEmpty }.joined(separator: " ")
         }
         var text = Self.normalized(snippet.isEmpty && isParagraph ? title : snippet)
-        // A title is navigation metadata, not a second copy of the excerpt.
-        if !isParagraph, !heading.isEmpty, text.hasPrefix(heading) {
-            text = String(text.dropFirst(heading.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !number.isEmpty {
+            text = Self.removingPrefix(number, from: text, isSectionNumber: true)
+        }
+        if !isParagraph, !titleWithoutNumber.isEmpty {
+            text = Self.removingPrefix(titleWithoutNumber, from: text)
+        }
+        if let matchedSubsection {
+            let numberPattern = NSRegularExpression.escapedPattern(for: matchedSubsection.number)
+            if String(text.prefix(237)).range(of: "(^|[^\\w.])" + numberPattern + "(?![\\w(]|[.-]\\d)",
+                                               options: .regularExpression) == nil {
+                text = [Self.normalized(matchedSubsection.heading), text].filter { !$0.isEmpty }.joined(separator: " ")
+            }
         }
         if text.count > 240 {
             let prefix = String(text.prefix(237))
@@ -109,6 +112,22 @@ struct NativeSearchResultPresentation: Equatable {
             text = String(prefix[..<cut]) + "…"
         }
         excerpt = text
+    }
+
+    static func needsParentContext(sectionNumber: String, isParagraph: Bool) -> Bool {
+        guard isParagraph else { return false }
+        return sectionNumber.range(of: #"^(?:[A-Z]+\s+)?(?:\d+-)?[A-Z]?\d{3,}"#,
+                                   options: [.regularExpression, .caseInsensitive]) == nil
+    }
+
+    private static func removingPrefix(_ prefix: String, from text: String, isSectionNumber: Bool = false) -> String {
+        let escaped = NSRegularExpression.escapedPattern(for: prefix)
+        let label = isSectionNumber ? #"(?:Section\s+|§+\s*)?"# : ""
+        let pattern = #"^(?:(…|\.\.\.)\s*)?"# + label + escaped
+            + #"(?![\w(]|[.-]\d)(?:\s*[:;—–-]\s*|\.?(?=\s|$)\s*)"#
+        guard let match = text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { return text }
+        let leading = text.hasPrefix("…") ? "… " : text.hasPrefix("...") ? "... " : ""
+        return (leading + text[match.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func normalized(_ value: String) -> String {

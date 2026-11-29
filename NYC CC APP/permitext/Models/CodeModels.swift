@@ -4961,9 +4961,6 @@ struct CodeSearchResult: Identifiable, Hashable, Sendable {
     var sourceCodeName: String? = nil
     var searchFilterID: Int64? = nil
     var fireSubsection: NativeFireCodeSubsection? = nil
-    var displayChapterNumber: String {
-        fireSubsection?.chapterNumber ?? NativeFireCodeSubsection.chapter(forParentTitle: title)?.chapter ?? chapterNumber
-    }
 
     var searchIdentity: String { "\(sourceVersion ?? "current")|\(id)" }
 

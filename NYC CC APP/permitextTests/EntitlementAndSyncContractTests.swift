@@ -102,8 +102,8 @@ extension EntitlementAndSyncContractTests {
             XCTAssertEqual(labels.map { String($0.prefix { !$0.isWhitespace }) }, expected, "\(name) \(number)")
             XCTAssertEqual(store.sectionDetail(sectionID: section.id)?.parentSectionLabels, labels, "Search and Reader use the same hierarchy")
             let presentation = NativeSearchResultPresentation(sectionNumber: number, title: section.title,
-                isParagraph: false, codeName: name, edition: "2022", chapterNumber: "4", parentLabels: labels, snippet: "")
-            if number == "403.1" { XCTAssertEqual(presentation.context, "Chapter 4", "Do not show a neighboring section as the parent") }
+                isParagraph: listID != nil, parentLabel: labels.last, snippet: "")
+            XCTAssertEqual(presentation.context, listID == nil ? "" : labels.last ?? "")
         }
         for chapter in store.chapters() {
             for section in store.sectionGroups(chapterID: chapter.id).flatMap(\.sections) {
