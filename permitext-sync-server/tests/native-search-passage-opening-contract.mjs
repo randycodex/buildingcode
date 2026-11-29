@@ -33,6 +33,7 @@ const methods = [
   .replace('Binding(get: { scrollTargetID }, set: { value in', 'Binding(get: { [self] in scrollTargetID }, set: { [self] value in');
 const fixture = String.raw`
 ${declaration('struct SearchWorkspaceScope:')}
+${declaration('private struct SearchPassageReuseContext:')}
 struct Binding<Value> { let get: () -> Value; let set: (Value) -> Void }
 struct NavigationPath { }
 enum Tab { case search, reader }
@@ -51,10 +52,14 @@ struct RecentEntry { let historyIdentity: String }
  var signedInAccount: Account? = Account(appUserID: "A")
  var selectedTab = Tab.search
  var activeCodeSourceRevision = UUID()
+ var searchContentRevision = UUID()
+ var bookmarkRevision = 0
  var isSearchInProgress = false
  var searchWorkspaceProjectID: String?
  var workspaceRecentlyViewedSections: [RecentEntry] = []
- func captureCodeSourceNavigationContext() -> String? { signedInAccount?.appUserID }
+ func captureCodeSourceNavigationContext() -> String? {
+  signedInAccount.map { "\($0.appUserID):\(activeCodeSourceRevision)" }
+ }
  func synchronizeIndependentReaderSession(from: CodeLibraryViewModel) { }
 }
 @MainActor enum RunningSearchSessions {
@@ -76,6 +81,7 @@ actor SearchSessionPersistence {
 @MainActor struct PreparedSearchReaderDestination: Identifiable {
  let library: CodeLibraryViewModel
  let route: SearchReaderRoute
+ let canReusePreparedPassage = true
  ${declaration('    nonisolated var id: ObjectIdentifier')}
  enum PreparationError: LocalizedError { case unavailable, requiresEnable(ActiveCodeSourceNavigationTarget) }
  struct Request {
@@ -104,6 +110,7 @@ actor SearchSessionPersistence {
  var restoredSessionScope: SearchWorkspaceScope? = .init(accountID: "A", projectID: nil)
  var searchFilterCodeSectionIDs: Set<Int64> = []
  var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
+ private var preparedPassageReuseContext: SearchPassageReuseContext?
  var openingRoute: SearchReaderRoute? = nil
  var openingQuery: String? = nil
  var openingFilters: Set<Int64>? = nil
@@ -180,30 +187,53 @@ actor SearchSessionPersistence {
   recent.passageDetail = nil
   recent.writeScroll("history:after-close")
   precondition(recent.scrollTargetID == "history:after-close")
+  let retained = recent.preparedDestinations[current]!.id
+  let originalRequestCount = PreparedSearchReaderDestination.requests.count
+  recent.open(current)
+  await recent.openingTask?.value
+  precondition(PreparedSearchReaderDestination.requests.count == originalRequestCount)
+  precondition(recent.passageDetail?.id == retained)
+  for changes in ["content", "saved work", "sources", "project", "account"] {
+   recent.passageDetail = nil
+   switch changes {
+   case "content": recent.library.searchContentRevision = UUID()
+   case "saved work": recent.library.bookmarkRevision += 1
+   case "sources": recent.library.activeCodeSourceRevision = UUID()
+   case "project": recent.library.searchWorkspaceProjectID = "different"
+   default: recent.library.signedInAccount = .init(appUserID: "B")
+   }
+   let index = PreparedSearchReaderDestination.requests.count
+   recent.open(current); await settle()
+   precondition(PreparedSearchReaderDestination.requests.count == index + 1)
+   await finish(index, recent)
+  }
 
   let fast = SearchProbe()
   fast.historyCollection = "Last opened"; fast.isHistorySheetPresented = true
+  let fastIndex = PreparedSearchReaderDestination.requests.count
   fast.open(old)
-  await settle(); await finish(2, fast)
+  await settle(); await finish(fastIndex, fast)
   precondition(fast.historyCollection == nil && fast.passageDetail == nil && fast.pendingPassageDetail?.route == old)
   precondition(!fast.tracksPosition)
   fast.dismissHistory()
   precondition(!fast.isHistorySheetPresented && fast.passageDetail?.route == old && fast.pendingPassageDetail == nil)
   let slow = SearchProbe()
+  let slowIndex = PreparedSearchReaderDestination.requests.count
   slow.isHistorySheetPresented = true
   slow.open(current); await settle()
   slow.dismissHistory()
   precondition(slow.passageDetail == nil)
-  await finish(3, slow)
+  await finish(slowIndex, slow)
   precondition(slow.passageDetail?.route == current)
 
   // A second tap or a cancelled/session-invalidated handoff cannot open stale content.
   let double = SearchProbe()
+  let doubleIndex = PreparedSearchReaderDestination.requests.count
   double.open(old); await settle()
   double.open(current); await settle()
-  PreparedSearchReaderDestination.finish(4); await settle()
+  PreparedSearchReaderDestination.finish(doubleIndex); await settle()
   precondition(double.passageDetail == nil)
-  await finish(5, double)
+  await finish(doubleIndex + 1, double)
   precondition(double.passageDetail?.route == current)
   for invalidation in ["cancel", "account", "project", "sources", "tab"] {
    let stale = SearchProbe(); stale.isHistorySheetPresented = true
@@ -263,7 +293,7 @@ actor SearchSessionPersistence {
   precondition(result.resultPositionID == "result:2022:7" && result.historyPositionID == "history:2014:7")
   await finish(PreparedSearchReaderDestination.requests.count - 1, result)
   precondition(result.passageDetail?.route == current)
-  print("PASS: Search passage opening, stable scroll position, history dismissal, project isolation and cold restoration")
+  print("PASS: Search passage reuse, source and workspace invalidation, stable scroll position, history dismissal and cold restoration")
  }
 }
 `;

@@ -151,6 +151,12 @@ struct PreparedSearchReaderDestination: Identifiable {
 
     nonisolated var id: ObjectIdentifier { ObjectIdentifier(library) }
 
+    var canReusePreparedPassage: Bool {
+        guard library.selectedVersion?.contentKind == .authored, let passage else { return false }
+        return passage.versionFileName == library.selectedVersionFileName
+            && passage.context == library.captureCodeSourceNavigationContext()
+    }
+
     static func prepare(route: SearchReaderRoute, sharedLibrary: CodeLibraryViewModel, prepareChapter: Bool = true) async throws -> Self {
         try Task.checkCancellation()
         let context = sharedLibrary.captureCodeSourceNavigationContext()
@@ -249,6 +255,13 @@ struct PreparedSearchReaderDestination: Identifiable {
     }
 }
 
+private struct SearchPassageReuseContext: Equatable {
+    let workspace: SearchWorkspaceScope
+    let source: CodeLibraryViewModel.CodeSourceNavigationContext
+    let contentRevision: UUID
+    let bookmarkRevision: Int
+}
+
 struct SearchView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.scenePhase) private var scenePhase
@@ -271,6 +284,7 @@ struct SearchView: View {
     @State private var searchFilterCodeSectionIDs: Set<Int64>
     @State private var searchNavigationPath = NavigationPath()
     @State private var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
+    @State private var preparedPassageReuseContext: SearchPassageReuseContext?
     @State private var passageDetail: PreparedSearchReaderDestination?
     @State private var pendingPassageDetail: PreparedSearchReaderDestination?
     @State private var openingRoute: SearchReaderRoute?
@@ -515,12 +529,14 @@ struct SearchView: View {
             }
         }
         .onChange(of: sessionScope) { _, _ in
+            preparedPassageReuseContext = nil
             resultPreviews.removeAll()
             historyCollection = nil
             rebuildJumpBackInCache()
             if let openingScope, openingScope != sessionScope { cancelReaderOpening() }
         }
         .onChange(of: library.activeCodeSourceRevision) { _, revision in
+            preparedPassageReuseContext = nil
             if let openingSourceRevision, openingSourceRevision != revision {
                 cancelReaderOpening()
             }
@@ -1470,6 +1486,11 @@ struct SearchView: View {
         let scope = sessionScope
         let sourceContext = library.captureCodeSourceNavigationContext()
         let sourceRevision = library.activeCodeSourceRevision
+        let contentRevision = library.searchContentRevision
+        let reuseContext = sourceContext.map {
+            SearchPassageReuseContext(workspace: scope, source: $0, contentRevision: contentRevision,
+                                      bookmarkRevision: library.bookmarkRevision)
+        }
         openingRoute = route
         openingQuery = query
         openingFilters = searchFilterCodeSectionIDs
@@ -1493,7 +1514,17 @@ struct SearchView: View {
         }
         openingTask = Task { @MainActor in
             do {
-                let prepared = try await PreparedSearchReaderDestination.prepare(route: route, sharedLibrary: library, prepareChapter: false)
+                let prepared: PreparedSearchReaderDestination
+                if let reuseContext, reuseContext == preparedPassageReuseContext,
+                   reuseContext.contentRevision == library.searchContentRevision,
+                   reuseContext.bookmarkRevision == library.bookmarkRevision,
+                   let cached = preparedDestinations[route], cached.canReusePreparedPassage {
+                    prepared = cached
+                } else {
+                    prepared = try await PreparedSearchReaderDestination.prepare(
+                        route: route, sharedLibrary: library, prepareChapter: false
+                    )
+                }
                 guard !Task.isCancelled, openingGeneration == generation, sessionScope == scope,
                       library.activeCodeSourceRevision == sourceRevision,
                       library.captureCodeSourceNavigationContext() == sourceContext else { return }
@@ -1511,6 +1542,7 @@ struct SearchView: View {
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "searchResultDestinationPrepared")
                 preparedDestinations = [route: prepared]
+                preparedPassageReuseContext = prepared.canReusePreparedPassage ? reuseContext : nil
                 showsOpeningIndicator = false
                 presentPassageDetail(prepared)
             } catch PreparedSearchReaderDestination.PreparationError.requiresEnable(let target) {
