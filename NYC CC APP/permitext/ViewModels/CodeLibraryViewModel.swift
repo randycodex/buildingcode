@@ -1093,22 +1093,73 @@ final class CodeLibraryViewModel: ObservableObject {
 
     func noteSectionOpened(anchor: PublishedHTMLAnchor, chapter: CodeChapter) {
         guard let summary = sectionSummary(sectionNumber: anchor.sectionNumber, codeSectionID: chapter.codeSectionID) else { return }
-        // Use the passage body when available; a repeated heading is not a preview.
-        let lightweightPreview = loadSectionDetail(sectionID: summary.id)?.officialText
-            ?? recentlyViewedSections.first(where: { $0.sectionID == summary.id })?.previewText
-            ?? ""
-        recordRecentlyViewed(
-            RecentlyViewedEntry(
-                sectionID: summary.id,
-                sectionNumber: summary.sectionNumber,
-                title: summary.displayTitle,
-                chapterTitle: chapter.title,
-                codeSectionID: chapter.codeSectionID,
-                codeSectionName: codeSectionName(id: chapter.codeSectionID),
-                previewText: sectionPreviewSnippet(from: lightweightPreview),
-                viewedAt: Date()
-            )
+        let owner = sharedAccountLibrary ?? self
+        guard owner.signedInAccount?.appUserID == signedInAccount?.appUserID else { return }
+        let cachedDetail = cachedSectionDetail(for: summary.id)
+        var visit = RecentlyViewedEntry(
+            sectionID: summary.id,
+            sectionNumber: summary.sectionNumber,
+            title: summary.displayTitle,
+            chapterTitle: chapter.title,
+            codeSectionID: chapter.codeSectionID,
+            codeSectionName: codeSectionName(id: chapter.codeSectionID),
+            viewedAt: Date()
         )
+        visit.sourceVersion = selectedVersion?.codeVersion
+        visit.previewText = cachedDetail.map { sectionPreviewSnippet(from: $0.officialText) }
+            ?? owner.workspaceRecentlyViewedSections.first { $0.historyIdentity == visit.historyIdentity }?.previewText
+            ?? ""
+        recordRecentlyViewed(visit)
+        guard cachedDetail == nil else { return }
+        prepareReaderHistoryPreview(for: visit, owner: owner)
+    }
+
+    private func prepareReaderHistoryPreview(for visit: RecentlyViewedEntry, owner: CodeLibraryViewModel) {
+        // Keep the source and destination from the visit. A different edition or
+        // workspace can become active while its text is loading.
+        let authoredStore = authoredCodeStore
+        let sqliteLoader = sqliteChapterLoader
+        let readerSession = privateSessionID
+        let ownerSession = owner.privateSessionID
+        let projectID = owner.searchWorkspaceProjectID
+        let contentRevision = searchContentRevision
+        Task.detached(priority: .utility) { [weak self, weak owner] in
+            let detail: ReaderSectionDetail?
+            if let authoredStore {
+                detail = authoredStore.sectionDetail(sectionID: visit.sectionID)
+            } else if let sqliteLoader {
+                detail = try? await sqliteLoader.sectionDetail(sectionID: visit.sectionID)
+            } else {
+                return
+            }
+            guard let detail else { return }
+            let preview = Self.makeSectionPreviewSnippet(from: detail.officialText)
+            await MainActor.run { [weak self, weak owner] in
+                guard let self, let owner, self.privateSessionID == readerSession,
+                      owner.privateSessionID == ownerSession, (self.sharedAccountLibrary ?? self) === owner else { return }
+                if self.searchContentRevision == contentRevision {
+                    self.storeSectionDetailInCache(detail, sectionID: visit.sectionID)
+                }
+                owner.fillRecentlyViewedPreview(preview, for: visit, projectID: projectID)
+                if owner !== self, projectID == nil {
+                    self.fillRecentlyViewedPreview(preview, for: visit, projectID: nil)
+                }
+            }
+        }
+    }
+
+    private func fillRecentlyViewedPreview(_ preview: String, for visit: RecentlyViewedEntry, projectID: String?) {
+        guard preview != visit.previewText else { return }
+        // Match the original visit so a late result cannot move, replace, or revive a row.
+        if let projectID {
+            guard let index = projectSearchActivity[projectID]?.recentlyViewed.firstIndex(of: visit) else { return }
+            projectSearchActivity[projectID]?.recentlyViewed[index].previewText = preview
+            persistProjectSearchActivity()
+        } else {
+            guard let index = recentlyViewedSections.firstIndex(of: visit) else { return }
+            recentlyViewedSections[index].previewText = preview
+            persistRecentlyViewedSections()
+        }
     }
 
     func noteProjectOpened(_ folderID: Int64) {
@@ -1184,6 +1235,10 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func sectionPreviewSnippet(from officialText: String) -> String {
+        Self.makeSectionPreviewSnippet(from: officialText)
+    }
+
+    private nonisolated static func makeSectionPreviewSnippet(from officialText: String) -> String {
         let normalized = officialText
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)

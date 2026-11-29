@@ -4730,7 +4730,7 @@ struct RecentlyViewedEntry: Identifiable, Codable, Hashable, Sendable {
     let chapterTitle: String
     let codeSectionID: Int64?
     let codeSectionName: String
-    let previewText: String
+    var previewText: String
     let viewedAt: Date
     var sourceVersion: String? = nil
     var historyIdentity: String { "\(sourceVersion ?? "legacy")|\(sectionID)" }

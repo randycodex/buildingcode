@@ -29,21 +29,44 @@ extension EntitlementAndSyncContractTests {
         let clock = ContinuousClock()
         var coldCommit = Duration.zero
         var preparedCommit = Duration.zero
-        for number in ["101.1", "101.2", "1001.1", "D106.1"] {
+        let targets = try ["101.1", "101.2", "1001.1", "D106.1"].map { number in
             let section = try XCTUnwrap(prepared.sectionSummary(sectionNumber: number, codeSectionID: building.id))
             let target = try XCTUnwrap(prepared.searchReaderTarget(sectionID: section.id))
             let anchor = PublishedHTMLAnchor(sectionNumber: number, title: section.title, anchorID: number, level: 3)
-            coldCommit += clock.measure { cold.noteSectionOpened(anchor: anchor, chapter: target.chapter) }
+            return (section: section, chapter: target.chapter, anchor: anchor)
+        }
+        let start = clock.now
+        for (section, chapter, anchor) in targets {
+            coldCommit += clock.measure { cold.noteSectionOpened(anchor: anchor, chapter: chapter) }
+            XCTAssertEqual(cold.recentlyViewedSections.first?.sectionID, section.id, "The visit must appear immediately")
+        }
+        let immediateVisits = cold.recentlyViewedSections
+        let expectedIDs = targets.map { $0.section.id }.reversed()
+        XCTAssertEqual(immediateVisits.map(\.sectionID), Array(expectedIDs))
+        while cold.recentlyViewedSections.contains(where: { $0.previewText.isEmpty }),
+              start.duration(to: clock.now) < .seconds(5) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let previewCompletion = start.duration(to: clock.now)
+
+        var expectedPreviews: [Int64: String] = [:]
+        for (section, chapter, anchor) in targets {
             let loaded = await prepared.loadSectionDetailAsync(sectionID: section.id)
             let detail = try XCTUnwrap(loaded)
-            preparedCommit += clock.measure { prepared.noteSectionOpened(anchor: anchor, chapter: target.chapter) }
+            preparedCommit += clock.measure { prepared.noteSectionOpened(anchor: anchor, chapter: chapter) }
             let visit = try XCTUnwrap(prepared.recentlyViewedSections.first)
             XCTAssertEqual(visit.sectionID, section.id)
             XCTAssertFalse(visit.previewText.isEmpty)
             XCTAssertEqual(visit.previewText, prepared.sectionPreviewSnippet(from: detail.officialText))
-            XCTAssertEqual(visit.previewText, cold.recentlyViewedSections.first?.previewText)
+            expectedPreviews[section.id] = visit.previewText
         }
-        print("Reader history across four sections, cold main-thread commit \(coldCommit), prepared main-thread commit \(preparedCommit)")
+        let completedVisits = cold.recentlyViewedSections
+        XCTAssertEqual(completedVisits.map(\.sectionID), immediateVisits.map(\.sectionID))
+        XCTAssertEqual(completedVisits.map(\.viewedAt), immediateVisits.map(\.viewedAt))
+        for visit in completedVisits {
+            XCTAssertEqual(visit.previewText, expectedPreviews[visit.sectionID])
+        }
+        print("Reader history across four sections, cold main-thread commit \(coldCommit), prepared main-thread commit \(preparedCommit), all cold previews available \(previewCompletion)")
     }
 
     func testSearchBreadcrumbsFollowSectionRootsAndRestartedLists() throws {
