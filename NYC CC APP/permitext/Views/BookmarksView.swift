@@ -1378,19 +1378,37 @@ extension EnvironmentValues {
     }
 }
 
+struct ProjectFolderNavigation {
+    let path: Binding<NavigationPath>
+    let selectedIconColor: UIColor?
+    let close: () -> Void
+}
+
 struct ReaderCardPresentation<Content: View>: View {
-    var projectPathDepth: Int? = nil
+    var projectNavigation: ProjectFolderNavigation? = nil
     var onOpenEvidenceInReader: ((BookmarkedSection, Int64) -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selection: (bookmark: BookmarkedSection, folderID: Int64, opening: EvidenceReaderOpening)?
+    @State private var selection: EvidenceSelection?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
 
+    @MainActor private struct EvidenceSelection {
+        let bookmark: BookmarkedSection
+        let folderID: Int64
+        let pathDepth: Int
+        let opening = EvidenceReaderOpening(started: .evidenceCardOpeningStarted, settled: .evidenceCardOpeningSettled)
+    }
+
+    private var projectPathDepth: Int? { projectNavigation?.path.wrappedValue.count }
+    private var visibleEvidence: EvidenceSelection? {
+        guard let selection, selection.pathDepth == projectPathDepth else { return nil }
+        return selection
+    }
     private var isDefinitionPresented: Bool { !definitions.isEmpty }
-    private var isCardPresented: Bool { selection?.opening.isReady == true || isDefinitionPresented }
+    private var isCardPresented: Bool { visibleEvidence?.opening.isReady == true || isDefinitionPresented }
 
     var body: some View {
         content()
@@ -1398,16 +1416,25 @@ struct ReaderCardPresentation<Content: View>: View {
         .environment(\.openReaderDefinitionCard, openDefinition)
         .environment(\.dismissReaderDefinitionCard, dismissDefinition)
         .accessibilityHidden(isCardPresented)
+        .background {
+            if let projectNavigation {
+                TabBarReselectListener(selectedIconColor: projectNavigation.selectedIconColor,
+                                       onReselect: projectBackAction(for: projectNavigation))
+            }
+        }
         .overlay {
-            ReaderFloatingCardPresentation(isPresented: selection != nil,
-                                           isExpanded: true, onDismiss: dismissReader, opening: selection?.opening) {
-                if let selection {
+            ReaderFloatingCardPresentation(isPresented: visibleEvidence != nil,
+                                           isExpanded: true, onDismiss: dismissReader, opening: visibleEvidence?.opening) {
+                if let selection = visibleEvidence {
                     ReaderFloatingCard(identifier: "project-evidence-reader-card",
                                        handleIdentifier: "project-evidence-reader-handle",
                                        dismissLabel: "Close Evidence", onDismiss: dismissReader,
                                        handleHeight: 28, handleHitHeight: 44) {
                         ProjectEvidencePassagePreview(bookmark: selection.bookmark, library: library) {
-                            dismissReader()
+                            // Keep the source available for Back and prepare its
+                            // content again when it is presented after the pop.
+                            self.selection = EvidenceSelection(bookmark: selection.bookmark, folderID: selection.folderID,
+                                                               pathDepth: selection.pathDepth)
                             onOpenEvidenceInReader?(selection.bookmark, selection.folderID)
                         }
                         .environment(\.evidenceReaderOpening, selection.opening)
@@ -1436,7 +1463,7 @@ struct ReaderCardPresentation<Content: View>: View {
             definitions = []
         }
         .onChange(of: library.selectedTab) { _, _ in
-            if selection?.opening.isReady == false { selection = nil }
+            if visibleEvidence?.opening.isReady == false { selection = nil }
         }
         .onChange(of: library.selectedReaderContext) { _, _ in
             if projectPathDepth == nil { definitions = [] }
@@ -1445,16 +1472,45 @@ struct ReaderCardPresentation<Content: View>: View {
             selection = nil
             if projectPathDepth != nil { definitions = [] }
         }
-        .onChange(of: projectPathDepth) { _, _ in
-            selection = nil
+        .onChange(of: projectPathDepth) { _, depth in
+            if let depth, let selection, depth < selection.pathDepth { self.selection = nil }
             definitions = []
         }
     }
 
     private func openEvidence(_ bookmark: BookmarkedSection, _ folderID: Int64) {
-        guard selection?.bookmark != bookmark || selection?.folderID != folderID else { return }
-        selection = (bookmark, folderID,
-                     EvidenceReaderOpening(started: .evidenceCardOpeningStarted, settled: .evidenceCardOpeningSettled))
+        guard let depth = projectPathDepth,
+              visibleEvidence?.bookmark != bookmark || visibleEvidence?.folderID != folderID else { return }
+        selection = EvidenceSelection(bookmark: bookmark, folderID: folderID, pathDepth: depth)
+    }
+
+    private func projectBackAction(for navigation: ProjectFolderNavigation) -> () -> Void {
+        // UIKit can pop the stack during a repeated tab tap. Use the
+        // presentation and path from the screen that received the touch.
+        let path = navigation.path.wrappedValue
+        let evidence = selection
+        if isDefinitionPresented {
+            return {
+                navigation.path.wrappedValue = path
+                selection = evidence
+                dismissDefinition()
+            }
+        }
+        if visibleEvidence != nil {
+            return {
+                navigation.path.wrappedValue = path
+                dismissReader()
+            }
+        }
+        guard !path.isEmpty else { return navigation.close }
+        var parent = path
+        parent.removeLast()
+        return {
+            navigation.path.wrappedValue = parent
+            if let evidence, evidence.pathDepth == parent.count {
+                selection = evidence
+            }
+        }
     }
 
     private func openDefinition(_ entries: [ReaderDefinitionEntry]) {

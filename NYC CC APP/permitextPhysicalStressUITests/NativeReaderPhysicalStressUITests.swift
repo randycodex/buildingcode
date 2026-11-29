@@ -4010,15 +4010,29 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Comments"].exists)
         XCTAssertFalse(app.buttons["Passage options"].exists)
         XCTAssertTrue(app.buttons["chapter-sections-toolbar"].isHittable)
+        let find = openEvidenceChapterFind(in: app)
+        find.typeText("fire")
+        XCTAssertTrue(app.buttons["Show chapter matches"].waitForExistence(timeout: 10))
+        app.buttons["Close chapter find"].tap()
+        XCTAssertTrue(waitForNonexistence(find))
         app.buttons["main-tab-reader"].tap()
         XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         XCTAssertEqual(passage.frame.minY, originalY, accuracy: 5)
 
-        app.buttons["main-tab-saved"].tap()
+        let folderTab = app.buttons["main-tab-saved"]
+        folderTab.tap()
         XCTAssertTrue(scope.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        folderTab.tap()
+        XCTAssertTrue(openReader.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        XCTAssertFalse(element(in: app, identifier: "native-reader-ready").isHittable)
+        folderTab.tap()
+        XCTAssertTrue(waitForNonexistence(openReader))
         XCTAssertTrue(app.navigationBars["Evidence"].waitForExistence(timeout: 10))
         XCTAssertTrue(row.isHittable)
+        folderTab.tap()
+        XCTAssertTrue(evidence.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        folderTab.tap()
+        XCTAssertTrue(element(in: app, identifier: "projects-root").waitForExistence(timeout: 10))
     }
 
     func testProjectEvidenceOpensSavedPassageAndDismisses() {
@@ -4145,7 +4159,25 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         openReader.tap()
         XCTAssertTrue(app.webViews.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 20))
         keepScreenshot(named: "HTML chapter opened from the Evidence preview", from: app)
+        _ = openEvidenceChapterFind(in: app)
 #endif
+    }
+
+    private func openEvidenceChapterFind(in app: XCUIApplication) -> XCUIElement {
+        app.buttons["Search this chapter"].tap()
+        let field = app.textFields["Find in this chapter"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let controls = element(in: app, identifier: "chapter-find-controls")
+        assertFloatingMenuWidth(controls.frame, in: app)
+        XCTAssertEqual(controls.frame.height, 52, accuracy: 2)
+        XCTAssertGreaterThan(controls.frame.midY, app.frame.midY)
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.waitForExistence(timeout: 5), keyboard.frame.minY < app.frame.maxY {
+            let gap = keyboard.frame.minY - controls.frame.maxY
+            XCTAssertGreaterThanOrEqual(gap, 0)
+            XCTAssertLessThanOrEqual(gap, 60)
+        }
+        return field
     }
 
     private func assertEvidenceReaderHasNoChapterTools(in app: XCUIApplication) {
