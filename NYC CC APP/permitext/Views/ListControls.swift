@@ -178,10 +178,82 @@ struct CodeSearchBar<Field: View>: View {
     }
 }
 
+struct CodeGlassSectionPicker<Selection: Hashable>: View {
+    let title: String
+    let identifier: String
+    @Binding var selection: Selection
+    let leading: Selection
+    let trailing: Selection
+    let label: (Selection) -> String
+
+    @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .footnote) private var height = CodeScreenMetrics.sectionSelectorHeight
+
+    var body: some View {
+        HStack(spacing: 0) {
+            segment(leading)
+            segment(trailing)
+        }
+        .codeGlassSegmentedTrack(leadingSelected: selection == leading)
+        .opacity(isEnabled ? 1 : 0.5)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func segment(_ value: Selection) -> some View {
+        Button {
+            selection = value
+        } label: {
+            Text(label(value))
+                .font(.footnote.weight(selection == value ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: max(CodeScreenMetrics.sectionSelectorHeight, height))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selection == value ? .isSelected : [])
+    }
+}
+
+private struct CodeGlassSegmentedTrack: ViewModifier {
+    let leadingSelected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                GeometryReader { geometry in
+                    let segmentWidth = geometry.size.width / 2
+                    let isLeft = leadingSelected == (layoutDirection == .leftToRight)
+                    indicator
+                        .frame(width: max(0, segmentWidth - 6), height: max(0, geometry.size.height - 6))
+                        .position(x: segmentWidth * (isLeft ? 0.5 : 1.5), y: geometry.size.height / 2)
+                        .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: leadingSelected)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            .codeLiquidGlassCapsule()
+    }
+
+    @ViewBuilder
+    private var indicator: some View {
+        let tint = Color.primary.opacity(0.15)
+        if #available(iOS 26.0, *) {
+            Color.clear.glassEffect(.clear.tint(tint), in: Capsule())
+        } else {
+            Capsule().fill(tint)
+        }
+    }
+}
+
 extension View {
-    func codeOpaqueSegmentedPicker() -> some View {
-        pickerStyle(.segmented)
-            .background(CodeAppBackdrop.color, in: Capsule())
+    func codeGlassSegmentedTrack(leadingSelected: Bool) -> some View {
+        modifier(CodeGlassSegmentedTrack(leadingSelected: leadingSelected))
     }
 
     @ViewBuilder
@@ -207,21 +279,12 @@ extension View {
         }
     }
 
-    @ViewBuilder
-    func codeNavigationTopScrollEdge() -> some View {
-        if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            overlay(alignment: .top) {
-                GeometryReader { proxy in
-                    CodeTopEdgeMaterial()
-                        .frame(height: proxy.safeAreaInsets.top)
-                        .ignoresSafeArea(.container, edges: .top)
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
+    func codeNavigationTopScrollEdge(hidesEffect: Bool = false) -> some View {
+        modifier(CodeNavigationTopScrollEdge(hidesEffect: hidesEffect))
+    }
+
+    func codeReaderNavigationBackground(standardVisibility: Visibility? = nil) -> some View {
+        modifier(CodeReaderNavigationBackground(standardVisibility: standardVisibility))
     }
 
     @ViewBuilder
@@ -267,6 +330,57 @@ private struct TabAlignedHorizontalPadding: ViewModifier {
 
     func body(content: Content) -> some View {
         content.padding(.horizontal, CodeScreenMetrics.bottomControlHorizontalPadding - viewportInset)
+    }
+}
+
+private struct CodeNavigationTopScrollEdge: ViewModifier {
+    let hidesEffect: Bool
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+
+    func body(content: Content) -> some View {
+        if hidesEffect {
+            if #available(iOS 26.0, *) {
+                content.clipped().scrollEdgeEffectHidden(true, for: .top)
+            } else {
+                content.clipped()
+            }
+        } else if #available(iOS 26.0, *) {
+            if isEvidenceReaderCard {
+                content.scrollEdgeEffectHidden(true, for: .top)
+            } else {
+                content.scrollEdgeEffectStyle(.soft, for: .top)
+            }
+        } else if isEvidenceReaderCard {
+            content
+        } else {
+            content.overlay(alignment: .top) {
+                GeometryReader { proxy in
+                    CodeTopEdgeMaterial()
+                        .frame(height: proxy.safeAreaInsets.top)
+                        .ignoresSafeArea(.container, edges: .top)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct CodeReaderNavigationBackground: ViewModifier {
+    let standardVisibility: Visibility?
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if isEvidenceReaderCard {
+            content
+                .toolbarBackground(Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        } else if let standardVisibility {
+            content.toolbarBackground(standardVisibility, for: .navigationBar)
+        } else {
+            content
+        }
     }
 }
 

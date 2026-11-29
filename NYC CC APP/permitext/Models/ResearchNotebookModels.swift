@@ -17,6 +17,7 @@ struct ResearchRetainInterruptedRequest: Codable, Hashable, Sendable {
     let question: String
     let contextRevision: Int
     var startedAt: String? = nil
+    var stoppedRevision: Int? = nil
 }
 
 struct ResearchRetainInterruptedResponse: Codable, Hashable, Sendable {
@@ -123,6 +124,7 @@ struct ResearchConversationMessageRequest: Codable, Hashable, Sendable {
     let expectedEvidenceSetVersion: Int
     var researchEngine: String = "v2"
     var analysisMode: String = "conversation_only"
+    var supportsExplicitStop: Bool = true
 }
 
 struct ResearchProjectSnapshotRequest: Codable, Hashable, Sendable {
@@ -398,6 +400,7 @@ struct ResearchMessageFailure: Codable, Hashable, Sendable {
     let status: String
     let failedAt: String
     let message: String
+    var stoppedRevision: Int? = nil
 }
 
 struct ResearchMessage: Codable, Hashable, Identifiable, Sendable {

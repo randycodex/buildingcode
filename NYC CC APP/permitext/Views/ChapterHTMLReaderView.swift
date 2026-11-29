@@ -75,6 +75,10 @@ private enum ChapterReaderPresentation: String, CaseIterable, Identifiable {
     }
 }
 
+enum ReaderEvidenceOpeningPosition {
+    static let viewportFraction: CGFloat = 0.375
+}
+
 struct ChapterHTMLReaderView: View {
     let chapter: CodeChapter
     let initialSection: CodeSectionSummary
@@ -86,10 +90,13 @@ struct ChapterHTMLReaderView: View {
     var rememberedScrollOffset: Binding<Double?> = .constant(nil)
     var preparedNativeOpening: NativeReaderPreparedOpening? = nil
     var linkedPassage: LinkedReaderPassage? = nil
+    var opensEvidenceWithContext = false
 
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.evidenceReaderOpening) private var opening
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.scenePhase) private var scenePhase
@@ -118,6 +125,7 @@ struct ChapterHTMLReaderView: View {
     @State private var chapterSearchScrollRequestID = 0
     @State private var htmlChapterSearchEntries: [ChapterSearchSourceEntry] = []
     @State private var inlineReferenceDestination: CodeSectionSummary?
+    @State private var didResolveOpeningAnchor = false
     @State private var htmlLoadState: ChapterHTMLLoadState = .loading
     @State private var htmlReloadTrigger = 0
     @State private var nativeReaderRoute: NativeReaderDocumentRoute?
@@ -131,7 +139,7 @@ struct ChapterHTMLReaderView: View {
     }
 
     private var pageBackgroundColor: Color {
-        Color(uiColor: ChapterHTMLWebView.pageBackgroundUIColor(for: colorScheme))
+        Color(uiColor: ChapterHTMLWebView.pageBackgroundUIColor(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard))
     }
 
     private var htmlStore: PublishedHTMLContentStore {
@@ -305,6 +313,7 @@ struct ChapterHTMLReaderView: View {
         guard let targetAnchorID else { return nil }
         if chapterSearchScrollRequestID > 0 || nativeFallbackIgnoresSavedOffset || linkedPassage != nil { return targetAnchorID }
         guard !opensAtChapterTop, (rememberedScrollOffset.wrappedValue ?? 0) <= 0 else { return nil }
+        if opensEvidenceWithContext, targetAnchorID == initialAnchor?.anchorID { return targetAnchorID }
         if rememberedAnchorID.wrappedValue == targetAnchorID { return targetAnchorID }
         return firstContentAnchor?.anchorID == targetAnchorID ? nil : targetAnchorID
     }
@@ -329,6 +338,7 @@ struct ChapterHTMLReaderView: View {
                         rememberedNativeViewport: rememberedNativeViewport,
                         rememberedAnchorID: rememberedAnchorID,
                         linkedPassage: linkedPassage,
+                        opensEvidenceWithContext: opensEvidenceWithContext,
                         onNativeFallbackToHTML: { message, requestedAnchorID in
                             if let requestedAnchorID {
                                 targetAnchorID = requestedAnchorID
@@ -347,11 +357,20 @@ struct ChapterHTMLReaderView: View {
                 } else if hasActivatedHTMLReader {
                     htmlReader(chapterURL: chapterURL, readAccessURL: readAccessURL)
                         .codeNavigationTopScrollEdge()
+                        .codeEvidenceChapterHeader(accent: accentColor) {
+                            ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel(in: jumpTargets),
+                                               accent: accentColor, compact: true)
+                                .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+                                .padding(.horizontal, CodeScreenMetrics.toolbarButtonSize)
+                                .overlay(alignment: .trailing) {
+                                    ReaderCurrentSectionBookmarkButton(sectionID: currentBookmarkSectionID, accentColor: accentColor)
+                                }
+                        }
                 } else {
                     chapterLoadingShell
                 }
             } else if library.selectedVersion?.contentKind == .authored {
-                missingAuthoredContentView
+                missingAuthoredContentView.onAppear { opening?.contentReady() }
             } else {
                 ChapterReaderView(
                     chapter: chapter,
@@ -363,12 +382,12 @@ struct ChapterHTMLReaderView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $inlineReferenceDestination) { section in
-            ReaderView(sectionID: section.id)
+            referencedSectionReader(section)
         }
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .codeReaderNavigationBackground(standardVisibility: .hidden)
         .toolbar {
 #if DEBUG
-            if NativeReaderRolloutPolicy.activeStage != .disabled {
+            if !isEvidenceReaderCard && NativeReaderRolloutPolicy.activeStage != .disabled {
                 ToolbarItem(placement: .topBarTrailing) {
                     readerDiagnosticSelector
                 }
@@ -376,7 +395,7 @@ struct ChapterHTMLReaderView: View {
 #endif
             // The native and legacy text Readers supply their own toolbars.
             // Only the HTML presentation uses this wrapper's anchor picker.
-            if !usesNativeRolloutReader && chapterURL != nil {
+            if !isEvidenceReaderCard && !usesNativeRolloutReader && chapterURL != nil {
                 let targets = jumpTargets
                 ToolbarItem(placement: .principal) {
                     ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel(in: targets), accent: accentColor)
@@ -497,7 +516,7 @@ struct ChapterHTMLReaderView: View {
             .environmentObject(library)
         }
         .navigationDestination(item: $openedSection) { section in
-            ReaderView(sectionID: section.id)
+            referencedSectionReader(section)
                 .environmentObject(library)
         }
         .onDisappear {
@@ -520,6 +539,15 @@ struct ChapterHTMLReaderView: View {
             Text(nativeReaderFallbackMessage ?? "The native reader could not validate this chapter.")
         }
 #endif
+    }
+
+    @ViewBuilder
+    private func referencedSectionReader(_ section: CodeSectionSummary) -> some View {
+        if isEvidenceReaderCard {
+            ReaderView(sectionID: section.id).toolbar(.visible, for: .navigationBar)
+        } else {
+            ReaderView(sectionID: section.id)
+        }
     }
 
     private var readerDiagnosticSelector: some View {
@@ -593,6 +621,7 @@ struct ChapterHTMLReaderView: View {
             targetSearchText: chapterSearchScrollQuery,
             targetSearchRequestID: chapterSearchScrollRequestID,
             linkedPassage: targetAnchorID == initialAnchor?.anchorID ? linkedPassage : nil,
+            initialEvidenceAnchorID: opensEvidenceWithContext ? initialAnchor?.anchorID : nil,
             readerTheme: library.readerTheme,
             accentHex: library.accentHex(for: chapter.codeSectionID, colorScheme: colorScheme),
             colorScheme: colorScheme,
@@ -612,6 +641,7 @@ struct ChapterHTMLReaderView: View {
             onLoadStateChange: { state in
                 htmlLoadState = state
             },
+            onOpeningAnchorApplied: { opening?.contentReady() },
             onVisibleAnchorChange: { anchorID in
                 guard let anchor = anchorMatchingReportedAnchorID(anchorID) else { return }
                 if selectedAnchor?.anchorID != anchor.anchorID {
@@ -662,6 +692,13 @@ struct ChapterHTMLReaderView: View {
         .overlay {
             chapterLoadOverlay
         }
+        .onChange(of: htmlLoadState, initial: true) { _, state in
+            if case .failed = state { opening?.contentReady() }
+            if state == .loaded, didResolveOpeningAnchor, effectiveTargetAnchorID == nil { opening?.contentReady() }
+        }
+        .onChange(of: didResolveOpeningAnchor) { _, resolved in
+            if resolved, htmlLoadState == .loaded, effectiveTargetAnchorID == nil { opening?.contentReady() }
+        }
         .background(pageBackgroundColor.ignoresSafeArea())
     }
 
@@ -698,7 +735,7 @@ struct ChapterHTMLReaderView: View {
     }
 
     private var jumpPickerSheet: some View {
-        ChapterSectionPicker(accent: accentColor, chapter: chapter, onClose: { isJumpPickerPresented = false }) {
+        ChapterSectionPicker(chapter: chapter, onClose: { isJumpPickerPresented = false }) {
             ForEach(jumpTargets) { target in
                 ChapterSectionPickerRow(
                     title: target.menuLabel,
@@ -777,6 +814,8 @@ struct ChapterHTMLReaderView: View {
             )
         }.value
 
+        guard !Task.isCancelled else { return }
+        didResolveOpeningAnchor = true
         if chapterSearchScrollRequestID == 0,
            targetAnchorID == nil || targetAnchorID == rememberedAnchorID.wrappedValue {
             let anchor = restoredInitialAnchor

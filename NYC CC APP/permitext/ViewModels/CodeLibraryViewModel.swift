@@ -3,6 +3,7 @@ import AuthenticationServices
 import ClerkKit
 import CryptoKit
 import Network
+import Observation
 import os
 import os.signpost
 import Security
@@ -142,6 +143,13 @@ enum ClerkCallbackRoutingPolicy {
     }
 }
 
+// History changes on scroll. Track it only in views that read it.
+@MainActor @Observable
+private final class SearchActivityState {
+    var recentlyViewedSections: [RecentlyViewedEntry] = []
+    var projects: [String: ProjectSearchActivity] = [:]
+}
+
 @MainActor
 final class CodeLibraryViewModel: ObservableObject {
     private enum PostClerkAuthenticationAction: Equatable {
@@ -187,8 +195,15 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published private(set) var isSearchInProgress = false
     @Published private(set) var recentSearches: [String] = []
     @Published private(set) var pinnedSearches: [String] = []
-    @Published private(set) var recentlyViewedSections: [RecentlyViewedEntry] = []
-    @Published private var projectSearchActivity: [String: ProjectSearchActivity] = [:]
+    private let searchActivity = SearchActivityState()
+    private(set) var recentlyViewedSections: [RecentlyViewedEntry] {
+        get { searchActivity.recentlyViewedSections }
+        set { searchActivity.recentlyViewedSections = newValue }
+    }
+    private var projectSearchActivity: [String: ProjectSearchActivity] {
+        get { searchActivity.projects }
+        set { searchActivity.projects = newValue }
+    }
     @Published private(set) var searchTabRetapCount = 0
     @Published private(set) var bookmarks: [BookmarkedSection] = []
     @Published private(set) var removedSavedPassages: [SavedPassageRemoval] = []
@@ -1093,22 +1108,73 @@ final class CodeLibraryViewModel: ObservableObject {
 
     func noteSectionOpened(anchor: PublishedHTMLAnchor, chapter: CodeChapter) {
         guard let summary = sectionSummary(sectionNumber: anchor.sectionNumber, codeSectionID: chapter.codeSectionID) else { return }
-        // Use the passage body when available; a repeated heading is not a preview.
-        let lightweightPreview = loadSectionDetail(sectionID: summary.id)?.officialText
-            ?? recentlyViewedSections.first(where: { $0.sectionID == summary.id })?.previewText
-            ?? ""
-        recordRecentlyViewed(
-            RecentlyViewedEntry(
-                sectionID: summary.id,
-                sectionNumber: summary.sectionNumber,
-                title: summary.displayTitle,
-                chapterTitle: chapter.title,
-                codeSectionID: chapter.codeSectionID,
-                codeSectionName: codeSectionName(id: chapter.codeSectionID),
-                previewText: sectionPreviewSnippet(from: lightweightPreview),
-                viewedAt: Date()
-            )
+        let owner = sharedAccountLibrary ?? self
+        guard owner.signedInAccount?.appUserID == signedInAccount?.appUserID else { return }
+        let cachedDetail = cachedSectionDetail(for: summary.id)
+        var visit = RecentlyViewedEntry(
+            sectionID: summary.id,
+            sectionNumber: summary.sectionNumber,
+            title: summary.displayTitle,
+            chapterTitle: chapter.title,
+            codeSectionID: chapter.codeSectionID,
+            codeSectionName: codeSectionName(id: chapter.codeSectionID),
+            viewedAt: Date()
         )
+        visit.sourceVersion = selectedVersion?.codeVersion
+        visit.previewText = cachedDetail.map { sectionPreviewSnippet(from: $0.officialText) }
+            ?? owner.workspaceRecentlyViewedSections.first { $0.historyIdentity == visit.historyIdentity }?.previewText
+            ?? ""
+        recordRecentlyViewed(visit)
+        guard cachedDetail == nil else { return }
+        prepareReaderHistoryPreview(for: visit, owner: owner)
+    }
+
+    private func prepareReaderHistoryPreview(for visit: RecentlyViewedEntry, owner: CodeLibraryViewModel) {
+        // Keep the source and destination from the visit. A different edition or
+        // workspace can become active while its text is loading.
+        let authoredStore = authoredCodeStore
+        let sqliteLoader = sqliteChapterLoader
+        let readerSession = privateSessionID
+        let ownerSession = owner.privateSessionID
+        let projectID = owner.searchWorkspaceProjectID
+        let contentRevision = searchContentRevision
+        Task.detached(priority: .utility) { [weak self, weak owner] in
+            let detail: ReaderSectionDetail?
+            if let authoredStore {
+                detail = authoredStore.sectionDetail(sectionID: visit.sectionID)
+            } else if let sqliteLoader {
+                detail = try? await sqliteLoader.sectionDetail(sectionID: visit.sectionID)
+            } else {
+                return
+            }
+            guard let detail else { return }
+            let preview = Self.makeSectionPreviewSnippet(from: detail.officialText)
+            await MainActor.run { [weak self, weak owner] in
+                guard let self, let owner, self.privateSessionID == readerSession,
+                      owner.privateSessionID == ownerSession, (self.sharedAccountLibrary ?? self) === owner else { return }
+                if self.searchContentRevision == contentRevision {
+                    self.storeSectionDetailInCache(detail, sectionID: visit.sectionID)
+                }
+                owner.fillRecentlyViewedPreview(preview, for: visit, projectID: projectID)
+                if owner !== self, projectID == nil {
+                    self.fillRecentlyViewedPreview(preview, for: visit, projectID: nil)
+                }
+            }
+        }
+    }
+
+    private func fillRecentlyViewedPreview(_ preview: String, for visit: RecentlyViewedEntry, projectID: String?) {
+        guard preview != visit.previewText else { return }
+        // Match the original visit so a late result cannot move, replace, or revive a row.
+        if let projectID {
+            guard let index = projectSearchActivity[projectID]?.recentlyViewed.firstIndex(of: visit) else { return }
+            projectSearchActivity[projectID]?.recentlyViewed[index].previewText = preview
+            persistProjectSearchActivity()
+        } else {
+            guard let index = recentlyViewedSections.firstIndex(of: visit) else { return }
+            recentlyViewedSections[index].previewText = preview
+            persistRecentlyViewedSections()
+        }
     }
 
     func noteProjectOpened(_ folderID: Int64) {
@@ -1184,6 +1250,10 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func sectionPreviewSnippet(from officialText: String) -> String {
+        Self.makeSectionPreviewSnippet(from: officialText)
+    }
+
+    private nonisolated static func makeSectionPreviewSnippet(from officialText: String) -> String {
         let normalized = officialText
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -3889,32 +3959,44 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func projectOverviewTab(for folderID: Int64) -> ProjectOverviewTab {
-        guard let key = projectTabDefaultsKey("ProjectOverview", for: folderID),
+        guard let key = projectPreferenceKey("ProjectOverview.selectedTab", for: folderID),
               let value = preferencesDefaults.string(forKey: key) else { return .context }
         return ProjectOverviewTab(rawValue: value) ?? .context
     }
 
     func setProjectOverviewTab(_ tab: ProjectOverviewTab, for folderID: Int64) {
-        guard let key = projectTabDefaultsKey("ProjectOverview", for: folderID) else { return }
+        guard let key = projectPreferenceKey("ProjectOverview.selectedTab", for: folderID) else { return }
         preferencesDefaults.set(tab.rawValue, forKey: key)
     }
 
     func projectReviewTab(for folderID: Int64) -> ProjectReviewTab {
-        guard let key = projectTabDefaultsKey("ProjectReview", for: folderID),
+        guard let key = projectPreferenceKey("ProjectReview.selectedTab", for: folderID),
               let value = preferencesDefaults.string(forKey: key) else { return .questions }
         return ProjectReviewTab(rawValue: value) ?? .questions
     }
 
     func setProjectReviewTab(_ tab: ProjectReviewTab, for folderID: Int64) {
-        guard let key = projectTabDefaultsKey("ProjectReview", for: folderID) else { return }
+        guard let key = projectPreferenceKey("ProjectReview.selectedTab", for: folderID) else { return }
         preferencesDefaults.set(tab.rawValue, forKey: key)
     }
 
-    private func projectTabDefaultsKey(_ page: String, for folderID: Int64) -> String? {
+    func projectHeaderPins(for folderID: Int64) -> Set<String>? {
+        guard let key = projectPreferenceKey("ProjectHeader.pinnedFacts", for: folderID),
+              let pins = preferencesDefaults.stringArray(forKey: key) else { return nil }
+        return Set(pins)
+    }
+
+    func setProjectHeaderPins(_ pins: Set<String>, for folderID: Int64) {
+        guard let key = projectPreferenceKey("ProjectHeader.pinnedFacts", for: folderID) else { return }
+        objectWillChange.send()
+        preferencesDefaults.set(pins.sorted(), forKey: key)
+    }
+
+    private func projectPreferenceKey(_ preference: String, for folderID: Int64) -> String? {
         guard let project = folder(id: folderID), project.folderType == .project else { return nil }
         let accountID = signedInAccount?.appUserID
         let projectID = UserContentProjectIdentity.stable(project.clientID, userID: accountID) ?? project.clientID
-        return "\(page).selectedTab.\(accountID ?? "local").\(projectID)"
+        return "\(preference).\(accountID ?? "local").\(projectID)"
     }
 
     func backendProjectID(for folderID: Int64) -> String? {

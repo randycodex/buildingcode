@@ -18,7 +18,8 @@ enum LocalPerformanceRecorder {
         case chapterOpenRequested, chapterDestinationPrepared, nativeChapterContentAppeared, nativeChapterRestorationCompleted
         case newNoteOpenRequested, notebookEditorLoadRequested, notebookEditorShellLoaded
         case notebookEditorDocumentMounted, notebookEditorReady
-        case evidencePassageOpenRequested, linkedChapterPrepared
+        case evidencePassageOpenRequested, evidenceCardOpeningSettled, linkedChapterPrepared
+        case evidenceChapterJumpRequested, evidenceCardDismissRequested, evidenceCardDismissCompleted
         case nativeChapterPositioningStarted, nativeChapterTargetPositioned, nativeChapterTransitionSettled
         case nativeChapterPositioningFailed, nativeChapterFallbackRequested
     }
@@ -275,7 +276,7 @@ final class NativeReaderFrameProbe: NSObject {
         sequence += 1
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("reader-frame-times-\(trial)-\(sequence).json")
-        struct Sample: Encodable {
+        struct Sample: Encodable, Sendable {
             let startY, endY: CGFloat
             let intervalsMs: [Double]
             let visibleTextViews, visibleTextKit2Views: Int
@@ -294,9 +295,11 @@ final class NativeReaderFrameProbe: NSObject {
         let sample = Sample(startY: start, endY: offset, intervalsMs: intervalsMs,
                             visibleTextViews: visible.count,
                             visibleTextKit2Views: visible.filter { $0.textLayoutManager != nil }.count)
-        // All encoding and file I/O happen after deceleration ends.
-        do { try JSONEncoder().encode(sample).write(to: url, options: .atomic) }
-        catch { NSLog("Reader frame probe failed to save sample: %@", error.localizedDescription) }
+        // The benchmark continues through the settling period. Save the sample off its main run loop.
+        Task.detached(priority: .utility) {
+            do { try JSONEncoder().encode(sample).write(to: url, options: .atomic) }
+            catch { NSLog("Reader frame probe failed to save sample: %@", error.localizedDescription) }
+        }
     }
 }
 #endif

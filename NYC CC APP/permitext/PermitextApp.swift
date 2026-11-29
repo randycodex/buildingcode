@@ -873,6 +873,12 @@ private struct Phase3EntitledResearchHarness: View {
         }
         .scrollIndicators(.hidden)
         .modifier(GlobalSearchPresentation())
+        .background {
+            if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-context-fixture") {
+                NativeDefinitionVisibleGlyphProbe(phrase: "extinguishing device, equipment or system.", term: "equipment")
+                    .frame(width: 1, height: 1)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if ProcessInfo.processInfo.arguments.contains("--research-server-failure-fixture") {
                 TimelineView(.periodic(from: .now, by: 0.25)) { _ in
@@ -960,7 +966,17 @@ private struct Phase3EntitledResearchHarness: View {
         }
 
         let overviewFixture = ProcessInfo.processInfo.arguments.contains("--native-project-overview-fixture")
-        let overviewFacts: [ProjectStructuredFact] = overviewFixture ? [
+        let zoningSummaryFixture = ProcessInfo.processInfo.arguments.contains("--native-project-zoning-summary-fixture")
+        let zoningSummaryFacts = zoningSummaryFixture ? [
+            ("block", "Block", "958"),
+            ("tax-lots", "Tax Lot(s)", "12, 14"),
+            ("community-district", "Community District", "Brooklyn 6"),
+            ("zoning-map", "Zoning Map", "16d"),
+            ("mih-area-options", "MIH Area / Applicable Option(s)", "Option 1"),
+            ("appendix-i-transit-zone", "Appendix I Transit Zone", "Outer Transit Zone"),
+            ("environmental-designations", "Environmental E-Designations", "No mapped intersection found")
+        ] : []
+        let overviewFacts: [ProjectStructuredFact] = overviewFixture ? ([
             ("tax-lot-area", "Tax Lot Area", "5,000 sq ft"),
             ("occupancy", "Occupancy", "R-2 — 8 permanent dwelling units (assumed)"),
             ("construction-type", "Construction Type", "Type III-B (assumed) — masonry exterior walls and wood floor joists"),
@@ -974,10 +990,11 @@ private struct Phase3EntitledResearchHarness: View {
             ("work-type", "Work type", "Alteration"),
             ("location", "Location", "New York City"),
             ("edition", "Code edition", "2022")
-        ].map { key, label, value in
+        ] + zoningSummaryFacts).map { key, label, value in
             ProjectStructuredFact(id: key, key: key, label: label, value: value,
                                   status: key == "tax-lot-area" ? "stated" : "confirmed",
-                                  source: "Synthetic fixture", sourceText: "", updatedAt: nil)
+                                  source: key == "environmental-designations" ? "nyc-planning" : "Synthetic fixture",
+                                  sourceText: "", updatedAt: nil)
         } : []
         guard let acceptanceProject = library.createFolder(
             name: "Acceptance Project",
@@ -993,6 +1010,7 @@ private struct Phase3EntitledResearchHarness: View {
             name: "Correction Project",
             address: "2 Centre Street",
             description: "Alternate Project context",
+            structuredFacts: zoningSummaryFixture ? overviewFacts.filter { $0.key == "tax-lot-area" } : [],
             colorHex: CodeFolder.presetColorHexes[1],
             folderType: .project
         ) != nil else {
@@ -1007,6 +1025,22 @@ private struct Phase3EntitledResearchHarness: View {
             let numbers = Set(["101.1", "101.2", "101.3"])
             for section in library.sections(for: chapterOne) where numbers.contains(section.sectionNumber) {
                 _ = library.saveSection(sectionID: section.id, toFolderIDs: [acceptanceProject.id])
+            }
+        }
+        if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-context-fixture") {
+            library.selectReaderSaveDestination(.project(acceptanceProject.clientID))
+            guard let energy = library.sections(for: chapterOne).first(where: { $0.sectionNumber == "101.4.6" }),
+                  library.saveSection(sectionID: energy.id, toFolderIDs: [acceptanceProject.id]) else {
+                failureMessage = "The Evidence positioning fixture could not save Building Code Section 101.4.6."
+                return
+            }
+        }
+        if ProcessInfo.processInfo.arguments.contains("--native-reader-evidence-compact-header-fixture") {
+            guard let chapter = library.chapters(for: chapterOne.codeSectionID).first(where: { $0.chapterNumber == "7" }),
+                  let definitions = library.sections(for: chapter).first(where: { $0.sectionNumber == "702.1" }),
+                  library.saveSection(sectionID: definitions.id, toFolderIDs: [acceptanceProject.id]) else {
+                failureMessage = "The Evidence header fixture could not save Building Code Section 702.1."
+                return
             }
         }
         if ProcessInfo.processInfo.arguments.contains("--native-project-evidence-toolbar-fixture") {
@@ -1872,7 +1906,8 @@ private struct PermitextTabNavigation: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() },
                 projectScoped: project != nil,
                 isCodeLibrary: project == nil,
-                waitsForSecondaryReader: true
+                waitsForSecondaryReader: true,
+                projectPathDepth: projectHomePath.count
             )
         }
     }
@@ -2215,8 +2250,7 @@ private struct AppLaunchLoadingView: View {
 private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Research: View>: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.openPermitextSearch) private var openSearch
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
+    @ScaledMetric(relativeTo: .caption) private var scaledReadingSwitcherHeight = CodeScreenMetrics.sectionSelectorHeight
     @State private var hasOpenedSecondary = false
     @State private var isSecondaryReaderReady = false
     @State private var requestedReaderContext: BrowserContextID?
@@ -2230,6 +2264,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     var projectScoped = false
     var isCodeLibrary = false
     var waitsForSecondaryReader = false
+    var projectPathDepth = 0
 
     private var secondaryIsReady: Bool { !waitsForSecondaryReader || isSecondaryReaderReady }
 
@@ -2239,6 +2274,11 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
 
     private var highlightedReaderContext: BrowserContextID {
         requestedReaderContext ?? library.selectedReaderContext
+    }
+
+    private var showsReadingSwitcher: Bool { chapterFindOwners[visibleReaderContext] == nil }
+    private var readingSwitcherHeight: CGFloat {
+        max(CodeScreenMetrics.sectionSelectorHeight, scaledReadingSwitcherHeight)
     }
 
     private var readyRequestedReaderContext: BrowserContextID? {
@@ -2266,9 +2306,10 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
             } else {
                 TabView(selection: selection) {
                     if !isCodeLibrary {
-                        saved.tabItem { Label(projectScoped ? "Project" : "Saved", systemImage: "folder") }.tag(AppTab.bookmarks.rawValue)
+                        projectContent
+                            .tabItem { Label(projectScoped ? "Project" : "Saved", systemImage: "folder") }.tag(AppTab.bookmarks.rawValue)
                     }
-                    readers.tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
+                    readerContent.tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
                     if !isCodeLibrary {
                         research.tabItem { Label("Assistant", systemImage: "sparkle") }.tag(AppTab.research.rawValue)
                     }
@@ -2309,6 +2350,14 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
         if library.selectedReaderContext == .secondary { hasOpenedSecondary = true }
     }
 
+    private var projectContent: some View {
+        ReaderCardPresentation(projectPathDepth: projectPathDepth) { saved }
+    }
+
+    private var readerContent: some View {
+        ReaderCardPresentation { readers }
+    }
+
     private var readers: some View {
         // Float controls over both independent reading surfaces.
         ZStack(alignment: .bottom) {
@@ -2328,7 +2377,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                         .accessibilityHidden(visibleReaderContext != .secondary)
                 }
             }
-            .environment(\.readerControlsClearance, CodeScreenMetrics.bottomControlHeight +
+            .environment(\.readerControlsClearance, (showsReadingSwitcher ? readingSwitcherHeight : CodeScreenMetrics.bottomControlHeight) +
                 CodeScreenMetrics.readerControlsTopPadding + CodeScreenMetrics.bottomControlTabBarGap)
             .onPreferenceChange(SecondaryReaderReadyKey.self) { ready in
                 isSecondaryReaderReady = ready
@@ -2345,7 +2394,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                     }
                 }
             }
-            if chapterFindOwners[visibleReaderContext] == nil {
+            if showsReadingSwitcher {
                 readingSwitcher
             }
         }
@@ -2372,6 +2421,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                 let remembered = rememberedSources[context].flatMap { source in
                     library.availableVersions.contains(where: { $0.fileName == source.versionFileName }) ? source : nil
                 }
+                let source = summary?.source ?? remembered?.source ?? (context == .primary ? "Reader 1" : "Reader 2")
                 Button {
                     if requestedReaderContext != nil && context == visibleReaderContext {
                         requestedReaderContext = nil
@@ -2382,13 +2432,10 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                         if context == .secondary { hasOpenedSecondary = true }
                     }
                 } label: {
-                    Text(summary?.source ?? remembered?.source ?? (context == .primary ? "Reader 1" : "Reader 2"))
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
+                    readingSwitcherLabel(source)
                         .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity)
-                        .frame(height: CodeScreenMetrics.bottomControlHeight)
+                        .frame(height: readingSwitcherHeight)
                         .overlay(alignment: .trailing) {
                             if preparing {
                                 ProgressView()
@@ -2400,38 +2447,36 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(source))
                 .accessibilityIdentifier("reader-session-\(context.rawValue)")
                 .accessibilityValue(preparing ? "Preparing" : "")
                 .accessibilityHint(hint)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .background {
-            GeometryReader { geometry in
-                let segmentWidth = geometry.size.width / 2
-                let isPrimary = highlightedReaderContext == .primary
-                let isLeft = isPrimary == (layoutDirection == .leftToRight)
-                readerSelectionIndicator
-                    .frame(width: max(0, segmentWidth - 6), height: max(0, geometry.size.height - 6))
-                    .position(x: segmentWidth * (isLeft ? 0.5 : 1.5), y: geometry.size.height / 2)
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: highlightedReaderContext)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-        .codeLiquidGlassCapsule()
+        .codeGlassSegmentedTrack(leadingSelected: highlightedReaderContext == .primary)
         .padding(.top, CodeScreenMetrics.readerControlsTopPadding)
         .codePlacementAboveTabBar()
     }
 
-    @ViewBuilder
-    private var readerSelectionIndicator: some View {
-        let tint = Color.primary.opacity(0.15)
-        if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.clear.tint(tint), in: Capsule())
-        } else {
-            Capsule().fill(tint)
+    private func readingSwitcherLabel(_ source: String) -> some View {
+        let separator = source.range(of: " · ", options: .backwards)
+        let name = separator.map { String(source[..<$0.lowerBound]) } ?? source
+        let editionSuffix = separator.map { String(source[$0.lowerBound...]) }
+        return ViewThatFits(in: .horizontal) {
+            Text(source)
+                .fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: 0) {
+                Text(ReaderCodePickerIdentity.abbreviation(for: name))
+                    .minimumScaleFactor(0.75)
+                if let editionSuffix {
+                    Text(editionSuffix)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
         }
+        .font(.caption.weight(.semibold))
+        .lineLimit(1)
     }
 
     @available(iOS 18.0, *)
@@ -2439,7 +2484,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
         TabView(selection: selection) {
             if !isCodeLibrary {
                 Tab(value: AppTab.bookmarks.rawValue) {
-                    saved.codeFloatingTabNavigationViewport()
+                    projectContent.codeFloatingTabNavigationViewport()
                 } label: {
                     Image(systemName: "folder")
                         .accessibilityLabel(projectScoped ? "Project" : "Saved")
@@ -2447,7 +2492,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                 }
             }
             Tab(value: AppTab.browse.rawValue) {
-                readers.codeFloatingTabNavigationViewport()
+                readerContent.codeFloatingTabNavigationViewport()
             } label: {
                 Image(systemName: "book")
                     .accessibilityLabel("Reader")

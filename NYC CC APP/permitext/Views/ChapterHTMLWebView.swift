@@ -105,10 +105,11 @@ private enum HTMLAssetPathResolver {
 
     static func injectInitialReaderStyle(
         into html: String,
-        colorScheme: ColorScheme
+        colorScheme: ColorScheme,
+        isEvidenceReaderCard: Bool
     ) -> String {
         let isDark = colorScheme == .dark
-        let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme)
+        let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
         let textColor = isDark ? "#f5f5f7" : "#111111"
         let bootstrapStyle = """
         <style id="nyccc-initial-reader-style">
@@ -151,8 +152,8 @@ enum PreparedChapterHTMLCache {
         return cache
     }()
 
-    static func preparedHTML(chapterURL: URL, readAccessURL: URL, colorScheme: ColorScheme) -> String? {
-        let key = cacheKey(chapterURL: chapterURL, colorScheme: colorScheme)
+    static func preparedHTML(chapterURL: URL, readAccessURL: URL, colorScheme: ColorScheme, isEvidenceReaderCard: Bool = false) -> String? {
+        let key = "\(chapterURL.path)|\(ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard))" as NSString
         if let cached = cache.object(forKey: key) {
             return cached as String
         }
@@ -167,7 +168,8 @@ enum PreparedChapterHTMLCache {
         )
         let preparedHTML = HTMLAssetPathResolver.injectInitialReaderStyle(
             into: normalizedAssetsHTML,
-            colorScheme: colorScheme
+            colorScheme: colorScheme,
+            isEvidenceReaderCard: isEvidenceReaderCard
         )
         cache.setObject(preparedHTML as NSString, forKey: key, cost: stringMemoryCost(preparedHTML))
         return preparedHTML
@@ -181,10 +183,6 @@ enum PreparedChapterHTMLCache {
 
     static func removeAll() {
         cache.removeAllObjects()
-    }
-
-    private static func cacheKey(chapterURL: URL, colorScheme: ColorScheme) -> NSString {
-        "\(chapterURL.path)|\(colorScheme == .dark ? "dark" : "light")" as NSString
     }
 
     private static func stringMemoryCost(_ value: String) -> Int {
@@ -291,15 +289,18 @@ final class ChapterHTMLScrollCheckpoint {
 }
 
 struct ChapterHTMLWebView: UIViewRepresentable {
-    static func pageBackgroundUIColor(for colorScheme: ColorScheme) -> UIColor {
-        colorScheme == .dark ? .black : .white
+    static func pageBackgroundUIColor(for colorScheme: ColorScheme, isEvidenceReaderCard: Bool) -> UIColor {
+        if isEvidenceReaderCard { return EvidenceReaderCardSurface.color(for: colorScheme) }
+        return colorScheme == .dark ? .black : .white
     }
 
-    nonisolated fileprivate static func pageBackgroundHex(for colorScheme: ColorScheme) -> String {
-        colorScheme == .dark ? "#000000" : "#ffffff"
+    nonisolated fileprivate static func pageBackgroundHex(for colorScheme: ColorScheme, isEvidenceReaderCard: Bool) -> String {
+        if isEvidenceReaderCard { return EvidenceReaderCardSurface.hex(for: colorScheme) }
+        return colorScheme == .dark ? "#000000" : "#ffffff"
     }
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     var definitionContext: ReaderDefinitionContext? = nil
     let chapterURL: URL
     let readAccessURL: URL
@@ -307,6 +308,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
     let targetSearchText: String?
     let targetSearchRequestID: Int
     var linkedPassage: LinkedReaderPassage? = nil
+    var initialEvidenceAnchorID: String? = nil
     let readerTheme: ReaderTheme
     let accentHex: String
     let colorScheme: ColorScheme
@@ -322,6 +324,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
     let scrollSessionID: UUID
     let tracksScrollOffset: Bool
     let onLoadStateChange: ((ChapterHTMLLoadState) -> Void)?
+    var onOpeningAnchorApplied: (() -> Void)? = nil
     let onVisibleAnchorChange: ((String) -> Void)?
     let onJumpAccepted: (String) -> Void
     let onScrollOffsetChange: ((CGFloat) -> Void)?
@@ -340,7 +343,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         configuration.userContentController.add(context.coordinator, name: Coordinator.researchSelectionMessageName)
         configuration.userContentController.addUserScript(
             WKUserScript(
-                source: Coordinator.initialReaderBootstrapScript(for: colorScheme),
+                source: Coordinator.initialReaderBootstrapScript(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard),
                 injectionTime: .atDocumentStart,
                 forMainFrameOnly: true
             )
@@ -349,7 +352,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         let webView = ChapterResearchWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.scrollView.delegate = context.coordinator
-        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme)
+        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
         webView.backgroundColor = pageBackgroundColor
         webView.scrollView.backgroundColor = pageBackgroundColor
         webView.scrollView.minimumZoomScale = 1
@@ -385,7 +388,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         webView.scrollView.verticalScrollIndicatorInsets.bottom = readerControlsClearance
         context.coordinator.parent = self
         context.coordinator.webView = webView
-        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme)
+        let pageBackgroundColor = Self.pageBackgroundUIColor(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
         webView.backgroundColor = pageBackgroundColor
         webView.scrollView.backgroundColor = pageBackgroundColor
 
@@ -497,6 +500,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             htmlLoadGeneration &+= 1
             let loadGeneration = htmlLoadGeneration
             let colorScheme = parent?.colorScheme ?? .light
+            let isEvidenceReaderCard = parent?.isEvidenceReaderCard ?? false
             let beganAt = ProcessInfo.processInfo.systemUptime
             htmlLoadBeganAt = beganAt
             #if DEBUG
@@ -506,7 +510,8 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 if let preparedHTML = PreparedChapterHTMLCache.preparedHTML(
                     chapterURL: chapterURL,
                     readAccessURL: readAccessURL,
-                    colorScheme: colorScheme
+                    colorScheme: colorScheme,
+                    isEvidenceReaderCard: isEvidenceReaderCard
                 ) {
                     #if DEBUG
                     let prepareMilliseconds = max(
@@ -727,6 +732,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             let css = Self.readerCSS(
                 theme: parent.readerTheme,
                 colorScheme: parent.colorScheme,
+                isEvidenceReaderCard: parent.isEvidenceReaderCard,
                 accentHex: parent.accentHex
             )
             let javascript = """
@@ -964,7 +970,8 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                 var root = document.body;
                 if (!root || root.dataset.nycccInlineReferencesReady === 'true') { return; }
                 root.dataset.nycccInlineReferencesReady = 'true';
-                var pattern = /\\b(?:(Sections?)\\s+|((?:BC|PC|MC|FGC|AC))\\s+)([0-9]{3}(?:\\.[0-9A-Za-z-]+)+)\\b/gi;
+                var pattern = new RegExp(\(Self.javascriptString(NativeReaderLinkResolver.inlineSectionPhrase)), 'gi');
+                var numberPattern = new RegExp(\(Self.javascriptString(NativeReaderLinkResolver.inlineSectionNumber)), 'gi');
                 var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
                 var textNodes = [];
                 var node;
@@ -975,7 +982,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                     continue;
                   }
                   pattern.lastIndex = 0;
-                  if (parent.closest('a, button, script, style, textarea, select, .Section, .Subsection, .nyccc-block-actions')) {
+                  if (parent.closest('a, button, script, style, textarea, select, .Section, .Subsection, .nyccc-link-text, .nyccc-block-actions')) {
                     continue;
                   }
                   textNodes.push(node);
@@ -991,28 +998,39 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                     if (match.index > lastIndex) {
                       fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
                     }
-                    var link = document.createElement('button');
-                    link.type = 'button';
-                    link.className = 'nyccc-inline-reference';
-                    link.textContent = match[0];
-                    link.dataset.sectionNumber = match[3].toUpperCase();
-                    link.dataset.codePrefix = (match[2] || '').toUpperCase();
-                    if (!match[2]) {
+                    var codePrefix = (match[1] || match[2] || '').toUpperCase();
+                    var suffix = '';
+                    if (!codePrefix) {
                       var block = textNode.parentElement.closest('p, li, td, th, caption, figcaption, div');
                       if (block) {
-                        var suffix = document.createRange();
-                        suffix.selectNodeContents(block);
-                        suffix.setStart(textNode, pattern.lastIndex);
-                        link.dataset.referenceSuffix = suffix.toString().slice(0, 140);
+                        var remainder = document.createRange();
+                        remainder.selectNodeContents(block);
+                        remainder.setStart(textNode, pattern.lastIndex);
+                        suffix = remainder.toString().slice(0, 140);
                       }
                     }
-                    link.setAttribute('aria-label', 'Open ' + match[0]);
-                    link.addEventListener('click', function(event) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      openInlineReference(link.dataset.sectionNumber, link.dataset.codePrefix, link.dataset.referenceSuffix);
+                    var numbers = [match[3], ...Array.from(match[4].matchAll(numberPattern), entry => entry[0])];
+                    var phraseCursor = 0;
+                    numbers.forEach(function(number, index) {
+                      var numberStart = match[0].indexOf(number, phraseCursor);
+                      var linkStart = index === 0 ? 0 : numberStart;
+                      var numberEnd = numberStart + number.length;
+                      if (linkStart > phraseCursor) {
+                        fragment.appendChild(document.createTextNode(match[0].slice(phraseCursor, linkStart)));
+                      }
+                      var link = document.createElement('button');
+                      link.type = 'button';
+                      link.className = 'nyccc-inline-reference';
+                      link.textContent = match[0].slice(linkStart, numberEnd);
+                      link.setAttribute('aria-label', 'Open ' + link.textContent);
+                      link.addEventListener('click', function(event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openInlineReference(number, codePrefix, suffix);
+                      });
+                      fragment.appendChild(link);
+                      phraseCursor = numberEnd;
                     });
-                    fragment.appendChild(link);
                     lastIndex = pattern.lastIndex;
                   }
                   if (lastIndex < text.length) {
@@ -1349,6 +1367,8 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         func scroll(to anchorID: String?, matching query: String? = nil, in webView: WKWebView) {
             guard !isAwaitingDocument, let parent, let anchorID, !anchorID.isEmpty else { return }
             let explicitJump = hasNewJumpRequest
+            let opensWithContext = parent.targetSearchRequestID == 0 && lastSearchScrollTarget == nil
+                && anchorID == parent.initialEvidenceAnchorID && (parent.restoreScrollOffset() ?? 0) <= 0
             let command = beginProgrammaticScroll()
             lastScrolledAnchorID = anchorID
             lastSearchScrollTarget = SearchScrollTarget(anchorID: anchorID, query: query, requestID: parent.targetSearchRequestID)
@@ -1372,6 +1392,11 @@ struct ChapterHTMLWebView: UIViewRepresentable {
               var resolvedAnchor = target.id || \(Self.javascriptString(anchorID));
               if (window.__nycccRevealAnchor) {
                 target = window.__nycccRevealAnchor(\(Self.javascriptString(anchorID))) || target;
+              }
+
+              var contextInset = \(opensWithContext ? "window.innerHeight * \(ReaderEvidenceOpeningPosition.viewportFraction)" : "0");
+              function scrollWithContext(rect, inset) {
+                window.scrollTo({ top: Math.max(0, rect.top + window.scrollY - inset), behavior: 'auto' });
               }
 
               var passage = \(linkedPassageJSON);
@@ -1439,8 +1464,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                     if (!style.parentNode) document.head.append(style);
                     CSS.highlights.set('nyccc-linked-passage', new Highlight(...ranges.map(function(match) { return match.range; })));
                   }
-                  var y = ranges[0].range.getBoundingClientRect().top + window.scrollY - Math.max(80, window.innerHeight * 0.22);
-                  window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+                  scrollWithContext(ranges[0].range.getBoundingClientRect(), contextInset || Math.max(80, window.innerHeight * 0.22));
+                } else if (contextInset) {
+                  scrollWithContext(heading.getBoundingClientRect(), contextInset);
                 } else {
                   heading.scrollIntoView({ block: 'start' });
                 }
@@ -1518,14 +1544,19 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                   scrollTextNode(textMatchNode(document.body || document.documentElement, parts, 'anyToken'));
               }
               if (!matched) {
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (contextInset) {
+                  scrollWithContext(target.getBoundingClientRect(), contextInset);
+                } else {
+                  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
               }
               return resolvedAnchor;
             })();
             """
             webView.evaluateJavaScript(javascript) { [weak self, weak webView] result, _ in
-                guard let self, let webView, self.scrollCommandID == command,
-                      let resolved = result as? String, !resolved.isEmpty else { return }
+                guard let self, let webView, self.scrollCommandID == command else { return }
+                parent.onOpeningAnchorApplied?()
+                guard let resolved = result as? String, !resolved.isEmpty else { return }
                 if explicitJump {
                     parent.scrollCheckpoint.acceptJump { parent.onJumpAccepted(resolved) }
                 }
@@ -1694,10 +1725,10 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             }
         }
 
-        private static func readerCSS(theme: ReaderTheme, colorScheme: ColorScheme, accentHex: String) -> String {
+        private static func readerCSS(theme: ReaderTheme, colorScheme: ColorScheme, isEvidenceReaderCard: Bool, accentHex: String) -> String {
             let isDark = colorScheme == .dark
             let textColor = isDark ? "#f5f5f7" : "#111111"
-            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme)
+            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
             let secondaryColor = isDark ? "#b5b5bc" : "#5d6168"
             let borderColor = isDark ? "#6f6f76" : "#c6c6cc"
             let softBorderColor = isDark ? "#4b4b50" : "#d8d8de"
@@ -1971,7 +2002,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
               border-bottom: 0 !important;
               border-radius: 0 !important;
               background: transparent !important;
-              color: \(secondaryColor) !important;
+              color: \(accentHex) !important;
               font: inherit !important;
               line-height: inherit !important;
               text-align: inherit !important;
@@ -1982,6 +2013,11 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             .nyccc-inline-reference:focus-visible {
               outline: 2px solid \(accentHex) !important;
               outline-offset: 2px !important;
+            }
+            @supports not (color: light-dark(black, white)) {
+              .reader-definition-term {
+                color: \(ReaderEnactedTextLinkStyle.definitionHex(isDark: isDark)) !important;
+              }
             }
             .Section.nyccc-collapsible-heading h6::before {
               content: "" !important;
@@ -2055,6 +2091,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
               text-decoration: none !important;
               border-bottom: 0 !important;
             }
+            a[href^="#"]:is(:link, :visited) {
+              color: \(accentHex) !important;
+            }
             annotationdrawer, AnnotationDrawer, codeoptions, CodeOptions, .clearfix { display: none !important; }
             scrolltable, .xsl-table, .xsl-table--body {
               display: block;
@@ -2119,9 +2158,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             return encoded
         }
 
-        static func initialReaderBootstrapScript(for colorScheme: ColorScheme) -> String {
+        static func initialReaderBootstrapScript(for colorScheme: ColorScheme, isEvidenceReaderCard: Bool) -> String {
             let isDark = colorScheme == .dark
-            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme)
+            let backgroundColor = ChapterHTMLWebView.pageBackgroundHex(for: colorScheme, isEvidenceReaderCard: isEvidenceReaderCard)
             let textColor = isDark ? "#f5f5f7" : "#111111"
 
             return """

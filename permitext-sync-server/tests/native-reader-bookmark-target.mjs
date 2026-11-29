@@ -26,7 +26,13 @@ const parser = between('enum NativeReaderSectionNavigator {', '    static func t
  + between('    static func target(\n        forSourceBlockID', '    static func sectionNumber(from heading:')
  + between('    static func sectionNumber(from heading:', '\nstruct NativeReaderSearchMatch:');
 const resolver = between('enum NativeReaderBookmarkTargetResolver {', '\nenum NativeReaderSearchIndex');
-const property = between('    private var currentBookmarkSectionID:', '\n    private func jumpPicker(');
+const header = between('private struct NativeReaderTrackedChapterTitle:', '\nprivate struct NativeReaderRestorationLease');
+assert.match(header, /\.sourceProblemReporting\(sectionID: sectionID\)/);
+const selectionStart = header.indexOf('        let index = presentation.index');
+const selectionEnd = header.indexOf('        ReaderChapterTitle(', selectionStart);
+assert.ok(selectionStart >= 0 && selectionEnd > selectionStart);
+const selection = header.slice(selectionStart, selectionEnd).replace(/^ *let current = .*\n/m, '');
+const property = `    private var currentBookmarkSectionID: Int64? {\n${selection}        return sectionID\n    }\n`;
 const root = fileURLToPath(new URL('../../NYC CC APP/permitext/Resources/CodeContent/authored/new-york-city/', import.meta.url));
 const fixture = String.raw`
 // The actual chapter's opaque rid anchors cannot resolve section references.
@@ -46,10 +52,15 @@ struct NativeReaderRuntimeDocument { let blocks: [NativeReaderRuntimeBlock]; let
 struct NativeReaderDisplayBlock { let id: String; let sourceBlockID: String }
 struct Remembered { var wrappedValue: Int64? }
 struct Reader {
+ struct Presentation { let index: Int? }
  var sectionTargets: [NativeReaderSectionTarget]
  var currentSectionTarget: NativeReaderSectionTarget?
  var currentSectionTargetIndex: Int? { sectionTargets.firstIndex { $0.id == currentSectionTarget?.id } }
  var pendingInitialBlockID: String?
+ var targets: [NativeReaderSectionTarget] { sectionTargets }
+ var presentation: Presentation { .init(index: currentSectionTargetIndex) }
+ var isRestoring: Bool { pendingInitialBlockID != nil }
+ func resolveSection(_ target: NativeReaderSectionTarget) -> Int64? { sectionSummary(for: target)?.id }
  var rememberedSectionID = Remembered(wrappedValue: 13)
  var initialSectionID: Int64 = 13
  var codeSectionID: Int64 = 1

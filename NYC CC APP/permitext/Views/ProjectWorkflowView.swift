@@ -58,14 +58,9 @@ struct ProjectWorkflowView: View {
             .padding(.bottom, CodeScreenMetrics.tabBarClearance)
         }
         .codePinnedTopBar {
-            Picker("Review section", selection: $tab) {
-                ForEach(ProjectReviewTab.allCases, id: \.self) { tab in
-                    Text(tab.title).tag(tab)
-                }
-            }
-            .codeOpaqueSegmentedPicker()
+            CodeGlassSectionPicker(title: "Review section", identifier: "project-review-tabs",
+                                  selection: $tab, leading: .questions, trailing: .checklist, label: { $0.title })
             .disabled(isEditing)
-            .accessibilityIdentifier("project-review-tabs")
             .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
             .padding(.top, 8)
         }

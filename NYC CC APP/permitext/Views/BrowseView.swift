@@ -23,6 +23,17 @@ enum ReaderCodePickerIdentity {
             return name
         }
     }
+
+    static func abbreviation(for value: String) -> String {
+        let name = normalizedName(value)
+        let profile = CodeSectionThemeProfile(codeSectionName: name)
+        if profile != .building || name.contains("building code"),
+           let prefix = CodeSectionThemeProfile.notebookReferenceProfiles.first(where: { $0.value == profile })?.key {
+            return prefix.uppercased()
+        }
+        let words = name.split { !$0.isLetter && !$0.isNumber }
+        return words.count > 1 ? String(words.compactMap(\.first)).uppercased() : String(value.prefix(4))
+    }
 }
 
 struct BrowseView: View {
@@ -30,12 +41,15 @@ struct BrowseView: View {
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
+    @Environment(\.dismissReaderDefinitionCard) private var dismissReaderDefinitionCard
+    @Namespace private var chapterCardNamespace
     @State private var showsCodeSources = false
     @State private var showsReaderCodeLibrary = false
     @State private var showsPickerCodeSources = false
     @State private var browseHeading: ReaderBrowseHeading = .chapters
-    @State private var openedChapter: CodeChapter?
+    @State private var openedChapter: ChapterOpening?
     @State private var handoffInitialSection: CodeSectionSummary?
     @ObservedObject private var readerHandoff = NativeReaderHandoff.shared
     @State private var preparedNativeOpening: NativeReaderPreparedOpening?
@@ -49,10 +63,12 @@ struct BrowseView: View {
     @State private var browseCodeSectionID: Int64?
     @State private var hasSeededBrowseSection = false
     @State private var pendingReaderCodeSectionName: String?
-    @State private var rememberedSectionIDs: [Int64: Int64] = [:]
-    @State private var rememberedNativeBlockIDs: [Int64: String] = [:]
-    @State private var rememberedAnchorIDs: [Int64: String] = [:]
     private let tabBarClearance: CGFloat = 104
+
+    private struct ChapterOpening: Hashable {
+        let chapter: CodeChapter
+        let fromTile: Bool
+    }
 
     private var accentColor: Color {
         Color(uiColor: library.accentColor(for: activeCodeSectionID))
@@ -86,11 +102,17 @@ struct BrowseView: View {
             .toolbar {
                 CodeMainScreenToolbarTitle(title: browseHeading.rawValue, alignment: .center)
             }
-            .navigationDestination(item: $openedChapter) { chapter in
-                chapterDestination(chapter: chapter,
+            .navigationDestination(item: $openedChapter) { opening in
+                let chapter = opening.chapter
+                let destination = chapterDestination(chapter: chapter,
                     rememberedSectionID: rememberedSectionBinding(for: chapter.id),
                     rememberedAnchorID: rememberedAnchorBinding(for: chapter.id),
                     rememberedScrollOffset: rememberedScrollOffsetBinding(for: chapter.id))
+                if opening.fromTile {
+                    destination.cardZoomDestination(id: chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
+                } else {
+                    destination
+                }
             }
         }
         .preference(key: ReaderSessionSummaryKey.self, value: [browserContext: ReaderSessionSummary(
@@ -144,6 +166,7 @@ struct BrowseView: View {
         }
         .onChange(of: openedChapter) { _, chapter in
             if chapter == nil { preparedNativeOpening = nil }
+            if isBrowserTabActive { dismissReaderDefinitionCard?() }
         }
         .onChange(of: readerHandoff.reselections[browserContext]) { _, request in
             guard request != nil, isBrowserTabActive else { return }
@@ -198,7 +221,9 @@ struct BrowseView: View {
                 if let preparationError {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(preparationError).font(.callout).foregroundStyle(.secondary)
-                        if let failedChapter { Button("Retry opening chapter") { prepareAndOpenChapter(failedChapter) } }
+                        if let failedChapter {
+                            Button("Retry opening chapter") { prepareAndOpenChapter(failedChapter, fromTile: false) }
+                        }
                     }
                     .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
                     .accessibilityIdentifier("reader-chapter-opening-error")
@@ -279,8 +304,9 @@ struct BrowseView: View {
     }
 
     private func chapterOpeningButton(_ chapter: CodeChapter, kind: ChapterTileKind) -> some View {
-        Button { prepareAndOpenChapter(chapter) } label: {
+        Button { prepareAndOpenChapter(chapter, fromTile: true) } label: {
             ChapterTile(chapter: chapter, palette: tilePalette(for: chapter), kind: kind)
+                .cardZoomSource(id: chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
         }
         .buttonStyle(.plain)
         .onAppear { library.prewarmChapterForBrowsing(chapter) }
@@ -299,7 +325,7 @@ struct BrowseView: View {
         failedChapter = nil
     }
 
-    private func prepareAndOpenChapter(_ chapter: CodeChapter) {
+    private func prepareAndOpenChapter(_ chapter: CodeChapter, fromTile: Bool) {
         guard library.isChapterEnabledForBrowsing(chapter) else { return }
         readerHandoff.cancel(in: browserContext)
         handoffInitialSection = nil
@@ -337,7 +363,7 @@ struct BrowseView: View {
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "chapterDestinationPrepared")
                 preparedNativeOpening = opening
-                openedChapter = chapter
+                openedChapter = ChapterOpening(chapter: chapter, fromTile: fromTile)
             } catch is CancellationError {
                 return
             } catch {
@@ -667,7 +693,7 @@ struct BrowseView: View {
             rememberedScrollOffsetBinding(for: target.chapter.id).wrappedValue = nil
             handoffInitialSection = target.section
             preparedNativeOpening = opening
-            openedChapter = target.chapter
+            openedChapter = ChapterOpening(chapter: target.chapter, fromTile: false)
             readerHandoff.finish(request, in: browserContext)
         } catch {
             guard !Task.isCancelled, request.permits(library.captureCodeSourceNavigationContext()),
@@ -683,20 +709,16 @@ struct BrowseView: View {
         BrowserContextID.persistCodeSectionID(id, for: browserContext)
     }
 
+    // Saving the viewport should leave the mounted chapter's layout alone.
     private func rememberedSectionBinding(for chapterID: Int64) -> Binding<Int64?> {
         Binding(
             get: {
-                rememberedSectionIDs[chapterID] ?? BrowserContextID.storedSectionID(
+                BrowserContextID.storedSectionID(
                     for: chapterID,
                     context: browserContext
                 )
             },
             set: { newValue in
-                if let newValue {
-                    rememberedSectionIDs[chapterID] = newValue
-                } else {
-                    rememberedSectionIDs.removeValue(forKey: chapterID)
-                }
                 BrowserContextID.persistSectionID(
                     newValue,
                     for: chapterID,
@@ -709,20 +731,14 @@ struct BrowseView: View {
     private func rememberedAnchorBinding(for chapterID: Int64) -> Binding<String?> {
         Binding(
             get: {
-                rememberedAnchorIDs[chapterID] ?? BrowserContextID.storedAnchorID(
+                BrowserContextID.storedAnchorID(
                     for: chapterID,
                     context: browserContext
                 )
             },
             set: { newValue in
-                let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-                if let trimmed, !trimmed.isEmpty {
-                    rememberedAnchorIDs[chapterID] = trimmed
-                } else {
-                    rememberedAnchorIDs.removeValue(forKey: chapterID)
-                }
                 BrowserContextID.persistAnchorID(
-                    trimmed,
+                    newValue,
                     for: chapterID,
                     context: browserContext
                 )
@@ -733,20 +749,14 @@ struct BrowseView: View {
     private func rememberedNativeBlockBinding(for chapterID: Int64) -> Binding<String?> {
         Binding(
             get: {
-                rememberedNativeBlockIDs[chapterID] ?? BrowserContextID.storedNativeBlockID(
+                BrowserContextID.storedNativeBlockID(
                     for: chapterID,
                     context: browserContext
                 )
             },
             set: { newValue in
-                let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-                if let trimmed, !trimmed.isEmpty {
-                    rememberedNativeBlockIDs[chapterID] = trimmed
-                } else {
-                    rememberedNativeBlockIDs.removeValue(forKey: chapterID)
-                }
                 BrowserContextID.persistNativeBlockID(
-                    trimmed,
+                    newValue,
                     for: chapterID,
                     context: browserContext
                 )
@@ -1266,7 +1276,6 @@ private struct ChapterTile: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             Text(chapter.chapterNumber)
                 .font(.system(size: chapterNumberSize, weight: .bold))
@@ -1287,8 +1296,7 @@ private struct ChapterTile: View {
         .padding(cardPadding)
         .frame(maxWidth: .infinity)
         .frame(height: cardHeight)
-        .background(tileFill, in: shape)
-        .contentShape(shape)
+        .codeTileSurface(fill: tileFill)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(chapter.displayLabel): \(chapter.title)"))
     }
@@ -1321,8 +1329,31 @@ private struct ChapterTile: View {
     }
 }
 
+private struct IsEvidenceReaderCardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var isEvidenceReaderCard: Bool {
+        get { self[IsEvidenceReaderCardKey.self] }
+        set { self[IsEvidenceReaderCardKey.self] = newValue }
+    }
+}
+
+enum EvidenceReaderCardSurface {
+    static func hex(for colorScheme: ColorScheme) -> String {
+        colorScheme == .dark ? "#1c1c1e" : "#ffffff"
+    }
+
+    static func color(for colorScheme: ColorScheme) -> UIColor {
+        PlatformColor(hex: hex(for: colorScheme)) ?? .secondarySystemGroupedBackground
+    }
+}
+
 struct CodeAppBackdrop: View {
     let accent: Color
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
 
     static let color = Color(uiColor: UIColor { traits in
         if traits.userInterfaceStyle == .dark {
@@ -1332,11 +1363,28 @@ struct CodeAppBackdrop: View {
     })
 
     var body: some View {
-        Self.color
+        isEvidenceReaderCard ? Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)) : Self.color
     }
 }
 
 extension View {
+    func codeTileSurface(fill: Color, usesGlass: Bool = true) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return background {
+            shape.fill(fill)
+                .overlay {
+                    if #available(iOS 26.0, *), usesGlass {
+                        Color.clear
+                            .glassEffect(.clear.tint(Color.primary.opacity(0.08)), in: shape)
+                            .clipShape(shape)
+                            .opacity(0.16)
+                    }
+                }
+                .allowsHitTesting(false)
+        }
+        .contentShape(shape)
+    }
+
     /// A floating control surface that follows the system's Liquid Glass
     /// treatment on iOS 26 and retains a material fallback on older systems.
     @ViewBuilder
@@ -1407,6 +1455,7 @@ enum CodeScreenMetrics {
         }
         return 0
     }
+    static let sectionSelectorHeight: CGFloat = 32
     static let bottomControlHeight: CGFloat = 52
     static let bottomControlTabBarGap: CGFloat = 8
     static let readerControlsTopPadding: CGFloat = 6

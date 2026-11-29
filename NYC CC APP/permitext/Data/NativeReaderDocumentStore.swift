@@ -380,6 +380,85 @@ struct NativeReaderRuntimeDocument: Decodable, Equatable, Sendable {
     }
 }
 
+extension NativeReaderRuntimeDocument {
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, parserSchemaVersion, documentID, packageID, codeFamily, metadata,
+             sourcePath, sourceSHA256, normalizedTextSHA256, normalizedTextCharacterCount,
+             eligibility, blocks, anchors, validation
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        parserSchemaVersion = try container.decode(String.self, forKey: .parserSchemaVersion)
+        documentID = try container.decode(String.self, forKey: .documentID)
+        packageID = try container.decode(String.self, forKey: .packageID)
+        codeFamily = try container.decode(String.self, forKey: .codeFamily)
+        metadata = try container.decode(NativeReaderRuntimeChapterMetadata.self, forKey: .metadata)
+        sourcePath = try container.decode(String.self, forKey: .sourcePath)
+        sourceSHA256 = try container.decode(String.self, forKey: .sourceSHA256)
+        normalizedTextSHA256 = try container.decodeIfPresent(String.self, forKey: .normalizedTextSHA256)
+        normalizedTextCharacterCount = try container.decode(Int.self, forKey: .normalizedTextCharacterCount)
+        eligibility = try container.decode(NativeReaderRuntimeEligibility.self, forKey: .eligibility)
+        blocks = try container.decode(NativeReaderRuntimeBlocks.self, forKey: .blocks).values
+        anchors = try container.decode([NativeReaderRuntimeAnchor].self, forKey: .anchors)
+        validation = try container.decode(NativeReaderRuntimeValidation.self, forKey: .validation)
+    }
+}
+
+private struct NativeReaderRuntimeBlocks: Decodable {
+    let values: [NativeReaderRuntimeBlock]
+
+    private enum CodingKeys: String, CodingKey {
+        case otherBlocks, positions, ids, sourceOrders, sectionIDs, texts
+    }
+
+    init(from decoder: Decoder) throws {
+        guard let columns = try? decoder.container(keyedBy: CodingKeys.self) else {
+            let container = try decoder.singleValueContainer()
+            values = try container.decode([NativeReaderRuntimeBlock].self)
+            return
+        }
+
+        let otherBlocks = try columns.decode([NativeReaderRuntimeBlock].self, forKey: .otherBlocks)
+        let positions = try columns.decode([Int].self, forKey: .positions)
+        let ids = try columns.decode([String].self, forKey: .ids)
+        let sourceOrders = try columns.decode([Int].self, forKey: .sourceOrders)
+        let sectionIDs = try columns.decode([String?].self, forKey: .sectionIDs)
+        let texts = try columns.decode([String].self, forKey: .texts)
+        let totalCount = positions.count + otherBlocks.count
+        guard positions.count == ids.count, positions.count == sourceOrders.count,
+              positions.count == sectionIDs.count, positions.count == texts.count,
+              (positions.first ?? 0) >= 0, (positions.last ?? -1) < totalCount,
+              zip(positions, positions.dropFirst()).allSatisfy({ $0 < $1 }) else {
+            throw DecodingError.dataCorruptedError(forKey: .positions, in: columns,
+                                                   debugDescription: "Invalid packed paragraph layout")
+        }
+
+        // Positions are in the original block array, preserving even tied source orders.
+        var blocks: [NativeReaderRuntimeBlock] = []
+        blocks.reserveCapacity(totalCount)
+        var paragraphIndex = 0
+        var otherIndex = 0
+        for position in 0..<totalCount {
+            if paragraphIndex < positions.count, positions[paragraphIndex] == position {
+                let text = texts[paragraphIndex]
+                blocks.append(NativeReaderRuntimeBlock(
+                    id: ids[paragraphIndex], kind: .paragraph, sourceOrder: sourceOrders[paragraphIndex],
+                    sectionID: sectionIDs[paragraphIndex], anchorIDs: [], plainText: text,
+                    runs: [NativeReaderRuntimeTextRun(text: text, styles: [], linkTarget: nil)],
+                    headingLevel: nil, listItems: []
+                ))
+                paragraphIndex += 1
+            } else {
+                blocks.append(otherBlocks[otherIndex])
+                otherIndex += 1
+            }
+        }
+        values = blocks
+    }
+}
+
 struct NativeReaderDocumentRoute: Hashable, Sendable {
     let relativeSourcePath: String
     let sourceURL: URL
@@ -917,7 +996,10 @@ final class NativeReaderDocumentStore: @unchecked Sendable {
                 sectionTargets: sectionTargets,
                 sectionMetadata: sectionMetadata,
                 navigationIndex: navigationIndex,
-                estimatedMemoryCost: max(route.uncompressedByteCount + derivedCost
+                // Compact payloads omit the per-block storage and repeated
+                // keys. Keep a lower bound for expanded in-memory block storage.
+                estimatedMemoryCost: max(max(route.uncompressedByteCount,
+                    document.blocks.count * 256) + derivedCost
                     + sectionMetadata.estimatedMemoryCost + navigationIndex.estimatedMemoryCost, 1)
             )
         }

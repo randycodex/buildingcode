@@ -151,6 +151,12 @@ struct PreparedSearchReaderDestination: Identifiable {
 
     nonisolated var id: ObjectIdentifier { ObjectIdentifier(library) }
 
+    var canReusePreparedPassage: Bool {
+        guard library.selectedVersion?.contentKind == .authored, let passage else { return false }
+        return passage.versionFileName == library.selectedVersionFileName
+            && passage.context == library.captureCodeSourceNavigationContext()
+    }
+
     static func prepare(route: SearchReaderRoute, sharedLibrary: CodeLibraryViewModel, prepareChapter: Bool = true) async throws -> Self {
         try Task.checkCancellation()
         let context = sharedLibrary.captureCodeSourceNavigationContext()
@@ -249,6 +255,13 @@ struct PreparedSearchReaderDestination: Identifiable {
     }
 }
 
+private struct SearchPassageReuseContext: Equatable {
+    let workspace: SearchWorkspaceScope
+    let source: CodeLibraryViewModel.CodeSourceNavigationContext
+    let contentRevision: UUID
+    let bookmarkRevision: Int
+}
+
 struct SearchView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.scenePhase) private var scenePhase
@@ -271,6 +284,7 @@ struct SearchView: View {
     @State private var searchFilterCodeSectionIDs: Set<Int64>
     @State private var searchNavigationPath = NavigationPath()
     @State private var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
+    @State private var preparedPassageReuseContext: SearchPassageReuseContext?
     @State private var passageDetail: PreparedSearchReaderDestination?
     @State private var pendingPassageDetail: PreparedSearchReaderDestination?
     @State private var openingRoute: SearchReaderRoute?
@@ -423,10 +437,6 @@ struct SearchView: View {
             .sheet(item: $historyCollection, onDismiss: historySheetDidDismiss) { collection in
                 historySheet(collection)
             }
-            .sheet(item: $passageDetail) { prepared in
-                PreparedPassagePreview(prepared: prepared, library: library,
-                    onClose: { passageDetail = nil }, onHandoff: { pendingPassageDetail = nil })
-            }
             .navigationDestination(for: SearchReaderRoute.self) { route in
                 if let prepared = preparedDestinations[route] {
                     SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library)
@@ -434,6 +444,22 @@ struct SearchView: View {
                 } else {
                     ContentUnavailableView("Reader unavailable", systemImage: "text.page.slash",
                         description: Text("Return to Search and open the section again."))
+                }
+            }
+        }
+        .accessibilityHidden(passageDetail != nil)
+        .overlay {
+            ReaderFloatingCardPresentation(isPresented: passageDetail != nil,
+                                           isExpanded: true, onDismiss: dismissPassage) {
+                if let prepared = passageDetail {
+                    ReaderFloatingCard(identifier: "search-passage-card",
+                                       handleIdentifier: "search-passage-handle",
+                                       dismissLabel: "Close passage", onDismiss: dismissPassage) {
+                        PreparedPassagePreview(prepared: prepared, library: library,
+                            onClose: dismissPassage, onHandoff: { pendingPassageDetail = nil })
+                    } surface: {
+                        ReaderSheetSurface()
+                    }
                 }
             }
         }
@@ -503,12 +529,14 @@ struct SearchView: View {
             }
         }
         .onChange(of: sessionScope) { _, _ in
+            preparedPassageReuseContext = nil
             resultPreviews.removeAll()
             historyCollection = nil
             rebuildJumpBackInCache()
             if let openingScope, openingScope != sessionScope { cancelReaderOpening() }
         }
         .onChange(of: library.activeCodeSourceRevision) { _, revision in
+            preparedPassageReuseContext = nil
             if let openingSourceRevision, openingSourceRevision != revision {
                 cancelReaderOpening()
             }
@@ -584,6 +612,7 @@ struct SearchView: View {
                                     Divider()
                                 }
                                 .background(familyBackground)
+                                .id("edition:\(group.id)")
                                 if expandedSearchGroups.contains(group.id) {
                                     ForEach(group.results, id: \.searchIdentity) { result in
                                         searchResultLink(result, groupID: group.id)
@@ -639,8 +668,8 @@ struct SearchView: View {
     private var searchToolbar: some ToolbarContent {
         CodeMainScreenToolbarTitle(title: "Search", alignment: .center)
         IconToolbarGroup {
-            if isHistoryVisible && !cachedRecentEntries.isEmpty {
-                Menu {
+            Menu {
+                if isHistoryVisible && !cachedRecentEntries.isEmpty {
                     Menu("Sort", systemImage: "arrow.up.arrow.down") {
                         Picker("Sort recently opened passages", selection: $recentlyOpenedOrder) {
                             ForEach(RecentlyOpenedOrder.allCases) { order in
@@ -649,21 +678,15 @@ struct SearchView: View {
                         }
                         .pickerStyle(.inline)
                     }
-                    Button("Code sources", systemImage: "books.vertical") { showsCodeSources = true }
-                } label: {
-                    ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
                 }
-                .menuStyle(.button)
-                .menuIndicator(.hidden)
-                .accessibilityLabel("Search actions")
-                .accessibilityIdentifier("search-actions")
-            } else {
-                Button { showsCodeSources = true } label: {
-                    ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
-                }
-                .accessibilityLabel("Code sources")
-                .accessibilityIdentifier("search-manage-code-sources")
+                Button("Code sources", systemImage: "books.vertical") { showsCodeSources = true }
+            } label: {
+                ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
             }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .accessibilityLabel("Search actions")
+            .accessibilityIdentifier("search-actions")
         }
     }
 
@@ -735,6 +758,8 @@ struct SearchView: View {
             passageDetail = nil
             pendingPassageDetail = nil
             searchNavigationPath = NavigationPath()
+            expandedSearchGroups.removeAll()
+            didResolveAutomaticExpansion = false
         }
         let requestedScope = sessionScope
         let requestedAccountID = requestedScope.accountID
@@ -1006,6 +1031,10 @@ struct SearchView: View {
     }
 
     private func handleSearchTabRetap() {
+        if passageDetail != nil {
+            dismissPassage()
+            return
+        }
         if !searchNavigationPath.isEmpty {
             searchNavigationPath.removeLast()
             return
@@ -1352,12 +1381,12 @@ struct SearchView: View {
     }
 
     private var previewRequestID: String {
-        "\(sessionScope)|\(library.activeCodeSourceRevision.uuidString)|\(query)|\(searchFilterCodeSectionIDs.sorted())|\(expandedSearchGroups.sorted())|\(previewsEnabled)"
+        "\(sessionScope)|\(library.activeCodeSourceRevision.uuidString)|\(query)|\(searchFilterCodeSectionIDs.sorted())|\(previewsEnabled)"
     }
 
     private func releaseScrollAnchorForPassageDetail() {
         // `scrollPosition(id:anchor:)` otherwise keeps realigning its last
-        // history/family/result ID to the top while the loading state and detail sheet
+        // history/family/result ID to the top while the loading state and passage card
         // change layout. Preserve the recorded return position, but detach the
         // live anchor so the visible list stays exactly where the user tapped.
         if let scrollTargetID {
@@ -1374,7 +1403,7 @@ struct SearchView: View {
 
     private func presentPassageDetail(_ prepared: PreparedSearchReaderDestination) {
         // A warm corpus can finish before the history sheet's dismissal animation.
-        // Present only once its presenter is free, using the prepared item itself.
+        // Reveal the card after the history sheet is gone.
         if isHistorySheetPresented {
             pendingPassageDetail = prepared
             historyCollection = nil
@@ -1391,6 +1420,10 @@ struct SearchView: View {
         guard library.selectedTab == .search, openingScope == sessionScope,
               openingSourceRevision == library.activeCodeSourceRevision else { return }
         passageDetail = prepared
+    }
+
+    private func dismissPassage() {
+        passageDetail = nil
     }
 
     @ViewBuilder
@@ -1450,6 +1483,11 @@ struct SearchView: View {
         let scope = sessionScope
         let sourceContext = library.captureCodeSourceNavigationContext()
         let sourceRevision = library.activeCodeSourceRevision
+        let contentRevision = library.searchContentRevision
+        let reuseContext = sourceContext.map {
+            SearchPassageReuseContext(workspace: scope, source: $0, contentRevision: contentRevision,
+                                      bookmarkRevision: library.bookmarkRevision)
+        }
         openingRoute = route
         openingQuery = query
         openingFilters = searchFilterCodeSectionIDs
@@ -1473,7 +1511,17 @@ struct SearchView: View {
         }
         openingTask = Task { @MainActor in
             do {
-                let prepared = try await PreparedSearchReaderDestination.prepare(route: route, sharedLibrary: library, prepareChapter: false)
+                let prepared: PreparedSearchReaderDestination
+                if let reuseContext, reuseContext == preparedPassageReuseContext,
+                   reuseContext.contentRevision == library.searchContentRevision,
+                   reuseContext.bookmarkRevision == library.bookmarkRevision,
+                   let cached = preparedDestinations[route], cached.canReusePreparedPassage {
+                    prepared = cached
+                } else {
+                    prepared = try await PreparedSearchReaderDestination.prepare(
+                        route: route, sharedLibrary: library, prepareChapter: false
+                    )
+                }
                 guard !Task.isCancelled, openingGeneration == generation, sessionScope == scope,
                       library.activeCodeSourceRevision == sourceRevision,
                       library.captureCodeSourceNavigationContext() == sourceContext else { return }
@@ -1491,6 +1539,7 @@ struct SearchView: View {
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "searchResultDestinationPrepared")
                 preparedDestinations = [route: prepared]
+                preparedPassageReuseContext = prepared.canReusePreparedPassage ? reuseContext : nil
                 showsOpeningIndicator = false
                 presentPassageDetail(prepared)
             } catch PreparedSearchReaderDestination.PreparationError.requiresEnable(let target) {
@@ -1599,8 +1648,11 @@ struct SearchView: View {
         let title = compactGroupTitle(group)
         return Button {
             didResolveAutomaticExpansion = true
-            expandedSearchGroups = expanded ? [] : [group.id]
-            scrollTargetID = "family:\(group.familyName)"
+            if expanded {
+                expandedSearchGroups.remove(group.id)
+            } else {
+                expandedSearchGroups.insert(group.id)
+            }
         } label: {
             HStack(spacing: 12) {
                 Text(group.editionLabel)
@@ -1709,9 +1761,6 @@ struct PreparedPassagePreview: View {
         NavigationStack {
             SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library, showsDetail: true)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        SheetCloseButton(title: "Close passage", action: onClose)
-                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button(readerDestinationLabel(.primary)) { handoff(to: .primary) }
@@ -1725,8 +1774,7 @@ struct PreparedPassagePreview: View {
         }
         // Replace the independent library when a different passage is presented.
         .id(prepared.id)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .environment(\.usesFloatingPassageSurface, true)
     }
 
     private func readerDestinationLabel(_ destination: BrowserContextID) -> String {
@@ -1777,6 +1825,7 @@ private struct SearchChapterReaderDestination: View {
                     sectionID: initialSection.id,
                     codeVersion: library.selectedVersion?.codeVersion,
                     usesCompactSourceHeader: true,
+                    showsSearchPassageHeading: true,
                     fireSubsection: fireSubsection,
                     preparedPassage: verifiedPassage
                 )

@@ -45,6 +45,7 @@ struct AttributedTextView: View {
     let supportsInlineImages: Bool
     var definitionsAlreadyApplied = false
     @Environment(\.readerDefinitionContext) private var definitionContext
+    @Environment(\.openReaderDefinitionCard) private var openReaderDefinitionCard
     @Environment(\.openURL) private var openExternalURL
     @State private var definitionPresentation: ReaderDefinitionPresentation?
     @State private var textPreparation = ReaderAttributedTextPreparationCache()
@@ -57,7 +58,13 @@ struct AttributedTextView: View {
     private func openReaderLink(_ url: URL) {
         if url.scheme == "permitext-definition", let definitionContext {
             let entries = ReaderDefinitionStore.shared.matcher(for: definitionContext).definitions(for: url)
-            if !entries.isEmpty { definitionPresentation = ReaderDefinitionPresentation(entries: entries) }
+            if !entries.isEmpty {
+                if let openReaderDefinitionCard {
+                    openReaderDefinitionCard(entries)
+                } else {
+                    definitionPresentation = ReaderDefinitionPresentation(entries: entries)
+                }
+            }
             return
         }
         if let onOpenLink { onOpenLink(url) } else { openExternalURL(url) }
@@ -248,6 +255,15 @@ extension NSAttributedString.Key {
 }
 
 enum ReaderEnactedTextLinkStyle {
+    // Match the web Reader's light and dark definition colors.
+    static let definitionColor = UIColor { traits in
+        UIColor(hex: definitionHex(isDark: traits.userInterfaceStyle == .dark)) ?? .systemBlue
+    }
+
+    static func definitionHex(isDark: Bool) -> String {
+        isDark ? "#8FC7FF" : "#2473AD"
+    }
+
     // UIKit's uniform link color would override the saved portion of a link.
     // Apply the foreground to the text runs while preserving the actionable URL.
     static let textViewAttributes: [NSAttributedString.Key: Any] = [
@@ -258,17 +274,30 @@ enum ReaderEnactedTextLinkStyle {
         guard original.length > 0 else { return original }
 
         let fullRange = NSRange(location: 0, length: original.length)
-        var linkedRanges: [NSRange] = []
+        var links: [(range: NSRange, foreground: UIColor?)] = []
         original.enumerateAttribute(.link, in: fullRange) { value, range, _ in
-            if value != nil { linkedRanges.append(range) }
+            guard let value else { return }
+            let url = value as? URL
+            let foreground: UIColor?
+            if url?.scheme == "permitext-definition" {
+                foreground = definitionColor
+            } else if url?.scheme == nil, url?.fragment != nil {
+                // Authored jumps and section references already carry the source code's accent.
+                foreground = nil
+            } else {
+                foreground = .secondaryLabel
+            }
+            links.append((range, foreground))
         }
-        guard !linkedRanges.isEmpty else { return original }
+        guard !links.isEmpty else { return original }
 
         let result = NSMutableAttributedString(attributedString: original)
-        for range in linkedRanges {
+        for (range, foreground) in links {
             result.removeAttribute(.underlineStyle, range: range)
             original.enumerateAttribute(.nativeReaderSavedForeground, in: range) { savedColor, subrange, _ in
-                result.addAttribute(.foregroundColor, value: savedColor as? UIColor ?? UIColor.secondaryLabel, range: subrange)
+                if let color = savedColor as? UIColor ?? foreground {
+                    result.addAttribute(.foregroundColor, value: color, range: subrange)
+                }
             }
         }
         return result
@@ -1026,6 +1055,13 @@ extension ReaderDefinitionEntry {
 }
 
 struct ReaderDefinitionRegistry: Decodable {
+    // Shared immutable data. Both prefetch and first-use lookup decode the bundle only once.
+    static let bundled: Self? = {
+        guard let url = Bundle.main.url(forResource: "reader-definition-registry", withExtension: "json", subdirectory: "CodeContent"),
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+    }()
+
     struct Book: Decodable {
         let bundle: String
         let codeSectionID: Int64
@@ -1174,7 +1210,7 @@ final class ReaderDefinitionMatcher {
             if result == nil { result = NSMutableAttributedString(attributedString: original) }
             result?.removeAttribute(.underlineStyle, range: match.range)
             result?.addAttribute(.link, value: url, range: match.range)
-            result?.addAttribute(.foregroundColor, value: UIColor.secondaryLabel, range: match.range)
+            result?.addAttribute(.foregroundColor, value: ReaderEnactedTextLinkStyle.definitionColor, range: match.range)
         }
         return result ?? original
     }
@@ -1189,7 +1225,7 @@ final class ReaderDefinitionMatcher {
 @MainActor
 final class ReaderDefinitionStore {
     static let shared = ReaderDefinitionStore()
-    private let registry: ReaderDefinitionRegistry?
+    private let registry = ReaderDefinitionRegistry.bundled
     private struct ChapterKey: Hashable {
         let bundle: String
         let codeSectionID: Int64
@@ -1236,12 +1272,7 @@ final class ReaderDefinitionStore {
     private var chapterRecency: [ChapterKey] = []
     private let chapterCapacity = 12
 
-    private init() {
-        if let url = Bundle.main.url(forResource: "reader-definition-registry", withExtension: "json", subdirectory: "CodeContent"),
-           let data = try? Data(contentsOf: url) {
-            registry = try? JSONDecoder().decode(ReaderDefinitionRegistry.self, from: data)
-        } else { registry = nil }
-    }
+    private init() {}
 
     func hasSectionScopes(for context: ReaderDefinitionContext) -> Bool {
         chapterSelection(for: context).hasSectionScopes
@@ -1302,43 +1333,71 @@ private struct ReaderDefinitionPresentation: Identifiable {
     var id: String { entries.map(\.id).joined(separator: ",") }
 }
 
+private struct OpenReaderDefinitionCardKey: EnvironmentKey {
+    static let defaultValue: (([ReaderDefinitionEntry]) -> Void)? = nil
+}
+
+private struct DismissReaderDefinitionCardKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var openReaderDefinitionCard: (([ReaderDefinitionEntry]) -> Void)? {
+        get { self[OpenReaderDefinitionCardKey.self] }
+        set { self[OpenReaderDefinitionCardKey.self] = newValue }
+    }
+
+    var dismissReaderDefinitionCard: (() -> Void)? {
+        get { self[DismissReaderDefinitionCardKey.self] }
+        set { self[DismissReaderDefinitionCardKey.self] = newValue }
+    }
+}
+
 private struct ReaderDefinitionPopover: View {
     let entries: [ReaderDefinitionEntry]
     let onClose: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack { Spacer(); Button("Close", action: onClose).accessibilityLabel("Close definition") }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(entries) { entry in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(entry.source.term ?? entry.term).font(.headline)
-                            Text(entry.text).textSelection(.enabled)
-                            Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
-                            if entry.resolution == "multiple-definitions" {
-                                Text("This term refers to several definitions. Check each source for applicability.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
-                                Text("This entry refers to another section. Its definition still needs verification.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }
+        ReaderDefinitionContent(entries: entries)
+            .accessibilityIdentifier("reader-definition-card")
+            .accessibilityAction(.escape, onClose)
+            .padding(.top, 18)
+            .frame(idealWidth: 340,
+                   maxWidth: horizontalSizeClass == .compact ? .infinity : 380,
+                   maxHeight: horizontalSizeClass == .compact ? .infinity : 380)
+            // A compact popover anchored to a text block can be clipped if the block exceeds the viewport.
+            .presentationCompactAdaptation(.sheet)
+            .readerSheetSurface()
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+    }
+}
+
+struct ReaderDefinitionContent: View {
+    let entries: [ReaderDefinitionEntry]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(entries) { entry in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(entry.source.term ?? entry.term).font(.headline)
+                        Text(entry.text).textSelection(.enabled)
+                        Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
+                        if entry.resolution == "multiple-definitions" {
+                            Text("This term refers to several definitions. Check each source for applicability.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
+                            Text("This entry refers to another section. Its definition still needs verification.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 18)
         }
-        .padding(18)
-        .frame(idealWidth: 340,
-               maxWidth: horizontalSizeClass == .compact ? .infinity : 380,
-               maxHeight: horizontalSizeClass == .compact ? .infinity : 380)
-        .presentationBackground(Color(uiColor: .systemBackground))
-        // A text block can extend beyond the viewport. Compact popovers anchored
-        // to that block can be clipped; a sheet does not depend on its geometry.
-        .presentationCompactAdaptation(.sheet)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     private func sourceLabel(_ entry: ReaderDefinitionEntry) -> String {

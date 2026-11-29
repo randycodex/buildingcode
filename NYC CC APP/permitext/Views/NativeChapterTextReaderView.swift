@@ -1,3 +1,4 @@
+import Observation
 import os.signpost
 import SwiftUI
 import UIKit
@@ -6,6 +7,8 @@ private let nativeReaderLegacyScrollCoordinateSpace = "nativeReaderScroll"
 private let nativeReaderContentCoordinateSpace = "nativeReaderContent"
 
 struct NativeChapterTextReaderView: View {
+    private static let evidenceChapterLeadGroupCount = 4
+
     let chapter: CodeChapter
     let initialSectionID: Int64
     let opensAtChapterTop: Bool
@@ -14,6 +17,7 @@ struct NativeChapterTextReaderView: View {
     let initialAnchorID: String?
     let route: NativeReaderDocumentRoute
     let linkedPassage: LinkedReaderPassage?
+    let opensEvidenceWithContext: Bool
     var rememberedSectionID: Binding<Int64?> = .constant(nil)
     var rememberedBlockID: Binding<String?> = .constant(nil)
     var rememberedViewport: Binding<NativeReaderViewportPosition?> = .constant(nil)
@@ -26,6 +30,8 @@ struct NativeChapterTextReaderView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.openURL) private var openURL
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.evidenceReaderOpening) private var opening
     @State private var document: NativeReaderRuntimeDocument?
     @State private var displayBlocks: [NativeReaderDisplayBlock] = []
     @StateObject private var textLayout = NativeReaderTextGroupStore()
@@ -34,7 +40,7 @@ struct NativeChapterTextReaderView: View {
     @State private var navigationIndex = NativeReaderNavigationIndex.empty
     @State private var linkedHighlight: NativeReaderLinkedHighlight?
     @StateObject private var scrollState = NativeReaderScrollState()
-    @State private var currentSectionTargetIndex: Int?
+    @State private var sectionPresentation = NativeReaderSectionPresentation()
     private var pendingInitialBlockID: String? {
         get { scrollState.pendingInitialBlockID }
         nonmutating set {
@@ -58,9 +64,6 @@ struct NativeChapterTextReaderView: View {
     @State private var isFindListPresented = false
     @State private var findListSelection: NativeReaderChapterFindHit?
     @State private var pendingFindSubmission: String?
-    @State private var lastRecordedSectionTargetID: String?
-    @State private var settledScrollTask: Task<Void, Never>?
-    @State private var nearbyMediaPrefetchTask: Task<Void, Never>?
 
     init(
         chapter: CodeChapter,
@@ -76,6 +79,7 @@ struct NativeChapterTextReaderView: View {
         rememberedViewport: Binding<NativeReaderViewportPosition?> = .constant(nil),
         rememberedAnchorID: Binding<String?> = .constant(nil),
         linkedPassage: LinkedReaderPassage? = nil,
+        opensEvidenceWithContext: Bool = false,
         onFallbackToHTML: ((String, String?) -> Void)? = nil,
         onOpenReference: ((CodeSectionSummary) -> Void)? = nil
     ) {
@@ -91,6 +95,7 @@ struct NativeChapterTextReaderView: View {
         self.rememberedViewport = rememberedViewport
         self.rememberedAnchorID = rememberedAnchorID
         self.linkedPassage = linkedPassage
+        self.opensEvidenceWithContext = opensEvidenceWithContext
         self.onFallbackToHTML = onFallbackToHTML
         self.onOpenReference = onOpenReference
         if let prepared = preparedNativeOpening?.document(matching: route)
@@ -124,7 +129,8 @@ struct NativeChapterTextReaderView: View {
                     firstBlockID: prepared.document.blocks.first?.id,
                     rememberedViewportBlockID: rememberedViewport.wrappedValue?.blockID
                 )
-                return NativeReaderScrollState(pendingInitialBlockID: requiresRestore ? target : nil)
+                return NativeReaderScrollState(pendingInitialBlockID: requiresRestore ? target : nil,
+                                              evidenceDisplayIndex: opensEvidenceWithContext ? target.flatMap { prepared.navigationIndex[$0]?.displayIndex } : nil)
             }())
         }
     }
@@ -154,6 +160,9 @@ struct NativeChapterTextReaderView: View {
             ReaderDefinitionContext(versionFileName: route.sourceURL.path,
                                     codeSectionID: codeSectionID, chapterNumber: chapter.chapterNumber, chapterID: chapter.id)
         })
+        .codeEvidenceChapterHeader(accent: accentColor) {
+            chapterTitle(compact: true)
+        }
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .fullScreenCover(item: $expandedMedia) { media in
             ZoomableImageViewer(image: media.image, accessibilityText: media.accessibilityText)
@@ -165,13 +174,13 @@ struct NativeChapterTextReaderView: View {
             let canPersist = pendingInitialBlockID == nil
                 && (scrollState.restorationLease.map(restorationHasArrived) ?? true)
             releaseRestorationLease(reason: "inactive-tab")
-            settledScrollTask?.cancel()
-            settledScrollTask = nil
+            scrollState.settledScrollTask?.cancel()
+            scrollState.settledScrollTask = nil
             if canPersist, let visibleBlockID = scrollState.visibleBlockID {
                 persistLocation(blockID: visibleBlockID)
             }
-            nearbyMediaPrefetchTask?.cancel()
-            nearbyMediaPrefetchTask = nil
+            scrollState.nearbyMediaPrefetchTask?.cancel()
+            scrollState.nearbyMediaPrefetchTask = nil
             scrollState.textPrefetchTask?.cancel()
             scrollState.textPrefetchTask = nil
             scrollState.isScrollActive = false
@@ -188,13 +197,13 @@ struct NativeChapterTextReaderView: View {
             scrollState.findNavigationTask?.cancel()
             scrollState.chapterSelection.clear()
             releaseRestorationLease(reason: "disappear")
-            settledScrollTask?.cancel()
-            settledScrollTask = nil
+            scrollState.settledScrollTask?.cancel()
+            scrollState.settledScrollTask = nil
             // Navigation teardown can change the scroll offset after the last
             // visible frame. Keep the settled reading position, not that
             // dismissal geometry. Tab changes persist before teardown above.
-            nearbyMediaPrefetchTask?.cancel()
-            nearbyMediaPrefetchTask = nil
+            scrollState.nearbyMediaPrefetchTask?.cancel()
+            scrollState.nearbyMediaPrefetchTask = nil
             scrollState.textPrefetchTask?.cancel()
             scrollState.textPrefetchTask = nil
             scrollState.isScrollActive = false
@@ -215,6 +224,7 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterContentAppeared)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterContentAppeared")
+                opening?.contentReady()
             }
         }
         .onChange(of: pendingInitialBlockID) { oldValue, newValue in
@@ -223,17 +233,25 @@ struct NativeChapterTextReaderView: View {
                 LocalPerformanceRecorder.record(.nativeChapterRestorationCompleted)
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "nativeChapterRestorationCompleted")
+                opening?.contentReady()
             }
         }
         .transaction { transaction in
             transaction.animation = nil
         }
         .overlay {
-            if pendingInitialBlockID != nil {
+            if pendingInitialBlockID != nil && !isEvidenceSectionJump {
                 // Keep the native scroll view mounted and laying out while
                 // the preview covers its temporary starting position.
-                openingPassage(document: document, proxy: proxy)
-                    .background(CodeAppBackdrop.color)
+                Group {
+                    if isInitialEvidenceOpen {
+                        NativeReaderLoadingPlaceholder()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        openingPassage(document: document, proxy: proxy)
+                    }
+                }
+                .background(CodeAppBackdrop(accent: accentColor))
             }
         }
         .task(id: "\(route.id)|\(searchQuery)|\(isBrowserTabActive)") {
@@ -287,9 +305,10 @@ struct NativeChapterTextReaderView: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                ReaderChapterTitle(title: chapter.title, currentSection: currentSectionTarget?.menuLabel ?? "", accent: accentColor)
-                .sourceProblemReporting(sectionID: currentBookmarkSectionID)
+            if !isEvidenceReaderCard {
+                ToolbarItem(placement: .principal) {
+                    chapterTitle()
+                }
             }
             ChapterReaderToolbarActions(canOpenSections: !sectionTargets.isEmpty) {
                 closeChapterSearch()
@@ -303,7 +322,14 @@ struct NativeChapterTextReaderView: View {
                 }
             }
         }
-        .sheet(isPresented: $isJumpPickerPresented) {
+        .sheet(isPresented: $isJumpPickerPresented, onDismiss: {
+            // A lazy row can miss the scroll request during the sheet transition.
+            // Reissue any unresolved Evidence jump after UIKit restores the viewport.
+            if isEvidenceSectionJump, let blockID = pendingInitialBlockID,
+               scrollState.viewportY(for: blockID) == nil {
+                jumpToInitialTarget(blockID, proxy: proxy)
+            }
+        }) {
             jumpPicker(proxy: proxy, document: document)
         }
     }
@@ -419,6 +445,24 @@ struct NativeChapterTextReaderView: View {
                         chapterRows(document: document, proxy: proxy)
                     }
                     .scrollTargetLayout()
+                } else if isEvidenceReaderCard && !textLayout.groups.isEmpty {
+                    // A jump back from linked Evidence needs real geometry at
+                    // the chapter start, where a lazy stack can retain an
+                    // estimate even after scrolling back to its upper bound.
+                    VStack(alignment: .leading, spacing: 0) {
+                        chapterRows(document: document, proxy: proxy,
+                                    groups: textLayout.groups.prefix(Self.evidenceChapterLeadGroupCount))
+                        let remaining = textLayout.groups.dropFirst(Self.evidenceChapterLeadGroupCount)
+                        if let index = scrollState.evidenceDisplayIndex,
+                           let target = remaining.firstIndex(where: { $0.rows.indices.contains(index) }) {
+                            // Keep the exact saved row measurable from the first layout, even in a long chapter.
+                            lazyChapterRows(remaining[..<target], document: document, proxy: proxy)
+                            chapterRows(document: document, proxy: proxy, groups: remaining[target...target])
+                            lazyChapterRows(remaining[(target + 1)...], document: document, proxy: proxy)
+                        } else {
+                            lazyChapterRows(remaining, document: document, proxy: proxy)
+                        }
+                    }
                 } else {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         chapterRows(document: document, proxy: proxy)
@@ -497,12 +541,24 @@ struct NativeChapterTextReaderView: View {
         .accessibilityIdentifier("native-reader-ready")
     }
 
+    private func lazyChapterRows(_ groups: ArraySlice<NativeReaderTextGroup>, document: NativeReaderRuntimeDocument,
+                                 proxy: ScrollViewProxy) -> some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            chapterRows(document: document, proxy: proxy, groups: groups)
+        }
+        .scrollTargetLayout()
+    }
+
     @ViewBuilder
-    private func chapterRows(document: NativeReaderRuntimeDocument, proxy: ScrollViewProxy) -> some View {
+    private func chapterRows(
+        document: NativeReaderRuntimeDocument,
+        proxy: ScrollViewProxy,
+        groups: ArraySlice<NativeReaderTextGroup>? = nil
+    ) -> some View {
         let projectID = library.readerSaveDestinationProject?.id
         let evidence = library.readerEvidence
         if !textLayout.groups.isEmpty {
-            ForEach(textLayout.groups) { group in
+            ForEach(groups ?? textLayout.groups[...]) { group in
                 if group.rows.count == 1 || group.rows.dropFirst().contains(where: { scrollState.exactLayoutBlockIDs.contains($0.id) }) {
                     readerBlocks(Array(group.rows), document: document, proxy: proxy, tracksOffsets: true, projectID: projectID, evidence: evidence)
                 } else {
@@ -512,7 +568,8 @@ struct NativeChapterTextReaderView: View {
                     let sectionID = group.rows.first(where: { $0.block.kind == .paragraph })?.block.sectionID ?? ""
                     let highlights = group.rows.flatMap { searchMatchesByBlock[$0.id] ?? [] }
                     NativeReaderGroupedTextView(
-                        group: group, routeID: route.id, theme: library.readerTheme,
+                        group: group, routeID: route.id, composition: textLayout.groupedComposition,
+                        theme: library.readerTheme,
                         accent: library.accentColor(for: chapter.codeSectionID),
                         saved: savedText(for: index, projectID: projectID, evidence: evidence), selection: scrollState.chapterSelection,
                         highlights: highlights, activeSearchMatchID: highlights.contains { $0.id == activeSearchMatchID } ? activeSearchMatchID : nil,
@@ -682,7 +739,7 @@ struct NativeChapterTextReaderView: View {
         scrollState.visibleBlockID = nil
         scrollState.isScrollActive = false
         scrollState.isDecelerating = false
-        currentSectionTargetIndex = nil
+        sectionPresentation.index = nil
         failureMessage = nil
         hasRequestedFallback = false
         expandedMedia = nil
@@ -697,11 +754,11 @@ struct NativeChapterTextReaderView: View {
         appliedSearchRouteID = nil
         isChapterSearchInProgress = false
         activeSearchMatchID = nil
-        lastRecordedSectionTargetID = nil
-        settledScrollTask?.cancel()
-        settledScrollTask = nil
-        nearbyMediaPrefetchTask?.cancel()
-        nearbyMediaPrefetchTask = nil
+        scrollState.lastRecordedSectionTargetID = nil
+        scrollState.settledScrollTask?.cancel()
+        scrollState.settledScrollTask = nil
+        scrollState.nearbyMediaPrefetchTask?.cancel()
+        scrollState.nearbyMediaPrefetchTask = nil
         scrollState.textPrefetchTask?.cancel()
         scrollState.textPrefetchTask = nil
         scrollState.lastTextPrefetchCenterIndex = nil
@@ -754,6 +811,7 @@ struct NativeChapterTextReaderView: View {
                 firstBlockID: loaded.blocks.first?.id,
                 rememberedViewportBlockID: rememberedViewport.wrappedValue?.blockID
             )
+            scrollState.evidenceDisplayIndex = opensEvidenceWithContext ? initialBlockID.flatMap { prepared.navigationIndex[$0]?.displayIndex } : nil
             pendingInitialBlockID = requiresInitialRestore ? initialBlockID : nil
             document = loaded
             if !requiresInitialRestore {
@@ -778,11 +836,11 @@ struct NativeChapterTextReaderView: View {
         around displayBlockID: String?,
         document: NativeReaderRuntimeDocument
     ) {
-        settledScrollTask?.cancel()
-        settledScrollTask = nil
+        scrollState.settledScrollTask?.cancel()
+        scrollState.settledScrollTask = nil
         guard !scrollState.isScrollActive, let displayBlockID else { return }
 
-        settledScrollTask = Task { @MainActor in
+        scrollState.settledScrollTask = Task { @MainActor in
             do {
                 try await Task.sleep(for: .milliseconds(250))
             } catch {
@@ -795,7 +853,7 @@ struct NativeChapterTextReaderView: View {
             guard isStillSettled() else { return }
             if let index = navigationIndex[displayBlockID]?.sectionTargetIndex {
                 let target = sectionTargets[index]
-                if target.id != lastRecordedSectionTargetID, let sectionID = sectionSummary(for: target)?.id {
+                if target.id != scrollState.lastRecordedSectionTargetID, let sectionID = sectionSummary(for: target)?.id {
                     // Recently Viewed reads the official passage for its preview. A cold
                     // lookup can parse chapter HTML; warm it off the scrolling thread.
                     _ = await library.loadSectionDetailAsync(sectionID: sectionID)
@@ -804,7 +862,7 @@ struct NativeChapterTextReaderView: View {
             }
             persistLocation(blockID: displayBlockID)
             scheduleNearbyMediaPrefetch(around: displayBlockID, document: document)
-            settledScrollTask = nil
+            scrollState.settledScrollTask = nil
         }
     }
 
@@ -813,8 +871,8 @@ struct NativeChapterTextReaderView: View {
         around displayBlockID: String?,
         document: NativeReaderRuntimeDocument
     ) {
-        nearbyMediaPrefetchTask?.cancel()
-        nearbyMediaPrefetchTask = nil
+        scrollState.nearbyMediaPrefetchTask?.cancel()
+        scrollState.nearbyMediaPrefetchTask = nil
         guard let displayBlockID,
               let focusedIndex = navigationIndex[displayBlockID]?.sourceIndex
         else { return }
@@ -826,7 +884,7 @@ struct NativeChapterTextReaderView: View {
             .compactMap { NativeReaderDocumentStore.resolvedMediaURL(for: $0, route: route) }
         guard !urls.isEmpty else { return }
 
-        nearbyMediaPrefetchTask = Task(priority: .utility) {
+        scrollState.nearbyMediaPrefetchTask = Task(priority: .utility) {
             await ImageBlockCache.shared.prefetchInlineImages(
                 from: Array(Set(urls)),
                 maxPixelSize: 1_600
@@ -927,21 +985,27 @@ struct NativeChapterTextReaderView: View {
 
         let opensAtLinkedHighlight = linkedHighlight?.firstBlockID == targetBlockID
             && rememberedViewport.wrappedValue == nil && !explicitNavigation
-        if opensAtLinkedHighlight, !Task.isCancelled {
+        // A section picked inside the Evidence card already has a mounted chapter.
+        // Align it underneath the closing sheet and let the lease absorb later layout.
+        // The Evidence card has its final viewport before its first chapter mounts.
+        let opensInCard = isEvidenceReaderCard && isInitialEvidenceOpen
+        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump || opensInCard
+        if (opensAtLinkedHighlight && !opensInCard) || (isEvidenceSectionJump && scrollState.viewportY(for: targetBlockID) == nil) {
+            guard !Task.isCancelled else { return }
             jumpToInitialTarget(targetBlockID, proxy: proxy)
         }
-        var alignedY = await alignInitialTarget(targetBlockID, proxy: proxy, revealExactTarget: opensAtLinkedHighlight)
+        var alignedY = await alignInitialTarget(targetBlockID, proxy: proxy, revealExactTarget: canRevealMeasuredTarget)
         guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return }
         if let minY = alignedY {
             LocalPerformanceRecorder.record(.nativeChapterTargetPositioned)
-            // A fresh evidence link already has an exact measured target.
-            // Reveal it during the push and let the lease absorb later layout.
-            if !opensAtLinkedHighlight {
+            if !canRevealMeasuredTarget {
                 // UIKit can update the safe area and content offset mid-push.
                 await scrollState.waitForNavigationTransition()
                 LocalPerformanceRecorder.record(.nativeChapterTransitionSettled)
                 guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return }
-                if initialTargetY(for: targetBlockID) != minY || !targetHasArrived(targetBlockID, minY: minY) {
+                if initialTargetY(for: targetBlockID) != minY || !targetHasArrived(
+                    targetBlockID, minY: minY, allowsClampedPosition: isInitialEvidenceOpen
+                ) {
                     alignedY = await alignInitialTarget(targetBlockID, proxy: proxy)
                 }
             }
@@ -954,7 +1018,7 @@ struct NativeChapterTextReaderView: View {
             return
         }
         traceRestoration("alignment-result", detail: "success=true desiredMinY=\(targetY)")
-        beginRestorationLease(blockID: targetBlockID, minY: targetY)
+        beginRestorationLease(blockID: targetBlockID, minY: targetY, allowsClampedPosition: isInitialEvidenceOpen)
         scrollState.visibleBlockID = targetBlockID
         pendingInitialBlockID = nil
         traceRestoration("revealed")
@@ -962,10 +1026,22 @@ struct NativeChapterTextReaderView: View {
         persistLocation(blockID: targetBlockID)
     }
 
+    private var isEvidenceSectionJump: Bool {
+        isEvidenceReaderCard && explicitNavigation
+    }
+
+    private var isInitialEvidenceOpen: Bool {
+        opensEvidenceWithContext && !explicitNavigation && rememberedBlockID.wrappedValue == nil
+    }
+
     private func initialTargetY(for blockID: String) -> CGFloat {
-        guard !explicitNavigation, let saved = rememberedViewport.wrappedValue,
+        guard !explicitNavigation, let view = scrollState.scrollView else { return 0 }
+        if isInitialEvidenceOpen {
+            return view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
+        }
+        guard let saved = rememberedViewport.wrappedValue,
               saved.blockID == blockID, saved.routeID == route.id, saved.theme == library.readerTheme,
-              rememberedBlockID.wrappedValue == blockID, let view = scrollState.scrollView,
+              rememberedBlockID.wrappedValue == blockID,
               abs(Double(view.bounds.width) - saved.width) < 1 else { return 0 }
         return CGFloat(saved.minY)
     }
@@ -983,7 +1059,8 @@ struct NativeChapterTextReaderView: View {
 #endif
         var stablePasses = 0
         var previousY: CGFloat?
-        for _ in 0..<100 {
+        let allowsClampedPosition = isInitialEvidenceOpen
+        for attempt in 0..<100 {
             guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return nil }
             let minY = initialTargetY(for: targetBlockID)
             if let view = scrollState.scrollView, view.bounds.height > 0,
@@ -991,18 +1068,25 @@ struct NativeChapterTextReaderView: View {
                 let desired = boundedOffset(view.contentOffset.y + currentY - minY, in: view)
                 if abs(desired - view.contentOffset.y) >= 1 {
                     view.setContentOffset(CGPoint(x: view.contentOffset.x, y: desired), animated: false)
+                    if isEvidenceReaderCard, revealExactTarget, targetHasArrived(targetBlockID, minY: minY, allowsClampedPosition: allowsClampedPosition) {
+                        return minY
+                    }
                     stablePasses = 0
                 } else if revealExactTarget && abs(currentY - minY) < 1 {
                     // This rendered row is exactly at the anchor. The lease
                     // will correct shifts from any remaining offscreen layout.
                     return minY
                 } else if let previousY, abs(previousY - currentY) < 1,
-                          currentY >= minY - 1, currentY < view.bounds.height {
+                          currentY >= (allowsClampedPosition ? 0 : minY) - 1, currentY < view.bounds.height {
                     stablePasses += 1
                 } else { stablePasses = 0 }
                 previousY = currentY
             } else {
-                jumpToInitialTarget(targetBlockID, proxy: proxy)
+                // Give the Evidence card's lazy rows a layout pass before
+                // sending another request while the picker is closing.
+                if !isEvidenceSectionJump || (attempt > 0 && attempt.isMultiple(of: 8)) {
+                    jumpToInitialTarget(targetBlockID, proxy: proxy)
+                }
                 stablePasses = 0
                 previousY = nil
             }
@@ -1037,10 +1121,10 @@ struct NativeChapterTextReaderView: View {
     }
 
     @MainActor
-    private func beginRestorationLease(blockID: String, minY: CGFloat) {
+    private func beginRestorationLease(blockID: String, minY: CGFloat, allowsClampedPosition: Bool) {
         releaseRestorationLease(reason: "replaced")
         guard let view = scrollState.scrollView else { return }
-        let lease = NativeReaderRestorationLease(blockID: blockID, minY: minY,
+        let lease = NativeReaderRestorationLease(blockID: blockID, minY: minY, allowsClampedPosition: allowsClampedPosition,
             width: view.bounds.width, previousOffset: view.contentOffset.y,
             previousHeight: view.contentSize.height,
             previousOrigin: scrollState.viewportY(for: blockID).map { $0 + view.contentOffset.y })
@@ -1061,13 +1145,13 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func restorationHasArrived(_ lease: NativeReaderRestorationLease) -> Bool {
-        targetHasArrived(lease.blockID, minY: lease.minY)
+        targetHasArrived(lease.blockID, minY: lease.minY, allowsClampedPosition: lease.allowsClampedPosition)
     }
 
-    private func targetHasArrived(_ blockID: String, minY: CGFloat) -> Bool {
+    private func targetHasArrived(_ blockID: String, minY: CGFloat, allowsClampedPosition: Bool) -> Bool {
         guard let view = scrollState.scrollView,
               let y = scrollState.viewportY(for: blockID), y.isFinite,
-              y >= minY - 1, y < view.bounds.height else { return false }
+              y >= (allowsClampedPosition ? 0 : minY) - 1, y < view.bounds.height else { return false }
         return abs(boundedOffset(view.contentOffset.y + y - minY, in: view) - view.contentOffset.y) < 1
     }
 
@@ -1140,8 +1224,8 @@ struct NativeChapterTextReaderView: View {
         if phase != .idle {
             // Tracking starts before isScrolling becomes true. A new gesture
             // must cancel idle work even while it stays within the same block.
-            settledScrollTask?.cancel()
-            settledScrollTask = nil
+            scrollState.settledScrollTask?.cancel()
+            scrollState.settledScrollTask = nil
             releaseRestorationLease(reason: "phase-\(phase)")
         }
         // Tracking also blocks a late geometry update from queuing fresh idle
@@ -1189,25 +1273,30 @@ struct NativeChapterTextReaderView: View {
             scroll(to: blockID, proxy: proxy, document: document)
             return
         }
-        if let reference = NativeReaderLinkResolver.reference(for: url),
-           let destination = resolvedReference(reference) {
-            onOpenReference?(destination)
-            return
+        if let reference = NativeReaderLinkResolver.reference(for: url) {
+            let sectionNumbers = reference.sectionNumberCandidates
+            if reference.codePrefix == nil, !sectionNumbers.isEmpty,
+               let target = sectionTargets.first(where: { target in
+                   target.sectionNumber.map(sectionNumbers.contains) == true
+               }) {
+                scroll(to: target.blockID, proxy: proxy, document: document)
+                return
+            }
+            if let destination = resolvedReference(reference) {
+                onOpenReference?(destination)
+                return
+            }
         }
         guard url.scheme != nil else { return }
         openURL(url)
     }
 
-    private var currentSectionTarget: NativeReaderSectionTarget? {
-        currentSectionTargetIndex.map { sectionTargets[$0] } ?? sectionTargets.first
-    }
-
-    private var currentBookmarkSectionID: Int64? {
-        guard pendingInitialBlockID == nil else { return nil }
-        return NativeReaderBookmarkTargetResolver.sectionID(
-            at: currentSectionTargetIndex ?? sectionTargets.indices.first,
-            targets: sectionTargets,
-            resolve: { sectionSummary(for: $0)?.id }
+    private func chapterTitle(compact: Bool = false) -> some View {
+        NativeReaderTrackedChapterTitle(
+            title: chapter.title, accent: accentColor, compact: compact,
+            targets: sectionTargets, presentation: sectionPresentation,
+            isRestoring: pendingInitialBlockID != nil,
+            resolveSection: { sectionSummary(for: $0)?.id }
         )
     }
 
@@ -1215,14 +1304,15 @@ struct NativeChapterTextReaderView: View {
         proxy: ScrollViewProxy,
         document: NativeReaderRuntimeDocument
     ) -> some View {
-        ChapterSectionPicker(accent: accentColor, onClose: { isJumpPickerPresented = false }) {
+        ChapterSectionPicker(onClose: { isJumpPickerPresented = false }) {
             ForEach(sectionTargets) { target in
                 ChapterSectionPickerRow(
                     title: target.menuLabel,
                     depth: target.pickerDepth,
-                    isCurrent: currentSectionTargetIndex.map { sectionTargets[$0].id == target.id } ?? false,
+                    isCurrent: sectionPresentation.index.map { sectionTargets[$0].id == target.id } ?? false,
                     accent: accentColor
                 ) {
+                    if isEvidenceReaderCard { LocalPerformanceRecorder.record(.evidenceChapterJumpRequested) }
                     isJumpPickerPresented = false
                     scroll(to: target.blockID, proxy: proxy, document: document)
                 }
@@ -1273,8 +1363,8 @@ struct NativeChapterTextReaderView: View {
         activeSearchMatchID = hit.id
         scrollState.chapterSelection.clear()
         releaseRestorationLease(reason: "find-match")
-        settledScrollTask?.cancel()
-        settledScrollTask = nil
+        scrollState.settledScrollTask?.cancel()
+        scrollState.settledScrollTask = nil
         pendingInitialBlockID = nil
         scrollState.findNavigationTask?.cancel()
         let group = textLayout.groups.first { $0.rows.indices.contains(hit.displayIndex) }
@@ -1350,7 +1440,7 @@ struct NativeChapterTextReaderView: View {
     ) {
         scrollState.findNavigationTask?.cancel()
         releaseRestorationLease(reason: "new-navigation")
-        settledScrollTask?.cancel()
+        scrollState.settledScrollTask?.cancel()
         explicitNavigation = true
         pendingInitialBlockID = blockID
         // The shared measured restoration task owns arrival and persistence.
@@ -1363,8 +1453,8 @@ struct NativeChapterTextReaderView: View {
     ) {
         guard let targetIndex else { return }
         let target = sectionTargets[targetIndex]
-        if currentSectionTargetIndex != targetIndex {
-            currentSectionTargetIndex = targetIndex
+        if sectionPresentation.index != targetIndex {
+            sectionPresentation.index = targetIndex
         }
 
         if updatesRememberedSection,
@@ -1375,8 +1465,8 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func recordCurrentSection(_ target: NativeReaderSectionTarget) {
-        guard lastRecordedSectionTargetID != target.id else { return }
-        lastRecordedSectionTargetID = target.id
+        guard scrollState.lastRecordedSectionTargetID != target.id else { return }
+        scrollState.lastRecordedSectionTargetID = target.id
         if let sectionNumber = target.sectionNumber, !sectionNumber.isEmpty {
             library.noteSectionOpened(
                 anchor: PublishedHTMLAnchor(
@@ -1431,10 +1521,39 @@ struct NativeChapterTextReaderView: View {
 
 }
 
+@MainActor @Observable
+private final class NativeReaderSectionPresentation {
+    var index: Int?
+}
+
+private struct NativeReaderTrackedChapterTitle: View {
+    let title: String
+    let accent: Color
+    let compact: Bool
+    let targets: [NativeReaderSectionTarget]
+    let presentation: NativeReaderSectionPresentation
+    let isRestoring: Bool
+    let resolveSection: (NativeReaderSectionTarget) -> Int64?
+
+    var body: some View {
+        // Keep the scroll-driven observation in the title. The chapter rows
+        // do not depend on which section is currently reported.
+        let index = presentation.index ?? targets.indices.first
+        let current = index.flatMap { targets.indices.contains($0) ? targets[$0] : nil }
+        let sectionID = isRestoring ? nil : NativeReaderBookmarkTargetResolver.sectionID(
+            at: index, targets: targets, resolve: resolveSection
+        )
+        ReaderChapterTitle(title: title, currentSection: current?.menuLabel ?? "",
+                           accent: accent, compact: compact)
+            .sourceProblemReporting(sectionID: sectionID)
+    }
+}
+
 private struct NativeReaderRestorationLease {
     let id = UUID()
     let blockID: String
     let minY: CGFloat
+    let allowsClampedPosition: Bool
     let width: CGFloat
     var previousOffset: CGFloat
     var previousHeight: CGFloat
@@ -1453,7 +1572,10 @@ private final class NativeReaderScrollState: ObservableObject {
         didSet { if let pendingInitialBlockID { exactLayoutBlockIDs.insert(pendingInitialBlockID) } }
     }
 
-    init(pendingInitialBlockID: String? = nil) {
+    var evidenceDisplayIndex: Int?
+
+    init(pendingInitialBlockID: String? = nil, evidenceDisplayIndex: Int? = nil) {
+        self.evidenceDisplayIndex = evidenceDisplayIndex
         self.pendingInitialBlockID = pendingInitialBlockID
         if let pendingInitialBlockID { exactLayoutBlockIDs.insert(pendingInitialBlockID) }
     }
@@ -1472,6 +1594,9 @@ private final class NativeReaderScrollState: ObservableObject {
     var blockPositions: [String: CGFloat] = [:]
     var contentTopInViewport: CGFloat = 0
     var visibleBlockID: String?
+    var lastRecordedSectionTargetID: String?
+    var settledScrollTask: Task<Void, Never>?
+    var nearbyMediaPrefetchTask: Task<Void, Never>?
     var isScrollActive = false
     var isDecelerating = false
     var lastTextPrefetchCenterIndex: Int?
@@ -1574,21 +1699,27 @@ struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
 
     static func blocks(from blocks: [NativeReaderRuntimeBlock]) -> [NativeReaderDisplayBlock] {
         var currentIndentation: CGFloat = 0
-        return blocks.flatMap { block in
+        var result: [NativeReaderDisplayBlock] = []
+        result.reserveCapacity(blocks.count)
+        for block in blocks {
             if block.kind == .heading {
                 currentIndentation = NativeReaderHeadingPresentation(block: block).indentation
             }
-            let expandedBlocks = provisionDisplayBlocks(from: block)
-            return expandedBlocks.map { expandedBlock in
-                NativeReaderDisplayBlock(
-                    id: expandedBlock.block.id,
-                    sourceBlockID: block.id,
-                    block: expandedBlock.block,
-                    hierarchyIndentation: currentIndentation,
-                    usesCompactSpacing: expandedBlock.usesCompactSpacing
-                )
+            if let provisions = splitProvisions(in: block) {
+                for provision in provisions {
+                    result.append(NativeReaderDisplayBlock(
+                        id: provision.id, sourceBlockID: block.id, block: provision,
+                        hierarchyIndentation: currentIndentation, usesCompactSpacing: true
+                    ))
+                }
+            } else {
+                result.append(NativeReaderDisplayBlock(
+                    id: block.id, sourceBlockID: block.id, block: block,
+                    hierarchyIndentation: currentIndentation, usesCompactSpacing: false
+                ))
             }
         }
+        return result
     }
 
     static func sourceBlockID(
@@ -1600,19 +1731,17 @@ struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
         })?.id
     }
 
-    private static func provisionDisplayBlocks(
-        from block: NativeReaderRuntimeBlock
-    ) -> [(block: NativeReaderRuntimeBlock, usesCompactSpacing: Bool)] {
-        guard block.kind == .paragraph else {
-            return [(block, false)]
-        }
+    private static func splitProvisions(in block: NativeReaderRuntimeBlock) -> [NativeReaderRuntimeBlock]? {
+        guard block.kind == .paragraph else { return nil }
 
         let sourceRuns = block.runs.isEmpty
             ? [NativeReaderRuntimeTextRun(text: block.plainText, styles: [], linkTarget: nil)]
             : block.runs
+        // A single line cannot contain two provision starts.
+        guard sourceRuns.contains(where: { $0.text.utf8.contains(0x0A) }) else { return nil }
         let lines = textLines(from: sourceRuns)
         guard lines.filter({ isProvisionLine(text(from: $0)) }).count >= 2 else {
-            return [(block, false)]
+            return nil
         }
 
         var segments: [[NativeReaderRuntimeTextRun]] = []
@@ -1635,19 +1764,11 @@ struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
 
         return segments.enumerated().map { index, runs in
             let displayID = index == 0 ? block.id : block.id + "::segment-" + String(index)
-            return (
-                NativeReaderRuntimeBlock(
-                    id: displayID,
-                    kind: block.kind,
-                    sourceOrder: block.sourceOrder,
-                    sectionID: block.sectionID,
-                    anchorIDs: block.anchorIDs,
-                    plainText: text(from: runs),
-                    runs: runs,
-                    headingLevel: block.headingLevel,
-                    listItems: block.listItems
-                ),
-                true
+            return NativeReaderRuntimeBlock(
+                id: displayID, kind: block.kind, sourceOrder: block.sourceOrder,
+                sectionID: block.sectionID, anchorIDs: block.anchorIDs,
+                plainText: text(from: runs), runs: runs, headingLevel: block.headingLevel,
+                listItems: block.listItems
             )
         }
     }
@@ -2044,9 +2165,13 @@ enum NativeReaderLinkResolver {
     private static let hashExpression = try! NSRegularExpression(
         pattern: #"(?i)hash\s*:\s*['\"]#([^'\"]+)"#
     )
-    private static let namedSectionPattern = try! NSRegularExpression(
-        pattern: #"(?i)\b(?:(BC|PC|MC|FGC|AC|FC|ZR)\s+)?section\s+([A-Z]?\d{2,}(?:[.-][0-9A-Za-z]+)*)"#
-    )
+    static let inlineSectionNumber = #"[A-Z]?[0-9]{2,}(?:-[0-9]+)?(?:\.[0-9]+)*(?:\([A-Za-z0-9]+\))*"#
+    static let inlineSectionPhrase =
+        #"(?<![A-Z0-9_])(?:(?:(BC|PC|MC|FGC|AC|FC|ZR)\s+)?(?:Sections?\s+|§{1,2}\s*)|(BC|PC|MC|FGC|AC|FC|ZR)\s+)("#
+        + inlineSectionNumber + #")((?:\s*(?:,\s*(?:(?:and|or)\s+)?|(?:and|or|through|to)\s+)"#
+        + inlineSectionNumber + #")*)(?![A-Z0-9]|[.-][A-Z0-9])"#
+    private static let inlineSectionExpression = try! NSRegularExpression(pattern: inlineSectionPhrase, options: .caseInsensitive)
+    private static let inlineSectionNumberExpression = try! NSRegularExpression(pattern: inlineSectionNumber, options: .caseInsensitive)
     private static let namedCodePattern = try! NSRegularExpression(
         pattern: #"(?i)^\s*(?:,\s*exception\s+(\d+))?\s+of\s+the\s+(?:(?:new\s+york\s+city|nyc)\s+)?(building\s+code|plumbing\s+code|mechanical\s+code|fuel\s+gas\s+code|fire\s+code)\b"#
     )
@@ -2062,20 +2187,31 @@ enum NativeReaderLinkResolver {
         return (prefix, Range(match.range(at: 1), in: excerpt).map { String(excerpt[$0]) })
     }
 
-    static func namedSectionLinks(in text: String) -> [(NSRange, URL)] {
-        guard text.range(of: "section", options: .caseInsensitive) != nil else { return [] }
-        return namedSectionPattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
-            guard match.range(at: 1).location == NSNotFound,
-                  let span = Range(match.range, in: text),
-                  let token = Range(match.range(at: 2), in: text),
-                  let qualified = qualifiedSection(in: String(text[span.upperBound...].prefix(140))) else { return nil }
-            var destination = URLComponents()
-            destination.fragment = "JD_\(qualified.prefix)\(text[token])"
-            if let exceptionNumber = qualified.exceptionNumber {
-                destination.queryItems = [URLQueryItem(name: "exception", value: exceptionNumber)]
+    static func inlineSectionLinks(in text: String) -> [(NSRange, URL)] {
+        let characters = text as NSString
+        let fullRange = NSRange(location: 0, length: characters.length)
+        return inlineSectionExpression.matches(in: text, range: fullRange).flatMap { phrase -> [(NSRange, URL)] in
+            let prefixRange = phrase.range(at: 1).location == NSNotFound ? phrase.range(at: 2) : phrase.range(at: 1)
+            let namedPrefix = prefixRange.location == NSNotFound ? nil : characters.substring(with: prefixRange).uppercased()
+            let phraseEnd = NSMaxRange(phrase.range)
+            let qualifier = namedPrefix == nil ? qualifiedSection(in: characters.substring(
+                with: NSRange(location: phraseEnd, length: min(140, characters.length - phraseEnd))
+            )) : nil
+            let prefix = namedPrefix ?? qualifier?.prefix ?? ""
+            let numbersStart = phrase.range(at: 3).location
+            let numbers = inlineSectionNumberExpression.matches(
+                in: text, range: NSRange(location: numbersStart, length: phraseEnd - numbersStart)
+            )
+            return numbers.enumerated().compactMap { index, number in
+                var destination = URLComponents()
+                destination.fragment = "JD_\(prefix)\(characters.substring(with: number.range).uppercased())"
+                if numbers.count == 1, let exceptionNumber = qualifier?.exceptionNumber {
+                    destination.queryItems = [URLQueryItem(name: "exception", value: exceptionNumber)]
+                }
+                let start = index == 0 ? phrase.range.location : number.range.location
+                guard let url = destination.url else { return nil }
+                return (NSRange(location: start, length: NSMaxRange(number.range) - start), url)
             }
-            guard let url = destination.url else { return nil }
-            return (match.range, url)
         }
     }
 
@@ -3360,6 +3496,13 @@ enum NativeReaderTypographyRole: Equatable, Sendable {
     case footnote
     case note
 
+    var linksInlineReferences: Bool {
+        switch self {
+        case .majorHeading, .heading: return false
+        case .body, .caption, .footnote, .note: return true
+        }
+    }
+
     var cacheComponent: String {
         switch self {
         case .majorHeading(let level):
@@ -3673,7 +3816,7 @@ enum NativeReaderAttributedTextBuilder {
                 )
             )
         }
-        for (range, url) in NativeReaderLinkResolver.namedSectionLinks(in: result.string) {
+        for (range, url) in role.linksInlineReferences ? NativeReaderLinkResolver.inlineSectionLinks(in: result.string) : [] {
             var hasAuthoredLink = false
             result.enumerateAttribute(.link, in: range) { value, _, stop in
                 if value != nil { hasAuthoredLink = true; stop.pointee = true }
@@ -3822,7 +3965,7 @@ enum NativeReaderAttributedTextBuilder {
 }
 
 // Avoid flashing a loading indicator during cached reads or position restoration.
-private struct NativeReaderLoadingPlaceholder: View {
+struct NativeReaderLoadingPlaceholder: View {
     @State private var showProgress = false
 
     var body: some View {
@@ -3915,6 +4058,7 @@ enum NativeReaderStackPolicy {
 
 private final class NativeReaderTextGroupStore: ObservableObject {
     @Published private(set) var groups: [NativeReaderTextGroup] = []
+    let groupedComposition = NativeReaderGroupedTextComposition()
     private var prepared: NativeReaderPreparedDocument?
     private var textByTarget: [Int: NativeReaderPassageText] = [:]
     private var savedByTarget: [Int: (evidence: ReaderEvidenceText, saved: NativeReaderSavedText)] = [:]
@@ -3925,6 +4069,7 @@ private final class NativeReaderTextGroupStore: ObservableObject {
     }
 
     func prepare(_ document: NativeReaderPreparedDocument) {
+        groupedComposition.removeAll()
         prepared = document
         findIndex?.cancel()
         findIndex = nil
@@ -4019,9 +4164,10 @@ struct NativeReaderTextGroup: Identifiable, Equatable {
 
 /// Uses the same selectable UIKit text host as the live reader. Each grouped
 /// passage adds its typography and authored links to the shared text storage.
-struct NativeReaderGroupedTextView: View, Equatable {
+private struct NativeReaderGroupedTextView: View, Equatable {
     let group: NativeReaderTextGroup
     let routeID: String
+    let composition: NativeReaderGroupedTextComposition
     let theme: ReaderTheme
     let accent: UIColor
     let saved: NativeReaderSavedText
@@ -4033,10 +4179,9 @@ struct NativeReaderGroupedTextView: View, Equatable {
 
     @Environment(\.readerDefinitionContext) private var definitionContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @StateObject private var composition = NativeReaderGroupedTextComposition()
-
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.group == rhs.group && lhs.saved == rhs.saved && lhs.selection === rhs.selection && lhs.routeID == rhs.routeID
+            && lhs.composition === rhs.composition
             && lhs.theme == rhs.theme && lhs.accent.isEqual(rhs.accent) && lhs.highlights == rhs.highlights
             && lhs.activeSearchMatchID == rhs.activeSearchMatchID
     }
@@ -4162,8 +4307,7 @@ struct NativeReaderGroupedTextView: View, Equatable {
     }
 }
 
-@MainActor
-private final class NativeReaderGroupedTextComposition: ObservableObject {
+private final class NativeReaderGroupedTextComposition {
     struct Key: Equatable {
         let group: NativeReaderTextGroup
         let routeID: String
@@ -4174,13 +4318,38 @@ private final class NativeReaderGroupedTextComposition: ObservableObject {
         let dynamicTypeSize: DynamicTypeSize
     }
 
-    private var cached: (key: Key, text: NSAttributedString, components: [NSRange])?
+    private final class Entry: NSObject {
+        let key: Key
+        let text: NSAttributedString
+        let components: [NSRange]
+
+        init(key: Key, text: NSAttributedString, components: [NSRange]) {
+            self.key = key
+            self.text = text
+            self.components = components
+        }
+    }
+
+    // Lazy rows can be recomposed or remounted as they enter the viewport.
+    // Retain their immutable text for this chapter with a bounded cache.
+    private let cache: NSCache<NSString, Entry> = {
+        let cache = NSCache<NSString, Entry>()
+        cache.countLimit = 64
+        cache.totalCostLimit = 6 * 1024 * 1024
+        return cache
+    }()
 
     func content(for key: Key, build: () -> (text: NSAttributedString, components: [NSRange]))
         -> (text: NSAttributedString, components: [NSRange]) {
-        if let cached, cached.key == key { return (cached.text, cached.components) }
+        let groupID = key.group.id as NSString
+        if let cached = cache.object(forKey: groupID), cached.key == key {
+            return (cached.text, cached.components)
+        }
         let content = build()
-        cached = (key, content.text, content.components)
+        cache.setObject(Entry(key: key, text: content.text, components: content.components),
+                        forKey: groupID, cost: max(1, content.text.length * 8))
         return content
     }
+
+    func removeAll() { cache.removeAllObjects() }
 }

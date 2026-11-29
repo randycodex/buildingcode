@@ -254,11 +254,12 @@ struct LinkedChapterReaderDestination: View {
     let passages: [NotebookEvidencePassage]
     var isWholeSection = false
     var evidenceFolderID: Int64? = nil
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.evidenceReaderOpening) private var opening
     @ObservedObject private var sharedLibrary: CodeLibraryViewModel
     @State private var prepared: PreparedSearchReaderDestination?
     @State private var fallbackLibrary: CodeLibraryViewModel?
     @State private var accountPresentationID = UUID()
-    @State private var showsSavedText = false
     @State private var rememberedSectionID: Int64?
     @State private var rememberedBlockID: String?
     @State private var rememberedViewport: NativeReaderViewportPosition?
@@ -286,6 +287,7 @@ struct LinkedChapterReaderDestination: View {
         Group {
             if sharedLibrary.privateSessionID != sessionID {
                 ContentUnavailableView("Passage unavailable", systemImage: "lock")
+                    .onAppear { opening?.contentReady() }
             } else if let prepared {
                 chapter(prepared)
             } else if let fallbackLibrary {
@@ -295,7 +297,11 @@ struct LinkedChapterReaderDestination: View {
                         selectedExcerpts: isWholeSection ? [] : passages.map(\.exact))
                 }
             } else {
-                ProgressView("Opening passage…")
+                if isEvidenceReaderCard {
+                    NativeReaderLoadingPlaceholder()
+                } else {
+                    ProgressView("Opening passage…")
+                }
             }
         }
         .task(id: sharedLibrary.activeCodeSourceRevision) {
@@ -307,6 +313,10 @@ struct LinkedChapterReaderDestination: View {
                 guard !Task.isCancelled, sharedLibrary.privateSessionID == sessionID else { return }
                 LocalPerformanceRecorder.record(.linkedChapterPrepared)
                 prepared = destination
+                if isEvidenceReaderCard, destination.nativeOpening != nil {
+                    // Recently Viewed uses this text when the saved section first becomes visible.
+                    _ = await destination.library.loadSectionDetailAsync(sectionID: destination.section.id)
+                }
             } catch {
                 guard !Task.isCancelled, sharedLibrary.privateSessionID == sessionID else { return }
                 // The single-section Reader retains source-enabling and legacy-edition recovery.
@@ -319,40 +329,12 @@ struct LinkedChapterReaderDestination: View {
         let library = prepared.library
         let occurrences = evidenceFolderID.flatMap { library.readerEvidence[sectionID]?[$0]?.occurrences } ?? [:]
         let linkedPassage = isWholeSection || passages.isEmpty ? nil : LinkedReaderPassage(passages: passages, occurrences: occurrences)
-        let savedTextTitle = isWholeSection ? "Saved section" : "Saved passage"
         return readerSession(library) {
             ChapterHTMLReaderView(chapter: prepared.chapter, initialSection: prepared.section,
                 rememberedNativeSectionID: $rememberedSectionID, rememberedNativeBlockID: $rememberedBlockID,
                 rememberedNativeViewport: $rememberedViewport, rememberedAnchorID: $rememberedAnchorID,
                 rememberedScrollOffset: $rememberedScrollOffset, preparedNativeOpening: prepared.nativeOpening,
-                linkedPassage: linkedPassage)
-                .toolbar {
-                    if !passages.isEmpty {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(savedTextTitle, systemImage: "quote.opening") { showsSavedText = true }
-                                .labelStyle(.iconOnly)
-                        }
-                    }
-                }
-                .sheet(isPresented: $showsSavedText) {
-                    NavigationStack {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 12) {
-                                ForEach(Array(passages.enumerated()), id: \.offset) { _, passage in
-                                    Text(passage.exact).textSelection(.enabled)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding()
-                        }
-                        .navigationTitle(savedTextTitle)
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { showsSavedText = false } }
-                        }
-                    }
-                    .presentationDetents([.medium, .large])
-                }
+                linkedPassage: linkedPassage, opensEvidenceWithContext: evidenceFolderID != nil)
         }
     }
 

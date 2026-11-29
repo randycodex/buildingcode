@@ -198,10 +198,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(app.tabBars.count, 0)
         openProject("Correction Project")
         app.buttons["main-tab-research"].tap()
-        XCTAssertTrue(app.buttons["New conversation"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["No conversations yet"].waitForExistence(timeout: 15))
+        XCTAssertTrue(history.waitForExistence(timeout: 15))
         researchTab.tap()
-        XCTAssertTrue(app.staticTexts["No conversations yet"].isHittable)
+        XCTAssertTrue(newResearch.isHittable)
+        XCTAssertFalse(app.staticTexts["No conversations yet"].exists)
+        XCTAssertFalse(app.staticTexts["Tap the plus button to start a conversation."].exists)
         XCTAssertFalse(app.buttons.matching(identifier: "research-history-row").firstMatch.exists)
         keepScreenshot(named: "Correction Project has separate Research", from: app)
         XCTAssertFalse(app.buttons["project-close"].exists)
@@ -274,7 +275,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["project-workspace-name"].label, "Search Isolation Project")
 
         research.tap()
-        XCTAssertTrue(app.staticTexts["No conversations yet"].waitForExistence(timeout: 15))
+        XCTAssertTrue(element(in: app, identifier: "research-history-list").waitForExistence(timeout: 15))
+        XCTAssertTrue(newConversation.isHittable)
         XCTAssertFalse(historyRow.exists)
         search.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 10))
@@ -460,6 +462,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-overview"].tap()
+        let overviewTabs = element(in: app, identifier: "project-overview-tabs")
+        XCTAssertTrue(overviewTabs.waitForExistence(timeout: 10))
+        let sectionSelectorHeight = overviewTabs.frame.height
+        keepScreenshot(named: "Overview selector height reference", from: app)
         app.buttons["main-tab-reader"].tap()
         let primary = app.buttons["reader-session-primary"]
         let secondary = app.buttons["reader-session-secondary"]
@@ -475,7 +482,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             }, object: nil)], timeout: 20), .completed)
         }
         XCTAssertTrue(browser.waitForExistence(timeout: 15))
+        XCTAssertEqual(primary.frame.height, sectionSelectorHeight, accuracy: 1)
+        XCTAssertEqual(secondary.frame.height, sectionSelectorHeight, accuracy: 1)
         XCTAssertFalse(app.buttons["reader-code-picker"].exists)
+        keepScreenshot(named: "Compact Reader picker above the tab bar", from: app)
         let tabBar = app.tabBars.firstMatch
         let readerGap = tabBar.frame.minY - primary.frame.maxY
         app.buttons["main-tab-search"].tap()
@@ -513,6 +523,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(findField.waitForExistence(timeout: 10))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         assertFloatingMenuWidth(findControls.frame, in: app)
+        XCTAssertEqual(findControls.frame.height, 52, accuracy: 1)
         XCTAssertTrue(sections.isHittable)
         XCTAssertFalse(findControls.buttons["Sections"].exists)
         XCTAssertFalse(primary.exists)
@@ -534,7 +545,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [hasMatches], timeout: 10), .completed)
         findField.typeText("\n")
         XCTAssertTrue(waitForNonexistence(app.keyboards.firstMatch))
-        XCTAssertEqual(findControls.frame.minY, selectorFrame.minY, accuracy: 4)
+        XCTAssertEqual(findControls.frame.maxY, selectorFrame.maxY, accuracy: 4)
         nextMatch.tap()
         app.buttons["Close chapter find"].tap()
         XCTAssertTrue(primary.waitForExistence(timeout: 10))
@@ -591,6 +602,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(browser.waitForExistence(timeout: 10))
         assertSource("Plumbing Code", in: primary)
         XCTAssertFalse(app.buttons["reader-code-picker"].exists)
+
+        primary.tap()
+        XCTAssertTrue(app.navigationBars["Code Library"].waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@",
+                                        "reader-code-", "2025 Energy Conservation Code")).firstMatch.tap()
+        XCTAssertTrue(browser.waitForExistence(timeout: 20))
+        assertSource("Energy Conservation Code · 2025", in: primary)
+        assertSource("Mechanical Code", in: secondary)
+        XCTAssertEqual(primary.frame.height, sectionSelectorHeight, accuracy: 1)
+        keepScreenshot(named: "Long Reader code name uses its abbreviation and year", from: app)
 
 #endif
     }
@@ -1068,12 +1089,79 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testProjectFactPinsAreSavedPerProject() throws {
+#if !DEBUG
+        throw XCTSkip("Project fact editing uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-overview-fixture", "--native-project-zoning-summary-fixture",
+                               "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+
+        let closeProject = app.buttons["project-close"]
+        let address = app.staticTexts["project-header-address"]
+        let occupancy = element(in: app, identifier: "project-summary-occupancy")
+        let overview = app.navigationBars["Overview"]
+        let occupancyPin = app.buttons["project-fact-pin-occupancy"]
+        let addressPin = app.buttons["project-fact-pin-project-fact:address"]
+        func openProject(_ name: String) {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                            "saved-folder-", name)).firstMatch.tap()
+            XCTAssertTrue(closeProject.waitForExistence(timeout: 10))
+        }
+        func editFacts() {
+            app.buttons["project-section-overview"].tap()
+            let zoning = element(in: app, identifier: "project-overview-tabs").buttons["Zoning"]
+            XCTAssertTrue(zoning.waitForExistence(timeout: 10))
+            if !zoning.isSelected { zoning.tap() }
+            overview.buttons["project-zoning-edit"].tap()
+            XCTAssertTrue(addressPin.waitForExistence(timeout: 10))
+        }
+
+        openProject("Acceptance Project")
+        XCTAssertTrue(address.exists)
+        XCTAssertFalse(occupancy.exists)
+        editFacts()
+        addressPin.tap()
+        XCTAssertFalse(addressPin.isSelected)
+        overview.buttons["Cancel"].tap()
+        overview.buttons["project-zoning-edit"].tap()
+        XCTAssertTrue(addressPin.isSelected)
+
+        addressPin.tap()
+        XCTAssertTrue(occupancyPin.isHittable)
+        occupancyPin.tap()
+        XCTAssertTrue(occupancyPin.isSelected)
+        keepScreenshot(named: "Fact pins in editing mode", from: app)
+        overview.buttons["Save"].tap()
+        overview.buttons.firstMatch.tap()
+        XCTAssertTrue(occupancy.waitForExistence(timeout: 10))
+        XCTAssertFalse(address.exists)
+        closeProject.tap()
+
+        openProject("Correction Project")
+        XCTAssertEqual(address.label, "2 Centre Street")
+        XCTAssertFalse(occupancy.exists)
+        closeProject.tap()
+
+        openProject("Acceptance Project")
+        XCTAssertTrue(occupancy.exists)
+        XCTAssertFalse(address.exists)
+        editFacts()
+        XCTAssertFalse(addressPin.isSelected)
+        XCTAssertTrue(occupancyPin.isSelected)
+#endif
+    }
+
     func testProjectSectionsOpenWithBackNavigation() throws {
 #if !DEBUG
         throw XCTSkip("Project overview acceptance uses the isolated Debug fixture.")
 #else
         let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture", "--native-project-overview-fixture", "--permitext-disable-clerk"]
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-overview-fixture", "--native-project-zoning-summary-fixture", "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch
@@ -1081,16 +1169,20 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let root = element(in: app, identifier: "project-folder-root")
         XCTAssertTrue(root.waitForExistence(timeout: 10))
         let reportsCard = app.buttons["project-section-reports"]
-        let expectedSummary = ["address": "100 Acceptance Court, Brooklyn, NY 11215", "tax-lot-area": "5,000 sq ft",
-                               "occupancy": "R-2 — 8 permanent dwelling units (assumed)",
-                               "construction-type": "Type III-B (assumed) — masonry exterior walls and wood floor joists",
-                               "building-area": "9,600 gross sq ft above grade", "zoning-districts": "R7-2, R7A"]
+        let expectedSummary = [
+            "zoning-districts": "R7-2, R7A", "community-district": "Brooklyn 6",
+            "block": "958", "tax-lots": "12, 14", "zoning-map": "16d", "zoning-lot-area": "6000",
+            "mih-area-options": "Option 1", "appendix-i-transit-zone": "Outer Transit Zone"
+        ]
         for (field, value) in expectedSummary {
             let item = element(in: app, identifier: "project-summary-\(field)")
             XCTAssertTrue(item.isHittable)
             XCTAssertEqual(item.value as? String, value)
         }
-        XCTAssertFalse(element(in: app, identifier: "project-summary-building-height").exists)
+        for field in ["address", "tax-lot-area", "occupancy", "construction-type", "building-area",
+                      "building-height", "special-purpose-district", "environmental-designations"] {
+            XCTAssertFalse(element(in: app, identifier: "project-summary-\(field)").exists)
+        }
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-section-"))
         XCTAssertEqual(cards.count, 6)
         for (section, title) in [("overview", "Overview"), ("review", "Review"), ("notebook", "Notes"),
@@ -1099,7 +1191,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         let projectName = app.staticTexts["project-workspace-name"]
         XCTAssertEqual(projectName.frame.minX, app.buttons["project-section-overview"].frame.minX, accuracy: 1)
-        XCTAssertEqual(element(in: app, identifier: "project-summary-address").frame.minX, projectName.frame.minX, accuracy: 1)
+        let address = app.staticTexts["project-header-address"]
+        let zoningDistrict = element(in: app, identifier: "project-summary-zoning-districts")
+        let zoningMap = element(in: app, identifier: "project-summary-zoning-map")
+        XCTAssertEqual(address.label, "100 Acceptance Court, Brooklyn, NY 11215")
+        XCTAssertEqual(address.frame.minX, projectName.frame.minX, accuracy: 1)
+        XCTAssertLessThanOrEqual(projectName.frame.maxY, address.frame.minY)
+        XCTAssertLessThan(address.frame.maxY, zoningDistrict.frame.minY)
+        XCTAssertEqual(zoningDistrict.frame.minY, zoningMap.frame.minY, accuracy: 1)
         for (left, right) in [("overview", "review"), ("notebook", "evidence"), ("calculator", "reports")] {
             let leading = app.buttons["project-section-\(left)"]
             let trailing = app.buttons["project-section-\(right)"]
@@ -1141,10 +1240,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         overviewCard.tap()
         let overviewBar = app.navigationBars["Overview"]
         XCTAssertTrue(overviewBar.waitForExistence(timeout: 5))
-        let contextTab = app.buttons["Context"]
-        let factsTab = app.buttons["Zoning"]
+        let overviewTabs = element(in: app, identifier: "project-overview-tabs")
+        let contextTab = overviewTabs.buttons["Context"]
+        let factsTab = overviewTabs.buttons["Zoning"]
         XCTAssertTrue(contextTab.isHittable)
+        XCTAssertTrue(contextTab.isSelected)
         XCTAssertTrue(factsTab.isHittable)
+        let overviewTabsFrame = overviewTabs.frame
         XCTAssertTrue(app.staticTexts["project-context-text"].isHittable)
         XCTAssertEqual(app.tabBars.buttons.count, 4)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
@@ -1168,6 +1270,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "Overview Context tab", from: app)
         factsTab.tap()
         XCTAssertTrue(app.staticTexts["Building"].waitForExistence(timeout: 5))
+        XCTAssertTrue(factsTab.isSelected)
+        XCTAssertEqual(overviewTabs.frame, overviewTabsFrame)
         XCTAssertFalse(savedContext.isHittable)
         let editZoning = overviewBar.buttons["project-zoning-edit"]
         XCTAssertEqual(editZoning.frame.width, editZoning.frame.height, accuracy: 1)
@@ -1205,6 +1309,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                       "Reopening Overview should restore Zoning.")
         contextTab.tap()
         XCTAssertTrue(savedContext.waitForExistence(timeout: 5))
+        XCTAssertTrue(contextTab.isSelected)
         XCTAssertTrue(savedContext.label.hasPrefix("Phone edit."))
         overviewBar.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(overviewCard.waitForExistence(timeout: 5))
@@ -1240,6 +1345,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         app.buttons["main-tab-saved"].tap()
         XCTAssertTrue(element(in: app, identifier: "projects-root").waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                        "saved-folder-", "Correction Project")).firstMatch.tap()
+        let taxLotArea = element(in: app, identifier: "project-summary-tax-lot-area")
+        XCTAssertTrue(taxLotArea.waitForExistence(timeout: 10))
+        XCTAssertEqual(taxLotArea.value as? String, "5,000 sq ft")
+        XCTAssertFalse(element(in: app, identifier: "project-summary-zoning-lot-area").exists)
+        XCTAssertFalse(element(in: app, identifier: "project-summary-zoning-districts").exists)
+        keepScreenshot(named: "Project header with only recorded property facts", from: app)
 #endif
     }
 
@@ -1261,7 +1374,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         reviewCard.tap()
         let review = app.navigationBars["Review"]
         XCTAssertTrue(review.waitForExistence(timeout: 5))
-        let tabs = app.segmentedControls["project-review-tabs"]
+        let tabs = element(in: app, identifier: "project-review-tabs")
         XCTAssertTrue(tabs.waitForExistence(timeout: 5))
         tabs.buttons["Questions"].tap()
         XCTAssertFalse(app.keyboards.firstMatch.exists)
@@ -1509,7 +1622,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #else
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-project-overview-fixture", "--permitext-disable-clerk",
+                               "--native-project-overview-fixture", "--native-project-zoning-summary-fixture",
+                               "--permitext-disable-clerk",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
@@ -1590,7 +1704,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThan(bbl.frame.minY, borough.frame.minY)
         XCTAssertLessThan(borough.frame.minY, zipCode.frame.minY)
         XCTAssertLessThan(zipCode.frame.minY, taxLotEditor.frame.minY)
-        XCTAssertEqual(taxLotLabel.frame.minX, readOnlyLabelEdge, accuracy: 2)
+        let taxLotPin = app.buttons["project-fact-pin-tax-lot-area"]
+        XCTAssertEqual(taxLotPin.frame.minX, readOnlyLabelEdge, accuracy: 2)
+        XCTAssertLessThan(taxLotPin.frame.maxX, taxLotLabel.frame.minX)
         XCTAssertEqual(taxLotEditor.frame.maxX, readOnlyValueEdge, accuracy: 2)
         XCTAssertEqual(taxLotLabel.frame.midY, taxLotEditor.frame.midY, accuracy: 4)
         XCTAssertEqual(borough.value as? String, "Add value")
@@ -1628,6 +1744,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(construction.isHittable)
         XCTAssertGreaterThan(construction.frame.height, singleLineEditorHeight,
                              "Long values expand in the trailing column.")
+        let constructionLabel = app.staticTexts["Construction Type"]
+        let constructionPin = app.buttons["project-fact-pin-construction-type"]
+        XCTAssertLessThan(constructionPin.frame.maxX, constructionLabel.frame.minX)
+        XCTAssertEqual(constructionPin.frame.midY, constructionLabel.frame.midY, accuracy: 4,
+                       "The pin follows the field label when its value wraps.")
+        keepScreenshot(named: "Pin beside a field with a wrapped value", from: app)
         let commercialOverlay = app.textFields["project-fact-value-commercial-overlays"]
         let specialDistrict = app.textFields["project-fact-value-special-purpose-districts"]
         reveal(commercialOverlay, in: app)
@@ -1636,9 +1758,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(specialDistrict.isHittable)
         let location = app.textFields["project-fact-value-location"]
         reveal(location, in: app)
+        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        if location.frame.maxY >= tabBarTop - 12 {
+            app.swipeUp()
+        }
         XCTAssertTrue(location.isHittable)
         XCTAssertFalse(app.buttons["Remove Location"].exists)
-        location.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        let endOfLocation = location.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5))
+        endOfLocation.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        endOfLocation.tap()
         location.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "New York City".count))
         XCTAssertEqual(location.value as? String, "Add value")
         overviewBar.buttons["Save"].tap()
@@ -1897,6 +2026,72 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testSearchActionsAndIndependentEditionExpansion() throws {
+#if !DEBUG
+        throw XCTSkip("Requires the isolated Debug account fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--compact-search-history-fixture",
+                               "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons["Search"].tap()
+        let field = app.textFields["Search codes"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
+
+        let actions = app.buttons["search-actions"]
+        func openCodeSources(expectsHistorySort: Bool) {
+            XCTAssertTrue(actions.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            actions.tap()
+            let sources = app.buttons["Code sources"]
+            XCTAssertTrue(sources.waitForExistence(timeout: 5))
+            XCTAssertEqual(app.buttons["Sort"].exists, expectsHistorySort)
+            sources.tap()
+            let closeSources = app.buttons["active-sources-close"]
+            XCTAssertTrue(closeSources.waitForExistence(timeout: 10))
+            closeSources.tap()
+        }
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@",
+            "search-recent-passage-")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        openCodeSources(expectsHistorySort: true)
+
+        field.tap()
+        field.typeText("101.4.5\n")
+        let scroll = app.scrollViews["search-results-scroll"]
+        func edition(_ year: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@",
+                "search-group-", "Building Code · \(year)")).firstMatch
+        }
+        func isExpanded(_ group: XCUIElement) -> Bool {
+            (group.value as? String)?.hasPrefix("Expanded") == true
+        }
+        let modern = edition("2022")
+        let historical = edition("2014")
+        XCTAssertTrue(modern.wait(for: \.isHittable, toEqual: true, timeout: 45))
+        openCodeSources(expectsHistorySort: false)
+        if !isExpanded(modern) { modern.tap() }
+        XCTAssertTrue(isExpanded(modern))
+
+        for _ in 0..<8 where !historical.isHittable {
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+                .press(forDuration: 0.05, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.48)),
+                       withVelocity: .slow, thenHoldForDuration: 0)
+        }
+        XCTAssertTrue(historical.isHittable)
+        XCTAssertFalse(isExpanded(historical))
+        let headerY = historical.frame.minY
+        historical.tap()
+        XCTAssertTrue(isExpanded(historical))
+        XCTAssertEqual(historical.frame.minY, headerY, accuracy: 4, "Expanding an edition should keep its header in place.")
+        XCTAssertTrue(isExpanded(modern), "Opening the 2014 edition should leave 2022 expanded.")
+        historical.tap()
+        XCTAssertFalse(isExpanded(historical))
+        XCTAssertEqual(historical.frame.minY, headerY, accuracy: 4, "Collapsing an edition should keep its header in place.")
+        XCTAssertTrue(isExpanded(modern))
+#endif
+    }
+
     func testExact2022SearchResultOpensPassageAndReturnsToQuery() throws {
 #if !DEBUG
         throw XCTSkip("Requires the isolated Debug account fixture.")
@@ -1910,7 +2105,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         let clear = app.buttons["Clear search"]
         if clear.exists { clear.tap() }
-        let section = "403.2.3.3"
+        let section = "101.4.5"
         field.tap()
         field.typeText(section + "\n")
 
@@ -1922,27 +2117,47 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         // A different result can mention this section in its excerpt. Use the
         // original 2022 source identity for the enacted section itself.
-        let result = app.buttons["search-result-2022 CONSTRUCTION CODES|261"]
+        let result = app.buttons["search-result-2022 CONSTRUCTION CODES|9"]
         let actionable = NSPredicate { _, _ in result.exists && result.isHittable }
         guard XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: actionable, object: nil)], timeout: 15) == .completed else {
             XCTFail("The exact 2022 Building Code result was not visible. \(app.debugDescription)")
             return
         }
-        XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Concrete and masonry walls"))
+        XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Fire prevention"))
         result.tap()
 
         let close = app.buttons["Close passage"]
+        let card = element(in: app, identifier: "search-passage-card")
         XCTAssertTrue(close.waitForExistence(timeout: 20))
         XCTAssertTrue(app.navigationBars[section].waitForExistence(timeout: 15))
+        let heading = app.staticTexts["passage-section-title"]
+        XCTAssertTrue(heading.isHittable)
+        XCTAssertEqual(heading.label, "101.4.5 Fire prevention.")
         let edition = app.staticTexts.matching(NSPredicate(format:
             "label CONTAINS[c] %@ AND label CONTAINS %@", "Building Code", "2022")).firstMatch
         XCTAssertTrue(edition.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Comments"].exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-comment-")).firstMatch.exists)
-        close.tap()
+        let searchTab = app.buttons["main-tab-search"]
+        XCTAssertTrue(searchTab.isHittable)
+        XCTAssertLessThan(card.frame.minY - app.frame.minY, app.frame.height * 0.15)
+        XCTAssertLessThan(card.frame.maxY, searchTab.frame.minY)
+        XCTAssertLessThan(searchTab.frame.minY - card.frame.maxY, 28)
+        XCTAssertTrue(app.buttons["Open passage in a permanent Reader"].isHittable)
+        keepScreenshot(named: "Full-height Search passage above bottom navigation", from: app)
+        let handle = close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        handle.press(forDuration: 0.05, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: 150)),
+                     withVelocity: .slow, thenHoldForDuration: 0)
         let returned = NSPredicate { _, _ in
             !close.exists && field.exists && field.isHittable && field.value as? String == section
         }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
+        result.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: card.frame.minX - app.frame.minX + 4,
+            dy: card.frame.minY - app.frame.minY + 4
+        )).tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
 #endif
     }
@@ -2345,6 +2560,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let quotation = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
             "alteration, movement, addition, replacement, repair", "Saved text")).firstMatch
         XCTAssertTrue(quotation.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["Saved passage"].exists)
         XCTAssertFalse(app.buttons["Comments"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(editor.waitForExistence(timeout: 10), app.debugDescription)
@@ -3087,6 +3303,44 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "Deleted Notebook stays empty after foreground cache refresh", from: app)
     }
 
+    func testAssistantStopKeepsQuestionUntilAnExplicitRetry() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--phase3-seeded-selection-fixture", "--research-delayed-response-fixture"]
+        app.launch()
+        let composer = element(in: app, identifier: "research-composer")
+        XCTAssertTrue(composer.waitForExistence(timeout: 45))
+        let question = "Which code names are listed in the passage?"
+        composer.tap()
+        composer.typeText(question)
+        app.buttons["Send message"].tap()
+        let disclosure = app.buttons["Continue to Assistant"]
+        if disclosure.waitForExistence(timeout: 1) { disclosure.tap() }
+        let stop = app.buttons["research-cancel-request"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 3))
+        XCTAssertEqual(stop.label, "Stop response")
+        keepScreenshot(named: "Assistant stop symbol", from: app)
+        stop.tap()
+
+        let stopped = app.staticTexts["Assistant was cancelled. Your question is still here."]
+        XCTAssertTrue(stopped.waitForExistence(timeout: 3))
+        XCTAssertFalse(stop.exists)
+        let answer = element(in: app, identifier: "research-answer")
+        let noRestart = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in stop.exists || answer.exists }, object: nil)
+        noRestart.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [noRestart], timeout: 6), .completed)
+
+        app.buttons["Assistant history"].tap()
+        app.buttons.matching(identifier: "research-history-row").firstMatch.tap()
+        XCTAssertTrue(stopped.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts.matching(identifier: question).count, 1)
+        XCTAssertFalse(stop.exists)
+        XCTAssertFalse(answer.exists)
+        app.buttons["Try again"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 15))
+        XCTAssertEqual(app.staticTexts.matching(identifier: question).count, 1)
+    }
+
     func testResearchLateCompletionCannotReplaceNewConversation() {
         let app = XCUIApplication()
         app.launchArguments += ["--phase3-entitled-research-fixture", "--permitext-disable-clerk", "--phase3-seeded-selection-fixture", "--research-delayed-response-fixture"]
@@ -3273,6 +3527,32 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(details.value as? String, "Expanded")
     }
 
+    func testAssistantSwipeDeleteOpensConfirmation() throws {
+#if !DEBUG
+        throw XCTSkip("Requires the isolated Assistant conversation fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--phase3-seeded-selection-fixture"]
+        app.launch()
+        let back = app.buttons["Assistant history"]
+        XCTAssertTrue(back.waitForExistence(timeout: 45))
+        back.tap()
+
+        let row = app.buttons.matching(identifier: "research-history-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.swipeLeft()
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        keepScreenshot(named: "Assistant swipe delete", from: app)
+        delete.tap()
+        let confirmation = app.alerts["Delete conversation?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 5))
+#endif
+    }
+
     func testAssistantPinsInHistoryAndKeepsChatMenuFocused() throws {
 #if !DEBUG
         throw XCTSkip("Requires the isolated Assistant pin fixture.")
@@ -3370,8 +3650,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let primary = app.buttons["reader-session-primary"]
         let secondary = app.buttons["reader-session-secondary"]
         XCTAssertTrue(primary.waitForExistence(timeout: 15))
-        XCTAssertEqual(primary.frame.height, 52, accuracy: 1)
-        XCTAssertEqual(secondary.frame.height, 52, accuracy: 1)
+        XCTAssertEqual(primary.frame.height, 32, accuracy: 1)
+        XCTAssertEqual(secondary.frame.height, 32, accuracy: 1)
         XCTAssertGreaterThan(primary.frame.minY, app.frame.height * 0.65)
         XCTAssertLessThanOrEqual(primary.frame.maxY, reader.frame.minY + 1)
         primary.tap()
@@ -3496,8 +3776,64 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)
     }
 
+    func testReaderDefinitionRemainsOpenAcrossBottomTabs() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        openFixtureBuildingChapterOne(in: app)
+        jumpToSection("101.4.5", in: app)
+
+        let probe = element(in: app, identifier: "definition-visible-glyph")
+        for _ in 0..<10 {
+            if (probe.value as? String)?.hasPrefix("ready:") == true { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.68))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.48)),
+                       withVelocity: .slow, thenHoldForDuration: 0)
+        }
+        let glyph = (probe.value as? String ?? "").split(separator: ":")
+        guard glyph.count == 5, glyph[0] == "ready", glyph[3] == "true",
+              let x = Double(glyph[1]), let y = Double(glyph[2]) else {
+            XCTFail("The Equipment definition link should be visible in Reader.")
+            return
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+
+        let card = element(in: app, identifier: "reader-definition-card")
+        let handle = app.buttons["reader-definition-handle"]
+        let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch
+        XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        keepScreenshot(named: "Definitions card over Reader", from: app)
+        let compactTop = card.frame.minY
+        let drag = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        drag.press(forDuration: 0.05, thenDragTo: drag.withOffset(CGVector(dx: 0, dy: -150)),
+                   withVelocity: .slow, thenHoldForDuration: 0)
+        var previousTop: CGFloat?
+        let expansionSettled = NSPredicate { _, _ in
+            let top = card.frame.minY
+            defer { previousTop = top }
+            return top < compactTop - 100 && previousTop.map { abs(top - $0) < 1 } == true
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expansionSettled, object: nil)],
+                                     timeout: 5), .completed)
+        let expandedTop = card.frame.minY
+
+        app.buttons["main-tab-search"].tap()
+        XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 10))
+        XCTAssertFalse(card.isHittable)
+        app.buttons["main-tab-reader"].tap()
+        XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertEqual(card.frame.minY, expandedTop, accuracy: 5)
+        dismissDefinitionCard(card, in: app)
+    }
+
     func testProjectEvidenceOpensSeparateChapterAndPreservesReaderPosition() throws {
         let app = launchFixtureProjectReader()
+        XCTAssertTrue(app.buttons["chapter-sections-toolbar"].isHittable)
+        XCTAssertTrue(app.buttons["Search this chapter"].isHittable)
         let passage = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "Refer to Chapter 1 of Title 28")).firstMatch
         XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         let startY = passage.frame.minY
@@ -3521,14 +3857,173 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(scope.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         XCTAssertFalse(app.buttons["Comments"].exists)
         XCTAssertFalse(app.buttons["Passage options"].exists)
+        assertEvidenceReaderHasNoChapterTools(in: app)
         app.buttons["main-tab-reader"].tap()
         XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         XCTAssertEqual(passage.frame.minY, originalY, accuracy: 5)
 
         app.buttons["main-tab-saved"].tap()
         XCTAssertTrue(scope.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["project-evidence-reader-handle"].tap()
         XCTAssertTrue(app.navigationBars["Evidence"].waitForExistence(timeout: 10))
+        XCTAssertTrue(row.isHittable)
+    }
+
+    func testProjectEvidenceOpensWithSavedProvisionAndChapterContextVisible() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-evidence"].tap()
+        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "project-bookmark-", "101.4.6")).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        evidence.tap()
+
+        let card = element(in: app, identifier: "project-evidence-reader-card")
+        let handle = app.buttons["project-evidence-reader-handle"]
+        XCTAssertTrue(handle.waitForExistence(timeout: 10))
+        let energy = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
+            "101.4.6 Energy", "Saved text")).firstMatch
+        XCTAssertTrue(energy.wait(for: \.isHittable, toEqual: true, timeout: 20), app.debugDescription)
+        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").exists)
+        assertEvidenceReaderHasNoChapterTools(in: app)
+        XCTAssertTrue(app.buttons["main-tab-reader"].isHittable, "The bottom menu should stay accessible.")
+        let bottomGap = app.tabBars.firstMatch.frame.minY - card.frame.maxY
+        XCTAssertGreaterThanOrEqual(bottomGap, 0, "The card must end above the bottom menu.")
+        XCTAssertLessThan(bottomGap, 24, "Leave only a small gap above the bottom menu.")
+        XCTAssertLessThan(card.frame.minY, app.frame.minY + app.frame.height * 0.12,
+                          "The card should begin near the status bar.")
+        let headingPosition = (energy.frame.minY - handle.frame.maxY) / (card.frame.maxY - handle.frame.maxY)
+        XCTAssertGreaterThan(headingPosition, 0.30, "The saved heading should clear the toolbar and leave the preceding text in view.")
+        XCTAssertLessThan(headingPosition, 0.60, "The saved heading should leave room for the passage below it.")
+        let precedingText = app.textViews.matching(NSPredicate(format: "label CONTAINS %@",
+            "The operation and maintenance of any manual")).firstMatch
+        let nextSection = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "Section BC 102: Applicability")).firstMatch
+        XCTAssertTrue(precedingText.isHittable, app.debugDescription)
+        XCTAssertTrue(nextSection.isHittable, app.debugDescription)
+        XCTAssertLessThan(precedingText.frame.minY, energy.frame.minY)
+        XCTAssertGreaterThan(nextSection.frame.minY, energy.frame.minY)
+        keepScreenshot(named: "Evidence Reader card above bottom menu", from: app)
+
+        let definitionLink = element(in: app, identifier: "definition-visible-glyph")
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (definitionLink.value as? String)?.hasPrefix("ready:") == true
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+        let glyph = (definitionLink.value as? String ?? "").split(separator: ":")
+        guard glyph.count == 5, glyph[3] == "true", let x = Double(glyph[1]), let y = Double(glyph[2]) else {
+            XCTFail("The preceding chapter text should include the Equipment definition link.")
+            return
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["Close definition"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch.isHittable)
+        XCTAssertTrue(app.buttons["main-tab-reader"].isHittable)
+        keepScreenshot(named: "Equipment definition above bottom menu", from: app)
+        let definitionBottomGap = app.tabBars.firstMatch.frame.minY - definitionCard.frame.maxY
+        XCTAssertGreaterThanOrEqual(definitionBottomGap, 0)
+        XCTAssertLessThan(definitionBottomGap, 24)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        XCTAssertTrue(waitForNonexistence(definitionCard), "Tapping outside the definition should close it.")
+        XCTAssertTrue(energy.isHittable)
+
+        let nextSectionY = nextSection.frame.minY
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.85))
+            .press(forDuration: 0.05, thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.66)),
+                   withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertTrue(handle.isHittable, "Scrolling the chapter should keep the card open.")
+        XCTAssertLessThan(nextSection.frame.minY, nextSectionY - 25)
+
+        keepScreenshot(named: "Evidence Reader header after scrolling", from: app)
+        swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
+
+        // Exercise both dismissal gestures while layout and styling caches are warm.
+        for dismissWithOutsideTap in [true, false] {
+            evidence.tap()
+            XCTAssertTrue(energy.wait(for: \.isHittable, toEqual: true, timeout: 20))
+            assertEvidenceReaderHasNoChapterTools(in: app)
+            if dismissWithOutsideTap {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.4)).tap()
+                XCTAssertTrue(waitForNonexistence(card), "Tapping beside Evidence should close the card.")
+                XCTAssertTrue(evidence.isHittable)
+            } else {
+                swipeToCloseEvidence(card, handle: handle, returningTo: evidence)
+            }
+        }
+    }
+
+    func testEvidenceCompactHeaderFitsTheChapterSevenTitle() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-compact-header-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-evidence"].tap()
+        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "project-bookmark-", "702.1")).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        evidence.tap()
+
+        let card = element(in: app, identifier: "project-evidence-reader-card")
+        let title = app.staticTexts["reader-chapter-title"]
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertEqual(title.label, "Fire and Smoke Protection Features")
+        let titleBottom = title.frame.maxY - card.frame.minY
+        print("Evidence title ends \(titleBottom) pt below card top")
+        XCTAssertLessThan(titleBottom, 68)
+        let heading = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "702.1 Definitions")).firstMatch
+        XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        keepScreenshot(named: "Evidence compact Chapter 7 header", from: app)
+        let handle = app.buttons["project-evidence-reader-handle"]
+        XCTAssertGreaterThanOrEqual(handle.frame.height, 43.5)
+        swipeToCloseEvidence(card, handle: handle, returningTo: evidence, startingAt: 0.84)
+    }
+
+    func testEvidenceHTMLReaderHidesChapterToolsAndSwipesClosed() throws {
+#if !DEBUG
+        throw XCTSkip("The HTML Reader test requires the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk",
+                               "--native-reader-rollout-stage", "disabled"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["project-section-evidence"].tap()
+        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "project-bookmark-", "101.4.6")).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        evidence.tap()
+        XCTAssertTrue(app.webViews.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        let card = element(in: app, identifier: "project-evidence-reader-card")
+        assertEvidenceReaderHasNoChapterTools(in: app)
+        keepScreenshot(named: "Evidence HTML Reader header", from: app)
+        swipeToCloseEvidence(card, handle: app.buttons["project-evidence-reader-handle"], returningTo: evidence)
+#endif
+    }
+
+    private func assertEvidenceReaderHasNoChapterTools(in app: XCUIApplication) {
+        XCTAssertFalse(app.buttons["chapter-sections-toolbar"].exists)
+        XCTAssertFalse(app.buttons["Search this chapter"].exists)
+    }
+
+    private func swipeToCloseEvidence(_ card: XCUIElement, handle: XCUIElement, returningTo evidence: XCUIElement,
+                                      startingAt verticalFraction: CGFloat = 0.5) {
+        let touch = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: verticalFraction))
+        touch.press(forDuration: 0.05, thenDragTo: touch.withOffset(CGVector(dx: 0, dy: 180)),
+                    withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertTrue(waitForNonexistence(card), "Dragging from the top handle should dismiss the Evidence Reader.")
+        XCTAssertTrue(evidence.isHittable, "Closing should return to the same Evidence row.")
     }
 
     func testReaderFindKeepsGroupedTextAndJumpsFromMatchList() {
@@ -3718,12 +4213,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(building.waitForExistence(timeout: 10), app.debugDescription)
         let originalFrame = building.frame
         building.tap()
-        let closeDefinition = app.buttons["Close definition"]
-        XCTAssertTrue(closeDefinition.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Close definition"].exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "27-232")).firstMatch.exists)
         keepScreenshot(named: "1968 BUILDING definition popover", from: app)
-        closeDefinition.tap()
-        XCTAssertFalse(closeDefinition.exists)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertFalse(definitionCard.exists)
         XCTAssertTrue(edition.label.contains("1968"))
         XCTAssertEqual(building.frame.minY, originalFrame.minY, accuracy: 2)
     }
@@ -3933,20 +4429,20 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                     return
                 }
                 link.tap()
-                let close = app.buttons["Close definition"]
-                XCTAssertTrue(close.waitForExistence(timeout: 10))
+                let definitionCard = element(in: app, identifier: "reader-definition-card")
+                XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
                 XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", definitionText)).firstMatch.exists)
                 XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", sourceSection)).firstMatch.exists)
                 keepScreenshot(named: screenshotName + " positive popup", from: app)
-                close.tap()
-                let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)
+                dismissDefinitionCard(definitionCard, in: app)
+                let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: definitionCard)
                 XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed,
                                "Definition presentation must dismiss after its transition.")
                 XCTAssertTrue(passage.exists && passage.isHittable,
                               "Closing the definition must return to the same source passage.")
             } else {
                 XCTAssertFalse(links.allElementsBoundByIndex.contains(where: { $0.isHittable }), "Material or floor-dimension use must remain ordinary text.")
-                XCTAssertFalse(app.buttons["Close definition"].exists)
+                XCTAssertFalse(element(in: app, identifier: "reader-definition-card").exists)
                 keepScreenshot(named: screenshotName + " plain source", from: app)
             }
             app.terminate()
@@ -3969,8 +4465,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             return
         }
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "for the purposes of this appendix")).firstMatch.exists)
         let citation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "D201")).firstMatch
         for _ in 0..<8 {
@@ -3981,8 +4477,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(citation.isHittable)
         XCTAssertLessThan(citation.frame.maxY, app.frame.maxY - 30)
         keepScreenshot(named: "EBC native HEIGHT definition and D201 citation", from: app)
-        close.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)], timeout: 5), .completed)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: definitionCard)], timeout: 5), .completed)
         let dismissalSample = Int((probe.value as? String ?? "").split(separator: ":").last ?? "") ?? -1
         let freshReturn = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let restored = (probe.value as? String ?? "").split(separator: ":")
@@ -4040,8 +4536,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
         let before = term.frame.minY
         term.tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Close definition"].exists)
         let general = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "three or more families living independently of each other")).firstMatch
         XCTAssertTrue(general.exists)
         XCTAssertTrue(general.label.contains("A multiple dwelling does not include"))
@@ -4060,8 +4557,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", citation)).firstMatch.exists)
         }
         keepScreenshot(named: "Native HMC Article14 expansion and citations", from: app)
-        close.tap()
-        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !close.exists && term.isHittable }, object: nil)
+        dismissDefinitionCard(definitionCard, in: app)
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !definitionCard.exists && term.isHittable }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
         XCTAssertEqual(term.frame.minY, before, accuracy: 2)
         keepScreenshot(named: "Native HMC Article14 returned passage", from: app)
@@ -4226,13 +4723,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let before = term.frame.minY
         keepScreenshot(named: "Native HMC Harassment original source passage", from: app)
         term.tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         let body = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Except where otherwise provided, the term")).firstMatch
         XCTAssertTrue(body.exists)
         XCTAssertEqual(body.label.utf16.count, 11330)
         XCTAssertTrue(body.label.hasSuffix("h.any conduct in violation of section 26-521."))
-        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(definitionCard.isHittable)
         keepScreenshot(named: "Native HMC Harassment complete meaning top", from: app)
         let citation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "HOUSING MAINTENANCE CODE", "27-2004")).firstMatch
         var reachedEnd = false
@@ -4244,10 +4741,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(reachedEnd, "The final source citation must become visible within bounded scrolling.")
-        XCTAssertTrue(close.isHittable, "Close must remain reachable at the end of the long definition.")
-        keepScreenshot(named: "Native HMC Harassment final clause citation and Close", from: app)
-        close.tap()
-        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !close.exists && term.isHittable }, object: nil)
+        XCTAssertTrue(definitionCard.isHittable, "The definition card should remain on screen at the end of its text.")
+        keepScreenshot(named: "Native HMC Harassment final clause citation", from: app)
+        dismissDefinitionCard(definitionCard, in: app)
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !definitionCard.exists && term.isHittable }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
         XCTAssertEqual(term.frame.minY, before, accuracy: 2)
         keepScreenshot(named: "Native HMC Harassment returned exact source viewport", from: app)
@@ -4273,12 +4770,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         keepScreenshot(named: "Native Title 26 Affordable housing unit actual source glyph", from: app)
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         let body = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Affordable housing unit. The term")).firstMatch
         XCTAssertTrue(body.exists)
         XCTAssertEqual(body.label, "Affordable housing unit. The term \"affordable housing unit\" means a dwelling unit that is (i) required, pursuant to a federal, state or local law, rule or program administered by the city or an agreement with the city or a person acting on the city's behalf, to be affordable for an extremely low income household, a very low income household, a low income household, a moderate income household or a middle income household and (ii) operates pursuant to an agreement administered by the department.")
-        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(definitionCard.isHittable)
         keepScreenshot(named: "Native Title 26 Affordable housing unit complete meaning top", from: app)
         let citation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "ADMINISTRATIVE CODE TITLE 26", "26-2201")).firstMatch
         var reachedEnd = false
@@ -4291,10 +4788,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50)))
         }
         XCTAssertTrue(reachedEnd, "The complete definition and its source citation must be reachable.")
-        XCTAssertTrue(close.isHittable)
-        keepScreenshot(named: "Native Title 26 Affordable housing unit complete body citation and Close", from: app)
-        close.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)], timeout: 5), .completed)
+        XCTAssertTrue(definitionCard.isHittable)
+        keepScreenshot(named: "Native Title 26 Affordable housing unit complete body citation", from: app)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: definitionCard)], timeout: 5), .completed)
         let dismissalSample = Int((probe.value as? String ?? "").split(separator: ":").last ?? "") ?? -1
         let freshReturn = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let restored = (probe.value as? String ?? "").split(separator: ":")
@@ -4329,12 +4826,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         keepScreenshot(named: "Native Title 26 Buyout agreement actual source glyph", from: app)
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         let body = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Buyout agreement. The term")).firstMatch
         XCTAssertTrue(body.exists)
         XCTAssertEqual(body.label, "Buyout agreement. The term \"buyout agreement\" means an agreement wherein the owner of a dwelling unit exchanges money or other valuable consideration to induce any person lawfully entitled to occupancy of such unit to surrender or waive any rights in relation to such occupancy that results in the tenant vacating such unit.")
-        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(definitionCard.isHittable)
         keepScreenshot(named: "Native Title 26 Buyout agreement complete meaning top", from: app)
         let citation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "ADMINISTRATIVE CODE TITLE 26", "26-2402")).firstMatch
         var reachedEnd = false
@@ -4347,10 +4844,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50)))
         }
         XCTAssertTrue(reachedEnd, "The complete definition and its source citation must be reachable.")
-        XCTAssertTrue(close.isHittable)
-        keepScreenshot(named: "Native Title 26 Buyout agreement complete body citation and Close", from: app)
-        close.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)], timeout: 5), .completed)
+        XCTAssertTrue(definitionCard.isHittable)
+        keepScreenshot(named: "Native Title 26 Buyout agreement complete body citation", from: app)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: definitionCard)], timeout: 5), .completed)
         let dismissalSample = Int((probe.value as? String ?? "").split(separator: ":").last ?? "") ?? -1
         let freshReturn = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let restored = (probe.value as? String ?? "").split(separator: ":")
@@ -4385,14 +4882,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         keepScreenshot(named: "Native HMC Family actual source glyph", from: app)
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         let body = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A family is:")).firstMatch
         XCTAssertTrue(body.exists)
         XCTAssertEqual(body.label.utf16.count, 2339)
         XCTAssertEqual(body.label.components(separatedBy: "\n\n").count, 13)
         XCTAssertTrue(body.label.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("Lack of access to all parts of the dwelling unit establishes a rebuttable presumption that no common household exists."))
-        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(definitionCard.isHittable)
         keepScreenshot(named: "Native HMC Family complete meaning top", from: app)
         let citation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "HOUSING MAINTENANCE CODE", "27-2004")).firstMatch
         var reachedEnd = false
@@ -4405,10 +4902,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50)))
         }
         XCTAssertTrue(reachedEnd, "The final common-household paragraph and its source citation must be reachable.")
-        XCTAssertTrue(close.isHittable)
-        keepScreenshot(named: "Native HMC Family final household clause citation and Close", from: app)
-        close.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)], timeout: 5), .completed)
+        XCTAssertTrue(definitionCard.isHittable)
+        keepScreenshot(named: "Native HMC Family final household clause citation", from: app)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: definitionCard)], timeout: 5), .completed)
         let dismissalSample = Int((probe.value as? String ?? "").split(separator: ":").last ?? "") ?? -1
         let freshReturn = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let restored = (probe.value as? String ?? "").split(separator: ":")
@@ -4448,13 +4945,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let before = term.frame.minY
         keepScreenshot(named: "Native HMC Class A original source passage", from: app)
         term.tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         let body = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "(a)A class A multiple dwelling")).firstMatch
         XCTAssertTrue(body.exists)
         XCTAssertEqual(body.label.utf16.count, 4358)
         XCTAssertTrue(body.label.hasSuffix("arranged or designed to provide three or more apartments."))
-        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(definitionCard.isHittable)
         keepScreenshot(named: "Native HMC Class A complete meaning top", from: app)
         let citation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "HOUSING MAINTENANCE CODE", "27-2004")).firstMatch
         var reachedEnd = false
@@ -4466,10 +4963,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(reachedEnd, "The final source citation must become visible within bounded scrolling.")
-        XCTAssertTrue(close.isHittable, "Close must remain reachable at the end of the long definition.")
-        keepScreenshot(named: "Native HMC Class A final clause citation and Close", from: app)
-        close.tap()
-        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !close.exists && term.isHittable }, object: nil)
+        XCTAssertTrue(definitionCard.isHittable, "The definition card should remain on screen at the end of its text.")
+        keepScreenshot(named: "Native HMC Class A final clause citation", from: app)
+        dismissDefinitionCard(definitionCard, in: app)
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !definitionCard.exists && term.isHittable }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
         XCTAssertEqual(term.frame.minY, before, accuracy: 2)
         keepScreenshot(named: "Native HMC Class A returned exact source viewport", from: app)
@@ -4545,10 +5042,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertGreaterThan(font, 24, "Actual source font must be enlarged")
         keepScreenshot(named: "Accessibility Medium actual source font and linked glyph", from: app)
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
-        XCTAssertTrue(close.isHittable)
-        keepScreenshot(named: "Accessibility Medium definition top and Close", from: app)
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
+        XCTAssertTrue(definitionCard.isHittable)
+        keepScreenshot(named: "Accessibility Medium definition top", from: app)
         let citation = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "HOUSING MAINTENANCE CODE", "27-2045")).firstMatch
         for _ in 0..<40 {
             if citation.exists && citation.isHittable && citation.frame.maxY < app.frame.maxY - 30 { break }
@@ -4557,10 +5054,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         XCTAssertTrue(citation.isHittable)
         XCTAssertLessThan(citation.frame.maxY, app.frame.maxY - 30)
-        XCTAssertTrue(close.isHittable)
-        keepScreenshot(named: "Accessibility Medium definition final citation and Close", from: app)
-        close.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: close)], timeout: 5), .completed)
+        XCTAssertTrue(definitionCard.isHittable)
+        keepScreenshot(named: "Accessibility Medium definition final citation", from: app)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: definitionCard)], timeout: 5), .completed)
         let sample = Int((probe.value as? String ?? "").split(separator: ":").last ?? "") ?? -1
         let returned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let value = (probe.value as? String ?? "").split(separator: ":")
@@ -4601,13 +5098,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         // The observed first line places the Class A link at mid-line.
         term.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: term.frame.width * 0.5, dy: 8)).tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         let body = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "(a)A class A multiple dwelling")).firstMatch
         XCTAssertTrue(body.exists)
         XCTAssertEqual(body.label.utf16.count, 4358)
         XCTAssertTrue(body.label.hasSuffix("arranged or designed to provide three or more apartments."))
-        XCTAssertTrue(close.isHittable)
+        XCTAssertTrue(definitionCard.isHittable)
         keepScreenshot(named: "Native HMC local Class A complete meaning top", from: app)
         let localBody = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "a.As used in this section:")).firstMatch
         XCTAssertTrue(localBody.exists)
@@ -4628,10 +5125,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             scrollStart.press(forDuration: 0.1, thenDragTo: scrollEnd)
         }
         XCTAssertTrue(sawGeneral && sawLocal, "Both complete source citations must be reachable.")
-        XCTAssertTrue(close.isHittable)
-        keepScreenshot(named: "Native HMC local Class A final crossreference citations and Close", from: app)
-        close.tap()
-        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !close.exists && term.isHittable }, object: nil)
+        XCTAssertTrue(definitionCard.isHittable)
+        keepScreenshot(named: "Native HMC local Class A final crossreference citations", from: app)
+        dismissDefinitionCard(definitionCard, in: app)
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !definitionCard.exists && term.isHittable }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
         XCTAssertEqual(term.frame.minY, before, accuracy: 2)
         keepScreenshot(named: "Native HMC local Class A returned exact source viewport", from: app)
@@ -4653,13 +5150,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         guard term.exists && term.isHittable else { return }
         let before = term.frame.minY
         term.tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "27-2045")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "occupied by a person or persons other than the owner")).firstMatch.exists)
         keepScreenshot(named: "Native HMC scoped private dwelling definition", from: app)
-        close.tap()
-        XCTAssertFalse(close.exists)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertFalse(definitionCard.exists)
         XCTAssertEqual(term.frame.minY, before, accuracy: 2)
     }
 
@@ -4675,7 +5172,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(passage.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(passage.isHittable, "The actual out-of-scope source paragraph must be visible.")
         XCTAssertFalse(app.links.matching(NSPredicate(format: "label ==[c] %@", "mechanical systems")).firstMatch.exists)
-        XCTAssertFalse(app.buttons["Close definition"].exists)
+        XCTAssertFalse(element(in: app, identifier: "reader-definition-card").exists)
         keepScreenshot(named: "2014 BC 3004.4 mechanical systems remains ordinary source text", from: app)
     }
 
@@ -4692,13 +5189,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         guard term.exists && term.isHittable else { return }
         let before = term.frame.minY
         term.tap()
-        let close = app.buttons["Close definition"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let definitionCard = element(in: app, identifier: "reader-definition-card")
+        XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "1613.2")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "types of soils present")).firstMatch.exists)
         keepScreenshot(named: "2014 seismic site class definition inside section 1613", from: app)
-        close.tap()
-        XCTAssertFalse(close.exists)
+        dismissDefinitionCard(definitionCard, in: app)
+        XCTAssertFalse(definitionCard.exists)
         XCTAssertEqual(term.frame.minY, before, accuracy: 2)
         keepScreenshot(named: "2014 seismic passage position retained after definition dismissal", from: app)
     }
@@ -4915,7 +5412,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "27-229")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.links.matching(NSPredicate(format: "label ==[c] %@", "terms")).firstMatch.exists)
         XCTAssertFalse(app.links.matching(NSPredicate(format: "label ==[c] %@", "shall")).firstMatch.exists)
-        XCTAssertFalse(app.buttons["Close definition"].exists)
+        XCTAssertFalse(element(in: app, identifier: "reader-definition-card").exists)
         keepScreenshot(named: "1968 Definitions chapter without generated term links", from: app)
     }
 
@@ -5180,7 +5677,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "The Fuel Gas paragraph containing the Title 28 link was unavailable."
         )
 
-        // The attributed link is on the third line of this fixture paragraph.
+        // Bring the link below the navigation bar before tapping its attributed run.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.42))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.68))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
         sourceParagraph.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: 0.42)).tap()
 
         XCTAssertTrue(
@@ -5708,10 +6208,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.5))
         let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
         start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(app.menuItems["Look Up"].exists, "A cross-provision selection should offer Apple's text actions.")
+        XCTAssertEqual(app.menuItems.matching(identifier: "Copy").count, 1)
+        XCTAssertTrue(element(in: app, identifier: "reader-selection-end-handle").isHittable)
         keepScreenshot(named: "One selection across Building Code 101.1 and 101.2", from: app)
 
-        let ask = app.menuItems["Ask Assistant"].firstMatch
-        XCTAssertTrue(ask.waitForExistence(timeout: 10), app.debugDescription)
+        let ask = revealReaderMenuItem("Ask Assistant", in: app)
+        XCTAssertTrue(ask.isHittable, app.debugDescription)
+        XCTAssertTrue(app.buttons["Share…"].exists || app.menuItems["Share…"].exists)
+        keepScreenshot(named: "Expanded iOS menu for one chapter selection", from: app)
         ask.tap()
         let excerpts = app.buttons["2 selected passages"]
         XCTAssertTrue(excerpts.waitForExistence(timeout: 15), app.debugDescription)
@@ -5754,10 +6260,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
         start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
 
-        let save = app.menuItems["Save to Evidence"].firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue(app.menuItems["Copy"].exists)
-        XCTAssertTrue(app.menuItems["Ask Assistant"].exists)
+        XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        let save = revealReaderMenuItem("Save to Evidence", in: app)
+        XCTAssertTrue(save.isHittable, app.debugDescription)
         save.tap()
 
         app.buttons["main-tab-saved"].tap()
@@ -5781,9 +6286,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                                                               "designation \"BC\".", "Saved text")).firstMatch
         XCTAssertTrue(savedParagraph.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
         XCTAssertFalse(app.buttons["Passage options"].exists)
-        app.buttons["Saved passage"].tap()
-        XCTAssertTrue(app.navigationBars["Saved passage"].waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "designation \"BC\".")).firstMatch.exists)
+        XCTAssertFalse(app.buttons["Saved passage"].exists)
+        XCTAssertTrue(app.buttons["Search this chapter"].isHittable)
+        let neighboringProvision = paragraph(containing: "Refer to Chapter 1 of Title 28")
+        reveal(neighboringProvision, in: app)
+        XCTAssertTrue(neighboringProvision.isHittable, "The saved passage opens in the full chapter.")
 #endif
     }
 
@@ -5791,10 +6298,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #if !DEBUG
         throw XCTSkip("Chapter selection uses the isolated Assistant fixture.")
 #else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        let app = launchFixtureProjectReader()
 
         func paragraph(containing text: String) -> XCUIElement {
             app.textViews.matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", text, text)).firstMatch
@@ -5837,7 +6341,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let secondFrame = second.frame
         screen.withOffset(CGVector(dx: secondFrame.minX + secondFrame.width * 0.18,
                                    dy: secondFrame.minY + secondFrame.height * 0.08)).tap()
-        XCTAssertTrue(ask.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(revealReaderMenuItem("Ask Assistant", in: app).isHittable, app.debugDescription)
 
         let lowerLine = second.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.7))
         end.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -5855,8 +6359,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(end.frame.midY, endY, accuracy: 1)
         keepScreenshot(named: "Chapter selection adjusted with both handles", from: app)
 
-        XCTAssertTrue(ask.waitForExistence(timeout: 10), app.debugDescription)
-        ask.tap()
+        let action = revealReaderMenuItem("Ask Assistant", in: app)
+        XCTAssertTrue(action.isHittable, app.debugDescription)
+        action.tap()
         let excerpts = app.buttons["2 selected passages"]
         XCTAssertTrue(excerpts.waitForExistence(timeout: 15), app.debugDescription)
         // The isolated backend uses a fixed citation label. Test its separate excerpts here,
@@ -5868,6 +6373,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(secondExcerpt.waitForExistence(timeout: 5), app.debugDescription)
         keepScreenshot(named: "Both excerpts after adjusting the selection handles", from: app)
 #endif
+    }
+
+    private func revealReaderMenuItem(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        let item = app.menuItems[title].firstMatch
+        let expandedItem = app.buttons[title].firstMatch
+        let next = app.buttons["Next Page"].firstMatch
+        for _ in 0..<5 {
+            if item.exists && item.isHittable { return item }
+            if expandedItem.exists && expandedItem.isHittable { return expandedItem }
+            guard next.exists && next.isHittable else { break }
+            next.tap()
+        }
+        return item
     }
 
     func testChapterSelectionHandleScrollsBeyondTheViewport() {
@@ -6146,7 +6664,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let sections = app.buttons["chapter-sections-toolbar"]
         XCTAssertTrue(sections.waitForExistence(timeout: 10), "Sections is unavailable in the Reader toolbar.")
         sections.tap()
-        XCTAssertTrue(app.buttons["chapter-sections-close"].waitForExistence(timeout: 10))
+        XCTAssertTrue(element(in: app, identifier: "chapter-sections-list").waitForExistence(timeout: 10))
+    }
+
+    private func dismissDefinitionCard(_ card: XCUIElement, in app: XCUIApplication) {
+        let area = card.frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let handle = app.buttons["reader-definition-handle"]
+        // The native fallback's scroll view starts 18 points below the sheet's handle.
+        let start = handle.exists ? handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            : origin.withOffset(CGVector(dx: area.midX - app.frame.minX, dy: area.minY - app.frame.minY - 12))
+        let end = origin.withOffset(CGVector(dx: area.midX - app.frame.minX, dy: app.frame.height - 32))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(waitForNonexistence(card), "The definition sheet should dismiss when dragged down from its handle.")
     }
 
     private func jumpToSection(_ sectionNumber: String, in app: XCUIApplication) {

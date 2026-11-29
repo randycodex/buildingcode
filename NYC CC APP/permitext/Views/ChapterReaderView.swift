@@ -16,11 +16,14 @@ struct ChapterReaderView: View {
     var rememberedNativeViewport: Binding<NativeReaderViewportPosition?> = .constant(nil)
     var rememberedAnchorID: Binding<String?> = .constant(nil)
     var linkedPassage: LinkedReaderPassage? = nil
+    var opensEvidenceWithContext = false
     var onNativeFallbackToHTML: ((String, String?) -> Void)? = nil
     var onNativeOpenReference: ((CodeSectionSummary) -> Void)? = nil
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
     @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
+    @Environment(\.evidenceReaderOpening) private var opening
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var blocks: [CodeLibraryViewModel.ChapterReaderBlockSummary] = []
     @State private var selectedJumpSectionID: Int64?
@@ -86,6 +89,7 @@ struct ChapterReaderView: View {
                     rememberedViewport: rememberedNativeViewport,
                     rememberedAnchorID: rememberedAnchorID,
                     linkedPassage: linkedPassage,
+                    opensEvidenceWithContext: opensEvidenceWithContext,
                     onFallbackToHTML: onNativeFallbackToHTML,
                     onOpenReference: onNativeOpenReference
                 )
@@ -142,16 +146,28 @@ struct ChapterReaderView: View {
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor)
+        .codeReaderNavigationBackground(standardVisibility: .hidden)
+        .codeEvidenceChapterHeader(accent: accentColor) {
+            ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor, compact: true)
                 .sourceProblemReporting(sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                ReaderCurrentSectionBookmarkButton(
-                    sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id,
-                    accentColor: accentColor)
+                .padding(.horizontal, CodeScreenMetrics.toolbarButtonSize)
+                .overlay(alignment: .trailing) {
+                    ReaderCurrentSectionBookmarkButton(
+                        sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id, accentColor: accentColor
+                    )
+                }
+        }
+        .toolbar {
+            if !isEvidenceReaderCard {
+                ToolbarItem(placement: .principal) {
+                    ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor)
+                        .sourceProblemReporting(sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ReaderCurrentSectionBookmarkButton(
+                        sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id,
+                        accentColor: accentColor)
+                }
             }
 
             ChapterReaderToolbarActions(canOpenSections: blocks.contains { !duplicateHeadingSectionIDs.contains($0.id) }) {
@@ -198,6 +214,7 @@ struct ChapterReaderView: View {
             library.noteChapterOpened(chapter: chapter)
             chapterSearchQuery = ""
             await loadBlocks(with: proxy)
+            if !Task.isCancelled { opening?.contentReady() }
         }
         .onDisappear {
             focusedSectionUpdateTask?.cancel()
@@ -346,7 +363,7 @@ struct ChapterReaderView: View {
     }
 
     private func jumpPickerSheet(proxy: ScrollViewProxy) -> some View {
-        ChapterSectionPicker(accent: accentColor, chapter: chapter, onClose: { isJumpPickerPresented = false }) {
+        ChapterSectionPicker(chapter: chapter, onClose: { isJumpPickerPresented = false }) {
             ForEach(visibleJumpBlocks) { block in
                 let title = jumpSheetLabel(for: block)
                 ChapterSectionPickerRow(
@@ -926,6 +943,7 @@ struct ReaderChapterTitle: View {
     let title: String
     let currentSection: String
     let accent: Color
+    var compact = false
 
     var body: some View {
         Text(title)
@@ -933,10 +951,38 @@ struct ReaderChapterTitle: View {
             .foregroundStyle(accent)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .frame(maxWidth: 250, minHeight: CodeScreenMetrics.toolbarButtonSize)
+            .frame(maxWidth: compact ? .infinity : 250, minHeight: compact ? 20 : CodeScreenMetrics.toolbarButtonSize)
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(currentSection)
             .accessibilityIdentifier("reader-chapter-title")
+    }
+}
+
+extension View {
+    func codeEvidenceChapterHeader<Header: View>(accent: Color, @ViewBuilder header: () -> Header) -> some View {
+        modifier(EvidenceChapterHeader(accent: accent, header: header()))
+    }
+}
+
+private struct EvidenceChapterHeader<Header: View>: ViewModifier {
+    let accent: Color
+    let header: Header
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+
+    func body(content: Content) -> some View {
+        if isEvidenceReaderCard {
+            VStack(spacing: 0) {
+                header
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
+                    .padding(.vertical, 7)
+                    .background { CodeAppBackdrop(accent: accent) }
+                content
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        } else {
+            content
+        }
     }
 }
 

@@ -20,7 +20,7 @@ assert.match(view, /_sectionMetadata = State\(initialValue: prepared\.sectionMet
 assert.match(view, /sectionTargets = \[\]\s+sectionMetadata = \.empty/);
 assert.match(view, /sectionTargets = prepared\.sectionTargets\s+sectionMetadata = prepared\.sectionMetadata/);
 assert.match(store, /try Task\.checkCancellation\(\)\s+let sectionMetadata = NativeReaderSectionMetadata\.prepare\(document: document\)\s+try Task\.checkCancellation\(\)/);
-assert.match(store, /estimatedMemoryCost: max\(route\.uncompressedByteCount \+ derivedCost\s+\+ sectionMetadata\.estimatedMemoryCost \+ navigationIndex\.estimatedMemoryCost, 1\)/);
+assert.match(store, /estimatedMemoryCost: max\(max\(route\.uncompressedByteCount,\s+document\.blocks\.count \* \d+\) \+ derivedCost\s+\+ sectionMetadata\.estimatedMemoryCost \+ navigationIndex\.estimatedMemoryCost, 1\)/);
 const fixture = String.raw`
 enum Kind { case heading, paragraph }
 struct Block { let kind:Kind; let sectionID:String?; let plainText:String; let anchorIDs:[String] }

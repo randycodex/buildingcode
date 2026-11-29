@@ -613,8 +613,15 @@ struct ChapterReaderToolbarActions: ToolbarContent {
     let canOpenSections: Bool
     let onSections: () -> Void
     let onSearch: () -> Void
+    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
 
     var body: some ToolbarContent {
+        if !isEvidenceReaderCard {
+            toolbarButtons
+        }
+    }
+
+    private var toolbarButtons: some ToolbarContent {
         IconToolbarGroup {
             Button(action: onSections) {
                 ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
@@ -633,32 +640,43 @@ struct ChapterReaderToolbarActions: ToolbarContent {
 }
 
 struct ChapterSectionPicker<Rows: View>: View {
-    let accent: Color
     var chapter: CodeChapter? = nil
     let onClose: () -> Void
     @ViewBuilder let rows: () -> Rows
 
     var body: some View {
-        NavigationStack {
-            List {
-                if let chapter {
-                    Text(chapter.title.isEmpty ? chapter.displayLabel : "\(chapter.displayLabel): \(chapter.title)")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                rows()
+        List {
+            if let chapter {
+                Text(chapter.title.isEmpty ? chapter.displayLabel : "\(chapter.displayLabel): \(chapter.title)")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done", action: onClose)
-                        .foregroundStyle(accent)
-                        .accessibilityIdentifier("chapter-sections-close")
-                }
-            }
+            rows()
         }
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, CodeScreenMetrics.topTitlePadding, for: .scrollContent)
+        .accessibilityIdentifier("chapter-sections-list")
+        .accessibilityAction(.escape, onClose)
+        .readerSheetSurface()
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+struct ReaderSheetSurface: View {
+    static let cornerRadius: CGFloat = 34
+
+    var body: some View {
+        Color(uiColor: .secondarySystemGroupedBackground)
+            .opacity(0.80)
+            .codeLiquidGlassRoundedRectangle(cornerRadius: Self.cornerRadius)
+    }
+}
+
+extension View {
+    func readerSheetSurface() -> some View {
+        presentationBackground { ReaderSheetSurface() }
+            .presentationCornerRadius(ReaderSheetSurface.cornerRadius)
     }
 }
 
