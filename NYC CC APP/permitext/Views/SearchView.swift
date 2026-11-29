@@ -491,7 +491,7 @@ struct SearchView: View {
                         .environment(\.evidenceReaderOpening, passageDetail.opening)
                         .environment(\.isBrowserTabActive, true)
                     } surface: {
-                        ReaderSheetSurface()
+                        Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
                     }
                 }
             }
