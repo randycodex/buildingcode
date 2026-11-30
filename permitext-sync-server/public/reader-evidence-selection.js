@@ -88,13 +88,16 @@ export function readerExcerptFields(value = {}) {
       if (valid.length) selectedExcerptOccurrences[quote] = valid;
     }
   }
-  return {selectedExcerpts, selectedExcerptOccurrences};
+  return {selectedExcerpts, selectedExcerptOccurrences,
+    ...(value?.includesWholeSection === true ? {includesWholeSection:true} : {})};
 }
 
 export function mergeReaderExcerptFields(...records) {
   const selectedExcerpts = new Set(), selectedExcerptOccurrences = Object.create(null);
+  let includesWholeSection = false;
   for (const record of records) {
     const fields = readerExcerptFields(record);
+    includesWholeSection ||= fields.includesWholeSection === true;
     for (const quote of fields.selectedExcerpts) {
       selectedExcerpts.add(quote);
       if (fields.selectedExcerptOccurrences[quote]) {
@@ -103,7 +106,8 @@ export function mergeReaderExcerptFields(...records) {
       }
     }
   }
-  return {selectedExcerpts:[...selectedExcerpts], selectedExcerptOccurrences};
+  return {selectedExcerpts:[...selectedExcerpts], selectedExcerptOccurrences,
+    ...(includesWholeSection ? {includesWholeSection:true} : {})};
 }
 
 // The outbox keeps one mutation per canonical project link. Combine pending
@@ -218,7 +222,7 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
     savedSignature = signature;
     ranges = [];
     savedBlocks = new Set(blockIDs);
-    wholeSection = Boolean(record) && !fields.selectedExcerpts.length && !aliases.length;
+    wholeSection = Boolean(record) && (fields.includesWholeSection || !fields.selectedExcerpts.length) && !aliases.length;
     if (!wholeSection && (record || aliases.some(a=>a.record))) {
       const {text} = content();
       const parts = provisions();
@@ -227,7 +231,7 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
         if (!saved) continue;
         const evidence = part.source ? readerExcerptFields(saved) : fields;
         const sectionID = String(part.source?.payload.sectionID ?? root.dataset.sectionId ?? '');
-        if (!evidence.selectedExcerpts.length && parts.length === aliases.length + 1) {
+        if ((evidence.includesWholeSection || !evidence.selectedExcerpts.length) && parts.length === aliases.length + 1) {
           ranges.push([part.from, part.to, sectionID]);
           continue;
         }

@@ -2974,6 +2974,57 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         }
     }
 
+    func testSavingSelectionKeepsTheSyncedWholeSection() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("local.sqlite")
+        let store = try UserDataStore(databaseURL: url)
+        let version = UserContentSyncCodeVersion.localNYC2022
+        let folder = try store.createFolder(name: "Evidence", address: "", description: "",
+            colorHex: CodeFolder.defaultColorHex, folderType: .project, codeVersion: version)
+        let clientID = try XCTUnwrap(store.allFolders().first { $0.id == folder }).clientID
+        let section: Int64 = 101
+        let now = Date()
+        let whole = ServerProjectSectionRecord(id: "owner:project-section:\(version):\(clientID):\(section):manual", userID: "owner", codeVersion: version,
+            folderClientID: clientID, folderType: .project, localFolderID: folder, sectionID: section,
+            scope: "manual", updatedAt: now, deletedAt: nil)
+        try store.applyServerUserContentMutation(.projectSection(whole))
+        let quote = "An exact saved selection"
+        try store.saveSelection([section: [quote]], toProject: folder, clientID: clientID, codeVersion: version)
+        let reopened = try UserDataStore(databaseURL: url)
+        XCTAssertEqual(try reopened.folderSectionEvidence(sectionID: section, folderID: folder, codeVersion: version),
+                       ReaderEvidenceText(excerpts: [quote], includesWholeSection: true))
+        XCTAssertEqual(try reopened.evidenceReferences(inFolder: folder).first?.includesWholeSection, true)
+
+        let selected = ServerProjectSectionRecord(id: "selection", userID: "owner", codeVersion: version,
+            folderClientID: clientID, folderType: .project, localFolderID: folder, sectionID: section,
+            scope: nil, updatedAt: now.addingTimeInterval(1), deletedAt: nil, selectedExcerpts: [quote])
+        try reopened.applyServerUserContentMutation(.projectSection(selected))
+        try reopened.applyServerUserContentMutation(.projectSection(whole))
+        XCTAssertEqual(try reopened.readerEvidence(codeVersion: version)[section]?[folder]?.coversWholeSection, true)
+
+        let legacyDatabase = try SQLiteConnection(path: url.path, readOnly: false)
+        try legacyDatabase.execute("ALTER TABLE folder_sections DROP COLUMN includes_whole_section;")
+        let upgraded = try UserDataStore(databaseURL: url)
+        XCTAssertEqual(try upgraded.evidenceReferences(inFolder: folder).first?.includesWholeSection, true)
+
+        let removedAt = now.addingTimeInterval(2)
+        let removed = ServerProjectSectionRecord(id: whole.id, userID: whole.userID, codeVersion: version,
+            folderClientID: clientID, folderType: .project, localFolderID: folder, sectionID: section,
+            scope: "manual", updatedAt: removedAt, deletedAt: removedAt)
+        try upgraded.applyServerUserContentMutation(.projectSection(removed))
+        XCTAssertEqual(try upgraded.folderSectionEvidence(sectionID: section, folderID: folder, codeVersion: version),
+                       ReaderEvidenceText(excerpts: [quote]))
+
+        let block = ServerProjectSectionRecord(id: "web-block", userID: "owner", codeVersion: version,
+            folderClientID: clientID, folderType: .project, localFolderID: folder, sectionID: 102,
+            scope: "manual", updatedAt: now, deletedAt: nil, blockID: "102-html-1")
+        try upgraded.applyServerUserContentMutation(.projectSection(block))
+        try upgraded.saveSelection([102: [quote]], toProject: folder, clientID: clientID, codeVersion: version)
+        XCTAssertEqual(try upgraded.readerEvidence(codeVersion: version)[102]?[folder]?.coversWholeSection, false)
+    }
+
     func testSavingSelectionsPreservesExactExcerptsPerProjectAndSyncsThem() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -3218,7 +3269,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
                                 codeVersion: version, occurrences: [1026: [excerpt: [8, 32]]])
         try store.saveNote(sectionID: 1026, codeVersion: version, body: "Private note")
         let removal = try XCTUnwrap(store.removeSection(1026, fromFolder: a, codeVersion: version))
-        XCTAssertEqual(removal, ReaderEvidenceText(excerpts: [excerpt], occurrences: [excerpt: [8, 32]]))
+        XCTAssertEqual(removal, ReaderEvidenceText(excerpts: [excerpt], occurrences: [excerpt: [8, 32]], includesWholeSection: true))
         XCTAssertEqual(Set(try store.folderMembership(codeVersion: version)[1026] ?? []), [b])
         XCTAssertTrue(try store.isBookmarked(sectionID: 1026, codeVersion: version))
         let delete = try XCTUnwrap(try store.pendingSyncQueueItems(limit: 30).first {

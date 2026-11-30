@@ -22,7 +22,7 @@ function positionsFor(occurrences, quote) {
 
 export function mergeProjectSectionSelection(previous, incoming, { advanceTimestamp = true } = {}) {
   if (incoming.deletedAt) {
-    const {selectedExcerpts, selectedExcerptOccurrences, ...tombstone} = incoming;
+    const {selectedExcerpts, selectedExcerptOccurrences, includesWholeSection, ...tombstone} = incoming;
     return tombstone;
   }
   const currentTime = Date.parse(incoming.updatedAt);
@@ -44,10 +44,14 @@ export function mergeProjectSectionSelection(previous, incoming, { advanceTimest
   const before = excerpts(previous);
   const added = excerpts(incoming);
   const quotes = [...new Set([...before, ...added])];
+  const coversWholeSection = (record, quotes) => Boolean(record && !record.blockID &&
+    (record.includesWholeSection === true || !quotes.length));
+  const hadWholeSection = coversWholeSection(previous, before);
+  const hasWholeSection = hadWholeSection || coversWholeSection(incoming, added);
   const oldPositions = occurrences(previous);
   const newPositions = occurrences(incoming);
   const entries = [];
-  let gainedSelection = quotes.length > before.length;
+  let gainedSelection = quotes.length > before.length || Boolean(quotes.length && hasWholeSection && !hadWholeSection);
   for (const quote of quotes) {
     const positions = new Set(positionsFor(oldPositions, quote));
     const previousCount = positions.size;
@@ -66,6 +70,8 @@ export function mergeProjectSectionSelection(previous, incoming, { advanceTimest
   else delete result.selectionResetAt;
   if (quotes.length) result.selectedExcerpts = quotes;
   else delete result.selectedExcerpts;
+  if (quotes.length && hasWholeSection) result.includesWholeSection = true;
+  else delete result.includesWholeSection;
   if (entries.length) result.selectedExcerptOccurrences = Object.fromEntries(entries);
   else delete result.selectedExcerptOccurrences;
   return result;

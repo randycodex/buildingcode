@@ -4226,7 +4226,7 @@ private final class NativeReaderTextGroupStore: ObservableObject {
     func passageRange(_ target: Int) -> NativeChapterSelectionRange? { passage(target)?.range }
 
     func savedText(_ evidence: ReaderEvidenceText, target: Int) -> NativeReaderSavedText {
-        if evidence.excerpts.isEmpty { return .whole }
+        if evidence.coversWholeSection { return .whole }
         if let cached = savedByTarget[target], cached.evidence == evidence { return cached.saved }
         let saved = passage(target)?.highlight(evidence) ?? .none
         savedByTarget[target] = (evidence, saved)

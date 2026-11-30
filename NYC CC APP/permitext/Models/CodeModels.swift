@@ -909,6 +909,8 @@ struct ServerProjectSectionRecord: Codable, Hashable, Sendable {
     var selectionResetAt: Date? = nil
     var evidenceRemovalID: String? = nil
     var evidenceActionAt: String? = nil
+    var includesWholeSection: Bool? = nil
+    var blockID: String? = nil
 
     var resolvedFolderType: CodeFolderType {
         folderType ?? .project
@@ -1154,7 +1156,8 @@ enum ServerUserContentMutation: Codable, Hashable, Sendable {
                     selectedExcerpts: ServerProjectSectionRecord.decodeExcerpts(payload.values["selectedExcerpts"]),
                     selectedExcerptOccurrences: ServerProjectSectionRecord.decodeOccurrences(payload.values["selectedExcerptOccurrences"]),
                     evidenceRemovalID: payload.values["evidenceRemovalID"],
-                    evidenceActionAt: payload.values["evidenceActionAt"]
+                    evidenceActionAt: payload.values["evidenceActionAt"],
+                    includesWholeSection: payload.values["includesWholeSection"] == "true" ? true : nil
                 )
             )
         case .continuity:
@@ -5101,6 +5104,7 @@ struct BookmarkedSection: Identifiable, Hashable, Sendable {
     let tags: [String]
     let bookmarkedAt: Date?
     var selectedExcerpts: [String] = []
+    var includesWholeSection = false
 
     init(
         id: Int64,

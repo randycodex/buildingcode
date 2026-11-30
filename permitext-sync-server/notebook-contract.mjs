@@ -133,6 +133,7 @@ export function normalizeNotebookEvidenceLinks(input) {
         sectionNumber: requiredText(source.sectionNumber, "Notebook evidence section number", 256),
         sectionTitle: requiredText(source.sectionTitle || source.title || "Section", "Notebook evidence section title", 1_000),
         sourceLibraryVersion: optionalText(source.sourceLibraryVersion || source.codeVersion, "Notebook evidence source-library version", 1_024),
+        ...(source.blockID ? { blockID: optionalText(source.blockID, "Notebook evidence source block", 256) } : {}),
         ...(source.scope === "section" ? { scope: "section" } : {})
       },
       passages,

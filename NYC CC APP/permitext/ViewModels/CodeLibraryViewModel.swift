@@ -6862,6 +6862,7 @@ final class CodeLibraryViewModel: ObservableObject {
             let persisted = try? userContentRepository.folderSectionEvidence(
                 sectionID: section.id, folderID: folderID, codeVersion: section.codeVersion)
             section.selectedExcerpts = persisted?.excerpts ?? removal.evidence.excerpts
+            section.includesWholeSection = (persisted ?? removal.evidence).includesWholeSection == true
             restored.append(section)
         }
         if !restored.isEmpty {
@@ -7100,6 +7101,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 let evidence = try? userContentRepository.folderSectionEvidence(
                     sectionID: row.id, folderID: project.id, codeVersion: codeVersion)
                 row.selectedExcerpts = evidence?.excerpts ?? excerpts[row.id] ?? []
+                if let evidence { row.includesWholeSection = evidence.includesWholeSection == true }
                 return row
             }
             updateProjectEvidenceRows(inFolder: project.id, adding: savedRows)
@@ -8400,6 +8402,7 @@ struct ProjectEvidenceVersionSnapshot: Sendable {
     let annotationEntries: [UserAnnotationEntry]
     let bookmarkCreatedAtBySectionID: [Int64: Date]
     var selectedExcerptsByFolderID: [Int64: [Int64: [String]]] = [:]
+    var combinedCapturesByFolderID: [Int64: Set<Int64>] = [:]
 }
 
 struct ProjectPresentationSnapshot: Sendable {
@@ -8421,6 +8424,7 @@ private enum ProjectPresentationSnapshotAssembler {
     ) throws -> ProjectPresentationSnapshot {
         var sectionIDsByFolderAndVersion: [Int64: [String: [Int64]]] = [:]
         var excerptsByVersionAndFolder: [String: [Int64: [Int64: [String]]]] = [:]
+        var combinedCapturesByVersionAndFolder: [String: [Int64: Set<Int64>]] = [:]
         var requiredCodeVersions = Set(try repository.savedCodeVersions())
         let storedReferences = try (repository as? UserDataStore)?.evidenceReferences(inFolders: folders.map(\.id))
         for folder in folders {
@@ -8432,6 +8436,9 @@ private enum ProjectPresentationSnapshotAssembler {
                 if !reference.selectedExcerpts.isEmpty {
                     excerptsByVersionAndFolder[reference.codeVersion, default: [:]][folder.id, default: [:]][reference.sectionID] =
                         reference.selectedExcerpts
+                }
+                if reference.includesWholeSection {
+                    combinedCapturesByVersionAndFolder[reference.codeVersion, default: [:]][folder.id, default: []].insert(reference.sectionID)
                 }
                 requiredCodeVersions.insert(reference.codeVersion)
             }
@@ -8452,7 +8459,8 @@ private enum ProjectPresentationSnapshotAssembler {
                 tagsBySectionID: try repository.tagsBySectionID(codeVersion: codeVersion),
                 annotationEntries: try repository.annotationEntries(codeVersion: codeVersion),
                 bookmarkCreatedAtBySectionID: try repository.bookmarkCreatedAtBySectionID(codeVersion: codeVersion),
-                selectedExcerptsByFolderID: excerptsByVersionAndFolder[codeVersion] ?? [:]
+                selectedExcerptsByFolderID: excerptsByVersionAndFolder[codeVersion] ?? [:],
+                combinedCapturesByFolderID: combinedCapturesByVersionAndFolder[codeVersion] ?? [:]
             )
         }
 
@@ -8700,6 +8708,7 @@ actor ProjectPresentationBuilder {
             rowsByFolderID[folder.id] = ProjectEvidenceConsolidator.consolidated(evidenceRecords).map { row in
                 var row = row
                 row.selectedExcerpts = snapshot.versions[row.codeVersion]?.selectedExcerptsByFolderID[folder.id]?[row.id] ?? []
+                row.includesWholeSection = snapshot.versions[row.codeVersion]?.combinedCapturesByFolderID[folder.id]?.contains(row.id) == true
                 return row
             }
         }

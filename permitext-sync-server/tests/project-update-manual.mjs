@@ -226,4 +226,41 @@ for(const scenario of ['changed','unchanged','offline','cancel','editing','editi
  if(scenario==='editing-during-read')assert(h.notice(),'Interrupted reads remain available for the next UPDATE');
 }
 const disabled=harness();assert.equal(await disabled.c.applyPendingProjectUpdates({automatic:true}),false);assert.deepEqual(disabled.calls,[]);
+
+// Both an open Project tab and a closed cached screen must stop presenting the
+// previous snapshot after a manual pull. Mount the replacement directly in an
+// open menu, where selecting the current top-level tab is a no-op.
+for (const scenario of ['open', 'closed', 'refresh-failed']) {
+ const calls=[];
+ const presentation={section:'questions',columnScrolls:{questions:72}};
+ let synced=false;
+ let stored=observeProjectUpdate({}, {projectID:'p',domain:'project',version:2,
+  updatedAt:'2026-10-24T04:00:02Z',manual:true}, 'here');
+ const panel={};
+ const mount={contains:element=>element===panel};
+ const screen={element:panel,isOpen:()=>scenario!=='closed',getPresentationState:()=>presentation,
+  dispose(){calls.push('dispose');context.projectDetailsScreen=null;}};
+ const context=vm.createContext({automaticContentUpdatesEnabled,connectionStatus:null,
+  projectUpdatesApplying:new Set(),projectUpdateAutoGuards:new Map(),projectUpdateReviewRequired:new Set(),projectUpdateEditingGeneration:0,
+  activeWorkspaceID:'w',activeWorkspaceRecord:()=>({projectID:'p'}),canonicalUpdateProjectID:id=>id,projectUpdateRuntimeKey:()=> 'u:p',
+  captureAccountRequest:()=>({userID:'u'}),isCurrentAccountRequest:()=>true,confirmWorkspaceTransition:async()=>true,
+  pendingProjectUpdate:()=>projectUpdateNotice(stored,'p'),projectUpdateRecords:()=>stored,
+  writeProjectUpdateRecords(records){calls.push('acknowledge');stored=records;},acknowledgeProjectUpdates,
+  acknowledgeReturnSyncRevisions(){},renderProjectUpdateBadge(){},saveWorkspaceState(){},
+  projectDetailsScreen:screen,workspaceMenu:scenario==='closed'?null:{tab:'project',panels:{project:mount}},
+  detachedProjectWindow:false,workspaceProject:()=>({id:'p',openQuestions:synced?[{id:'phone-question'}]:[]}),
+  refreshSyncedWorkspaceInPlace:async({shouldApply})=>{assert(shouldApply());synced=true;},
+  async openProjectDetailsScreen(section,options){
+   assert.equal(section,'questions');assert.equal(options.mount,mount);assert(options.shouldApply());
+   assert.deepEqual(context.workspaceProject().openQuestions,[{id:'phone-question'}]);
+   if (scenario==='refresh-failed') return false;
+   context.projectDetailsScreen={isOpen:()=>true,restorePresentation:snapshot=>{assert.equal(snapshot,presentation);calls.push('restore');}};
+   return true;
+  },requirePendingProjectUpdateReview(){stored=requireProjectUpdateReview(stored,'p');},showWebNotice:async()=>calls.push('error')});
+ vm.runInContext(actual('applyPendingProjectUpdates'),context);
+ assert.equal(await context.applyPendingProjectUpdates(),scenario!=='refresh-failed');
+ assert.deepEqual(calls,scenario==='open'?['dispose','restore','acknowledge']:
+  scenario==='closed'?['dispose','acknowledge']:['dispose','error']);
+ assert.equal(Boolean(projectUpdateNotice(stored,'p')),scenario==='refresh-failed');
+}
 console.log('Manual content updates: no periodic or cross-tab downloads, durable local uploads, one explicit version check, first-use refresh, unchanged fast path, double-click coalescing, cancellation, errors, newer revisions and account/workspace/editor races passed.');

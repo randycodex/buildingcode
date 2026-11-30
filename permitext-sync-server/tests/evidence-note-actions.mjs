@@ -40,6 +40,50 @@ for(const mode of ['paragraph','section','excerpt','no-note','missing','edition'
   if(expected){assert.equal(calls[0][1].codeVersion,'2014');assert.equal(calls[0][1].sectionID,'source');assert.equal(calls[0][1].scope,mode==='section'?'section':undefined);assert.equal(calls[0][2],mode==='section'?`${exact}\nAnother paragraph, not the selection.`:mode==='excerpt'?'Precise saved excerpt':exact);}}
 }
 
+// Check the citation in the actual Note document, including an unsaved open
+// draft. A removed reference, different edition or different quote can be added.
+{
+ const start=source.indexOf('function notebookContainsEvidenceCapture(');
+ const end=source.indexOf('\nfunction renderResearchNotebookHandoff(',start);
+ const stored={id:'earlier',source:{sourceLibraryVersion:'2014',sectionID:'101',scope:'section'},passages:[{exact}]};
+ const capture={...stored,id:'new'};
+ const document={document:[{children:[{content:[{type:'permitextReference',props:{referenceKind:'selectedPassage',referenceID:stored.id}}]}]}]};
+ const card={id:'closed',document,evidenceLinks:[stored]};
+ let saves=0;
+ const context=vm.createContext({researchProjectID:p=>p.id,notebookColumnMounts:new Map(),navigator:{onLine:true},
+  loadNotebookDraft:async()=>null,requireCurrentAccountRequest(){},
+  async postResearch(route){assert.equal(route,'/notebook/cards/get');return {card};}});
+ vm.runInContext(source.slice(start,end),context);
+ assert(context.notebookContainsEvidenceCapture(document,[stored],capture));
+ assert(!context.notebookContainsEvidenceCapture({document:[]},[stored],capture));
+ assert(!context.notebookContainsEvidenceCapture(document,[stored],{...capture,source:{...capture.source,sourceLibraryVersion:'2022'}}));
+ assert(!context.notebookContainsEvidenceCapture(document,[stored],{...capture,passages:[{exact:'Other text'}]}));
+ assert(!context.notebookContainsEvidenceCapture(document,[stored],{...capture,source:{...capture.source,scope:''}}));
+ assert(context.notebookContainsEvidenceCapture(document,[stored],{...capture,source:{...capture.source,blockID:'new-block'}}));
+ assert(!context.notebookContainsEvidenceCapture(document,[{...stored,source:{...stored.source,blockID:'old-block'}}],
+  {...capture,source:{...capture.source,blockID:'new-block'}}));
+ const result={};
+ assert.equal(await context.appendResearchReferenceToNote({id:'p'},{kind:'saved',card},{},'m',{userID:'u'},()=>true,
+  {deduplicate:true,evidenceLink:capture,result}),card);
+ assert.equal(result.alreadyAdded,true);
+ const mounted='mountState.insertLinkedReference = ';
+ const insertStart=source.indexOf(mounted)+mounted.length;
+ const insertEnd=source.indexOf('\n    };',insertStart)+6;
+ const activeCard={id:'open',evidenceLinks:[]}, body={document:[]};
+ const mountContext=vm.createContext({activeCard,disposed:false,notebookReadOnly:false,saveConflict:false,
+  requestIdentity:{},requireCurrentAccountRequest(){},notebookContainsEvidenceCapture:context.notebookContainsEvidenceCapture,
+  editorMount:{getDocument:()=>body,appendReference(reference){body.document.push({content:[{type:'permitextReference',props:reference}]});}},
+  draftDocument:null,markNotebookDirty(){},persistFocusedDraft:async()=>{saves++;}});
+ const insert=vm.runInContext(`(${source.slice(insertStart,insertEnd)})`,mountContext);
+ const reference={referenceKind:'selectedPassage',referenceID:capture.id};
+ assert.deepEqual(await Promise.all([
+  insert('open',reference,capture,[],null,{deduplicate:true}),
+  insert('open',{...reference,referenceID:'retry'},{...capture,id:'retry'},[],null,{deduplicate:true})
+ ]),[true,false]);
+ assert.equal(saves,1);
+ assert.equal(body.document.length,1);
+}
+
 const nodes=[],calls=[];
 const element=tag=>{const node={tag,children:[],dataset:{},attrs:{},isConnected:true,classList:{add(){}},
  append(...items){this.children.push(...items);},prepend(...items){this.children.unshift(...items);},
@@ -55,6 +99,7 @@ const c=vm.createContext({document:{createElement:element},window:{getSelection:
  openSavedItemInReader:async(_item,pane,options)=>{assert.equal(pane,'evidence');calls.push(options?.forceNewReader?'new reader':'reader');},
  openSavedEvidenceMenu:(_row,anchor,menu)=>{assert.equal(anchor.attrs['aria-haspopup'],'menu');menu.hidden=false;},
  startFocusedResearchFromSavedItem:async()=>calls.push('research'),
+ showNotebookSavedLink:()=>({remove(){}}),
  addSavedEvidenceToNotebook:async(_anchor,_item,id)=>{assert.equal(id,'project');calls.push('note');},
  animateSavedRowRemoval:async()=>{},persistSectionBookmark:async(_item,saved)=>{assert.equal(saved,false);calls.push('remove');return true;},
  showWebNotice:()=>assert.fail('Unexpected notice'),refreshOpenSavedPanes:async()=>{}});

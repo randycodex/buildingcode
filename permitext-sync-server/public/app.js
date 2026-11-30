@@ -1,4 +1,4 @@
-import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=3";
+import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=4";
 import { normalizeNoteResearch } from "./note-research.js?v=1";
 import {buildProjectWorkspaceURL, createProjectURLCatalog, mergeProjectURLNames, parseProjectWorkspaceURL, projectURLSlug} from './project-urls.js?v=1';
 import { createReaderShortcuts, readerShortcutLabel } from "./reader-shortcuts.js?v=22";
@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-search-detail-color-v2729";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-evidence-notes-sync-v2730";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-search-detail-color-v2729";
+} from "./offline-storage.js?v=20261129-evidence-notes-sync-v2730";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -1767,11 +1767,23 @@ async function applyPendingProjectUpdates({automatic = false, checkForUpdates = 
     }
     if (pending.domains.sync && Number(syncedContent?.latestEventID || 0) < pending.domains.sync.version) return false;
     if (!shouldApply()) return false;
-    if (pending.domains.project && projectDetailsScreen?.isOpen()) {
-      const presentation = projectDetailsScreen.getPresentationState();
-      projectDetailsScreen.dispose(); projectDetailsScreen = null;
-      await openProjectDetailsScreen(null, {shouldApply});
-      if (shouldApply()) projectDetailsScreen?.restorePresentation(presentation);
+    if (pending.domains.project || pending.domains.sync) {
+      const screen = projectDetailsScreen;
+      const menu = workspaceMenu;
+      const mount = menu?.tab === "project" && (!screen || menu.panels.project.contains(screen.element))
+        ? menu.panels.project : null;
+      const presentation = screen?.isOpen() ? screen.getPresentationState() : mount ? menu.projectUpdatePresentation : null;
+      screen?.dispose();
+      if (workspaceProject() && (mount || presentation && detachedProjectWindow)) {
+        if (mount) menu.projectUpdatePresentation = presentation;
+        const panelIsCurrent = () => shouldApply() && (!mount || workspaceMenu === menu && menu.tab === "project");
+        const refreshed = await openProjectDetailsScreen(presentation?.section, {mount, shouldApply:panelIsCurrent});
+        if (panelIsCurrent()) {
+          if (!refreshed || !projectDetailsScreen?.isOpen()) throw new Error("Project information could not be refreshed. Try syncing again.");
+          if (presentation) projectDetailsScreen.restorePresentation(presentation);
+          if (mount) delete menu.projectUpdatePresentation;
+        }
+      }
     }
     if (!shouldApply()) return false;
     writeProjectUpdateRecords(acknowledgeProjectUpdates(projectUpdateRecords(), projectID, pending.domains));
@@ -16513,6 +16525,11 @@ function savedEvidenceKey(value, codeVersion = "") {
   return `${version}:${sectionID}:${blockID}`;
 }
 
+function projectLinkCoversWholeSection(link) {
+  return !normalizeAnnotationBlockID(link.blockID || link.anchorID || link.contentBlockID) &&
+    (link.includesWholeSection === true || !link.selectedExcerpts?.length);
+}
+
 function savedCodeGroupKey(item) {
   const prefix = String(item?.codePrefix || item?.code || "BC").toUpperCase();
   const version = syncCodeVersion(item?.codeVersion || syncCodeVersionForPrefix(prefix));
@@ -17183,12 +17200,14 @@ function workspaceSavedEvidenceKeys(summary = currentContentSummary()) {
   const keys = new Set();
   keys.excerpts = new Map();
   keys.blocks = new Map();
+  keys.wholeSections = new Set();
   if (project) for (const item of summary.projectSections || []) {
     if (!projectSectionBelongsToProject(item, project)) continue;
     const key = savedEvidenceKey(item);
     keys.add(key);
     if (item.selectedExcerpts?.length) keys.excerpts.set(key, mergeReaderExcerptFields(keys.excerpts.get(key) || {}, item));
     const blockID = normalizeAnnotationBlockID(item.blockID || item.anchorID || item.contentBlockID);
+    if (projectLinkCoversWholeSection(item)) keys.wholeSections.add(key);
     if (blockID) {
       const sectionKey = savedEvidenceKey({ ...item, blockID: "", anchorID: "", contentBlockID: "" });
       if (!keys.blocks.has(sectionKey)) keys.blocks.set(sectionKey, new Set());
@@ -17536,7 +17555,8 @@ async function persistSectionInProject(project, sectionPayload) {
     const key = savedEvidenceKey(sectionPayload);
     const existing = currentContentSummary().projectSections.filter(link => !link.scope &&
       savedEvidenceKey(link) === key && projectSectionBelongsToProject(link, project));
-    sectionPayload = {...sectionPayload, ...mergeReaderExcerptFields(...existing, sectionPayload)};
+    sectionPayload = {...sectionPayload, ...mergeReaderExcerptFields(...existing, sectionPayload),
+      ...(existing.some(projectLinkCoversWholeSection) ? {includesWholeSection:true} : {})};
   }
   const record = projectSectionRecordForSection(project, sectionPayload);
   const current = (state.localProjectSections || []).filter((item) => item.id !== record.id);
@@ -19023,7 +19043,9 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   const evidence = sectionWrapper._readerEvidence;
   evidence.payload = readerPassagePayload(section, reader, annotationTargetForSection(section, reader));
   sectionWrapper._refreshReaderEvidence = keys => {
-    const savedRecord = key => keys?.has(key) ? keys.excerpts?.get(key) ?? {} : undefined;
+    const savedRecord = key => keys?.has(key) ? {
+      ...keys.excerpts?.get(key), includesWholeSection: keys.wholeSections?.has(key) === true
+    } : undefined;
     evidence.update(savedRecord(evidenceKey), [...(sectionWrapper._readerEvidenceAliases?.values() || [])].map(source => ({
       ...source, record: savedRecord(savedEvidenceKey(source.payload))
     })), evidenceDetail ? keys?.blocks?.get(evidenceKey) : undefined);
@@ -19884,15 +19906,16 @@ async function openCalculationNotebook(project, card) {
   }
 }
 
-function showNotebookSavedLink(anchor, project, card) {
+function showNotebookSavedLink(anchor, project, card, messageText = "Saved to Notebook") {
   const container = anchor.closest(".inline-comment, .occupant-load-body") || anchor.parentElement;
   container.querySelector(".passage-notebook-saved")?.remove();
   const message = document.createElement("div"); message.className = "passage-notebook-saved";
-  const status = document.createElement("span"); status.setAttribute("role", "status"); status.textContent = "Saved to Notebook";
+  const status = document.createElement("span"); status.setAttribute("role", "status"); status.textContent = messageText;
   const open = document.createElement("button"); open.type = "button"; open.className = "ghost-button"; open.textContent = "Open in Notebook";
   open.addEventListener("click", () => void openCalculationNotebook(project, card).catch(error => showWebNotice("Note not opened", error.message)));
   open.hidden = !card?.id;
   message.append(status, open); container.append(message);
+  return message;
 }
 
 async function closeCalculatorColumn() {
@@ -20198,7 +20221,7 @@ function captureCodeBlocksForNotebook(blocks) {
   };
 }
 
-async function addPassageToNotebook(anchor, source, exact, sourceBlocks = null) {
+async function addPassageToNotebook(anchor, source, exact, sourceBlocks = null, {fromEvidence = false} = {}) {
   const project = workspaceProject();
   if (!project) throw new Error("Create a Project before adding a passage to a Note.");
   if (!String(exact || "").trim()) throw new Error("The passage is still loading. Try again.");
@@ -20230,10 +20253,13 @@ async function addPassageToNotebook(anchor, source, exact, sourceBlocks = null) 
   const reference = { referenceKind: "selectedPassage", referenceID: link.id, label };
   const resume = {kind:'reader', source:link.source, exact:String(exact).trim()};
   if (destination.kind !== 'new') {
+    const result = {};
     const card = await appendResearchReferenceToNote(project,destination,reference,`passage-note:${link.id}`,identity,current,
-      {evidenceLink:link,blocks:sourceBlocks,comments});
+      {evidenceLink:link,blocks:sourceBlocks,comments,deduplicate:fromEvidence,result});
     if (card && current()) {
       rememberWorkingResearchNote(projectID,card,resume);
+      if (fromEvidence) showNotebookSavedLink(anchor, project, card,
+        `${result.alreadyAdded ? "Already in" : "Added to"} ${card.title || "Untitled Note"}`);
     }
     return;
   }
@@ -20248,7 +20274,8 @@ async function addPassageToNotebook(anchor, source, exact, sourceBlocks = null) 
   publishSavedNotebookCard(projectID, payload.card);
   if (!current()) return;
   rememberWorkingResearchNote(projectID, payload.card, resume);
-  showNotebookSavedLink(anchor, project, payload.card);
+  showNotebookSavedLink(anchor, project, payload.card,
+    fromEvidence ? `Added to ${payload.card.title || "Untitled Note"}` : undefined);
 }
 
 function renderInlineCommentBox(section, reader, target = annotationTargetForSection(section, reader), options = {}) {
@@ -30538,7 +30565,26 @@ async function chooseResearchNoteDestination(project, container, current, {messa
   return {kind:'saved',card};
 }
 
-async function appendResearchReferenceToNote(project, destination, reference, mutationID, identity, current, {evidenceLink = null, blocks = null, comments = []} = {}) {
+function notebookContainsEvidenceCapture(document, links, capture) {
+  const sourceKey = link => {
+    const source = link.source || {};
+    return [source.sourceLibraryVersion || source.codeVersion, String(source.sectionID || source.sourceID || ""),
+      source.scope || "", (link.passages || []).map(passage => String(passage.exact || "").trim())];
+  };
+  const expected = JSON.stringify(sourceKey(capture));
+  const blockID = capture.source?.blockID;
+  // Older Note records kept the exact quote but did not store its block ID.
+  const matchingIDs = new Set(links.filter(link => JSON.stringify(sourceKey(link)) === expected &&
+    (!blockID || !link.source?.blockID || link.source.blockID === blockID)).map(link => link.id));
+  const containsReference = blocks => blocks.some(block =>
+    (Array.isArray(block.content) && block.content.some(node =>
+      node.type === "permitextReference" && node.props?.referenceKind === "selectedPassage" && matchingIDs.has(node.props.referenceID))) ||
+    containsReference(block.children || []));
+  return matchingIDs.size > 0 && containsReference(document?.document || []);
+}
+
+async function appendResearchReferenceToNote(project, destination, reference, mutationID, identity, current,
+  {evidenceLink = null, blocks = null, comments = [], deduplicate = false, result = null} = {}) {
   const projectID = researchProjectID(project);
   const openMount = destination.kind === 'open' ? destination.mount
     : [...notebookColumnMounts.values()].find(mount => mount.panel.dataset.projectId === projectID && mount.activeCardID() === destination.card.id);
@@ -30553,7 +30599,8 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
       throw new Error('The destination Note changed or is unavailable. Try adding it again.');
     }
     if (!current()) return null;
-    await openMount.insertLinkedReference(target.id, reference, evidenceLink, comments, blocks);
+    const inserted = await openMount.insertLinkedReference(target.id, reference, evidenceLink, comments, blocks, {deduplicate});
+    if (result) result.alreadyAdded = inserted === false;
     return {...target,title:target.title || 'Untitled Note'};
   }
   if (navigator.onLine === false) throw new Error('Reconnect to update this Note.');
@@ -30566,6 +30613,10 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
   if (!current()) return null;
   if (card.archivedAt || card.deletedAt) throw new Error('This Note is archived or deleted. Choose another Note.');
   if (!Array.isArray(card.document?.document)) throw new Error('Open this Note to review its document before adding material.');
+  if (deduplicate && notebookContainsEvidenceCapture(card.document, card.evidenceLinks || [], evidenceLink)) {
+    if (result) result.alreadyAdded = true;
+    return card;
+  }
   const document = structuredClone(card.document);
   document.document.push(...notebookReferenceBlocks(reference, evidenceLink?.passages, comments, blocks));
   const payload = await postResearch('/notebook/cards/save', {...card,projectID,cardID:card.id, expectedVersion:card.version,
@@ -33381,12 +33432,14 @@ async function renderProjectNotebook(project, options = {}) {
     mountState.focusCard = loadCard;
     mountState.insertionTarget = () => !disposed && !notebookReadOnly && !saveConflict && activeCard && editorMount
       ? { id: activeCard.id, title: activeCard.title, identity: notebookCardIdentity(activeCard) } : null;
-    mountState.insertLinkedReference = async (cardID, reference, evidenceLink = null, comments = [], sourceBlocks = null) => {
+    mountState.insertLinkedReference = async (cardID, reference, evidenceLink = null, comments = [], sourceBlocks = null,
+      {deduplicate = false} = {}) => {
       requireCurrentAccountRequest(requestIdentity);
       if (disposed || notebookReadOnly || saveConflict || activeCard?.id !== cardID || !editorMount) {
         throw new Error("The destination Note changed or is unavailable. Choose it again.");
       }
       const previousLinks = activeCard.evidenceLinks || [];
+      if (deduplicate && notebookContainsEvidenceCapture(editorMount.getDocument(), previousLinks, evidenceLink)) return false;
       if (evidenceLink) activeCard.evidenceLinks = [...previousLinks, evidenceLink];
       try {
         if (editorMount.appendReference(reference, evidenceLink?.passages, comments, sourceBlocks) === false) throw new Error("The Note editor is still loading. Try again.");
@@ -33397,6 +33450,7 @@ async function renderProjectNotebook(project, options = {}) {
       draftDocument = editorMount.getDocument();
       markNotebookDirty();
       await persistFocusedDraft();
+      return true;
     };
 
 
@@ -41208,9 +41262,11 @@ async function performSavedPanelHydration(panel, savedInstance, paneID, options 
   const selectedFolderLinks = (summary.projectSections || []).filter((link) =>
     selectedFolder && projectSectionBelongsToProject(link, selectedFolder));
   const selectionsByKey = new Map();
+  const wholeSections = new Set();
   selectedFolderLinks.forEach(link => {
-    if (!link.selectedExcerpts) return;
     const key = savedEvidenceKey(link);
+    if (projectLinkCoversWholeSection(link)) wholeSections.add(key);
+    if (!link.selectedExcerpts?.length) return;
     const selection = mergeReaderExcerptFields(selectionsByKey.get(key), link);
     if (selection.selectedExcerpts.length) selectionsByKey.set(key, selection);
   });
@@ -41266,7 +41322,7 @@ async function performSavedPanelHydration(panel, savedInstance, paneID, options 
         .map((item) => {
           const key = savedEvidenceKey(item);
           const selection = selectionsByKey.get(key);
-          if (selection) return { ...item, ...selection };
+          if (selection) return { ...item, ...selection, includesWholeSection: wholeSections.has(key) };
           return item.savedColumnKind === "bookmark" &&
             !normalizeAnnotationBlockID(item.blockID) && selectedFolderSectionEvidenceKeys.has(key)
             ? { ...item, projectSavedScope: "section" }
@@ -42403,7 +42459,8 @@ async function hydrateSavedColumnItems(items = []) {
       const chapterID = detail.chapterID || chapter?.id || item.chapterID || "";
       const chapterNumber = chapter?.chapterNumber || detail.chapterNumber || item.chapterNumber || "";
       const savedContentComparisonText = String(rawPreview).replace(/\s+/g, " ").trim();
-      const evidenceScope = selectedText ? "Passage" : !blockID ? "Whole section" : block?.kind === "table" || /<table\b/i.test(block?.html || "")
+      const evidenceScope = selectedText ? (item.includesWholeSection ? "Whole section and saved passages" : "Passage")
+        : !blockID ? "Whole section" : block?.kind === "table" || /<table\b/i.test(block?.html || "")
         ? "Table" : block?.kind === "image" || /<img\b/i.test(block?.html || "") ? "Figure" : "Passage";
       return {
         ...item,
@@ -42420,7 +42477,7 @@ async function hydrateSavedColumnItems(items = []) {
         previewText: savedContentComparisonText.slice(0, 240)
       };
     } catch {
-      if (selectedText) return { ...item, evidenceScope: "Passage", savedContentComparisonText: selectedText,
+      if (selectedText) return { ...item, evidenceScope: item.includesWholeSection ? "Whole section and saved passages" : "Passage", savedContentComparisonText: selectedText,
         previewText: selectedText.replace(/\s+/g, " ").trim().slice(0, 240) };
       return { ...item, previewText: String(item.previewText || "").replace(/\s+/g, " ").trim().slice(0, 240) };
     }
@@ -42719,14 +42776,14 @@ async function addSavedEvidenceToNotebook(anchor, item, projectID = "") {
     chapterNumber: chapter?.chapterNumber || detail.chapterNumber || "", blockID
   };
   const selectedText = Array.isArray(item.selectedExcerpts) ? item.selectedExcerpts.at(-1) : "";
-  if (selectedText) return addPassageToNotebook(anchor, source, selectedText);
+  if (selectedText) return addPassageToNotebook(anchor, source, selectedText, null, {fromEvidence:true});
   const blocks = blockID
     ? annotatedBlocksForSection(section).filter(block => normalizeAnnotationBlockID(block.id || block.tableID || block.imageID) === blockID)
     : section.blocks || [];
   if (!blocks.length) throw new Error("This saved passage is unavailable. Open its source and try again.");
   const { exact, blocks: sourceBlocks } = captureCodeBlocksForNotebook(blocks);
   if (!String(exact || "").trim()) throw new Error("This saved passage has no text to add to a Note.");
-  await addPassageToNotebook(anchor, blockID ? source : {...source, scope: "section"}, exact, sourceBlocks);
+  await addPassageToNotebook(anchor, blockID ? source : {...source, scope: "section"}, exact, sourceBlocks, {fromEvidence:true});
 }
 
 function openSavedEvidenceMenu(row, anchor, menu) {
@@ -42917,9 +42974,13 @@ function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnaps
       noteButton.addEventListener("click", async () => {
         if (noteButton.disabled) return;
         noteButton.disabled = true;
+        const pending = showNotebookSavedLink(menuButton, null, null, "Adding to note…");
         try { await addSavedEvidenceToNotebook(menuButton, item, options.researchProjectID || ""); }
         catch (error) { if (noteButton.isConnected) await showWebNotice("Passage not added", error.message); }
-        finally { if (noteButton.isConnected) noteButton.disabled = false; }
+        finally {
+          pending.remove();
+          if (noteButton.isConnected) noteButton.disabled = false;
+        }
       });
       actions.prepend(noteButton);
     }

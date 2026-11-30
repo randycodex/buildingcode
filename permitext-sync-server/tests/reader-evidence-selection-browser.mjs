@@ -11,6 +11,7 @@ const sync = vm.createContext({
   state, coalesceQueuedReaderSelection, mergeReaderExcerptFields, activeAccount:() => account,
   requirePrivateWorkspaceWritable(){},requireAvailableProject(){},workspaceProjectUnavailable:()=>false,projectRecordID:project=>project.id, captureAccountRequest(){}, requireCurrentAccountRequest(){},
   hasCapability:() => true, savedEvidenceKey:item => item.sectionID, projectSectionBelongsToProject:() => true,
+  normalizeAnnotationBlockID:value=>value||'',
   currentContentSummary:() => ({projectSections:state.localProjectSections.length ? state.localProjectSections : [remote]}),
   projectSectionRecordForSection:(project,payload) => ({...payload,id:'link',userID:'test'}),
   projectSectionMutationForSection:(project,payload) => ({projectSection:{...payload,id:'link',userID:'test',updatedAt:new Date().toISOString()}}),
@@ -19,7 +20,8 @@ const sync = vm.createContext({
   syncReaderNoteBookmarkButtons(){}, syncSearchResultBookmarkButtons(){}, refreshProjectMembershipPanes:async()=>{},
   pushMutation:async()=>{throw Error('Offline');}, isSessionAuthenticationError:()=>false, refreshProjectSourceConsumers:async()=>{}
 });
-for (const [start,end] of [['function enqueueSyncMutation(', 'async function pushMutationBatch('],
+for (const [start,end] of [['function projectLinkCoversWholeSection(', 'function savedCodeGroupKey('],
+  ['function enqueueSyncMutation(', 'async function pushMutationBatch('],
   ['async function persistSectionInProject(', 'async function persistSectionFolderSelection(']]) {
   vm.runInContext(app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start))),sync);
 }
@@ -36,6 +38,10 @@ await add(1);
 assert.equal(pending().selectionResetAt,deletedAt);
 assert(Date.parse(pending().updatedAt) > Date.parse(deletedAt));
 assert.deepEqual(pending().selectedExcerptOccurrences.again,[1]);
+state.localProjectSections = [{sectionID:1,id:'link'}];
+await add(0);
+assert.equal(state.localProjectSections[0].includesWholeSection,true,'The browser keeps whole-section coverage while a selection is pending.');
+assert.equal(pending().includesWholeSection,undefined,'A selection cannot re-upload a whole section that another device might have removed.');
 
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 const source = await readFile(new URL('../public/reader-evidence-selection.js',import.meta.url),'utf8');
@@ -118,10 +124,12 @@ try {
     root.append(body);
     saved.mount(body, 1);
     const wholeWithMountedBody = show();
+    saved.update({includesWholeSection:true,selectedExcerpts:['Fire Code']});
+    const wholeWithSavedQuote = show();
     saved.update(undefined);
     const afterUnsave = show();
     return {captured,exact,onlySecond,uniqueOnly,invalid,across,coloredAcross,rebound,merged,afterRemove,
-      aliasSave,aliasPaint,split,aliasDestination,wholeOwner,wholeAlias,wholeHeading,wholeWithMountedBody,afterUnsave};
+      aliasSave,aliasPaint,split,aliasDestination,wholeOwner,wholeAlias,wholeHeading,wholeWithMountedBody,wholeWithSavedQuote,afterUnsave};
   },source);
   assert.deepEqual(results.captured,{selectedExcerpts:['lot line'],selectedExcerptOccurrences:{'lot line':[1]}});
   assert.equal(results.exact,'lot line');
@@ -143,6 +151,7 @@ try {
   assert.equal(results.wholeAlias,'101.2 Scope. repeat repeat');
   assert.equal(results.wholeHeading,'101.4.5 Fire prevention.');
   assert.equal(results.wholeWithMountedBody,'101.4.5 Fire prevention. The Fire Code shall apply.');
+  assert.equal(results.wholeWithSavedQuote,results.wholeWithMountedBody);
   assert.equal(results.afterUnsave,'');
   console.log('Evidence selection passed across virtual rows, inline links, catalog subsections and multiple paragraphs. Legacy ambiguity, queue coalescing, stale-device saves and delete/re-save passed.');
 } finally { await browser.close(); }

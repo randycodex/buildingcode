@@ -36,7 +36,8 @@ for(const scenario of ['success','cancel','failure','newer','account']) {
     projectUpdateIsApplying:()=>false,pendingProjectUpdate:()=>projectUpdateNotice(stored,'p'),projectUpdateRecords:()=>stored,
     renderProjectUpdateBadge(){},confirmWorkspaceTransition:async()=>scenario!=='cancel',
     refreshSyncedWorkspaceInPlace:async()=>{calls.push('render');if(scenario==='failure')throw Error('Offline');if(scenario==='account')current=false;if(scenario==='newer')stored=observeProjectUpdate(stored,event(3),'here');},
-    workspaceProject:()=>({id:'p'}),projectDetailsScreen:null,writeProjectUpdateRecords:value=>stored=value,acknowledgeProjectUpdates,acknowledgeReturnSyncRevisions(){},
+    workspaceProject:()=>({id:'p'}),projectDetailsScreen:null,workspaceMenu:null,detachedProjectWindow:false,notebookColumnMounts:new Map(),
+    writeProjectUpdateRecords:value=>stored=value,acknowledgeProjectUpdates,acknowledgeReturnSyncRevisions(){},
     saveWorkspaceState:()=>calls.push('save'),showWebNotice:async()=>calls.push('error')});
   vm.runInContext(actual('applyPendingProjectUpdates')+'\n'+actual('applyProjectUpdatesFromBadge'),c);await c.applyProjectUpdatesFromBadge();
   if(scenario==='success')assert.equal(projectUpdateNotice(stored,'p'),null);

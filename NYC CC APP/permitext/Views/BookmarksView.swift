@@ -1801,7 +1801,7 @@ private struct ProjectEvidencePassagePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onOpenReader) {
-                Label("Open in Reader", systemImage: "book")
+                Label(bookmark.includesWholeSection ? "Open whole section in Reader" : "Open in Reader", systemImage: "book")
                     .font(.subheadline.weight(.semibold))
                     .frame(minHeight: 44)
             }
@@ -1819,6 +1819,11 @@ private struct ProjectEvidencePassagePreview: View {
                             .filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        if bookmark.includesWholeSection {
+                            Text("Saved passages")
+                                .font(.subheadline.weight(.semibold))
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         ForEach(bookmark.selectedExcerpts.indices, id: \.self) { index in
                             Text(bookmark.selectedExcerpts[index])
                                 .textSelection(.enabled)
@@ -3253,6 +3258,11 @@ struct ProjectView: View {
                     .foregroundStyle(bookmarkAccent)
             }
             let preview = bookmark.selectedExcerpts.last ?? bookmark.nonRepeatingPreviewText
+            if bookmark.includesWholeSection {
+                Text("Whole section and saved passages")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if !preview.isEmpty {
                 Text(preview)
                     .font(.body)

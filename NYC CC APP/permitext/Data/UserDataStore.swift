@@ -6,6 +6,9 @@ struct ReaderEvidenceText: Equatable {
     var excerpts: [String]
     var offsets: [String: [Int]] = [:]
     var occurrences: [String: [Int]] = [:]
+    var includesWholeSection: Bool? = nil
+
+    var coversWholeSection: Bool { includesWholeSection ?? excerpts.isEmpty }
 
     /// Combine distinct occurrences from concurrent devices and ignore unrelated quote keys.
     mutating func addOccurrences(_ added: [String: [Int]]) {
@@ -16,6 +19,8 @@ struct ReaderEvidenceText: Equatable {
         }
     }
 }
+
+typealias ProjectEvidenceReference = (sectionID: Int64, codeVersion: String, selectedExcerpts: [String], includesWholeSection: Bool)
 
 protocol UserContentRepository {
     func bookmarkedSectionIDs(codeVersion: String) throws -> [Int64]
@@ -55,7 +60,7 @@ protocol UserContentRepository {
     func folderMembership(codeVersion: String) throws -> [Int64: [Int64]]
     func readerEvidence(codeVersion: String) throws -> [Int64: [Int64: ReaderEvidenceText]]
     func sections(inFolder folderID: Int64, codeVersion: String) throws -> [Int64]
-    func evidenceReferences(inFolder folderID: Int64) throws -> [(sectionID: Int64, codeVersion: String, selectedExcerpts: [String])]
+    func evidenceReferences(inFolder folderID: Int64) throws -> [ProjectEvidenceReference]
     func createFolder(name: String, address: String, description: String, structuredFacts: [ProjectStructuredFact], colorHex: String, folderType: CodeFolderType, codeVersion: String) throws -> Int64
     func updateFolder(id: Int64, name: String, address: String, description: String, structuredFacts: [ProjectStructuredFact], colorHex: String, folderType: CodeFolderType, codeVersion: String) throws
     func updateProjectWorkflow(id: Int64, openQuestions: [ProjectOpenQuestion]?, recordsChecklist: [ProjectChecklistRecord]?, codeVersion: String) throws
@@ -638,6 +643,7 @@ final class UserDataStore: UserContentRepository {
                                                          intents: intents)
                 var saved = existing ?? ReaderEvidenceText(excerpts: [])
                 saved.excerpts = mergeFolderSectionExcerpts(existing?.excerpts, excerpts)
+                if !saved.excerpts.isEmpty, existing?.coversWholeSection == true { saved.includesWholeSection = true }
                 saved.addOccurrences(occurrences[sectionID] ?? [:])
                 guard existing != saved else { continue }
                 var added = ReaderEvidenceText(excerpts: excerpts)
@@ -1095,6 +1101,7 @@ final class UserDataStore: UserContentRepository {
         try addColumnIfMissing(table: "folder_sections", column: "selected_excerpts_json", definition: "TEXT")
         try addColumnIfMissing(table: "folder_sections", column: "reader_excerpt_offsets", definition: "TEXT")
         try addColumnIfMissing(table: "folder_sections", column: "selected_excerpt_occurrences", definition: "TEXT")
+        try migrateWholeSectionEvidenceIfNeeded()
         try addColumnIfMissing(table: "sync_queue", column: "mutation_updated_at", definition: "TEXT NOT NULL DEFAULT ''")
         try backfillSyncColumns()
     }
@@ -1102,6 +1109,29 @@ final class UserDataStore: UserContentRepository {
     private func addColumnIfMissing(table: String, column: String, definition: String) throws {
         if try !columnNames(in: table).contains(where: { $0.caseInsensitiveCompare(column) == .orderedSame }) {
             try connection.execute("ALTER TABLE \(table) ADD COLUMN \(column) \(definition);")
+        }
+    }
+
+    private func migrateWholeSectionEvidenceIfNeeded() throws {
+        guard try !columnNames(in: "folder_sections").contains("includes_whole_section") else { return }
+        try performTransaction {
+            try connection.execute("ALTER TABLE folder_sections ADD COLUMN includes_whole_section INTEGER;")
+            // Older builds cached both web links but showed only the quote.
+            // Recover that whole-section capture without re-uploading anything.
+            try connection.execute("""
+                UPDATE folder_sections AS local SET includes_whole_section = 1
+                WHERE local.selected_excerpts_json IS NOT NULL AND local.selected_excerpts_json <> '[]'
+                  AND EXISTS (
+                    SELECT 1 FROM remote_evidence AS remote
+                    WHERE remote.folder_id = local.folder_id AND remote.code_version = local.code_version
+                      AND remote.section_id = local.section_id AND json_valid(remote.payload)
+                      AND json_extract(remote.payload, '$.projectSection.deletedAt') IS NULL
+                      AND (json_extract(remote.payload, '$.projectSection.includesWholeSection') = 1 OR (
+                        json_array_length(remote.payload, '$.projectSection.selectedExcerpts') IS NULL
+                        AND substr(remote.record_id, -length(':' || local.section_id || ':manual')) = ':' || local.section_id || ':manual'
+                      ))
+                  );
+                """)
         }
     }
 
@@ -2389,7 +2419,7 @@ final class UserDataStore: UserContentRepository {
         let intents = try latestFolderSectionIntents()
         let statement = try connection.prepare(
             """
-            SELECT section_id, folder_id, updated_at, selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences
+            SELECT section_id, folder_id, updated_at, selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences, includes_whole_section
             FROM folder_sections
             WHERE code_version = ?;
             """
@@ -2411,7 +2441,8 @@ final class UserDataStore: UserContentRepository {
             ) {
                 result[sectionID, default: [:]][folderID] = decodeReaderEvidence(
                     excerpts: connection.stringOrNil(at: 3, in: statement),
-                    offsets: connection.stringOrNil(at: 4, in: statement), occurrences: connection.stringOrNil(at: 5, in: statement))
+                    offsets: connection.stringOrNil(at: 4, in: statement), occurrences: connection.stringOrNil(at: 5, in: statement),
+                    includesWholeSection: sqlite3_column_type(statement, 6) == SQLITE_NULL ? nil : connection.int64(at: 6, in: statement) != 0)
             }
         }
         return result
@@ -2723,11 +2754,11 @@ final class UserDataStore: UserContentRepository {
         }
     }
 
-    func evidenceReferences(inFolder folderID: Int64) throws -> [(sectionID: Int64, codeVersion: String, selectedExcerpts: [String])] {
+    func evidenceReferences(inFolder folderID: Int64) throws -> [ProjectEvidenceReference] {
         try evidenceReferences(inFolder: folderID, intents: latestFolderSectionIntents())
     }
 
-    func evidenceReferences(inFolders folderIDs: [Int64]) throws -> [Int64: [(sectionID: Int64, codeVersion: String, selectedExcerpts: [String])]] {
+    func evidenceReferences(inFolders folderIDs: [Int64]) throws -> [Int64: [ProjectEvidenceReference]] {
         guard !folderIDs.isEmpty else { return [:] }
         let intents = try latestFolderSectionIntents()
         return try Dictionary(uniqueKeysWithValues: folderIDs.map {
@@ -2737,10 +2768,10 @@ final class UserDataStore: UserContentRepository {
 
     private func evidenceReferences(
         inFolder folderID: Int64, intents: [FolderSectionIdentity: LocalSyncIntent]
-    ) throws -> [(sectionID: Int64, codeVersion: String, selectedExcerpts: [String])] {
+    ) throws -> [ProjectEvidenceReference] {
         let statement = try connection.prepare(
             """
-            SELECT section_id, code_version, selected_excerpts_json, updated_at
+            SELECT section_id, code_version, selected_excerpts_json, updated_at, includes_whole_section
             FROM folder_sections
             WHERE folder_id = ?;
             """
@@ -2748,7 +2779,7 @@ final class UserDataStore: UserContentRepository {
         defer { connection.finalize(statement) }
         sqlite3_bind_int64(statement, 1, folderID)
 
-        var references: [(sectionID: Int64, codeVersion: String, selectedExcerpts: [String])] = []
+        var references: [ProjectEvidenceReference] = []
         while try connection.step(statement) == SQLITE_ROW {
             let sectionID = connection.int64(at: 0, in: statement)
             let codeVersion = connection.string(at: 1, in: statement)
@@ -2758,7 +2789,8 @@ final class UserDataStore: UserContentRepository {
             references.append((
                 sectionID: sectionID,
                 codeVersion: codeVersion,
-                selectedExcerpts: ServerProjectSectionRecord.decodeExcerpts(connection.stringOrNil(at: 2, in: statement)) ?? []
+                selectedExcerpts: ServerProjectSectionRecord.decodeExcerpts(connection.stringOrNil(at: 2, in: statement)) ?? [],
+                includesWholeSection: connection.int64(at: 4, in: statement) != 0
             ))
         }
         return references
@@ -2843,6 +2875,8 @@ final class UserDataStore: UserContentRepository {
                                                      intents: latestFolderSectionIntents())
             var saved = existing ?? ReaderEvidenceText(excerpts: [])
             saved.excerpts = mergeFolderSectionExcerpts(saved.excerpts, evidence.excerpts)
+            let coversWhole = existing?.coversWholeSection == true || evidence.coversWholeSection
+            saved.includesWholeSection = saved.excerpts.isEmpty ? (coversWhole ? nil : false) : (coversWhole ? true : nil)
             saved.offsets.merge(evidence.offsets, uniquingKeysWith: { current, _ in current })
             saved.addOccurrences(evidence.occurrences)
             try upsertFolderSection(sectionID, target: target, codeVersion: codeVersion, saved: saved, added: evidence,
@@ -2850,10 +2884,10 @@ final class UserDataStore: UserContentRepository {
         }
     }
 
-    private func decodeReaderEvidence(excerpts: String?, offsets: String?, occurrences: String?) -> ReaderEvidenceText {
+    private func decodeReaderEvidence(excerpts: String?, offsets: String?, occurrences: String?, includesWholeSection: Bool?) -> ReaderEvidenceText {
         ReaderEvidenceText(excerpts: ServerProjectSectionRecord.decodeExcerpts(excerpts) ?? [],
             offsets: ServerProjectSectionRecord.decodeOccurrences(offsets) ?? [:],
-            occurrences: ServerProjectSectionRecord.decodeOccurrences(occurrences) ?? [:])
+            occurrences: ServerProjectSectionRecord.decodeOccurrences(occurrences) ?? [:], includesWholeSection: includesWholeSection)
     }
 
     func folderSectionEvidence(sectionID: Int64, folderID: Int64, codeVersion: String) throws -> ReaderEvidenceText? {
@@ -2864,7 +2898,7 @@ final class UserDataStore: UserContentRepository {
         sectionID: Int64, folderID: Int64, codeVersion: String, intents: [FolderSectionIdentity: LocalSyncIntent]?
     ) throws -> ReaderEvidenceText? {
         let statement = try connection.prepare(
-            "SELECT selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences, updated_at FROM folder_sections WHERE folder_id = ? AND code_version = ? AND section_id = ?;"
+            "SELECT selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences, updated_at, includes_whole_section FROM folder_sections WHERE folder_id = ? AND code_version = ? AND section_id = ?;"
         )
         defer { connection.finalize(statement) }
         sqlite3_bind_int64(statement, 1, folderID)
@@ -2875,7 +2909,8 @@ final class UserDataStore: UserContentRepository {
                                                 rowUpdatedAt: dateFromDatabase(connection.string(at: 3, in: statement)),
                                                 intents: intents) { return nil }
         return decodeReaderEvidence(excerpts: connection.stringOrNil(at: 0, in: statement),
-                                    offsets: connection.stringOrNil(at: 1, in: statement), occurrences: connection.stringOrNil(at: 2, in: statement))
+                                    offsets: connection.stringOrNil(at: 1, in: statement), occurrences: connection.stringOrNil(at: 2, in: statement),
+                                    includesWholeSection: sqlite3_column_type(statement, 4) == SQLITE_NULL ? nil : connection.int64(at: 4, in: statement) != 0)
     }
 
     private func mergeFolderSectionExcerpts(_ existing: [String]?, _ added: [String]) -> [String] {
@@ -2891,9 +2926,10 @@ final class UserDataStore: UserContentRepository {
             """
             INSERT INTO folder_sections (
                 client_id, owner_id, visibility, sync_state, folder_id,
-                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, selected_excerpt_occurrences, reader_excerpt_offsets
+                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, selected_excerpt_occurrences, reader_excerpt_offsets,
+                includes_whole_section
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
             ON CONFLICT(folder_id, code_version, section_id) DO UPDATE SET
                 client_id = excluded.client_id,
                 owner_id = excluded.owner_id,
@@ -2904,7 +2940,8 @@ final class UserDataStore: UserContentRepository {
                 deleted_at = NULL,
                 selected_excerpts_json = excluded.selected_excerpts_json,
                 selected_excerpt_occurrences = excluded.selected_excerpt_occurrences,
-                reader_excerpt_offsets = excluded.reader_excerpt_offsets;
+                reader_excerpt_offsets = excluded.reader_excerpt_offsets,
+                includes_whole_section = excluded.includes_whole_section;
             """
         )
         defer { connection.finalize(statement) }
@@ -2927,6 +2964,9 @@ final class UserDataStore: UserContentRepository {
         if !saved.offsets.isEmpty {
             try connection.bind(text: String(decoding: try JSONEncoder().encode(saved.offsets), as: UTF8.self), index: 12, to: statement)
         }
+        if let includesWholeSection = saved.includesWholeSection {
+            sqlite3_bind_int(statement, 13, includesWholeSection ? 1 : 0)
+        }
         // Send only this action: a concurrent remote delete/re-save may have
         // invalidated earlier selections still present in our local snapshot.
         var values = ["folderClientID": target.folderClientID, "folderType": target.folderType.rawValue]
@@ -2940,6 +2980,7 @@ final class UserDataStore: UserContentRepository {
         if !added.occurrences.isEmpty {
             values["selectedExcerptOccurrences"] = String(decoding: try JSONEncoder().encode(added.occurrences), as: UTF8.self)
         }
+        if added.includesWholeSection == true { values["includesWholeSection"] = "true" }
         _ = try connection.step(statement)
         try enqueueSyncOperation(
             entityType: .folderSection,
@@ -3590,7 +3631,8 @@ final class UserDataStore: UserContentRepository {
                 deletedAt: record.deletedAt,
                 serverEventID: record.serverEventID,
                 selectedExcerpts: record.selectedExcerpts,
-                selectedExcerptOccurrences: record.selectedExcerptOccurrences, selectionResetAt: record.selectionResetAt
+                selectedExcerptOccurrences: record.selectedExcerptOccurrences, selectionResetAt: record.selectionResetAt,
+                includesWholeSection: record.includesWholeSection, blockID: record.blockID
             ))
         case .workboard:
             return mutation
@@ -3841,11 +3883,13 @@ final class UserDataStore: UserContentRepository {
             """
             INSERT OR IGNORE INTO folder_sections (
                 client_id, owner_id, visibility, sync_state, folder_id,
-                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences
+                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences,
+                includes_whole_section
             )
             SELECT
                 client_id, owner_id, visibility, sync_state, ?,
-                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences
+                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, reader_excerpt_offsets, selected_excerpt_occurrences,
+                includes_whole_section
             FROM folder_sections
             WHERE folder_id = ? AND code_version = ?;
             """
@@ -3950,8 +3994,8 @@ final class UserDataStore: UserContentRepository {
         }
     }
 
-    // Old desktop whole-section links have a separate ":manual" server ID. Both
-    // links share one local row, whose selected words take precedence in the Reader.
+    // Web whole-section links have a separate ":manual" server ID. The
+    // local row also holds any independently saved excerpts for that section.
     private func isSeparateManualLink(_ record: ServerProjectSectionRecord, folderID: Int64) throws -> Bool {
         guard record.scope == "manual", record.selectedExcerpts?.isEmpty != false else { return false }
         let statement = try connection.prepare("""
@@ -3976,10 +4020,14 @@ final class UserDataStore: UserContentRepository {
         ) else {
             return
         }
-        if try isSeparateManualLink(record, folderID: folderID) { return }
+        let isManualSibling = try isSeparateManualLink(record, folderID: folderID)
+        let previous = try folderSectionEvidence(sectionID: record.sectionID, folderID: folderID, codeVersion: record.codeVersion)
+        let incoming = record.selectedExcerpts ?? []
+        let incomingWhole = record.blockID?.isEmpty != false && (record.includesWholeSection == true || incoming.isEmpty)
         var saved: ReaderEvidenceText
+        var coversWhole = incomingWhole
         if let reset = record.selectionResetAt, !rebuildingSibling {
-            saved = ReaderEvidenceText(excerpts: record.selectedExcerpts ?? [])
+            saved = ReaderEvidenceText(excerpts: incoming)
             // The server sends a complete post-deletion snapshot. Only newer,
             // unacknowledged local actions belong to this lifetime.
             for item in try localIntentQueueItems(entityType: .folderSection) where item.state != .synced
@@ -3987,28 +4035,34 @@ final class UserDataStore: UserContentRepository {
                 && localCodeVersion(item.payload.codeVersion) == record.codeVersion && item.payload.values["scope"] == record.scope
                 && item.operationType == .upsert {
                 let values = item.payload.values
-                saved.excerpts = mergeFolderSectionExcerpts(saved.excerpts, ServerProjectSectionRecord.decodeExcerpts(values["selectedExcerpts"]) ?? [])
+                let queued = ServerProjectSectionRecord.decodeExcerpts(values["selectedExcerpts"]) ?? []
+                coversWhole = coversWhole || queued.isEmpty || values["includesWholeSection"] == "true"
+                saved.excerpts = mergeFolderSectionExcerpts(saved.excerpts, queued)
                 saved.addOccurrences(ServerProjectSectionRecord.decodeOccurrences(values["selectedExcerptOccurrences"]) ?? [:])
             }
         } else {
-            saved = try folderSectionEvidence(sectionID: record.sectionID, folderID: folderID, codeVersion: record.codeVersion)
-                ?? ReaderEvidenceText(excerpts: [])
-            saved.excerpts = mergeFolderSectionExcerpts(saved.excerpts, record.selectedExcerpts ?? [])
+            saved = previous ?? ReaderEvidenceText(excerpts: [])
+            coversWhole = coversWhole || previous?.coversWholeSection == true
+            saved.excerpts = mergeFolderSectionExcerpts(saved.excerpts, incoming)
         }
+        saved.includesWholeSection = saved.excerpts.isEmpty ? (coversWhole ? nil : false) : (coversWhole ? true : nil)
         saved.addOccurrences(record.selectedExcerptOccurrences ?? [:])
         let timestamp = isoFormatter.string(from: record.updatedAt)
         let statement = try connection.prepare(
             """
             INSERT INTO folder_sections (
                 client_id, owner_id, visibility, sync_state, folder_id,
-                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, selected_excerpt_occurrences
+                code_version, section_id, added_at, updated_at, deleted_at, selected_excerpts_json, selected_excerpt_occurrences,
+                includes_whole_section
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
             ON CONFLICT(folder_id, code_version, section_id) DO UPDATE SET
-                client_id = excluded.client_id, owner_id = excluded.owner_id, visibility = excluded.visibility,
+                client_id = CASE WHEN ? THEN folder_sections.client_id ELSE excluded.client_id END,
+                owner_id = excluded.owner_id, visibility = excluded.visibility,
                 sync_state = excluded.sync_state, updated_at = MAX(folder_sections.updated_at, excluded.updated_at), deleted_at = NULL,
                 selected_excerpts_json = excluded.selected_excerpts_json,
                 selected_excerpt_occurrences = excluded.selected_excerpt_occurrences,
+                includes_whole_section = excluded.includes_whole_section,
                 reader_excerpt_offsets = CASE WHEN ? THEN NULL ELSE folder_sections.reader_excerpt_offsets END;
             """
         )
@@ -4030,7 +4084,11 @@ final class UserDataStore: UserContentRepository {
             let json = String(decoding: try JSONEncoder().encode(saved.occurrences), as: UTF8.self)
             try connection.bind(text: json, index: 11, to: statement)
         }
-        sqlite3_bind_int(statement, 12, record.selectionResetAt == nil ? 0 : 1)
+        if let includesWholeSection = saved.includesWholeSection {
+            sqlite3_bind_int(statement, 12, includesWholeSection ? 1 : 0)
+        }
+        sqlite3_bind_int(statement, 13, isManualSibling ? 1 : 0)
+        sqlite3_bind_int(statement, 14, record.selectionResetAt == nil || rebuildingSibling ? 0 : 1)
         _ = try connection.step(statement)
     }
 
@@ -4042,7 +4100,19 @@ final class UserDataStore: UserContentRepository {
             clientID: record.folderClientID ?? legacyClientID,
             codeVersion: record.codeVersion
         ) ?? (record.folderClientID == nil ? record.localFolderID : nil) {
-            if try isSeparateManualLink(record, folderID: folderID) { return }
+            if try isSeparateManualLink(record, folderID: folderID) {
+                guard record.blockID?.isEmpty != false else { return }
+                let statement = try connection.prepare("""
+                    UPDATE folder_sections SET includes_whole_section = NULL
+                    WHERE code_version = ? AND folder_id = ? AND section_id = ?;
+                    """)
+                defer { connection.finalize(statement) }
+                try connection.bind(text: record.codeVersion, index: 1, to: statement)
+                sqlite3_bind_int64(statement, 2, folderID)
+                sqlite3_bind_int64(statement, 3, record.sectionID)
+                _ = try connection.step(statement)
+                return
+            }
             try deleteRows(sql: "DELETE FROM folder_sections WHERE code_version = ? AND folder_id = ? AND section_id = ?;", codeVersion: record.codeVersion, firstID: folderID, secondID: record.sectionID)
         } else if record.folderClientID == nil && record.localFolderID == nil {
             // Legacy untargeted removals cover all memberships. An unknown explicit

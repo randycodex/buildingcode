@@ -69,4 +69,24 @@ export async function verifyProjectEvidenceRemoval({ userID, push, pull }) {
   await push([lastRemoval]);
   await push([undo]);
   assert.deepEqual(memberships(await pull()), final, "Retries preserve the restored entries");
+
+  // Older iPhones use the same canonical link ID for both scopes. A quote
+  // arriving on that link must leave the original whole section in Evidence.
+  const narrow = link("untouched", untouched, {
+    selectedExcerpts: [quote], selectedExcerptOccurrences: { [quote]: [1] }, updatedAt: time(2_000)
+  });
+  await push([narrow]);
+  await push([narrow]);
+  const combined = memberships(await pull()).filter(record => record.sectionID === untouched);
+  assert.equal(combined.length, 1);
+  assert.equal(combined[0].includesWholeSection, true);
+  assert.deepEqual(combined[0].selectedExcerpts, [quote]);
+  assert.deepEqual(combined[0].selectedExcerptOccurrences, { [quote]: [1] });
+
+  await push([link("untouched", untouched, { updatedAt: time(3_000), deletedAt: time(3_000) })]);
+  assert.equal(memberships(await pull()).some(record => record.sectionID === untouched), false);
+  await push([link("untouched", untouched, { selectedExcerpts: [quote], updatedAt: time(4_000) })]);
+  const fresh = memberships(await pull()).find(record => record.sectionID === untouched);
+  assert.equal(fresh.includesWholeSection, undefined, "A deliberate deletion ends the old whole-section save");
+  assert.deepEqual(fresh.selectedExcerpts, [quote]);
 }
