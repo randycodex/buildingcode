@@ -106,7 +106,8 @@ struct BrowseView: View {
             .navigationDestination(item: $openedChapter) { opening in
                 let destination = chapterDestination(opening)
                 if opening.fromTile {
-                    destination.cardZoomDestination(id: opening.chapter.id, in: chapterCardNamespace, reduceMotion: reduceMotion)
+                    destination.cardZoomDestination(id: opening.chapter.id, in: chapterCardNamespace,
+                                                    reduceMotion: reduceMotion, fillsCorners: true)
                 } else {
                     destination
                 }
@@ -1276,11 +1277,61 @@ extension View {
     }
 
     @ViewBuilder
-    func cardZoomDestination<ID: Hashable>(id: ID, in namespace: Namespace.ID, reduceMotion: Bool) -> some View {
+    func cardZoomDestination<ID: Hashable>(id: ID, in namespace: Namespace.ID, reduceMotion: Bool,
+                                          fillsCorners: Bool = false) -> some View {
         if #available(iOS 18.0, *), !reduceMotion {
-            self.navigationTransition(.zoom(sourceID: id, in: namespace))
+            self.background {
+                if fillsCorners { CardZoomBackdrop() }
+            }
+            .navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
             self
+        }
+    }
+}
+
+private struct CardZoomBackdrop: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            guard let coordinator = transitionCoordinator, coordinator.isAnimated,
+                  coordinator.viewController(forKey: .to) === parent,
+                  let source = coordinator.viewController(forKey: .from),
+                  navigationController?.viewControllers.dropLast().contains(where: { $0 === source }) == true
+            else { return }
+
+            var backdrop: UIView?
+            coordinator.animate(alongsideTransition: { transition in
+                let container = transition.containerView
+                guard let destination = transition.view(forKey: .to), destination.superview === container else { return }
+
+                // The native zoom still clips the destination after it fills the screen.
+                // Finish the compositor fade while the card grows so deferred chapter
+                // layout cannot leave a partially dimmed backdrop around the corners.
+                let fill = UIView(frame: container.bounds)
+                fill.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                fill.isUserInteractionEnabled = false
+                fill.backgroundColor = CodeAppBackdrop.platformColor
+                container.insertSubview(fill, belowSubview: destination)
+                backdrop = fill
+
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                destination.layer.shadowOpacity = 0
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = 0
+                fade.toValue = 1
+                fade.duration = transition.transitionDuration / 2
+                fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                fill.layer.add(fade, forKey: "cardZoomBackdrop")
+                CATransaction.commit()
+            }, completion: { _ in
+                backdrop?.removeFromSuperview()
+            })
         }
     }
 }
@@ -1382,12 +1433,13 @@ struct CodeAppBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
 
-    static let color = Color(uiColor: UIColor { traits in
+    static let platformColor = UIColor { traits in
         if traits.userInterfaceStyle == .dark {
             return UIColor.systemGroupedBackground.resolvedColor(with: traits)
         }
         return .white
-    })
+    }
+    static let color = Color(uiColor: platformColor)
 
     var body: some View {
         isEvidenceReaderCard ? Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)) : Self.color

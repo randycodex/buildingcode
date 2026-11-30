@@ -748,6 +748,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(isPinned(chapters))
         keepScreenshot(named: "Appendix heading directly above the cards", from: app)
 
+        firstAppendix.tap()
+        XCTAssertTrue(app.staticTexts["reader-chapter-title"].waitForExistence(timeout: 20))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(firstAppendix.wait(for: \.isHittable, toEqual: true, timeout: 10))
+
         moveFirstAppendix(to: restingCardY + 14)
         XCTAssertTrue(isPinned(chapters), "Chapters should stay until Appendix A reaches the first chapter card's position")
         XCTAssertTrue(inlineAppendix.exists, "The inline Appendix heading must remain visible until the pinned title takes over")

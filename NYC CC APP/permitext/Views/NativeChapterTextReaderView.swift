@@ -740,10 +740,14 @@ struct NativeChapterTextReaderView: View {
             // settles. This preview does not participate in scroll geometry or
             // accept interaction, and never changes the destination identity.
             GeometryReader { geometry in
-                let saved = rememberedViewport.wrappedValue
-                let matchesViewport = !explicitNavigation && saved?.routeID == route.id && saved?.blockID == target
-                    && saved?.theme == library.readerTheme
-                    && abs((saved?.width ?? 0) - Double(geometry.size.width)) < 1
+                let savedViewportY = rememberedViewportY(for: target, width: geometry.size.width)
+                // Saved positions are measured from the UIKit scroll viewport,
+                // which can extend underneath the navigation bar. The preview
+                // is laid out in the safe area below the bar.
+                let viewportTop = scrollState.scrollView.flatMap { view in
+                    view.window.map { view.convert(view.bounds.origin, to: $0).y }
+                } ?? 0
+                let previewY = savedViewportY.map { $0 + viewportTop - geometry.frame(in: .global).minY } ?? 0
                 let blockLimit = opening?.revealsPositioningPreview == true ? 6 : 12
                 VStack(alignment: .leading, spacing: 0) {
                     readerBlocks(Array(displayBlocks[index..<min(displayBlocks.count, index + blockLimit)]),
@@ -752,7 +756,7 @@ struct NativeChapterTextReaderView: View {
                 }
                 .codeTabAlignedHorizontalPadding()
                 .frame(width: geometry.size.width, alignment: .topLeading)
-                .offset(y: matchesViewport ? CGFloat(saved?.minY ?? 0) : 0)
+                .offset(y: previewY)
             }
             .clipped()
             .allowsHitTesting(false)
@@ -1115,10 +1119,13 @@ struct NativeChapterTextReaderView: View {
             return opening?.revealsPositioningPreview == true
                 ? 0 : view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
         }
-        guard let saved = rememberedViewport.wrappedValue,
+        return rememberedViewportY(for: blockID, width: view.bounds.width) ?? 0
+    }
+
+    private func rememberedViewportY(for blockID: String, width: CGFloat) -> CGFloat? {
+        guard !explicitNavigation, let saved = rememberedViewport.wrappedValue,
               saved.blockID == blockID, saved.routeID == route.id, saved.theme == library.readerTheme,
-              rememberedBlockID.wrappedValue == blockID,
-              abs(Double(view.bounds.width) - saved.width) < 1 else { return 0 }
+              rememberedBlockID.wrappedValue == blockID, abs(Double(width) - saved.width) < 1 else { return nil }
         return CGFloat(saved.minY)
     }
 

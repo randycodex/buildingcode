@@ -73,6 +73,7 @@ struct BookmarksView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var folderTileNamespace
     @State private var savedFilterCodeSectionIDs: Set<String>
     @State private var savedFilterFolderIDs: Set<Int64>
     @State private var folderEditorTarget: FolderEditorTarget?
@@ -678,11 +679,15 @@ private var filteredSavedEmptyState: some View {
                         }
                     }
                 } else {
+                    let skipZoom = reduceMotion || folder.folderType != .project
                     NavigationLink {
                         ProjectView(folderID: folder.id)
                             .id(library.privateSessionID)
+                            .cardZoomDestination(id: folder.id, in: folderTileNamespace,
+                                                 reduceMotion: skipZoom, fillsCorners: true)
                     } label: {
                         projectTile(folder, tileHeight: tileHeight)
+                            .cardZoomSource(id: folder.id, in: folderTileNamespace, reduceMotion: skipZoom)
                     }
                 }
             }
@@ -2149,17 +2154,11 @@ private struct ProjectFactsView: View {
     }
 }
 
-private struct DirectProjectSection: Hashable {
-    let section: ProjectOverviewSection
-}
-
 struct ProjectView: View {
     let folderID: Int64
-    var sectionNavigationPath: Binding<NavigationPath>? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var sectionCardNamespace
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -2273,10 +2272,8 @@ struct ProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: ProjectOverviewSection.self) { section in
             projectSectionDestination(section)
-                .cardZoomDestination(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
-        }
-        .navigationDestination(for: DirectProjectSection.self) { route in
-            projectSectionDestination(route.section)
+                .cardZoomDestination(id: section, in: sectionCardNamespace,
+                                     reduceMotion: reduceMotion, fillsCorners: true)
         }
         .toolbar {
             if isProjectFolder {
@@ -2784,19 +2781,8 @@ struct ProjectView: View {
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
         .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
-        return Group {
-            if colorScheme == .light, let sectionNavigationPath {
-                Button {
-                    // The system push casts a shadow around the white destination.
-                    var transaction = Transaction(animation: nil)
-                    transaction.disablesAnimations = true
-                    sectionNavigationPath.transaction(transaction).wrappedValue.append(DirectProjectSection(section: section))
-                } label: { tile }
-            } else {
-                NavigationLink(value: section) {
-                    tile.cardZoomSource(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
-                }
-            }
+        return NavigationLink(value: section) {
+            tile.cardZoomSource(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
         }
         .accessibilityIdentifier("project-section-\(section.rawValue)")
     }
