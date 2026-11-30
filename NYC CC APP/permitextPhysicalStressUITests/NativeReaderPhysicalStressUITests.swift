@@ -1172,6 +1172,34 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testProjectCardsOpenFromDashboard() throws {
+#if !DEBUG
+        throw XCTSkip("Project card acceptance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-zoning-summary-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch
+        project.tap()
+
+        for (section, title) in [("overview", "Overview"), ("review", "Review"), ("notebook", "Notes"),
+                                 ("evidence", "Evidence"), ("calculator", "Calculator"), ("reports", "Reports")] {
+            let card = app.buttons["project-section-\(section)"]
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            reveal(card, in: app)
+            guard card.isHittable else { return XCTFail("\(title) card is missing from the dashboard.") }
+            card.tap()
+            let destination = app.navigationBars[title]
+            guard destination.waitForExistence(timeout: 10) else { return XCTFail("\(title) did not open.") }
+            destination.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(card.waitForExistence(timeout: 10))
+        }
+#endif
+    }
+
     func testProjectSectionsOpenWithBackNavigation() throws {
 #if !DEBUG
         throw XCTSkip("Project overview acceptance uses the isolated Debug fixture.")

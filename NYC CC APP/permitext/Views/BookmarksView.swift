@@ -2192,6 +2192,17 @@ struct ProjectView: View {
     private let automaticProjectHubRefreshInterval: TimeInterval = 30
     private var isProjectHubLoading: Bool { projectHubLoadTask != nil }
 
+    private enum DashboardLayout: Hashable {
+        case expanded, compact, scrolling
+    }
+
+    // ViewThatFits creates a copy of each card for every layout. The tapped
+    // card and its destination must agree on which copy is the zoom source.
+    private struct SectionOpening: Hashable {
+        let section: ProjectOverviewSection
+        let layout: DashboardLayout
+    }
+
     private var folder: CodeFolder? {
         library.folder(id: folderID)
     }
@@ -2270,9 +2281,9 @@ struct ProjectView: View {
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: ProjectOverviewSection.self) { section in
-            projectSectionDestination(section)
-                .cardZoomDestination(id: section, in: sectionCardNamespace,
+        .navigationDestination(for: SectionOpening.self) { opening in
+            projectSectionDestination(opening.section)
+                .cardZoomDestination(id: opening, in: sectionCardNamespace,
                                      reduceMotion: reduceMotion, fillsCorners: true)
         }
         .toolbar {
@@ -2622,14 +2633,13 @@ struct ProjectView: View {
     private var projectDashboard: some View {
         ViewThatFits(in: .vertical) {
             if !dynamicTypeSize.isAccessibilitySize {
-                projectDashboardContent(compact: false, expandsCards: true)
-                projectDashboardContent(compact: true, expandsCards: true)
+                projectDashboardContent(layout: .expanded)
+                projectDashboardContent(layout: .compact)
             }
             GeometryReader { viewport in
                 ScrollView {
                     // Wrapped facts can select this layout while leaving room for the cards to grow.
-                    projectDashboardContent(compact: !dynamicTypeSize.isAccessibilitySize,
-                                            expandsCards: !dynamicTypeSize.isAccessibilitySize)
+                    projectDashboardContent(layout: .scrolling)
                         .frame(minHeight: viewport.size.height, alignment: .topLeading)
                 }
                 .scrollIndicators(.hidden)
@@ -2646,12 +2656,13 @@ struct ProjectView: View {
         return 0
     }
 
-    private func projectDashboardContent(compact: Bool, expandsCards: Bool) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 8 : CodeScreenMetrics.contentSpacingBelowTitle) {
+    private func projectDashboardContent(layout: DashboardLayout) -> some View {
+        let compact = layout == .compact || (layout == .scrolling && !dynamicTypeSize.isAccessibilitySize)
+        return VStack(alignment: .leading, spacing: compact ? 8 : CodeScreenMetrics.contentSpacingBelowTitle) {
             projectHeader
                 .fixedSize(horizontal: false, vertical: true)
             projectDeviceSyncIssue
-            projectSectionCards(compact: compact, expandsCards: expandsCards)
+            projectSectionCards(layout: layout, compact: compact)
         }
         .padding(.horizontal, contentHorizontalInset)
         .padding(.top, compact ? 6 : 12)
@@ -2750,7 +2761,7 @@ struct ProjectView: View {
         }
     }
 
-    private func projectSectionCards(compact: Bool, expandsCards: Bool) -> some View {
+    private func projectSectionCards(layout: DashboardLayout, compact: Bool) -> some View {
         let sections = ProjectOverviewSection.allCases
         let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         let rowStarts = Array(stride(from: 0, to: sections.count, by: columns))
@@ -2758,7 +2769,7 @@ struct ProjectView: View {
             ForEach(rowStarts, id: \.self) { start in
                 HStack(alignment: .top, spacing: 8) {
                     ForEach(sections[start..<min(start + columns, sections.count)], id: \.self) { section in
-                        projectSectionLink(section, compact: compact, expands: expandsCards)
+                        projectSectionLink(SectionOpening(section: section, layout: layout), compact: compact)
                     }
                 }
             }
@@ -2767,7 +2778,8 @@ struct ProjectView: View {
         .tint(Color.appChrome)
     }
 
-    private func projectSectionLink(_ section: ProjectOverviewSection, compact: Bool, expands: Bool) -> some View {
+    private func projectSectionLink(_ opening: SectionOpening, compact: Bool) -> some View {
+        let section = opening.section
         let label = section.cardLabel
         let minimumHeight: CGFloat = dynamicTypeSize.isAccessibilitySize ? 140 : (compact ? 64 : 104)
         let tile = HStack(spacing: 8) {
@@ -2779,10 +2791,11 @@ struct ProjectView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(.primary)
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: minimumHeight, maxHeight: expands ? .infinity : nil, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: minimumHeight,
+               maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .topLeading)
         .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
-        return NavigationLink(value: section) {
-            tile.cardZoomSource(id: section, in: sectionCardNamespace, reduceMotion: reduceMotion)
+        return NavigationLink(value: opening) {
+            tile.cardZoomSource(id: opening, in: sectionCardNamespace, reduceMotion: reduceMotion)
         }
         .accessibilityIdentifier("project-section-\(section.rawValue)")
     }
