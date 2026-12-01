@@ -34309,11 +34309,21 @@ async function renderProjectNotebook(project, options = {}) {
   return panel;
 }
 
-function emptyProjectReportDraft(project) {
+function emptyProjectReportDraft(project, drafts = []) {
+  const projectName = project.name?.trim() || "Project";
+  const existingTitles = new Set(drafts.map(draft => draft.title?.trim().toLowerCase()));
+  const defaultTitle = number => {
+    const suffix = number === 1 ? " Code Research Report" : ` Code Research Report (${number})`;
+    return `${projectName.slice(0, 300 - suffix.length).trimEnd()}${suffix}`;
+  };
+  let title = defaultTitle(1);
+  for (let number = 2; existingTitles.has(title.toLowerCase()); number++) {
+    title = defaultTitle(number);
+  }
   return {
     id: "",
     version: 0,
-    title: `${project.name || "Project"} Code Research Report`,
+    title,
     reportDate: new Date().toISOString(),
     pageFormat: 'letter',
     introduction: "",
@@ -36070,7 +36080,7 @@ async function renderProjectReportDraft(project, resume = null) {
       return true;
     },
     async prepare(draftID) {
-      const incoming = draftID === "__new__" ? emptyProjectReportDraft(identity) :
+      const incoming = draftID === "__new__" ? emptyProjectReportDraft(identity, drafts) :
         structuredClone(drafts.find(draft => draft.id === draftID) || emptyProjectReportDraft(identity));
       const covered = reportEvidenceCoverage(incoming.blocks, sources);
       await Promise.all(incoming.blocks.filter(block => !covered.has(block.id)).map(block => {

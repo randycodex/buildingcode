@@ -70,6 +70,30 @@ const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const start=app.indexOf('  const reportSwitch = createReportSwitch(');
 const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceContent(',start));
 {
+  const start=app.indexOf('function emptyProjectReportDraft(');
+  const draftFactory=app.slice(start,app.indexOf('\nasync function notebookCardReportBlock(',start));
+  const title='Cooper Residences Code Research Report';
+  const c=vm.createContext({createReportSwitch,structuredClone,activeDraft:{id:'outgoing',blocks:[]},drafts:[
+    {id:'outgoing',title}, {id:'legacy-duplicate',title}, {id:'custom',title:` ${title.toUpperCase()} (2) `}
+  ],sources:[],sourceMutation:Promise.resolve(),sourceMutationDraft:null,disposed:false,generatingReport:false,deletingReport:false,
+    requestIdentity:'a',requestWorkspaceID:'w',activeWorkspaceID:'w',isCurrentAccountRequest:()=>true,identity:{name:'Cooper Residences'},
+    crypto:{randomUUID:()=> 'editor'},reportEvidenceCoverage:()=>new Set(),mountState:{confirmDiscardIfNeeded:async()=>true},
+    autosave:{reset(){}},clearStatus(){},renderWorkspaceContent(){},shell:{querySelector:()=>null},showStatusError:assert.fail});
+  vm.runInContext(`${draftFactory}\n${implementation}\nglobalThis.select = reportSwitch.select;`,c);
+  assert.equal(c.emptyProjectReportDraft(c.identity).title,title,'Keep the first Report title unnumbered');
+  assert.equal(await c.select('__new__'),true);
+  assert.equal(c.activeDraft.title,`${title} (3)`,'Skip names taken by legacy duplicates and manually named Reports');
+  c.drafts.push({...c.activeDraft,id:'saved'});
+  assert.equal(await c.select('__new__'),true);
+  assert.equal(c.activeDraft.title,`${title} (4)`);
+  assert.deepEqual(c.drafts.map(draft=>draft.title),[title,title,` ${title.toUpperCase()} (2) `,`${title} (3)`]);
+  const longProject={name:'A'.repeat(300)};
+  const longTitle=c.emptyProjectReportDraft(longProject).title;
+  const numberedLongTitle=c.emptyProjectReportDraft(longProject,[{title:longTitle}]).title;
+  assert.equal(numberedLongTitle.length,300);
+  assert.ok(numberedLongTitle.endsWith(' Code Research Report (2)'));
+}
+{
   const queued=deferred(), sourceReady=deferred(); let saves=0, pageUpdate;
   const c=vm.createContext({createReportSwitch,structuredClone,activeDraft:{id:'outgoing',blocks:[]},drafts:[{id:'incoming',blocks:[{kind:'notebookCard',sourceID:'note'}]}],
     sources:[{kind:'notebookCard',id:'note'}], sourceMutation:Promise.resolve(), sourceMutationDraft:null,
