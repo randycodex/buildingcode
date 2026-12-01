@@ -20421,6 +20421,8 @@ dialog.report-export-review {
 .workspace-shell > .topbar :is(.toolbar-button, .workspace-actions-button, .topbar-settings-button, .mobile-more-button, .connection-status) { height: var(--workspace-menu-height); min-height: var(--workspace-menu-height); }
 .workflow-toolbar {
   --workspace-menu-weight: 400;
+  --workspace-menu-active: light-dark(var(--text-primary), #fff);
+  --workspace-menu-inactive: light-dark(var(--text-secondary), #787878);
   display: flex;
   grid-column: 2;
   grid-row: 1;
@@ -20446,7 +20448,7 @@ html[data-workflow-presenting]::view-transition-image-pair(root),
 html[data-workflow-presenting]::view-transition-new(root) { animation: none; }
 html[data-workflow-presenting]::view-transition-old(root) { display: none; }
 html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: normal; }
-.workflow-toolbar .toolbar-button { background: transparent; border: 0; border-radius: 0; padding: 4px 0; color: var(--text-secondary); font-size: 13px; }
+.workflow-toolbar .toolbar-button { background: transparent; border: 0; border-radius: 0; padding: 4px 0; color: var(--workspace-menu-inactive); font-size: 13px; }
 .workflow-toolbar .toolbar-button svg { display: none; }
 .workspace-shell button.has-workspace-button-icon {
   --workspace-button-icon-size: var(--workspace-menu-icon-size, 12px);
@@ -20463,7 +20465,6 @@ html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: norm
   color: inherit;
   pointer-events: none;
 }
-.workflow-toolbar .toolbar-button:hover { color: var(--text); }
 .topbar-actions > .toolbar-button { color: var(--text-secondary); }
 @media (min-width:761px) {
   .workspace-shell > .topbar {
@@ -20477,7 +20478,6 @@ html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: norm
 @media (max-width: 760px) {
   .topbar > .workflow-toolbar { grid-column: 1 / -1; grid-row: 2; }
 }
-.workflow-toolbar .toolbar-button:hover { color: var(--text-primary); }
 
 /* Report shares the workspace navigation; retain column geometry underneath. */
 .report-workspace-view { grid-column: 1; grid-row: 2 / -1; z-index: 2; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
@@ -20742,18 +20742,21 @@ html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: norm
 /* All navigation bars share the same hover highlight. */
 .topbar .topbar-actions > button:not(:disabled):hover,
 .topbar :is(.workspace-actions-button, .topbar-settings-button, .topbar-layout-menu > summary, .mobile-more-button):not(:disabled):hover,
-.workflow-toolbar .toolbar-button:not(:disabled):hover,
-.workflow-toolbar .reader-shortcut:not(:disabled):hover,
 .project-details-screen .project-details-tabs button:not(:disabled):hover,
 .report-workspace-view .report-draft-primary-actions > button:not(:disabled):hover {
   background: var(--workspace-menu-highlight) !important;
   color: var(--text-primary);
 }
 
-/* Active navigation uses blue text; only hovering adds a pill. */
+.workflow-toolbar :is(.toolbar-button, .reader-shortcut):not(:disabled):hover {
+  background: var(--workspace-menu-highlight) !important;
+}
+
+/* Active controls use their toolbar's foreground color. */
 .topbar :is(.topbar-actions > button, .workspace-actions-button, .topbar-settings-button):is([aria-pressed="true"], [aria-expanded="true"]),
 .topbar .topbar-layout-menu[open] > summary,
 .workflow-toolbar :is(.toolbar-button, .reader-shortcut):is([aria-pressed="true"], [aria-expanded="true"], .has-open-reader),
+.workflow-toolbar > .workspace-tools-more:has(+ .workspace-tools-overflow:popover-open),
 .report-workspace-view .report-draft-shell .report-draft-primary-actions > button:is([aria-expanded="true"], [aria-pressed="true"]) {
   color: var(--workspace-menu-active);
   box-shadow: none;
@@ -22341,10 +22344,6 @@ html:has(#panel-track[data-workspace-theme="grayscale"]),
 html:has(#panel-track[data-workspace-theme="grayscale"])
   :is(:modal, :popover-open):not(.workspace-menu-panel, .settings-floating-panel) {
   filter: grayscale(1);
-}
-
-.workspace-shell:has(> #panel-track[data-workspace-theme="grayscale"]) > .topbar > .workflow-toolbar {
-  --workspace-menu-active: light-dark(var(--text-primary), #fff);
 }
 
 #panel-track[data-workspace-theme="grayscale"] .reader-panel .reader-collapse-title {
