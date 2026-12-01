@@ -22602,17 +22602,6 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
   white-space: nowrap;
 }
 
-.report-saved-pdfs::before {
-  content: "";
-  display: inline-block;
-  width: .42em;
-  height: .42em;
-  margin-inline-end: .5em;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  transform: translateY(-.15em) rotate(45deg);
-}
-
 .report-saved-pdfs-list {
   position: fixed;
   inset: auto;
