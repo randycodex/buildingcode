@@ -176,6 +176,7 @@ enum PermitextLifecyclePolicy {
 @main
 struct PermitextApp: App {
     @StateObject private var library: CodeLibraryViewModel
+    @State private var sharedReaderLink: SharedReaderLink?
     @State private var savedReportLink: SavedProjectReportLink?
     @Environment(\.scenePhase) private var scenePhase
     private let offersFirstUseExperience: Bool
@@ -428,6 +429,10 @@ struct PermitextApp: App {
             }
             .onOpenURL { url in
                 guard runsNormalLifecycle else { return }
+                if let link = SharedReaderLink(url: url) {
+                    sharedReaderLink = link
+                    return
+                }
                 if let report = SavedProjectReportLink(url: url) {
                     savedReportLink = report
                     return
@@ -436,6 +441,9 @@ struct PermitextApp: App {
                     if await library.handleClerkOpenURL(url, clerk: clerk) { return }
                     library.handleOpenURL(url)
                 }
+            }
+            .sheet(item: $sharedReaderLink) { link in
+                SharedReaderLinkView(link: link, library: library)
             }
             .modifier(SavedReportLinkPresentation(library: library, savedReportLink: $savedReportLink))
             .environmentObject(library)

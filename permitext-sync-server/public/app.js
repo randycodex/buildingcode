@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-evidence-notes-sync-v2730";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261130-reader-sharing-v2731";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-evidence-notes-sync-v2730";
+} from "./offline-storage.js?v=20261130-reader-sharing-v2731";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -2522,14 +2522,14 @@ async function createGeneralWorkspace() {
   await switchWorkspace(created.workspace.id, { focus: false });
 }
 
-async function createNewWorkspace({onSelected = null} = {}) {
+async function createNewWorkspace({onSelected = null, mount = null} = {}) {
   closeWorkspaceContextMenu();
   if (!hasCapability("projects")) {
     await presentPlanLimitNotice("Projects require Pro", "Upgrade to Pro to create Projects. Reading and search remain free.");
     return;
   }
   if (!(await confirmWorkspaceTransition())) return;
-  const createHost = (reportScreen?.isOpen() ? reportScreen.element : null) || document.querySelector(".account-screen[open]") ||
+  const createHost = mount || (reportScreen?.isOpen() ? reportScreen.element : null) || document.querySelector(".account-screen[open]") ||
     document.querySelector(".workspace-shell.has-no-workspace") || track;
   showProjectCreateSheet(createHost, null, { folderType: "project", workspaceProject: true,
     onCreated: async (project) => {
@@ -2965,7 +2965,7 @@ async function openWorkspaceContextMenu(workspaceID, anchor, {actionLabel = "", 
     projectSection.append(button);
   });
   if (projectsAvailable) {
-    appendMenuAction(projectSection, { label: "add workspace", run: () => void createNewWorkspace({onSelected}) });
+    appendMenuAction(projectSection, { label: "add workspace", run: () => void createNewWorkspace({onSelected, mount: mount?.closest(".public-citation")}) });
     appendMenuAction(projectSection, { label: "Manage workspaces", separated: true, run: openWorkspaceManager });
   } else {
     appendMenuAction(projectSection, { label: activeAccount() ? "Account & project access" : "Sign in for Projects", run: () => toggleAccountDialog() });
@@ -5230,7 +5230,10 @@ function renderReaderTabs(panel, reader) {
 
 function sectionRouteIDFromLocation() {
   const match = window.location.pathname.match(/^\/open\/section\/(\d+)\/?$/);
-  return match?.[1] || "";
+  if (match) return match[1];
+  if (!/^\/open\/section\/[a-z0-9-]+\/chapter\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(location.pathname)) return "";
+  const ref = new URLSearchParams(location.search).get("ref");
+  return /^[1-9]\d*$/.test(ref || "") ? ref : "";
 }
 
 function pageLoadedFromRefresh() {
@@ -5264,6 +5267,36 @@ function sharedSectionURL(sectionID) {
   const normalizedID = String(sectionID || "").trim();
   if (!/^\d+$/.test(normalizedID)) return "";
   return `https://per.codes/open/section/${normalizedID}`;
+}
+
+function readerHeadingLinkButton(reader, section, fragment, chapter) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "reader-link-marker";
+  button.dataset.headingFragment = fragment;
+  button.title = "Copy link";
+  button.setAttribute("aria-label", `Copy link to ${fragment}`);
+  button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m10 14 4-4m-5 2-2 2a3.5 3.5 0 0 0 5 5l3-3m0-4 2-2a3.5 3.5 0 0 0-5-5l-3 3"/></svg>';
+  button.onclick = async () => {
+    const slug = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const edition = codeOptionFor(reader.codePrefix, reader.codeVersion);
+    const year = edition.group?.match(/\d{4}/)?.[0];
+    const code = slug(year && !edition.label.includes(year) ? `${edition.label} ${year}` : edition.label);
+    const number = slug(chapter.number) || "chapter";
+    const title = slug(String(chapter.title || "").replace(/^(?:chapter|appendix)\s+[^:]+:\s*/i, "")) || number;
+    const url = new URL(`https://per.codes/open/section/nyc-${code}/chapter/${number}/${title}`);
+    url.searchParams.set("ref", section.id);
+    url.hash = fragment;
+    const copied = await copyTextToClipboard(url.href);
+    showShareButtonResult(button, copied ? "Link copied" : "Could not copy link");
+    if (copied) {
+      const icon = button.firstElementChild;
+      icon.style.visibility = "hidden";
+      button.dataset.copied = "true";
+      setTimeout(() => { icon.style.visibility = ""; delete button.dataset.copied; }, 1600);
+    }
+  };
+  return button;
 }
 
 function showShareButtonResult(button, message) {
@@ -19003,13 +19036,26 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   });
 
   const groupLabel = groupLabelsByFirstSection.get(String(section.id));
+  const shareChapter = panel._shareChapter || {};
+  if (shareChapter.firstID === String(section.id) && shareChapter.title) {
+    const chapterRow = document.createElement("div");
+    chapterRow.className = "reader-section-heading-row authored-section-label";
+    const title = document.createElement("span");
+    title.textContent = shareChapter.title;
+    chapterRow.append(title, readerHeadingLinkButton(reader, section, shareChapter.number, shareChapter));
+    sectionWrapper.append(chapterRow);
+  }
   if (groupLabel) {
     sectionWrapper.classList.add("starts-group");
     const groupHeading = document.createElement("div");
     groupHeading.className = "authored-section-label";
     groupHeading.dataset.researchSelectionExclude = "true";
     groupHeading.textContent = groupLabel;
-    sectionWrapper.append(groupHeading);
+    const groupRow = document.createElement("div");
+    groupRow.className = "reader-section-heading-row";
+    const groupNumber = groupLabel.match(/(?:^|\s)([A-Z]*\d+[A-Z.\d-]*)\b/i)?.[1] || groupLabel;
+    groupRow.append(groupHeading, readerHeadingLinkButton(reader, section, groupNumber, shareChapter));
+    sectionWrapper.append(groupRow);
   }
 
   const sectionHeading = document.createElement("h3");
@@ -19063,7 +19109,7 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   savedMarker.classList.add('reader-section-saved-marker');
   savedMarker.setAttribute('aria-label', savedSection ? 'Remove section from Evidence' : 'Save whole section to Evidence');
   savedMarker.title = savedSection ? 'Remove section from Evidence' : 'Save whole section to Evidence';
-  headingRow.append(sectionHeading, noteMarker, savedMarker);
+  headingRow.append(sectionHeading, readerHeadingLinkButton(reader, section, section.sectionNumber, shareChapter), noteMarker, savedMarker);
   sectionWrapper.append(headingRow);
 
   if (privateContentAllowed) {
@@ -19455,6 +19501,8 @@ async function renderSectionContent(panel, reader, options = {}) {
   }
   if (panel.dataset.readerRenderToken !== renderToken) return;
   const acceptedPublicGeneration = publicCodeRevision.generation;
+  panel._shareChapter = {number: chapter.chapterNumber || reader.chapterNumber,
+    title: panel.querySelector(".chapter-select")?.selectedOptions[0]?.textContent || chapter.fullTitle || chapter.displayTitle, firstID: String(sections[0]?.id)};
   const groupLabelsByFirstSection = groupLabelsForChapter(chapter);
   clear(content);
   startReaderSectionVisibility(panel, reader, content);
@@ -19606,7 +19654,7 @@ function alignSavedReaderTargetAtTop(reader, item) {
   });
 }
 
-function alignReaderSectionAfterLayout(reader) {
+function alignReaderSectionAfterLayout(reader, fragment = "") {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       const panel = track.querySelector(
@@ -19614,7 +19662,11 @@ function alignReaderSectionAfterLayout(reader) {
       );
       const content = panel?.querySelector(".reader-content");
       if (!content) return;
-      scrollReaderContentToSection(content, reader.sectionID, "auto", reader.sectionNumber);
+      const heading = fragment && content.querySelector(`[data-section-id="${CSS.escape(String(reader.sectionID))}"] [data-heading-fragment="${CSS.escape(fragment)}"]`);
+      if (heading) {
+        cancelReaderSectionAlignment(content);
+        scrollReaderContentToNode(content, heading.parentElement, "auto");
+      } else scrollReaderContentToSection(content, reader.sectionID, "auto", reader.sectionNumber);
     });
   });
 }
@@ -43209,6 +43261,105 @@ function appendEmptySaved(container, title, message) {
   container.append(wrapper);
 }
 
+async function showPublicCitation(sectionID, sharedURL) {
+  const sheet = document.createElement("dialog");
+  sheet.className = "public-citation";
+  sheet.setAttribute("aria-label", "Shared code citation");
+  const article = document.createElement("article");
+  article.textContent = "Opening citation…";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.onclick = () => sheet.close();
+  sheet.append(close);
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    const openApp = document.createElement("a");
+    openApp.textContent = "Open in Per Codes";
+    openApp.href = `percodes-reader://per.codes${sharedURL.pathname}${sharedURL.search}${sharedURL.hash}`;
+    sheet.append(openApp);
+  }
+  sheet.append(article);
+  document.body.append(sheet);
+  sheet.addEventListener("close", () => sheet.remove(), {once:true});
+  sheet.showModal();
+  try {
+    const {section} = await api(`/code/sections/${sectionID}`);
+    const fragment = decodeURIComponent(sharedURL.hash.slice(1));
+    // A provision is self-contained. Only larger heading scopes need the chapter manifest.
+    const chapter = fragment !== section.sectionNumber
+      ? await fetchChapter(section.navigationChapterID || section.chapterID)
+      : {chapterNumber: section.chapterNumber, displayTitle: `Chapter ${section.chapterNumber}`};
+    if (!sheet.open) return;
+    const title = document.createElement("h1");
+    const group = chapter.groups?.find(item => String(item.sections?.[0]?.id) === sectionID);
+    const chapterHeading = fragment === chapter.chapterNumber;
+    const groupNumber = group?.headerLine?.match(/(?:^|\s)([A-Z]*\d+[A-Z.\d-]*)\b/i)?.[1];
+    const groupHeading = group && fragment === (groupNumber || [group.headerLine, group.headingLine].filter(Boolean).join(": ").toUpperCase()) && !chapterHeading;
+    title.textContent = chapterHeading ? chapter.fullTitle || chapter.displayTitle :
+      groupHeading ? [group.headerLine, group.headingLine].filter(Boolean).join(": ") :
+      sectionDisplayTitle(section.sectionNumber, section.title);
+    const edition = document.createElement("p");
+    edition.textContent = [codeDisplayLabel(section.codePrefix, section.codeVersion), chapter.displayTitle].filter(Boolean).join(" · ");
+    article.replaceChildren(edition, title);
+    function appendSection(item, showTitle) {
+      if (showTitle) {
+        const heading = document.createElement("h2");
+        heading.textContent = sectionDisplayTitle(item.sectionNumber, item.title);
+        article.append(heading);
+      }
+      for (const block of item.blocks || []) {
+        article.append(renderCodeBlock({...block, assetRevision: item.assetRevision}));
+      }
+    }
+    appendSection(section, chapterHeading || groupHeading);
+    const members = chapterHeading ? chapter.sections : groupHeading ? group.sections : [];
+    const remaining = (members || []).filter(item => String(item.id) !== sectionID);
+    if (remaining.length) {
+      const more = document.createElement("button");
+      more.textContent = "Read next section";
+      more.onclick = async () => {
+        more.disabled = true;
+        try {
+          const next = await api(`/code/sections/${remaining[0].id}`);
+          appendSection(next.section, true);
+          remaining.shift();
+          more.textContent = "Read next section";
+          if (!remaining.length) more.remove();
+        } catch { more.textContent = "Retry next section"; }
+        finally { more.disabled = false; }
+      };
+      sheet.append(more);
+    }
+    if (isProAccount() && workspaceColumnsRequireProject()) {
+      const prompt = document.createElement("aside");
+      const choose = document.createElement("button");
+      choose.textContent = visibleWorkspaceRecords().length ? "Choose Workspace" : "Create Workspace";
+      const keep = document.createElement("button");
+      keep.textContent = "Keep Reading";
+      keep.onclick = () => prompt.remove();
+      choose.onclick = async () => {
+        const onSelected = async () => {
+          if (!matchMedia("(max-width: 767px) and (pointer: coarse)").matches) {
+            await openDeepLinkedSectionInReader({sectionID, heading:fragment});
+            sheet.close();
+          } else prompt.remove();
+        };
+        if (visibleWorkspaceRecords().length) {
+          const choices = document.createElement("div");
+          prompt.replaceChildren(choices, keep);
+          await openWorkspaceContextMenu(activeWorkspaceID, choose, {mount:choices, actionLabel:"this citation", onSelected});
+        } else {
+          await createNewWorkspace({onSelected, mount:sheet});
+        }
+      };
+      prompt.append(choose, keep);
+      sheet.insertBefore(prompt, article);
+    }
+  } catch {
+    article.textContent = "This citation could not be opened. Reload to try again.";
+  }
+}
+
 async function openDeepLinkedSectionInReader(item) {
   if (workspaceColumnsRequireProject()) return;
   const requestIdentity = captureAccountRequest();
@@ -43243,7 +43394,7 @@ async function openDeepLinkedSectionInReader(item) {
   saveWorkspaceState();
   await transitionWorkspace("utility", { refreshPaneIDs: [paneID] });
   if (!isCurrent() || !await whenWorkspacePaneReady(paneID) || !isCurrent()) return;
-  alignReaderSectionAfterLayout(reader);
+  alignReaderSectionAfterLayout(reader, item.heading);
   scrollPaneIntoView(paneID);
 }
 
@@ -53886,6 +54037,18 @@ async function restoreInitialProWorkspace() {
 }
 
 async function start() {
+  if (location.pathname.includes("/chapter/") && sectionRouteIDFromLocation()) {
+    // Chapter and section headings can share the first provision's catalog ID.
+    // A second link can therefore change only the fragment in an existing tab.
+    window.addEventListener("hashchange", () => {
+      if (location.pathname.includes("/chapter/") && sectionRouteIDFromLocation()) location.reload();
+    });
+  }
+  if (location.pathname.includes("/chapter/") && sectionRouteIDFromLocation() &&
+      matchMedia("(max-width: 767px) and (pointer: coarse)").matches && !activeAccount()) {
+    await showPublicCitation(sectionRouteIDFromLocation(), new URL(location.href));
+    return;
+  }
   projectUpdateAutoApplyReady = true;
   for (const event of ["input", "change", "focusin", "focusout"]) document.addEventListener(event, projectUpdateEditingActivity, true);
   retireWorkspaceLayoutSyncState();
@@ -54122,7 +54285,9 @@ async function start() {
   });
   document.querySelector("#collapse-all-columns").addEventListener("click", () => setAllColumnsCollapsed(true));
   document.querySelector("#expand-all-columns").addEventListener("click", () => setAllColumnsCollapsed(false));
-  const deepLinkedSectionID = deepLinkedSectionIDFromLocation();
+  const sharedURL = new URL(location.href);
+  const sharedHeading = location.pathname.includes("/chapter/") && sectionRouteIDFromLocation();
+  const deepLinkedSectionID = sharedHeading || deepLinkedSectionIDFromLocation();
   const opensSavedPDFLink = Boolean(pendingProjectWorkspaceLink?.reportID);
   // A shared section also needs the restored Project in a signed-in Pro tab.
   // Opening before access settles can discard the citation during startup.
@@ -54130,7 +54295,7 @@ async function start() {
   if (!deepLinkedSectionID && pendingProjectWorkspaceLink) await applyProjectWorkspaceURL({initial:true});
   projectURLStartupReady = true;
   if (!pendingProjectWorkspaceLink) void refreshProjectURLCatalog();
-  consumeBrowserSectionURL();
+  if (!sharedHeading) consumeBrowserSectionURL();
   if (organizationInvitationTokenFromURL()) {
     state.utilities.settings = true;
     saveWorkspaceState();
@@ -54150,7 +54315,11 @@ async function start() {
   );
   if (deepLinkedSectionID) {
     try {
-      await openDeepLinkedSectionInReader({sectionID: deepLinkedSectionID});
+      if (sharedHeading && (workspaceColumnsRequireProject() || matchMedia("(max-width: 767px) and (pointer: coarse)").matches)) {
+        await showPublicCitation(sharedHeading, sharedURL);
+      } else {
+        await openDeepLinkedSectionInReader({sectionID: deepLinkedSectionID, heading:sharedHeading ? decodeURIComponent(sharedURL.hash.slice(1)) : ""});
+      }
     } catch (error) {
       console.warn("Could not open shared section link.", error);
       window.history.replaceState({}, "", "/");

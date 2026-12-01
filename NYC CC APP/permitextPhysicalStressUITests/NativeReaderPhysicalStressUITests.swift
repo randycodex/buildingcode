@@ -6344,6 +6344,42 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         add(screenshot)
     }
 
+    func testSharedCitationOpensAtProvision() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--permitext-disable-clerk"]
+        let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if confirm.exists { confirm.tap() }
+        app.open(try XCTUnwrap(URL(string: "percodes-reader://per.codes/open/section/nyc-building-code-2022/chapter/1/administration?ref=2#101.2")))
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let keep = app.buttons["Keep Reading"]
+        if keep.waitForExistence(timeout: 3) { keep.tap() }
+        let heading = passageHeading(for: "101.2", in: app)
+        XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 30), app.debugDescription)
+        XCTAssertLessThan(heading.frame.minY, app.frame.midY)
+    }
+
+    func testReaderHeadingOffersCitationSharing() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--permitext-disable-clerk"]
+        app.open(try XCTUnwrap(URL(string: "percodes-reader://per.codes/open/section/nyc-building-code-2022/chapter/1/administration?ref=2#101.2")))
+        let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let keep = app.buttons["Keep Reading"]
+        if keep.waitForExistence(timeout: 2) { keep.tap() }
+        let section = passageHeading(for: "101.2", in: app)
+        XCTAssertTrue(section.wait(for: \.isHittable, toEqual: true, timeout: 30))
+        // Grouped UITextViews begin with the provision heading; the body follows on the next line.
+        for _ in 0..<3 where section.frame.minY > app.frame.maxY * 0.75 { app.swipeUp() }
+        if section.frame.minY < app.frame.minY + 175 {
+            let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 0, dy: 155)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        section.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
+        let copy = revealReaderMenuItem("Copy Link", in: app)
+        XCTAssertTrue(copy.isHittable)
+        copy.tap()
+    }
+
     func testChapterSelectionCrossesSubsectionsAndReachesAssistant() throws {
 #if !DEBUG
         throw XCTSkip("Chapter selection uses the isolated Assistant fixture.")

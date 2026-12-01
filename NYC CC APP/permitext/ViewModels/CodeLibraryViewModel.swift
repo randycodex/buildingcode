@@ -392,6 +392,7 @@ final class CodeLibraryViewModel: ObservableObject {
     private var pendingResearchPrompt: String?
     @Published private(set) var pendingDeepLinkedSectionID: Int64? = nil
     private var pendingDeepLinkedCodeVersion: String?
+    private var pendingCitationHeading: String?
     private var pendingDeepLinkedError: String?
     private var pendingDeepLinkedContext: CodeSourceNavigationContext?
     private var pendingDeepLinkedSessionID: UUID?
@@ -2876,7 +2877,7 @@ final class CodeLibraryViewModel: ObservableObject {
             return
         }
         guard let sectionID = Self.deepLinkedSectionID(from: url) else { return }
-        queueExplicitCitation(sectionID: sectionID)
+        queueExplicitCitation(sectionID: sectionID, heading: url.fragment?.removingPercentEncoding)
     }
 
     func prepareResearchCitation(_ route: SearchReaderRoute) async throws -> PreparedSearchReaderDestination {
@@ -2899,7 +2900,7 @@ final class CodeLibraryViewModel: ObservableObject {
         )
     }
 
-    private func citationEdition(for sectionID: Int64) async -> String? {
+    func citationEdition(for sectionID: Int64) async -> String? {
         switch await authoredSourceNavigationAccess(sectionID: sectionID) {
         case .allowed(let target), .requiresEnable(let target): return target.source.canonicalEdition
         case .unavailable: return nil
@@ -2908,7 +2909,7 @@ final class CodeLibraryViewModel: ObservableObject {
 
     /// Preserve the current Reader while resolving a new destination. Search
     /// owns the explicit enable prompt and prepares an independent Reader.
-    private func queueExplicitCitation(sectionID: Int64) {
+    private func queueExplicitCitation(sectionID: Int64, heading: String?) {
         citationNavigationTask?.cancel()
         let pendingVersionLoad = versionLoadTask
         let session = privateSessionID
@@ -2936,6 +2937,7 @@ final class CodeLibraryViewModel: ObservableObject {
             self.pendingDeepLinkedError = resolvedVersion == nil
                 ? "The exact source for this link could not be identified. Open the passage from its code edition or Saved item."
                 : nil
+            self.pendingCitationHeading = heading
             self.pendingDeepLinkedSectionID = sectionID
             self.selectedTab = .search
         }
@@ -3071,11 +3073,12 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    func consumePendingDeepLinkedDestination() -> (sectionID: Int64, codeVersion: String?, error: String?)? {
+    func consumePendingDeepLinkedDestination() -> (sectionID: Int64, codeVersion: String?, error: String?, heading: String?)? {
         guard let sectionID = pendingDeepLinkedSectionID else { return nil }
         defer {
             pendingDeepLinkedSectionID = nil
             pendingDeepLinkedCodeVersion = nil
+            pendingCitationHeading = nil
             pendingDeepLinkedError = nil
             pendingDeepLinkedContext = nil
             pendingDeepLinkedSessionID = nil
@@ -3088,9 +3091,9 @@ final class CodeLibraryViewModel: ObservableObject {
               captureCodeSourceNavigationContext() == pendingDeepLinkedContext else { return nil }
         guard pendingDeepLinkedContext != nil else {
             return (sectionID, pendingDeepLinkedCodeVersion,
-                "Source preferences are unavailable. Retry opening this passage.")
+                "Source preferences are unavailable. Retry opening this passage.", nil)
         }
-        return (sectionID, pendingDeepLinkedCodeVersion, pendingDeepLinkedError)
+        return (sectionID, pendingDeepLinkedCodeVersion, pendingDeepLinkedError, pendingCitationHeading)
     }
 
     func consumePendingDeepLinkedSectionID() -> Int64? {
@@ -3098,18 +3101,20 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     static func deepLinkedSectionID(from url: URL) -> Int64? {
-        guard url.scheme?.lowercased() == "https",
-              isAcceptedWebHost(url.host) else {
-            return nil
-        }
+        let isWebLink = url.scheme?.lowercased() == "https" && isAcceptedWebHost(url.host)
+        let isReaderHandoff = url.scheme?.lowercased() == "percodes-reader" && url.host == "per.codes"
+        guard isWebLink || isReaderHandoff else { return nil }
         let components = url.pathComponents.filter { $0 != "/" }
-        guard components.count == 3,
-              components[0] == "open",
-              components[1] == "section",
-              let sectionID = Int64(components[2]),
-              sectionID > 0 else {
+        guard components.starts(with: ["open", "section"]) else { return nil }
+        let rawID: String?
+        if components.count == 3 {
+            rawID = components[2]
+        } else if components.count == 6, components[3] == "chapter" {
+            rawID = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "ref" }?.value
+        } else {
             return nil
         }
+        guard let rawID, let sectionID = Int64(rawID), sectionID > 0 else { return nil }
         return sectionID
     }
 

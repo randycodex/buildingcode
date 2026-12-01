@@ -58,9 +58,10 @@ const context=vm.createContext({
   readerProjectsForSection(){reads++;return [];},isSectionSaved(){reads++;return true;},readerSectionHasNote(){reads++;return false;}
 });
 const subscriptionLifecycle = source.slice(source.indexOf("const workspaceNodeAccessRecords"), source.indexOf("function readerPrivateContentAllowed"));
-vm.runInContext(subscriptionLifecycle + ["noteAddIconSVG","readerPrivateContentAllowed","renderReaderChapterSection", "buildReaderChapterSection","renderAnnotatedCodeBlock","renderInlineCommentBox","renderReaderSectionProjectContext","setResearchNoteActionLabel"].map(actual).join("\n"),context);
+vm.runInContext(subscriptionLifecycle + ["readerHeadingLinkButton","noteAddIconSVG","readerPrivateContentAllowed","renderReaderChapterSection", "buildReaderChapterSection","renderAnnotatedCodeBlock","renderInlineCommentBox","renderReaderSectionProjectContext","setResearchNoteActionLabel"].map(actual).join("\n"),context);
 const rendered=context.renderReaderChapterSection(panel,reader,section,new Map());panel.append(rendered);
 const body=rendered.querySelector(".annotated-code-block").children[0];
+assert.equal(rendered.querySelector(".reader-link-marker").attrs["aria-label"], "Copy link to 1");
 const bookmark=rendered.querySelector(".reader-section-saved-marker");
 const sectionNote=rendered.querySelector(".reader-section-note-marker");
 const inline=rendered.querySelector(".annotated-code-block").querySelector(".inline-comment");

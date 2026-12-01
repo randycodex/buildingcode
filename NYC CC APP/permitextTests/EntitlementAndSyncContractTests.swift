@@ -5743,6 +5743,9 @@ final class EntitlementAndSyncContractTests: XCTestCase {
 
     @MainActor
     func testPermitextUniversalLinksAcceptPrimaryAndLegacyHosts() throws {
+        let readable = "https://per.codes/open/section/nyc-building-code-2022/chapter/1/administration"
+        XCTAssertEqual(CodeLibraryViewModel.deepLinkedSectionID(from: try XCTUnwrap(URL(string: readable + "?ref=2#101.2"))), 2)
+        XCTAssertNil(CodeLibraryViewModel.deepLinkedSectionID(from: try XCTUnwrap(URL(string: readable + "#101.2"))))
         for host in ["per.codes", "permitext.com", "permitext-sync.vercel.app"] {
             let invitationURL = try XCTUnwrap(
                 URL(string: "https://\(host)/?organizationInvite=private-token-123")
