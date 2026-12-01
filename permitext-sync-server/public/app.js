@@ -34953,11 +34953,10 @@ async function renderProjectReportDraft(project, resume = null) {
     status.hidden = true;
   };
 
-  const showReportStatus = (message) => {
+  const showStatusError = (message) => {
     status.textContent = message;
     status.hidden = false;
   };
-  const showStatusError = showReportStatus;
 
   if (!activeAccount()) {
     showStatusError("Sign in from Account to use private Project Reports.");
@@ -35152,7 +35151,6 @@ async function renderProjectReportDraft(project, resume = null) {
             reportTemplateID: selectedReportTemplateID
           });
           if (isCurrent() && activeDraft === draft) {
-            showReportStatus("PDF saved to project. Open it in Reports on iPhone.");
             const savedPDFs = panel.querySelector(".report-saved-pdfs[open]");
             if (savedPDFs) void savedPDFs.refresh();
           }
