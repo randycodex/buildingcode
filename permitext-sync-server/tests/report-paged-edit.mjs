@@ -69,10 +69,8 @@ assert.equal(context.generatingReport,null);
 
 const saves=[];
 let savedPDFRefreshes = 0;
-context.panel = {querySelector(selector) {
-  assert.equal(selector, ".report-saved-pdfs[open]");
-  return {refresh() { savedPDFRefreshes++; }};
-}};
+context.savedPDFList = {matches: selector => selector === ":popover-open"};
+context.refreshSavedPDFs = () => { savedPDFRefreshes++; };
 context.dirty=true;
 context.saveDraft=async()=>{
   context.activeDraft.version=5;

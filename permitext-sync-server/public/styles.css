@@ -22596,27 +22596,33 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 .settings-theme-radio { width: 14px; height: 14px; margin: 0; accent-color: var(--text-link); cursor: inherit; }
 
 .report-saved-pdfs {
-  position: relative;
   flex: 0 0 auto;
   align-self: center;
-}
-
-.report-saved-pdfs > summary {
-  border: 1px solid var(--workspace-border, #8886);
-  border-radius: 6px;
-  padding: 6px 9px;
   cursor: pointer;
   white-space: nowrap;
 }
 
+.report-saved-pdfs::before {
+  content: "";
+  display: inline-block;
+  width: .42em;
+  height: .42em;
+  margin-inline-end: .5em;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateY(-.15em) rotate(45deg);
+}
+
 .report-saved-pdfs-list {
-  position: absolute;
-  z-index: 8;
-  inset: calc(100% + 6px) 0 auto auto;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
   width: min(310px, 70vw);
-  max-height: min(55vh, 380px);
+  max-height: min(55vh, 380px, var(--report-saved-pdfs-available-height, 380px));
   overflow: auto;
   background: var(--surface);
+  color: var(--text-primary);
   border: 1px solid var(--workspace-border, #8886);
   border-radius: 8px;
   box-shadow: 0 6px 18px #0003;

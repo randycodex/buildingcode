@@ -34662,8 +34662,19 @@ async function renderProjectReportDraft(project, resume = null) {
   status.className = "report-draft-status";
   status.setAttribute("role", "status");
   status.hidden = true;
-  shell.append(header, status);
+  const savedPDFList = document.createElement("section");
+  savedPDFList.className = "report-saved-pdfs-list";
+  savedPDFList.popover = "auto";
+  savedPDFList.setAttribute("aria-label", "Saved PDFs for this project");
+  const savedPDFsButton = document.createElement("button");
+  savedPDFsButton.type = "button";
+  savedPDFsButton.className = "report-saved-pdfs";
+  savedPDFsButton.textContent = "Saved PDFs";
+  savedPDFsButton.popoverTargetElement = savedPDFList;
+  shell.append(header, status, savedPDFList);
   panel.append(shell);
+
+  let savedPDFPlacement;
 
   let drafts = [];
   let sources = [];
@@ -34931,6 +34942,7 @@ async function renderProjectReportDraft(project, resume = null) {
     },
     dispose() {
       disposed = true;
+      savedPDFPlacement?.abort();
       pageEditor.dispose();
       pageLayout.dispose();
       reportUndo.clear();
@@ -35112,6 +35124,79 @@ async function renderProjectReportDraft(project, resume = null) {
       saveButton.textContent = generatingReport === "save" ? "Saving PDF…" : "Save PDF to Project";
     }
   };
+  let savedPDFLoad = 0;
+  const refreshSavedPDFs = async () => {
+    const generation = ++savedPDFLoad;
+    const current = () => generation === savedPDFLoad && savedPDFList.matches(":popover-open") && savedPDFList.isConnected &&
+      !disposed && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID === activeWorkspaceID;
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.textContent = "Loading saved PDFs…";
+    savedPDFList.replaceChildren(status);
+    try {
+      const {reports = []} = await reportRequest("/reports/history/list", {projectID});
+      if (!current()) return;
+      const versions = reports.filter(report => report.files?.length);
+      status.textContent = versions.length ? "" : "No saved PDFs for this project yet.";
+      for (const report of versions) {
+        const row = document.createElement("div");
+        const heading = document.createElement("strong");
+        heading.textContent = `${report.title || "Report"} · v${report.reportVersion}`;
+        const time = document.createElement("time");
+        const timestamp = new Date(report.createdAt);
+        if (Number.isFinite(timestamp.getTime())) {
+          time.dateTime = report.createdAt;
+          time.textContent = timestamp.toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
+        }
+        const open = document.createElement("button");
+        open.type = "button";
+        open.textContent = "Open PDF";
+        open.addEventListener("click", async () => {
+          open.disabled = true;
+          try {
+            const packet = await readSavedProjectPDF(projectID, report);
+            if (current()) showSavedProjectPDF(report, packet);
+          } catch {
+            if (current()) status.textContent = "Could not open this PDF. Try again.";
+          } finally { open.disabled = false; }
+        });
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.textContent = "Copy link";
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(new URL(savedProjectPDFPath(projectID, report.id), location.origin).href);
+            if (current()) status.textContent = `Link copied for version ${report.reportVersion}.`;
+          } catch {
+            if (current()) status.textContent = "Could not copy the link. Try again.";
+          }
+        });
+        const actions = document.createElement("div");
+        actions.append(open, copy);
+        row.append(heading, time, actions);
+        savedPDFList.append(row);
+      }
+    } catch {
+      if (current()) status.textContent = "Could not load saved PDFs. Close and reopen to try again.";
+    }
+  };
+  const positionSavedPDFs = () => {
+    const bounds = floatingWorkspacePanelBounds(savedPDFsButton.getBoundingClientRect(), savedPDFList.offsetWidth,
+      window.innerWidth, window.innerHeight, 6);
+    savedPDFList.style.left = `${bounds.left}px`;
+    savedPDFList.style.top = `${bounds.top}px`;
+    savedPDFList.style.setProperty("--report-saved-pdfs-available-height", `${bounds.maxHeight}px`);
+  };
+  savedPDFList.addEventListener("toggle", ({newState}) => {
+    savedPDFPlacement?.abort();
+    if (newState !== "open" || disposed || !savedPDFList.isConnected) return;
+    savedPDFPlacement = new AbortController();
+    const {signal} = savedPDFPlacement;
+    window.addEventListener("resize", positionSavedPDFs, {signal});
+    track.addEventListener("scroll", positionSavedPDFs, {signal, passive: true});
+    positionSavedPDFs();
+    void refreshSavedPDFs();
+  });
   const generateReport = async (destination = "export") => {
     if (generatingReport || deletingReport) return;
     pageEditor.finish();
@@ -35150,10 +35235,7 @@ async function renderProjectReportDraft(project, resume = null) {
             projectID, draftID: draft.id, expectedVersion: draft.version,
             reportTemplateID: selectedReportTemplateID
           });
-          if (isCurrent() && activeDraft === draft) {
-            const savedPDFs = panel.querySelector(".report-saved-pdfs[open]");
-            if (savedPDFs) void savedPDFs.refresh();
-          }
+          if (isCurrent() && activeDraft === draft && savedPDFList.matches(":popover-open")) void refreshSavedPDFs();
           return;
         }
         const response = await requestDraftPDF(draft);
@@ -36475,73 +36557,8 @@ async function renderProjectReportDraft(project, resume = null) {
     versionsToggle.hidden = !showSavedVersions || history.length === 0;
     versionsToggle.title = "Compare saved PDF versions beside the current Report";
     versionsToggle.addEventListener("click", () => comparison.toggle());
-    const savedPDFs = document.createElement("details");
-    savedPDFs.className = "report-saved-pdfs";
-    const savedPDFsLabel = document.createElement("summary");
-    savedPDFsLabel.textContent = "Saved PDFs";
-    const savedPDFList = document.createElement("section");
-    savedPDFList.className = "report-saved-pdfs-list";
-    savedPDFList.setAttribute("aria-label", "Saved PDFs for this project");
-    savedPDFs.append(savedPDFsLabel, savedPDFList);
-    let savedPDFLoad = 0;
-    savedPDFs.refresh = async () => {
-      const generation = ++savedPDFLoad;
-      const current = () => generation === savedPDFLoad && savedPDFs.open && savedPDFs.isConnected &&
-        !disposed && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID === activeWorkspaceID;
-      const status = document.createElement("p");
-      status.setAttribute("role", "status");
-      status.textContent = "Loading saved PDFs…";
-      savedPDFList.replaceChildren(status);
-      try {
-        const {reports = []} = await reportRequest("/reports/history/list", {projectID});
-        if (!current()) return;
-        const versions = reports.filter(report => report.files?.length);
-        status.textContent = versions.length ? "" : "No saved PDFs for this project yet.";
-        for (const report of versions) {
-          const row = document.createElement("div");
-          const heading = document.createElement("strong");
-          heading.textContent = `${report.title || "Report"} · v${report.reportVersion}`;
-          const time = document.createElement("time");
-          const timestamp = new Date(report.createdAt);
-          if (Number.isFinite(timestamp.getTime())) {
-            time.dateTime = report.createdAt;
-            time.textContent = timestamp.toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
-          }
-          const open = document.createElement("button");
-          open.type = "button";
-          open.textContent = "Open PDF";
-          open.addEventListener("click", async () => {
-            open.disabled = true;
-            try {
-              const packet = await readSavedProjectPDF(projectID, report);
-              if (current()) showSavedProjectPDF(report, packet);
-            } catch {
-              if (current()) status.textContent = "Could not open this PDF. Try again.";
-            } finally { open.disabled = false; }
-          });
-          const copy = document.createElement("button");
-          copy.type = "button";
-          copy.textContent = "Copy link";
-          copy.addEventListener("click", async () => {
-            try {
-              await navigator.clipboard.writeText(new URL(savedProjectPDFPath(projectID, report.id), location.origin).href);
-              if (current()) status.textContent = `Link copied for version ${report.reportVersion}.`;
-            } catch {
-              if (current()) status.textContent = "Could not copy the link. Try again.";
-            }
-          });
-          const actions = document.createElement("div");
-          actions.append(open, copy);
-          row.append(heading, time, actions);
-          savedPDFList.append(row);
-        }
-      } catch {
-        if (current()) status.textContent = "Could not load saved PDFs. Close and reopen to try again.";
-      }
-    };
-    savedPDFs.addEventListener("toggle", () => { if (savedPDFs.open) void savedPDFs.refresh(); });
     retainReportChildren(primaryActions, save, saveCopy, coordinate, ...(showSavedVersions ? [versionsToggle] : []),
-      pageTheme, generate, savePDF, savedPDFs, closeReport);
+      pageTheme, generate, savePDF, savedPDFsButton, closeReport);
     paintExportState();
     const columns = oldColumns || document.createElement("div");
     columns.className = "report-workspace-columns";
@@ -36626,7 +36643,7 @@ async function renderProjectReportDraft(project, resume = null) {
       if (outerColumn && outerColumn === reportScreen?.element) reportScreen.updateResizeControls();
     };
     panel._columnExpansion?.dispose();
-    retainReportChildren(shell, header, columns, status);
+    retainReportChildren(shell, header, columns, status, savedPDFList);
     panel._updateReportColumns();
     pageLayout.restorePosition(pagesScroll);
     if (!reportColumnResizeObserver && typeof ResizeObserver === 'function') {
