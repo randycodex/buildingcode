@@ -1000,7 +1000,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         account.tap()
         XCTAssertTrue(app.buttons["account-close"].waitForExistence(timeout: 10))
+        assertAccountAbovePlan(in: app)
 #endif
+    }
+
+    private func assertAccountAbovePlan(in app: XCUIApplication) {
+        let account = app.staticTexts["settings-account-heading"]
+        let plan = app.staticTexts["settings-plan-heading"]
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertTrue(plan.exists)
+        XCTAssertLessThan(account.frame.midY, plan.frame.midY)
     }
 
     func testEvidenceActionsSortAndSelectWithoutExport() throws {
@@ -6146,22 +6155,46 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "--native-access-flow-fixture", "--native-access-guest",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        XCTAssertTrue(app.buttons["main-tab-saved"].waitForExistence(timeout: 45))
-        app.buttons["main-tab-saved"].tap()
-        app.buttons["Open Account"].tap()
-        XCTAssertTrue(element(in: app, identifier: "account-welcome").waitForExistence(timeout: 10))
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 45))
+        account.tap()
+        let close = app.buttons["account-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
         keepScreenshot(named: "Account entry at largest accessibility text size", from: app)
-        let explore = app.buttons["Continue exploring"]
-        reveal(explore, in: app)
-        XCTAssertTrue(explore.isHittable, "The account exit must remain reachable at large text sizes.")
-        keepScreenshot(named: "Account entry scrolled to continue exploring", from: app)
-        explore.tap()
-        XCTAssertTrue(app.buttons["main-tab-saved"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Saved work requires Pro"].exists)
+        XCTAssertTrue(close.isHittable, "The account exit must remain reachable at large text sizes.")
+        close.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
     }
 
-    func testGuestExploreSearchAndAccountBoundaries() throws {
-        try verifyMinimalAccessFlow(guest: true)
+    func testGuestOpensDirectlyInReaderWithAccountAndSearch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+            "--native-access-flow-fixture", "--native-access-guest"]
+        app.launch()
+
+        let reader = app.buttons["main-tab-reader"]
+        let search = app.buttons["main-tab-search"]
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 45))
+        XCTAssertTrue(app.staticTexts["screen-title-Chapters"].exists)
+        XCTAssertTrue(reader.isSelected)
+        XCTAssertGreaterThan(account.frame.midX, app.frame.midX)
+        XCTAssertLessThan(account.frame.midY, app.frame.minY + 160)
+        XCTAssertFalse(app.buttons["projects-code-library"].exists)
+        XCTAssertFalse(app.buttons["main-tab-saved"].exists)
+        XCTAssertFalse(app.buttons["main-tab-research"].exists)
+        keepScreenshot(named: "Guest launches in Reader", from: app)
+
+        account.tap()
+        let close = app.buttons["account-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        assertAccountAbovePlan(in: app)
+        close.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        search.tap()
+        XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
+        reader.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
     }
 
     func testFreeAccountUsesSameAccountDestinationFromSavedAndResearch() throws {
@@ -6375,6 +6408,42 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         screenshot.name = "research-verification-error-restored"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+    }
+
+    func testSharedCitationOpensAtProvision() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--permitext-disable-clerk"]
+        let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if confirm.exists { confirm.tap() }
+        app.open(try XCTUnwrap(URL(string: "percodes-reader://per.codes/open/section/nyc-building-code-2022/chapter/1/administration?ref=2#101.2")))
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let keep = app.buttons["Keep Reading"]
+        if keep.waitForExistence(timeout: 3) { keep.tap() }
+        let heading = passageHeading(for: "101.2", in: app)
+        XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 30), app.debugDescription)
+        XCTAssertLessThan(heading.frame.minY, app.frame.midY)
+    }
+
+    func testReaderHeadingOffersCitationSharing() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--permitext-disable-clerk"]
+        app.open(try XCTUnwrap(URL(string: "percodes-reader://per.codes/open/section/nyc-building-code-2022/chapter/1/administration?ref=2#101.2")))
+        let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let keep = app.buttons["Keep Reading"]
+        if keep.waitForExistence(timeout: 2) { keep.tap() }
+        let section = passageHeading(for: "101.2", in: app)
+        XCTAssertTrue(section.wait(for: \.isHittable, toEqual: true, timeout: 30))
+        // Grouped UITextViews begin with the provision heading; the body follows on the next line.
+        for _ in 0..<3 where section.frame.minY > app.frame.maxY * 0.75 { app.swipeUp() }
+        if section.frame.minY < app.frame.minY + 175 {
+            let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 0, dy: 155)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        section.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
+        let copy = revealReaderMenuItem("Copy Link", in: app)
+        XCTAssertTrue(copy.isHittable)
+        copy.tap()
     }
 
     func testChapterSelectionCrossesSubsectionsAndReachesAssistant() throws {

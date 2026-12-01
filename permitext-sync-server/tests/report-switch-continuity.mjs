@@ -68,9 +68,33 @@ for (const change of ['cancel','account/workspace/dispose/export','other draft',
 // Exercise actual wiring, including a source mutation queued during a save.
 const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const start=app.indexOf('  const reportSwitch = createReportSwitch(');
-const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceContent()',start));
+const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceContent(',start));
 {
-  const queued=deferred(), sourceReady=deferred(); let saves=0;
+  const start=app.indexOf('function emptyProjectReportDraft(');
+  const draftFactory=app.slice(start,app.indexOf('\nasync function notebookCardReportBlock(',start));
+  const title='Cooper Residences Code Research Report';
+  const c=vm.createContext({createReportSwitch,structuredClone,activeDraft:{id:'outgoing',blocks:[]},drafts:[
+    {id:'outgoing',title}, {id:'legacy-duplicate',title}, {id:'custom',title:` ${title.toUpperCase()} (2) `}
+  ],sources:[],sourceMutation:Promise.resolve(),sourceMutationDraft:null,disposed:false,generatingReport:false,deletingReport:false,
+    requestIdentity:'a',requestWorkspaceID:'w',activeWorkspaceID:'w',isCurrentAccountRequest:()=>true,identity:{name:'Cooper Residences'},
+    crypto:{randomUUID:()=> 'editor'},reportEvidenceCoverage:()=>new Set(),mountState:{confirmDiscardIfNeeded:async()=>true},
+    autosave:{reset(){}},clearStatus(){},renderWorkspaceContent(){},shell:{querySelector:()=>null},showStatusError:assert.fail});
+  vm.runInContext(`${draftFactory}\n${implementation}\nglobalThis.select = reportSwitch.select;`,c);
+  assert.equal(c.emptyProjectReportDraft(c.identity).title,title,'Keep the first Report title unnumbered');
+  assert.equal(await c.select('__new__'),true);
+  assert.equal(c.activeDraft.title,`${title} (3)`,'Skip names taken by legacy duplicates and manually named Reports');
+  c.drafts.push({...c.activeDraft,id:'saved'});
+  assert.equal(await c.select('__new__'),true);
+  assert.equal(c.activeDraft.title,`${title} (4)`);
+  assert.deepEqual(c.drafts.map(draft=>draft.title),[title,title,` ${title.toUpperCase()} (2) `,`${title} (3)`]);
+  const longProject={name:'A'.repeat(300)};
+  const longTitle=c.emptyProjectReportDraft(longProject).title;
+  const numberedLongTitle=c.emptyProjectReportDraft(longProject,[{title:longTitle}]).title;
+  assert.equal(numberedLongTitle.length,300);
+  assert.ok(numberedLongTitle.endsWith(' Code Research Report (2)'));
+}
+{
+  const queued=deferred(), sourceReady=deferred(); let saves=0, pageUpdate;
   const c=vm.createContext({createReportSwitch,structuredClone,activeDraft:{id:'outgoing',blocks:[]},drafts:[{id:'incoming',blocks:[{kind:'notebookCard',sourceID:'note'}]}],
     sources:[{kind:'notebookCard',id:'note'}], sourceMutation:Promise.resolve(), sourceMutationDraft:null,
     disposed:false,generatingReport:false,deletingReport:false,dirty:true,requestIdentity:'a',requestWorkspaceID:'w',activeWorkspaceID:'w',
@@ -79,12 +103,13 @@ const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceCo
       saves++;
       if(saves===1){c.sourceMutation=queued.promise;c.sourceMutationDraft=c.activeDraft;}
       return true;
-    }},autosave:{reset(){}},clearStatus(){},renderWorkspaceContent(){},shell:{querySelector:()=>null},showStatusError:assert.fail});
+    }},autosave:{reset(){}},clearStatus(){},renderWorkspaceContent(options){pageUpdate=options;},shell:{querySelector:()=>null},showStatusError:assert.fail});
   vm.runInContext(implementation+'\nglobalThis.select = reportSwitch.select;',c);
   const switching=c.select('incoming'); await tick(); assert.equal(c.activeDraft.id,'outgoing');
   queued.resolve(); await tick(); assert.equal(saves,2,'Settle a mutation queued during outgoing save');
   assert.equal(c.activeDraft.id,'outgoing','Keep outgoing report during source hydration');
   sourceReady.resolve({}); assert.equal(await switching,true); assert.equal(saves,3); assert.equal(c.activeDraft.id,'incoming');
+  assert.equal(pageUpdate?.showUpdating,false,'A Report switch keeps the current pages visible without flashing a progress message.');
 }
 {
   let reviewed=0;

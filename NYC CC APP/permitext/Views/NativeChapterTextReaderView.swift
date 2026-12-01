@@ -476,6 +476,7 @@ struct NativeChapterTextReaderView: View {
         let index = navigationIndex
         let codeSectionID = chapter.codeSectionID
         let library = library
+        let shareChapter = chapter
         let notebookHandoff = $notebookHandoff
         return ScrollView {
             Group {
@@ -531,6 +532,28 @@ struct NativeChapterTextReaderView: View {
                 scrollState.scrollView = scrollView
                 let selection = scrollState.chapterSelection
                 selection.attach(to: scrollView)
+                selection.headingLink = { [weak library] row in
+                    guard let library, blocks.indices.contains(row), blocks[row].block.kind == .heading,
+                          let target = index[blocks[row].id]?.sectionTargetIndex,
+                          let id = NativeReaderBookmarkTargetResolver.sectionID(at: target, targets: targets, resolve: {
+                              guard let number = $0.sectionNumber else { return nil }
+                              return library.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID)?.id
+                          }) else { return nil }
+                    func slug(_ text: String) -> String {
+                        text.lowercased().replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
+                            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+                    }
+                    let year = library.selectedVersion?.authoredHTMLBundlePath?.split(separator: "/").last?.prefix(4) ?? ""
+                    let code = slug("nyc-\(library.codeSectionName(id: codeSectionID))-\(year)")
+                    let chapterNumber = slug(shareChapter.chapterNumber)
+                    var link = URLComponents()
+                    link.scheme = "https"
+                    link.host = "per.codes"
+                    link.path = "/open/section/\(code)/chapter/\(chapterNumber)/\(slug(shareChapter.title))"
+                    link.queryItems = [URLQueryItem(name: "ref", value: String(id))]
+                    link.fragment = targets[target].sectionNumber ?? shareChapter.chapterNumber
+                    return link.url
+                }
                 selection.resolveText = { [weak library] range in
                     NativeReaderChapterSelectionText.resolve(range, in: blocks) { blockID in
                         guard let targetIndex = index[blockID]?.sectionTargetIndex,
@@ -2635,6 +2658,20 @@ enum NativeReaderLocationResolver {
     }
 }
 
+private struct ReaderHeadingShareMenu: View {
+    let selection: NativeChapterSelectionController?
+    let block: Int
+
+    var body: some View {
+        if let selection, selection.headingLink?(block) != nil {
+            Button("Copy Link", systemImage: "link") {
+                if let url = selection.headingLink?(block) { UIPasteboard.general.url = url }
+            }
+            Button("Share…", systemImage: "square.and.arrow.up") { selection.shareHeading(at: block) }
+        }
+    }
+}
+
 private struct NativeReaderTextBlockView: View, Equatable {
     let block: NativeReaderRuntimeBlock
     let hierarchyIndentation: CGFloat
@@ -2673,7 +2710,11 @@ private struct NativeReaderTextBlockView: View, Equatable {
         Group {
             switch block.kind {
             case .heading:
-                heading
+                heading.overlay {
+                    Color.clear.contentShape(Rectangle()).contextMenu {
+                        ReaderHeadingShareMenu(selection: chapterSelectionTarget?.controller, block: blockIndex)
+                    }
+                }
             case .paragraph:
                 selectableText(role: .body)
             case .orderedList, .unorderedList:
@@ -4336,7 +4377,11 @@ private struct NativeReaderGroupedTextView: View, Equatable {
                             Capsule().fill(Color(uiColor: accent)).frame(width: 3).offset(x: -12)
                         }
                         .padding(.leading, heading.indentation + 12)
-                        .allowsHitTesting(false)
+                        .overlay {
+                            Color.clear.contentShape(Rectangle()).contextMenu {
+                                ReaderHeadingShareMenu(selection: selection, block: group.rows.startIndex)
+                            }
+                        }
                         .accessibilityHidden(true)
                 }
             }

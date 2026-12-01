@@ -22,6 +22,14 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
+			<string>com.randycodex.permitext.reader</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>percodes-reader</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
 			<string>com.randycodex.permitext.clerk</string>
 			<key>CFBundleURLSchemes</key>
 			<array>

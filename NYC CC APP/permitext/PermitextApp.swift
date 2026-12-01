@@ -176,6 +176,7 @@ enum PermitextLifecyclePolicy {
 @main
 struct PermitextApp: App {
     @StateObject private var library: CodeLibraryViewModel
+    @State private var sharedReaderLink: SharedReaderLink?
     @State private var savedReportLink: SavedProjectReportLink?
     @Environment(\.scenePhase) private var scenePhase
     private let offersFirstUseExperience: Bool
@@ -428,6 +429,10 @@ struct PermitextApp: App {
             }
             .onOpenURL { url in
                 guard runsNormalLifecycle else { return }
+                if let link = SharedReaderLink(url: url) {
+                    sharedReaderLink = link
+                    return
+                }
                 if let report = SavedProjectReportLink(url: url) {
                     savedReportLink = report
                     return
@@ -436,6 +441,9 @@ struct PermitextApp: App {
                     if await library.handleClerkOpenURL(url, clerk: clerk) { return }
                     library.handleOpenURL(url)
                 }
+            }
+            .sheet(item: $sharedReaderLink) { link in
+                SharedReaderLinkView(link: link, library: library)
             }
             .modifier(SavedReportLinkPresentation(library: library, savedReportLink: $savedReportLink))
             .environmentObject(library)
@@ -1853,6 +1861,42 @@ private struct PermitextTabNavigation: View {
     }
 
     var body: some View {
+        Group {
+            if library.signedInAccount == nil {
+                workspaceTabs(project: nil, isGuest: true)
+                    .modifier(GlobalSearchPresentation())
+            } else {
+                projectsHome
+            }
+        }
+        .scrollIndicators(.hidden)
+        .onChange(of: library.privateSessionID) { _, _ in
+            showsCodeLibrary = false
+            projectHomePath = NavigationPath()
+        }
+        .onChange(of: library.openProjectID) { _, _ in projectHomePath = NavigationPath() }
+        .onChange(of: library.selectedTab) { _, tab in
+            let isGuest = library.signedInAccount == nil
+            guard (tab == .research && (showsCodeLibrary || isGuest)) || (tab == .bookmarks && isGuest) else { return }
+            library.selectedTab = library.selectedReaderContext == .secondary ? .browseSecondary : .browse
+            presentsLibraryAccount = true
+        }
+        .permitextAccountSheet(isPresented: $presentsLibraryAccount) {
+            if library.signedInAccount == nil {
+                NavigationStack { SettingsView() }
+                    .environmentObject(library)
+            } else {
+                PermitextAccountEntryView(initialSection: .plan)
+                    .environmentObject(library)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .permitextSavedWorkDidChange)) { notification in
+            guard (notification.object as? CodeLibraryViewModel) !== library else { return }
+            library.reconcileExternalSavedWorkChange(scheduleAccountSync: true)
+        }
+    }
+
+    private var projectsHome: some View {
         BookmarksView(
                 filterDefaults: filterDefaults,
                 onOpenProject: { library.openProjectWorkspace($0) },
@@ -1877,30 +1921,12 @@ private struct PermitextTabNavigation: View {
                     .modifier(GlobalSearchPresentation())
                     .interactiveDismissDisabled()
             }
-        .scrollIndicators(.hidden)
-        .onChange(of: library.privateSessionID) { _, _ in
-            showsCodeLibrary = false
-            projectHomePath = NavigationPath()
-        }
-        .onChange(of: library.openProjectID) { _, _ in projectHomePath = NavigationPath() }
-        .onChange(of: library.selectedTab) { _, tab in
-            guard showsCodeLibrary, tab == .research else { return }
-            library.selectedTab = library.selectedReaderContext == .secondary ? .browseSecondary : .browse
-            presentsLibraryAccount = true
-        }
-        .permitextAccountSheet(isPresented: $presentsLibraryAccount) {
-            PermitextAccountEntryView(initialSection: library.signedInAccount == nil ? .account : .plan)
-                .environmentObject(library)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .permitextSavedWorkDidChange)) { notification in
-            guard (notification.object as? CodeLibraryViewModel) !== library else { return }
-            library.reconcileExternalSavedWorkChange(scheduleAccountSync: true)
-        }
     }
 
-    private func workspaceTabs(project: CodeFolder?) -> some View {
-        VStack(spacing: 0) {
-            if project == nil {
+    private func workspaceTabs(project: CodeFolder?, isGuest: Bool = false) -> some View {
+        let openAccount: (() -> Void)? = isGuest ? { presentsLibraryAccount = true } : nil
+        return VStack(spacing: 0) {
+            if project == nil && !isGuest {
                 workspaceHeader(project: nil)
             }
             PermitextMainTabs(
@@ -1923,10 +1949,10 @@ private struct PermitextTabNavigation: View {
                         .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() }
                     }
                 },
-                primary: BrowseView(browserContext: .primary)
+                primary: BrowseView(browserContext: .primary, openAccount: openAccount)
                     .environment(\.isBrowserTabActive, library.selectedTab == .browse)
                     .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() },
-                secondary: IndependentReaderHost(browserContext: .secondary),
+                secondary: IndependentReaderHost(browserContext: .secondary, openAccount: openAccount),
                 research: ResearchView(projectFolderID: project?.id, cacheDirectoryURL: researchCacheDirectoryURL)
                     .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() },
                 projectScoped: project != nil,
@@ -2097,6 +2123,7 @@ struct FirstUseResearchExample: Sendable {
 /// The model can warm while the first Reader is on screen.
 private struct IndependentReaderHost: View {
     let browserContext: BrowserContextID
+    let openAccount: (() -> Void)?
 
     @EnvironmentObject private var sharedLibrary: CodeLibraryViewModel
     @State private var readerLibrary: CodeLibraryViewModel?
@@ -2107,7 +2134,8 @@ private struct IndependentReaderHost: View {
                 IndependentReaderContent(
                     browserContext: browserContext,
                     readerLibrary: readerLibrary,
-                    sharedLibrary: sharedLibrary
+                    sharedLibrary: sharedLibrary,
+                    openAccount: openAccount
                 )
             } else {
                 Color.clear
@@ -2138,10 +2166,11 @@ private struct IndependentReaderContent: View {
     let browserContext: BrowserContextID
     @ObservedObject var readerLibrary: CodeLibraryViewModel
     @ObservedObject var sharedLibrary: CodeLibraryViewModel
+    let openAccount: (() -> Void)?
     var body: some View {
         Group {
             if readerLibrary.isInitialContentLoaded {
-                BrowseView(browserContext: browserContext)
+                BrowseView(browserContext: browserContext, openAccount: openAccount)
                     .environment(\.isBrowserTabActive, sharedLibrary.selectedTab == .browseSecondary)
             } else {
                 Color.clear

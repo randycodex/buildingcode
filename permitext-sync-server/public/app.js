@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261129-evidence-notes-sync-v2730";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261130-reader-sharing-v2731";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261129-evidence-notes-sync-v2730";
+} from "./offline-storage.js?v=20261130-reader-sharing-v2731";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -2522,14 +2522,14 @@ async function createGeneralWorkspace() {
   await switchWorkspace(created.workspace.id, { focus: false });
 }
 
-async function createNewWorkspace({onSelected = null} = {}) {
+async function createNewWorkspace({onSelected = null, mount = null} = {}) {
   closeWorkspaceContextMenu();
   if (!hasCapability("projects")) {
     await presentPlanLimitNotice("Projects require Pro", "Upgrade to Pro to create Projects. Reading and search remain free.");
     return;
   }
   if (!(await confirmWorkspaceTransition())) return;
-  const createHost = (reportScreen?.isOpen() ? reportScreen.element : null) || document.querySelector(".account-screen[open]") ||
+  const createHost = mount || (reportScreen?.isOpen() ? reportScreen.element : null) || document.querySelector(".account-screen[open]") ||
     document.querySelector(".workspace-shell.has-no-workspace") || track;
   showProjectCreateSheet(createHost, null, { folderType: "project", workspaceProject: true,
     onCreated: async (project) => {
@@ -2965,7 +2965,7 @@ async function openWorkspaceContextMenu(workspaceID, anchor, {actionLabel = "", 
     projectSection.append(button);
   });
   if (projectsAvailable) {
-    appendMenuAction(projectSection, { label: "add workspace", run: () => void createNewWorkspace({onSelected}) });
+    appendMenuAction(projectSection, { label: "add workspace", run: () => void createNewWorkspace({onSelected, mount: mount?.closest(".public-citation")}) });
     appendMenuAction(projectSection, { label: "Manage workspaces", separated: true, run: openWorkspaceManager });
   } else {
     appendMenuAction(projectSection, { label: activeAccount() ? "Account & project access" : "Sign in for Projects", run: () => toggleAccountDialog() });
@@ -5230,7 +5230,10 @@ function renderReaderTabs(panel, reader) {
 
 function sectionRouteIDFromLocation() {
   const match = window.location.pathname.match(/^\/open\/section\/(\d+)\/?$/);
-  return match?.[1] || "";
+  if (match) return match[1];
+  if (!/^\/open\/section\/[a-z0-9-]+\/chapter\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(location.pathname)) return "";
+  const ref = new URLSearchParams(location.search).get("ref");
+  return /^[1-9]\d*$/.test(ref || "") ? ref : "";
 }
 
 function pageLoadedFromRefresh() {
@@ -5264,6 +5267,36 @@ function sharedSectionURL(sectionID) {
   const normalizedID = String(sectionID || "").trim();
   if (!/^\d+$/.test(normalizedID)) return "";
   return `https://per.codes/open/section/${normalizedID}`;
+}
+
+function readerHeadingLinkButton(reader, section, fragment, chapter) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "reader-link-marker";
+  button.dataset.headingFragment = fragment;
+  button.title = "Copy link";
+  button.setAttribute("aria-label", `Copy link to ${fragment}`);
+  button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m10 14 4-4m-5 2-2 2a3.5 3.5 0 0 0 5 5l3-3m0-4 2-2a3.5 3.5 0 0 0-5-5l-3 3"/></svg>';
+  button.onclick = async () => {
+    const slug = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const edition = codeOptionFor(reader.codePrefix, reader.codeVersion);
+    const year = edition.group?.match(/\d{4}/)?.[0];
+    const code = slug(year && !edition.label.includes(year) ? `${edition.label} ${year}` : edition.label);
+    const number = slug(chapter.number) || "chapter";
+    const title = slug(String(chapter.title || "").replace(/^(?:chapter|appendix)\s+[^:]+:\s*/i, "")) || number;
+    const url = new URL(`https://per.codes/open/section/nyc-${code}/chapter/${number}/${title}`);
+    url.searchParams.set("ref", section.id);
+    url.hash = fragment;
+    const copied = await copyTextToClipboard(url.href);
+    showShareButtonResult(button, copied ? "Link copied" : "Could not copy link");
+    if (copied) {
+      const icon = button.firstElementChild;
+      icon.style.visibility = "hidden";
+      button.dataset.copied = "true";
+      setTimeout(() => { icon.style.visibility = ""; delete button.dataset.copied; }, 1600);
+    }
+  };
+  return button;
 }
 
 function showShareButtonResult(button, message) {
@@ -8784,9 +8817,12 @@ function openWebWarning({
   scope = null,
   content = null,
   className = '',
+  focusCancel = false,
+  signal = null,
   choices = [],
   choiceLabel = "Destination Report"
 }) {
+  if (signal?.aborted) return Promise.resolve(false);
   activeWebWarningClose?.(false);
   const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const titleID = `web-warning-title-${crypto.randomUUID()}`;
@@ -8844,13 +8880,16 @@ function openWebWarning({
     const close = (confirmed) => {
       if (settled) return;
       settled = true;
+      signal?.removeEventListener("abort", cancel);
       unmountWebWarningBackdrop(backdrop, warningContainer);
       if (activeWebWarningClose === close) activeWebWarningClose = null;
       previousFocus?.focus?.({ preventScroll: true });
       resolve(confirmed);
     };
+    const cancel = () => close(false);
     activeWebWarningClose = close;
-    cancelButton?.addEventListener("click", () => close(false));
+    signal?.addEventListener("abort", cancel, { once: true });
+    cancelButton?.addEventListener("click", cancel);
     confirmButton.addEventListener("click", () => close(choice ? choice.value : true));
     backdrop.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
@@ -8861,7 +8900,7 @@ function openWebWarning({
       }
       trapWebModalFocus(dialog, event);
     });
-    dialog.focus({ preventScroll: true });
+    (focusCancel && cancelButton ? cancelButton : dialog).focus({ preventScroll: true });
   });
 }
 
@@ -17449,17 +17488,22 @@ async function persistSectionBookmark(sectionPayload, saved, options = {}) {
   const account = activeAccount();
   let targetProject = workspaceProject();
   const existingRecord = savedItemForSection(sectionPayload);
+  const undoEnabled = !saved && options.showUndo !== false;
   const undoWorkspaceID = activeWorkspaceID;
-  const undoPaneID = options.undoPaneID || document.activeElement?.closest(".workspace-panel")?.dataset.paneId || primarySavedPaneID();
-  const undoSummary = saved ? null : currentContentSummary();
+  const undoPaneID = undoEnabled
+    ? options.undoPaneID || document.activeElement?.closest(".workspace-panel")?.dataset.paneId || primarySavedPaneID()
+    : null;
+  const undoSummary = undoEnabled ? currentContentSummary() : null;
   const undoProjects = (undoSummary?.projects || [])
     .filter(project => !targetProject || projectRecordID(project) === projectRecordID(targetProject))
     .flatMap(project => (undoSummary.projectSections || [])
       .filter(link => savedEvidenceKey(link) === savedEvidenceKey(sectionPayload) && projectSectionBelongsToProject(link, project))
       .map(link => ({project, payload:{...sectionPayload, ...readerExcerptFields(link)}})));
-  const undoNotes = !saved ? (currentContentSummary().annotations || []).filter(record =>
-    savedEvidenceKey(record) === savedEvidenceKey(sectionPayload) && String(record.noteBody || '').trim()).map(record => ({...record})) : [];
-  const offerUndo = () => showBookmarkUndo({ ...sectionPayload }, undoProjects, requestIdentity, undoWorkspaceID, undoPaneID, undoNotes);
+  const undoNotes = (undoSummary?.annotations || []).filter(record =>
+    savedEvidenceKey(record) === savedEvidenceKey(sectionPayload) && String(record.noteBody || '').trim()).map(record => ({...record}));
+  const offerUndo = () => {
+    if (undoEnabled) showBookmarkUndo({ ...sectionPayload }, undoProjects, requestIdentity, undoWorkspaceID, undoPaneID, undoNotes);
+  };
 
   if (!saved && targetProject) {
     const links = (currentContentSummary().projectSections || []).filter((item) =>
@@ -19003,13 +19047,23 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   });
 
   const groupLabel = groupLabelsByFirstSection.get(String(section.id));
+  const shareChapter = panel._shareChapter || {};
+  const appendOutlineHeading = (label, fragment) => {
+    const row = document.createElement("div");
+    row.className = "reader-section-heading-row authored-section-label";
+    row.dataset.researchSelectionExclude = "true";
+    const title = document.createElement("span");
+    title.textContent = label;
+    row.append(title, readerHeadingLinkButton(reader, section, fragment, shareChapter));
+    sectionWrapper.append(row);
+  };
+  if (shareChapter.firstID === String(section.id) && shareChapter.title) {
+    appendOutlineHeading(shareChapter.title, shareChapter.number);
+  }
   if (groupLabel) {
     sectionWrapper.classList.add("starts-group");
-    const groupHeading = document.createElement("div");
-    groupHeading.className = "authored-section-label";
-    groupHeading.dataset.researchSelectionExclude = "true";
-    groupHeading.textContent = groupLabel;
-    sectionWrapper.append(groupHeading);
+    const groupNumber = groupLabel.match(/(?:^|\s)([A-Z]*\d+[A-Z.\d-]*)\b/i)?.[1] || groupLabel;
+    appendOutlineHeading(groupLabel, groupNumber);
   }
 
   const sectionHeading = document.createElement("h3");
@@ -19063,7 +19117,7 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   savedMarker.classList.add('reader-section-saved-marker');
   savedMarker.setAttribute('aria-label', savedSection ? 'Remove section from Evidence' : 'Save whole section to Evidence');
   savedMarker.title = savedSection ? 'Remove section from Evidence' : 'Save whole section to Evidence';
-  headingRow.append(sectionHeading, noteMarker, savedMarker);
+  headingRow.append(sectionHeading, readerHeadingLinkButton(reader, section, section.sectionNumber, shareChapter), noteMarker, savedMarker);
   sectionWrapper.append(headingRow);
 
   if (privateContentAllowed) {
@@ -19455,6 +19509,8 @@ async function renderSectionContent(panel, reader, options = {}) {
   }
   if (panel.dataset.readerRenderToken !== renderToken) return;
   const acceptedPublicGeneration = publicCodeRevision.generation;
+  panel._shareChapter = {number: chapter.chapterNumber || reader.chapterNumber,
+    title: panel.querySelector(".chapter-select")?.selectedOptions[0]?.textContent || chapter.fullTitle || chapter.displayTitle, firstID: String(sections[0]?.id)};
   const groupLabelsByFirstSection = groupLabelsForChapter(chapter);
   clear(content);
   startReaderSectionVisibility(panel, reader, content);
@@ -19606,7 +19662,7 @@ function alignSavedReaderTargetAtTop(reader, item) {
   });
 }
 
-function alignReaderSectionAfterLayout(reader) {
+function alignReaderSectionAfterLayout(reader, fragment = "") {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       const panel = track.querySelector(
@@ -19614,7 +19670,11 @@ function alignReaderSectionAfterLayout(reader) {
       );
       const content = panel?.querySelector(".reader-content");
       if (!content) return;
-      scrollReaderContentToSection(content, reader.sectionID, "auto", reader.sectionNumber);
+      const heading = fragment && content.querySelector(`[data-section-id="${CSS.escape(String(reader.sectionID))}"] [data-heading-fragment="${CSS.escape(fragment)}"]`);
+      if (heading) {
+        cancelReaderSectionAlignment(content);
+        scrollReaderContentToNode(content, heading.parentElement, "auto");
+      } else scrollReaderContentToSection(content, reader.sectionID, "auto", reader.sectionNumber);
     });
   });
 }
@@ -19747,10 +19807,9 @@ function showSectionProjectAssignment(panel, sectionPayload, focusTarget = null,
   });
 }
 
-function showReaderSaveConfirmation(panel, sectionPayload, options = {}) {
+function showSearchSaveConfirmation(panel, sectionPayload, options = {}) {
   if (!panel) return;
   panel.querySelector(".reader-save-confirmation")?.remove();
-  if (/^utility:saved(?::|$)/.test(panel.dataset?.resultReaderOwner || "")) return;
   const confirmation = document.createElement("div");
   confirmation.className = "reader-save-confirmation";
   const message = document.createElement("span");
@@ -19796,7 +19855,7 @@ function showReaderSaveConfirmation(panel, sectionPayload, options = {}) {
   });
 }
 
-async function saveReaderPassage(panel, section, reader, target, options = {}) {
+async function saveReaderPassage(panel, section, reader, target) {
   if (!readerPrivateContentAllowed(panel)) return false;
   const payload = readerPassagePayload(section, reader, target);
   if (!hasCapability("saved-work")) return persistSectionBookmark(payload, true);
@@ -19807,7 +19866,6 @@ async function saveReaderPassage(panel, section, reader, target, options = {}) {
     void refreshOpenSavedPanes().catch(() => {});
     syncReaderNoteBookmarkButtons(section.id, true, target.codeVersion);
   }
-  showReaderSaveConfirmation(panel, payload, options);
   return true;
 }
 
@@ -20364,11 +20422,11 @@ function renderInlineCommentBox(section, reader, target = annotationTargetForSec
     try {
       if (removingSavedPassage) {
         const payload = readerPassagePayload(section, reader, target);
-        await persistSectionBookmark(payload, false, { undoPaneID: bookmarkButton.closest(".workspace-panel")?.dataset.paneId });
+        await persistSectionBookmark(payload, false, { showUndo: false });
         return;
       }
       const panel = options.panel || bookmarkButton.closest(".reader-panel");
-      const savedPassage = await saveReaderPassage(panel, section, reader, target, { focusTarget: bookmarkButton });
+      const savedPassage = await saveReaderPassage(panel, section, reader, target);
       if (!savedPassage || !allowed()) return;
       bookmarkButton.classList.add("is-saved");
       bookmarkButton.innerHTML = bookmarkIconSVG(true);
@@ -22897,7 +22955,7 @@ function createSearchResultSaveButton(panel, detail, options = {}) {
       syncSearchResultBookmarkButtons(detail, !shouldRemove);
       syncSectionDetailBookmarkState(detail, !shouldRemove);
       if (!shouldRemove) {
-        showReaderSaveConfirmation(panel, detail, {
+        showSearchSaveConfirmation(panel, detail, {
           focusTarget: saveButton
         });
       }
@@ -34260,11 +34318,21 @@ async function renderProjectNotebook(project, options = {}) {
   return panel;
 }
 
-function emptyProjectReportDraft(project) {
+function emptyProjectReportDraft(project, drafts = []) {
+  const projectName = project.name?.trim() || "Project";
+  const existingTitles = new Set(drafts.map(draft => draft.title?.trim().toLowerCase()));
+  const defaultTitle = number => {
+    const suffix = number === 1 ? " Code Research Report" : ` Code Research Report (${number})`;
+    return `${projectName.slice(0, 300 - suffix.length).trimEnd()}${suffix}`;
+  };
+  let title = defaultTitle(1);
+  for (let number = 2; existingTitles.has(title.toLowerCase()); number++) {
+    title = defaultTitle(number);
+  }
   return {
     id: "",
     version: 0,
-    title: `${project.name || "Project"} Code Research Report`,
+    title,
     reportDate: new Date().toISOString(),
     pageFormat: 'letter',
     introduction: "",
@@ -34613,8 +34681,19 @@ async function renderProjectReportDraft(project, resume = null) {
   status.className = "report-draft-status";
   status.setAttribute("role", "status");
   status.hidden = true;
-  shell.append(header, status);
+  const savedPDFList = document.createElement("section");
+  savedPDFList.className = "report-saved-pdfs-list";
+  savedPDFList.popover = "auto";
+  savedPDFList.setAttribute("aria-label", "Saved PDFs for this project");
+  const savedPDFsButton = document.createElement("button");
+  savedPDFsButton.type = "button";
+  savedPDFsButton.className = "report-saved-pdfs";
+  savedPDFsButton.textContent = "Saved PDFs";
+  savedPDFsButton.popoverTargetElement = savedPDFList;
+  shell.append(header, status, savedPDFList);
   panel.append(shell);
+
+  let savedPDFPlacement;
 
   let drafts = [];
   let sources = [];
@@ -34763,6 +34842,7 @@ async function renderProjectReportDraft(project, resume = null) {
   let autosave = null;
   let generatingReport = null;
   let deletingReport = false;
+  let reportDeletionConfirmation = null;
   let recoveryEditorID = crypto.randomUUID();
   let recoveredDrafts = [];
   let restoredRecovery = null;
@@ -34882,6 +34962,8 @@ async function renderProjectReportDraft(project, resume = null) {
     },
     dispose() {
       disposed = true;
+      reportDeletionConfirmation?.abort();
+      savedPDFPlacement?.abort();
       pageEditor.dispose();
       pageLayout.dispose();
       reportUndo.clear();
@@ -34904,11 +34986,10 @@ async function renderProjectReportDraft(project, resume = null) {
     status.hidden = true;
   };
 
-  const showReportStatus = (message) => {
+  const showStatusError = (message) => {
     status.textContent = message;
     status.hidden = false;
   };
-  const showStatusError = showReportStatus;
 
   if (!activeAccount()) {
     showStatusError("Sign in from Account to use private Project Reports.");
@@ -35064,6 +35145,79 @@ async function renderProjectReportDraft(project, resume = null) {
       saveButton.textContent = generatingReport === "save" ? "Saving PDF…" : "Save PDF to Project";
     }
   };
+  let savedPDFLoad = 0;
+  const refreshSavedPDFs = async () => {
+    const generation = ++savedPDFLoad;
+    const current = () => generation === savedPDFLoad && savedPDFList.matches(":popover-open") && savedPDFList.isConnected &&
+      !disposed && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID === activeWorkspaceID;
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.textContent = "Loading saved PDFs…";
+    savedPDFList.replaceChildren(status);
+    try {
+      const {reports = []} = await reportRequest("/reports/history/list", {projectID});
+      if (!current()) return;
+      const versions = reports.filter(report => report.files?.length);
+      status.textContent = versions.length ? "" : "No saved PDFs for this project yet.";
+      for (const report of versions) {
+        const row = document.createElement("div");
+        const heading = document.createElement("strong");
+        heading.textContent = `${report.title || "Report"} · v${report.reportVersion}`;
+        const time = document.createElement("time");
+        const timestamp = new Date(report.createdAt);
+        if (Number.isFinite(timestamp.getTime())) {
+          time.dateTime = report.createdAt;
+          time.textContent = timestamp.toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
+        }
+        const open = document.createElement("button");
+        open.type = "button";
+        open.textContent = "Open PDF";
+        open.addEventListener("click", async () => {
+          open.disabled = true;
+          try {
+            const packet = await readSavedProjectPDF(projectID, report);
+            if (current()) showSavedProjectPDF(report, packet);
+          } catch {
+            if (current()) status.textContent = "Could not open this PDF. Try again.";
+          } finally { open.disabled = false; }
+        });
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.textContent = "Copy link";
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(new URL(savedProjectPDFPath(projectID, report.id), location.origin).href);
+            if (current()) status.textContent = `Link copied for version ${report.reportVersion}.`;
+          } catch {
+            if (current()) status.textContent = "Could not copy the link. Try again.";
+          }
+        });
+        const actions = document.createElement("div");
+        actions.append(open, copy);
+        row.append(heading, time, actions);
+        savedPDFList.append(row);
+      }
+    } catch {
+      if (current()) status.textContent = "Could not load saved PDFs. Close and reopen to try again.";
+    }
+  };
+  const positionSavedPDFs = () => {
+    const bounds = floatingWorkspacePanelBounds(savedPDFsButton.getBoundingClientRect(), savedPDFList.offsetWidth,
+      window.innerWidth, window.innerHeight, 6);
+    savedPDFList.style.left = `${bounds.left}px`;
+    savedPDFList.style.top = `${bounds.top}px`;
+    savedPDFList.style.setProperty("--report-saved-pdfs-available-height", `${bounds.maxHeight}px`);
+  };
+  savedPDFList.addEventListener("toggle", ({newState}) => {
+    savedPDFPlacement?.abort();
+    if (newState !== "open" || disposed || !savedPDFList.isConnected) return;
+    savedPDFPlacement = new AbortController();
+    const {signal} = savedPDFPlacement;
+    window.addEventListener("resize", positionSavedPDFs, {signal});
+    track.addEventListener("scroll", positionSavedPDFs, {signal, passive: true});
+    positionSavedPDFs();
+    void refreshSavedPDFs();
+  });
   const generateReport = async (destination = "export") => {
     if (generatingReport || deletingReport) return;
     pageEditor.finish();
@@ -35102,11 +35256,7 @@ async function renderProjectReportDraft(project, resume = null) {
             projectID, draftID: draft.id, expectedVersion: draft.version,
             reportTemplateID: selectedReportTemplateID
           });
-          if (isCurrent() && activeDraft === draft) {
-            showReportStatus("PDF saved to project. Open it in Reports on iPhone.");
-            const savedPDFs = panel.querySelector(".report-saved-pdfs[open]");
-            if (savedPDFs) void savedPDFs.refresh();
-          }
+          if (isCurrent() && activeDraft === draft && savedPDFList.matches(":popover-open")) void refreshSavedPDFs();
           return;
         }
         const response = await requestDraftPDF(draft);
@@ -35143,13 +35293,16 @@ async function renderProjectReportDraft(project, resume = null) {
     const draftID = deletingDraft.id;
     const expectedVersion = deletingDraft.version;
     deletingReport = true;
+    reportDeletionConfirmation = new AbortController();
     trigger.disabled = true;
     shell.inert = true;
+    let confirmed = false;
     try {
-      const confirmed = await confirmWebWarning(
+      confirmed = await confirmWebWarning(
         "Delete Report?",
         `“${deletingDraft.title || "Untitled Report"}” will be deleted.${dirty ? " Unsaved edits will also be discarded." : ""} Exported versions stay available.`,
-        { confirmLabel: "Delete Report", container: panel, scope: trigger.closest(".report-list-rail, .report-document") }
+        { confirmLabel: "Delete Report", container: document.body, className: "report-delete-confirmation",
+          focusCancel: true, signal: reportDeletionConfirmation.signal }
       );
       if (!confirmed || disposed || !isCurrentAccountRequest(requestIdentity) ||
           requestWorkspaceID !== activeWorkspaceID || activeDraft !== deletingDraft) return false;
@@ -35170,7 +35323,7 @@ async function renderProjectReportDraft(project, resume = null) {
       autosave.reset();
       clearStatus();
       renderWorkspaceContent();
-      await notebookMounts.get(projectID)?.refreshReportStatus?.().catch(() => false);
+      void notebookMounts.get(projectID)?.refreshReportStatus?.().catch(() => false);
       return true;
     } catch (error) {
       if (disposed || !isCurrentAccountRequest(requestIdentity) || requestWorkspaceID !== activeWorkspaceID) return false;
@@ -35182,10 +35335,14 @@ async function renderProjectReportDraft(project, resume = null) {
       showStatusError(error.message || "The Report could not be deleted. Try again.");
       return false;
     } finally {
+      reportDeletionConfirmation = null;
       deletingReport = false;
       autosave.resume();
       shell.inert = false;
       trigger.disabled = false;
+      if (!confirmed && !disposed && !activeWebWarningClose && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     }
   };
 
@@ -35941,7 +36098,7 @@ async function renderProjectReportDraft(project, resume = null) {
       return true;
     },
     async prepare(draftID) {
-      const incoming = draftID === "__new__" ? emptyProjectReportDraft(identity) :
+      const incoming = draftID === "__new__" ? emptyProjectReportDraft(identity, drafts) :
         structuredClone(drafts.find(draft => draft.id === draftID) || emptyProjectReportDraft(identity));
       const covered = reportEvidenceCoverage(incoming.blocks, sources);
       await Promise.all(incoming.blocks.filter(block => !covered.has(block.id)).map(block => {
@@ -35956,7 +36113,7 @@ async function renderProjectReportDraft(project, resume = null) {
       recoveryEditorID = crypto.randomUUID();
       autosave.reset();
       clearStatus();
-      renderWorkspaceContent();
+      renderWorkspaceContent({showUpdating: false});
       shell.querySelector(".report-list-choice[aria-current='true']")?.focus({preventScroll:true});
     },
     onError: error => showStatusError(error.message)
@@ -36428,73 +36585,8 @@ async function renderProjectReportDraft(project, resume = null) {
     versionsToggle.hidden = !showSavedVersions || history.length === 0;
     versionsToggle.title = "Compare saved PDF versions beside the current Report";
     versionsToggle.addEventListener("click", () => comparison.toggle());
-    const savedPDFs = document.createElement("details");
-    savedPDFs.className = "report-saved-pdfs";
-    const savedPDFsLabel = document.createElement("summary");
-    savedPDFsLabel.textContent = "Saved PDFs";
-    const savedPDFList = document.createElement("section");
-    savedPDFList.className = "report-saved-pdfs-list";
-    savedPDFList.setAttribute("aria-label", "Saved PDFs for this project");
-    savedPDFs.append(savedPDFsLabel, savedPDFList);
-    let savedPDFLoad = 0;
-    savedPDFs.refresh = async () => {
-      const generation = ++savedPDFLoad;
-      const current = () => generation === savedPDFLoad && savedPDFs.open && savedPDFs.isConnected &&
-        !disposed && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID === activeWorkspaceID;
-      const status = document.createElement("p");
-      status.setAttribute("role", "status");
-      status.textContent = "Loading saved PDFs…";
-      savedPDFList.replaceChildren(status);
-      try {
-        const {reports = []} = await reportRequest("/reports/history/list", {projectID});
-        if (!current()) return;
-        const versions = reports.filter(report => report.files?.length);
-        status.textContent = versions.length ? "" : "No saved PDFs for this project yet.";
-        for (const report of versions) {
-          const row = document.createElement("div");
-          const heading = document.createElement("strong");
-          heading.textContent = `${report.title || "Report"} · v${report.reportVersion}`;
-          const time = document.createElement("time");
-          const timestamp = new Date(report.createdAt);
-          if (Number.isFinite(timestamp.getTime())) {
-            time.dateTime = report.createdAt;
-            time.textContent = timestamp.toLocaleString(undefined, {dateStyle:"medium", timeStyle:"short"});
-          }
-          const open = document.createElement("button");
-          open.type = "button";
-          open.textContent = "Open PDF";
-          open.addEventListener("click", async () => {
-            open.disabled = true;
-            try {
-              const packet = await readSavedProjectPDF(projectID, report);
-              if (current()) showSavedProjectPDF(report, packet);
-            } catch {
-              if (current()) status.textContent = "Could not open this PDF. Try again.";
-            } finally { open.disabled = false; }
-          });
-          const copy = document.createElement("button");
-          copy.type = "button";
-          copy.textContent = "Copy link";
-          copy.addEventListener("click", async () => {
-            try {
-              await navigator.clipboard.writeText(new URL(savedProjectPDFPath(projectID, report.id), location.origin).href);
-              if (current()) status.textContent = `Link copied for version ${report.reportVersion}.`;
-            } catch {
-              if (current()) status.textContent = "Could not copy the link. Try again.";
-            }
-          });
-          const actions = document.createElement("div");
-          actions.append(open, copy);
-          row.append(heading, time, actions);
-          savedPDFList.append(row);
-        }
-      } catch {
-        if (current()) status.textContent = "Could not load saved PDFs. Close and reopen to try again.";
-      }
-    };
-    savedPDFs.addEventListener("toggle", () => { if (savedPDFs.open) void savedPDFs.refresh(); });
     retainReportChildren(primaryActions, save, saveCopy, coordinate, ...(showSavedVersions ? [versionsToggle] : []),
-      pageTheme, generate, savePDF, savedPDFs, closeReport);
+      pageTheme, generate, savePDF, savedPDFsButton, closeReport);
     paintExportState();
     const columns = oldColumns || document.createElement("div");
     columns.className = "report-workspace-columns";
@@ -36579,7 +36671,7 @@ async function renderProjectReportDraft(project, resume = null) {
       if (outerColumn && outerColumn === reportScreen?.element) reportScreen.updateResizeControls();
     };
     panel._columnExpansion?.dispose();
-    retainReportChildren(shell, header, columns, status);
+    retainReportChildren(shell, header, columns, status, savedPDFList);
     panel._updateReportColumns();
     pageLayout.restorePosition(pagesScroll);
     if (!reportColumnResizeObserver && typeof ResizeObserver === 'function') {
@@ -43209,6 +43301,105 @@ function appendEmptySaved(container, title, message) {
   container.append(wrapper);
 }
 
+async function showPublicCitation(sectionID, sharedURL) {
+  const sheet = document.createElement("dialog");
+  sheet.className = "public-citation";
+  sheet.setAttribute("aria-label", "Shared code citation");
+  const article = document.createElement("article");
+  article.textContent = "Opening citation…";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.onclick = () => sheet.close();
+  sheet.append(close);
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    const openApp = document.createElement("a");
+    openApp.textContent = "Open in Per Codes";
+    openApp.href = `percodes-reader://per.codes${sharedURL.pathname}${sharedURL.search}${sharedURL.hash}`;
+    sheet.append(openApp);
+  }
+  sheet.append(article);
+  document.body.append(sheet);
+  sheet.addEventListener("close", () => sheet.remove(), {once:true});
+  sheet.showModal();
+  try {
+    const {section} = await api(`/code/sections/${sectionID}`);
+    const fragment = decodeURIComponent(sharedURL.hash.slice(1));
+    // A provision is self-contained. Only larger heading scopes need the chapter manifest.
+    const chapter = fragment !== section.sectionNumber
+      ? await fetchChapter(section.navigationChapterID || section.chapterID)
+      : {chapterNumber: section.chapterNumber, displayTitle: `Chapter ${section.chapterNumber}`};
+    if (!sheet.open) return;
+    const title = document.createElement("h1");
+    const group = chapter.groups?.find(item => String(item.sections?.[0]?.id) === sectionID);
+    const chapterHeading = fragment === chapter.chapterNumber;
+    const groupNumber = group?.headerLine?.match(/(?:^|\s)([A-Z]*\d+[A-Z.\d-]*)\b/i)?.[1];
+    const groupHeading = group && fragment === (groupNumber || [group.headerLine, group.headingLine].filter(Boolean).join(": ").toUpperCase()) && !chapterHeading;
+    title.textContent = chapterHeading ? chapter.fullTitle || chapter.displayTitle :
+      groupHeading ? [group.headerLine, group.headingLine].filter(Boolean).join(": ") :
+      sectionDisplayTitle(section.sectionNumber, section.title);
+    const edition = document.createElement("p");
+    edition.textContent = [codeDisplayLabel(section.codePrefix, section.codeVersion), chapter.displayTitle].filter(Boolean).join(" · ");
+    article.replaceChildren(edition, title);
+    function appendSection(item, showTitle) {
+      if (showTitle) {
+        const heading = document.createElement("h2");
+        heading.textContent = sectionDisplayTitle(item.sectionNumber, item.title);
+        article.append(heading);
+      }
+      for (const block of item.blocks || []) {
+        article.append(renderCodeBlock({...block, assetRevision: item.assetRevision}));
+      }
+    }
+    appendSection(section, chapterHeading || groupHeading);
+    const members = chapterHeading ? chapter.sections : groupHeading ? group.sections : [];
+    const remaining = (members || []).filter(item => String(item.id) !== sectionID);
+    if (remaining.length) {
+      const more = document.createElement("button");
+      more.textContent = "Read next section";
+      more.onclick = async () => {
+        more.disabled = true;
+        try {
+          const next = await api(`/code/sections/${remaining[0].id}`);
+          appendSection(next.section, true);
+          remaining.shift();
+          more.textContent = "Read next section";
+          if (!remaining.length) more.remove();
+        } catch { more.textContent = "Retry next section"; }
+        finally { more.disabled = false; }
+      };
+      sheet.append(more);
+    }
+    if (isProAccount() && workspaceColumnsRequireProject()) {
+      const prompt = document.createElement("aside");
+      const choose = document.createElement("button");
+      choose.textContent = visibleWorkspaceRecords().length ? "Choose Workspace" : "Create Workspace";
+      const keep = document.createElement("button");
+      keep.textContent = "Keep Reading";
+      keep.onclick = () => prompt.remove();
+      choose.onclick = async () => {
+        const onSelected = async () => {
+          if (!matchMedia("(max-width: 767px) and (pointer: coarse)").matches) {
+            await openDeepLinkedSectionInReader({sectionID, heading:fragment});
+            sheet.close();
+          } else prompt.remove();
+        };
+        if (visibleWorkspaceRecords().length) {
+          const choices = document.createElement("div");
+          prompt.replaceChildren(choices, keep);
+          await openWorkspaceContextMenu(activeWorkspaceID, choose, {mount:choices, actionLabel:"this citation", onSelected});
+        } else {
+          await createNewWorkspace({onSelected, mount:sheet});
+        }
+      };
+      prompt.append(choose, keep);
+      sheet.insertBefore(prompt, article);
+    }
+  } catch {
+    article.textContent = "This citation could not be opened. Reload to try again.";
+  }
+}
+
 async function openDeepLinkedSectionInReader(item) {
   if (workspaceColumnsRequireProject()) return;
   const requestIdentity = captureAccountRequest();
@@ -43243,7 +43434,7 @@ async function openDeepLinkedSectionInReader(item) {
   saveWorkspaceState();
   await transitionWorkspace("utility", { refreshPaneIDs: [paneID] });
   if (!isCurrent() || !await whenWorkspacePaneReady(paneID) || !isCurrent()) return;
-  alignReaderSectionAfterLayout(reader);
+  alignReaderSectionAfterLayout(reader, item.heading);
   scrollPaneIntoView(paneID);
 }
 
@@ -45385,7 +45576,7 @@ function syncFloatingMenuColors(settings = document.querySelector(".settings-flo
 }
 
 function applyWorkspaceTheme(value) {
-  const theme = ["original", "tinted", "header-colors", "warm", "grayscale", "cool-slate"].includes(value) ? value : "tinted";
+  const theme = ["original", "tinted", "header-colors", "warm", "grayscale", "cool-slate"].includes(value) ? value : "original";
   track.dataset.workspaceTheme = theme;
   document.querySelectorAll(".settings-theme-radio").forEach(input => { input.checked = input.value === theme; });
   syncFloatingMenuColors();
@@ -53886,6 +54077,18 @@ async function restoreInitialProWorkspace() {
 }
 
 async function start() {
+  if (location.pathname.includes("/chapter/") && sectionRouteIDFromLocation()) {
+    // Chapter and section headings can share the first provision's catalog ID.
+    // A second link can therefore change only the fragment in an existing tab.
+    window.addEventListener("hashchange", () => {
+      if (location.pathname.includes("/chapter/") && sectionRouteIDFromLocation()) location.reload();
+    });
+  }
+  if (location.pathname.includes("/chapter/") && sectionRouteIDFromLocation() &&
+      matchMedia("(max-width: 767px) and (pointer: coarse)").matches && !activeAccount()) {
+    await showPublicCitation(sectionRouteIDFromLocation(), new URL(location.href));
+    return;
+  }
   projectUpdateAutoApplyReady = true;
   for (const event of ["input", "change", "focusin", "focusout"]) document.addEventListener(event, projectUpdateEditingActivity, true);
   retireWorkspaceLayoutSyncState();
@@ -54122,7 +54325,9 @@ async function start() {
   });
   document.querySelector("#collapse-all-columns").addEventListener("click", () => setAllColumnsCollapsed(true));
   document.querySelector("#expand-all-columns").addEventListener("click", () => setAllColumnsCollapsed(false));
-  const deepLinkedSectionID = deepLinkedSectionIDFromLocation();
+  const sharedURL = new URL(location.href);
+  const sharedHeading = location.pathname.includes("/chapter/") && sectionRouteIDFromLocation();
+  const deepLinkedSectionID = sharedHeading || deepLinkedSectionIDFromLocation();
   const opensSavedPDFLink = Boolean(pendingProjectWorkspaceLink?.reportID);
   // A shared section also needs the restored Project in a signed-in Pro tab.
   // Opening before access settles can discard the citation during startup.
@@ -54130,7 +54335,7 @@ async function start() {
   if (!deepLinkedSectionID && pendingProjectWorkspaceLink) await applyProjectWorkspaceURL({initial:true});
   projectURLStartupReady = true;
   if (!pendingProjectWorkspaceLink) void refreshProjectURLCatalog();
-  consumeBrowserSectionURL();
+  if (!sharedHeading) consumeBrowserSectionURL();
   if (organizationInvitationTokenFromURL()) {
     state.utilities.settings = true;
     saveWorkspaceState();
@@ -54150,7 +54355,11 @@ async function start() {
   );
   if (deepLinkedSectionID) {
     try {
-      await openDeepLinkedSectionInReader({sectionID: deepLinkedSectionID});
+      if (sharedHeading && (workspaceColumnsRequireProject() || matchMedia("(max-width: 767px) and (pointer: coarse)").matches)) {
+        await showPublicCitation(sharedHeading, sharedURL);
+      } else {
+        await openDeepLinkedSectionInReader({sectionID: deepLinkedSectionID, heading:sharedHeading ? decodeURIComponent(sharedURL.hash.slice(1)) : ""});
+      }
     } catch (error) {
       console.warn("Could not open shared section link.", error);
       window.history.replaceState({}, "", "/");

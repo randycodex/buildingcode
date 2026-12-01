@@ -22,14 +22,14 @@ function entry(search = "", hash = "", standalone = false) {
   });
   return { redirects, noticeOpened };
 }
-const homepageEntry = { redirects: [], noticeOpened: true };
+const homepageEntry = { redirects: [], noticeOpened: false };
 assert.deepEqual(entry(), homepageEntry);
 assert.deepEqual(entry("?utm_source=example", "#explore"), homepageEntry);
 assert.deepEqual(entry("", "#ios-details"), homepageEntry);
 assert.deepEqual(entry("", "", true), { redirects: ["/workspace"], noticeOpened: false });
 for (const parameter of ["checkout", "session_id", "package", "appleSignIn", "clerk_return", "organizationInvite", "detachedWorkboard", "enableCodeQuestionWorkspace"]) {
-  assert.deepEqual(entry(`?${parameter}=example`, "#cq/example"), {
-    redirects: [`/workspace?${parameter}=example#cq/example`], noticeOpened: false
+  assert.deepEqual(entry(`?${parameter}=example`, "#explore"), {
+    redirects: [`/workspace?${parameter}=example#explore`], noticeOpened: false
   });
 }
 assert.deepEqual(entry("", "#cq/example"), { redirects: ["/workspace#cq/example"], noticeOpened: false });
@@ -51,6 +51,7 @@ try {
   for (const path of ["/homepage-original", "/homepage-columns", "/homepage-columns-three", "/homepage-norma"]) assert.equal((await request(path, 308)).headers.get("location"), "/");
   assert.match(home, /FIND YOUR WAY THROUGH NYC CODES/);
   assert.match(home, /marketing\/home.js/);
+  assert.doesNotMatch(home, /development-notice|Development is ongoing/);
   assert.match(home, /<html lang="en">/);
   assert.match(home, /:root\{color-scheme:light;/);
   assert.match(home, /@media\(prefers-color-scheme:dark\)\{:root\{color-scheme:dark;/);

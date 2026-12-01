@@ -136,6 +136,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     private lazy var startHandle = makeHandle(movesStart: true)
     private lazy var endHandle = makeHandle(movesStart: false)
 
+    var headingLink: ((Int) -> URL?)?
     var resolveText: ((NativeChapterSelectionRange) -> NativeChapterSelectedText)?
     var passageRange: ((NativeChapterSelectionRange) -> NativeChapterSelectionRange?)?
     var askAssistant: (([ResearchSelectionRequest]) -> Void)?
@@ -218,6 +219,15 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         nativeSelection?.selectedTextRange = nil
         clearHighlight()
         menuTextView?.text = nil
+    }
+
+    func shareHeading(at block: Int) {
+        guard let url = headingLink?(block), let scrollView, var presenter = scrollView.window?.rootViewController else { return }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = scrollView
+        sheet.popoverPresentationController?.sourceRect = scrollView.bounds
+        presenter.present(sheet, animated: true)
     }
 
     func nativeSelectionMenu(for range: NativeChapterSelectionRange, in view: RichTextView,

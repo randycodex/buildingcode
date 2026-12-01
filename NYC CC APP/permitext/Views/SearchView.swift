@@ -106,6 +106,7 @@ actor SearchSessionPersistence {
 }
 
 struct SearchReaderRoute: Hashable {
+    var sharedHeading: String? = nil
     let sectionID: Int64
     let sourceVersion: String?
     let codeSectionID: Int64?
@@ -148,6 +149,8 @@ struct PreparedSearchReaderDestination: Identifiable {
     let nativeOpening: NativeReaderPreparedOpening?
     let passage: ReaderView.PreparedPassage?
     let fireSubsection: NativeFireCodeSubsection?
+
+    var isSharedCitation = false
 
     nonisolated var id: ObjectIdentifier { ObjectIdentifier(library) }
 
@@ -232,7 +235,7 @@ struct PreparedSearchReaderDestination: Identifiable {
             // Invalid/unsupported native content still takes the Reader's existing
             // HTML fallback. Never substitute a different edition or source.
             if let prepared = try? await NativeReaderDocumentStore.shared.loadPreparedDocument(for: nativeRoute) {
-                let sectionNumber = route.fireSubsection?.number ?? section.sectionNumber
+                let sectionNumber = route.sharedHeading ?? route.fireSubsection?.number ?? section.sectionNumber
                 let headingTarget = NativeReaderLocationResolver.initialBlockID(in: prepared.document, prepared: prepared,
                     rememberedBlockID: nil, rememberedAnchorID: nil, initialAnchorID: nil,
                     initialSectionNumber: sectionNumber,
@@ -247,7 +250,8 @@ struct PreparedSearchReaderDestination: Identifiable {
                     return index
                 }
                 nativeOpening = NativeReaderPreparedOpening(route: nativeRoute, prepared: prepared,
-                    initialBlockID: query.isEmpty ? nil : match ?? headingTarget, searchResultTargetIndex: highlightedTarget)
+                    initialBlockID: route.sharedHeading == chapter.chapterNumber ? prepared.displayBlocks.first?.id :
+                        (route.sharedHeading != nil ? headingTarget : (query.isEmpty ? nil : match ?? headingTarget)), searchResultTargetIndex: highlightedTarget)
                 if let target = match ?? headingTarget, let index = prepared.navigationIndex[target]?.displayIndex {
                     let range = NativeReaderAttributedTextPrefetchPlanner.indexRange(
                         blockCount: prepared.displayBlocks.count, centerIndex: index, direction: 1)
@@ -261,7 +265,7 @@ struct PreparedSearchReaderDestination: Identifiable {
         guard sharedLibrary.activeCodeSourceRevision == revision,
               sharedLibrary.captureCodeSourceNavigationContext() == context else { throw CancellationError() }
         return Self(library: library, chapter: chapter, section: section, nativeOpening: nativeOpening, passage: passage,
-                    fireSubsection: route.fireSubsection)
+                    fireSubsection: route.fireSubsection, isSharedCitation: route.sharedHeading != nil)
     }
 
     private static func searchOpeningBlock(in prepared: NativeReaderPreparedDocument,
@@ -1098,7 +1102,9 @@ struct SearchView: View {
         }
         isSearchFieldFocused = false
         searchNavigationPath = NavigationPath()
-        openReader(SearchReaderRoute(sectionID: destination.sectionID, sourceVersion: destination.codeVersion), globalProgress: true)
+        var route = SearchReaderRoute(sectionID: destination.sectionID, sourceVersion: destination.codeVersion)
+        route.sharedHeading = destination.heading
+        openReader(route, globalProgress: true)
     }
 
     private var searchField: some View {
@@ -1571,7 +1577,7 @@ struct SearchView: View {
         let scope = sessionScope
         let sourceContext = library.captureCodeSourceNavigationContext()
         let sourceRevision = library.activeCodeSourceRevision
-        let requestedQuery = query
+        let requestedQuery = route.sharedHeading == nil ? query : ""
         let reuseContext = chapterReuseContext(for: requestedQuery)
         openingScope = scope
         openingSourceRevision = sourceRevision
@@ -1903,11 +1909,82 @@ struct PreparedPassagePreview: View {
     }
 }
 
+struct SharedReaderLink: Identifiable {
+    let id: URL
+    let sectionID: Int64
+
+    @MainActor init?(url: URL) {
+        guard url.path.contains("/chapter/"),
+              let sectionID = CodeLibraryViewModel.deepLinkedSectionID(from: url) else { return nil }
+        id = url
+        self.sectionID = sectionID
+    }
+}
+
+struct SharedReaderLinkView: View {
+    let link: SharedReaderLink
+    @ObservedObject var library: CodeLibraryViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var prepared: PreparedSearchReaderDestination?
+    @State private var failure: String?
+    @State private var enableAction: (() -> Void)?
+    @State private var attempt = 0
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let prepared {
+                    SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library)
+                } else if let enableAction {
+                    Button("Enable code edition", action: enableAction)
+                } else if let failure {
+                    VStack {
+                        Text(failure)
+                        Button("Try again") { attempt += 1 }
+                    }
+                } else {
+                    ProgressView("Opening passage")
+                }
+            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+        }
+        .task(id: library.isInitialContentLoaded ? attempt : -1) {
+            guard library.isInitialContentLoaded else { return }
+            failure = nil
+            enableAction = nil
+            let context = library.captureCodeSourceNavigationContext()
+            do {
+                guard let edition = await library.citationEdition(for: link.sectionID) else {
+                    throw PreparedSearchReaderDestination.PreparationError.unavailable
+                }
+                var route = SearchReaderRoute(sectionID: link.sectionID, sourceVersion: edition)
+                route.sharedHeading = link.id.fragment?.removingPercentEncoding
+                prepared = try await PreparedSearchReaderDestination.prepare(route: route, sharedLibrary: library)
+            } catch PreparedSearchReaderDestination.PreparationError.requiresEnable(let target) {
+                enableAction = {
+                    if let context, library.enableCodeSourceForNavigation(source: target.source, context: context) {
+                        attempt += 1
+                    } else {
+                        enableAction = nil
+                        failure = "The code edition could not be enabled."
+                    }
+                }
+            } catch {
+                if !Task.isCancelled { failure = error.localizedDescription }
+            }
+        }
+    }
+}
+
 private struct SearchChapterReaderDestination: View {
     @ObservedObject private var sharedLibrary: CodeLibraryViewModel
     @StateObject private var library: CodeLibraryViewModel
     @Environment(\.isEvidenceReaderCard) private var isFloatingChapter
     @State private var accountPresentationID = UUID()
+    @State private var offersWorkspace = false
+    @State private var createsWorkspace = false
+    @State private var workspaceName = ""
+    let isSharedCitation: Bool
     let chapter: CodeChapter
     let initialSection: CodeSectionSummary
     let nativeOpening: NativeReaderPreparedOpening?
@@ -1924,6 +2001,7 @@ private struct SearchChapterReaderDestination: View {
 
     init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false,
          onHandoff: (() -> Void)? = nil) {
+        isSharedCitation = prepared.isSharedCitation
         self.onHandoff = onHandoff
         self.showsDetail = showsDetail
         self.sharedLibrary = sharedLibrary
@@ -1971,7 +2049,30 @@ private struct SearchChapterReaderDestination: View {
         }
         .environmentObject(library)
         .modifier(PermitextAccountFlowPresentation(library: sharedLibrary, ownerID: accountPresentationID))
-        .onAppear { sharedLibrary.accountPresentationOwnerID = accountPresentationID }
+        .onAppear {
+            sharedLibrary.accountPresentationOwnerID = accountPresentationID
+            offersWorkspace = isSharedCitation && sharedLibrary.hasProjectAccess &&
+                sharedLibrary.signedInAccount != nil && sharedLibrary.readerSaveDestinationProject == nil
+        }
+        .confirmationDialog("Choose a workspace", isPresented: $offersWorkspace, titleVisibility: .visible) {
+            ForEach(sharedLibrary.readerSaveDestinationProjects) { project in
+                Button(project.name) { sharedLibrary.selectReaderSaveDestination(.project(project.clientID)) }
+            }
+            if sharedLibrary.readerSaveDestinationProjects.isEmpty {
+                Button("Create Workspace") { createsWorkspace = true }
+            }
+            Button("Keep Reading", role: .cancel) {}
+        }
+        .alert("Create Workspace", isPresented: $createsWorkspace) {
+            TextField("Workspace name", text: $workspaceName)
+            Button("Create") {
+                let name = workspaceName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if sharedLibrary.hasProjectAccess, !name.isEmpty, let project = sharedLibrary.createFolder(name: name) {
+                    sharedLibrary.selectReaderSaveDestination(.project(project.clientID))
+                }
+            }.disabled(workspaceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Keep Reading", role: .cancel) {}
+        }
         .onDisappear {
             if sharedLibrary.accountPresentationOwnerID == accountPresentationID {
                 sharedLibrary.accountPresentationOwnerID = nil

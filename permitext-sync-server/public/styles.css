@@ -582,6 +582,58 @@ button {
   }
 }
 
+.web-warning-dialog.report-delete-confirmation {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 44px);
+  padding: var(--space-5);
+  overflow: auto;
+  border-radius: var(--radius-card);
+  background: var(--menu-surface);
+}
+
+.report-delete-confirmation .web-warning-title {
+  padding: 0;
+  border: 0;
+}
+
+.report-delete-confirmation .web-warning-message {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.report-delete-confirmation .web-warning-actions {
+  flex-wrap: wrap;
+  margin-top: var(--space-5);
+}
+
+.report-delete-confirmation .web-warning-cancel {
+  background: var(--toolbar-active);
+  border-color: transparent;
+}
+
+.report-delete-confirmation .web-warning-cancel:hover {
+  background: var(--select-highlight);
+}
+
+.report-delete-confirmation .web-warning-confirm {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--destructive) 73%, black);
+  color: white;
+}
+
+.report-delete-confirmation .web-warning-confirm:hover {
+  background: color-mix(in srgb, var(--destructive) 62%, black);
+}
+
+.report-delete-confirmation .web-warning-button:focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+@media (max-width: 420px) {
+  .web-warning-dialog.report-delete-confirmation { padding: var(--space-4); }
+}
+
 .command-palette-backdrop {
   position: fixed;
   inset: 0;
@@ -4571,10 +4623,9 @@ select option:checked {
 }
 
 .reader-section-heading-row {
+  --reader-heading-action-size: 22px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
+  grid-template-columns: minmax(0, 1fr) repeat(3, var(--reader-heading-action-size));
   align-items: start;
   grid-column: 1 / -1;
   gap: var(--space-1);
@@ -4582,24 +4633,33 @@ select option:checked {
   margin-bottom: var(--space-2);
 }
 
-.reader-section-saved-marker,
-.reader-section-note-marker {
-  display: grid;
-  min-width: 22px;
-  width: 22px;
-  min-height: 22px;
-  height: 22px;
-  place-items: center;
-  color: var(--text-secondary);
+.reader-section-heading-row.authored-section-label {
+  grid-template-columns: minmax(0, 1fr) var(--reader-heading-action-size);
+  align-items: center;
 }
 
-.reader-section-saved-marker[hidden],
-.reader-section-note-marker[hidden] {
+.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) {
+  grid-row: 1;
+  display: grid;
+  width: var(--reader-heading-action-size);
+  min-width: var(--reader-heading-action-size);
+  height: var(--reader-heading-action-size);
+  min-height: var(--reader-heading-action-size);
+  padding: 0;
+  place-items: center;
+  color: var(--text-secondary);
+  -webkit-text-fill-color: currentColor;
+}
+
+.reader-section-heading-row > .reader-link-marker { grid-column: 2; }
+.reader-section-heading-row > .reader-section-note-marker { grid-column: 3; }
+.reader-section-heading-row > .reader-section-saved-marker { grid-column: 4; }
+
+.reader-section-heading-row > :is(.reader-section-note-marker, .reader-section-saved-marker)[hidden] {
   display: none;
 }
 
-.reader-section-saved-marker svg,
-.reader-section-note-marker svg {
+.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) > svg {
   width: 18px;
   height: 18px;
 }
@@ -4730,7 +4790,6 @@ select option:checked {
 
 .authored-section-label {
   position: relative;
-  display: block;
   grid-column: 1 / -1;
   margin: var(--space-5) 0 var(--space-3);
   padding: 0;
@@ -4743,6 +4802,7 @@ select option:checked {
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .reader-panel .authored-section-label::before {
@@ -18219,11 +18279,11 @@ body .panel-track > article.workspace-panel .column-group-menu-button.has-group 
 .column-group-choice:has(input:checked) { background: rgba(57,117,110,.22); }
 .column-group-choice:has(input:focus-visible) { outline: none; box-shadow: none; }
 
-.reader-section-heading-row :is(.reader-section-saved-marker, .reader-section-note-marker) {
+.reader-section-heading-row :is(.reader-section-saved-marker, .reader-section-note-marker, .reader-link-marker) {
   opacity: 0;
   pointer-events: none;
   transition: opacity 140ms ease;
-  position: static;
+  position: relative;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -18232,13 +18292,13 @@ body .panel-track > article.workspace-panel .column-group-menu-button.has-group 
 }
 
 .reader-section-heading-row > .reader-section-saved-marker.is-saved,
-.reader-section-heading-row:is(:hover, :focus-within) :is(.reader-section-saved-marker, .reader-section-note-marker) {
+.reader-section-heading-row:is(:hover, :focus-within) :is(.reader-section-saved-marker, .reader-section-note-marker, .reader-link-marker) {
   opacity: 1;
   pointer-events: auto;
 }
 
 @media (hover: none) {
-  .reader-section-heading-row :is(.reader-section-saved-marker, .reader-section-note-marker) {
+  .reader-section-heading-row :is(.reader-section-saved-marker, .reader-section-note-marker, .reader-link-marker) {
     opacity: 1;
     pointer-events: auto;
   }
@@ -20419,6 +20479,8 @@ dialog.report-export-review {
 .workspace-shell > .topbar :is(.toolbar-button, .workspace-actions-button, .topbar-settings-button, .mobile-more-button, .connection-status) { height: var(--workspace-menu-height); min-height: var(--workspace-menu-height); }
 .workflow-toolbar {
   --workspace-menu-weight: 400;
+  --workspace-menu-active: light-dark(var(--text-primary), #fff);
+  --workspace-menu-inactive: light-dark(var(--text-secondary), #787878);
   display: flex;
   grid-column: 2;
   grid-row: 1;
@@ -20444,7 +20506,7 @@ html[data-workflow-presenting]::view-transition-image-pair(root),
 html[data-workflow-presenting]::view-transition-new(root) { animation: none; }
 html[data-workflow-presenting]::view-transition-old(root) { display: none; }
 html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: normal; }
-.workflow-toolbar .toolbar-button { background: transparent; border: 0; border-radius: 0; padding: 4px 0; color: var(--text-secondary); font-size: 13px; }
+.workflow-toolbar .toolbar-button { background: transparent; border: 0; border-radius: 0; padding: 4px 0; color: var(--workspace-menu-inactive); font-size: 13px; }
 .workflow-toolbar .toolbar-button svg { display: none; }
 .workspace-shell button.has-workspace-button-icon {
   --workspace-button-icon-size: var(--workspace-menu-icon-size, 12px);
@@ -20461,7 +20523,6 @@ html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: norm
   color: inherit;
   pointer-events: none;
 }
-.workflow-toolbar .toolbar-button:hover { color: var(--text); }
 .topbar-actions > .toolbar-button { color: var(--text-secondary); }
 @media (min-width:761px) {
   .workspace-shell > .topbar {
@@ -20475,7 +20536,6 @@ html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: norm
 @media (max-width: 760px) {
   .topbar > .workflow-toolbar { grid-column: 1 / -1; grid-row: 2; }
 }
-.workflow-toolbar .toolbar-button:hover { color: var(--text-primary); }
 
 /* Report shares the workspace navigation; retain column geometry underneath. */
 .report-workspace-view { grid-column: 1; grid-row: 2 / -1; z-index: 2; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
@@ -20740,18 +20800,21 @@ html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: norm
 /* All navigation bars share the same hover highlight. */
 .topbar .topbar-actions > button:not(:disabled):hover,
 .topbar :is(.workspace-actions-button, .topbar-settings-button, .topbar-layout-menu > summary, .mobile-more-button):not(:disabled):hover,
-.workflow-toolbar .toolbar-button:not(:disabled):hover,
-.workflow-toolbar .reader-shortcut:not(:disabled):hover,
 .project-details-screen .project-details-tabs button:not(:disabled):hover,
 .report-workspace-view .report-draft-primary-actions > button:not(:disabled):hover {
   background: var(--workspace-menu-highlight) !important;
   color: var(--text-primary);
 }
 
-/* Active navigation uses blue text; only hovering adds a pill. */
+.workflow-toolbar :is(.toolbar-button, .reader-shortcut):not(:disabled):hover {
+  background: var(--workspace-menu-highlight) !important;
+}
+
+/* Active controls use their toolbar's foreground color. */
 .topbar :is(.topbar-actions > button, .workspace-actions-button, .topbar-settings-button):is([aria-pressed="true"], [aria-expanded="true"]),
 .topbar .topbar-layout-menu[open] > summary,
 .workflow-toolbar :is(.toolbar-button, .reader-shortcut):is([aria-pressed="true"], [aria-expanded="true"], .has-open-reader),
+.workflow-toolbar > .workspace-tools-more:has(+ .workspace-tools-overflow:popover-open),
 .report-workspace-view .report-draft-shell .report-draft-primary-actions > button:is([aria-expanded="true"], [aria-pressed="true"]) {
   color: var(--workspace-menu-active);
   box-shadow: none;
@@ -22341,10 +22404,6 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
   filter: grayscale(1);
 }
 
-.workspace-shell:has(> #panel-track[data-workspace-theme="grayscale"]) > .topbar > .workflow-toolbar {
-  --workspace-menu-active: light-dark(var(--text-primary), #fff);
-}
-
 #panel-track[data-workspace-theme="grayscale"] .reader-panel .reader-collapse-title {
   color: light-dark(#222222, #e8e8e8);
 }
@@ -22590,27 +22649,22 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 .settings-theme-radio { width: 14px; height: 14px; margin: 0; accent-color: var(--text-link); cursor: inherit; }
 
 .report-saved-pdfs {
-  position: relative;
   flex: 0 0 auto;
   align-self: center;
-}
-
-.report-saved-pdfs > summary {
-  border: 1px solid var(--workspace-border, #8886);
-  border-radius: 6px;
-  padding: 6px 9px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .report-saved-pdfs-list {
-  position: absolute;
-  z-index: 8;
-  inset: calc(100% + 6px) 0 auto auto;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
   width: min(310px, 70vw);
-  max-height: min(55vh, 380px);
+  max-height: min(55vh, 380px, var(--report-saved-pdfs-available-height, 380px));
   overflow: auto;
   background: var(--surface);
+  color: var(--text-primary);
   border: 1px solid var(--workspace-border, #8886);
   border-radius: 8px;
   box-shadow: 0 6px 18px #0003;
@@ -22658,3 +22712,11 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 
 .saved-project-pdf-preview h2 { margin: 0 auto 0 0; font-size: 1rem; }
 .saved-project-pdf-preview iframe { width: 100%; height: 100%; border: 0; }
+
+.reader-link-marker[data-copied]::after { position: absolute; content: "✓"; }
+
+.public-citation { box-sizing: border-box; width: min(100%, 44rem); max-height: 92dvh; overflow: auto; padding: 1.5rem; background: var(--background); color: var(--text-primary); border-radius: 1rem; }
+.public-citation article { line-height: 1.55; }
+.public-citation article p { white-space: pre-line; }
+.public-citation button { padding: .5rem .75rem; color: inherit; }
+.public-citation .workspace-context-menu { position: static; inset: auto; }

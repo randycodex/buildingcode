@@ -27,10 +27,10 @@
     <link rel="apple-touch-icon" href="/web/icons/permitext-192.png">
     <link rel="preload" href="/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/web/reader-definition-popover.css?v=20261018-definition-theme-v90">
-    <link rel="stylesheet" href="/web/styles.css?v=20261129-evidence-notes-sync-v2730">
+    <link rel="stylesheet" href="/web/styles.css?v=20261201-reader-chapter-hit-target-v2744">
     <link rel="stylesheet" href="/web/document-layout.css?v=25">
     <link rel="stylesheet" href="/web/research-v2.css?v=76">
-    <link rel="stylesheet" href="/web/reader-shortcuts.css?v=34">
+    <link rel="stylesheet" href="/web/reader-shortcuts.css?v=35">
     <link rel="stylesheet" href="/web/workspace-fields.css?v=8">
   </head>
   <body>
@@ -124,7 +124,7 @@
       <section class="workspace-add-empty" aria-label="Add a workspace" hidden>
         <button class="workspace-add-button" type="button">add workspace</button>
       </section>
-      <section class="panel-track" id="panel-track" data-workspace-theme="tinted" aria-label="per codes web workspace"></section>
+      <section class="panel-track" id="panel-track" data-workspace-theme="original" aria-label="per codes web workspace"></section>
     </main>
 
     <template id="reader-template">
@@ -199,10 +199,7 @@
           </div>
         </header>
         <div class="selector-stack">
-          <label>
-            Chapter
-            <select class="chapter-select"></select>
-          </label>
+          <select class="chapter-select" aria-label="Chapter"></select>
           <label class="section-picker" hidden>
             Section
             <select class="section-select"></select>
@@ -628,6 +625,6 @@
     </template>
 
     <script src="/web/analytics.js?v=20260918-privacy-analytics-v1" type="module"></script>
-    <script src="/web/app.js?v=20261129-evidence-notes-sync-v2730" type="module"></script>
+    <script src="/web/app.js?v=20261201-reader-chapter-hit-target-v2744" type="module"></script>
   </body>
 </html>

@@ -10,7 +10,8 @@ const [app, styles, html] = await Promise.all([
   readFile(new URL("../public/index.html", import.meta.url), "utf8")
 ]);
 
-assert(html.includes('class="chapter-select"'), "Reader chapter trigger is missing.");
+assert.match(html, /<div class="selector-stack">\s*<select class="chapter-select" aria-label="Chapter">/,
+  "The chapter selector must be named without a surrounding label that forwards blank-row clicks to the native picker.");
 assert(html.includes('class="section-select"'), "Hidden Reader section select is missing.");
 assert(app.includes("function renderReaderChapterNavigationMenu"), "Hierarchical chapter menu renderer is missing.");
 assert(

@@ -58,9 +58,10 @@ const context=vm.createContext({
   readerProjectsForSection(){reads++;return [];},isSectionSaved(){reads++;return true;},readerSectionHasNote(){reads++;return false;}
 });
 const subscriptionLifecycle = source.slice(source.indexOf("const workspaceNodeAccessRecords"), source.indexOf("function readerPrivateContentAllowed"));
-vm.runInContext(subscriptionLifecycle + ["noteAddIconSVG","readerPrivateContentAllowed","renderReaderChapterSection", "buildReaderChapterSection","renderAnnotatedCodeBlock","renderInlineCommentBox","renderReaderSectionProjectContext","setResearchNoteActionLabel"].map(actual).join("\n"),context);
+vm.runInContext(subscriptionLifecycle + ["readerHeadingLinkButton","noteAddIconSVG","readerPrivateContentAllowed","renderReaderChapterSection", "buildReaderChapterSection","renderAnnotatedCodeBlock","renderInlineCommentBox","renderReaderSectionProjectContext","setResearchNoteActionLabel"].map(actual).join("\n"),context);
 const rendered=context.renderReaderChapterSection(panel,reader,section,new Map());panel.append(rendered);
 const body=rendered.querySelector(".annotated-code-block").children[0];
+assert.equal(rendered.querySelector(".reader-link-marker").attrs["aria-label"], "Copy link to 1");
 const bookmark=rendered.querySelector(".reader-section-saved-marker");
 const sectionNote=rendered.querySelector(".reader-section-note-marker");
 const inline=rendered.querySelector(".annotated-code-block").querySelector(".inline-comment");
@@ -108,9 +109,15 @@ Object.assign(context,{NodeFilter:{SHOW_TEXT:4,FILTER_REJECT:2,FILTER_ACCEPT:1},
 context.document.createTreeWalker=()=>({nextNode:()=>false});
 context.renderCodeBlock=()=>{const body=new Node('div');const link=new Node('button');link.dataset.codeJumpAnchor='T28C001';body.append(link);return body;};
 vm.runInContext(actual('linkInlineCodeReferences'),context);
+panel._shareChapter = {firstID:"section", title:"Chapter 2: Definitions", number:"2"};
+const groups = new Map([["section", "Section BC 201: General"]]);
 for(let cycle=0;cycle<3;cycle++){
   rendered.dataset.inlineReferencesLinked='true';rendered.children=[];
-  context.buildReaderChapterSection(panel,reader,section,new Map(),{host:rendered});
+  context.buildReaderChapterSection(panel,reader,section,groups,{host:rendered});
+  const headings = rendered.children.filter(node => node.classList.contains("reader-section-heading-row"));
+  assert.deepEqual(headings.map(row => row.children[1].dataset.headingFragment), ["2", "201", "1"],
+    "Chapter, main-section, and subsection headings each put their own link next to the title in the shared row.");
+  assert.ok(headings.slice(0, 2).every(row => row.classList.contains("authored-section-label")));
   const link=rendered.querySelector('[data-code-jump-anchor]');
   assert.equal(link.dataset.codeJumpBound,'true','Fresh links are rebound on the retained section root');
   context.clickedReference='';await link.events.click({detail:1});

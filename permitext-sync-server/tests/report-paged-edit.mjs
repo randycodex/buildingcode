@@ -68,7 +68,9 @@ assert.deepEqual(calls,['finish','pdf:draft']);
 assert.equal(context.generatingReport,null);
 
 const saves=[];
-context.showReportStatus=message=>calls.push(message);
+let savedPDFRefreshes = 0;
+context.savedPDFList = {matches: selector => selector === ":popover-open"};
+context.refreshSavedPDFs = () => { savedPDFRefreshes++; };
 context.dirty=true;
 context.saveDraft=async()=>{
   context.activeDraft.version=5;
@@ -92,5 +94,6 @@ assert.equal(downloaded.length,1,'Saving to the project does not trigger a downl
 finishIssuing();
 await issuing;
 assert.equal(context.generatingReport,null);
-assert.equal(calls.at(-1),'PDF saved to project. Open it in Reports on iPhone.');
+assert.equal(savedPDFRefreshes, 1, "Saving refreshes the open Saved PDFs list.");
+assert.deepEqual(calls, ['finish', 'pdf:draft', 'finish'], "Saving shows no success status.");
 console.log('Paged editing passed: measured page targets, direct text editing, external item controls, live editor retention across reflow, and PDF download without preview or navigation.');
