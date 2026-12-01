@@ -17,20 +17,23 @@ function sourceBetween(start, end) {
 }
 
 function cssRule(selector) {
-  const startIndex = webStyles.indexOf(`${selector} {`);
+  const startIndex = webStyles.indexOf(`\n${selector} {`);
   const endIndex = webStyles.indexOf("\n}", startIndex);
   assert(startIndex >= 0, `Missing CSS selector: ${selector}`);
   assert(endIndex > startIndex, `Unterminated CSS selector: ${selector}`);
-  return webStyles.slice(startIndex, endIndex + 2);
+  return webStyles.slice(startIndex + 1, endIndex + 2);
 }
 
 const readerSave = sourceBetween(
-  "async function saveReaderPassage(panel, section, reader, target, options = {})",
-  "\nfunction renderInlineCommentBox"
+  "async function saveReaderPassage(panel, section, reader, target)",
+  "\nconst calculationDraftViews"
 );
 assert.match(readerSave, /persistSectionBookmark\(payload, true/);
-assert.match(readerSave, /showReaderSaveConfirmation\(panel, payload, options\)/);
+assert.doesNotMatch(readerSave, /SaveConfirmation/, "Reader saves should update the bookmark without a banner.");
 assert.doesNotMatch(readerSave, /activeProject|persistSectionInProject/);
+const readerBookmark = sourceBetween("function renderInlineCommentBox(", "\nfunction sectionNoteKey(");
+assert.match(readerBookmark, /persistSectionBookmark\(payload, false, \{ showUndo: false \}\)/,
+  "Reader removals should update the bookmark without an Undo banner.");
 
 const searchResults = sourceBetween(
   "function appendSearchResultGroups(results, searchResults, query, searchInstance)",
@@ -40,7 +43,7 @@ const searchSaveControl = sourceBetween("function createSearchResultSaveButton("
 assert.match(searchResults, /createSearchResultSaveButton\(panel, detail, \{/);
 assert.match(searchSaveControl, /saveButton\.className = "search-result-save"/);
 assert.match(searchSaveControl, /persistSectionBookmark\(detail, !shouldRemove/);
-assert.match(searchSaveControl, /showReaderSaveConfirmation\(panel, detail/);
+assert.match(searchSaveControl, /showSearchSaveConfirmation\(panel, detail/);
 assert.doesNotMatch(searchResults, /confirmSectionBookmarkRemoval\(results\.closest\("\.search-panel"\)\)/);
 assert.match(searchResults, /openSearchResultDetail\(detail, searchInstance/);
 assert.match(sourceBetween("async function openSearchResultDetail(", "\nfunction restoreSearchReaderFocus"), /sourceSurface: "search"/);
@@ -54,7 +57,7 @@ const sectionDetailSaveEnd = sectionDetail.indexOf("\n  heading.addEventListener
 assert(sectionDetailSaveStart >= 0 && sectionDetailSaveEnd > sectionDetailSaveStart);
 const sectionDetailSave = sectionDetail.slice(sectionDetailSaveStart, sectionDetailSaveEnd);
 assert.match(sectionDetailSave, /persistSectionBookmark\(sectionPayload, true/);
-assert.doesNotMatch(sectionDetailSave, /showReaderSaveConfirmation\(panel, sectionPayload/);
+assert.doesNotMatch(sectionDetailSave, /SaveConfirmation/);
 assert.doesNotMatch(sectionDetailSave, /removeSectionDetail/,
   "Unbookmarking in Source Detail must leave the passage open for saving again.");
 assert.match(sectionDetail, /actions\.append\(saveButton, backButton\)/,
@@ -83,22 +86,22 @@ const confirmationContext = vm.createContext({
   savedEvidenceKey: item => item.key,
   projectSectionBelongsToProject: (link, project) => link.projectID === project.id
 });
-vm.runInContext(sourceBetween("function showReaderSaveConfirmation(", "\nasync function saveReaderPassage"), confirmationContext);
-confirmationContext.showReaderSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
+vm.runInContext(sourceBetween("function showSearchSaveConfirmation(", "\nasync function saveReaderPassage"), confirmationContext);
+confirmationContext.showSearchSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
 assert.equal(confirmationPanel.current.children[0].textContent, "Passage · 1020.4 saved to Evidence · Test Project");
 assert.equal(confirmationPanel.current.children[2].textContent, "Manage Projects");
 confirmationLinks = [{ projectID: "p1", key: "BC2014:1020.4" }];
-confirmationContext.showReaderSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
+confirmationContext.showSearchSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
 assert.equal(confirmationPanel.current.children[0].textContent, "Passage · 1020.4 saved to Evidence", "A different edition does not confirm this Project destination.");
 confirmationProject = null;
-confirmationContext.showReaderSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
+confirmationContext.showSearchSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
 assert.equal(confirmationPanel.current.children[2].textContent, "Add to Project");
 
 confirmationState.syncOutbox = [{ mutation: { kind: "savedItem", record: { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" } } }];
-confirmationContext.showReaderSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
+confirmationContext.showSearchSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
 assert.equal(confirmationPanel.current.children[0].textContent, "Passage · 1020.4 saved on this device · waiting to sync");
 confirmationState.syncOutbox = [{ mutation: { kind: "savedItem", record: { key: "BC2014:1020.4" } } }];
-confirmationContext.showReaderSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
+confirmationContext.showSearchSaveConfirmation(confirmationPanel, { key: "BC2022:1020.4", sectionNumber:"1020.4", blockID:"passage" });
 assert.equal(confirmationPanel.current.children[0].textContent, "Passage · 1020.4 saved to Evidence");
 
 assert.match(webClient, /confirmation\.classList\.add\("is-leaving"\)/);
@@ -112,7 +115,7 @@ assert.match(webClient, /onClose: \(\) => \{[\s\S]*?panel\.querySelector\("\.sec
 assert.match(webClient, /if \(focusTarget\?\.isConnected\) focusTarget\.focus/);
 
 // A delayed completion from an older picker cannot close its replacement.
-const assignmentSource = sourceBetween("function showSectionProjectAssignment(", "\nfunction showReaderSaveConfirmation");
+const assignmentSource = sourceBetween("function showSectionProjectAssignment(", "\nfunction showSearchSaveConfirmation");
 const pickerCallbacks = [];
 const pickerPanel = { currentSheet: null, classList: { contains: () => false }, append(sheet) { this.currentSheet = sheet; }, querySelector() { return this.currentSheet; } };
 let closes = 0;

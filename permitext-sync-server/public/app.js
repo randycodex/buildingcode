@@ -17488,17 +17488,22 @@ async function persistSectionBookmark(sectionPayload, saved, options = {}) {
   const account = activeAccount();
   let targetProject = workspaceProject();
   const existingRecord = savedItemForSection(sectionPayload);
+  const undoEnabled = !saved && options.showUndo !== false;
   const undoWorkspaceID = activeWorkspaceID;
-  const undoPaneID = options.undoPaneID || document.activeElement?.closest(".workspace-panel")?.dataset.paneId || primarySavedPaneID();
-  const undoSummary = saved ? null : currentContentSummary();
+  const undoPaneID = undoEnabled
+    ? options.undoPaneID || document.activeElement?.closest(".workspace-panel")?.dataset.paneId || primarySavedPaneID()
+    : null;
+  const undoSummary = undoEnabled ? currentContentSummary() : null;
   const undoProjects = (undoSummary?.projects || [])
     .filter(project => !targetProject || projectRecordID(project) === projectRecordID(targetProject))
     .flatMap(project => (undoSummary.projectSections || [])
       .filter(link => savedEvidenceKey(link) === savedEvidenceKey(sectionPayload) && projectSectionBelongsToProject(link, project))
       .map(link => ({project, payload:{...sectionPayload, ...readerExcerptFields(link)}})));
-  const undoNotes = !saved ? (currentContentSummary().annotations || []).filter(record =>
-    savedEvidenceKey(record) === savedEvidenceKey(sectionPayload) && String(record.noteBody || '').trim()).map(record => ({...record})) : [];
-  const offerUndo = () => showBookmarkUndo({ ...sectionPayload }, undoProjects, requestIdentity, undoWorkspaceID, undoPaneID, undoNotes);
+  const undoNotes = (undoSummary?.annotations || []).filter(record =>
+    savedEvidenceKey(record) === savedEvidenceKey(sectionPayload) && String(record.noteBody || '').trim()).map(record => ({...record}));
+  const offerUndo = () => {
+    if (undoEnabled) showBookmarkUndo({ ...sectionPayload }, undoProjects, requestIdentity, undoWorkspaceID, undoPaneID, undoNotes);
+  };
 
   if (!saved && targetProject) {
     const links = (currentContentSummary().projectSections || []).filter((item) =>
@@ -19802,10 +19807,9 @@ function showSectionProjectAssignment(panel, sectionPayload, focusTarget = null,
   });
 }
 
-function showReaderSaveConfirmation(panel, sectionPayload, options = {}) {
+function showSearchSaveConfirmation(panel, sectionPayload, options = {}) {
   if (!panel) return;
   panel.querySelector(".reader-save-confirmation")?.remove();
-  if (/^utility:saved(?::|$)/.test(panel.dataset?.resultReaderOwner || "")) return;
   const confirmation = document.createElement("div");
   confirmation.className = "reader-save-confirmation";
   const message = document.createElement("span");
@@ -19851,7 +19855,7 @@ function showReaderSaveConfirmation(panel, sectionPayload, options = {}) {
   });
 }
 
-async function saveReaderPassage(panel, section, reader, target, options = {}) {
+async function saveReaderPassage(panel, section, reader, target) {
   if (!readerPrivateContentAllowed(panel)) return false;
   const payload = readerPassagePayload(section, reader, target);
   if (!hasCapability("saved-work")) return persistSectionBookmark(payload, true);
@@ -19862,7 +19866,6 @@ async function saveReaderPassage(panel, section, reader, target, options = {}) {
     void refreshOpenSavedPanes().catch(() => {});
     syncReaderNoteBookmarkButtons(section.id, true, target.codeVersion);
   }
-  showReaderSaveConfirmation(panel, payload, options);
   return true;
 }
 
@@ -20419,11 +20422,11 @@ function renderInlineCommentBox(section, reader, target = annotationTargetForSec
     try {
       if (removingSavedPassage) {
         const payload = readerPassagePayload(section, reader, target);
-        await persistSectionBookmark(payload, false, { undoPaneID: bookmarkButton.closest(".workspace-panel")?.dataset.paneId });
+        await persistSectionBookmark(payload, false, { showUndo: false });
         return;
       }
       const panel = options.panel || bookmarkButton.closest(".reader-panel");
-      const savedPassage = await saveReaderPassage(panel, section, reader, target, { focusTarget: bookmarkButton });
+      const savedPassage = await saveReaderPassage(panel, section, reader, target);
       if (!savedPassage || !allowed()) return;
       bookmarkButton.classList.add("is-saved");
       bookmarkButton.innerHTML = bookmarkIconSVG(true);
@@ -22952,7 +22955,7 @@ function createSearchResultSaveButton(panel, detail, options = {}) {
       syncSearchResultBookmarkButtons(detail, !shouldRemove);
       syncSectionDetailBookmarkState(detail, !shouldRemove);
       if (!shouldRemove) {
-        showReaderSaveConfirmation(panel, detail, {
+        showSearchSaveConfirmation(panel, detail, {
           focusTarget: saveButton
         });
       }

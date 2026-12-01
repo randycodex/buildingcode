@@ -46,7 +46,7 @@ const c = vm.createContext({
   refreshVisiblePlanUsage() {usageRefreshes++;}, updateConnectionStatus() {},
   noteValueForTarget() {throw new Error('Bookmark refresh must not reread unused passage notes');},
 });
-vm.runInContext(['normalizeAnnotationBlockID','sectionNoteKey','savedEvidenceKey','workspaceSavedEvidenceKeys','isSectionSaved',
+vm.runInContext(['normalizeAnnotationBlockID','sectionNoteKey','savedEvidenceKey','projectLinkCoversWholeSection','workspaceSavedEvidenceKeys','isSectionSaved',
   'readerPrivateContentAllowed','bookmarkActionLabel','syncImmediateBookmarkButton','syncReaderNoteBookmarkButtons',
   'visibleSyncedTargetKey','refreshVisibleSyncedDerivedState'].map(actual).join('\n'), c);
 c.refreshVisibleSyncedDerivedState();
@@ -84,7 +84,7 @@ assert.equal(reads, 1, 'A direct exact-section refresh also builds one snapshot'
     syncReaderNoteBookmarkButtons: () => events.push('reader'),
     syncSearchResultBookmarkButtons: () => events.push('search'),
     syncSectionDetailBookmarkState: () => events.push('detail'),
-    showReaderSaveConfirmation: () => events.push('confirmation'),
+    showSearchSaveConfirmation: () => events.push('confirmation'),
     refreshVisiblePlanUsage: () => events.push('usage'), updateConnectionStatus: () => events.push('connection'),
     refreshVisibleSyncedDerivedState() {throw new Error('Unrelated Readers and editors must not refresh after one bookmark');},
     showWebNotice: async () => assert.fail('Bookmark click should succeed')});

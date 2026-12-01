@@ -2530,13 +2530,12 @@ async function main() {
       "Saved rows must preserve bounded hydration, chapter grouping, and code order with recent-first Inbox ordering."
     );
     assert(
-      workspaceScript.text.includes("async function saveReaderPassage(panel, section, reader, target, options = {})") &&
+      workspaceScript.text.includes("async function saveReaderPassage(panel, section, reader, target)") &&
         workspaceScript.text.includes("await persistSectionBookmark(payload, true, { refreshSavedPanes: false })") &&
         !workspaceScript.text.includes("function activeProjectForReaderSave()") &&
-        workspaceScript.text.includes("showReaderSaveConfirmation(panel, payload, options)") &&
-        workspaceScript.text.includes('projectButton.textContent = "Add to Project"') &&
+        !workspaceScript.text.includes("showReaderSaveConfirmation(") &&
         !workspaceScript.text.includes('addNote.textContent = "Link to Note"'),
-      "Reader passage saving is no longer immediate with Project assignment as a follow-up."
+      "Reader passage saving must remain immediate without a confirmation banner."
     );
     assert(
         !workspaceScript.text.includes('wrapper.classList.toggle("is-actions-active")') &&
@@ -2546,7 +2545,7 @@ async function main() {
         !workspaceScript.text.includes('button.setAttribute("aria-label", "Link passage to Note")') &&
         workspaceScript.text.includes('bookmarkButton.setAttribute("aria-label", bookmarkLabel)') &&
         workspaceScript.text.includes('const removingSavedPassage = bookmarkButton.classList.contains("is-saved")') &&
-        workspaceScript.text.includes('await persistSectionBookmark(payload, false, { undoPaneID: bookmarkButton.closest(".workspace-panel")?.dataset.paneId });') &&
+        workspaceScript.text.includes('await persistSectionBookmark(payload, false, { showUndo: false });') &&
         !workspaceScript.text.includes('if (bookmarkButton.disabled || bookmarkButton.classList.contains("is-saved")) return;') &&
         workspaceScript.text.includes("savedMarker.classList.add('reader-section-saved-marker')") &&
         workspaceScript.text.includes('const bookmarkLabel = options.sectionMarker') && workspaceScript.text.includes('(saved ? "Remove section from Evidence" : "Save whole section to Evidence")') &&
