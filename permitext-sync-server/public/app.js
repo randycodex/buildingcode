@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261130-reader-sharing-v2731";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261201-reader-header-collapse-v2745";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261130-reader-sharing-v2731";
+} from "./offline-storage.js?v=20261201-reader-header-collapse-v2745";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -47799,14 +47799,18 @@ function workspaceDropDestination(slots, x, draggedID) {
 function bindPaneDragging(panes) {
   for (const pane of panes) {
     const header = pane.querySelector(":scope > header") || (pane.classList.contains("shared-report-column") ? pane.querySelector(".report-draft-header") : null);
-    const tabRow = pane.classList.contains("reader-panel") ? pane.querySelector(":scope > .reader-column-tabs") : null;
+    const readerPanel = pane.classList.contains("reader-panel");
+    const tabRow = readerPanel ? pane.querySelector(":scope > .reader-column-tabs") : null;
     const handles = new Set([header, tabRow, ...pane.querySelectorAll(":scope > .pane-collapsed-tab, :scope > .pane-drag-handle")]);
     for (const handle of handles) {
       if (!handle) continue;
       const isDragArea = handle === header || handle === tabRow;
       if (isDragArea) {
         handle.classList.add("pane-header-drag-area");
-        handle.title = handle === header && paneCanCollapse(pane.dataset.paneId) ? "Drag to move · Click title to collapse" : "Drag to move column";
+        handle.title = "Drag to move column";
+        if (handle === header && paneCanCollapse(pane.dataset.paneId)) {
+          handle.title = readerPanel ? "Drag to move · Click to collapse" : "Drag to move · Click title to collapse";
+        }
       }
       if (handle.dataset.dragBound === "true") continue;
       handle.dataset.dragBound = "true";
@@ -48910,6 +48914,7 @@ function setAllColumnsCollapsed(collapsed) {
 function preparePaneCollapse(panel) {
   const report = panel.classList.contains('shared-report-column');
   const notesList = panel.classList.contains('notebook-index-panel');
+  const readerPanel = panel.classList.contains("reader-panel");
   const header = panel.querySelector(report ? ".report-draft-header" : ":scope > header");
   if (!header || detachedProjectWindow) return;
   const wasResultDetail = Boolean(panel.dataset.resultReaderOwner);
@@ -48917,7 +48922,7 @@ function preparePaneCollapse(panel) {
   const sourceDetailLabel = resultOwner ? (resultOwner.startsWith("utility:search") ? "Search detail" : "Evidence detail") : "";
   if (resultOwner) panel.dataset.resultReaderOwner = resultOwner;
   else delete panel.dataset.resultReaderOwner;
-  if (panel.classList.contains("reader-panel")) {
+  if (readerPanel) {
     const reader = state.readers.find(item => paneIDForReader(item) === panel.dataset.paneId);
     if (reader && !panel.dataset.readerTabPending) updateReaderLocationTitle(panel, reader);
     const body = panel.querySelector(".reader-body");
@@ -48954,14 +48959,18 @@ function preparePaneCollapse(panel) {
     ? ["Detail", panel.__sectionPayload?.sectionNumber].filter(Boolean).join(" · ")
     : "";
   const title = detailLabel || codeLabel || heading?.textContent?.trim() || "Column";
-  const readerLocation = panel.classList.contains("reader-panel") ? panel.querySelector(".panel-title")?.textContent?.trim() : "";
+  const readerLocation = readerPanel ? panel.querySelector(".panel-title")?.textContent?.trim() : "";
   const label = codeLabel ? [codeLabel, readerLocation || chapterLabel].filter(Boolean).join(" · ") : title;
   header.tabIndex = -1;
   header.setAttribute("role", "group");
   header.setAttribute("aria-label", sourceDetailLabel ? `${sourceDetailLabel} actions` : `${label} column header`);
-  if (header.dataset.collapseBound !== "true") {
+  if (readerPanel && header.dataset.collapseBound !== "true") {
     header.dataset.collapseBound = "true";
-
+    header.addEventListener("click", (event) => {
+      if (Date.now() < (header._suppressExpandUntil || 0) ||
+          event.target.closest("button, a, input, select, textarea, label, summary, [contenteditable], [role='button']")) return;
+      setPaneCollapsed(panel, true, { focus: true });
+    });
   }
   [...header.querySelectorAll(".panel-kind, .panel-title, h2")].filter(node => !node.closest("button, a, summary") && !node.querySelector("button, a, input, select, textarea, summary, [contenteditable]")).slice(0, 1).forEach((titleNode) => {
     if (!paneCanCollapse(panel.dataset.paneId) && !(notesList && currentColumnWorkflowView() === 'research')) {

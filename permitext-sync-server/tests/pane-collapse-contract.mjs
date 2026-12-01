@@ -135,6 +135,8 @@ readerPane.querySelectorAll = () => [];
 readerPane.isConnected = true;
 readerPane.getBoundingClientRect = dragPane.getBoundingClientRect;
 dragContext.visibleWorkspaceColumns = () => [targetPane, readerPane];
+let dragTime = Date.now();
+dragContext.Date = { now: () => dragTime };
 dragContext.bindPaneDragging([readerPane]); dragContext.bindPaneDragging([readerPane]);
 for (const area of [readerHeader, tabRow]) {
   assert.ok(area.classList.has('pane-header-drag-area'));
@@ -147,6 +149,31 @@ for (const area of [readerHeader, tabRow]) {
   assert.equal(dragState.paneOrder[0],'reader:tabs','Empty header and tab-row space drag the Reader column.');
 }
 console.log('Blank Reader header and tab-row space reorder entire columns, with interactive controls excluded.');
+
+const readerRail = { setAttribute() {}, querySelector: () => ({ textContent: '' }) };
+const collapseCalls = [];
+Object.assign(readerHeader, { setAttribute() {}, querySelector: () => null, querySelectorAll: () => [] });
+readerPane.querySelector = selector => ({ ':scope > header': readerHeader, ':scope > .pane-collapsed-tab': readerRail })[selector] || null;
+Object.assign(dragContext, {
+  detachedProjectWindow: false, state: { readers: [] }, sourceResultReaderOwner: () => '',
+  workspacePrivatePresentationAllowed: () => false, columnGroupIsCollapsed: () => false,
+  prepareColumnGroupControls() {}, applyPaneCollapsedState() {},
+  setPaneCollapsed: (...args) => collapseCalls.push(args)
+});
+vm.runInContext(actual('preparePaneCollapse'), dragContext);
+dragContext.preparePaneCollapse(readerPane);
+dragContext.preparePaneCollapse(readerPane);
+const blankHeaderClick = { target: { closest: () => null } };
+readerHeader.emit('click', blankHeaderClick);
+assert.equal(collapseCalls.length, 0, 'The click that follows a drag must not collapse the Reader.');
+dragTime = readerHeader._suppressExpandUntil;
+readerHeader.emit('click', { target: { closest: selector => selector.includes('button') ? readerHeader : null } });
+assert.equal(collapseCalls.length, 0, 'Reader header controls keep their own click behavior.');
+readerHeader.emit('click', blankHeaderClick);
+assert.equal(collapseCalls.length, 1, 'Clicking blank header space collapses the Reader once.');
+assert.equal(collapseCalls[0][0], readerPane);
+assert.equal(collapseCalls[0][1], true);
+assert.equal(collapseCalls[0][2].focus, true, 'Collapse moves focus to the Reader rail.');
 
 // Evidence, Notebook and Report move independently; only Evidence detail follows its list.
 const savedID = 'utility:saved:one', notebookID = 'project:notebook:p', reportID = 'project:report-draft:p';
