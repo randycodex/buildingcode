@@ -582,6 +582,58 @@ button {
   }
 }
 
+.web-warning-dialog.report-delete-confirmation {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 44px);
+  padding: var(--space-5);
+  overflow: auto;
+  border-radius: var(--radius-card);
+  background: var(--menu-surface);
+}
+
+.report-delete-confirmation .web-warning-title {
+  padding: 0;
+  border: 0;
+}
+
+.report-delete-confirmation .web-warning-message {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.report-delete-confirmation .web-warning-actions {
+  flex-wrap: wrap;
+  margin-top: var(--space-5);
+}
+
+.report-delete-confirmation .web-warning-cancel {
+  background: var(--toolbar-active);
+  border-color: transparent;
+}
+
+.report-delete-confirmation .web-warning-cancel:hover {
+  background: var(--select-highlight);
+}
+
+.report-delete-confirmation .web-warning-confirm {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--destructive) 73%, black);
+  color: white;
+}
+
+.report-delete-confirmation .web-warning-confirm:hover {
+  background: color-mix(in srgb, var(--destructive) 62%, black);
+}
+
+.report-delete-confirmation .web-warning-button:focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+@media (max-width: 420px) {
+  .web-warning-dialog.report-delete-confirmation { padding: var(--space-4); }
+}
+
 .command-palette-backdrop {
   position: fixed;
   inset: 0;

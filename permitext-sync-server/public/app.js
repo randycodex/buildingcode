@@ -8817,9 +8817,12 @@ function openWebWarning({
   scope = null,
   content = null,
   className = '',
+  focusCancel = false,
+  signal = null,
   choices = [],
   choiceLabel = "Destination Report"
 }) {
+  if (signal?.aborted) return Promise.resolve(false);
   activeWebWarningClose?.(false);
   const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const titleID = `web-warning-title-${crypto.randomUUID()}`;
@@ -8877,13 +8880,16 @@ function openWebWarning({
     const close = (confirmed) => {
       if (settled) return;
       settled = true;
+      signal?.removeEventListener("abort", cancel);
       unmountWebWarningBackdrop(backdrop, warningContainer);
       if (activeWebWarningClose === close) activeWebWarningClose = null;
       previousFocus?.focus?.({ preventScroll: true });
       resolve(confirmed);
     };
+    const cancel = () => close(false);
     activeWebWarningClose = close;
-    cancelButton?.addEventListener("click", () => close(false));
+    signal?.addEventListener("abort", cancel, { once: true });
+    cancelButton?.addEventListener("click", cancel);
     confirmButton.addEventListener("click", () => close(choice ? choice.value : true));
     backdrop.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
@@ -8894,7 +8900,7 @@ function openWebWarning({
       }
       trapWebModalFocus(dialog, event);
     });
-    dialog.focus({ preventScroll: true });
+    (focusCancel && cancelButton ? cancelButton : dialog).focus({ preventScroll: true });
   });
 }
 
@@ -34833,6 +34839,7 @@ async function renderProjectReportDraft(project, resume = null) {
   let autosave = null;
   let generatingReport = null;
   let deletingReport = false;
+  let reportDeletionConfirmation = null;
   let recoveryEditorID = crypto.randomUUID();
   let recoveredDrafts = [];
   let restoredRecovery = null;
@@ -34952,6 +34959,7 @@ async function renderProjectReportDraft(project, resume = null) {
     },
     dispose() {
       disposed = true;
+      reportDeletionConfirmation?.abort();
       savedPDFPlacement?.abort();
       pageEditor.dispose();
       pageLayout.dispose();
@@ -35282,13 +35290,16 @@ async function renderProjectReportDraft(project, resume = null) {
     const draftID = deletingDraft.id;
     const expectedVersion = deletingDraft.version;
     deletingReport = true;
+    reportDeletionConfirmation = new AbortController();
     trigger.disabled = true;
     shell.inert = true;
+    let confirmed = false;
     try {
-      const confirmed = await confirmWebWarning(
+      confirmed = await confirmWebWarning(
         "Delete Report?",
         `“${deletingDraft.title || "Untitled Report"}” will be deleted.${dirty ? " Unsaved edits will also be discarded." : ""} Exported versions stay available.`,
-        { confirmLabel: "Delete Report", container: panel, scope: trigger.closest(".report-list-rail, .report-document") }
+        { confirmLabel: "Delete Report", container: document.body, className: "report-delete-confirmation",
+          focusCancel: true, signal: reportDeletionConfirmation.signal }
       );
       if (!confirmed || disposed || !isCurrentAccountRequest(requestIdentity) ||
           requestWorkspaceID !== activeWorkspaceID || activeDraft !== deletingDraft) return false;
@@ -35309,7 +35320,7 @@ async function renderProjectReportDraft(project, resume = null) {
       autosave.reset();
       clearStatus();
       renderWorkspaceContent();
-      await notebookMounts.get(projectID)?.refreshReportStatus?.().catch(() => false);
+      void notebookMounts.get(projectID)?.refreshReportStatus?.().catch(() => false);
       return true;
     } catch (error) {
       if (disposed || !isCurrentAccountRequest(requestIdentity) || requestWorkspaceID !== activeWorkspaceID) return false;
@@ -35321,10 +35332,14 @@ async function renderProjectReportDraft(project, resume = null) {
       showStatusError(error.message || "The Report could not be deleted. Try again.");
       return false;
     } finally {
+      reportDeletionConfirmation = null;
       deletingReport = false;
       autosave.resume();
       shell.inert = false;
       trigger.disabled = false;
+      if (!confirmed && !disposed && !activeWebWarningClose && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     }
   };
 
