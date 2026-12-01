@@ -366,14 +366,14 @@ struct SettingsView: View {
     private var accountSettingsSections: some View {
         Group {
             CodeSurface(accent: settingsChromeColor, showsBorder: false) {
-                planCard
-            }
-            .id(SettingsSection.plan)
-
-            CodeSurface(accent: settingsChromeColor, showsBorder: false) {
                 accountCard
             }
             .id(SettingsSection.account)
+
+            CodeSurface(accent: settingsChromeColor, showsBorder: false) {
+                planCard
+            }
+            .id(SettingsSection.plan)
 
             CodeSurface(accent: settingsChromeColor, showsBorder: false) {
                 themePreviewCard
@@ -474,10 +474,10 @@ struct SettingsView: View {
             .contentMargins(.top, CodeScreenMetrics.contentSpacingBelowTitle, for: .scrollContent)
             .tint(Color.appChrome)
             .task(id: initialSection) {
-                guard !isSourcesScreen, let initialSection, !didScrollToInitialSection else { return }
+                guard initialSection == .plan, !didScrollToInitialSection else { return }
                 didScrollToInitialSection = true
                 await Task.yield()
-                scrollProxy.scrollTo(initialSection, anchor: .top)
+                scrollProxy.scrollTo(SettingsSection.plan, anchor: .top)
             }
             }
         }
@@ -505,6 +505,7 @@ struct SettingsView: View {
     private var planCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             CodeEyebrow(text: "Plan", accent: settingsChromeColor)
+                .accessibilityIdentifier("settings-plan-heading")
 
             if library.defersEntitlementPresentation {
                 NativeEntitlementStatusView()
@@ -751,6 +752,7 @@ struct SettingsView: View {
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             CodeEyebrow(text: "Account", accent: settingsChromeColor)
+                .accessibilityIdentifier("settings-account-heading")
 
             if library.signedInAccount == nil {
                 Text("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.")

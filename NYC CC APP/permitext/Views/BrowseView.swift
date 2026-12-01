@@ -38,6 +38,7 @@ enum ReaderCodePickerIdentity {
 
 struct BrowseView: View {
     var browserContext: BrowserContextID = .primary
+    var openAccount: (() -> Void)? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
@@ -102,6 +103,15 @@ struct BrowseView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 CodeMainScreenToolbarTitle(title: browseHeading.rawValue, alignment: .center)
+                if let openAccount {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(action: openAccount) {
+                            ToolbarActionIcon(systemImage: "person.crop.circle")
+                                .foregroundStyle(Color.appChrome)
+                        }
+                        .accessibilityLabel("Open Account")
+                    }
+                }
             }
             .navigationDestination(item: $openedChapter) { opening in
                 let destination = chapterDestination(opening)

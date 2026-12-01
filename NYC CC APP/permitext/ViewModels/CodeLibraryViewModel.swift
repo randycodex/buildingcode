@@ -435,7 +435,12 @@ final class CodeLibraryViewModel: ObservableObject {
             NativeWorkspaceSelection.self, accountID: signedInAccount?.appUserID ?? "guest",
             projectID: NativeWorkspaceSelection.cacheProject, scope: NativeWorkspaceSelection.cacheScope
         )
-        activeResearchConversationID = signedInAccount == nil ? nil : saved?.value.researchConversationID
+        guard signedInAccount != nil else {
+            activeResearchConversationID = nil
+            selectedTab = saved?.value.readerContext == .secondary ? .browseSecondary : .browse
+            return
+        }
+        activeResearchConversationID = saved?.value.researchConversationID
         selectedTab = saved?.value.tab ?? .browse
         if selectedTab != .browse && selectedTab != .browseSecondary {
             selectedReaderContext = saved?.value.readerContext ?? .primary

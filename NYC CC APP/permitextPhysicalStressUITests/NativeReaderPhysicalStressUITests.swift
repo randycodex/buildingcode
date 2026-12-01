@@ -995,7 +995,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         account.tap()
         XCTAssertTrue(app.buttons["account-close"].waitForExistence(timeout: 10))
+        assertAccountAbovePlan(in: app)
 #endif
+    }
+
+    private func assertAccountAbovePlan(in app: XCUIApplication) {
+        let account = app.staticTexts["settings-account-heading"]
+        let plan = app.staticTexts["settings-plan-heading"]
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertTrue(plan.exists)
+        XCTAssertLessThan(account.frame.midY, plan.frame.midY)
     }
 
     func testEvidenceActionsSortAndSelectWithoutExport() throws {
@@ -6113,22 +6122,46 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "--native-access-flow-fixture", "--native-access-guest",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        XCTAssertTrue(app.buttons["main-tab-saved"].waitForExistence(timeout: 45))
-        app.buttons["main-tab-saved"].tap()
-        app.buttons["Open Account"].tap()
-        XCTAssertTrue(element(in: app, identifier: "account-welcome").waitForExistence(timeout: 10))
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 45))
+        account.tap()
+        let close = app.buttons["account-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
         keepScreenshot(named: "Account entry at largest accessibility text size", from: app)
-        let explore = app.buttons["Continue exploring"]
-        reveal(explore, in: app)
-        XCTAssertTrue(explore.isHittable, "The account exit must remain reachable at large text sizes.")
-        keepScreenshot(named: "Account entry scrolled to continue exploring", from: app)
-        explore.tap()
-        XCTAssertTrue(app.buttons["main-tab-saved"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Saved work requires Pro"].exists)
+        XCTAssertTrue(close.isHittable, "The account exit must remain reachable at large text sizes.")
+        close.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
     }
 
-    func testGuestExploreSearchAndAccountBoundaries() throws {
-        try verifyMinimalAccessFlow(guest: true)
+    func testGuestOpensDirectlyInReaderWithAccountAndSearch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+            "--native-access-flow-fixture", "--native-access-guest"]
+        app.launch()
+
+        let reader = app.buttons["main-tab-reader"]
+        let search = app.buttons["main-tab-search"]
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 45))
+        XCTAssertTrue(app.staticTexts["screen-title-Chapters"].exists)
+        XCTAssertTrue(reader.isSelected)
+        XCTAssertGreaterThan(account.frame.midX, app.frame.midX)
+        XCTAssertLessThan(account.frame.midY, app.frame.minY + 160)
+        XCTAssertFalse(app.buttons["projects-code-library"].exists)
+        XCTAssertFalse(app.buttons["main-tab-saved"].exists)
+        XCTAssertFalse(app.buttons["main-tab-research"].exists)
+        keepScreenshot(named: "Guest launches in Reader", from: app)
+
+        account.tap()
+        let close = app.buttons["account-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        assertAccountAbovePlan(in: app)
+        close.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        search.tap()
+        XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
+        reader.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
     }
 
     func testFreeAccountUsesSameAccountDestinationFromSavedAndResearch() throws {
