@@ -29,7 +29,7 @@ const context=vm.createContext({state,columnGroupingEnabled:true,isProAccount:()
   applyPaneWeight(){},closeActiveCustomSelect(){},updateCollapsedPaneDividers(){},
   getComputedStyle:()=>({paddingInline:'0px'}),window:{matchMedia:()=>({matches:true})},
   saveWorkspaceState(){saves++;},notifyWorkspaceLayoutChange(){}});
-vm.runInContext(['paneCanCollapse','columnGroupForPane','columnGroupCanCollapse','columnGroupIsCollapsed','paneIsCollapsed',
+vm.runInContext(['sourceResultReaderOwner','paneCanCollapse','columnGroupForPane','columnGroupCanCollapse','columnGroupIsCollapsed','paneIsCollapsed',
   'applyPaneCollapsedState','setPaneCollapsed','refreshColumnGroupPresentation','setColumnGroupCollapsed',
   'setAllColumnsCollapsed'].map(actual).join('\n'),context);
 for (const panel of panels) {

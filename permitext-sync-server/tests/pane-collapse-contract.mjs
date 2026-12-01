@@ -150,20 +150,23 @@ for (const area of [readerHeader, tabRow]) {
 }
 console.log('Blank Reader header and tab-row space reorder entire columns, with interactive controls excluded.');
 
-const readerRail = { setAttribute() {}, querySelector: () => ({ textContent: '' }) };
+const railFixture = () => ({ setAttribute() {}, querySelector: () => ({ textContent: '' }) });
 const collapseCalls = [];
 Object.assign(readerHeader, { setAttribute() {}, querySelector: () => null, querySelectorAll: () => [] });
+const readerRail = railFixture();
 readerPane.querySelector = selector => ({ ':scope > header': readerHeader, ':scope > .pane-collapsed-tab': readerRail })[selector] || null;
+let columnView = 'research';
 Object.assign(dragContext, {
   detachedProjectWindow: false, state: { readers: [] }, sourceResultReaderOwner: () => '',
+  isProAccount: () => true, currentColumnWorkflowView: () => columnView,
   workspacePrivatePresentationAllowed: () => false, columnGroupIsCollapsed: () => false,
   prepareColumnGroupControls() {}, applyPaneCollapsedState() {},
   setPaneCollapsed: (...args) => collapseCalls.push(args)
 });
-vm.runInContext(actual('preparePaneCollapse'), dragContext);
+vm.runInContext(['paneCanCollapse', 'preparePaneCollapse'].map(actual).join('\n'), dragContext);
 dragContext.preparePaneCollapse(readerPane);
 dragContext.preparePaneCollapse(readerPane);
-const blankHeaderClick = { target: { closest: () => null } };
+const blankHeaderClick = { target: { closest: () => null }, preventDefault() {}, stopPropagation() {} };
 readerHeader.emit('click', blankHeaderClick);
 assert.equal(collapseCalls.length, 0, 'The click that follows a drag must not collapse the Reader.');
 dragTime = readerHeader._suppressExpandUntil;
@@ -174,6 +177,47 @@ assert.equal(collapseCalls.length, 1, 'Clicking blank header space collapses the
 assert.equal(collapseCalls[0][0], readerPane);
 assert.equal(collapseCalls[0][1], true);
 assert.equal(collapseCalls[0][2].focus, true, 'Collapse moves focus to the Reader rail.');
+
+function columnFixture(id, panelClass = 'workspace-panel') {
+  const header = eventNode();
+  Object.assign(header, { setAttribute() {}, querySelector: () => null, querySelectorAll: () => [] });
+  const selectors = new Map([
+    [panelClass === 'shared-report-column' ? '.report-draft-header' : ':scope > header', header],
+    [':scope > .pane-collapsed-tab', railFixture()]
+  ]);
+  const panel = {
+    dataset: { paneId: id },
+    classList: { contains: name => name === panelClass },
+    querySelector: selector => selectors.get(selector) || null
+  };
+  dragContext.preparePaneCollapse(panel);
+  return { panel, header };
+}
+
+const notebook = columnFixture('project:notebook:p:note:a', 'notebook-panel');
+const sharedNotes = columnFixture('project:notes-index:p', 'notebook-index-panel');
+sharedNotes.panel.nextElementSibling = { nextElementSibling: notebook.panel };
+const otherColumns = [
+  columnFixture('utility:search:one'),
+  columnFixture('utility:saved:one'),
+  columnFixture('utility:calculator'),
+  columnFixture('utility:analysis'),
+  columnFixture('project:report-draft:p', 'shared-report-column'),
+  notebook,
+  sharedNotes
+];
+for (const column of otherColumns) {
+  collapseCalls.length = 0;
+  column.header.emit('click', blankHeaderClick);
+  assert.equal(collapseCalls.length, 1, `${column.panel.dataset.paneId} collapses from its blank header.`);
+  assert.equal(collapseCalls[0][0], column === sharedNotes ? notebook.panel : column.panel);
+  assert.match(column.header.title, /Click to collapse/);
+}
+columnView = 'notebook';
+collapseCalls.length = 0;
+for (const { header } of otherColumns) header.emit('click', blankHeaderClick);
+assert.equal(collapseCalls.length, 0, 'A retained header respects the current view’s collapse rules.');
+console.log('Blank-header clicks collapse all eligible columns, with the shared Notes header targeting its editor.');
 
 // Evidence, Notebook and Report move independently; only Evidence detail follows its list.
 const savedID = 'utility:saved:one', notebookID = 'project:notebook:p', reportID = 'project:report-draft:p';

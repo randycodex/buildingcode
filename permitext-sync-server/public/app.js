@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261201-reader-header-collapse-v2745";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261201-column-header-collapse-v2746";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261201-reader-header-collapse-v2745";
+} from "./offline-storage.js?v=20261201-column-header-collapse-v2746";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -47799,18 +47799,14 @@ function workspaceDropDestination(slots, x, draggedID) {
 function bindPaneDragging(panes) {
   for (const pane of panes) {
     const header = pane.querySelector(":scope > header") || (pane.classList.contains("shared-report-column") ? pane.querySelector(".report-draft-header") : null);
-    const readerPanel = pane.classList.contains("reader-panel");
-    const tabRow = readerPanel ? pane.querySelector(":scope > .reader-column-tabs") : null;
+    const tabRow = pane.classList.contains("reader-panel") ? pane.querySelector(":scope > .reader-column-tabs") : null;
     const handles = new Set([header, tabRow, ...pane.querySelectorAll(":scope > .pane-collapsed-tab, :scope > .pane-drag-handle")]);
     for (const handle of handles) {
       if (!handle) continue;
       const isDragArea = handle === header || handle === tabRow;
       if (isDragArea) {
         handle.classList.add("pane-header-drag-area");
-        handle.title = "Drag to move column";
-        if (handle === header && paneCanCollapse(pane.dataset.paneId)) {
-          handle.title = readerPanel ? "Drag to move · Click to collapse" : "Drag to move · Click title to collapse";
-        }
+        handle.title ||= "Drag to move column";
       }
       if (handle.dataset.dragBound === "true") continue;
       handle.dataset.dragBound = "true";
@@ -48946,7 +48942,8 @@ function preparePaneCollapse(panel) {
       }
     }
   }
-  if (!paneCanCollapse(panel.dataset.paneId)) {
+  const canCollapse = paneCanCollapse(panel.dataset.paneId);
+  if (!canCollapse) {
     panel._collapseAnimation?.cancel();
     delete panel._collapseAnimation;
     panel._restoreCollapseChildWidths?.();
@@ -48964,16 +48961,29 @@ function preparePaneCollapse(panel) {
   header.tabIndex = -1;
   header.setAttribute("role", "group");
   header.setAttribute("aria-label", sourceDetailLabel ? `${sourceDetailLabel} actions` : `${label} column header`);
-  if (readerPanel && header.dataset.collapseBound !== "true") {
+  const canCollapseFromHeader = canCollapse || (notesList && currentColumnWorkflowView() === 'research');
+  header.title = canCollapseFromHeader ? "Drag to move · Click to collapse" : "Drag to move column";
+  const collapse = (event) => {
+    // The Notes list and its editor share a header band and collapse together.
+    const target = notesList ? panel.nextElementSibling?.nextElementSibling : panel;
+    if (!target || (notesList && !target.classList.contains('notebook-panel')) ||
+        !paneCanCollapse(target.dataset.paneId)) return;
+    if (event.currentTarget !== header) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    setPaneCollapsed(target, true, { focus: true });
+  };
+  if (header.dataset.collapseBound !== "true") {
     header.dataset.collapseBound = "true";
     header.addEventListener("click", (event) => {
-      if (Date.now() < (header._suppressExpandUntil || 0) ||
+      if (event.defaultPrevented || Date.now() < (header._suppressExpandUntil || 0) ||
           event.target.closest("button, a, input, select, textarea, label, summary, [contenteditable], [role='button']")) return;
-      setPaneCollapsed(panel, true, { focus: true });
+      collapse(event);
     });
   }
   [...header.querySelectorAll(".panel-kind, .panel-title, h2")].filter(node => !node.closest("button, a, summary") && !node.querySelector("button, a, input, select, textarea, summary, [contenteditable]")).slice(0, 1).forEach((titleNode) => {
-    if (!paneCanCollapse(panel.dataset.paneId) && !(notesList && currentColumnWorkflowView() === 'research')) {
+    if (!canCollapseFromHeader) {
       for (const [name, value] of titleNode._collapseTitleAttributes || []) {
         if (value === null) titleNode.removeAttribute(name);
         else titleNode.setAttribute(name, value);
@@ -48989,15 +48999,6 @@ function preparePaneCollapse(panel) {
     titleNode.title = `Collapse ${label}`;
     if (titleNode.dataset.collapseTitleBound === "true") return;
     titleNode.dataset.collapseTitleBound = "true";
-    const collapse = (event) => {
-      // The visible Notes title belongs to the list immediately before its editor.
-      const target = notesList ? panel.nextElementSibling?.nextElementSibling : panel;
-      if (!target || (notesList && !target.classList.contains('notebook-panel')) ||
-          !paneCanCollapse(target.dataset.paneId)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setPaneCollapsed(target, true, { focus: true });
-    };
     titleNode.addEventListener("click", collapse);
     titleNode.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") collapse(event);
