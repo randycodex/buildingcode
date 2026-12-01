@@ -3,6 +3,9 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+const index = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const serverRenderedTheme = index.match(/id="panel-track" data-workspace-theme="([^"]+)"/)?.[1];
+assert.equal(serverRenderedTheme, "original");
 function extract(name) {
   const start = source.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
   assert(start >= 0, name);
@@ -75,7 +78,7 @@ function harness(signedIn, pro = signedIn) {
     return result;
   }
   const toolbar = { inert: false };
-  const track = { dataset: { workspaceTheme: "tinted" }, inert: false, scrollLeft: 0, scrollWidth: 1500, clientWidth: 500, querySelector: () => null };
+  const track = { dataset: { workspaceTheme: serverRenderedTheme }, inert: false, scrollLeft: 0, scrollWidth: 1500, clientWidth: 500, querySelector: () => null };
   const preferences = new Map();
   const context = vm.createContext({
     document: {
@@ -166,7 +169,13 @@ for (const signedIn of [false, true]) {
     assert.equal(account.hidden, true);
     assert.equal(recovery.hidden, true);
     const [original, grayscale, tinted, ...otherThemes] = appearance.querySelectorAll(".settings-theme-radio");
-    assert.equal(tinted.checked, true, "The existing tint stays selected by default.");
+    assert.equal(original.checked, true, "Original is selected with no saved preference.");
+    h.context.applyWorkspaceTheme(null);
+    assert.equal(original.checked, true);
+    tinted.checked = true;
+    tinted.listeners.change();
+    h.context.applyWorkspaceTheme(h.preferences.get("permitext:workspace-theme"));
+    assert.equal(tinted.checked, true, "A saved Tinted selection stays selected.");
     original.checked = true;
     original.listeners.change();
     assert.equal(h.track.dataset.workspaceTheme, "original");
@@ -180,8 +189,8 @@ for (const signedIn of [false, true]) {
       assert.equal(appearance.querySelectorAll(".settings-theme-radio").filter(input => input.checked).length, 1);
     }
     h.context.applyWorkspaceTheme("invalid-theme");
-    assert.equal(original.checked, false);
-    assert.equal(tinted.checked, true);
+    assert.equal(original.checked, true);
+    assert.equal(tinted.checked, false);
     assert.equal(account.children.at(-1).children[0], panel.signOut, "Keep the wired sign-out control below Plan.");
     assert.equal(account.children.at(-1).children[1], panel.deleteAccount, "One direct action keeps the original deletion confirmation handler.");
   }

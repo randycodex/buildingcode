@@ -45536,7 +45536,7 @@ function syncFloatingMenuColors(settings = document.querySelector(".settings-flo
 }
 
 function applyWorkspaceTheme(value) {
-  const theme = ["original", "tinted", "header-colors", "warm", "grayscale", "cool-slate"].includes(value) ? value : "tinted";
+  const theme = ["original", "tinted", "header-colors", "warm", "grayscale", "cool-slate"].includes(value) ? value : "original";
   track.dataset.workspaceTheme = theme;
   document.querySelectorAll(".settings-theme-radio").forEach(input => { input.checked = input.value === theme; });
   syncFloatingMenuColors();
