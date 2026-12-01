@@ -4626,7 +4626,7 @@ select option:checked {
   --reader-heading-action-size: 22px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, var(--reader-heading-action-size));
-  align-items: center;
+  align-items: start;
   grid-column: 1 / -1;
   gap: var(--space-1);
   min-width: 0;
@@ -4635,6 +4635,7 @@ select option:checked {
 
 .reader-section-heading-row.authored-section-label {
   grid-template-columns: minmax(0, 1fr) var(--reader-heading-action-size);
+  align-items: center;
 }
 
 .reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) {
