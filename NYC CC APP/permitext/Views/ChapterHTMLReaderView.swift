@@ -692,6 +692,7 @@ struct ChapterHTMLReaderView: View {
                 )
             }
         )
+        .opacity(htmlLoadState == .loaded ? 1 : 0)
         .overlay {
             chapterLoadOverlay
         }

@@ -279,10 +279,10 @@ struct NativeChapterTextReaderView: View {
         }
         .overlay {
             if pendingInitialBlockID != nil && !isEvidenceSectionJump && opening?.revealsPositioningPreview != true {
-                // Keep the native scroll view mounted and laying out while
-                // the preview covers its temporary starting position.
+                // Let the scroll view position the chapter before showing its text.
+                let isPlainChapterOpening = opening == nil && !explicitNavigation && linkedPassage == nil
                 Group {
-                    if isInitialEvidenceOpen {
+                    if isInitialEvidenceOpen || isPlainChapterOpening {
                         NativeReaderLoadingPlaceholder()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {

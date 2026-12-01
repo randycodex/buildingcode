@@ -683,7 +683,6 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             }
             #endif
             resetLoadRecovery()
-            reportLoadState(.loaded)
             applyLinkDifferentiation(to: webView)
             applyReaderScripts(to: webView)
             applyDefinitionLinks(to: webView)
@@ -691,11 +690,14 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             if let parent, hasNewJumpRequest, let anchor = parent.targetAnchorID {
                 scroll(to: anchor, matching: parent.targetSearchText, in: webView)
             } else if let offset = parent?.restoreScrollOffset(), offset > 0 {
-                scroll(toOffset: CGFloat(offset), in: webView)
+                pendingAnchorID = nil
+                restoreOpeningScrollOffset(CGFloat(offset), in: webView)
+                return
             } else {
                 scroll(to: pendingAnchorID ?? parent?.targetAnchorID, matching: parent?.targetSearchText, in: webView)
             }
             pendingAnchorID = nil
+            reportLoadState(.loaded)
             reportScrollOffset(from: webView.scrollView)
         }
 
@@ -1602,17 +1604,20 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             webView.evaluateJavaScript(javascript)
         }
 
-        func scroll(toOffset offset: CGFloat, in webView: WKWebView) {
+        private func restoreOpeningScrollOffset(_ offset: CGFloat, in webView: WKWebView) {
             let command = beginProgrammaticScroll()
+            let documentGeneration = htmlLoadGeneration
             let y = max(offset, 0)
             let javascript = """
             (function() {
-              window.scrollTo({ top: \(Double(y)), behavior: 'auto' });
+              window.scrollTo({ top: \(Double(y)), behavior: 'instant' });
               return true;
             })();
             """
             webView.evaluateJavaScript(javascript) { [weak self, weak webView] _, error in
-                guard let self, let webView, self.scrollCommandID == command, error == nil else { return }
+                guard let self, let webView, self.htmlLoadGeneration == documentGeneration else { return }
+                self.reportLoadState(.loaded)
+                guard self.scrollCommandID == command, error == nil else { return }
                 self.captureAfterScroll(command, in: webView)
             }
         }

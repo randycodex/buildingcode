@@ -684,7 +684,7 @@ private var filteredSavedEmptyState: some View {
                         ProjectView(folderID: folder.id)
                             .id(library.privateSessionID)
                             .cardZoomDestination(id: folder.id, in: folderTileNamespace,
-                                                 reduceMotion: skipZoom, fillsCorners: true)
+                                                 reduceMotion: skipZoom, cornerFill: .duringZoom)
                     } label: {
                         projectTile(folder, tileHeight: tileHeight)
                             .cardZoomSource(id: folder.id, in: folderTileNamespace, reduceMotion: skipZoom)
@@ -2284,7 +2284,7 @@ struct ProjectView: View {
         .navigationDestination(for: SectionOpening.self) { opening in
             projectSectionDestination(opening.section)
                 .cardZoomDestination(id: opening, in: sectionCardNamespace,
-                                     reduceMotion: reduceMotion, fillsCorners: true)
+                                     reduceMotion: reduceMotion, cornerFill: .behindSourceInLightMode)
         }
         .toolbar {
             if isProjectFolder {

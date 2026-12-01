@@ -117,7 +117,7 @@ struct BrowseView: View {
                 let destination = chapterDestination(opening)
                 if opening.fromTile {
                     destination.cardZoomDestination(id: opening.chapter.id, in: chapterCardNamespace,
-                                                    reduceMotion: reduceMotion, fillsCorners: true)
+                                                    reduceMotion: reduceMotion, cornerFill: .duringZoom)
                 } else {
                     destination
                 }
@@ -1276,6 +1276,12 @@ private extension UIColor {
     }
 }
 
+enum CardZoomCornerFill {
+    case none
+    case duringZoom
+    case behindSourceInLightMode
+}
+
 extension View {
     @ViewBuilder
     func cardZoomSource<ID: Hashable>(id: ID, in namespace: Namespace.ID, reduceMotion: Bool) -> some View {
@@ -1288,10 +1294,10 @@ extension View {
 
     @ViewBuilder
     func cardZoomDestination<ID: Hashable>(id: ID, in namespace: Namespace.ID, reduceMotion: Bool,
-                                          fillsCorners: Bool = false) -> some View {
+                                          cornerFill: CardZoomCornerFill = .none) -> some View {
         if #available(iOS 18.0, *), !reduceMotion {
             self.background {
-                if fillsCorners { CardZoomBackdrop() }
+                if cornerFill != .none { CardZoomBackdrop(cornerFill: cornerFill) }
             }
             .navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
@@ -1301,11 +1307,21 @@ extension View {
 }
 
 private struct CardZoomBackdrop: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> Controller { Controller() }
+    let cornerFill: CardZoomCornerFill
 
-    func updateUIViewController(_ controller: Controller, context: Context) {}
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.cornerFill = cornerFill
+        return controller
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.cornerFill = cornerFill
+    }
 
     final class Controller: UIViewController {
+        var cornerFill: CardZoomCornerFill = .none
+
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
             guard let coordinator = transitionCoordinator, coordinator.isAnimated,
@@ -1326,7 +1342,12 @@ private struct CardZoomBackdrop: UIViewControllerRepresentable {
                 fill.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                 fill.isUserInteractionEnabled = false
                 fill.backgroundColor = CodeAppBackdrop.platformColor
-                container.insertSubview(fill, belowSubview: destination)
+                if self.cornerFill == .behindSourceInLightMode && destination.traitCollection.userInterfaceStyle == .light {
+                    // An opaque white fill over the dashboard hides the card before its zoom finishes.
+                    container.insertSubview(fill, at: 0)
+                } else {
+                    container.insertSubview(fill, belowSubview: destination)
+                }
                 backdrop = fill
 
                 CATransaction.begin()
