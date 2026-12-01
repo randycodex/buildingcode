@@ -4571,10 +4571,9 @@ select option:checked {
 }
 
 .reader-section-heading-row {
+  --reader-heading-action-size: 22px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
+  grid-template-columns: minmax(0, 1fr) repeat(3, var(--reader-heading-action-size));
   align-items: start;
   grid-column: 1 / -1;
   gap: var(--space-1);
@@ -4582,19 +4581,22 @@ select option:checked {
   margin-bottom: var(--space-2);
 }
 
-.reader-section-saved-marker,
-.reader-section-note-marker {
+.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) {
+  grid-row: 1;
   display: grid;
-  min-width: 22px;
-  width: 22px;
-  min-height: 22px;
-  height: 22px;
+  width: var(--reader-heading-action-size);
+  height: var(--reader-heading-action-size);
+  padding: 0;
   place-items: center;
   color: var(--text-secondary);
+  -webkit-text-fill-color: currentColor;
 }
 
-.reader-section-saved-marker[hidden],
-.reader-section-note-marker[hidden] {
+.reader-section-heading-row > .reader-link-marker { grid-column: 2; }
+.reader-section-heading-row > .reader-section-note-marker { grid-column: 3; }
+.reader-section-heading-row > .reader-section-saved-marker { grid-column: 4; }
+
+.reader-section-heading-row > :is(.reader-section-note-marker, .reader-section-saved-marker)[hidden] {
   display: none;
 }
 
@@ -4730,7 +4732,6 @@ select option:checked {
 
 .authored-section-label {
   position: relative;
-  display: block;
   grid-column: 1 / -1;
   margin: var(--space-5) 0 var(--space-3);
   padding: 0;
@@ -4743,6 +4744,7 @@ select option:checked {
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .reader-panel .authored-section-label::before {
@@ -18223,7 +18225,7 @@ body .panel-track > article.workspace-panel .column-group-menu-button.has-group 
   opacity: 0;
   pointer-events: none;
   transition: opacity 140ms ease;
-  position: static;
+  position: relative;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -22659,7 +22661,6 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 .saved-project-pdf-preview h2 { margin: 0 auto 0 0; font-size: 1rem; }
 .saved-project-pdf-preview iframe { width: 100%; height: 100%; border: 0; }
 
-.reader-link-marker { position: relative; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .reader-link-marker[data-copied]::after { position: absolute; content: "✓"; }
 
 .public-citation { box-sizing: border-box; width: min(100%, 44rem); max-height: 92dvh; overflow: auto; padding: 1.5rem; background: var(--background); color: var(--text-primary); border-radius: 1rem; }

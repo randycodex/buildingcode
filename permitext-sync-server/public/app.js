@@ -19037,25 +19037,22 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
 
   const groupLabel = groupLabelsByFirstSection.get(String(section.id));
   const shareChapter = panel._shareChapter || {};
-  if (shareChapter.firstID === String(section.id) && shareChapter.title) {
-    const chapterRow = document.createElement("div");
-    chapterRow.className = "reader-section-heading-row authored-section-label";
+  const appendOutlineHeading = (label, fragment) => {
+    const row = document.createElement("div");
+    row.className = "reader-section-heading-row authored-section-label";
+    row.dataset.researchSelectionExclude = "true";
     const title = document.createElement("span");
-    title.textContent = shareChapter.title;
-    chapterRow.append(title, readerHeadingLinkButton(reader, section, shareChapter.number, shareChapter));
-    sectionWrapper.append(chapterRow);
+    title.textContent = label;
+    row.append(title, readerHeadingLinkButton(reader, section, fragment, shareChapter));
+    sectionWrapper.append(row);
+  };
+  if (shareChapter.firstID === String(section.id) && shareChapter.title) {
+    appendOutlineHeading(shareChapter.title, shareChapter.number);
   }
   if (groupLabel) {
     sectionWrapper.classList.add("starts-group");
-    const groupHeading = document.createElement("div");
-    groupHeading.className = "authored-section-label";
-    groupHeading.dataset.researchSelectionExclude = "true";
-    groupHeading.textContent = groupLabel;
-    const groupRow = document.createElement("div");
-    groupRow.className = "reader-section-heading-row";
     const groupNumber = groupLabel.match(/(?:^|\s)([A-Z]*\d+[A-Z.\d-]*)\b/i)?.[1] || groupLabel;
-    groupRow.append(groupHeading, readerHeadingLinkButton(reader, section, groupNumber, shareChapter));
-    sectionWrapper.append(groupRow);
+    appendOutlineHeading(groupLabel, groupNumber);
   }
 
   const sectionHeading = document.createElement("h3");
