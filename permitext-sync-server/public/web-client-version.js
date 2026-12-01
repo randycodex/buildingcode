@@ -1,4 +1,4 @@
-export const webAppVersion = "20261130-saved-pdfs-label-v2738";
+export const webAppVersion = "20261130-quiet-report-switch-v2739";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";

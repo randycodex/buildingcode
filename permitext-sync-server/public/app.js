@@ -36085,7 +36085,7 @@ async function renderProjectReportDraft(project, resume = null) {
       recoveryEditorID = crypto.randomUUID();
       autosave.reset();
       clearStatus();
-      renderWorkspaceContent();
+      renderWorkspaceContent({showUpdating: false});
       shell.querySelector(".report-list-choice[aria-current='true']")?.focus({preventScroll:true});
     },
     onError: error => showStatusError(error.message)

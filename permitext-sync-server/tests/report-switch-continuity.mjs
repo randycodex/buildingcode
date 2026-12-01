@@ -68,9 +68,9 @@ for (const change of ['cancel','account/workspace/dispose/export','other draft',
 // Exercise actual wiring, including a source mutation queued during a save.
 const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const start=app.indexOf('  const reportSwitch = createReportSwitch(');
-const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceContent()',start));
+const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceContent(',start));
 {
-  const queued=deferred(), sourceReady=deferred(); let saves=0;
+  const queued=deferred(), sourceReady=deferred(); let saves=0, pageUpdate;
   const c=vm.createContext({createReportSwitch,structuredClone,activeDraft:{id:'outgoing',blocks:[]},drafts:[{id:'incoming',blocks:[{kind:'notebookCard',sourceID:'note'}]}],
     sources:[{kind:'notebookCard',id:'note'}], sourceMutation:Promise.resolve(), sourceMutationDraft:null,
     disposed:false,generatingReport:false,deletingReport:false,dirty:true,requestIdentity:'a',requestWorkspaceID:'w',activeWorkspaceID:'w',
@@ -79,12 +79,13 @@ const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceCo
       saves++;
       if(saves===1){c.sourceMutation=queued.promise;c.sourceMutationDraft=c.activeDraft;}
       return true;
-    }},autosave:{reset(){}},clearStatus(){},renderWorkspaceContent(){},shell:{querySelector:()=>null},showStatusError:assert.fail});
+    }},autosave:{reset(){}},clearStatus(){},renderWorkspaceContent(options){pageUpdate=options;},shell:{querySelector:()=>null},showStatusError:assert.fail});
   vm.runInContext(implementation+'\nglobalThis.select = reportSwitch.select;',c);
   const switching=c.select('incoming'); await tick(); assert.equal(c.activeDraft.id,'outgoing');
   queued.resolve(); await tick(); assert.equal(saves,2,'Settle a mutation queued during outgoing save');
   assert.equal(c.activeDraft.id,'outgoing','Keep outgoing report during source hydration');
   sourceReady.resolve({}); assert.equal(await switching,true); assert.equal(saves,3); assert.equal(c.activeDraft.id,'incoming');
+  assert.equal(pageUpdate?.showUpdating,false,'A Report switch keeps the current pages visible without flashing a progress message.');
 }
 {
   let reviewed=0;
