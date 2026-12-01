@@ -4574,18 +4574,24 @@ select option:checked {
   --reader-heading-action-size: 22px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, var(--reader-heading-action-size));
-  align-items: start;
+  align-items: center;
   grid-column: 1 / -1;
   gap: var(--space-1);
   min-width: 0;
   margin-bottom: var(--space-2);
 }
 
+.reader-section-heading-row.authored-section-label {
+  grid-template-columns: minmax(0, 1fr) var(--reader-heading-action-size);
+}
+
 .reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) {
   grid-row: 1;
   display: grid;
   width: var(--reader-heading-action-size);
+  min-width: var(--reader-heading-action-size);
   height: var(--reader-heading-action-size);
+  min-height: var(--reader-heading-action-size);
   padding: 0;
   place-items: center;
   color: var(--text-secondary);
@@ -4600,8 +4606,7 @@ select option:checked {
   display: none;
 }
 
-.reader-section-saved-marker svg,
-.reader-section-note-marker svg {
+.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) > svg {
   width: 18px;
   height: 18px;
 }
