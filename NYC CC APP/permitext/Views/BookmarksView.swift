@@ -1709,10 +1709,10 @@ private struct ProjectEvidencePassagePreview: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .codeTabAlignedHorizontalPadding()
-                    .padding(.top, 12)
+                    .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle)
                     .padding(.bottom, CodeScreenMetrics.tabBarClearance)
                 }
-                .codeNavigationTopScrollEdge(hidesEffect: true)
+                .codeReaderDetailScrollEdges(surface: CodeAppBackdrop.color)
                 .onAppear { opening?.contentReady() }
             } else if let sourceLibrary {
                 NavigationStack {
@@ -1725,6 +1725,7 @@ private struct ProjectEvidencePassagePreview: View {
                 .environment(\.usesFloatingPassageSurface, true)
             }
         }
+        .ignoresSafeArea(.container, edges: .bottom)
         .task {
             // A whole-section save has no stored excerpt. Resolve that edition's
             // section rather than presenting the truncated list preview.

@@ -147,7 +147,7 @@ struct ReaderView: View {
                     .ignoresSafeArea()
             }
 
-            ScrollView {
+            let scroll = ScrollView {
                 if let detail {
                     let firePassage = showsFireParent ? nil : fireSubsection?.body(in: detail.officialText)
                     VStack(alignment: .leading, spacing: CodeScreenMetrics.contentSpacingBelowTitle) {
@@ -224,7 +224,7 @@ struct ReaderView: View {
                     }
                     .codeTabAlignedHorizontalPadding()
                     .padding(.top, CodeScreenMetrics.topTitlePadding)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, isSavedEvidencePreview ? CodeScreenMetrics.tabBarClearance : 28)
                     .onAppear {
                         #if PERMITEXT_LOCAL_PERFORMANCE
                         LocalPerformanceRecorder.record(.passageContentAppeared)
@@ -238,7 +238,12 @@ struct ReaderView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .scrollIndicators(.hidden)
-            .codeNavigationTopScrollEdge(hidesEffect: usesFloatingPassageSurface)
+
+            if isSavedEvidencePreview {
+                scroll.codeReaderDetailScrollEdges(surface: CodeAppBackdrop.color)
+            } else {
+                scroll.codeNavigationTopScrollEdge(hidesEffect: usesFloatingPassageSurface)
+            }
         }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)

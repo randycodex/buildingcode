@@ -987,6 +987,7 @@ private struct EvidenceChapterHeader<Header: View>: ViewModifier {
     let header: Header
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @Environment(\.floatingChapterSource) private var source
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         if isEvidenceReaderCard {
@@ -1006,6 +1007,7 @@ private struct EvidenceChapterHeader<Header: View>: ViewModifier {
                 .padding(.vertical, 7)
                 .background { CodeAppBackdrop(accent: accent) }
                 content
+                    .codeReaderDetailScrollEdges(surface: Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)))
             }
             .toolbar(.hidden, for: .navigationBar)
         } else {

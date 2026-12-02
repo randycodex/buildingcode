@@ -283,6 +283,16 @@ extension View {
         modifier(CodeNavigationTopScrollEdge(hidesEffect: hidesEffect))
     }
 
+    func codeReaderDetailScrollEdges(surface: Color) -> some View {
+        overlay(alignment: .top) {
+            LinearGradient(colors: [surface, surface.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: CodeScreenMetrics.contentSpacingBelowTitle)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .codeTransparentBottomScrollEdge()
+    }
+
     func codeReaderNavigationBackground(standardVisibility: Visibility? = nil) -> some View {
         modifier(CodeReaderNavigationBackground(standardVisibility: standardVisibility))
     }
