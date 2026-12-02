@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-column-v2750";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-page-chrome-v2751";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261202-report-column-v2750";
+} from "./offline-storage.js?v=20261202-report-page-chrome-v2751";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -34764,7 +34764,12 @@ async function renderProjectReportDraft(project, resume = null) {
       `${['heading','paragraph','list'].includes(reportPageBlock(id)?.kind) ? 'Edit' : 'Select'} ${reportBlockTitle(reportPageBlock(id) || {})} on page`,
     field:id=>pageFields.get(reportPageBlock(id)?.id || id),
     preceding:id=>{const index=activeDraft.blocks.findIndex(block=>block.id===id);return index>0?activeDraft.blocks[index-1].id:'__introduction';},
-    actions:id=>shell.querySelector(`.report-draft-block[data-block-id="${CSS.escape(reportPageBlock(id)?.id || id)}"]`),
+    actions: id => {
+      const row = shell.querySelector(`.report-draft-block[data-block-id="${CSS.escape(reportPageBlock(id)?.id || id)}"]`);
+      const block = row?._reportBlock;
+      if (block && ['heading', 'paragraph', 'list'].includes(block.kind) && block.derivedFrom?.kind !== 'notebookCard') return null;
+      return row;
+    },
     onSelect:id=>{reportPageSelection=id;reportInsertion.select(activeDraft,id==='__introduction'?null:reportPageBlock(id)?.id);},
     onFinish:()=>{void pageLayout.refresh();}
   });
