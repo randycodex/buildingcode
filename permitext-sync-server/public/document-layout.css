@@ -226,7 +226,7 @@ body .panel-track > article.workspace-panel.notebook-panel .notebook-title-contr
 .report-page-inspector .report-workflow-help {margin:4px 0;font-size:11px;}
 .report-page-layout .report-pdf-page {position:relative;}
 .report-page-layout .report-page-item-target {position:absolute;padding:0;border:0;background:transparent;cursor:text;z-index:1;}
-.report-page-layout .report-page-item-target:is(:hover,:focus-visible) {outline:1px solid var(--accent);outline-offset:3px;background:transparent;}
+.report-page-layout .report-page-item-target:focus-visible {outline:1px solid var(--accent);outline-offset:3px;}
 .report-page-layout {--report-page-paper:#fff;--report-page-ink:#171717;}
 .report-page-layout.is-dark-pages {--report-page-paper:#141414;--report-page-ink:#d8d8d8;}
 .report-page-layout.is-dark-pages .report-pdf-page {background:var(--report-page-paper);}

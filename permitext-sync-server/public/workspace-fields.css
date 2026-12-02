@@ -53,8 +53,9 @@
     padding-block-end: 24px;
   }
 
-  /* The Report introduction is part of the writing surface. */
-  html body .report-screen .report-introduction-section textarea {
+  /* Report text is part of the writing surface. */
+  html body .report-screen .report-introduction-section textarea,
+  html body .report-screen .report-page-edit-overlay :is(input, textarea, [contenteditable]) {
     border: 0 !important;
     outline: none !important;
     box-shadow: none !important;
