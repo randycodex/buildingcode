@@ -1438,7 +1438,12 @@ enum CodeLiquidGlassStyle {
 
     @available(iOS 26.0, *)
     static var regular: Glass {
-        .regular.tint(Color(uiColor: .systemBackground).opacity(backingOpacity))
+        tinted(.regular)
+    }
+
+    @available(iOS 26.0, *)
+    static func tinted(_ glass: Glass, color: Color = Color(uiColor: .systemBackground)) -> Glass {
+        glass.tint(color.opacity(backingOpacity))
     }
 }
 
@@ -1450,9 +1455,8 @@ extension View {
                 .overlay {
                     if #available(iOS 26.0, *), usesGlass {
                         Color.clear
-                            .glassEffect(.clear.tint(Color.primary.opacity(0.08)), in: shape)
+                            .glassEffect(CodeLiquidGlassStyle.tinted(.clear, color: fill), in: shape)
                             .clipShape(shape)
-                            .opacity(0.16)
                     }
                 }
                 .allowsHitTesting(false)

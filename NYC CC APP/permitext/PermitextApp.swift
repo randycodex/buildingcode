@@ -231,12 +231,11 @@ struct PermitextApp: App {
         let appearance = UITabBarAppearance()
         appearance.configureWithTransparentBackground()
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
-        let baseOpacity: CGFloat = 0.22
         let backgroundOpacity: CGFloat
         if #available(iOS 26.0, *) {
-            backgroundOpacity = baseOpacity + (1 - baseOpacity) * CodeLiquidGlassStyle.backingOpacity
+            backgroundOpacity = CodeLiquidGlassStyle.backingOpacity
         } else {
-            backgroundOpacity = baseOpacity
+            backgroundOpacity = 0.22
         }
         appearance.backgroundColor = UIColor.systemBackground.withAlphaComponent(backgroundOpacity)
         appearance.shadowColor = UIColor.separator.withAlphaComponent(0.35)
@@ -2361,6 +2360,11 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
         )
     }
 
+    private var tabBackgroundVisibility: Visibility {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone { return .automatic }
+        return .hidden
+    }
+
     var body: some View {
         Group {
             if #available(iOS 18.0, *) {
@@ -2381,7 +2385,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
             }
         }
         .tint(Color.primary)
-        .toolbarBackground(.hidden, for: .tabBar)
+        .toolbarBackground(tabBackgroundVisibility, for: .tabBar)
         .environment(\.floatingNavigationClearance, 0)
         .onAppear { activateSelectedReading() }
         .onChange(of: library.selectedReaderContext) { _, _ in activateSelectedReading() }
