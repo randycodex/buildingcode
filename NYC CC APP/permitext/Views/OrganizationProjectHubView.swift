@@ -13,6 +13,12 @@ struct OrganizationProjectHubView: View {
     @State private var downloadingReportID: String?
     @State private var isProjectHubVisible = false
     @State private var lastSnapshotLoadAt: Date?
+    @State private var noteOpening: NoteOpening?
+
+    private enum NoteOpening: Hashable {
+        case new
+        case existing(String)
+    }
 
     private let automaticSnapshotRefreshInterval: TimeInterval = 30
 
@@ -139,6 +145,16 @@ struct OrganizationProjectHubView: View {
         .background(CodeAppBackdrop(accent: projectAccent).ignoresSafeArea())
         .navigationTitle("Project Hub")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $noteOpening) { opening in
+            switch opening {
+            case .new:
+                organizationNotebookDestination(startNewNote: true)
+                    .background { DetailNavigationOpening() }
+            case .existing(let cardID):
+                organizationNotebookDestination(cardID: cardID)
+                    .background { DetailNavigationOpening() }
+            }
+        }
         .tint(Color.appChrome)
         .task(id: library.privateSessionID) {
             snapshot = nil
@@ -322,8 +338,8 @@ struct OrganizationProjectHubView: View {
                     Label("Notebook", systemImage: "note.text").font(.headline)
                     Spacer(minLength: 8)
                     if snapshot?.access.readOnly == false {
-                        NavigationLink {
-                            organizationNotebookDestination(startNewNote: true)
+                        Button {
+                            DetailOpeningMotion.open { noteOpening = .new }
                         } label: { Label("New Note", systemImage: "plus") }
                     }
                     if notebookCards.count > 8 {
@@ -335,8 +351,8 @@ struct OrganizationProjectHubView: View {
                     emptyText("No synced Notebook cards yet.")
                 } else {
                     ForEach(notebookCards.prefix(8)) { card in
-                        NavigationLink {
-                            organizationNotebookDestination(cardID: card.id)
+                        Button {
+                            DetailOpeningMotion.open { noteOpening = .existing(card.id) }
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(card.title)

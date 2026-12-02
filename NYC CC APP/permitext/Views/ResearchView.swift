@@ -545,12 +545,6 @@ private struct ResearchSessionView: View {
     @Environment(\.tabNavigationHorizontalInset) private var tabNavigationHorizontalInset
     @Environment(\.purchase) private var purchase
     @Environment(\.scenePhase) private var scenePhase
-    @Namespace private var conversationZoomNamespace
-    @State private var newConversationZoomID: String?
-    private enum ConversationZoomSource: Hashable {
-        case history(String)
-        case new
-    }
     @State private var summaries: [ResearchConversationSummary] = []
     @State private var historyPreviews: [String: String] = [:]
     @State private var historyPreviewRevisions: [String: String] = [:]
@@ -922,8 +916,7 @@ private struct ResearchSessionView: View {
                 .background(CodeAppBackdrop(accent: Color.appChrome).ignoresSafeArea())
                 .navigationBarBackButtonHidden()
                 .toolbar(.hidden, for: .navigationBar)
-                .cardZoomDestination(id: newConversationZoomID == id ? ConversationZoomSource.new : .history(id),
-                                     in: conversationZoomNamespace, reduceMotion: reduceMotion)
+                .background { DetailNavigationOpening() }
             }
         }
     }
@@ -981,8 +974,10 @@ private struct ResearchSessionView: View {
             // UIKit can pop the navigation stack before delivering the tap callback.
             if !wasShowingConversation {
                 finishSelectingHistory()
+                DetailOpeningMotion.open { library.researchHistoryIsPresented = false }
+            } else {
+                library.researchHistoryIsPresented = true
             }
-            library.researchHistoryIsPresented = wasShowingConversation
         }
     }
 
@@ -1060,7 +1055,6 @@ private struct ResearchSessionView: View {
         .accessibilityLabel("New conversation")
         .tint(Color.appChrome)
         .disabled(isCreatingConversation)
-        .cardZoomSource(id: ConversationZoomSource.new, in: conversationZoomNamespace, reduceMotion: reduceMotion)
     }
 
     private func researchConversationMenu(_ conversation: ResearchConversation) -> some View {
@@ -1217,9 +1211,10 @@ private struct ResearchSessionView: View {
                             if selectedHistoryIDs.contains(item.id) { selectedHistoryIDs.remove(item.id) }
                             else { selectedHistoryIDs.insert(item.id) }
                         } else {
-                            newConversationZoomID = nil
-                            library.researchHistoryIsPresented = false
-                            library.activeResearchConversationID = item.id
+                            DetailOpeningMotion.open {
+                                library.researchHistoryIsPresented = false
+                                library.activeResearchConversationID = item.id
+                            }
                         }
                     } label: {
                         HStack(alignment: .top, spacing: 12) {
@@ -1239,7 +1234,6 @@ private struct ResearchSessionView: View {
                     .buttonStyle(.plain)
                     .accessibilityValue(isSelectingHistory ? (selectedHistoryIDs.contains(item.id) ? "Selected" : "Not selected") : "")
                     .accessibilityIdentifier("research-history-row")
-                    .cardZoomSource(id: ConversationZoomSource.history(item.id), in: conversationZoomNamespace, reduceMotion: reduceMotion)
                     if !isSelectingHistory {
                         Menu {
                             Button("Rename", systemImage: "pencil") {
@@ -2069,6 +2063,14 @@ private struct ResearchSessionView: View {
         await loadConversation(id: id, identity: identity, useCache: true)
     }
 
+    private func publishLoadedConversation(_ loaded: ResearchConversation) {
+        if currentConversation?.id == loaded.id || library.researchHistoryIsPresented {
+            conversation = loaded
+        } else {
+            DetailOpeningMotion.open { conversation = loaded }
+        }
+    }
+
     private func loadConversation(id: String, identity: NativeResearchRequestIdentity, useCache: Bool) async {
         guard isCurrent(identity), !Task.isCancelled else { return }
         let loadID = UUID()
@@ -2083,7 +2085,7 @@ private struct ResearchSessionView: View {
             )
             guard isCurrent(identity), !Task.isCancelled,
                   conversationLoadID == loadID, conversationPublicationID == publicationID else { return }
-            if let cached, acceptsConversation(cached.value) { conversation = cached.value }
+            if let cached, acceptsConversation(cached.value) { publishLoadedConversation(cached.value) }
         }
         // Restore local edits before publishing a cached conversation's composer.
         // A slow refresh must not expose an empty, editable field over a saved draft.
@@ -2099,7 +2101,7 @@ private struct ResearchSessionView: View {
                 returnToProjectHistory()
                 return
             }
-            conversation = loaded
+            publishLoadedConversation(loaded)
             loadedAuthoritativeConversation = true
             cacheConversation(loaded)
             errorMessage = nil
@@ -2273,10 +2275,11 @@ private struct ResearchSessionView: View {
                 returnToProjectHistory()
                 return false
             }
-            newConversationZoomID = selections.isEmpty ? created.id : nil
-            conversation = created
-            library.researchHistoryIsPresented = false
-            library.activeResearchConversationID = created.id
+            DetailOpeningMotion.open {
+                conversation = created
+                library.researchHistoryIsPresented = false
+                library.activeResearchConversationID = created.id
+            }
             identity = library.researchRequestIdentity ?? identity
             failedQuestionAttempt = nil
             questionErrorMessage = nil

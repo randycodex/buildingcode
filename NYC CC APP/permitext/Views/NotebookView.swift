@@ -554,8 +554,13 @@ private struct ProjectNotebookSessionView: View {
                     cache: cache
                 )
                 .environmentObject(library)
+                .background { DetailNavigationOpening() }
             }
         }
+    }
+
+    private func openEditor(_ route: NativeNotebookEditorRoute) {
+        DetailOpeningMotion.open { editorRoute = route }
     }
 
     private var notebookList: some View {
@@ -575,7 +580,7 @@ private struct ProjectNotebookSessionView: View {
                 entry.value.cardID.map { !cardIDs.contains($0) } ?? true
             }, id: \.scope) { entry in
                 Button {
-                    editorRoute = NativeNotebookEditorRoute(cardID: entry.value.cardID, draftID: draftRouteID(entry.scope))
+                    openEditor(NativeNotebookEditorRoute(cardID: entry.value.cardID, draftID: draftRouteID(entry.scope)))
                 } label: {
                     noteListLabel(title: entry.value.title, date: entry.value.editedAt)
                 }
@@ -587,7 +592,7 @@ private struct ProjectNotebookSessionView: View {
                     if isSelectingNotes {
                         if !selectedNoteIDs.insert(card.id).inserted { selectedNoteIDs.remove(card.id) }
                     } else {
-                        editorRoute = NativeNotebookEditorRoute(cardID: card.id, draftID: draft.map { draftRouteID($0.scope) })
+                        openEditor(NativeNotebookEditorRoute(cardID: card.id, draftID: draft.map { draftRouteID($0.scope) }))
                     }
                 } label: {
                     HStack(spacing: 12) {
@@ -656,7 +661,7 @@ private struct ProjectNotebookSessionView: View {
                     if !access.readOnly || permitsLocalDraftEditing {
                         Button {
                             LocalPerformanceRecorder.record(.newNoteOpenRequested)
-                            editorRoute = NativeNotebookEditorRoute()
+                            openEditor(NativeNotebookEditorRoute())
                         } label: {
                             ToolbarActionIcon(systemImage: "plus")
                         }
@@ -1236,6 +1241,7 @@ private struct NotebookCardEditorView: View {
                 )
                 .environmentObject(library)
                 .environment(\.returnToResearch, nil)
+                .background { DetailNavigationOpening() }
             }
         }
         .navigationDestination(item: $referenceRoute) { route in
@@ -1694,7 +1700,9 @@ private struct NotebookCardEditorView: View {
         guard await flushEditorDraft(finalizeEditing: true), isCurrentOwner else { return }
         restoreCaretOnReturn = !editingReadOnly
         if reference.referenceKind == "notebookCard" {
-            linkedNoteRoute = NativeNotebookEditorRoute(cardID: reference.referenceID)
+            DetailOpeningMotion.open {
+                linkedNoteRoute = NativeNotebookEditorRoute(cardID: reference.referenceID)
+            }
             return
         }
         // A legacy numeric section ID carries no edition. A newly saved

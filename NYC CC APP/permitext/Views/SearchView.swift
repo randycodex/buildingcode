@@ -489,7 +489,7 @@ struct SearchView: View {
         .overlay {
             ReaderFloatingCardPresentation(isPresented: passageDetail != nil,
                                            isExpanded: true, onDismiss: dismissPassage,
-                                           opening: passageDetail?.prepared.canReusePreparedChapter == true ? nil : passageDetail?.opening) {
+                                           opening: passageDetail?.opening) {
                 if let passageDetail {
                     ReaderFloatingCard(identifier: "search-passage-card",
                                        handleIdentifier: "search-passage-handle",
@@ -1482,20 +1482,7 @@ struct SearchView: View {
     private func showPreparedChapter(_ prepared: PreparedSearchReaderDestination) {
         let opening = EvidenceReaderOpening(started: .searchCardOpeningStarted, settled: .searchCardOpeningSettled,
                                             revealsPositioningPreview: true)
-        guard prepared.canReusePreparedChapter else {
-            passageDetail = (prepared, opening)
-            return
-        }
-        // A validated native match is available at insertion. Use the existing
-        // SwiftUI slide directly and begin chapter layout after its first frame.
-        opening.onReady = { [weak opening] in
-            LocalPerformanceRecorder.record(.searchCardOpeningStarted)
-            DispatchQueue.main.async { [weak opening] in opening?.animationStarted() }
-        }
-        let animation = reduceMotion ? Animation.easeOut(duration: 0.15) : .smooth(duration: 0.28)
-        withAnimation(animation) {
-            passageDetail = (prepared, opening)
-        }
+        passageDetail = (prepared, opening)
     }
 
     private func dismissPassage() {

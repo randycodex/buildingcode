@@ -999,8 +999,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         editor.buttons["Cancel"].tap()
 
         account.tap()
-        XCTAssertTrue(app.buttons["account-close"].waitForExistence(timeout: 10))
+        let close = app.buttons["account-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
         assertAccountAbovePlan(in: app)
+        let closeY = close.frame.minY
+        app.swipeUp()
+        XCTAssertTrue(close.isHittable)
+        XCTAssertEqual(close.frame.minY, closeY, accuracy: 2)
+        keepScreenshot(named: "Account scroll edge and pinned close", from: app)
+        close.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
 #endif
     }
 
@@ -2020,8 +2028,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 15))
         search.tap()
         search.typeText("FC 403.1\n")
-        let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-            "search-result-", "403.1 General.")).firstMatch
+        let result = app.buttons.matching(NSPredicate(format:
+            "identifier BEGINSWITH %@ AND label CONTAINS %@ AND label CONTAINS %@",
+            "search-result-", "Public Gatherings", "403.1 General.")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 35), app.debugDescription)
         return result
     }

@@ -1587,7 +1587,7 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(animation, value: isVisible)
+            .animation(isVisible && opening != nil ? DetailOpeningMotion.animation : animation, value: isVisible)
             .animation(animation, value: isExpanded)
         }
         .allowsHitTesting(isVisible)
@@ -1774,20 +1774,13 @@ private struct PositionedReaderCardHost<Content: View>: UIViewControllerRepresen
             didBeginOpening = true
             guard let card = host.viewIfLoaded else { return }
             card.layoutIfNeeded()
-            let distanceToBottom = window.bounds.maxY - view.convert(view.bounds, to: window).minY
+            let distanceToRight = window.bounds.maxX - view.convert(view.bounds, to: window).minX
             UIView.performWithoutAnimation {
                 card.layer.opacity = 1
-                card.alpha = reduceMotion ? 0 : 1
-                card.transform = reduceMotion ? .identity : CGAffineTransform(translationX: 0, y: distanceToBottom)
-            }
-            let reveal = {
-                card.alpha = 1
-                card.transform = .identity
+                DetailOpeningMotion.prepare(card, distance: distanceToRight, reduceMotion: reduceMotion)
             }
             LocalPerformanceRecorder.record(opening.started)
-            let settled = { [opening] in LocalPerformanceRecorder.record(opening.settled) }
-            UIView.animate(withDuration: reduceMotion ? 0.15 : 0.28, delay: 0, options: .curveEaseOut,
-                           animations: reveal) { _ in settled() }
+            DetailOpeningMotion.reveal(card) { [opening] in LocalPerformanceRecorder.record(opening.settled) }
             if opening.revealsPositioningPreview {
                 DispatchQueue.main.async { [opening] in opening.animationStarted() }
             }

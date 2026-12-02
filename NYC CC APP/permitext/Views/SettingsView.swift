@@ -10,6 +10,26 @@ enum SettingsSection: Hashable {
     case sources
 }
 
+private struct AccountScrollFade: ViewModifier {
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content
+                .codeNavigationTopScrollEdge(hidesEffect: true)
+                .mask(alignment: .top) {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                            .frame(height: CodeScreenMetrics.contentSpacingBelowTitle)
+                        Rectangle()
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
 private struct AccountClerkAuthenticationRequestKey: EnvironmentKey {
     static let defaultValue: ((Bool) -> Void)? = nil
 }
@@ -448,6 +468,7 @@ struct SettingsView: View {
                 .padding(.top, CodeScreenMetrics.scrollMeasuredTitleTopPadding)
                 .padding(.bottom, tabBarClearance)
             }
+            .modifier(AccountScrollFade(isEnabled: !isSourcesScreen))
             .background(CodeAppBackdrop(accent: settingsChromeColor).ignoresSafeArea())
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
