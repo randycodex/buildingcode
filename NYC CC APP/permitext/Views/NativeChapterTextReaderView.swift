@@ -53,7 +53,6 @@ struct NativeChapterTextReaderView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var failureMessage: String?
     @State private var hasRequestedFallback = false
-    @State private var expandedMedia: NativeReaderExpandedMedia?
     @State private var isJumpPickerPresented = false
     @State private var notebookHandoff: ReaderNotebookSelectionHandoff?
     @State private var isSearchPresented = false
@@ -171,9 +170,6 @@ struct NativeChapterTextReaderView: View {
                                     codeSectionID: codeSectionID, chapterNumber: chapter.chapterNumber, chapterID: chapter.id)
         })
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
-        .fullScreenCover(item: $expandedMedia) { media in
-            ZoomableImageViewer(image: media.image, accessibilityText: media.accessibilityText)
-        }
         .sheet(item: $notebookHandoff) { handoff in
             NotebookSourceHandoffSheet(selection: handoff)
                 .environmentObject(library.notebookDestinationLibrary)
@@ -719,13 +715,6 @@ struct NativeChapterTextReaderView: View {
                 onOpenLink: { url in
                     handleLink(url, document: document, proxy: proxy)
                 },
-                onOpenMedia: { media, image in
-                    expandedMedia = NativeReaderExpandedMedia(
-                        id: media.id,
-                        image: image,
-                        accessibilityText: media.accessibilityText ?? media.caption
-                    )
-                },
                 onMediaFailure: { message in
                     requestFallbackToHTML(message)
                 },
@@ -844,7 +833,6 @@ struct NativeChapterTextReaderView: View {
         sectionPresentation.index = nil
         failureMessage = nil
         hasRequestedFallback = false
-        expandedMedia = nil
         searchQuery = ""
         isSearchPresented = false
         isFindListPresented = false
@@ -1818,12 +1806,6 @@ private struct NativeReaderBlockOffsetPreferenceKey: PreferenceKey {
     }
 }
 
-private struct NativeReaderExpandedMedia: Identifiable {
-    let id: String
-    let image: UIImage
-    let accessibilityText: String?
-}
-
 struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
     let id: String
     let sourceBlockID: String
@@ -2694,7 +2676,6 @@ private struct NativeReaderTextBlockView: View, Equatable {
     let accentColor: UIColor
     let route: NativeReaderDocumentRoute
     let onOpenLink: (URL) -> Void
-    let onOpenMedia: (NativeReaderRuntimeMedia, UIImage) -> Void
     let onMediaFailure: (String) -> Void
     let searchQuery: String
     let searchMatches: [NativeReaderSearchMatch]
@@ -2756,7 +2737,6 @@ private struct NativeReaderTextBlockView: View, Equatable {
                 NativeReaderMediaBlockView(
                     block: block,
                     route: route,
-                    onOpenMedia: onOpenMedia,
                     onMediaFailure: onMediaFailure
                 )
             case .table:
@@ -2999,7 +2979,6 @@ struct NativeReaderPhase9SnapshotHarness: View {
                         ),
                         route: route,
                         onOpenLink: { _ in },
-                        onOpenMedia: { _, _ in },
                         onMediaFailure: { _ in },
                         searchQuery: configuration.searchQuery,
                         searchMatches: NativeReaderSearchIndex.matches(query: configuration.searchQuery, in: [displayBlock]),
@@ -3054,7 +3033,6 @@ struct NativeReaderPhase9SnapshotHarness: View {
 private struct NativeReaderMediaBlockView: View {
     let block: NativeReaderRuntimeBlock
     let route: NativeReaderDocumentRoute
-    let onOpenMedia: (NativeReaderRuntimeMedia, UIImage) -> Void
     let onMediaFailure: (String) -> Void
 
     var body: some View {
@@ -3066,9 +3044,6 @@ private struct NativeReaderMediaBlockView: View {
                         caption: caption(for: media),
                         accessibilityText: media.accessibilityText,
                         preferredAspectRatio: media.authoredAspectRatio,
-                        onOpenImage: { image in
-                            onOpenMedia(media, image)
-                        },
                         onLoadFailure: onMediaFailure
                     )
                 } else {

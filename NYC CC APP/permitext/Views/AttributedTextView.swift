@@ -895,15 +895,18 @@ final class RichTextView: UITextView {
 struct ZoomableImageViewer: View {
     let image: UIImage
     let accessibilityText: String?
+    let assetURL: URL?
     @Environment(\.dismiss) private var dismiss
+    @State private var fullImage: UIImage?
     @State private var zoomScale: CGFloat = 1
     @State private var lastZoomScale: CGFloat = 1
     @State private var contentOffset: CGSize = .zero
     @State private var lastContentOffset: CGSize = .zero
 
-    init(image: UIImage, accessibilityText: String? = nil) {
+    init(image: UIImage, accessibilityText: String? = nil, assetURL: URL? = nil) {
         self.image = image
         self.accessibilityText = accessibilityText
+        self.assetURL = assetURL
     }
 
     var body: some View {
@@ -911,13 +914,13 @@ struct ZoomableImageViewer: View {
             Color.black.ignoresSafeArea()
 
             GeometryReader { proxy in
-                Image(uiImage: image)
+                Image(uiImage: fullImage ?? image)
                     .resizable()
                     .scaledToFit()
                     .scaleEffect(zoomScale)
                     .offset(contentOffset)
                     .frame(width: proxy.size.width, height: proxy.size.height)
-                    .gesture(dragGesture)
+                    .gesture(dragGesture, including: zoomScale > 1.01 ? .all : .none)
                     .simultaneousGesture(magnificationGesture)
                     .onTapGesture(count: 2) {
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -945,8 +948,15 @@ struct ZoomableImageViewer: View {
                     .background(Color.black)
                     .clipShape(Circle())
             }
+            .accessibilityLabel("Close image")
             .padding(.top, 18)
             .padding(.trailing, 18)
+        }
+        .task(id: assetURL) {
+            guard let assetURL,
+                  let image = await ImageBlockCache.shared.loadFullImage(from: assetURL),
+                  !Task.isCancelled else { return }
+            fullImage = image
         }
     }
 

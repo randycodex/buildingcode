@@ -86,8 +86,7 @@ struct ContentBlockListView: View {
                         if let imageURL = imageURL(for: block) {
                             ImageBlockView(
                                 imageURL: imageURL,
-                                caption: block.caption,
-                                onOpenImage: onOpenImage
+                                caption: block.caption
                             )
                         } else {
                             ImageBlockPlaceholderView(imageID: block.imageID ?? "", caption: block.caption)
@@ -668,27 +667,32 @@ struct ImageBlockView: View {
     let caption: String?
     let accessibilityText: String?
     let preferredAspectRatio: CGFloat?
-    let onOpenImage: ((UIImage) -> Void)?
     let onLoadFailure: ((String) -> Void)?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var imageZoomNamespace
     @State private var loadedImage: UIImage?
+    @State private var presentedImage: PresentedImage?
     @State private var displayWidth: CGFloat?
     @State private var failedToLoad = false
     @State private var loadAttempt = 0
+
+    private struct PresentedImage: Identifiable {
+        let id: URL
+        let image: UIImage
+    }
 
     init(
         imageURL: URL,
         caption: String?,
         accessibilityText: String? = nil,
         preferredAspectRatio: CGFloat? = nil,
-        onOpenImage: ((UIImage) -> Void)?,
         onLoadFailure: ((String) -> Void)? = nil
     ) {
         self.imageURL = imageURL
         self.caption = caption
         self.accessibilityText = accessibilityText
         self.preferredAspectRatio = preferredAspectRatio
-        self.onOpenImage = onOpenImage
         self.onLoadFailure = onLoadFailure
     }
 
@@ -702,19 +706,14 @@ struct ImageBlockView: View {
             Group {
                 if let loadedImage {
                     Button {
-                        Task {
-                            if let fullImage = await ImageBlockCache.shared.loadFullImage(from: imageURL) {
-                                onOpenImage?(fullImage)
-                            } else {
-                                onOpenImage?(loadedImage)
-                            }
-                        }
+                        presentedImage = PresentedImage(id: imageURL, image: loadedImage)
                     } label: {
                         Image(uiImage: loadedImage)
                             .resizable()
                             .scaledToFit()
-                            .frame(maxWidth: .infinity, alignment: .leading)
                             .clipShape(RoundedRectangle(cornerRadius: CodeScreenMetrics.cardCornerRadius, style: .continuous))
+                            .cardZoomSource(id: imageURL, in: imageZoomNamespace, reduceMotion: reduceMotion)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(accessibilityLabel)
@@ -769,6 +768,14 @@ struct ImageBlockView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+        .fullScreenCover(item: $presentedImage) { media in
+            ZoomableImageViewer(
+                image: media.image,
+                accessibilityText: accessibilityText ?? caption,
+                assetURL: media.id
+            )
+            .cardZoomDestination(id: media.id, in: imageZoomNamespace, reduceMotion: reduceMotion)
         }
         .onPreferenceChange(ImageDisplayWidthPreferenceKey.self) { width in
             guard width > 0 else { return }
