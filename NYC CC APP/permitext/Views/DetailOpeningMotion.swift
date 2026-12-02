@@ -115,15 +115,27 @@ struct ReaderDetailScreen<Content: View, Title: View, Actions: View>: View {
     @ViewBuilder let content: () -> Content
     @ViewBuilder let title: () -> Title
     @ViewBuilder let actions: () -> Actions
+    @State private var toolbarBottom: CGFloat?
 
     var body: some View {
-        content()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .codeTransparentBottomScrollEdge()
-            .codePinnedTopBar { toolbar }
-            .background { background.ignoresSafeArea() }
-            .accessibilityElement(children: .contain)
-            .accessibilityAction(.escape, goBack)
+        GeometryReader { viewport in
+            if let toolbarBottom {
+                let topInset = max(0, toolbarBottom - viewport.frame(in: .global).minY)
+                content()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .contentMargins(.top, topInset, for: .scrollContent)
+                    .environment(\.readerDetailToolbarBottom, toolbarBottom)
+            }
+        }
+        .codeTransparentBottomScrollEdge()
+        .codePinnedTopBar {
+            toolbar.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
+                toolbarBottom = bottom
+            }
+        }
+        .background { background.ignoresSafeArea() }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, goBack)
     }
 
     private var toolbar: some View {
@@ -151,6 +163,17 @@ struct ReaderDetailScreen<Content: View, Title: View, Actions: View>: View {
         } else {
             onBack()
         }
+    }
+}
+
+private struct ReaderDetailToolbarBottomKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    var readerDetailToolbarBottom: CGFloat? {
+        get { self[ReaderDetailToolbarBottomKey.self] }
+        set { self[ReaderDetailToolbarBottomKey.self] = newValue }
     }
 }
 

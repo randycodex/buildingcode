@@ -32,6 +32,7 @@ struct NativeChapterTextReaderView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.readerDetailToolbarBottom) private var readerDetailToolbarBottom
     @Environment(\.evidenceReaderOpening) private var opening
     @State private var document: NativeReaderRuntimeDocument?
     @State private var displayBlocks: [NativeReaderDisplayBlock] = []
@@ -767,7 +768,9 @@ struct NativeChapterTextReaderView: View {
                 let viewportTop = scrollState.scrollView.flatMap { view in
                     view.window.map { view.convert(view.bounds.origin, to: $0).y }
                 } ?? 0
-                let previewY = savedViewportY.map { $0 + viewportTop - geometry.frame(in: .global).minY } ?? 0
+                let previewTop = geometry.frame(in: .global).minY
+                let previewY = savedViewportY.map { $0 + viewportTop - previewTop }
+                    ?? detailOpeningInset(from: previewTop)
                 let blockLimit = opening?.revealsPositioningPreview == true ? 6 : 12
                 VStack(alignment: .leading, spacing: 0) {
                     readerBlocks(Array(displayBlocks[index..<min(displayBlocks.count, index + blockLimit)]),
@@ -1147,9 +1150,15 @@ struct NativeChapterTextReaderView: View {
         guard !explicitNavigation, let view = scrollState.scrollView else { return 0 }
         if isInitialEvidenceOpen {
             return opening?.revealsPositioningPreview == true
-                ? 0 : view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
+                ? detailOpeningInset(from: view.convert(view.bounds.origin, to: view.window).y)
+                : view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
         }
         return rememberedViewportY(for: blockID, width: view.bounds.width) ?? 0
+    }
+
+    private func detailOpeningInset(from viewportTop: CGFloat) -> CGFloat {
+        guard let readerDetailToolbarBottom else { return 0 }
+        return max(0, readerDetailToolbarBottom - viewportTop) + CodeScreenMetrics.readerControlsTopPadding
     }
 
     private func rememberedViewportY(for blockID: String, width: CGFloat) -> CGFloat? {

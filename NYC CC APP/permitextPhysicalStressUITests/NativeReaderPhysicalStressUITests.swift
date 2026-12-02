@@ -2247,6 +2247,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let heading = passageHeading(for: section, in: app)
         XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 15), app.debugDescription)
         XCTAssertTrue(heading.label.localizedCaseInsensitiveContains("Fire prevention"))
+        XCTAssertGreaterThan(heading.frame.minY, back.frame.maxY, "The match must start below the toolbar.")
         let chapterTitle = app.staticTexts["reader-chapter-title"]
         let sourceEdition = app.staticTexts["reader-source-edition"]
         XCTAssertTrue(chapterTitle.isHittable)
@@ -4116,6 +4117,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let heading = app.staticTexts["passage-section-title"]
         XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 20), app.debugDescription)
         XCTAssertTrue(heading.label.contains("101.4.6 Energy"))
+        XCTAssertGreaterThan(heading.frame.minY, back.frame.maxY, "The saved heading must start below the toolbar.")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS %@", "Conservation Code shall apply")).firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(
