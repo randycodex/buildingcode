@@ -1215,6 +1215,7 @@ private extension UIColor {
 enum CardZoomCornerFill {
     case none
     case duringZoom
+    case undimmed
 }
 
 extension View {
@@ -1232,7 +1233,7 @@ extension View {
                                           cornerFill: CardZoomCornerFill = .none) -> some View {
         if #available(iOS 18.0, *), !reduceMotion {
             self.background {
-                if cornerFill != .none { CardZoomBackdrop() }
+                if cornerFill != .none { CardZoomBackdrop(cornerFill: cornerFill) }
             }
             .navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
@@ -1242,13 +1243,21 @@ extension View {
 }
 
 private struct CardZoomBackdrop: UIViewControllerRepresentable {
+    let cornerFill: CardZoomCornerFill
+
     func makeUIViewController(context: Context) -> Controller {
-        Controller()
+        let controller = Controller()
+        controller.cornerFill = cornerFill
+        return controller
     }
 
-    func updateUIViewController(_ controller: Controller, context: Context) {}
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.cornerFill = cornerFill
+    }
 
     final class Controller: UIViewController {
+        var cornerFill: CardZoomCornerFill = .duringZoom
+
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
             guard let coordinator = transitionCoordinator, coordinator.isAnimated,
@@ -1257,10 +1266,16 @@ private struct CardZoomBackdrop: UIViewControllerRepresentable {
                   navigationController?.viewControllers.dropLast().contains(where: { $0 === source }) == true
             else { return }
 
+            let cornerFill = cornerFill
             var backdrop: UIView?
             coordinator.animate(alongsideTransition: { transition in
                 let container = transition.containerView
                 guard let destination = transition.view(forKey: .to), destination.superview === container else { return }
+
+                if cornerFill == .undimmed {
+                    self.removeZoomDimming(in: container, from: transition.view(forKey: .from), to: destination)
+                    return
+                }
 
                 // The native zoom still clips the destination after it fills the screen.
                 // Finish the compositor fade while the card grows so deferred chapter
@@ -1285,6 +1300,25 @@ private struct CardZoomBackdrop: UIViewControllerRepresentable {
             }, completion: { _ in
                 backdrop?.removeFromSuperview()
             })
+        }
+
+        private func removeZoomDimming(in container: UIView, from source: UIView?, to destination: UIView) {
+            guard let source, let sourceIndex = container.subviews.firstIndex(of: source),
+                  let destinationIndex = container.subviews.firstIndex(of: destination),
+                  sourceIndex < destinationIndex else { return }
+
+            // The native zoom inserts a full-screen effect between the two screens.
+            // Keep the moving card and its source visible over the original white surface.
+            let transitionLayers = container.subviews[(sourceIndex + 1)..<destinationIndex]
+            for case let effect as UIVisualEffectView in transitionLayers
+                where effect.frame.contains(container.bounds) {
+                effect.isHidden = true
+            }
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            destination.layer.shadowOpacity = 0
+            CATransaction.commit()
         }
     }
 }
