@@ -117,30 +117,32 @@ struct ReaderDetailScreen<Content: View, Title: View, Actions: View>: View {
     @ViewBuilder let actions: () -> Actions
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: CodeScreenMetrics.controlSpacing) {
-                Button(action: goBack) {
-                    ToolbarActionIcon(systemImage: "chevron.left")
-                        .foregroundStyle(Color.appChrome)
-                }
-                .buttonStyle(.plain)
-                .codeLiquidGlassCircle()
-                .accessibilityLabel(backLabel)
-                .accessibilityIdentifier(backIdentifier)
-                title().frame(maxWidth: .infinity, minHeight: CodeScreenMetrics.toolbarButtonSize)
-                actions()
-                    .frame(width: CodeScreenMetrics.toolbarButtonSize)
-            }
-            .padding(.horizontal, CodeScreenMetrics.bottomControlHorizontalPadding)
-            .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
+        content()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .codeTransparentBottomScrollEdge()
+            .codePinnedTopBar { toolbar }
+            .background { background.ignoresSafeArea() }
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(.escape, goBack)
+    }
 
-            content()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .codeReaderDetailScrollEdges(surface: background)
+    private var toolbar: some View {
+        HStack(alignment: .top, spacing: CodeScreenMetrics.controlSpacing) {
+            Button(action: goBack) {
+                ToolbarActionIcon(systemImage: "chevron.left")
+                    .foregroundStyle(Color.appChrome)
+            }
+            .buttonStyle(.plain)
+            .codeLiquidGlassCircle()
+            .accessibilityLabel(backLabel)
+            .accessibilityIdentifier(backIdentifier)
+            title().frame(maxWidth: .infinity, minHeight: CodeScreenMetrics.toolbarButtonSize)
+            actions()
+                .frame(width: CodeScreenMetrics.toolbarButtonSize)
         }
-        .background { background.ignoresSafeArea() }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(.escape, goBack)
+        .padding(.horizontal, CodeScreenMetrics.bottomControlHorizontalPadding)
+        .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
+        .padding(.bottom, CodeScreenMetrics.contentSpacingBelowTitle)
     }
 
     private func goBack() {

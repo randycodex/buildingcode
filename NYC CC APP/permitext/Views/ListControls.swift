@@ -257,8 +257,8 @@ extension View {
     }
 
     @ViewBuilder
-    func codeSoftTopScrollEdges() -> some View {
-        if #available(iOS 26.0, *) {
+    func codeSoftTopScrollEdges(isEnabled: Bool = true) -> some View {
+        if #available(iOS 26.0, *), isEnabled {
             scrollEdgeEffectStyle(.soft, for: .top)
         } else {
             self
@@ -268,7 +268,7 @@ extension View {
     @ViewBuilder
     func codePinnedTopBar<Bar: View>(@ViewBuilder content: () -> Bar) -> some View {
         if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(.soft, for: .top)
+            codeSoftTopScrollEdges()
                 .safeAreaBar(edge: .top, spacing: 0, content: content)
         } else {
             safeAreaInset(edge: .top, spacing: 0) {
@@ -281,16 +281,6 @@ extension View {
 
     func codeNavigationTopScrollEdge(hidesEffect: Bool = false) -> some View {
         modifier(CodeNavigationTopScrollEdge(hidesEffect: hidesEffect))
-    }
-
-    func codeReaderDetailScrollEdges(surface: Color) -> some View {
-        overlay(alignment: .top) {
-            LinearGradient(colors: [surface, surface.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: CodeScreenMetrics.contentSpacingBelowTitle)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .codeTransparentBottomScrollEdge()
     }
 
     func codeReaderNavigationBackground(standardVisibility: Visibility? = nil) -> some View {
@@ -355,11 +345,7 @@ private struct CodeNavigationTopScrollEdge: ViewModifier {
                 content.clipped()
             }
         } else if #available(iOS 26.0, *) {
-            if isEvidenceReaderCard {
-                content.scrollEdgeEffectHidden(true, for: .top)
-            } else {
-                content.scrollEdgeEffectStyle(.soft, for: .top)
-            }
+            content.codeSoftTopScrollEdges()
         } else if isEvidenceReaderCard {
             content
         } else {
