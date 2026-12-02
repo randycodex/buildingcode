@@ -53,7 +53,9 @@ function fixture() {
     paneID: "notebook-a", notebookColumnMounts: new Map([["notebook-a", mountState]]), returnScrollContext: {},
     rememberNotebookReturnScroll: (...args) => writes.push(args),
     releaseNotebookReturnScroll() {}, captureNotebookReturnScroll: null,
-    createNotebookPassageDisclosure:()=>({dispose(){}}), focusedPassageDisclosure: null, passageDisclosure: null, draftDocument: {}, notebookReadOnly: false, notebookObjectURLs: new Set(), notebookEditingPositions: new Map(),
+    createNotebookPassageDisclosure: () => ({ destroy() {} }), notebookReferenceTheme: () => undefined,
+    syncNotebookTableLayout() {}, focusedPassageDisclosure: null, passageDisclosure: null, draftDocument: {},
+    notebookReadOnly: false, notebookObjectURLs: new Set(), notebookEditingPositions: new Map(),
     readNotebookReturnScroll: () => ({ scrollTop: 321, shellScrollTop: 45 }),
     window: { requestAnimationFrame: callback => frames.push(callback) }, editorMount: null,
     module: { mountPermitextNotebookEditor(_element, options) {

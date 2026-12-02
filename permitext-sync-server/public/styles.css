@@ -14965,17 +14965,10 @@ html body .saved-project-summary textarea.saved-project-fact-input.saved-project
   display: none;
 }
 
-.notebook-passage-toggle::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1px 1px 0;
-  transform: rotate(-45deg);
-}
-
-.notebook-passage-toggle[aria-expanded="true"]::before {
-  transform: translateY(-2px) rotate(45deg);
+[data-notebook-passages] .notebook-passage-toggle::before {
+  content: "↗";
+  font-size: 15px;
+  line-height: 1;
 }
 
 .notebook-reference-meta {

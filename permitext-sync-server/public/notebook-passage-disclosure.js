@@ -1,12 +1,19 @@
+import { notebookCellContent, notebookInlineText } from "./notebook-content.js?v=9";
+
 let nextScope = 0;
 
 export function notebookPassageGroups(document, evidenceLinks = [], previous = new Map()) {
   const links = new Map(evidenceLinks.map(link => [link.id, link]));
   const groups = new Map();
   const normalized = text => String(text || "").replace(/\s+/g, " ").trim();
-  const textOf = content => (Array.isArray(content) ? content : []).map(node =>
-    node.type === "text" ? node.text : node.type === "link" ? textOf(node.content) : "").join("");
   const references = block => (Array.isArray(block.content) ? block.content : []).filter(node => node.type === "permitextReference");
+  const hasReference = block => references(block).length || (block.children || []).some(hasReference);
+  const blockText = block => normalized([
+    block.type === "table"
+      ? (block.content?.rows || []).flatMap(row => row.cells.map(cell => notebookInlineText(notebookCellContent(cell)))).join(" ")
+      : notebookInlineText(block.content),
+    ...(block.children || []).map(blockText)
+  ].join(" "));
   const visit = blocks => (Array.isArray(blocks) ? blocks : []).forEach((block, index) => {
     for (const node of references(block)) {
       const reference = node.props;
@@ -16,13 +23,34 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
       const texts = new Set((link.passages || []).map(passage => normalized(passage.exact)).filter(Boolean));
       const known = new Set(previous.get(reference.referenceID) || []);
       const ids = groups.get(reference.referenceID) || [];
-      for (const next of blocks.slice(index + 1)) {
-        if (references(next).length) break;
+      for (let start = index + 1; start < blocks.length; start++) {
+        const next = blocks[start];
+        if (hasReference(next)) break;
         if (!next.id) continue;
-        const text = normalized(textOf(next.content));
-        if (known.has(next.id) || texts.has(text)) {
+        const text = blockText(next);
+        if (known.has(next.id)) {
           ids.push(next.id);
-          if (!texts.delete(text) && known.has(next.id)) texts.delete(texts.values().next().value);
+          if (!texts.delete(text)) texts.delete(texts.values().next().value);
+          continue;
+        }
+        if (!text) continue;
+        // A formatted citation may span several adjacent blocks and nested list items.
+        for (const exact of texts) {
+          let end = start;
+          let copiedText = text;
+          while (exact.startsWith(copiedText + " ")) {
+            const following = blocks[end + 1];
+            if (!following?.id || hasReference(following)) break;
+            const followingText = blockText(following);
+            if (!followingText) break;
+            copiedText += " " + followingText;
+            end++;
+          }
+          if (copiedText !== exact) continue;
+          ids.push(...blocks.slice(start, end + 1).map(block => block.id));
+          texts.delete(exact);
+          start = end;
+          break;
         }
       }
       if (ids.length) groups.set(reference.referenceID, [...new Set(ids)]);
@@ -47,13 +75,27 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
     // undo history, export content, or the editor's mutation observer.
     style.textContent = hidden.length ? `${hidden.map(id =>
       `[data-notebook-passages="${scope}"] .bn-block-outer[data-id="${document.defaultView.CSS.escape(id)}"]`).join(",")} { display: none !important; }` : "";
-    element.querySelectorAll("[data-notebook-passage-toggle]").forEach(button => {
-      const reference = button.closest("[data-permitext-reference]");
+    // The shared editor renders two controls for a passage. In web Notes,
+    // the citation itself folds the copied text and the accessory opens its source.
+    element.querySelectorAll("[data-notebook-passage-toggle]").forEach(source => {
+      const reference = source.closest("[data-permitext-reference]");
+      const header = reference.querySelector(".notebook-passage-source");
       const id = reference.dataset.referenceId;
-      const expanded = !collapsed.has(id);
-      button.hidden = !groups.has(id);
-      button.setAttribute("aria-expanded", String(expanded));
-      button.setAttribute("aria-label", `${expanded ? "Collapse" : "Expand"} passage: ${reference.dataset.referenceLabel}`);
+      const label = reference.dataset.referenceLabel;
+      const canFold = groups.has(id);
+      source.hidden = !canFold;
+      source.setAttribute("aria-label", `Open source in Reader: ${label}`);
+      source.title = "Open source in Reader";
+      if (canFold) {
+        const expanded = !collapsed.has(id);
+        header.setAttribute("aria-expanded", String(expanded));
+        header.setAttribute("aria-label", label);
+        header.title = expanded ? "Collapse passage" : "Expand passage";
+      } else {
+        header.removeAttribute("aria-expanded");
+        header.setAttribute("aria-label", `Open ${label}`);
+        header.title = "Open source in Reader";
+      }
     });
   };
   const refresh = () => {

@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261201-column-header-collapse-v2746";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261201-note-citation-disclosure-v2747";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -30,7 +30,7 @@ import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, ac
 import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=17';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=8";
-import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=2";
+import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=3";
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261201-column-header-collapse-v2746";
+} from "./offline-storage.js?v=20261201-note-citation-disclosure-v2747";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -33986,12 +33986,10 @@ async function renderProjectNotebook(project, options = {}) {
       const editorElement = document.createElement("div");
       editorElement.className = "notebook-editor-surface";
       let focusedPassageDisclosure = null;
-      const activateFocusedReference = (referenceElement, togglePassage = false) => {
+      const activateFocusedReference = (referenceElement, openSource = false) => {
         if (disposed || !isCurrentAccountRequest(requestIdentity) || renderSequence !== editorRenderSequence || activeCard?.id !== focusedCardID) return;
-        if (togglePassage) {
-          focusedPassageDisclosure?.toggle(referenceElement);
-          return;
-        }
+        if (!openSource && referenceElement.dataset.referenceKind === "selectedPassage" &&
+            focusedPassageDisclosure?.toggle(referenceElement)) return;
         const referenceID = referenceElement.dataset.referenceId;
         void openNotebookReference(identity, foundation, {
           referenceKind: referenceElement.dataset.referenceKind,

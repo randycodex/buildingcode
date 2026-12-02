@@ -17,14 +17,29 @@ edited.document.splice(1,1);edited.document=edited.document.filter(block=>block.
 assert.equal(notebookPassageGroups(edited,links,groups).has('a'),false,'Deleting a passage never assigns an unrelated comment to its title.');
 assert.equal(JSON.stringify(document),before);
 
-const references=['a','b','missing'].map(id=>({
+const formatLink = { id: 'formatted', passages: [{ exact: 'First paragraph. Main rule Nested requirement. Last paragraph.' }] };
+const formatted = { document: [
+  header('formatted'), text('start', 'First paragraph.'),
+  { ...text('list', 'Main rule'), type: 'numberedListItem', children: [text('nested', 'Nested requirement.')] },
+  text('end', 'Last paragraph.'), text('author-note', 'My own notes.')
+] };
+assert.deepEqual(notebookPassageGroups(formatted, [formatLink]).get('formatted'), ['start','list','end'],
+  'A formatted passage folds all its blocks, including nested lists, as one unit.');
+const split = structuredClone(formatted);
+split.document.splice(2, 0, text('not-saved', 'Author text between blocks.'));
+assert.equal(notebookPassageGroups(split, [formatLink]).has('formatted'), false,
+  'A partial match cannot hide adjacent author text or cross another block.');
+
+const control=()=>({hidden:true,attrs:{},
+ setAttribute(name,value){this.attrs[name]=value;},
+ removeAttribute(name){delete this.attrs[name];}});
+const headers=['a','b','missing'].map(control);
+const references=['a','b','missing'].map((id,index)=>({
   dataset:{referenceId:id,referenceLabel:`Section ${id}`},
-  classList:new Set()
+  classList:new Set(), querySelector:()=>headers[index]
 }));
 for (const reference of references) reference.classList.remove=reference.classList.delete;
-const buttons=references.map(reference=>({hidden:true,attrs:{},
- closest:()=>reference,
- setAttribute(name,value){this.attrs[name]=value;}}));
+const buttons=references.map(reference=>({...control(),closest:()=>reference}));
 const styles=[],observers=[];
 const ownerDocument={createElement:()=>({textContent:'',remove(){this.removed=true;}}),head:{append(style){styles.push(style);}},
  defaultView:{CSS:{escape:value=>value},MutationObserver:class {constructor(callback){this.callback=callback;observers.push(this);}observe(_element,options){assert.equal(options.attributes,undefined);}disconnect(){this.disconnected=true;}}}};
@@ -32,20 +47,23 @@ const element={dataset:{},ownerDocument,querySelectorAll:selector=>selector==='[
 let themes={a:'building',b:'mechanical'};
 const disclosure=createNotebookPassageDisclosure(element,{getDocument:()=>document,getEvidenceLinks:()=>links,
  getReferenceTheme:(_reference,link)=>themes[link?.id]});
-const ref=id=>({dataset:{referenceId:id}});
+const ref=(id,kind='selectedPassage')=>({dataset:{referenceId:id,referenceKind:kind}});
 assert.deepEqual(buttons.map(button=>button.hidden),[false,false,true]);
+assert.equal(buttons[0].title,'Open source in Reader');
+assert.equal(headers[0].title,'Collapse passage');
+assert.equal(headers[2].attrs['aria-expanded'],undefined);
 assert.deepEqual(references.map(reference=>Array.from(reference.classList)),[['code-theme-building'],['code-theme-mechanical'],[]]);
-assert.equal(buttons[0].attrs['aria-expanded'],'true');
+assert.equal(headers[0].attrs['aria-expanded'],'true');
 assert.equal(disclosure.toggle(ref('a')),true);
-assert.equal(buttons[0].attrs['aria-expanded'],'false');
+assert.equal(headers[0].attrs['aria-expanded'],'false');
 assert.match(styles[0].textContent,/body-a/);assert.doesNotMatch(styles[0].textContent,/comment|duplicate|body-b/);
 disclosure.toggle(ref('b'));disclosure.toggle(ref('a'));
-assert.equal(buttons[0].attrs['aria-expanded'],'true');assert.equal(buttons[1].attrs['aria-expanded'],'false');
+assert.equal(headers[0].attrs['aria-expanded'],'true');assert.equal(headers[1].attrs['aria-expanded'],'false');
 assert.doesNotMatch(styles[0].textContent,/body-a/);assert.match(styles[0].textContent,/body-b/);
 assert.equal(JSON.stringify(document),before,'Collapsing cannot mutate the saved document or its exports.');
 themes={a:'electrical'};
 observers[0].callback();await Promise.resolve();
-assert.equal(buttons[1].attrs['aria-expanded'],'false','A view refresh retains each section’s independent state.');
+assert.equal(headers[1].attrs['aria-expanded'],'false','A view refresh retains each section’s independent state.');
 assert.deepEqual(references.map(reference=>Array.from(reference.classList)),[['code-theme-electrical'],[],[]]);
 disclosure.destroy();assert.equal(styles[0].removed,true);assert.equal(observers[0].disconnected,true);
 assert.equal(disclosure.toggle(ref('a')),false);
@@ -80,18 +98,23 @@ assert.equal(referenceTheme(citation('canonicalSection','Building Code · 2022 �
 assert.equal(referenceTheme(citation('selectedPassage','MC § 101.2')),'mechanical');
 assert.equal(referenceTheme(citation('researchAnswer','BC · Title')),undefined);
 assert.equal(referenceTheme(citation('selectedPassage','Unrecognized · Title')),undefined);
-const start=app.indexOf('      const activateFocusedReference = (referenceElement, togglePassage');
+const start=app.indexOf('      const activateFocusedReference = (referenceElement, openSource');
 const handlers=app.slice(start,app.indexOf('      const footer =',start));
 const listeners={},calls=[];
 const context=vm.createContext({disposed:false,isCurrentAccountRequest:()=>true,requestIdentity:{},renderSequence:1,editorRenderSequence:1,
- activeCard:{id:'note',evidenceLinks:links},focusedCardID:'note',focusedPassageDisclosure:{toggle:()=>calls.push('toggle')},
+ activeCard:{id:'note',evidenceLinks:links},focusedCardID:'note',focusedPassageDisclosure:{toggle(reference){
+   if(reference.dataset.referenceId!=='a')return false;
+   calls.push('toggle');return true;
+ }},
  editorElement:{addEventListener:(name,listener)=>listeners[name]=listener},identity:{},foundation:{},loadCard(){},paneID:'notes',projectID:'project',
  openNotebookReference:async()=>{calls.push('source');},showWebNotice:()=>assert.fail('Unexpected navigation error')});
 vm.runInContext(handlers,context);
-const event=(toggle,key)=>({key,target:{closest:selector=>selector==='[data-permitext-reference]'?ref('a'):toggle?{}:null},preventDefault(){},stopPropagation(){}});
-listeners.click(event(true));listeners.keydown(event(true,'Enter'));listeners.keydown(event(true,' '));
-assert.deepEqual(calls,['toggle','toggle','toggle']);
-listeners.click(event(false));listeners.keydown(event(false,'Enter'));
-assert.deepEqual(calls.slice(-2),['source','source'],'Pointer and keyboard both open the source.');
-context.editorRenderSequence++;listeners.click(event(true));assert.equal(calls.length,5,'A stale Note cannot toggle or navigate.');
-console.log('Passage citations passed: code colors, source navigation, independent disclosure, and content preservation.');
+const event=(source,key,reference=ref('a'))=>({key,target:{closest:selector=>selector==='[data-permitext-reference]'?reference:source?{}:null},preventDefault(){},stopPropagation(){}});
+listeners.click(event(false));listeners.keydown(event(false,'Enter'));listeners.keydown(event(false,' '));
+assert.deepEqual(calls,['toggle','toggle','toggle'],'The citation header toggles with pointer, Enter and Space.');
+listeners.click(event(true));listeners.keydown(event(true,'Enter'));
+listeners.click(event(false,undefined,ref('missing')));
+listeners.click(event(false,undefined,ref('a','canonicalSection')));
+assert.deepEqual(calls.slice(-4),['source','source','source','source'],'The source control and references without copied text still open Reader.');
+context.editorRenderSequence++;listeners.click(event(false));assert.equal(calls.length,7,'A stale Note cannot toggle or navigate.');
+console.log('Passage citations passed: multi-block disclosure, keyboard, source navigation, code colors, and content preservation.');
