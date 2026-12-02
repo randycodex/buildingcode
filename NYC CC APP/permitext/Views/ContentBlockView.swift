@@ -1283,6 +1283,13 @@ private enum TableHTMLRenderer {
                 border-color: #636366;
               }
               th, td { border-color: #636366; }
+              /* Legacy zoning tables set black on nested text spans. */
+              table :is([style*="color:black" i],
+                        [style*="color: black" i],
+                        [style*="color:#000" i],
+                        [style*="color: #000" i]):not(a) {
+                color: inherit !important;
+              }
               [style*="background-color:white" i],
               [style*="background-color: white" i],
               [style*="background:white" i],
