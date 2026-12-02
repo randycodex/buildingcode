@@ -3957,6 +3957,17 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         startAtBeginning()
         XCTAssertEqual(passage.frame.minY, topY, accuracy: 5)
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.70))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.53)),
+                   withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertGreaterThan(topY - passage.frame.minY, 30)
+        app.terminate()
+        let relaunched = launchFixtureProjectReader()
+        let firstPassage = relaunched.textViews.matching(NSPredicate(format: "label CONTAINS %@",
+            "Refer to Chapter 1 of Title 28")).firstMatch
+        XCTAssertTrue(firstPassage.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertEqual(firstPassage.frame.minY, topY, accuracy: 5)
     }
 
     func testSavedProjectPassagesHighlightedWhenOpeningReader() {
@@ -5461,7 +5472,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         chapterOne.tap()
         XCTAssertTrue(app.staticTexts["reader-chapter-title"].waitForExistence(timeout: 45))
         XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 45))
-        // A prior run can legitimately restore the chapter's final paragraph.
         // Establish a known start through the real jump control before dragging.
         openChapterSections(in: app)
         let beginning = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "27-101 ")).firstMatch
@@ -5515,16 +5525,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(navigationButton(in: app, title: "First reader").waitForExistence(timeout: 45))
         navigationButton(in: app, title: "First reader").tap()
         if chapterOne.waitForExistence(timeout: 3) { chapterOne.tap() }
-        XCTAssertTrue(restoredPassage.waitForExistence(timeout: 45))
-        // Existence can include the hidden lazy list while the noninteractive
-        // opening preview is visible. Assert geometry only after it is usable.
-        let restoredPassageReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            restoredPassage.isHittable && restoredPassage.frame.minY.isFinite
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [restoredPassageReady], timeout: 15), .completed,
-                       "The restored passage must become interactive after opening")
-        XCTAssertEqual(restoredPassage.frame.minY, primaryY, accuracy: 4)
-        keepScreenshot(named: "Deep Reader position after process relaunch", from: app)
+        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 45))
+        let openingPassage = passageHeading(for: "27-101", in: app)
+        XCTAssertTrue(openingPassage.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        XCTAssertFalse(restoredPassage.isHittable, "A force-close ends the chapter's reading session.")
+        keepScreenshot(named: "Chapter starts at the top after process relaunch", from: app)
     }
 
     func testSharedAppendixKPassagesRestoreIndependentlyInBothReaders() throws {
@@ -6442,8 +6447,30 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
         section.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
         let copy = revealReaderMenuItem("Copy Link", in: app)
-        XCTAssertTrue(copy.isHittable)
+        XCTAssertTrue(copy.isHittable, app.debugDescription)
+        XCTAssertTrue(revealReaderMenuItem("Share…", in: app).isHittable, app.debugDescription)
         copy.tap()
+    }
+
+    func testBuildingCodeChapterOneReaderHeadingsOfferCitationSharing() throws {
+#if !DEBUG
+        throw XCTSkip("The direct Reader acceptance uses the isolated Project fixture.")
+#else
+        let app = launchFixtureProjectReader()
+        let headings = ["Chapter 1: Administration", "Section BC 101: General", "101.2 Scope."]
+        for title in headings {
+            let heading = app.textViews.matching(NSPredicate(
+                format: "label BEGINSWITH[c] %@ OR value BEGINSWITH[c] %@", title, title
+            )).firstMatch
+            XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 10), title)
+            heading.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
+            let copy = revealReaderMenuItem("Copy Link", in: app)
+            guard copy.isHittable else { return XCTFail("Copy Link missing for \(title). \(app.debugDescription)") }
+            XCTAssertTrue(revealReaderMenuItem("Share…", in: app).isHittable, title)
+            copy.tap()
+        }
+#endif
     }
 
     func testChapterSelectionCrossesSubsectionsAndReachesAssistant() throws {

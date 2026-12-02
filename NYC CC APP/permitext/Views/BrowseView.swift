@@ -350,11 +350,7 @@ struct BrowseView: View {
         os_signpost(.event, log: AppSignpost.reader, name: "chapterOpenRequested")
         let generation = preparationGeneration
         let source = chapterPreparationScope
-        let hasSavedPosition = BrowserContextID.storedNativeBlockID(for: chapter.id, context: browserContext) != nil
-            || BrowserContextID.nativePositionBinding(for: chapter.id, context: browserContext).wrappedValue != nil
-            || BrowserContextID.storedAnchorID(for: chapter.id, context: browserContext) != nil
-            || BrowserContextID.storedSectionID(for: chapter.id, context: browserContext) != nil
-            || BrowserContextID.storedScrollOffset(for: chapter.id, context: browserContext) != nil
+        let hasSavedPosition = BrowserContextID.hasChapterPosition(for: chapter.id, context: browserContext)
         preparationSource = source
         preparingChapter = chapter
         preparationTimeoutTask = Task { @MainActor in
@@ -403,7 +399,7 @@ struct BrowseView: View {
         let chapter = opening.chapter
         let sectionID = rememberedSectionBinding(for: chapter.id)
         let nativeBlockID = rememberedNativeBlockBinding(for: chapter.id)
-        let nativeViewport = BrowserContextID.nativePositionBinding(for: chapter.id, context: browserContext)
+        let nativeViewport = BrowserContextID.chapterPositionBinding(for: chapter.id, context: browserContext, \.nativeViewport)
         let anchorID = rememberedAnchorBinding(for: chapter.id)
         let scrollOffset = rememberedScrollOffsetBinding(for: chapter.id)
         if let initialSection = handoffInitialSection ?? library.firstSection(for: chapter) {
@@ -432,11 +428,7 @@ struct BrowseView: View {
     }
 
     private func clearChapterReadingPosition(for chapterID: Int64) {
-        rememberedSectionBinding(for: chapterID).wrappedValue = nil
-        rememberedNativeBlockBinding(for: chapterID).wrappedValue = nil
-        BrowserContextID.nativePositionBinding(for: chapterID, context: browserContext).wrappedValue = nil
-        rememberedAnchorBinding(for: chapterID).wrappedValue = nil
-        rememberedScrollOffsetBinding(for: chapterID).wrappedValue = nil
+        BrowserContextID.clearChapterPosition(for: chapterID, context: browserContext)
     }
 
     private func headingBoundary(_ heading: ReaderBrowseHeading, order: Int) -> some View {
@@ -740,75 +732,19 @@ struct BrowseView: View {
 
     // Saving the viewport should leave the mounted chapter's layout alone.
     private func rememberedSectionBinding(for chapterID: Int64) -> Binding<Int64?> {
-        Binding(
-            get: {
-                BrowserContextID.storedSectionID(
-                    for: chapterID,
-                    context: browserContext
-                )
-            },
-            set: { newValue in
-                BrowserContextID.persistSectionID(
-                    newValue,
-                    for: chapterID,
-                    context: browserContext
-                )
-            }
-        )
+        BrowserContextID.chapterPositionBinding(for: chapterID, context: browserContext, \.sectionID)
     }
 
     private func rememberedAnchorBinding(for chapterID: Int64) -> Binding<String?> {
-        Binding(
-            get: {
-                BrowserContextID.storedAnchorID(
-                    for: chapterID,
-                    context: browserContext
-                )
-            },
-            set: { newValue in
-                BrowserContextID.persistAnchorID(
-                    newValue,
-                    for: chapterID,
-                    context: browserContext
-                )
-            }
-        )
+        BrowserContextID.chapterPositionBinding(for: chapterID, context: browserContext, \.anchorID)
     }
 
     private func rememberedNativeBlockBinding(for chapterID: Int64) -> Binding<String?> {
-        Binding(
-            get: {
-                BrowserContextID.storedNativeBlockID(
-                    for: chapterID,
-                    context: browserContext
-                )
-            },
-            set: { newValue in
-                BrowserContextID.persistNativeBlockID(
-                    newValue,
-                    for: chapterID,
-                    context: browserContext
-                )
-            }
-        )
+        BrowserContextID.chapterPositionBinding(for: chapterID, context: browserContext, \.nativeBlockID)
     }
 
     private func rememberedScrollOffsetBinding(for chapterID: Int64) -> Binding<Double?> {
-        Binding(
-            get: {
-                BrowserContextID.storedScrollOffset(
-                    for: chapterID,
-                    context: browserContext
-                )
-            },
-            set: { newValue in
-                BrowserContextID.persistScrollOffset(
-                    newValue,
-                    for: chapterID,
-                    context: browserContext
-                )
-            }
-        )
+        BrowserContextID.chapterPositionBinding(for: chapterID, context: browserContext, \.scrollOffset)
     }
 
     private func seedBrowseSectionIfNeeded() {
@@ -1279,7 +1215,6 @@ private extension UIColor {
 enum CardZoomCornerFill {
     case none
     case duringZoom
-    case behindSourceInLightMode
 }
 
 extension View {
@@ -1297,7 +1232,7 @@ extension View {
                                           cornerFill: CardZoomCornerFill = .none) -> some View {
         if #available(iOS 18.0, *), !reduceMotion {
             self.background {
-                if cornerFill != .none { CardZoomBackdrop(cornerFill: cornerFill) }
+                if cornerFill != .none { CardZoomBackdrop() }
             }
             .navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
@@ -1307,21 +1242,13 @@ extension View {
 }
 
 private struct CardZoomBackdrop: UIViewControllerRepresentable {
-    let cornerFill: CardZoomCornerFill
-
     func makeUIViewController(context: Context) -> Controller {
-        let controller = Controller()
-        controller.cornerFill = cornerFill
-        return controller
+        Controller()
     }
 
-    func updateUIViewController(_ controller: Controller, context: Context) {
-        controller.cornerFill = cornerFill
-    }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
 
     final class Controller: UIViewController {
-        var cornerFill: CardZoomCornerFill = .none
-
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
             guard let coordinator = transitionCoordinator, coordinator.isAnimated,
@@ -1342,12 +1269,7 @@ private struct CardZoomBackdrop: UIViewControllerRepresentable {
                 fill.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                 fill.isUserInteractionEnabled = false
                 fill.backgroundColor = CodeAppBackdrop.platformColor
-                if self.cornerFill == .behindSourceInLightMode && destination.traitCollection.userInterfaceStyle == .light {
-                    // An opaque white fill over the dashboard hides the card before its zoom finishes.
-                    container.insertSubview(fill, at: 0)
-                } else {
-                    container.insertSubview(fill, belowSubview: destination)
-                }
+                container.insertSubview(fill, belowSubview: destination)
                 backdrop = fill
 
                 CATransaction.begin()

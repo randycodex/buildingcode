@@ -9222,28 +9222,23 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         XCTAssertEqual(displayBlocks.last?.block.anchorIDs, paragraph.anchorIDs)
     }
 
-    func testReaderContextsPersistNativeBlocksIndependently() {
+    @MainActor
+    func testReaderContextsRememberNativeBlocksIndependently() {
         let chapterID: Int64 = -9_900_003
         defer {
-            BrowserContextID.persistNativeBlockID(nil, for: chapterID, context: .primary)
-            BrowserContextID.persistNativeBlockID(nil, for: chapterID, context: .secondary)
+            BrowserContextID.clearChapterPosition(for: chapterID, context: .primary)
+            BrowserContextID.clearChapterPosition(for: chapterID, context: .secondary)
         }
 
-        XCTAssertNotEqual(
-            BrowserContextID.primary.chapterNativeBlockDefaultsKey(for: chapterID),
-            BrowserContextID.secondary.chapterNativeBlockDefaultsKey(for: chapterID)
-        )
-        BrowserContextID.persistNativeBlockID("reader-one-block", for: chapterID, context: .primary)
-        BrowserContextID.persistNativeBlockID("reader-two-block", for: chapterID, context: .secondary)
-
-        XCTAssertEqual(
-            BrowserContextID.storedNativeBlockID(for: chapterID, context: .primary),
-            "reader-one-block"
-        )
-        XCTAssertEqual(
-            BrowserContextID.storedNativeBlockID(for: chapterID, context: .secondary),
-            "reader-two-block"
-        )
+        let first = BrowserContextID.chapterPositionBinding(for: chapterID, context: .primary, \.nativeBlockID)
+        let second = BrowserContextID.chapterPositionBinding(for: chapterID, context: .secondary, \.nativeBlockID)
+        first.wrappedValue = "reader-one-block"
+        second.wrappedValue = "reader-two-block"
+        XCTAssertEqual(first.wrappedValue, "reader-one-block")
+        XCTAssertEqual(second.wrappedValue, "reader-two-block")
+        BrowserContextID.clearChapterPosition(for: chapterID, context: .primary)
+        XCTAssertFalse(BrowserContextID.hasChapterPosition(for: chapterID, context: .primary))
+        XCTAssertEqual(second.wrappedValue, "reader-two-block")
     }
 
     func testAttributedTextPreservesInlineFormattingAndLinks() throws {

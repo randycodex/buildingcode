@@ -2156,9 +2156,11 @@ private struct ProjectFactsView: View {
 
 struct ProjectView: View {
     let folderID: Int64
+    var navigationPath: Binding<NavigationPath>? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var sectionCardNamespace
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -2284,7 +2286,8 @@ struct ProjectView: View {
         .navigationDestination(for: SectionOpening.self) { opening in
             projectSectionDestination(opening.section)
                 .cardZoomDestination(id: opening, in: sectionCardNamespace,
-                                     reduceMotion: reduceMotion, cornerFill: .behindSourceInLightMode)
+                                     reduceMotion: reduceMotion || colorScheme == .light,
+                                     cornerFill: .duringZoom)
         }
         .toolbar {
             if isProjectFolder {
@@ -2794,8 +2797,19 @@ struct ProjectView: View {
         .frame(maxWidth: .infinity, minHeight: minimumHeight,
                maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .topLeading)
         .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
-        return NavigationLink(value: opening) {
-            tile.cardZoomSource(id: opening, in: sectionCardNamespace, reduceMotion: reduceMotion)
+        return Group {
+            if colorScheme == .light, let navigationPath {
+                Button {
+                    // Show the full white surface on the first frame, without a rounded transition mask.
+                    var transaction = Transaction(animation: nil)
+                    transaction.disablesAnimations = true
+                    navigationPath.transaction(transaction).wrappedValue.append(opening)
+                } label: { tile }
+            } else {
+                NavigationLink(value: opening) {
+                    tile.cardZoomSource(id: opening, in: sectionCardNamespace, reduceMotion: reduceMotion || colorScheme == .light)
+                }
+            }
         }
         .accessibilityIdentifier("project-section-\(section.rawValue)")
     }

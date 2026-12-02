@@ -1091,12 +1091,15 @@ struct NativeChapterTextReaderView: View {
         // Align it underneath the closing sheet and let the lease absorb later layout.
         // The Evidence card has its final viewport before its first chapter mounts.
         let opensInCard = isEvidenceReaderCard && isInitialEvidenceOpen
-        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump || opensInCard
+        let isResumingChapter = opening == nil && !explicitNavigation && linkedPassage == nil
+            && !opensEvidenceWithContext && rememberedBlockID.wrappedValue == targetBlockID
+        let canRevealMeasuredTarget = opensAtLinkedHighlight || isEvidenceSectionJump || opensInCard || isResumingChapter
         if (opensAtLinkedHighlight && !opensInCard) || (isEvidenceSectionJump && scrollState.viewportY(for: targetBlockID) == nil) {
             guard !Task.isCancelled else { return }
             jumpToInitialTarget(targetBlockID, proxy: proxy)
         }
-        var alignedY = await alignInitialTarget(targetBlockID, proxy: proxy, revealExactTarget: canRevealMeasuredTarget)
+        var alignedY = await alignInitialTarget(targetBlockID, proxy: proxy, revealMeasuredTarget: canRevealMeasuredTarget,
+                                                isResumingChapter: isResumingChapter)
         guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return }
         if let minY = alignedY {
             LocalPerformanceRecorder.record(.nativeChapterTargetPositioned)
@@ -1116,11 +1119,18 @@ struct NativeChapterTextReaderView: View {
         guard let targetY = alignedY else {
             LocalPerformanceRecorder.record(.nativeChapterPositioningFailed)
             traceRestoration("alignment-result", detail: "success=false")
-            requestFallbackToHTML("The requested passage could not be positioned reliably.")
+            if isResumingChapter {
+                // Positioning a remembered viewport is independent of rendering the chapter.
+                pendingInitialBlockID = nil
+            } else {
+                requestFallbackToHTML("The requested passage could not be positioned reliably.")
+            }
             return
         }
         traceRestoration("alignment-result", detail: "success=true desiredMinY=\(targetY)")
-        beginRestorationLease(blockID: targetBlockID, minY: targetY, allowsClampedPosition: isInitialEvidenceOpen)
+        beginRestorationLease(blockID: targetBlockID, minY: targetY,
+                              allowsClampedPosition: isInitialEvidenceOpen || isResumingChapter,
+                              fallsBackToHTML: !isResumingChapter)
         scrollState.visibleBlockID = targetBlockID
         pendingInitialBlockID = nil
         traceRestoration("revealed")
@@ -1156,7 +1166,8 @@ struct NativeChapterTextReaderView: View {
     private func alignInitialTarget(
         _ targetBlockID: String,
         proxy: ScrollViewProxy,
-        revealExactTarget: Bool = false
+        revealMeasuredTarget: Bool = false,
+        isResumingChapter: Bool = false
     ) async -> CGFloat? {
 #if DEBUG
         if explicitNavigation && ProcessInfo.processInfo.arguments.contains("--native-reader-force-picker-alignment-failure") {
@@ -1165,25 +1176,29 @@ struct NativeChapterTextReaderView: View {
 #endif
         var stablePasses = 0
         var previousY: CGFloat?
-        let allowsClampedPosition = isInitialEvidenceOpen
+        let allowsClampedPosition = isInitialEvidenceOpen || isResumingChapter
+        let resumeDeadline = ContinuousClock.now + .milliseconds(400)
         for attempt in 0..<100 {
             guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return nil }
+            if isResumingChapter, ContinuousClock.now >= resumeDeadline { return nil }
             let minY = initialTargetY(for: targetBlockID)
             if let view = scrollState.scrollView, view.bounds.height > 0,
                let currentY = scrollState.viewportY(for: targetBlockID), currentY.isFinite {
                 let desired = boundedOffset(view.contentOffset.y + currentY - minY, in: view)
                 if abs(desired - view.contentOffset.y) >= 1 {
                     view.setContentOffset(CGPoint(x: view.contentOffset.x, y: desired), animated: false)
-                    if isEvidenceReaderCard, revealExactTarget, targetHasArrived(targetBlockID, minY: minY, allowsClampedPosition: allowsClampedPosition) {
+                    if (isEvidenceReaderCard || isResumingChapter), revealMeasuredTarget,
+                       targetHasArrived(targetBlockID, minY: minY, allowsClampedPosition: allowsClampedPosition) {
                         return minY
                     }
                     stablePasses = 0
-                } else if revealExactTarget && abs(currentY - minY) < 1 {
+                } else if revealMeasuredTarget && (abs(currentY - minY) < 1 ||
+                          (isResumingChapter && targetHasArrived(targetBlockID, minY: minY, allowsClampedPosition: true))) {
                     // This rendered row is exactly at the anchor. The lease
                     // will correct shifts from any remaining offscreen layout.
                     return minY
                 } else if let previousY, abs(previousY - currentY) < 1,
-                          currentY >= (allowsClampedPosition ? 0 : minY) - 1, currentY < view.bounds.height {
+                          currentY >= (allowsClampedPosition ? min(0, minY) : minY) - 1, currentY < view.bounds.height {
                     stablePasses += 1
                 } else { stablePasses = 0 }
                 previousY = currentY
@@ -1227,10 +1242,12 @@ struct NativeChapterTextReaderView: View {
     }
 
     @MainActor
-    private func beginRestorationLease(blockID: String, minY: CGFloat, allowsClampedPosition: Bool) {
+    private func beginRestorationLease(blockID: String, minY: CGFloat, allowsClampedPosition: Bool,
+                                       fallsBackToHTML: Bool) {
         releaseRestorationLease(reason: "replaced")
         guard let view = scrollState.scrollView else { return }
         let lease = NativeReaderRestorationLease(blockID: blockID, minY: minY, allowsClampedPosition: allowsClampedPosition,
+            fallsBackToHTML: fallsBackToHTML,
             width: view.bounds.width, previousOffset: view.contentOffset.y,
             previousHeight: view.contentSize.height,
             previousOrigin: scrollState.viewportY(for: blockID).map { $0 + view.contentOffset.y })
@@ -1244,8 +1261,10 @@ struct NativeChapterTextReaderView: View {
             traceRestoration("expiry-check", detail: "arrived=\(restorationHasArrived(lease))")
             if restorationHasArrived(lease) {
                 releaseRestorationLease(reason: "expiry-arrived")
-            } else {
+            } else if lease.fallsBackToHTML {
                 requestFallbackToHTML("The requested passage changed position while its layout settled.")
+            } else {
+                releaseRestorationLease(reason: "expiry-resume")
             }
         }
     }
@@ -1257,7 +1276,7 @@ struct NativeChapterTextReaderView: View {
     private func targetHasArrived(_ blockID: String, minY: CGFloat, allowsClampedPosition: Bool) -> Bool {
         guard let view = scrollState.scrollView,
               let y = scrollState.viewportY(for: blockID), y.isFinite,
-              y >= (allowsClampedPosition ? 0 : minY) - 1, y < view.bounds.height else { return false }
+              y >= (allowsClampedPosition ? min(0, minY) : minY) - 1, y < view.bounds.height else { return false }
         return abs(boundedOffset(view.contentOffset.y + y - minY, in: view) - view.contentOffset.y) < 1
     }
 
@@ -1296,8 +1315,12 @@ struct NativeChapterTextReaderView: View {
             return false
         }
         guard lease.correctionsRemaining > 0 else {
-            requestFallbackToHTML("The requested passage could not retain its position.")
-            return true
+            if lease.fallsBackToHTML {
+                requestFallbackToHTML("The requested passage could not retain its position.")
+                return true
+            }
+            releaseRestorationLease(reason: "resume-corrections-exhausted")
+            return false
         }
         lease.correctionsRemaining -= 1
         if let y, y.isFinite {
@@ -1660,6 +1683,7 @@ private struct NativeReaderRestorationLease {
     let blockID: String
     let minY: CGFloat
     let allowsClampedPosition: Bool
+    let fallsBackToHTML: Bool
     let width: CGFloat
     var previousOffset: CGFloat
     var previousHeight: CGFloat
@@ -2658,20 +2682,6 @@ enum NativeReaderLocationResolver {
     }
 }
 
-private struct ReaderHeadingShareMenu: View {
-    let selection: NativeChapterSelectionController?
-    let block: Int
-
-    var body: some View {
-        if let selection, selection.headingLink?(block) != nil {
-            Button("Copy Link", systemImage: "link") {
-                if let url = selection.headingLink?(block) { UIPasteboard.general.url = url }
-            }
-            Button("Share…", systemImage: "square.and.arrow.up") { selection.shareHeading(at: block) }
-        }
-    }
-}
-
 private struct NativeReaderTextBlockView: View, Equatable {
     let block: NativeReaderRuntimeBlock
     let hierarchyIndentation: CGFloat
@@ -2710,11 +2720,7 @@ private struct NativeReaderTextBlockView: View, Equatable {
         Group {
             switch block.kind {
             case .heading:
-                heading.overlay {
-                    Color.clear.contentShape(Rectangle()).contextMenu {
-                        ReaderHeadingShareMenu(selection: chapterSelectionTarget?.controller, block: blockIndex)
-                    }
-                }
+                heading
             case .paragraph:
                 selectableText(role: .body)
             case .orderedList, .unorderedList:
@@ -4377,12 +4383,8 @@ private struct NativeReaderGroupedTextView: View, Equatable {
                             Capsule().fill(Color(uiColor: accent)).frame(width: 3).offset(x: -12)
                         }
                         .padding(.leading, heading.indentation + 12)
-                        .overlay {
-                            Color.clear.contentShape(Rectangle()).contextMenu {
-                                ReaderHeadingShareMenu(selection: selection, block: group.rows.startIndex)
-                            }
-                        }
                         .accessibilityHidden(true)
+                        .allowsHitTesting(false)
                 }
             }
             .padding(.top, topInset)

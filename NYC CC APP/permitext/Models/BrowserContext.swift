@@ -185,22 +185,6 @@ enum BrowserContextID: String, Codable, Hashable, CaseIterable, Identifiable {
         }
     }
 
-    func chapterSectionDefaultsKey(for chapterID: Int64) -> String {
-        rawValue + ".chapterSection." + String(chapterID)
-    }
-
-    func chapterAnchorDefaultsKey(for chapterID: Int64) -> String {
-        rawValue + ".chapterAnchor." + String(chapterID)
-    }
-
-    func chapterNativeBlockDefaultsKey(for chapterID: Int64) -> String {
-        rawValue + ".chapterNativeBlock." + String(chapterID)
-    }
-
-    func chapterScrollOffsetDefaultsKey(for chapterID: Int64) -> String {
-        rawValue + ".chapterScrollOffset." + String(chapterID)
-    }
-
     static func storedCodeSectionID(for context: BrowserContextID) -> Int64? {
         let key = context.codeSectionDefaultsKey
         guard persistenceDefaults.object(forKey: key) != nil else { return nil }
@@ -222,74 +206,44 @@ enum BrowserContextID: String, Codable, Hashable, CaseIterable, Identifiable {
         persistenceDefaults.set(fileName, forKey: context.versionDefaultsKey)
     }
 
-    static func storedSectionID(for chapterID: Int64, context: BrowserContextID) -> Int64? {
-        let key = context.chapterSectionDefaultsKey(for: chapterID)
-        guard persistenceDefaults.object(forKey: key) != nil else { return nil }
-        let storedValue = persistenceDefaults.integer(forKey: key)
-        return storedValue < 0 ? nil : Int64(storedValue)
-    }
+    struct ChapterReadingPosition {
+        var sectionID: Int64?
+        var anchorID: String?
+        var nativeBlockID: String?
+        var nativeViewport: NativeReaderViewportPosition?
+        var scrollOffset: Double?
 
-    static func persistSectionID(_ id: Int64?, for chapterID: Int64, context: BrowserContextID) {
-        persistenceDefaults.set(id ?? -1, forKey: context.chapterSectionDefaultsKey(for: chapterID))
-    }
-
-    static func storedAnchorID(for chapterID: Int64, context: BrowserContextID) -> String? {
-        let key = context.chapterAnchorDefaultsKey(for: chapterID)
-        let value = persistenceDefaults.string(forKey: key)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (value?.isEmpty == false) ? value : nil
-    }
-
-    static func persistAnchorID(_ anchorID: String?, for chapterID: Int64, context: BrowserContextID) {
-        let trimmed = anchorID?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let trimmed, !trimmed.isEmpty {
-            persistenceDefaults.set(trimmed, forKey: context.chapterAnchorDefaultsKey(for: chapterID))
-        } else {
-            persistenceDefaults.removeObject(forKey: context.chapterAnchorDefaultsKey(for: chapterID))
+        var hasLocation: Bool {
+            nativeBlockID != nil || nativeViewport != nil || anchorID != nil || sectionID != nil || scrollOffset != nil
         }
     }
 
-    static func storedNativeBlockID(for chapterID: Int64, context: BrowserContextID) -> String? {
-        let key = context.chapterNativeBlockDefaultsKey(for: chapterID)
-        let value = persistenceDefaults.string(forKey: key)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (value?.isEmpty == false) ? value : nil
+    // These offsets belong to an open app session. Source and edition
+    // preferences still use UserDefaults.
+    @MainActor private static var chapterPositions: [BrowserContextID: [Int64: ChapterReadingPosition]] = [:]
+
+    @MainActor
+    static func hasChapterPosition(for chapterID: Int64, context: BrowserContextID) -> Bool {
+        chapterPositions[context]?[chapterID]?.hasLocation == true
     }
 
-    static func persistNativeBlockID(_ blockID: String?, for chapterID: Int64, context: BrowserContextID) {
-        let trimmed = blockID?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let trimmed, !trimmed.isEmpty {
-            persistenceDefaults.set(trimmed, forKey: context.chapterNativeBlockDefaultsKey(for: chapterID))
-        } else {
-            persistenceDefaults.removeObject(forKey: context.chapterNativeBlockDefaultsKey(for: chapterID))
-        }
+    @MainActor
+    static func clearChapterPosition(for chapterID: Int64, context: BrowserContextID) {
+        chapterPositions[context]?.removeValue(forKey: chapterID)
     }
 
-    static func nativePositionBinding(for chapterID: Int64, context: BrowserContextID) -> Binding<NativeReaderViewportPosition?> {
-        let key = context.chapterNativeBlockDefaultsKey(for: chapterID) + ".viewport"
-        return Binding(get: {
-            guard let data = persistenceDefaults.data(forKey: key) else { return nil }
-            return try? JSONDecoder().decode(NativeReaderViewportPosition.self, from: data)
-        }, set: { value in
-            if let value, let data = try? JSONEncoder().encode(value) {
-                persistenceDefaults.set(data, forKey: key)
-            } else {
-                persistenceDefaults.removeObject(forKey: key)
+    @MainActor
+    static func chapterPositionBinding<Value>(
+        for chapterID: Int64,
+        context: BrowserContextID,
+        _ field: WritableKeyPath<ChapterReadingPosition, Value?>
+    ) -> Binding<Value?> {
+        Binding(
+            get: { chapterPositions[context]?[chapterID]?[keyPath: field] },
+            set: { value in
+                chapterPositions[context, default: [:]][chapterID, default: ChapterReadingPosition()][keyPath: field] = value
             }
-        })
-    }
-
-    static func storedScrollOffset(for chapterID: Int64, context: BrowserContextID) -> Double? {
-        let key = context.chapterScrollOffsetDefaultsKey(for: chapterID)
-        guard persistenceDefaults.object(forKey: key) != nil else { return nil }
-        let value = persistenceDefaults.double(forKey: key)
-        return value >= 0 ? value : nil
-    }
-
-    static func persistScrollOffset(_ offset: Double?, for chapterID: Int64, context: BrowserContextID) {
-        if let offset, offset >= 0 {
-            persistenceDefaults.set(offset, forKey: context.chapterScrollOffsetDefaultsKey(for: chapterID))
-        } else {
-            persistenceDefaults.removeObject(forKey: context.chapterScrollOffsetDefaultsKey(for: chapterID))
-        }
+        )
     }
 }
 

@@ -129,6 +129,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     private var selection: NativeChapterSelectionRange?
     private var highlighted: [NativeChapterSelectionAddress: MountedText] = [:]
     private var finalText: NativeChapterSelectedText?
+    private var headingMenuURL: URL?
     private var displayLink: CADisplayLink?
     private var isDragging = false
     private var menuID: UUID?
@@ -221,8 +222,8 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         menuTextView?.text = nil
     }
 
-    func shareHeading(at block: Int) {
-        guard let url = headingLink?(block), let scrollView, var presenter = scrollView.window?.rootViewController else { return }
+    private func shareHeading(_ url: URL) {
+        guard let scrollView, var presenter = scrollView.window?.rootViewController else { return }
         while let presented = presenter.presentedViewController { presenter = presented }
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = scrollView
@@ -233,6 +234,11 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     func nativeSelectionMenu(for range: NativeChapterSelectionRange, in view: RichTextView,
                              selectedText: String, suggestedActions: [UIMenuElement],
                              fallbackResearch: @escaping (String) -> Void) -> UIMenu {
+        let address = range.start.address
+        if address == range.end.address, address.row == 0, address.segment == 0,
+           let url = headingLink?(address.block) {
+            return UIMenu(children: headingActions(for: url) + suggestedActions)
+        }
         let selection = resolveText?(range)
         let citations = selection?.citations ?? []
         var actions: [UIMenuElement] = []
@@ -341,6 +347,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     private func dismissSelectionMenu() {
         menuID = nil
         finalText = nil
+        headingMenuURL = nil
         editMenu.dismissMenu()
         if let menuTextView, menuTextView.isFirstResponder { menuTextView.resignFirstResponder() }
     }
@@ -609,8 +616,11 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             updateDrag()
         case .ended:
             extendSelection()
-            let crossedBlocks = isDragging
-            if crossedBlocks { presentSelectionMenu() }
+            if isDragging {
+                presentSelectionMenu()
+            } else if !isPointerDrag {
+                presentHeadingMenuAfterPress(gesture, in: scrollView, window: window)
+            }
             finishDrag()
             layoutSelectionHandles()
         case .failed, .cancelled:
@@ -633,6 +643,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             return
         }
         finalText = content
+        headingMenuURL = nil
         let id = UUID()
         menuID = id
         let bounds = visibleMenuAnchor(for: selection, in: scrollView)
@@ -640,6 +651,37 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         let menuTextView = prepareMenuText(content.text, in: scrollView)
         editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: id as NSUUID,
             sourcePoint: menuTextView.convert(point, from: scrollView)))
+    }
+
+    private func presentHeadingMenuAfterPress(_ gesture: UIGestureRecognizer, in scrollView: UIScrollView, window: UIWindow) {
+        guard let origin, let address = initialPosition?.address, address.row == 0, address.segment == 0 else { return }
+        let point = gesture.location(in: origin)
+        guard hypot(point.x - initialTouch.x, point.y - initialTouch.y) <= press.allowableMovement,
+              let url = headingLink?(address.block) else { return }
+        let location = fingerInWindow
+        clear()
+        // Let UIKit finish dispatching the long press before requesting the menu.
+        DispatchQueue.main.async { [weak self, weak scrollView, weak window] in
+            guard let self, let scrollView, let window, scrollView.window === window else { return }
+            let id = UUID()
+            self.menuID = id
+            self.headingMenuURL = url
+            let view = self.prepareMenuText(url.absoluteString, in: scrollView)
+            self.editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: id as NSUUID,
+                sourcePoint: view.convert(location, from: window)))
+        }
+    }
+
+    private func headingActions(for url: URL) -> [UIAction] {
+        let copy = UIAction(title: "Copy Link", image: UIImage(systemName: "link")) { [weak self] _ in
+            UIPasteboard.general.url = url
+            self?.clear()
+        }
+        let share = UIAction(title: "Share…", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+            self?.clear()
+            self?.shareHeading(url)
+        }
+        return [copy, share]
     }
 
     @discardableResult
@@ -791,7 +833,9 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
 
     func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration,
                              suggestedActions: [UIMenuElement]) -> UIMenu? {
-        guard let finalText, let menuID, configuration.identifier as? NSUUID == menuID as NSUUID else { return nil }
+        guard let menuID, configuration.identifier as? NSUUID == menuID as NSUUID else { return nil }
+        if let headingMenuURL { return UIMenu(children: headingActions(for: headingMenuURL)) }
+        guard let finalText else { return nil }
         var actions = menuTextView?.isFirstResponder == true ? suggestedActions : []
         if !containsCopy(in: actions) {
             let copy = UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in
@@ -847,6 +891,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             guard let self, self.menuID == menuID else { return }
             self.menuID = nil
             self.finalText = nil
+            self.headingMenuURL = nil
         }
     }
 }
