@@ -11,7 +11,7 @@ function harness({ confirmed = true, requestError = null, dirty = true } = {}) {
   const currentDraft = { id: "draft-a", version: 3, title: "Delete me", introduction: "Unsaved", blocks: [] };
   const otherDraft = { id: "draft-b", version: 1, title: "Keep me", blocks: [] };
   const c = vm.createContext({
-    structuredClone, crypto: { randomUUID: () => "new-editor" }, recoveryEditorID: "editor",
+    structuredClone, AbortController, crypto: { randomUUID: () => "new-editor" }, recoveryEditorID: "editor",
     autosave: { isSaving: () => Boolean(c.pendingDraftSave), reset() {}, suspend() {}, resume() {}, settleRecovery: async () => {} },
     accountUserID: "account-a", reportDraftRecoveries: async () => [],
     deleteReportDraftRecovery: async () => {},
@@ -19,6 +19,7 @@ function harness({ confirmed = true, requestError = null, dirty = true } = {}) {
     history: [{ id: "export-a", draftID: "draft-a" }], identity: {}, projectID: "project-a",
     requestIdentity: "account-a", requestWorkspaceID: "workspace-a", activeWorkspaceID: "workspace-a",
     current: true, disposed: false, pendingDraftSave: null, generatingReport: false, deletingReport: false,
+    reportDeletionConfirmation: null, activeWebWarningClose: null,
     shell: { inert: false }, panel: {}, trigger: { disabled: false, closest: () => null }, calls: [], confirmations: [], renders: 0,
     message: "", refreshes: 0, notebookMounts: new Map(),
     refreshProjectReportMembership: async () => {},
@@ -42,6 +43,8 @@ function harness({ confirmed = true, requestError = null, dirty = true } = {}) {
   const before = structuredClone(c.activeDraft);
   assert.equal(await c.removeReport(c.trigger), false);
   assert.equal(c.calls.length, 0);
+  assert.equal(c.confirmations[0][2].container, c.panel);
+  assert.equal(c.confirmations[0][2].scope, c.panel);
   assert.deepEqual(c.activeDraft, before);
   assert.equal(c.dirty, true);
   assert.equal(c.trigger.disabled, false);

@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261201-assistant-composer-v2749";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-column-v2750";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -48,7 +48,7 @@ import { renderReaderBlockBatches } from "./reader-render-batches.js?v=20261012-
 import { withoutPersistentSearchQueries, writeSearchQuerySession, restoreSearchQuerySession, startSearchQuerySession } from "./search-query-session.js?v=20261012-search-session-v2";
 import { createReportOutline, createReportInsertion, reportInsertionIndex, moveReportBlock, reportDropIndex, scrollReportTarget, revealOutlineHandle, navigateReportOutline } from "./report-outline.js?v=20261115-outline-insert-v14";
 import { applyLetterDocumentLayout, applyDocumentLayout, reportPageFormats } from "./document-layout.js?v=3";
-import { createReportPageLayout } from './report-page-layout.js?v=9';
+import { createReportPageLayout } from './report-page-layout.js?v=10';
 import { createReportPageEditor } from './report-page-editor.js?v=4';
 import { createReportAutosave } from "./report-autosave.js?v=1";
 import { createReportSwitch, createReportSourcePreviews, retainReportChildren } from "./report-presentation.js?v=1";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261201-assistant-composer-v2749";
+} from "./offline-storage.js?v=20261202-report-column-v2750";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -35043,12 +35043,12 @@ async function renderProjectReportDraft(project, resume = null) {
       renderProjectUpdateBadge();
     }
   });
-  const setDirty = (editGroup = null, pageUpdate) => {
+  const setDirty = (editGroup = null) => {
     reportUndo.record(activeDraft, editGroup);
     dirty = true;
     activeDraft.clientDraftID ||= crypto.randomUUID();
     autosave.change();
-    pageLayout.invalidate(pageUpdate);
+    pageLayout.invalidate();
     reportFormatting?.refreshHistory();
     void refreshProjectReportMembership(projectID);
   };
@@ -35299,7 +35299,7 @@ async function renderProjectReportDraft(project, resume = null) {
       confirmed = await confirmWebWarning(
         "Delete Report?",
         `“${deletingDraft.title || "Untitled Report"}” will be deleted.${dirty ? " Unsaved edits will also be discarded." : ""} Exported versions stay available.`,
-        { confirmLabel: "Delete Report", container: document.body, className: "report-delete-confirmation",
+        { confirmLabel: "Delete Report", container: panel, scope: panel, className: "report-delete-confirmation",
           focusCancel: true, signal: reportDeletionConfirmation.signal }
       );
       if (!confirmed || disposed || !isCurrentAccountRequest(requestIdentity) ||
@@ -36041,9 +36041,8 @@ async function renderProjectReportDraft(project, resume = null) {
     const title = reportBlockTitle(block);
     const next = activeDraft.blocks[index + 1] || activeDraft.blocks[index - 1];
     activeDraft.blocks.splice(index, 1);
-    const pageUpdate = {showUpdating: focusArea !== 'outline'};
-    setDirty(null, pageUpdate);
-    renderWorkspaceContent(pageUpdate);
+    setDirty();
+    renderWorkspaceContent();
     if (focusArea === 'outline') {
       outlineController.announce(`${title} removed from Report.`);
       if (next) outlineController.reveal(next);
@@ -36111,19 +36110,19 @@ async function renderProjectReportDraft(project, resume = null) {
       recoveryEditorID = crypto.randomUUID();
       autosave.reset();
       clearStatus();
-      renderWorkspaceContent({showUpdating: false});
+      renderWorkspaceContent();
       shell.querySelector(".report-list-choice[aria-current='true']")?.focus({preventScroll:true});
     },
     onError: error => showStatusError(error.message)
   });
 
-  function renderWorkspaceContent(pageUpdate) {
+  function renderWorkspaceContent() {
     if (disposed || !isCurrentAccountRequest(requestIdentity)) return;
     reportUndo.bind(activeDraft);
     outlineNavigationGeneration += 1;
     const presentation = ++reportPresentationGeneration;
     applyDocumentLayout(panel, activeDraft.pageFormat || 'letter');
-    pageLayout.invalidate(pageUpdate);
+    pageLayout.invalidate();
     const draftKey = activeDraft.id || activeDraft.clientDraftID;
     const keepPosition = renderedDraftKey === draftKey;
     const pagesScroll=keepPosition?pageLayout.capturePosition():0;

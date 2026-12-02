@@ -236,12 +236,12 @@ autosave.dispose();
     requestIdentity:'account',requestWorkspaceID:'workspace',activeWorkspaceID:'workspace',isCurrentAccountRequest:()=>true,
     CSS:{escape:value=>value},reportBlockTitle:block=>block.id,outlineController:{reveal(){},announce:text=>announcements.push(text)},
     shell:{querySelector:selector=>({focus:options=>focus.push({selector,options})})},
-    renderWorkspaceContent(options){pageUpdates.push(options?.showUpdating);},
-    setDirty(group, options){pageUpdates.push(options?.showUpdating);history.record(data);saving.change();}});
+    renderWorkspaceContent(){pageUpdates.push('render');},
+    setDirty(){pageUpdates.push('dirty');history.record(data);saving.change();}});
   const start=app.indexOf('  function removeDraftBlock(');
   vm.runInContext(app.slice(start,app.indexOf('  function reorderDraftBlock(',start)),c);
   const section=data.blocks[0];assert.equal(c.removeDraftBlock(section,'outline'),true);
-  assert.deepEqual(pageUpdates,[false,false],'Both invalidations from an Outline removal refresh quietly.');
+  assert.deepEqual(pageUpdates,['dirty','render'],'Removing an Outline item saves and renders the revised draft.');
   assert.deepEqual(data.blocks.map(block=>block.id),['source','writing'],'Removing a heading retains its child items.');
   assert.match(focus.at(-1).selector,/data-block-id="source"/);assert.equal(focus.at(-1).options.preventScroll,true);
   assert.equal(announcements[0],'section removed from Report.');

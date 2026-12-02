@@ -582,7 +582,7 @@ button {
   }
 }
 
-.web-warning-dialog.report-delete-confirmation {
+.web-warning-backdrop > .web-warning-dialog.report-delete-confirmation {
   width: min(440px, 100%);
   max-height: calc(100dvh - 44px);
   padding: var(--space-5);
@@ -631,7 +631,7 @@ button {
 }
 
 @media (max-width: 420px) {
-  .web-warning-dialog.report-delete-confirmation { padding: var(--space-4); }
+  .web-warning-backdrop > .web-warning-dialog.report-delete-confirmation { padding: var(--space-4); }
 }
 
 .command-palette-backdrop {
@@ -19247,12 +19247,12 @@ body .panel-track > article.workspace-panel:not(.reader-panel) .research-answer-
 }
 
 /* Report controls share pill surfaces while the content rows stay flat. */
-.report-draft-panel :is(button, [role="button"], .report-source-picker > summary) {
+.report-draft-panel :is(button, [role="button"], .report-source-picker > summary):where(:not(.web-warning-button)) {
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--toolbar-active);
 }
-.report-draft-panel :is(button, [role="button"], .report-source-picker > summary):hover {
+.report-draft-panel :is(button, [role="button"], .report-source-picker > summary):where(:not(.web-warning-button)):hover {
   background: var(--menu-highlight);
 }
 .report-draft-panel button:disabled {
