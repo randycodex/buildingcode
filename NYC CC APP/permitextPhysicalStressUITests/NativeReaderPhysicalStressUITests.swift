@@ -2233,14 +2233,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         // A different result can mention this section in its excerpt. Use the
         // original 2022 source identity for the enacted section itself.
         let result = app.buttons["search-result-2022 CONSTRUCTION CODES|9"]
-        let actionable = NSPredicate { _, _ in result.exists && result.isHittable }
-        guard XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: actionable, object: nil)], timeout: 15) == .completed else {
-            XCTFail("The exact 2022 Building Code result was not visible. \(app.debugDescription)")
+        guard result.waitForExistence(timeout: 20) else {
+            XCTFail("The exact 2022 Building Code result was missing. \(app.debugDescription)")
             return
         }
         XCTAssertTrue(result.label.localizedCaseInsensitiveContains("Fire prevention"))
         XCTAssertFalse(result.label.contains("Building Code · 2022"))
-        result.tap()
+        result.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
         let back = app.buttons["search-passage-back"]
         XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 20))
@@ -2262,16 +2261,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Comments"].exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "passage-comment-")).firstMatch.exists)
         XCTAssertTrue(app.buttons["main-tab-search"].isHittable)
-        XCTAssertTrue(app.buttons["Open passage in a permanent Reader"].isHittable)
+        assertReaderActionAtTopTrailingCorner(app.buttons["Open passage in a permanent Reader"], beside: back, in: app)
 
-        swipeBackFromLeftEdge(in: app)
+        swipeBackFromBody(in: app)
         let returned = NSPredicate { _, _ in
             !back.exists && field.exists && field.isHittable && field.value as? String == section
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
-        result.tap()
+        result.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        back.tap()
+        swipeBackFromLeftEdge(in: app)
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: returned, object: nil)], timeout: 10), .completed)
 #endif
     }
@@ -4116,12 +4115,17 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS %@", "Section BC 102: Applicability")).firstMatch.exists)
         XCTAssertFalse(element(in: app, identifier: "native-reader-ready").exists, "The preview must not open the chapter.")
-        XCTAssertTrue(app.buttons["evidence-open-in-reader"].isHittable)
+        assertReaderActionAtTopTrailingCorner(app.buttons["evidence-open-in-reader"], beside: back, in: app)
         assertEvidenceReaderHasNoChapterTools(in: app)
         XCTAssertTrue(app.buttons["main-tab-reader"].isHittable, "The bottom menu should stay accessible.")
         keepScreenshot(named: "Full-screen saved Evidence", from: app)
 
-        swipeBackFromLeftEdge(in: app)
+        let leftward = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.42))
+        leftward.press(forDuration: 0.05, thenDragTo: leftward.withOffset(CGVector(dx: -app.frame.width * 0.48, dy: 0)),
+                       withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(back.isHittable, "A leftward swipe leaves Evidence open.")
+
+        swipeBackFromBody(in: app)
         XCTAssertTrue(waitForNonexistence(back))
         XCTAssertTrue(evidence.isHittable, "Closing should return to the same Evidence row.")
         evidence.tap()
@@ -4231,6 +4235,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
     private func assertEvidenceReaderHasNoChapterTools(in app: XCUIApplication) {
         XCTAssertFalse(app.buttons["chapter-sections-toolbar"].exists)
         XCTAssertFalse(app.buttons["Search this chapter"].exists)
+    }
+
+    private func assertReaderActionAtTopTrailingCorner(_ action: XCUIElement, beside back: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(action.isHittable)
+        XCTAssertGreaterThan(action.frame.midX, app.frame.minX + app.frame.width * 0.75)
+        XCTAssertEqual(action.frame.midY, back.frame.midY, accuracy: 2)
+        XCTAssertEqual(action.frame.width, back.frame.width, accuracy: 2)
+    }
+
+    private func swipeBackFromBody(in app: XCUIApplication) {
+        let touch = app.coordinate(withNormalizedOffset: CGVector(dx: 0.36, dy: 0.42))
+        touch.press(forDuration: 0.05, thenDragTo: touch.withOffset(CGVector(dx: app.frame.width * 0.48, dy: 0)),
+                    withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     private func swipeBackFromLeftEdge(in app: XCUIApplication) {

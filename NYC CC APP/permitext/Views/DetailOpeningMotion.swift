@@ -206,8 +206,8 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
             view.addSubview(host.view)
             host.didMove(toParent: self)
 
-            let backSwipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swipedBack(_:)))
-            backSwipe.edges = .left
+            let backSwipe = UIPanGestureRecognizer(target: self, action: #selector(swipedBack(_:)))
+            backSwipe.maximumNumberOfTouches = 1
             backSwipe.delegate = self
             view.addGestureRecognizer(backSwipe)
         }
@@ -242,7 +242,30 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            didFinishOpening && !isClosing && !hasPushedDestination(in: host)
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer,
+                  didFinishOpening, !isClosing, !hasPushedDestination(in: host) else { return false }
+            let velocity = pan.velocity(in: view)
+            return velocity.x > abs(velocity.y) * 1.25
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            // Keep the left-edge gesture available beside horizontally scrolling content.
+            guard touch.location(in: view).x > 24 else { return true }
+            var ancestor = touch.view
+            while let current = ancestor, current !== view {
+                if let scroll = current as? UIScrollView, scroll.isScrollEnabled,
+                   scroll.alwaysBounceHorizontal || scroll.contentSize.width > scroll.bounds.width + 1 {
+                    return false
+                }
+                ancestor = current.superview
+            }
+            return true
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            // Let the detail reject vertical drags before the reader's scroll or selection pan takes over.
+            other is UIPanGestureRecognizer && other.view is UIScrollView
         }
 
         private func hasPushedDestination(in controller: UIViewController) -> Bool {
@@ -252,15 +275,15 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
             return controller.children.contains(where: hasPushedDestination(in:))
         }
 
-        @objc private func swipedBack(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        @objc private func swipedBack(_ gesture: UIPanGestureRecognizer) {
             let width = view.bounds.width
             guard width > 0, !isClosing else { return }
             let distance = min(width, max(0, gesture.translation(in: view).x))
             switch gesture.state {
-            case .changed:
+            case .began, .changed:
                 applyBackOffset(distance)
             case .ended:
-                if distance > width * 0.3 || (distance > 24 && gesture.velocity(in: view).x > 500) {
+                if distance > min(width * 0.3, 96) || (distance > 24 && gesture.velocity(in: view).x > 500) {
                     close()
                 } else {
                     restoreAfterSwipe()
@@ -278,7 +301,7 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
         }
 
         private func restoreAfterSwipe() {
-            UIView.animate(withDuration: DetailOpeningMotion.duration, delay: 0, options: .curveEaseOut) {
+            UIView.animate(withDuration: DetailOpeningMotion.duration, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
                 self.applyBackOffset(0)
             }
         }

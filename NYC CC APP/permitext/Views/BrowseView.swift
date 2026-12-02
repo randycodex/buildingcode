@@ -1407,7 +1407,7 @@ extension EnvironmentValues {
 
 enum EvidenceReaderCardSurface {
     static func hex(for colorScheme: ColorScheme) -> String {
-        colorScheme == .dark ? "#1c1c1e" : "#ffffff"
+        colorScheme == .dark ? "#000000" : "#ffffff"
     }
 
     static func color(for colorScheme: ColorScheme) -> UIColor {

@@ -1433,15 +1433,18 @@ struct ReaderCardPresentation<Content: View>: View {
                 if let selection = visibleEvidence {
                     ReaderDetailScreen(backLabel: "Back to Evidence", backIdentifier: "project-evidence-back",
                                        opening: selection.opening, onBack: dismissReader) {
-                        ProjectEvidencePassagePreview(bookmark: selection.bookmark, library: library) {
-                            // Prepare the preview again when returning from the chapter.
-                            self.selection = EvidenceSelection(bookmark: selection.bookmark, folderID: selection.folderID,
-                                                               pathDepth: selection.pathDepth)
-                            onOpenEvidenceInReader?(selection.bookmark, selection.folderID)
-                        }
-                        .environment(\.evidenceReaderOpening, selection.opening)
+                        ProjectEvidencePassagePreview(bookmark: selection.bookmark, library: library)
+                            .environment(\.evidenceReaderOpening, selection.opening)
                     } actions: {
-                        EmptyView()
+                        Button {
+                            openChapter(for: selection)
+                        } label: {
+                            ToolbarActionIcon(systemImage: "book")
+                        }
+                        .buttonStyle(.plain)
+                        .codeLiquidGlassCircle()
+                        .accessibilityLabel(selection.bookmark.includesWholeSection ? "Open whole section in Reader" : "Open in Reader")
+                        .accessibilityIdentifier("evidence-open-in-reader")
                     }
                 }
             }
@@ -1483,6 +1486,13 @@ struct ReaderCardPresentation<Content: View>: View {
         guard let depth = projectPathDepth,
               visibleEvidence?.bookmark != bookmark || visibleEvidence?.folderID != folderID else { return }
         selection = EvidenceSelection(bookmark: bookmark, folderID: folderID, pathDepth: depth)
+    }
+
+    private func openChapter(for selection: EvidenceSelection) {
+        // Prepare the preview again when returning from the chapter.
+        self.selection = EvidenceSelection(bookmark: selection.bookmark, folderID: selection.folderID,
+                                           pathDepth: selection.pathDepth)
+        onOpenEvidenceInReader?(selection.bookmark, selection.folderID)
     }
 
     private func projectBackAction(for navigation: ProjectFolderNavigation) -> () -> Void {
@@ -1669,21 +1679,12 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
 private struct ProjectEvidencePassagePreview: View {
     let bookmark: BookmarkedSection
     let library: CodeLibraryViewModel
-    let onOpenReader: () -> Void
 
     @Environment(\.evidenceReaderOpening) private var opening
     @State private var sourceLibrary: CodeLibraryViewModel?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: onOpenReader) {
-                Label(bookmark.includesWholeSection ? "Open whole section in Reader" : "Open in Reader", systemImage: "book")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
-            }
-            .codeTabAlignedHorizontalPadding()
-            .accessibilityIdentifier("evidence-open-in-reader")
-
             if !bookmark.selectedExcerpts.isEmpty {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
