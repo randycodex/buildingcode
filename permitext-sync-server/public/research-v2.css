@@ -81,8 +81,8 @@ ul.rv2-answer-list{list-style-type:disc}ol.rv2-answer-list{list-style-type:decim
 .rv2-reference-sources p{margin:0 0 4px}
 .research-v2 .rv2-text-action{font-size:12px;color:var(--text-secondary);padding:5px 7px}
 .research-v2 .rv2-citation{font-size:12px;color:var(--text-link);padding:0 3px;display:inline}
-.rv2-composer{position:relative;box-sizing:border-box;display:flex;flex:0 0 auto;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:23px;padding:14px 16px 12px;margin:0 0 20px;cursor:text}
-.rv2-chips{display:flex;gap:5px;flex-wrap:wrap}
+.rv2-composer{position:relative;box-sizing:border-box;display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:23px;padding:12px 16px;margin:0 0 20px;cursor:text}
+.rv2-chips{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
 .rv2-chips:empty{display:none}
 .rv2-passage-attachment{display:inline-flex;align-items:center;gap:1px;max-width:100%;border-radius:7px}
 .rv2-passage-attachment:hover{background:var(--toolbar-active)}
@@ -90,9 +90,9 @@ ul.rv2-answer-list{list-style-type:disc}ol.rv2-answer-list{list-style-type:decim
 .research-v2 .rv2-passage-remove{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;padding:5px;color:var(--text-secondary);border-radius:6px}
 .rv2-passage-remove svg{display:block;width:14px;height:14px;pointer-events:none}
 .research-v2 .rv2-passage-remove:hover{color:var(--text-primary)}
-.research-v2 .rv2-input{box-sizing:border-box;background:transparent;border:0;border-radius:0;width:100%;resize:none;display:block;min-height:24px;max-height:192px;margin:0;padding:0;line-height:1.45;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin}
-.rv2-composer-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.research-v2 .rv2-send{font-size:20px;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:var(--text-primary);color:var(--surface);padding:0;margin-left:auto}
+.research-v2 .rv2-input{box-sizing:border-box;background:transparent;border:0;border-radius:0;width:100%;resize:none;display:block;min-width:0;min-height:34px;max-height:192px;margin:0;padding:7px 0;line-height:20px;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin}
+.rv2-composer-controls{display:flex;align-items:center;gap:10px}
+.research-v2 .rv2-send{font-size:20px;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:var(--text-primary);color:var(--surface);padding:0}
 .rv2-status{font-size:12px;color:var(--text-secondary);margin:4px 0 10px;overflow-wrap:anywhere}
 .rv2-status.is-error{color:var(--destructive)}
 .rv2-pending-turn>.rv2-user{margin-bottom:14px}
