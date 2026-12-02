@@ -1433,6 +1433,15 @@ struct CodeAppBackdrop: View {
     }
 }
 
+enum CodeLiquidGlassStyle {
+    static let backingOpacity: Double = 0.5
+
+    @available(iOS 26.0, *)
+    static var regular: Glass {
+        .regular.tint(Color(uiColor: .systemBackground).opacity(backingOpacity))
+    }
+}
+
 extension View {
     func codeTileSurface(fill: Color, usesGlass: Bool = true) -> some View {
         let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
@@ -1451,12 +1460,11 @@ extension View {
         .contentShape(shape)
     }
 
-    /// A floating control surface that follows the system's Liquid Glass
-    /// treatment on iOS 26 and retains a material fallback on older systems.
+    /// A floating control surface using the app's Liquid Glass tint.
     @ViewBuilder
     func codeLiquidGlassCapsule() -> some View {
         if #available(iOS 26.0, *) {
-            glassEffect(.regular, in: Capsule())
+            glassEffect(CodeLiquidGlassStyle.regular, in: Capsule())
         } else {
             background(.regularMaterial, in: Capsule())
         }
@@ -1467,18 +1475,17 @@ extension View {
     func codeLiquidGlassRoundedRectangle(cornerRadius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(iOS 26.0, *) {
-            glassEffect(.regular, in: shape)
+            glassEffect(CodeLiquidGlassStyle.regular, in: shape)
         } else {
             background(.regularMaterial, in: shape)
         }
     }
 
-    /// A circular floating action that lets iOS control the Liquid Glass
-    /// translucency and interaction response.
+    /// A circular floating action with the same tint and native touch response.
     @ViewBuilder
     func codeLiquidGlassCircle() -> some View {
         if #available(iOS 26.0, *) {
-            glassEffect(.regular.interactive(), in: Circle())
+            glassEffect(CodeLiquidGlassStyle.regular.interactive(), in: Circle())
         } else {
             background(.regularMaterial, in: Circle())
         }

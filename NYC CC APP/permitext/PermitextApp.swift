@@ -231,7 +231,14 @@ struct PermitextApp: App {
         let appearance = UITabBarAppearance()
         appearance.configureWithTransparentBackground()
         appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
-        appearance.backgroundColor = UIColor.systemBackground.withAlphaComponent(0.22)
+        let baseOpacity: CGFloat = 0.22
+        let backgroundOpacity: CGFloat
+        if #available(iOS 26.0, *) {
+            backgroundOpacity = baseOpacity + (1 - baseOpacity) * CodeLiquidGlassStyle.backingOpacity
+        } else {
+            backgroundOpacity = baseOpacity
+        }
+        appearance.backgroundColor = UIColor.systemBackground.withAlphaComponent(backgroundOpacity)
         appearance.shadowColor = UIColor.separator.withAlphaComponent(0.35)
 
         let stacked = appearance.stackedLayoutAppearance
