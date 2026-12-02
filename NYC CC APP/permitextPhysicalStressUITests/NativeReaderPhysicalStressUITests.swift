@@ -6446,10 +6446,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 0, dy: 155)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         section.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
-        let copy = revealReaderMenuItem("Copy Link", in: app)
-        XCTAssertTrue(copy.isHittable, app.debugDescription)
-        XCTAssertTrue(revealReaderMenuItem("Share…", in: app).isHittable, app.debugDescription)
-        copy.tap()
+        let copy = app.buttons["reader-heading-copy-link"]
+        let share = app.buttons["reader-heading-share-link"]
+        XCTAssertTrue(copy.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
+        XCTAssertTrue(share.isHittable, app.debugDescription)
+        XCTAssertLessThan(copy.frame.width, app.frame.width * 0.8)
+        XCTAssertLessThan(abs(copy.frame.midY - section.frame.minY), 145)
+        XCTAssertFalse(app.menuItems["Copy"].exists)
+        keepScreenshot(named: "Reader subsection sharing popover", from: app)
+        share.tap()
+        XCTAssertTrue(waitForNonexistence(copy))
+        let shareSheetCopy = app.cells.matching(NSPredicate(format: "label == %@", "Copy")).firstMatch
+        XCTAssertTrue(shareSheetCopy.waitForExistence(timeout: 10), app.debugDescription)
     }
 
     func testBuildingCodeChapterOneReaderHeadingsOfferCitationSharing() throws {
@@ -6465,10 +6473,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 10), title)
             heading.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
-            let copy = revealReaderMenuItem("Copy Link", in: app)
-            guard copy.isHittable else { return XCTFail("Copy Link missing for \(title). \(app.debugDescription)") }
-            XCTAssertTrue(revealReaderMenuItem("Share…", in: app).isHittable, title)
+            let copy = app.buttons["reader-heading-copy-link"]
+            let share = app.buttons["reader-heading-share-link"]
+            guard copy.wait(for: \.isHittable, toEqual: true, timeout: 5) else {
+                return XCTFail("Sharing popover missing for \(title). \(app.debugDescription)")
+            }
+            XCTAssertTrue(share.isHittable, title)
+            XCTAssertFalse(app.menuItems["Copy"].exists, title)
             copy.tap()
+            XCTAssertTrue(waitForNonexistence(copy), title)
         }
 #endif
     }

@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 struct NativeChapterSelectionAddress: Hashable, Comparable {
@@ -102,7 +103,8 @@ struct NativeChapterSelectionTarget: Equatable {
 /// Tracks selection in document coordinates without publishing any drag state to SwiftUI.
 /// Only mounted text views draw a highlight, and only the final selection resolves citations.
 @MainActor
-final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDelegate, UIEditMenuInteractionDelegate {
+final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDelegate, UIEditMenuInteractionDelegate,
+    UIPopoverPresentationControllerDelegate {
     private struct MountedText {
         weak var view: RichTextView?
     }
@@ -129,7 +131,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     private var selection: NativeChapterSelectionRange?
     private var highlighted: [NativeChapterSelectionAddress: MountedText] = [:]
     private var finalText: NativeChapterSelectedText?
-    private var headingMenuURL: URL?
+    private weak var headingPopover: UIViewController?
     private var displayLink: CADisplayLink?
     private var isDragging = false
     private var menuID: UUID?
@@ -211,6 +213,8 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     }
 
     func clear() {
+        headingPopover?.dismiss(animated: false)
+        headingPopover = nil
         expandedMenuRange = nil
         dismissSelectionMenu()
         finishDrag()
@@ -222,23 +226,9 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         menuTextView?.text = nil
     }
 
-    private func shareHeading(_ url: URL) {
-        guard let scrollView, var presenter = scrollView.window?.rootViewController else { return }
-        while let presented = presenter.presentedViewController { presenter = presented }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        sheet.popoverPresentationController?.sourceView = scrollView
-        sheet.popoverPresentationController?.sourceRect = scrollView.bounds
-        presenter.present(sheet, animated: true)
-    }
-
     func nativeSelectionMenu(for range: NativeChapterSelectionRange, in view: RichTextView,
                              selectedText: String, suggestedActions: [UIMenuElement],
                              fallbackResearch: @escaping (String) -> Void) -> UIMenu {
-        let address = range.start.address
-        if address == range.end.address, address.row == 0, address.segment == 0,
-           let url = headingLink?(address.block) {
-            return UIMenu(children: headingActions(for: url) + suggestedActions)
-        }
         let selection = resolveText?(range)
         let citations = selection?.citations ?? []
         var actions: [UIMenuElement] = []
@@ -347,7 +337,6 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     private func dismissSelectionMenu() {
         menuID = nil
         finalText = nil
-        headingMenuURL = nil
         editMenu.dismissMenu()
         if let menuTextView, menuTextView.isFirstResponder { menuTextView.resignFirstResponder() }
     }
@@ -619,7 +608,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             if isDragging {
                 presentSelectionMenu()
             } else if !isPointerDrag {
-                presentHeadingMenuAfterPress(gesture, in: scrollView, window: window)
+                presentHeadingPopoverAfterPress(gesture, in: window)
             }
             finishDrag()
             layoutSelectionHandles()
@@ -643,7 +632,6 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             return
         }
         finalText = content
-        headingMenuURL = nil
         let id = UUID()
         menuID = id
         let bounds = visibleMenuAnchor(for: selection, in: scrollView)
@@ -653,36 +641,61 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             sourcePoint: menuTextView.convert(point, from: scrollView)))
     }
 
-    private func presentHeadingMenuAfterPress(_ gesture: UIGestureRecognizer, in scrollView: UIScrollView, window: UIWindow) {
+    private func presentHeadingPopoverAfterPress(_ gesture: UIGestureRecognizer, in window: UIWindow) {
         guard let origin, let address = initialPosition?.address, address.row == 0, address.segment == 0 else { return }
         let point = gesture.location(in: origin)
         guard hypot(point.x - initialTouch.x, point.y - initialTouch.y) <= press.allowableMovement,
-              let url = headingLink?(address.block) else { return }
-        let location = fingerInWindow
+              let url = headingLink?(address.block),
+              let position = origin.closestPosition(to: point) else { return }
+
+        let line = origin.caretRect(for: position)
+        let anchor = CGRect(x: point.x, y: line.minY, width: 1, height: max(1, line.height))
         clear()
-        // Let UIKit finish dispatching the long press before requesting the menu.
-        DispatchQueue.main.async { [weak self, weak scrollView, weak window] in
-            guard let self, let scrollView, let window, scrollView.window === window else { return }
-            let id = UUID()
-            self.menuID = id
-            self.headingMenuURL = url
-            let view = self.prepareMenuText(url.absoluteString, in: scrollView)
-            self.editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: id as NSUUID,
-                sourcePoint: view.convert(location, from: window)))
+        origin.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.dismissMenu() }
+        if origin.isFirstResponder {
+            origin.selectedTextRange = nil
+            _ = origin.resignFirstResponder()
+        }
+        // Finish the text view's long-press handling before presenting from its window.
+        DispatchQueue.main.async { [weak self, weak origin, weak window] in
+            guard let origin, let window, origin.window === window else { return }
+            self?.presentHeadingPopover(for: url, from: origin, anchor: anchor, in: window)
         }
     }
 
-    private func headingActions(for url: URL) -> [UIAction] {
-        let copy = UIAction(title: "Copy Link", image: UIImage(systemName: "link")) { [weak self] _ in
-            UIPasteboard.general.url = url
-            self?.clear()
-        }
-        let share = UIAction(title: "Share…", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
-            self?.clear()
-            self?.shareHeading(url)
-        }
-        return [copy, share]
+    private func presentHeadingPopover(for url: URL, from source: UIView, anchor: CGRect, in window: UIWindow) {
+        guard headingPopover == nil, var presenter = window.rootViewController else { return }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        guard !presenter.isBeingDismissed, !presenter.isBeingPresented else { return }
+
+        let menu = UIHostingController(rootView: ReaderHeadingSharePopover(
+            copy: { [weak self] in
+                UIPasteboard.general.url = url
+                self?.headingPopover?.dismiss(animated: true)
+            },
+            share: { [weak self, weak source, weak presenter] in
+                self?.headingPopover?.dismiss(animated: true) {
+                    guard let source, source.window != nil, let presenter else { return }
+                    let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                    sheet.popoverPresentationController?.sourceView = source
+                    sheet.popoverPresentationController?.sourceRect = anchor
+                    presenter.present(sheet, animated: true)
+                }
+            }
+        ))
+        menu.sizingOptions = .preferredContentSize
+        menu.modalPresentationStyle = .popover
+        guard let popover = menu.popoverPresentationController else { return }
+        popover.sourceView = source
+        popover.sourceRect = anchor
+        popover.permittedArrowDirections = [.up, .down]
+        popover.delegate = self
+        headingPopover = menu
+        presenter.present(menu, animated: true)
     }
+
+    func adaptivePresentationStyle(for controller: UIPresentationController,
+                                   traitCollection: UITraitCollection) -> UIModalPresentationStyle { .none }
 
     @discardableResult
     private func prepareMenuText(_ text: String, in scrollView: UIScrollView) -> ChapterMenuTextView {
@@ -834,7 +847,6 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration,
                              suggestedActions: [UIMenuElement]) -> UIMenu? {
         guard let menuID, configuration.identifier as? NSUUID == menuID as NSUUID else { return nil }
-        if let headingMenuURL { return UIMenu(children: headingActions(for: headingMenuURL)) }
         guard let finalText else { return nil }
         var actions = menuTextView?.isFirstResponder == true ? suggestedActions : []
         if !containsCopy(in: actions) {
@@ -891,8 +903,35 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             guard let self, self.menuID == menuID else { return }
             self.menuID = nil
             self.finalText = nil
-            self.headingMenuURL = nil
         }
+    }
+}
+
+private struct ReaderHeadingSharePopover: View {
+    let copy: () -> Void
+    let share: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            action("Copy Link", icon: "link", perform: copy)
+                .accessibilityIdentifier("reader-heading-copy-link")
+            Divider().padding(.horizontal, 16)
+            action("Share…", icon: "square.and.arrow.up", perform: share)
+                .accessibilityIdentifier("reader-heading-share-link")
+        }
+        .frame(width: 208)
+        .padding(.vertical, 6)
+    }
+
+    private func action(_ title: LocalizedStringKey, icon: String, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            Label(title, systemImage: icon)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
