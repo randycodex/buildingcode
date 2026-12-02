@@ -115,22 +115,25 @@ struct ReaderDetailScreen<Content: View, Title: View, Actions: View>: View {
     @ViewBuilder let content: () -> Content
     @ViewBuilder let title: () -> Title
     @ViewBuilder let actions: () -> Actions
-    @State private var toolbarBottom: CGFloat?
+    @State private var toolbarBounds: ClosedRange<CGFloat>?
 
     var body: some View {
         GeometryReader { viewport in
-            if let toolbarBottom {
-                let topInset = max(0, toolbarBottom - viewport.frame(in: .global).minY)
+            if let toolbarBounds {
+                let topInset = max(0, toolbarBounds.upperBound - viewport.frame(in: .global).minY)
                 content()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .contentMargins(.top, topInset, for: .scrollContent)
-                    .environment(\.readerDetailToolbarBottom, toolbarBottom)
+                    .environment(\.readerDetailToolbarBounds, toolbarBounds)
             }
         }
         .codeTransparentBottomScrollEdge()
         .codePinnedTopBar {
-            toolbar.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
-                toolbarBottom = bottom
+            toolbar.onGeometryChange(for: ClosedRange<CGFloat>.self) { geometry in
+                let frame = geometry.frame(in: .global)
+                return frame.minY...frame.maxY
+            } action: { bounds in
+                toolbarBounds = bounds
             }
         }
         .background { background.ignoresSafeArea() }
@@ -166,14 +169,19 @@ struct ReaderDetailScreen<Content: View, Title: View, Actions: View>: View {
     }
 }
 
-private struct ReaderDetailToolbarBottomKey: EnvironmentKey {
-    static let defaultValue: CGFloat? = nil
+private struct ReaderDetailToolbarBoundsKey: EnvironmentKey {
+    static let defaultValue: ClosedRange<CGFloat>? = nil
 }
 
 extension EnvironmentValues {
-    var readerDetailToolbarBottom: CGFloat? {
-        get { self[ReaderDetailToolbarBottomKey.self] }
-        set { self[ReaderDetailToolbarBottomKey.self] = newValue }
+    var readerDetailToolbarBounds: ClosedRange<CGFloat>? {
+        get { self[ReaderDetailToolbarBoundsKey.self] }
+        set { self[ReaderDetailToolbarBoundsKey.self] = newValue }
+    }
+
+    var evidenceDetailScrollPadding: CGFloat {
+        guard #available(iOS 26.0, *), let bounds = readerDetailToolbarBounds else { return 0 }
+        return bounds.upperBound - bounds.lowerBound
     }
 }
 

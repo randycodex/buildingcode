@@ -48,6 +48,7 @@ struct ReaderView: View {
     let showsSearchPassageHeading: Bool
     let selectedExcerpts: [String]
     let isSavedEvidencePreview: Bool
+    @Environment(\.evidenceDetailScrollPadding) private var detailScrollPadding
     let fireSubsection: NativeFireCodeSubsection?
 
     init(
@@ -223,7 +224,7 @@ struct ReaderView: View {
                         }
                     }
                     .codeTabAlignedHorizontalPadding()
-                    .padding(.top, CodeScreenMetrics.topTitlePadding)
+                    .padding(.top, CodeScreenMetrics.topTitlePadding + (isSavedEvidencePreview ? detailScrollPadding : 0))
                     .padding(.bottom, isSavedEvidencePreview ? CodeScreenMetrics.tabBarClearance : 28)
                     .onAppear {
                         #if PERMITEXT_LOCAL_PERFORMANCE

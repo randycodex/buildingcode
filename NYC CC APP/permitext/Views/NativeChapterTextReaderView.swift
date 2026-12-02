@@ -32,7 +32,7 @@ struct NativeChapterTextReaderView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
-    @Environment(\.readerDetailToolbarBottom) private var readerDetailToolbarBottom
+    @Environment(\.readerDetailToolbarBounds) private var readerDetailToolbarBounds
     @Environment(\.evidenceReaderOpening) private var opening
     @State private var document: NativeReaderRuntimeDocument?
     @State private var displayBlocks: [NativeReaderDisplayBlock] = []
@@ -1157,8 +1157,8 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func detailOpeningInset(from viewportTop: CGFloat) -> CGFloat {
-        guard let readerDetailToolbarBottom else { return 0 }
-        return max(0, readerDetailToolbarBottom - viewportTop) + CodeScreenMetrics.readerControlsTopPadding
+        guard let readerDetailToolbarBounds else { return 0 }
+        return max(0, readerDetailToolbarBounds.upperBound - viewportTop) + CodeScreenMetrics.readerControlsTopPadding
     }
 
     private func rememberedViewportY(for blockID: String, width: CGFloat) -> CGFloat? {

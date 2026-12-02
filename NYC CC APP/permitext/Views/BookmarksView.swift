@@ -1683,6 +1683,7 @@ private struct ProjectEvidencePassagePreview: View {
     let library: CodeLibraryViewModel
 
     @Environment(\.evidenceReaderOpening) private var opening
+    @Environment(\.evidenceDetailScrollPadding) private var detailScrollPadding
     @State private var sourceLibrary: CodeLibraryViewModel?
 
     var body: some View {
@@ -1711,7 +1712,7 @@ private struct ProjectEvidencePassagePreview: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .codeTabAlignedHorizontalPadding()
-                    .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle)
+                    .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle + detailScrollPadding)
                     .padding(.bottom, CodeScreenMetrics.tabBarClearance)
                 }
                 .onAppear { opening?.contentReady() }
