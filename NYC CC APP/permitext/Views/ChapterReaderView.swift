@@ -148,16 +148,6 @@ struct ChapterReaderView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .codeReaderNavigationBackground(standardVisibility: .hidden)
-        .codeEvidenceChapterHeader(accent: accentColor) {
-            ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel, accent: accentColor, compact: true)
-                .sourceProblemReporting(sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id)
-                .padding(.horizontal, CodeScreenMetrics.toolbarButtonSize)
-                .overlay(alignment: .trailing) {
-                    ReaderCurrentSectionBookmarkButton(
-                        sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id, accentColor: accentColor
-                    )
-                }
-        }
         .toolbar {
             if !isEvidenceReaderCard {
                 ToolbarItem(placement: .principal) {
@@ -962,57 +952,6 @@ struct ReaderChapterTitle: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(currentSection)
             .accessibilityIdentifier("reader-chapter-title")
-    }
-}
-
-extension View {
-    func codeEvidenceChapterHeader<Header: View>(accent: Color, @ViewBuilder header: () -> Header) -> some View {
-        modifier(EvidenceChapterHeader(accent: accent, header: header()))
-    }
-}
-
-private struct FloatingChapterSourceKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
-extension EnvironmentValues {
-    var floatingChapterSource: String? {
-        get { self[FloatingChapterSourceKey.self] }
-        set { self[FloatingChapterSourceKey.self] = newValue }
-    }
-}
-
-private struct EvidenceChapterHeader<Header: View>: ViewModifier {
-    let accent: Color
-    let header: Header
-    @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
-    @Environment(\.floatingChapterSource) private var source
-    @Environment(\.colorScheme) private var colorScheme
-
-    func body(content: Content) -> some View {
-        if isEvidenceReaderCard {
-            VStack(spacing: 0) {
-                VStack(spacing: 1) {
-                    header
-                    if let source {
-                        Text(source)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .accessibilityIdentifier("reader-source-edition")
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
-                .padding(.vertical, 7)
-                .background { CodeAppBackdrop(accent: accent) }
-                content
-                    .codeReaderDetailScrollEdges(surface: Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)))
-            }
-            .toolbar(.hidden, for: .navigationBar)
-        } else {
-            content
-        }
     }
 }
 

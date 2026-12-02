@@ -106,18 +106,19 @@ struct ReaderDetailPresentation<Content: View>: View {
     }
 }
 
-struct ReaderDetailScreen<Content: View, Actions: View>: View {
+struct ReaderDetailScreen<Content: View, Title: View, Actions: View>: View {
     let backLabel: String
     let backIdentifier: String
     var background = CodeAppBackdrop.color
     let opening: EvidenceReaderOpening
     let onBack: () -> Void
     @ViewBuilder let content: () -> Content
+    @ViewBuilder let title: () -> Title
     @ViewBuilder let actions: () -> Actions
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
+            HStack(alignment: .top, spacing: CodeScreenMetrics.controlSpacing) {
                 Button(action: goBack) {
                     ToolbarActionIcon(systemImage: "chevron.left")
                         .foregroundStyle(Color.appChrome)
@@ -126,14 +127,16 @@ struct ReaderDetailScreen<Content: View, Actions: View>: View {
                 .codeLiquidGlassCircle()
                 .accessibilityLabel(backLabel)
                 .accessibilityIdentifier(backIdentifier)
-                Spacer()
+                title().frame(maxWidth: .infinity, minHeight: CodeScreenMetrics.toolbarButtonSize)
                 actions()
+                    .frame(width: CodeScreenMetrics.toolbarButtonSize)
             }
             .padding(.horizontal, CodeScreenMetrics.bottomControlHorizontalPadding)
             .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
 
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .codeReaderDetailScrollEdges(surface: background)
         }
         .background { background.ignoresSafeArea() }
         .accessibilityElement(children: .contain)

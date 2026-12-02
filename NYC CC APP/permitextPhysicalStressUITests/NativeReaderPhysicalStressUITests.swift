@@ -2247,7 +2247,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let heading = passageHeading(for: section, in: app)
         XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 15), app.debugDescription)
         XCTAssertTrue(heading.label.localizedCaseInsensitiveContains("Fire prevention"))
-        XCTAssertTrue(app.staticTexts["reader-chapter-title"].isHittable)
+        let chapterTitle = app.staticTexts["reader-chapter-title"]
+        let sourceEdition = app.staticTexts["reader-source-edition"]
+        XCTAssertTrue(chapterTitle.isHittable)
+        XCTAssertEqual(sourceEdition.label, "Building Code · 2022")
+        let titleFrame = chapterTitle.frame.union(sourceEdition.frame)
+        XCTAssertEqual(titleFrame.midX, app.frame.midX, accuracy: 2)
+        XCTAssertEqual(titleFrame.midY, back.frame.midY, accuracy: 2)
         keepScreenshot(named: "Full-screen Search chapter at the match", from: app)
 
         let adjacentPassage = passageHeading(for: "101.4.6", in: app)

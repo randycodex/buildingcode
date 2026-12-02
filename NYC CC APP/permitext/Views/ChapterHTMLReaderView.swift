@@ -358,15 +358,6 @@ struct ChapterHTMLReaderView: View {
                 } else if hasActivatedHTMLReader {
                     htmlReader(chapterURL: chapterURL, readAccessURL: readAccessURL)
                         .codeNavigationTopScrollEdge()
-                        .codeEvidenceChapterHeader(accent: accentColor) {
-                            ReaderChapterTitle(title: chapter.title, currentSection: currentJumpLabel(in: jumpTargets),
-                                               accent: accentColor, compact: true)
-                                .sourceProblemReporting(sectionID: currentBookmarkSectionID)
-                                .padding(.horizontal, CodeScreenMetrics.toolbarButtonSize)
-                                .overlay(alignment: .trailing) {
-                                    ReaderCurrentSectionBookmarkButton(sectionID: currentBookmarkSectionID, accentColor: accentColor)
-                                }
-                        }
                 } else {
                     chapterLoadingShell
                 }

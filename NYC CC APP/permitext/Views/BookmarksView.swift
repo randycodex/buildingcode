@@ -1435,6 +1435,8 @@ struct ReaderCardPresentation<Content: View>: View {
                                        opening: selection.opening, onBack: dismissReader) {
                         ProjectEvidencePassagePreview(bookmark: selection.bookmark, library: library)
                             .environment(\.evidenceReaderOpening, selection.opening)
+                    } title: {
+                        Spacer(minLength: 0)
                     } actions: {
                         Button {
                             openChapter(for: selection)
@@ -1712,7 +1714,6 @@ private struct ProjectEvidencePassagePreview: View {
                     .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle)
                     .padding(.bottom, CodeScreenMetrics.tabBarClearance)
                 }
-                .codeReaderDetailScrollEdges(surface: CodeAppBackdrop.color)
                 .onAppear { opening?.contentReady() }
             } else if let sourceLibrary {
                 NavigationStack {

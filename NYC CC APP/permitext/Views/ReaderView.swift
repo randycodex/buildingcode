@@ -240,7 +240,7 @@ struct ReaderView: View {
             .scrollIndicators(.hidden)
 
             if isSavedEvidencePreview {
-                scroll.codeReaderDetailScrollEdges(surface: CodeAppBackdrop.color)
+                scroll
             } else {
                 scroll.codeNavigationTopScrollEdge(hidesEffect: usesFloatingPassageSurface)
             }

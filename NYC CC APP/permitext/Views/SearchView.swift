@@ -499,6 +499,8 @@ struct SearchView: View {
                         .environment(\.isEvidenceReaderCard, true)
                         .environment(\.evidenceReaderOpening, passageDetail.opening)
                         .environment(\.isBrowserTabActive, true)
+                    } title: {
+                        searchResultToolbarTitle(passageDetail.prepared)
                     } actions: {
                         if let edition = passageDetail.prepared.library.selectedVersion?.codeVersion {
                             ReaderHandoffMenu { destination in
@@ -515,6 +517,28 @@ struct SearchView: View {
                 }
             }
         }
+    }
+
+    private func searchResultToolbarTitle(_ prepared: PreparedSearchReaderDestination) -> some View {
+        let chapter = prepared.chapter
+        let source = prepared.library.codeSectionName(id: chapter.codeSectionID)
+        let edition = prepared.library.selectedVersion.map { NativeReaderEditionLabel.label(for: $0.codeVersion) }
+        let editionLabel = [source, edition].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let section = prepared.chapterOpeningSection
+        let accent = Color(uiColor: prepared.library.accentColor(for: chapter.codeSectionID))
+        return VStack(spacing: 1) {
+            ReaderChapterTitle(title: chapter.title, currentSection: section.displayTitle, accent: accent, compact: true)
+                .sourceProblemReporting(sectionID: section.id)
+            if !editionLabel.isEmpty {
+                Text(editionLabel)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityIdentifier("reader-source-edition")
+            }
+        }
+        .environmentObject(prepared.library)
     }
 
     private var searchWorkspace: some View {
@@ -1985,12 +2009,6 @@ private struct SearchChapterReaderDestination: View {
     let fireSubsection: NativeFireCodeSubsection?
     let showsDetail: Bool
 
-    private var chapterSourceLabel: String {
-        let code = library.codeSectionName(id: chapter.codeSectionID)
-        let edition = library.selectedVersion.map { NativeReaderEditionLabel.label(for: $0.codeVersion) }
-        return [code, edition].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
     init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false) {
         isSharedCitation = prepared.isSharedCitation
         self.showsDetail = showsDetail
@@ -2022,7 +2040,6 @@ private struct SearchChapterReaderDestination: View {
                 ChapterHTMLReaderView(chapter: chapter, initialSection: initialSection,
                                       preparedNativeOpening: nativeOpening, opensEvidenceWithContext: isFloatingChapter,
                                       highlightsInitialSection: isFloatingChapter)
-                    .environment(\.floatingChapterSource, isFloatingChapter ? chapterSourceLabel : nil)
             }
         }
         .environmentObject(library)

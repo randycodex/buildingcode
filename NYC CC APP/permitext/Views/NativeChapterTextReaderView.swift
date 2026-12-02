@@ -169,9 +169,6 @@ struct NativeChapterTextReaderView: View {
             ReaderDefinitionContext(versionFileName: route.sourceURL.path,
                                     codeSectionID: codeSectionID, chapterNumber: chapter.chapterNumber, chapterID: chapter.id)
         })
-        .codeEvidenceChapterHeader(accent: accentColor) {
-            chapterTitle(compact: true)
-        }
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .fullScreenCover(item: $expandedMedia) { media in
             ZoomableImageViewer(image: media.image, accessibilityText: media.accessibilityText)
@@ -1420,9 +1417,9 @@ struct NativeChapterTextReaderView: View {
         openURL(url)
     }
 
-    private func chapterTitle(compact: Bool = false) -> some View {
+    private func chapterTitle() -> some View {
         NativeReaderTrackedChapterTitle(
-            title: chapter.title, accent: accentColor, compact: compact,
+            title: chapter.title, accent: accentColor,
             targets: sectionTargets, presentation: sectionPresentation,
             isRestoring: pendingInitialBlockID != nil,
             resolveSection: { sectionSummary(for: $0)?.id }
@@ -1658,7 +1655,6 @@ private final class NativeReaderSectionPresentation {
 private struct NativeReaderTrackedChapterTitle: View {
     let title: String
     let accent: Color
-    let compact: Bool
     let targets: [NativeReaderSectionTarget]
     let presentation: NativeReaderSectionPresentation
     let isRestoring: Bool
@@ -1672,8 +1668,7 @@ private struct NativeReaderTrackedChapterTitle: View {
         let sectionID = isRestoring ? nil : NativeReaderBookmarkTargetResolver.sectionID(
             at: index, targets: targets, resolve: resolveSection
         )
-        ReaderChapterTitle(title: title, currentSection: current?.menuLabel ?? "",
-                           accent: accent, compact: compact)
+        ReaderChapterTitle(title: title, currentSection: current?.menuLabel ?? "", accent: accent)
             .sourceProblemReporting(sectionID: sectionID)
     }
 }
