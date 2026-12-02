@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createResearchV2View, researchAnswerText, researchReviewLabel, passageChipLabel, researchV2RetryContext, researchSourceHeading} from '../public/research-v2.js';
+import {createResearchV2View, researchAnswerText, passageChipLabel, researchV2RetryContext, researchSourceHeading} from '../public/research-v2.js';
 
 // Minimal DOM for exercising the real asynchronous view handlers, without a
 // provider or browser dependency. Layout is verified separately in the browser.
@@ -76,7 +76,12 @@ assert.match(gapDraft,/^My unsent follow-up/);assert.match(gapDraft,/My response
 assert.equal(gapSends,0,'Providing a fact only changes the draft; it never starts a paid answer.');
 gapsView.dispose();
 assert.equal(researchAnswerText(old),'Conclusion.\n\nImportant qualification.');
-assert.equal(researchReviewLabel(old.answer),'Unreviewed');
+for(const state of [{verification:{status:'failed'}},{authorityStatus:'incomplete'}]){
+ const incompleteView=createResearchV2View({conversation:{sources:[],messages:[{...old,answer:{...old.answer,...state}}]},onDraft(){}});
+ const footer=incompleteView.element.querySelector('.rv2-answer-footer');
+ assert.deepEqual(footer.children.map(element=>element.textContent),['Incomplete','Sources used']);
+ incompleteView.dispose();
+}
 {
  let opened;
  const text='Rules:\n- **First rule.** [S1]\n- Second rule with a wrapped\n  continuation. [S2]\n\nSteps:\n3. Identify the equipment.\n5. Review the listing.\n5. Confirm the stated conditions.\n\nRepeated Markdown numbers:\n1. First step.\n1. Second step.';
@@ -134,7 +139,8 @@ const find=text=>all(view.element).find(x=>x.textContent===text);
 assert(!all(view.element).some(x=>x.tagName==='select'),'The question list follows the workspace Project without a conversation Project selector.');
 const thread=view.element.querySelector('.rv2-thread');thread.clientHeight=400;thread.scrollHeight=1200;layoutCallback();assert.equal(thread.scrollTop,1200,'A delayed pane mount reveals the latest answer');
 assert(find('Add to note…'));
-assert(view.element.querySelector('.rv2-answer-footer').children.includes(find('Add to note…')), 'The Note handoff is visible with the answer actions.');
+assert.deepEqual(view.element.querySelector('.rv2-answer-footer').children.map(element=>element.textContent),
+ ['Sources used','Add to note…'],'An ordinary answer footer shows its actions without a review label.');
 find('More questions').handlers.click();await tick();assert.equal(all(view.element).filter(x=>x.textContent==='First').length,1);assert(find('Older question'));assert.equal(find('More questions').hidden,true);
 const input=view.element.querySelector('.rv2-input'),send=view.element.querySelector('.rv2-send');
 find('Find source').handlers.click();await tick();

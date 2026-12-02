@@ -31,7 +31,6 @@ export function researchSourceHeading(source){
 export {researchDiscoveryQuery} from './research-discovery-query.js?v=3';
 
 export const researchAnswerText = message => message.answer?.answerText || [message.answer?.conclusion, message.answer?.explanation].filter(Boolean).join('\n\n') || message.failure?.message || 'This answer did not complete.';
-export const researchReviewLabel = answer => answer?.verification?.pass === true ? 'AI reviewed · Check cited text' : answer?.verification?.status === 'failed' || answer?.authorityStatus === 'incomplete' ? 'Incomplete' : 'Unreviewed';
 
 export function researchAnswerTiming(message,{locale,timeZone}={}){
   const date=message.createdAt?new Date(message.createdAt):null;
@@ -253,7 +252,10 @@ export function createResearchV2View(options) {
         bubble.append(added);
       }
       const footer=node('div','rv2-answer-footer');
-      if(message.answer?.verification?.pass!==true)footer.append(node('span','',researchReviewLabel(message.answer)));
+      if(message.answer?.verification?.pass!==true &&
+        (message.answer?.verification?.status==='failed' || message.answer?.authorityStatus==='incomplete')){
+        footer.append(node('span','','Incomplete'));
+      }
       footer.append(action('Sources used',()=>void showSnapshot(message),'rv2-text-action'));
       const actions=options.renderAnswerActions?.(message);
       if(actions) footer.append(actions);

@@ -1,4 +1,4 @@
-export const webAppVersion = "20261201-note-citation-disclosure-v2747";
+export const webAppVersion = "20261201-assistant-footer-v2748";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";
