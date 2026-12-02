@@ -1129,7 +1129,7 @@ private struct ResearchSessionView: View {
             researchConversationMenu(conversation).codeLiquidGlassCircle()
         }
         .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
-        .padding(.top, CodeScreenMetrics.mainHeaderTopPadding)
+        .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
         .padding(.bottom, CodeScreenMetrics.contentSpacingBelowTitle)
     }
 

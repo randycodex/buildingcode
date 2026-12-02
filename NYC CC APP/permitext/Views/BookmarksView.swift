@@ -262,7 +262,7 @@ struct BookmarksView: View {
         .codePinnedTopBar {
             pinnedSavedHeader
                 .padding(.horizontal, contentHorizontalInset)
-                .padding(.top, CodeScreenMetrics.mainHeaderTopPadding)
+                .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
         }
         .overlay {
             if showsProjectsSection && projectFolders.isEmpty {

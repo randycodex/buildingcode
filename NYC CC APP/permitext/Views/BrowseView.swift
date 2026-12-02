@@ -1530,6 +1530,13 @@ enum CodeScreenMetrics {
     static let detachedNavigationButtonSize: CGFloat = 60
     static let readerHorizontalPadding = bottomControlHorizontalPadding
     static let mainHeaderTopPadding: CGFloat = 8
+    // On iPhone, the native navigation row starts at the top safe-area edge.
+    static var fullScreenToolbarTopPadding: CGFloat {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone {
+            return 0
+        }
+        return mainHeaderTopPadding
+    }
     static let mainHeaderHeight: CGFloat = 44
     static let topTitlePadding: CGFloat = 18
     static let scrollMeasuredTitleTopPadding: CGFloat = 0

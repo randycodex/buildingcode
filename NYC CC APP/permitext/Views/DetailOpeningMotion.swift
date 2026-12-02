@@ -130,7 +130,7 @@ struct ReaderDetailScreen<Content: View, Actions: View>: View {
                 actions()
             }
             .padding(.horizontal, CodeScreenMetrics.bottomControlHorizontalPadding)
-            .padding(.top, CodeScreenMetrics.mainHeaderTopPadding)
+            .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
 
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
