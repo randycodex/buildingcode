@@ -78,3 +78,221 @@ struct DetailNavigationOpening: UIViewControllerRepresentable {
         }
     }
 }
+
+/// Mount the reader at its final viewport size while its passage is positioned.
+struct ReaderDetailPresentation<Content: View>: View {
+    let opening: EvidenceReaderOpening?
+    var isObscured = false
+    let onBack: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.tabNavigationHorizontalInset) private var tabViewportInset
+
+    var body: some View {
+        if let opening {
+            PositionedReaderDetailHost(reduceMotion: reduceMotion, colorScheme: colorScheme,
+                                       opening: opening, onBack: onBack) {
+                content().environment(\.tabNavigationHorizontalInset, 0)
+            }
+                .equatable()
+                .id(opening.id)
+                .ignoresSafeArea(.container)
+                .padding(.horizontal, -tabViewportInset)
+                .allowsHitTesting(opening.isReady)
+                .accessibilityHidden(!opening.isReady || isObscured)
+        }
+    }
+}
+
+struct ReaderDetailScreen<Content: View, Actions: View>: View {
+    let backLabel: String
+    let backIdentifier: String
+    var background = CodeAppBackdrop.color
+    let opening: EvidenceReaderOpening
+    let onBack: () -> Void
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let actions: () -> Actions
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button(action: goBack) {
+                    ToolbarActionIcon(systemImage: "chevron.left")
+                        .foregroundStyle(Color.appChrome)
+                }
+                .buttonStyle(.plain)
+                .codeLiquidGlassCircle()
+                .accessibilityLabel(backLabel)
+                .accessibilityIdentifier(backIdentifier)
+                Spacer()
+                actions()
+            }
+            .padding(.horizontal, CodeScreenMetrics.bottomControlHorizontalPadding)
+            .padding(.top, CodeScreenMetrics.mainHeaderTopPadding)
+
+            content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .background { background.ignoresSafeArea() }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, goBack)
+    }
+
+    private func goBack() {
+        if let dismiss = opening.dismiss {
+            dismiss()
+        } else {
+            onBack()
+        }
+    }
+}
+
+private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepresentable, Equatable {
+    let reduceMotion: Bool
+    let colorScheme: ColorScheme
+    let opening: EvidenceReaderOpening
+    let onBack: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.opening.id == rhs.opening.id && lhs.reduceMotion == rhs.reduceMotion && lhs.colorScheme == rhs.colorScheme
+    }
+
+    func makeUIViewController(context: Context) -> Controller {
+        Controller(content: content(), reduceMotion: reduceMotion, opening: opening, onBack: onBack)
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.host.rootView = content()
+        controller.reduceMotion = reduceMotion
+        controller.onBack = onBack
+    }
+
+    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        let host: UIHostingController<Content>
+        var reduceMotion: Bool
+        var onBack: () -> Void
+        private let opening: EvidenceReaderOpening
+        private var didStartOpening = false
+        private var didFinishOpening = false
+        private var isClosing = false
+
+        init(content: Content, reduceMotion: Bool, opening: EvidenceReaderOpening, onBack: @escaping () -> Void) {
+            host = UIHostingController(rootView: content)
+            self.reduceMotion = reduceMotion
+            self.opening = opening
+            self.onBack = onBack
+            super.init(nibName: nil, bundle: nil)
+            opening.onReady = { [weak self] in
+                // Let SwiftUI commit the positioned text before animating its hosting view.
+                DispatchQueue.main.async { [weak self] in self?.beginOpeningIfReady() }
+            }
+            opening.dismiss = { [weak self] in self?.close() }
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+            view.clipsToBounds = true
+            addChild(host)
+            host.view.backgroundColor = .clear
+            host.view.layer.opacity = 0
+            host.view.frame = view.bounds
+            host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+
+            let backSwipe = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(swipedBack(_:)))
+            backSwipe.edges = .left
+            backSwipe.delegate = self
+            view.addGestureRecognizer(backSwipe)
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            beginOpeningIfReady()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            beginOpeningIfReady()
+        }
+
+        private func beginOpeningIfReady() {
+            guard opening.isReady, !didStartOpening, view.window != nil, view.bounds.width > 0,
+                  view.bounds.height > 0, let detail = host.viewIfLoaded else { return }
+            didStartOpening = true
+            detail.layoutIfNeeded()
+            UIView.performWithoutAnimation {
+                detail.layer.opacity = 1
+                DetailOpeningMotion.prepare(detail, distance: view.bounds.width, reduceMotion: reduceMotion)
+            }
+            LocalPerformanceRecorder.record(opening.started)
+            DetailOpeningMotion.reveal(detail) { [weak self, opening] in
+                self?.didFinishOpening = true
+                LocalPerformanceRecorder.record(opening.settled)
+            }
+            if opening.revealsPositioningPreview {
+                DispatchQueue.main.async { [opening] in opening.animationStarted() }
+            }
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            didFinishOpening && !isClosing && !hasPushedDestination(in: host)
+        }
+
+        private func hasPushedDestination(in controller: UIViewController) -> Bool {
+            if let navigation = controller as? UINavigationController, navigation.viewControllers.count > 1 {
+                return true
+            }
+            return controller.children.contains(where: hasPushedDestination(in:))
+        }
+
+        @objc private func swipedBack(_ gesture: UIScreenEdgePanGestureRecognizer) {
+            let width = view.bounds.width
+            guard width > 0, !isClosing else { return }
+            let distance = min(width, max(0, gesture.translation(in: view).x))
+            switch gesture.state {
+            case .changed:
+                applyBackOffset(distance)
+            case .ended:
+                if distance > width * 0.3 || (distance > 24 && gesture.velocity(in: view).x > 500) {
+                    close()
+                } else {
+                    restoreAfterSwipe()
+                }
+            case .cancelled, .failed:
+                restoreAfterSwipe()
+            default:
+                break
+            }
+        }
+
+        private func applyBackOffset(_ distance: CGFloat) {
+            host.view.transform = reduceMotion ? .identity : CGAffineTransform(translationX: distance, y: 0)
+            host.view.alpha = 1 - distance / view.bounds.width
+        }
+
+        private func restoreAfterSwipe() {
+            UIView.animate(withDuration: DetailOpeningMotion.duration, delay: 0, options: .curveEaseOut) {
+                self.applyBackOffset(0)
+            }
+        }
+
+        private func close() {
+            guard !isClosing else { return }
+            guard didFinishOpening, view.bounds.width > 0 else {
+                onBack()
+                return
+            }
+            isClosing = true
+            UIView.animate(withDuration: DetailOpeningMotion.duration, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+                self.applyBackOffset(self.view.bounds.width)
+            } completion: { [weak self] _ in self?.onBack() }
+        }
+    }
+}

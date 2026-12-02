@@ -1355,6 +1355,7 @@ extension EnvironmentValues {
     private(set) var isReady = false
     private(set) var hasStartedAnimation = false
     @ObservationIgnored var onReady: (() -> Void)?
+    @ObservationIgnored var dismiss: (() -> Void)?
 
     init(started: LocalPerformanceRecorder.Milestone, settled: LocalPerformanceRecorder.Milestone,
          revealsPositioningPreview: Bool = false) {
@@ -1395,7 +1396,6 @@ struct ReaderCardPresentation<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @EnvironmentObject private var library: CodeLibraryViewModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: EvidenceSelection?
     @State private var definitions: [ReaderDefinitionEntry] = []
     @State private var isDefinitionExpanded = false
@@ -1428,25 +1428,21 @@ struct ReaderCardPresentation<Content: View>: View {
             }
         }
         .overlay {
-            ReaderFloatingCardPresentation(isPresented: visibleEvidence != nil,
-                                           isExpanded: true, onDismiss: dismissReader, opening: visibleEvidence?.opening) {
+            ReaderDetailPresentation(opening: visibleEvidence?.opening, isObscured: isDefinitionPresented,
+                                     onBack: dismissReader) {
                 if let selection = visibleEvidence {
-                    ReaderFloatingCard(identifier: "project-evidence-reader-card",
-                                       handleIdentifier: "project-evidence-reader-handle",
-                                       dismissLabel: "Close Evidence", onDismiss: dismissReader,
-                                       handleHeight: 28, handleHitHeight: 44) {
+                    ReaderDetailScreen(backLabel: "Back to Evidence", backIdentifier: "project-evidence-back",
+                                       opening: selection.opening, onBack: dismissReader) {
                         ProjectEvidencePassagePreview(bookmark: selection.bookmark, library: library) {
-                            // Keep the source available for Back and prepare its
-                            // content again when it is presented after the pop.
+                            // Prepare the preview again when returning from the chapter.
                             self.selection = EvidenceSelection(bookmark: selection.bookmark, folderID: selection.folderID,
                                                                pathDepth: selection.pathDepth)
                             onOpenEvidenceInReader?(selection.bookmark, selection.folderID)
                         }
                         .environment(\.evidenceReaderOpening, selection.opening)
-                    } surface: {
-                        ReaderSheetSurface()
+                    } actions: {
+                        EmptyView()
                     }
-                    .accessibilityHidden(isDefinitionPresented)
                 }
             }
         }
@@ -1526,12 +1522,9 @@ struct ReaderCardPresentation<Content: View>: View {
     private func dismissReader() {
         guard selection != nil else { return }
         LocalPerformanceRecorder.record(.evidenceCardDismissRequested)
-        withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.22), completionCriteria: .removed) {
-            selection = nil
-            definitions = []
-        } completion: {
-            LocalPerformanceRecorder.record(.evidenceCardDismissCompleted)
-        }
+        selection = nil
+        definitions = []
+        LocalPerformanceRecorder.record(.evidenceCardDismissCompleted)
     }
 
     private func dismissDefinition() {
@@ -1543,13 +1536,9 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
     let isPresented: Bool
     let isExpanded: Bool
     let onDismiss: () -> Void
-    var opening: EvidenceReaderOpening? = nil
     @ViewBuilder let content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var isVisible: Bool { isPresented && (opening?.isReady ?? true) }
 
     private var animation: Animation {
         reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.28)
@@ -1561,40 +1550,24 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
             let bottomPadding = geometry.safeAreaInsets.bottom + gap
             let height = max(0, geometry.size.height * (isExpanded ? 1 : 0.52) - gap)
             ZStack(alignment: .bottom) {
-                if isVisible {
+                if isPresented {
                     ReaderCardBackdrop(onDismiss: onDismiss)
                         .transition(.opacity)
                 }
                 ReaderCardViewport {
                     if isPresented {
-                        Group {
-                            if let opening {
-                                PositionedReaderCardHost(reduceMotion: reduceMotion, colorScheme: colorScheme,
-                                                         opening: opening, content: content)
-                                    .equatable()
-                                    .id(opening.id)
-                            } else {
-                                content()
-                            }
-                        }
-                        .frame(height: height)
-                        .padding(.bottom, bottomPadding)
-                        .transition(.asymmetric(
-                            insertion: opening == nil ? slide(distance: height + bottomPadding) : .identity,
-                            removal: slide(distance: height + bottomPadding)))
-                        .accessibilityHidden(!isVisible)
+                        content()
+                            .frame(height: height)
+                            .padding(.bottom, bottomPadding)
+                            .transition(reduceMotion ? .opacity : .offset(y: height + bottomPadding))
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(isVisible && opening != nil ? DetailOpeningMotion.animation : animation, value: isVisible)
+            .animation(animation, value: isPresented)
             .animation(animation, value: isExpanded)
         }
-        .allowsHitTesting(isVisible)
-    }
-
-    private func slide(distance: CGFloat) -> AnyTransition {
-        reduceMotion ? .opacity : .offset(y: distance)
+        .allowsHitTesting(isPresented)
     }
 }
 
@@ -1635,8 +1608,6 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     let onDismiss: () -> Void
     var onExpand: (() -> Void)? = nil
     var handleHeight: CGFloat = 32
-    var handleHitHeight: CGFloat? = nil
-    var showsGlassEdge = false
     @ViewBuilder let content: () -> Content
     @ViewBuilder let surface: () -> Surface
 
@@ -1653,13 +1624,12 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
         }
         .background { surface().allowsHitTesting(false) }
         .overlay(alignment: .top) {
-            // Extend the gesture over the card header while keeping the visible spacing.
+            // The definition card can still expand or close using its handle.
             Capsule()
                 .fill(.secondary)
                 .frame(width: 44, height: 5)
                 .frame(maxWidth: .infinity)
                 .frame(height: handleHeight)
-                .frame(height: handleHitHeight ?? handleHeight, alignment: .top)
                 .contentShape(Rectangle())
                 .gesture(handleGesture)
                 .accessibilityElement(children: .ignore)
@@ -1668,18 +1638,6 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
                 .accessibilityHint("Drag down or activate to close the card")
                 .accessibilityIdentifier(handleIdentifier)
                 .accessibilityAction(.default, onDismiss)
-        }
-        .overlay {
-            if showsGlassEdge {
-                // The chapter paints an opaque background. Draw the same sheet glass over its perimeter.
-                ReaderSheetSurface()
-                    .mask {
-                        shape.strokeBorder(lineWidth: 5)
-                            .blur(radius: 1.5)
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
         }
         .clipShape(shape)
         .contentShape(shape)
@@ -1705,86 +1663,6 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
                 }
             }
             .exclusively(before: TapGesture().onEnded { onDismiss() })
-    }
-}
-
-/// Lay out the text at the final size, then animate it with the card.
-private struct PositionedReaderCardHost<Content: View>: UIViewControllerRepresentable, Equatable {
-    let reduceMotion: Bool
-    let colorScheme: ColorScheme
-    let opening: EvidenceReaderOpening
-    @ViewBuilder let content: () -> Content
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.opening.id == rhs.opening.id && lhs.reduceMotion == rhs.reduceMotion && lhs.colorScheme == rhs.colorScheme
-    }
-
-    func makeUIViewController(context: Context) -> Controller {
-        Controller(content: content(), reduceMotion: reduceMotion, opening: opening)
-    }
-
-    func updateUIViewController(_ controller: Controller, context: Context) {
-        controller.host.rootView = content()
-    }
-
-    final class Controller: UIViewController {
-        let host: UIHostingController<Content>
-        private let reduceMotion: Bool
-        private var didBeginOpening = false
-
-        private let opening: EvidenceReaderOpening
-
-        init(content: Content, reduceMotion: Bool, opening: EvidenceReaderOpening) {
-            self.opening = opening
-            host = UIHostingController(rootView: content)
-            self.reduceMotion = reduceMotion
-            super.init(nibName: nil, bundle: nil)
-            opening.onReady = { [weak self] in
-                // Let SwiftUI commit the positioned text before animating its hosting view.
-                DispatchQueue.main.async { [weak self] in self?.beginOpeningIfReady() }
-            }
-        }
-
-        required init?(coder: NSCoder) { nil }
-
-        override func viewDidLoad() {
-            super.viewDidLoad()
-            view.backgroundColor = .clear
-            addChild(host)
-            host.view.backgroundColor = .clear
-            host.view.layer.opacity = 0
-            host.view.frame = view.bounds
-            host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            view.addSubview(host.view)
-            host.didMove(toParent: self)
-        }
-
-        override func viewDidLayoutSubviews() {
-            super.viewDidLayoutSubviews()
-            beginOpeningIfReady()
-        }
-
-        override func viewDidAppear(_ animated: Bool) {
-            super.viewDidAppear(animated)
-            beginOpeningIfReady()
-        }
-
-        private func beginOpeningIfReady() {
-            guard opening.isReady, !didBeginOpening, let window = view.window, view.bounds.height > 0 else { return }
-            didBeginOpening = true
-            guard let card = host.viewIfLoaded else { return }
-            card.layoutIfNeeded()
-            let distanceToRight = window.bounds.maxX - view.convert(view.bounds, to: window).minX
-            UIView.performWithoutAnimation {
-                card.layer.opacity = 1
-                DetailOpeningMotion.prepare(card, distance: distanceToRight, reduceMotion: reduceMotion)
-            }
-            LocalPerformanceRecorder.record(opening.started)
-            DetailOpeningMotion.reveal(card) { [opening] in LocalPerformanceRecorder.record(opening.settled) }
-            if opening.revealsPositioningPreview {
-                DispatchQueue.main.async { [opening] in opening.animationStarted() }
-            }
-        }
     }
 }
 
@@ -1830,7 +1708,8 @@ private struct ProjectEvidencePassagePreview: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .codeTabAlignedHorizontalPadding()
-                    .padding(.vertical, 12)
+                    .padding(.top, 12)
+                    .padding(.bottom, CodeScreenMetrics.tabBarClearance)
                 }
                 .codeNavigationTopScrollEdge(hidesEffect: true)
                 .onAppear { opening?.contentReady() }

@@ -487,24 +487,30 @@ struct SearchView: View {
         }
         .accessibilityHidden(passageDetail?.opening.isReady == true)
         .overlay {
-            ReaderFloatingCardPresentation(isPresented: passageDetail != nil,
-                                           isExpanded: true, onDismiss: dismissPassage,
-                                           opening: passageDetail?.opening) {
+            ReaderDetailPresentation(opening: passageDetail?.opening, onBack: dismissPassage) {
                 if let passageDetail {
-                    ReaderFloatingCard(identifier: "search-passage-card",
-                                       handleIdentifier: "search-passage-handle",
-                                       dismissLabel: "Close passage", onDismiss: dismissPassage,
-                                       showsGlassEdge: true) {
+                    ReaderDetailScreen(backLabel: "Back to Search", backIdentifier: "search-passage-back",
+                                       background: Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)),
+                                       opening: passageDetail.opening, onBack: dismissPassage) {
                         NavigationStack {
-                            SearchChapterReaderDestination(prepared: passageDetail.prepared, sharedLibrary: library,
-                                                           onHandoff: dismissPassage)
+                            SearchChapterReaderDestination(prepared: passageDetail.prepared, sharedLibrary: library)
                                 .toolbar(.hidden, for: .navigationBar)
                         }
                         .environment(\.isEvidenceReaderCard, true)
                         .environment(\.evidenceReaderOpening, passageDetail.opening)
                         .environment(\.isBrowserTabActive, true)
-                    } surface: {
-                        Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme))
+                    } actions: {
+                        if let edition = passageDetail.prepared.library.selectedVersion?.codeVersion {
+                            ReaderHandoffMenu { destination in
+                                let prepared = passageDetail.prepared
+                                dismissPassage()
+                                NativeReaderHandoff.shared.open(
+                                    SearchReaderRoute(sectionID: prepared.chapterOpeningSection.id, sourceVersion: edition,
+                                                      codeSectionID: prepared.chapter.codeSectionID),
+                                    in: destination, library: library)
+                            }
+                            .codeLiquidGlassCircle()
+                        }
                     }
                 }
             }
@@ -1443,7 +1449,7 @@ struct SearchView: View {
 
     private func releaseScrollAnchorForPassageDetail() {
         // `scrollPosition(id:anchor:)` otherwise keeps realigning its last
-        // history/family/result ID to the top while the loading state and passage card
+        // history/family/result ID to the top while the loading state and passage detail
         // change layout. Preserve the recorded return position, but detach the
         // live anchor so the visible list stays exactly where the user tapped.
         if let scrollTargetID {
@@ -1460,7 +1466,7 @@ struct SearchView: View {
 
     private func presentPassageDetail(_ prepared: PreparedSearchReaderDestination) {
         // A warm corpus can finish before the history sheet's dismissal animation.
-        // Reveal the card after the history sheet is gone.
+        // Reveal the detail after the history sheet is gone.
         if isHistorySheetPresented {
             pendingPassageDetail = prepared
             historyCollection = nil
@@ -1978,7 +1984,6 @@ private struct SearchChapterReaderDestination: View {
     let passage: ReaderView.PreparedPassage?
     let fireSubsection: NativeFireCodeSubsection?
     let showsDetail: Bool
-    let onHandoff: (() -> Void)?
 
     private var chapterSourceLabel: String {
         let code = library.codeSectionName(id: chapter.codeSectionID)
@@ -1986,10 +1991,8 @@ private struct SearchChapterReaderDestination: View {
         return [code, edition].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false,
-         onHandoff: (() -> Void)? = nil) {
+    init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false) {
         isSharedCitation = prepared.isSharedCitation
-        self.onHandoff = onHandoff
         self.showsDetail = showsDetail
         self.sharedLibrary = sharedLibrary
         self.chapter = prepared.chapter
@@ -2020,18 +2023,6 @@ private struct SearchChapterReaderDestination: View {
                                       preparedNativeOpening: nativeOpening, opensEvidenceWithContext: isFloatingChapter,
                                       highlightsInitialSection: isFloatingChapter)
                     .environment(\.floatingChapterSource, isFloatingChapter ? chapterSourceLabel : nil)
-                    .overlay(alignment: .topLeading) {
-                        if isFloatingChapter, let edition = library.selectedVersion?.codeVersion {
-                            ReaderHandoffMenu { destination in
-                                onHandoff?()
-                                NativeReaderHandoff.shared.open(
-                                    SearchReaderRoute(sectionID: initialSection.id, sourceVersion: edition,
-                                                      codeSectionID: chapter.codeSectionID),
-                                    in: destination, library: sharedLibrary)
-                            }
-                            .padding(.leading, CodeScreenMetrics.screenHorizontalPadding)
-                        }
-                    }
             }
         }
         .environmentObject(library)
