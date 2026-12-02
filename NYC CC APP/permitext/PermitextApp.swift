@@ -229,16 +229,13 @@ struct PermitextApp: App {
 
     private static func configureTabBarAppearance() {
         let appearance = UITabBarAppearance()
-        appearance.configureWithTransparentBackground()
-        appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
-        let backgroundOpacity: CGFloat
-        if #available(iOS 26.0, *) {
-            backgroundOpacity = CodeLiquidGlassStyle.backingOpacity
-        } else {
-            backgroundOpacity = 0.22
+        // Leave the native Liquid Glass background to the system on current iOS.
+        if #unavailable(iOS 26.0) {
+            appearance.configureWithTransparentBackground()
+            appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+            appearance.backgroundColor = UIColor.systemBackground.withAlphaComponent(0.22)
+            appearance.shadowColor = UIColor.separator.withAlphaComponent(0.35)
         }
-        appearance.backgroundColor = UIColor.systemBackground.withAlphaComponent(backgroundOpacity)
-        appearance.shadowColor = UIColor.separator.withAlphaComponent(0.35)
 
         let stacked = appearance.stackedLayoutAppearance
         stacked.normal.iconColor = UIColor.secondaryLabel

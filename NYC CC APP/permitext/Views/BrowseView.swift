@@ -1433,20 +1433,6 @@ struct CodeAppBackdrop: View {
     }
 }
 
-enum CodeLiquidGlassStyle {
-    static let backingOpacity: Double = 0.5
-
-    @available(iOS 26.0, *)
-    static var regular: Glass {
-        tinted(.regular)
-    }
-
-    @available(iOS 26.0, *)
-    static func tinted(_ glass: Glass, color: Color = Color(uiColor: .systemBackground)) -> Glass {
-        glass.tint(color.opacity(backingOpacity))
-    }
-}
-
 extension View {
     func codeTileSurface(fill: Color, usesGlass: Bool = true) -> some View {
         let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
@@ -1455,8 +1441,9 @@ extension View {
                 .overlay {
                     if #available(iOS 26.0, *), usesGlass {
                         Color.clear
-                            .glassEffect(CodeLiquidGlassStyle.tinted(.clear, color: fill), in: shape)
+                            .glassEffect(.clear, in: shape)
                             .clipShape(shape)
+                            .opacity(0.16)
                     }
                 }
                 .allowsHitTesting(false)
@@ -1464,11 +1451,11 @@ extension View {
         .contentShape(shape)
     }
 
-    /// A floating control surface using the app's Liquid Glass tint.
+    /// A floating control surface that follows the system's Liquid Glass appearance.
     @ViewBuilder
     func codeLiquidGlassCapsule() -> some View {
         if #available(iOS 26.0, *) {
-            glassEffect(CodeLiquidGlassStyle.regular, in: Capsule())
+            glassEffect(in: Capsule())
         } else {
             background(.regularMaterial, in: Capsule())
         }
@@ -1479,17 +1466,17 @@ extension View {
     func codeLiquidGlassRoundedRectangle(cornerRadius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(iOS 26.0, *) {
-            glassEffect(CodeLiquidGlassStyle.regular, in: shape)
+            glassEffect(in: shape)
         } else {
             background(.regularMaterial, in: shape)
         }
     }
 
-    /// A circular floating action with the same tint and native touch response.
+    /// A circular action with the system material and native touch response.
     @ViewBuilder
     func codeLiquidGlassCircle() -> some View {
         if #available(iOS 26.0, *) {
-            glassEffect(CodeLiquidGlassStyle.regular.interactive(), in: Circle())
+            glassEffect(.regular.interactive(), in: Circle())
         } else {
             background(.regularMaterial, in: Circle())
         }

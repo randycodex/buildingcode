@@ -244,7 +244,7 @@ private struct CodeGlassSegmentedTrack: ViewModifier {
     private var indicator: some View {
         let highlight = Capsule().fill(Color.primary.opacity(0.15))
         if #available(iOS 26.0, *) {
-            highlight.glassEffect(CodeLiquidGlassStyle.tinted(.clear), in: Capsule())
+            highlight.glassEffect(.clear, in: Capsule())
         } else {
             highlight
         }
