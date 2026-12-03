@@ -17830,9 +17830,11 @@ function reportManifestItemForDraftBlock(block, sourcesByKey) {
 
 function reportManifestItemsForDraftBlock(block, sourcesByKey) {
   const source = sourcesByKey.get(`${block.kind}:${block.sourceID}`);
-  return source?.manifestItems
+  const items = source?.manifestItems
     ? selectedReportEvidenceItems(block, source.manifestItems).map((item, index) => ({ ...item, id: index ? `${block.id}-${index}` : block.id }))
     : [reportManifestItemForDraftBlock(block, sourcesByKey)];
+  if (items.length && block.spaceBeforePoints) items[0] = { ...items[0], spaceBeforePoints: block.spaceBeforePoints };
+  return items;
 }
 
 async function projectReportManifests(userID, projectID, { includeDeleted = false } = {}) {

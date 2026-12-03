@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-column-collapse-v2755";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-item-spacing-v2756";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -47,7 +47,7 @@ import { createReaderSectionVisibility } from "./reader-section-visibility.js?v=
 import { renderReaderBlockBatches } from "./reader-render-batches.js?v=20261012-reader-batches-v1";
 import { withoutPersistentSearchQueries, writeSearchQuerySession, restoreSearchQuerySession, startSearchQuerySession } from "./search-query-session.js?v=20261012-search-session-v2";
 import { createReportOutline, createReportInsertion, reportInsertionIndex, moveReportBlock, reportDropIndex, scrollReportTarget, revealOutlineHandle, navigateReportOutline } from "./report-outline.js?v=20261115-outline-insert-v14";
-import { applyLetterDocumentLayout, applyDocumentLayout, reportPageFormats } from "./document-layout.js?v=3";
+import { applyLetterDocumentLayout, applyDocumentLayout, reportPageFormats, reportSpacingBeforeOptions } from "./document-layout.js?v=4";
 import { createReportPageLayout } from './report-page-layout.js?v=10';
 import { createReportPageEditor } from './report-page-editor.js?v=4';
 import { createReportAutosave } from "./report-autosave.js?v=1";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261202-column-collapse-v2755";
+} from "./offline-storage.js?v=20261202-report-item-spacing-v2756";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -34719,6 +34719,7 @@ async function renderProjectReportDraft(project, resume = null) {
   let selectedReportTemplateID = "permitext-standard";
   let activeDraft = emptyProjectReportDraft(identity);
   let pageEditor, pageFields = new Map(), reportPageSelection;
+  let paintReportSpacing = () => {};
   let darkReportPages = false;
   try {darkReportPages=localStorage.getItem('permitext:report:dark-pages')==='true';} catch {}
   const pageLayoutHost = document.createElement('section'); pageLayoutHost.className = 'report-page-layout'; pageLayoutHost.hidden = true;
@@ -34770,7 +34771,11 @@ async function renderProjectReportDraft(project, resume = null) {
       if (block && ['heading', 'paragraph', 'list'].includes(block.kind) && block.derivedFrom?.kind !== 'notebookCard') return null;
       return row;
     },
-    onSelect:id=>{reportPageSelection=id;reportInsertion.select(activeDraft,id==='__introduction'?null:reportPageBlock(id)?.id);},
+    onSelect: id => {
+      reportPageSelection = id;
+      reportInsertion.select(activeDraft, id === "__introduction" ? null : reportPageBlock(id)?.id);
+      paintReportSpacing();
+    },
     onFinish:()=>{void pageLayout.refresh();}
   });
   const applyReportDocumentMode = () => {
@@ -35135,6 +35140,7 @@ async function renderProjectReportDraft(project, resume = null) {
   let historyMutationGeneration = 0;
   const paintExportState = () => {
     reportFormatting?.refreshHistory();
+    paintReportSpacing();
     const busy = Boolean(generatingReport);
     panel.querySelectorAll(".report-history-delete").forEach((button) => { button.disabled = busy; });
     const exportButton = panel.querySelector("[data-report-export]");
@@ -36354,11 +36360,59 @@ async function renderProjectReportDraft(project, resume = null) {
     const addControls = document.createElement("div");
     addControls.className = "report-draft-add-controls";
     addControls.setAttribute("role", "group");
-    addControls.setAttribute("aria-label", "Add report content");
+    addControls.setAttribute("aria-label", "Report content controls");
     for (const [kind,label] of [["heading","Add heading"],["paragraph","Add paragraph"],["list","Add list"],["source","Add source"]]) {
       const button = document.createElement("button"); button.type = "button"; button.textContent = label;
       button.addEventListener("click", () => addReportContent(kind)); addControls.append(button);
     }
+    const selectedSpacingBlock = () => {
+      if (disposed || deletingReport || generatingReport || !isCurrentAccountRequest(requestIdentity) || requestWorkspaceID !== activeWorkspaceID) return null;
+      const id = reportInsertion.selected(activeDraft);
+      return activeDraft.blocks.find(block => block.id === id);
+    };
+    const spacingButton = document.createElement("button");
+    spacingButton.type = "button";
+    spacingButton.textContent = "Spacing";
+    const spacingMenu = document.createElement("div");
+    spacingMenu.className = "report-spacing-menu";
+    spacingMenu.popover = "auto";
+    spacingMenu.setAttribute("role", "group");
+    spacingMenu.setAttribute("aria-label", "Space before selected item");
+    spacingButton.popoverTargetElement = spacingMenu;
+    const spacingOptions = reportSpacingBeforeOptions.map(points => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.textContent = points ? `+${points} pt` : "Default";
+      option.addEventListener("click", () => {
+        const block = selectedSpacingBlock();
+        spacingMenu.hidePopover();
+        spacingButton.focus({preventScroll: true});
+        if (!block || (block.spaceBeforePoints || 0) === points) return;
+        if (points) block.spaceBeforePoints = points;
+        else delete block.spaceBeforePoints;
+        setDirty();
+        paintReportSpacing();
+      });
+      spacingMenu.append(option);
+      return option;
+    });
+    paintReportSpacing = () => {
+      const block = selectedSpacingBlock();
+      spacingButton.disabled = !block;
+      spacingButton.title = block ? "Space before selected item" : "Select a report item to adjust spacing";
+      spacingOptions.forEach((option, index) => {
+        option.setAttribute("aria-pressed", String(reportSpacingBeforeOptions[index] === (block?.spaceBeforePoints || 0)));
+      });
+      if (!block && spacingMenu.matches(":popover-open")) spacingMenu.hidePopover();
+    };
+    spacingMenu.addEventListener("beforetoggle", ({newState}) => {
+      if (newState !== "open") return;
+      const bounds = spacingButton.getBoundingClientRect();
+      spacingMenu.style.setProperty("--report-spacing-top", `${bounds.bottom}px`);
+      spacingMenu.style.setProperty("--report-spacing-right", `${Math.max(8, window.innerWidth - bounds.right)}px`);
+    });
+    addControls.append(spacingButton, spacingMenu);
+    paintReportSpacing();
 
     const blocks = document.createElement("section");
     blocks.className = "report-draft-blocks";
@@ -36493,7 +36547,10 @@ async function renderProjectReportDraft(project, resume = null) {
     outlineController = createReportOutline({
       blocks: activeDraft.blocks, introduction: metadata,
       selectedBlockID: reportInsertion.selected(activeDraft),
-      onSelect: blockID => reportInsertion.select(activeDraft, blockID),
+      onSelect: blockID => {
+        reportInsertion.select(activeDraft, blockID);
+        paintReportSpacing();
+      },
       targets: [...blocksBody.querySelectorAll(".report-draft-block")], documentBody,
       dragIcon: paneDragHandleSVG(), removeIcon: trashIconSVG(), sectionExpansion: outlineSectionExpansion,
       describe: block => {

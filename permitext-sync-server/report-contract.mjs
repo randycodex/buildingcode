@@ -5,7 +5,7 @@ import { normalizeReportRuns } from "./public/report-rich-text.js";
 import { normalizeSourceFormatting } from "./public/report-source-formatting.js";
 import { tableDisplayCells } from "./public/notebook-content.js";
 import {normalizeReportCalculation} from './calculation-contract.mjs';
-import {normalizeReportPageFormat} from './public/document-layout.js';
+import {normalizeReportPageFormat, reportSpacingBeforeOptions} from './public/document-layout.js';
 
 export const reportDraftSchemaVersion = 1;
 export const reportDraftSchemaVersionV2 = 2;
@@ -187,6 +187,12 @@ function normalizeAuthoredBlock(block, kind) {
   };
 }
 
+function reportSpacingBeforeField(points) {
+  if (points === undefined || points === 0) return {};
+  if (!reportSpacingBeforeOptions.includes(points)) throw new Error("Invalid Report item spacing.");
+  return {spaceBeforePoints: points};
+}
+
 export function normalizeReportDraftBlock(block, index = 0) {
   const kind = requiredText(block?.kind, "Report block kind", 64);
   if (!reportDraftBlockKinds.includes(kind)) throw new Error("Unsupported Report block kind.");
@@ -194,6 +200,7 @@ export function normalizeReportDraftBlock(block, index = 0) {
     id: requiredText(block?.id || randomUUID(), "Report block ID", 256),
     kind,
     order: index,
+    ...reportSpacingBeforeField(block.spaceBeforePoints),
     ...(block.reportTitle !== undefined ? { reportTitle: optionalText(block.reportTitle, 240) } : {}),
     ...(kind === "researchAnswer" && typeof block.includeResearchMetadata === "boolean" ? { includeResearchMetadata: block.includeResearchMetadata } : {}),
     ...(block.sourceFormatting !== undefined ? {sourceFormatting: normalizeSourceFormatting(block.sourceFormatting)} : {})
@@ -520,6 +527,7 @@ export function normalizeReportManifestItem(item, index = 0) {
     id: requiredText(item?.id || randomUUID(), "Report item ID", 256),
     kind,
     order: index,
+    ...reportSpacingBeforeField(item.spaceBeforePoints),
     ...(item.reportTitle !== undefined ? { reportTitle: optionalText(item.reportTitle, 240) } : {}),
     ...(kind === "researchAnswer" && typeof item.includeResearchMetadata === "boolean" ? { includeResearchMetadata: item.includeResearchMetadata } : {}),
     sourceClassification: manifestSourceClassification(kind),

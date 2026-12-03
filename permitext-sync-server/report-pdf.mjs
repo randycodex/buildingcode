@@ -112,14 +112,14 @@ function ensureVerticalSpace(document, height = 72) {
   document.addPage();
 }
 
-function reserveHeading(document, title, body = "", { size = 9, gap = 4, bodySize = 9.5 } = {}) {
+function reserveHeading(document, title, body = "", { size = 9, gap = 4, bodySize = 9.5, nextSpaceBefore = 0 } = {}) {
   const width = document.page.width - document.page.margins.left - document.page.margins.right;
   document.font("Report-Bold").fontSize(size);
   const heading = document.heightOfString(title, { width, paragraphGap: gap });
   document.font("Report-Regular").fontSize(bodySize);
   const firstParagraph = String(body || "").split(/\n\s*\n/)[0];
   const first = document.heightOfString(firstParagraph || "Text", { width, lineGap: 2 });
-  ensureVerticalSpace(document, heading + gap + Math.min(80, Math.max(55, first)));
+  ensureVerticalSpace(document, heading + gap + nextSpaceBefore + Math.min(80, Math.max(55, first)));
 }
 
 function drawTextSection(document, title, body, runs) {
@@ -575,6 +575,10 @@ function drawBody(document, manifest, projectMaterialBySourceID) {
     document._reportBegin?.(item.id, item.kind);
     try {
     if (document._reportEmptyPreview && item.id === '__empty') return;
+    if (item.spaceBeforePoints && document.y > document.page.margins.top) {
+      ensureVerticalSpace(document, item.spaceBeforePoints);
+      if (document.y > document.page.margins.top) document.y += item.spaceBeforePoints;
+    }
     const sourceParts = annotatedSourceParts(item);
     const markedText = sourceParts.find(part=>part.kind === 'text' && part.runs.some(hasInlineStyle))?.runs;
     if (!["heading","paragraph","list"].includes(item.kind) && hasSourceMarks(sourceParts)) {
@@ -584,7 +588,10 @@ function drawBody(document, manifest, projectMaterialBySourceID) {
     }
     if (item.kind === "heading") {
       const next = items[index + 1];
-      reserveHeading(document, item.text, next?.text || next?.plainText || next?.conclusion || "", { size: item.presentationRole === "comment" ? 9 : ({1:17,2:14,3:12}[item.headingLevel] || 17), gap: 10, bodySize: 10 });
+      reserveHeading(document, item.text, next?.text || next?.plainText || next?.conclusion || "", {
+        size: item.presentationRole === "comment" ? 9 : ({1:17,2:14,3:12}[item.headingLevel] || 17),
+        gap: 10, bodySize: 10, nextSpaceBefore: next?.spaceBeforePoints
+      });
       if (item.richText || markedText) {
         drawReportRichText(document, item.richText || markedText, {bold:true, size:item.presentationRole === "comment" ? 9 : ({1:17,2:14,3:12}[item.headingLevel] || 17), paragraphGap:item.presentationRole === "comment" ? 4 : 10});
         return;

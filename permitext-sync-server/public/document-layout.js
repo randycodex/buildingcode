@@ -15,6 +15,8 @@ export const reportPageFormats = Object.freeze({
   tabloid: Object.freeze({label: 'Tabloid', dimensions: '11 × 17 in', width: 792, height: 1224})
 });
 
+export const reportSpacingBeforeOptions = Object.freeze([0, 6, 12, 24]);
+
 export function normalizeReportPageFormat(value = 'letter') {
   if (!Object.hasOwn(reportPageFormats, value)) throw new Error('Choose Letter, A4, Legal, or Tabloid paper.');
   return value;

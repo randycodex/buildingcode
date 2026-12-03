@@ -160,6 +160,36 @@ try {
   await post('/reports/drafts/save', {...changedReport,expectedVersion:withoutContext.version,
     blocks:[{...contextBlock,sourceID:'other-project:context'}]},400);
 
+  const saveSpacing = async (currentDraft, blocks) => (await post('/reports/drafts/save', {
+    ...linkedReport, draftID: currentDraft.id, expectedVersion: currentDraft.version, blocks
+  })).draft;
+  const previewSpacing = draft => post('/reports/drafts/preview', {
+    projectID, draftID: draft.id, expectedVersion: draft.version, editingLayout: true
+  });
+  const top = (packet, id) => packet.layout.regions.find(region => region.id === id).y;
+  const afterContext = {id:'last-paragraph', kind:'paragraph', text:'A paragraph after the linked Context.'};
+  const spacedContext = {...contextBlock, spaceBeforePoints: 12};
+  const unspaced = await saveSpacing(withoutContext, [paragraph, contextBlock, afterContext]);
+  const unspacedPreview = await previewSpacing(unspaced);
+  const spaced = await saveSpacing(unspaced, [paragraph, spacedContext, afterContext]);
+  const spacedPreview = await previewSpacing(spaced);
+  assert.equal(spaced.blocks[1].spaceBeforePoints, 12);
+  assert.equal(top(spacedPreview, paragraph.id), top(unspacedPreview, paragraph.id));
+  assert(Math.abs(top(spacedPreview, contextBlock.id) - top(unspacedPreview, contextBlock.id) - 12) < 0.01);
+  assert(Math.abs(top(spacedPreview, afterContext.id) - top(unspacedPreview, afterContext.id) - 12) < 0.01);
+  const spacedIssue = await post('/reports/generate', {projectID, draftID:spaced.id, expectedVersion:spaced.version}, 201);
+  assert.equal(spacedIssue.manifest.items.find(item => item.id === contextBlock.id).spaceBeforePoints, 12);
+  const spacedFile = await request('/reports/files/read', {projectID, generatedReportID:spacedIssue.generatedReport.file.generatedReportID});
+  assert.deepEqual(await layout(Buffer.from(await spacedFile.arrayBuffer()), reportPageFormats.letter),
+    await layout(Buffer.from(spacedPreview.pdf,'base64'), reportPageFormats.letter));
+  const reordered = await saveSpacing(spaced, [paragraph, afterContext, spacedContext]);
+  assert.equal(reordered.blocks[2].spaceBeforePoints, 12);
+  const restoredSpacing = await saveSpacing(reordered, [paragraph, {...contextBlock, spaceBeforePoints: 0}, afterContext]);
+  assert.equal(restoredSpacing.blocks[1].spaceBeforePoints, undefined);
+  assert.deepEqual((await previewSpacing(restoredSpacing)).layout.regions, unspacedPreview.layout.regions);
+  await post('/reports/drafts/save', {...linkedReport, draftID: restoredSpacing.id, expectedVersion: restoredSpacing.version,
+    blocks: [{...contextBlock, spaceBeforePoints: 1000}]}, 400);
+
   const assetID = randomUUID();
   const image = await sharp({create: {width: 12, height: 8, channels: 3, background: '#345678'}}).png().toBuffer();
   const upload = await fetch(`${base}/notebook/assets/upload?projectID=${projectID}&assetID=${assetID}`, {
