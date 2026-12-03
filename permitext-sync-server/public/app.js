@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-source-spacing-v2762";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-signout-workspace-url-v2763";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261202-report-source-spacing-v2762";
+} from "./offline-storage.js?v=20261202-signout-workspace-url-v2763";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -10834,6 +10834,10 @@ function replaceActiveAccount(nextAccount, options = {}) {
   pendingResearchIntentResumePromise = null;
   syncedContent = null;
   persistAccountSession(nextAccount);
+  // An incoming link can still be waiting for sign-in with another account.
+  if (previous && !nextAccount && !pendingProjectWorkspaceLink && projectWorkspaceLinkFromLocation()) {
+    history.replaceState(null, "", "/workspace");
+  }
   configurePrivateWorkspace(nextAccount);
   state = loadWorkspaceState(nextAccount);
   if (guestReading && (guestReading.readers.length || guestReading.searches.length)) {
