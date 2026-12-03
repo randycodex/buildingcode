@@ -70,6 +70,11 @@ try {
     const preview = Buffer.from(await response.arrayBuffer());
     const pages = await layout(preview, format);
     assertFirstReportPage(pages[0]);
+    for (const [index, page] of pages.entries()) {
+      const footer = page.filter(([text, transform]) => text.trim() && transform[5] < 40).map(([text]) => text);
+      assert.deepEqual(footer, [String(index + 1)],
+        'The standard footer contains only the current page number.');
+    }
     const editResponse = await request('/reports/drafts/preview',{projectID,draftID:draft.id,expectedVersion:draft.version,editingLayout:true});
     assert.equal(editResponse.status,200);
     const edit = await editResponse.json();

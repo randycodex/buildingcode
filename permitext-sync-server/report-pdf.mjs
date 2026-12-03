@@ -709,8 +709,7 @@ function drawProfessionalNotice(document, manifest) {
 }
 
 function drawPageFooters(document, manifest) {
-  const presentation = reportPresentation(manifest);
-  const footerLabel = presentation.footerText || `${presentation.displayName} professional report`;
+  const footerLabel = reportPresentation(manifest).footerText;
   const range = document.bufferedPageRange();
   for (let pageIndex = range.start; pageIndex < range.start + range.count; pageIndex += 1) {
     document.switchToPage(pageIndex);
@@ -723,7 +722,7 @@ function drawPageFooters(document, manifest) {
         .font("Report-Regular")
         .fontSize(7)
         .text(
-          `${footerLabel}  /  ${pageIndex + 1} of ${range.count}`,
+          footerLabel ? `${footerLabel}  /  ${pageIndex + 1} of ${range.count}` : String(pageIndex + 1),
           page.margins.left,
           page.height - 32,
           {
