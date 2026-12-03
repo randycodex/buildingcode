@@ -124,6 +124,36 @@ try {
   assert.equal(ownerData.feedbackRecords[0].regressionCase.status, "approved");
   assert.equal(ownerData.feedbackQuality.neededCorrection, 1);
   assert.equal(ownerData.feedbackQuality.estimatedCostPerUsableAnswerUSD, null);
+  const originalSource = sample.evidenceSnapshot.enacted[0];
+  const conflicting = {
+    ...sample,
+    id: "synthetic-conflicting-feedback",
+    category: "citation_problem",
+    answerID: "synthetic-conflicting-answer",
+    status: "candidate",
+    triageStatus: "new",
+    createdAt: now,
+    updatedAt: now,
+    evidenceSnapshot: {
+      ...sample.evidenceSnapshot,
+      enacted: [originalSource, { ...originalSource, passageText: "A different saved passage with the same source ID." }]
+    }
+  };
+  assert.ok(await adapter.saveResearchFeedback(owner.id, conflicting));
+  const withConflict = await request("/internal/evaluations/data");
+  const unaffected = withConflict.feedbackRecords.find(record => record.id === feedbackID);
+  assert.equal(unaffected.regressionCase.referenceSHA256, ownerData.feedbackRecords[0].regressionCase.referenceSHA256);
+  assert.deepEqual(unaffected.sourceRecords, ownerData.feedbackRecords[0].sourceRecords);
+  const flagged = withConflict.feedbackRecords.find(record => record.id === conflicting.id);
+  assert.deepEqual(flagged.evidenceSnapshot, conflicting.evidenceSnapshot);
+  assert.deepEqual(flagged.sourceRecords, []);
+  assert.equal(flagged.sourceRecordsError, "Saved evidence contains conflicting source identities.");
+  const rejected = await request("/internal/evaluations/feedback/case", { ...caseInput, feedbackID: conflicting.id }, owner, 400);
+  assert.equal(rejected.error, flagged.sourceRecordsError);
+  const preserved = (await adapter.listResearchFeedback(owner.id)).find(record => record.id === conflicting.id);
+  assert.deepEqual(preserved.evidenceSnapshot, conflicting.evidenceSnapshot);
+  assert.equal(preserved.regressionCase, undefined);
+  await request("/internal/evaluations/data", {}, outsider, 403);
   console.log("Feedback contracts passed: preserved evidence, private owner review, stale-write rejection, approval/export integrity, human comparisons and coverage-aware metrics. Zero provider calls.");
   if (serve) {
     process.env.VERCEL = "";

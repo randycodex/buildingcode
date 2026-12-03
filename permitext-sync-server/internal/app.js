@@ -804,6 +804,11 @@ function feedbackCaseForm(feedback) {
   const panel = element("details", { className: "feedback-case" });
   const saved = feedback.regressionCase;
   panel.append(element("summary", { text: saved ? `Regression case · ${saved.status} · revision ${saved.revision}` : "Create a regression case" }));
+  if (feedback.sourceRecordsError) {
+    panel.append(element("p", { className: "status is-error",
+      text: `${feedback.sourceRecordsError} Case editing is unavailable for this report.` }));
+    if (!saved) return panel;
+  }
   panel.append(element("p", { className: "meta", text: "Write the expected answer after checking its sources. Edit the question and facts to remove identifying details before export. Saving a draft does not approve it or change Research." }));
   const fields = {};
   const field = (key, label, value, rows = 3) => {
@@ -855,11 +860,14 @@ function feedbackCaseForm(feedback) {
       await loadData();
     } catch (error) { status.textContent = error.message; panel.querySelectorAll("button").forEach(button => button.disabled = false); }
   };
-  for (const [action, label] of [["save", "Save draft"], ["approve", "Approve saved revision"], ["reject", "Reject saved revision"]]) {
-    const button = element("button", { text: label }); button.disabled = action !== "save" && !saved;
-    button.addEventListener("click", () => perform(action)); actions.append(button);
+  if (!feedback.sourceRecordsError) {
+    for (const [action, label] of [["save", "Save draft"], ["approve", "Approve saved revision"], ["reject", "Reject saved revision"]]) {
+      const button = element("button", { text: label }); button.disabled = action !== "save" && !saved;
+      button.addEventListener("click", () => perform(action)); actions.append(button);
+    }
+    panel.append(element("p", { className: "meta", text: "Approval applies to the saved revision. Save any edits first. A knowledgeable reviewer must check the expected answer against every selected source." }), actions);
   }
-  panel.append(element("p", { className: "meta", text: "Approval applies to the saved revision. Save any edits first. A knowledgeable reviewer must check the expected answer against every selected source." }), actions, status);
+  panel.append(status);
   if (saved?.status === "approved") {
     const compare = element("select"); compare.setAttribute("aria-label", "Reported answer to compare");
     for (const target of data.feedbackRecords || []) { const option = element("option", { text: `${target.question} · ${target.createdAt}` }); option.value = target.id; compare.append(option); }

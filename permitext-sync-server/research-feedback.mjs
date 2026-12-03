@@ -15,6 +15,14 @@ const lines = value => {
   return [...new Set(values.map(item => text(item, 1000)).filter(Boolean))];
 };
 
+class FeedbackSourceConflictError extends Error {
+  code = "INVALID_FEEDBACK_CASE";
+
+  constructor() {
+    super("Saved evidence contains conflicting source identities.");
+  }
+}
+
 export function feedbackSourceRecords(feedback) {
   const sources = [];
   for (const source of feedback.evidenceSnapshot?.enacted || []) {
@@ -36,10 +44,19 @@ export function feedbackSourceRecords(feedback) {
   const unique = new Map();
   for (const source of sources) {
     const previous = unique.get(source.key);
-    if (previous && previous.textSHA256 !== source.textSHA256) fail("Saved evidence contains conflicting source identities.");
+    if (previous && previous.textSHA256 !== source.textSHA256) throw new FeedbackSourceConflictError();
     unique.set(source.key, source);
   }
   return [...unique.values()];
+}
+
+export function feedbackSourcesForReview(feedback) {
+  try {
+    return { sourceRecords: feedbackSourceRecords(feedback) };
+  } catch (error) {
+    if (!(error instanceof FeedbackSourceConflictError)) throw error;
+    return { sourceRecords: [], sourceRecordsError: error.message };
+  }
 }
 
 export function feedbackSnapshotHash(feedback) {

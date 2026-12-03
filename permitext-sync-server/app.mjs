@@ -58,7 +58,7 @@ import { isResearchPracticalNextStep, researchPracticalNextStepPrompt, researchP
 import { researchQuestionIntentInstruction, researchQuestionIsRuleExplanation, researchQuestionIsConversationRecall } from "./research-question-intent.mjs";
 import { captureProjectTrashBatches, captureTrash, restoreTrash, trashSummary, trashContents, trashBatchForWorkspace, trashBatchWithoutWorkspace } from "./trash-recovery.mjs";
 import {notebookTrashMetadata, isNotebookTrashArtifact, notebookTrashSummary, notebookTrashContents, planNotebookTrashMutation} from './notebook-trash.mjs';
-import { researchFeedbackCategories, researchUsefulnessValues, researchOutsideCheckingValues, feedbackSourceRecords, updateFeedbackCase, feedbackRegressionExport, feedbackQualityReport } from "./research-feedback.mjs";
+import { researchFeedbackCategories, researchUsefulnessValues, researchOutsideCheckingValues, feedbackSourcesForReview, updateFeedbackCase, feedbackRegressionExport, feedbackQualityReport } from "./research-feedback.mjs";
 import { internalReviewArchivePolicy, internalReviewView } from "./internal-review-archive.mjs";
 import { emailSubscribersFromAccounts, postgresEmailSubscribers, emailSubscribersCSV } from "./email-subscribers.mjs";
 import { bindExplicitZoningRuleSources, zoningAttributionBindingVersion } from "./research-zoning-attribution.mjs";
@@ -20410,7 +20410,7 @@ async function handleInternalEvaluationData(request, response, exportArchive = f
       evaluationRunReviewStatus(run, review.reviews)
     ])),
     feedbackCandidates: review.feedbackRecords,
-    feedbackRecords: review.feedbackRecords.map(record => ({ ...record, sourceRecords: feedbackSourceRecords(record),
+    feedbackRecords: review.feedbackRecords.map(record => ({ ...record, ...feedbackSourcesForReview(record),
       operation: researchSpend.operationMetrics.find(operation => operation.id === record.operationID) || null })),
     feedbackQuality: feedbackQualityReport(review.feedbackRecords, review.feedbackQualitySpend || researchSpend),
     researchSpend
