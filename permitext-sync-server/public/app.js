@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-notes-writing-width-v2754";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-column-collapse-v2755";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261202-notes-writing-width-v2754";
+} from "./offline-storage.js?v=20261202-column-collapse-v2755";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -47704,6 +47704,7 @@ function orderWithPaneMoved(draggedPaneID, targetPaneID, position) {
 }
 
 const workspaceColumnMotion = {duration: 280, easing: 'cubic-bezier(.2, 0, 0, 1)'};
+const workspaceColumnCollapseMotion = {...workspaceColumnMotion, duration: 160};
 
 function captureWorkspaceColumnMotion() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
@@ -47716,7 +47717,7 @@ function captureWorkspaceColumnMotion() {
   return {columns, scrollLeft};
 }
 
-function animateWorkspaceColumnMotion(before, {resize = false} = {}) {
+function animateWorkspaceColumnMotion(before, {resize = false, motion = workspaceColumnMotion} = {}) {
   if (!before) return;
   const visible = new Set(visibleWorkspaceColumns());
   const columns = before.columns.filter(({pane}) => visible.has(pane));
@@ -47730,7 +47731,7 @@ function animateWorkspaceColumnMotion(before, {resize = false} = {}) {
     for (const {pane, width, target} of targets) {
       if (Math.abs(width - target) < 1) continue;
       const frame = value => ({flex: `0 0 ${value}px`, minWidth: `${value}px`, maxWidth: `${value}px`});
-      const animation = pane.animate([frame(width), frame(target)], workspaceColumnMotion);
+      const animation = pane.animate([frame(width), frame(target)], motion);
       animation.currentTime = 0;
       pane._collapseAnimation = animation;
       animation.finished.then(() => {
@@ -47747,7 +47748,7 @@ function animateWorkspaceColumnMotion(before, {resize = false} = {}) {
     ({pane, delta: previousLeft - (pane.getBoundingClientRect().left - left + scrollLeft)}));
   for (const {pane, delta} of offsets) {
     if (Math.abs(delta) < 1) continue;
-    const animation = pane.animate([{translate: `${delta}px 0`}, {translate: '0px 0'}], workspaceColumnMotion);
+    const animation = pane.animate([{translate: `${delta}px 0`}, {translate: '0px 0'}], motion);
     pane._columnPositionAnimation = animation;
     animation.finished.then(() => {
       if (pane._columnPositionAnimation === animation) delete pane._columnPositionAnimation;
@@ -48297,10 +48298,15 @@ function refreshColumnGroupPresentation({ preparePanels = true, refreshDividers 
   if (refreshDividers) updateCollapsedPaneDividers();
 }
 
-function setColumnGroupCollapsed(group, collapsed) {
+function setColumnGroupCollapsed(group, collapsed, {batch = false} = {}) {
   // Ordering reconciliation may replace the object captured by an open menu.
   group = (state.columnGroups || []).find(candidate => candidate.id === group?.id);
   if (!group || !columnGroupCanCollapse(group)) return;
+  if (batch) {
+    group._transition = Symbol();
+    group.collapsed = collapsed;
+    return;
+  }
   const panels = [...track.querySelectorAll(':scope > .workspace-panel')]
     .filter((panel) => panel.dataset.paneId !== activePinnedPaneID() && group.paneIDs.includes(panel.dataset.paneId));
   const widths = new Map(panels.map(panel => [panel, panel.getBoundingClientRect().width]));
@@ -48326,7 +48332,7 @@ function setColumnGroupCollapsed(group, collapsed) {
       const animation = panel.animate([
         { flex: `0 0 ${from}px`, minWidth: `${from}px`, maxWidth: `${from}px`, paddingInline: '0px' },
         { flex: `0 0 ${width}px`, minWidth: `${width}px`, maxWidth: `${width}px`, paddingInline: getComputedStyle(panel).paddingInline }
-      ], workspaceColumnMotion);
+      ], collapsed ? workspaceColumnCollapseMotion : workspaceColumnMotion);
       animation.currentTime = 0;
       panel._collapseAnimation = animation;
       return animation.finished.then(() => {
@@ -48794,7 +48800,9 @@ function applyPaneCollapsedState(panel) {
   const wasCollapsed = panel.classList.contains("is-collapsed");
   if (collapsed && !wasCollapsed) {
     panel._collapsedScrollPositions = capturePaneScrollPositions(panel);
-    panel._collapsedReaderPosition = captureReaderScrollPositions().get(panel.dataset.paneId);
+    if (panel.dataset.paneId.startsWith("reader:")) {
+      panel._collapsedReaderPosition = captureReaderScrollPositions(panel).get(panel.dataset.paneId);
+    }
   }
   panel.classList.toggle("is-collapsed", collapsed);
   if (!panel.classList.contains('shared-report-column')) applyPaneWeight(panel, panel.dataset.paneId);
@@ -48815,16 +48823,19 @@ function applyPaneCollapsedState(panel) {
   }
 }
 
-function setPaneCollapsed(panel, collapsed, { focus = false } = {}) {
+function setPaneCollapsed(panel, collapsed, { focus = false, batch = false } = {}) {
   const paneID = panel.dataset.paneId;
   if (!paneCanCollapse(paneID)) return;
-  workspaceColumnExpansion?.restore();
+  if (!batch) workspaceColumnExpansion?.restore();
   const group = columnGroupForPane(paneID);
   if (!collapsed && columnGroupIsCollapsed(group)) setColumnGroupCollapsed(group, false);
-  const startWidth = panel.getBoundingClientRect().width;
-  const startPadding = getComputedStyle(panel).paddingInline;
-  const scrollLeft = track.scrollLeft;
+  const before = collapsed && !batch ? captureWorkspaceColumnMotion() : null;
+  const animateExpansion = !collapsed && !batch && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const startWidth = animateExpansion ? panel.getBoundingClientRect().width : 0;
+  const startPadding = animateExpansion ? getComputedStyle(panel).paddingInline : "";
+  const scrollLeft = animateExpansion ? track.scrollLeft : 0;
   panel._collapseAnimation?.cancel();
+  panel._collapseTitleAnimation?.cancel();
   panel._restoreCollapseChildWidths?.();
   const savedScroll = panel._collapsedScrollPositions;
   const savedReaderPosition = panel._collapsedReaderPosition;
@@ -48832,8 +48843,9 @@ function setPaneCollapsed(panel, collapsed, { focus = false } = {}) {
   if (collapsed) ids.add(paneID);
   else ids.delete(paneID);
   state.collapsedPaneIDs = [...ids];
-  closeActiveCustomSelect();
+  if (!batch) closeActiveCustomSelect();
   applyPaneCollapsedState(panel);
+  if (batch) return;
   if (panel.nextElementSibling?.nextElementSibling?.dataset.resultReaderOwner === paneID) {
     refreshColumnGroupPresentation({ preparePanels: false });
     refreshPinnedPaneDivider();
@@ -48841,28 +48853,28 @@ function setPaneCollapsed(panel, collapsed, { focus = false } = {}) {
   saveWorkspaceState();
   notifyWorkspaceLayoutChange();
   if (focus) panel.querySelector(collapsed ? ".pane-collapsed-tab" : ":scope > header, .report-draft-header")?.focus({ preventScroll: true });
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (collapsed) {
+    animateWorkspaceColumnMotion(before, {resize: true, motion: workspaceColumnCollapseMotion});
+  } else if (animateExpansion) {
     const endWidth = panel.getBoundingClientRect().width;
     const endPadding = getComputedStyle(panel).paddingInline;
     // Clip the full-width contents as the column opens, instead of rewrapping
     // text and moving scroll anchors on every animation frame.
-    if (!collapsed) {
-      const children = Array.from(panel.children).filter((child) => child !== panel.querySelector(".pane-collapsed-tab"));
-      const widths = children.map((node) => ({
-        node, pixels: node.getBoundingClientRect().width,
-        width: node.style.width, minWidth: node.style.minWidth, maxWidth: node.style.maxWidth
-      }));
-      widths.forEach(({ node, pixels }) => {
-        if (!pixels) return;
-        node.style.width = node.style.minWidth = node.style.maxWidth = `${pixels}px`;
+    const rail = panel.querySelector(".pane-collapsed-tab");
+    const widths = Array.from(panel.children).filter((child) => child !== rail).map((node) => ({
+      node, pixels: node.getBoundingClientRect().width,
+      width: node.style.width, minWidth: node.style.minWidth, maxWidth: node.style.maxWidth
+    }));
+    widths.forEach(({ node, pixels }) => {
+      if (!pixels) return;
+      node.style.width = node.style.minWidth = node.style.maxWidth = `${pixels}px`;
+    });
+    panel._restoreCollapseChildWidths = () => {
+      widths.forEach(({ node, width, minWidth, maxWidth }) => {
+        Object.assign(node.style, { width, minWidth, maxWidth });
       });
-      panel._restoreCollapseChildWidths = () => {
-        widths.forEach(({ node, width, minWidth, maxWidth }) => {
-          Object.assign(node.style, { width, minWidth, maxWidth });
-        });
-        delete panel._restoreCollapseChildWidths;
-      };
-    }
+      delete panel._restoreCollapseChildWidths;
+    };
     const animation = panel.animate([
       { flex: `0 0 ${startWidth}px`, minWidth: `${startWidth}px`, maxWidth: `${startWidth}px`, paddingInline: startPadding },
       { flex: `0 0 ${endWidth}px`, minWidth: `${endWidth}px`, maxWidth: `${endWidth}px`, paddingInline: endPadding }
@@ -48870,20 +48882,17 @@ function setPaneCollapsed(panel, collapsed, { focus = false } = {}) {
     animation.currentTime = 0;
     if (track.scrollLeft < scrollLeft) track.scrollLeft = scrollLeft;
     panel._collapseAnimation = animation;
-    const title = panel.querySelector(collapsed ? ".pane-collapsed-tab" : ":scope > header, .report-draft-header");
-    panel._collapseTitleAnimation?.cancel();
+    const title = panel.querySelector(":scope > header, .report-draft-header");
     panel._collapseTitleAnimation = title?.animate([{ opacity: 0 }, { opacity: 1 }], workspaceColumnMotion);
     animation.finished.then(() => {
       if (panel._collapseAnimation !== animation) return;
       delete panel._collapseAnimation;
       panel._restoreCollapseChildWidths?.();
-      if (!collapsed) {
-        for (const { node, top, left } of savedScroll || []) {
-          node.scrollTop = top;
-          node.scrollLeft = left;
-        }
-        if (savedReaderPosition) restoreReaderScrollPositions(new Map([[paneID, savedReaderPosition]]));
+      for (const { node, top, left } of savedScroll || []) {
+        node.scrollTop = top;
+        node.scrollLeft = left;
       }
+      if (savedReaderPosition) restoreReaderScrollPositions(new Map([[paneID, savedReaderPosition]]));
       notifyWorkspaceLayoutChange();
     }).catch(() => {}); // A second click can reverse an in-flight transition.
   }
@@ -48892,20 +48901,42 @@ function setPaneCollapsed(panel, collapsed, { focus = false } = {}) {
 function setAllColumnsCollapsed(collapsed) {
   const panels = track.querySelectorAll(":scope > :is(.workspace-panel, .shared-report-column):not([hidden], .is-workflow-hidden)");
   const pinnedPaneID = activePinnedPaneID();
+  // Fit the track once after all rails are in place, so intermediate widths never paint.
+  const batch = collapsed;
+  let before, changedGroup = false, changedPane = false;
+  const startBatch = () => {
+    if (!batch || changedPane || changedGroup) return;
+    workspaceColumnExpansion?.restore();
+    before = captureWorkspaceColumnMotion();
+    closeActiveCustomSelect();
+  };
   for (const panel of panels) {
     const paneID = panel.dataset.paneId;
     if (!paneCanCollapse(paneID)) continue;
     const group = columnGroupForPane(paneID);
     if (group && columnGroupCanCollapse(group)) {
       if (paneID !== pinnedPaneID && Boolean(group.collapsed) !== collapsed) {
-        workspaceColumnExpansion?.restore();
-        setColumnGroupCollapsed(group, collapsed);
+        if (batch) startBatch();
+        else workspaceColumnExpansion?.restore();
+        setColumnGroupCollapsed(group, collapsed, {batch});
+        changedGroup = true;
       }
       if (collapsed) continue;
     }
     // Expand All also clears individual collapse choices, including older
     // layouts that had been collapsed one group member at a time.
-    if (paneIsCollapsed(paneID) !== collapsed) setPaneCollapsed(panel, collapsed);
+    if (paneIsCollapsed(paneID) !== collapsed) {
+      startBatch();
+      setPaneCollapsed(panel, collapsed, {batch});
+      changedPane = true;
+    }
+  }
+  if (batch && (changedPane || changedGroup)) {
+    refreshColumnGroupPresentation({preparePanels: changedGroup});
+    refreshPinnedPaneDivider();
+    saveWorkspaceState();
+    notifyWorkspaceLayoutChange();
+    animateWorkspaceColumnMotion(before, {resize: true, motion: workspaceColumnCollapseMotion});
   }
 }
 

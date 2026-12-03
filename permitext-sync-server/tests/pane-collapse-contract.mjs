@@ -20,7 +20,7 @@ const panel = {
   classList: { contains: name => classes.has(name), toggle: (name, on) => on ? classes.add(name) : classes.delete(name) },
   querySelector: selector => selector.includes('pane-collapsed-tab') ? rail : title,
   querySelectorAll: () => [draft],
-  getBoundingClientRect: () => ({ width: classes.has('is-collapsed') ? 48 : 720 }),
+  getBoundingClientRect: () => ({ left: 0, width: classes.has('is-collapsed') ? 48 : 720 }),
   animate(frames, options) {
     let finish;
     const animation = { frames, options, finished: new Promise(resolve => { finish = resolve; }), cancel() {}, finish: () => finish() };
@@ -33,23 +33,24 @@ let reducedMotion = false;
 let saves = 0;
 const context = vm.createContext({
   columnGroupingEnabled: true,
-  state, Set, Map, Array, Object, workspaceColumnExpansion: null, workspaceColumnMotion:{duration:280}, isProAccount:()=>false,
+  state, Set, Map, Array, Object, workspaceColumnExpansion: null, workspaceColumnMotion:{duration:280}, workspaceColumnCollapseMotion:{duration:160}, isProAccount:()=>false,
   currentColumnWorkflowView:()=> 'research', workflowPaneIsVisible:()=>true,
   columnGroupForPane: id => state.columnGroups?.find(group => group.paneIDs.includes(id)),
-  track: { querySelectorAll: () => [] },
+  visibleWorkspaceColumns: () => [panel],
+  track: { querySelectorAll: () => [], getBoundingClientRect: () => ({left: 0}), scrollLeft: 0 },
   window: { matchMedia: () => ({ matches: reducedMotion }) },
   getComputedStyle: () => ({ paddingInline: '24px' }),
   capturePaneScrollPositions, captureReaderScrollPositions: () => new Map(), restoreReaderScrollPositions() {},
   applyPaneWeight() {}, closeActiveCustomSelect() {}, notifyWorkspaceLayoutChange() {},
   saveWorkspaceState: () => saves++
 });
-vm.runInContext(['sourceResultReaderOwner', 'activePinnedPaneID', 'paneCanCollapse', 'columnGroupCanCollapse', 'columnGroupIsCollapsed', 'paneIsCollapsed', 'applyPaneCollapsedState', 'updateCollapsedPaneDividers', 'setPaneCollapsed'].map(actual).join('\n'), context);
+vm.runInContext(['sourceResultReaderOwner', 'activePinnedPaneID', 'paneCanCollapse', 'columnGroupCanCollapse', 'columnGroupIsCollapsed', 'paneIsCollapsed', 'applyPaneCollapsedState', 'updateCollapsedPaneDividers', 'captureWorkspaceColumnMotion', 'animateWorkspaceColumnMotion', 'setPaneCollapsed'].map(actual).join('\n'), context);
 context.setPaneCollapsed(panel, true);
 assert.equal(context.paneIsCollapsed(panel.dataset.paneId), true);
 assert.equal(rail.hidden, false);
 assert.equal(animations[0].frames[0].minWidth, '720px');
 assert.equal(animations[0].frames[1].minWidth, '48px');
-assert.equal(animations[0].options.duration, 280);
+assert.equal(animations[0].options.duration, 160);
 animations[0].finish();
 await Promise.resolve();
 // Simulate the browser resetting the hidden scroll container, then restore it.

@@ -17,7 +17,7 @@ const panels=ids.map(id=>{
     classList:{contains:name=>classes.has(name),remove:name=>classes.delete(name),toggle(name,on){on?classes.add(name):classes.delete(name);}},
     getBoundingClientRect:()=>({width:classes.has('is-collapsed')?48:300})};
 });
-let view='notebook',pro=true,saves=0,pinnedPaneID='';
+let view='notebook',pro=true,saves=0,notifications=0,pinnedPaneID='';
 const hidden=new Set();
 const context=vm.createContext({state,columnGroupingEnabled:true,isProAccount:()=>pro,currentColumnWorkflowView:()=>view,
   activePinnedPaneID:()=>pinnedPaneID,workspaceColumnExpansion:null,
@@ -28,7 +28,8 @@ const context=vm.createContext({state,columnGroupingEnabled:true,isProAccount:()
   capturePaneScrollPositions:()=>[],captureReaderScrollPositions:()=>new Map(),restoreReaderScrollPositions(){},
   applyPaneWeight(){},closeActiveCustomSelect(){},updateCollapsedPaneDividers(){},
   getComputedStyle:()=>({paddingInline:'0px'}),window:{matchMedia:()=>({matches:true})},
-  saveWorkspaceState(){saves++;},notifyWorkspaceLayoutChange(){}});
+  captureWorkspaceColumnMotion:()=>null, animateWorkspaceColumnMotion(){}, workspaceColumnCollapseMotion:{duration:160},
+  refreshPinnedPaneDivider(){},saveWorkspaceState(){saves++;},notifyWorkspaceLayoutChange(){notifications++;}});
 vm.runInContext(['sourceResultReaderOwner','paneCanCollapse','columnGroupForPane','columnGroupCanCollapse','columnGroupIsCollapsed','paneIsCollapsed',
   'applyPaneCollapsedState','setPaneCollapsed','refreshColumnGroupPresentation','setColumnGroupCollapsed',
   'setAllColumnsCollapsed'].map(actual).join('\n'),context);
@@ -76,7 +77,10 @@ hidden.delete(ids[4]);
 state.collapsedPaneIDs=[];
 const group={id:'lookup',paneIDs:[ids[0],ids[4]],collapsed:false};
 state.columnGroups=[group];
+const beforeBulk = {saves, notifications};
 context.setAllColumnsCollapsed(true);
+assert.equal(saves - beforeBulk.saves, 1, 'Collapse All saves the whole layout once.');
+assert.equal(notifications - beforeBulk.notifications, 1, 'Collapse All recalculates the whole layout once.');
 assert.equal(group.collapsed,true);
 assert.equal(panels[0].classList.contains('is-collapsed'),true);
 assert.equal(panels[4].classList.contains('is-group-hidden'),true);
