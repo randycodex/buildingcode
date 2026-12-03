@@ -31,6 +31,20 @@ button, input, select, textarea { font: inherit; }
 
 main { width: min(1440px, 100%); margin: auto; padding: 28px clamp(20px, 4vw, 56px) 72px; }
 
+.console-gate:not([hidden]) {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20px;
+}
+
+.console-gate .status {
+  max-width: 34rem;
+  margin: 0;
+  text-align: center;
+}
+
 .notice, .status, .card, .summary article {
   border: 1px solid #303030;
   border-radius: 14px;

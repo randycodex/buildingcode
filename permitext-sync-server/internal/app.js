@@ -1,6 +1,8 @@
 import { renderResearchSpendPanel } from "./research-spend.js";
 
 const accountSessionKey = "permitext:webAccount:v1";
+const consoleGate = document.querySelector("#console-gate");
+const consoleContent = document.querySelector("#console-content");
 const statusElement = document.querySelector("#status");
 const summaryElement = document.querySelector("#summary");
 const tabs = document.querySelector(".tabs");
@@ -1342,7 +1344,8 @@ function renderAll() {
   renderedTabs.clear();
   renderActiveTab();
   tabs.hidden = false;
-  statusElement.hidden = true;
+  consoleContent.hidden = false;
+  consoleGate.hidden = true;
 }
 
 async function refreshEvaluations() {
@@ -1382,7 +1385,8 @@ async function loadData() {
     ]);
     renderAll();
   } catch (error) {
-    statusElement.hidden = false;
+    consoleContent.hidden = true;
+    consoleGate.hidden = false;
     statusElement.classList.add("is-error");
     statusElement.textContent = error.message;
   }
