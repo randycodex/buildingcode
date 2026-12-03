@@ -241,6 +241,8 @@ html body .report-page-edit-overlay :is(textarea,input,[contenteditable]) {box-s
 html body .report-screen .report-page-edit-overlay .tiptap,
 html body .report-screen .report-page-edit-overlay .tiptap :is(p,span,strong,em,u,s,h1,h2,h3,th,td) {color:var(--report-page-ink) !important;}
 .report-page-edit-overlay .report-rich-editor .tiptap p {margin:0 0 10pt;}
+/* The report renderer uses the same line spacing for entered and wrapped lines. */
+.report-page-edit-overlay .report-rich-editor[data-kind="paragraph"] .tiptap p {margin:0;}
 .report-page-edit-overlay .report-rich-editor[data-kind="list"] .tiptap p {position:relative;list-style:none;padding-inline-start:12pt;}
 .report-page-edit-overlay .report-rich-editor[data-kind="list"] .tiptap p::before {position:absolute;inset-inline:0 auto;content:'•';}
 .report-page-edit-overlay .report-rich-editor[data-kind="list"][data-list-style="ordered"] .tiptap p::before {content:counter(report-item) '.';}
