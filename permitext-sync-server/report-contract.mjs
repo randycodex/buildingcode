@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeNotebookEvidenceLinks, validateNotebookDocument, notebookPlainText } from "./notebook-contract.mjs";
 import { normalizedResearchProjectStructuredFacts, projectFactProjectionVersion } from "./project-fact-projection.mjs";
-import { normalizeReportRuns } from "./public/report-rich-text.js";
+import { normalizeReportRuns, trimReportParagraph } from "./public/report-rich-text.js";
 import { normalizeSourceFormatting } from "./public/report-source-formatting.js";
 import { tableDisplayCells } from "./public/notebook-content.js";
 import {normalizeReportCalculation} from './calculation-contract.mjs';
@@ -52,8 +52,9 @@ const referencedBlockKinds = new Set(
 const maximumDraftBlocks = 200;
 const maximumAuthoredTextLength = 20_000;
 
-function requiredText(value, label, maximum = 500) {
-  const normalized = String(value || "").trim();
+function requiredText(value, label, maximum = 500, {preserveTrailingSpaces = false} = {}) {
+  const text = String(value || "");
+  const normalized = preserveTrailingSpaces ? trimReportParagraph(text) : text.trim();
   if (!normalized || normalized.length > maximum) {
     throw new Error(`Invalid ${label}.`);
   }
@@ -153,7 +154,7 @@ export function stableReportJSON(value) {
   return JSON.stringify(stableValue(value));
 }
 
-function normalizeAuthoredBlock(block, kind) {
+function normalizeAuthoredBlock(block, kind, {preserveTrailingSpaces = false} = {}) {
   if (block.notebookDocument) {
     if (kind !== 'paragraph' || block.derivedFrom?.kind !== 'notebookCard') throw new Error('Rich Note snapshots require Note provenance.');
     const notebookDocument = validateNotebookDocument(block.notebookDocument).document;
@@ -169,20 +170,22 @@ function normalizeAuthoredBlock(block, kind) {
     if (!items.length || items.length > 100) throw new Error("Report lists require 1 to 100 items.");
     return { items,
       ...(block.listStyle === "ordered" ? {listStyle: "ordered"} : {}),
-      ...(block.richText ? {richText: normalizeReportRuns(block.richText, items.join("\n"), true)} : {}),
+      ...(block.richText ? {richText: normalizeReportRuns(block.richText, items.join("\n"), {list:true})} : {}),
       ...normalizePromotedNoteProvenance(block)
     };
   }
+  const text = requiredText(
+    block.text,
+    kind === "heading" ? "Report heading" : "Report paragraph",
+    kind === "heading" ? 500 : maximumAuthoredTextLength,
+    {preserveTrailingSpaces}
+  );
   return {
-    text: requiredText(
-      block.text,
-      kind === "heading" ? "Report heading" : "Report paragraph",
-      kind === "heading" ? 500 : maximumAuthoredTextLength
-    ),
+    text,
     ...(kind === "heading" && block.headingLevel !== undefined ? {
       headingLevel: block.headingLevel
     } : {}),
-    ...(block.richText ? {richText: normalizeReportRuns(block.richText, String(block.text || "").trim())} : {}),
+    ...(block.richText ? {richText: normalizeReportRuns(block.richText, text, {preserveTrailingSpaces})} : {}),
     ...normalizePromotedNoteProvenance(block)
   };
 }
@@ -209,7 +212,7 @@ export function normalizeReportDraftBlock(block, index = 0) {
     return {
       ...normalized,
       sourceClassification: "user-authored",
-      ...normalizeAuthoredBlock(block, kind)
+      ...normalizeAuthoredBlock(block, kind, {preserveTrailingSpaces: kind === "paragraph"})
     };
   }
   if (!referencedBlockKinds.has(kind)) throw new Error("Unsupported Report source block.");

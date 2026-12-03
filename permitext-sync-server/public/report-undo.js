@@ -1,3 +1,5 @@
+import {trimReportParagraph} from './report-rich-text.js?v=2';
+
 // Session history contains editable content only. Saving and undoing never
 // rewind the Report's server ID, revision, or issued versions.
 // Empty editor blocks remain in session history so insertion and removal are
@@ -12,7 +14,7 @@ const content = draft => JSON.stringify({title:String(draft.title || '').trim(),
   pageFormat: draft.pageFormat || 'letter',
   reportDate:Number.isFinite(Date.parse(draft.reportDate)) ? new Date(draft.reportDate).toISOString() : draft.reportDate,
   introduction:String(draft.introduction || '').trim(), blocks:draft.blocks.map(({order,sourceClassification,...block})=>{
-    if (typeof block.text === 'string') block.text = block.text.trim();
+    if (typeof block.text === 'string') block.text = block.kind === 'paragraph' ? trimReportParagraph(block.text) : block.text.trim();
     if (typeof block.label === 'string') block.label = block.label.trim().slice(0,500);
     if (block.items) block.items = block.items.map(item=>item.trim()).filter(Boolean);
     if (block.listStyle === 'bullet') delete block.listStyle;

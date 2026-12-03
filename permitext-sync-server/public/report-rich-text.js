@@ -26,9 +26,16 @@ export function sliceReportRuns(runs, start, end) {
     return to > from ? [{...run, text: run.text.slice(from, to)}] : [];
   }));
 }
-function trimRuns(runs) {
+export function trimReportParagraph(text) {
+  const end = text.trimEnd().length;
+  const spaces = text.slice(end).match(/^[ \u00a0]+/)?.[0].length || 0;
+  return text.slice(0, end + spaces).trimStart();
+}
+
+function trimRuns(runs, preserveTrailingSpaces = false) {
   const text = reportRunsText(runs);
-  return sliceReportRuns(runs, text.length - text.trimStart().length, text.trimEnd().length);
+  const start = text.length - text.trimStart().length;
+  return sliceReportRuns(runs, start, preserveTrailingSpaces ? start + trimReportParagraph(text).length : text.trimEnd().length);
 }
 export function reportRunsLines(runs) {
   const text = reportRunsText(runs);
@@ -39,7 +46,7 @@ export function reportRunsLines(runs) {
     return value;
   });
 }
-export function canonicalReportRuns(value, {list = false} = {}) {
+export function canonicalReportRuns(value, {list = false, preserveTrailingSpaces = false} = {}) {
   if (!Array.isArray(value) || value.length > 5000) throw new Error('Invalid Report formatting.');
   let total = 0;
   let runs = value.map(run => {
@@ -58,13 +65,13 @@ export function canonicalReportRuns(value, {list = false} = {}) {
     return result;
   });
   if (list) {
-    const lines = reportRunsLines(runs).map(trimRuns).filter(line => reportRunsText(line));
+    const lines = reportRunsLines(runs).map(line => trimRuns(line)).filter(line => reportRunsText(line));
     runs = lines.flatMap((line, index) => index ? [{text:'\n'}, ...line] : line);
   }
-  return compact(trimRuns(runs));
+  return compact(trimRuns(runs, preserveTrailingSpaces));
 }
-export function normalizeReportRuns(value, expectedText, list = false) {
-  const runs = canonicalReportRuns(value, {list});
+export function normalizeReportRuns(value, expectedText, options) {
+  const runs = canonicalReportRuns(value, options);
   if (reportRunsText(runs) !== expectedText) throw new Error('Report formatting does not match its text.');
   return runs;
 }

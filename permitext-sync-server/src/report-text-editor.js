@@ -82,7 +82,10 @@ export function createReportFormatting({onChange, onInsert, onUndo, onRedo, canU
     entry.element.querySelector('[contenteditable]')?.setAttribute('aria-label',`Report ${entry.block.kind === 'list' ? 'list items' : entry.block.kind}`);
   };
   const store = (entry, typing = false) => {
-    const runs = canonicalReportRuns(reportDocumentRuns(entry.editor.getJSON()),{list:entry.block.kind === 'list'});
+    const runs = canonicalReportRuns(reportDocumentRuns(entry.editor.getJSON()), {
+      list: entry.block.kind === 'list',
+      preserveTrailingSpaces: entry.block.kind === 'paragraph'
+    });
     if (entry.block.kind === 'list') {entry.block.items = reportRunsText(runs).split('\n'); delete entry.block.text;}
     else {entry.block.text = reportRunsText(runs); delete entry.block.items;}
     entry.block.richText = runs;

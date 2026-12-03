@@ -50800,21 +50800,25 @@ function pZ(e, t, n) {
 	}));
 }
 function mZ(e) {
-	let t = uZ(e);
-	return pZ(e, t.length - t.trimStart().length, t.trimEnd().length);
+	let t = e.trimEnd().length, n = e.slice(t).match(/^[ \u00a0]+/)?.[0].length || 0;
+	return e.slice(0, t + n).trimStart();
 }
-function hZ(e) {
+function hZ(e, t = !1) {
+	let n = uZ(e), r = n.length - n.trimStart().length;
+	return pZ(e, r, t ? r + mZ(n).length : n.trimEnd().length);
+}
+function gZ(e) {
 	let t = uZ(e), n = 0;
 	return t.split("\n").map((t) => {
 		let r = pZ(e, n, n + t.length);
 		return n += t.length + 1, r;
 	});
 }
-function gZ(e, { list: t = !1 } = {}) {
+function _Z(e, { list: t = !1, preserveTrailingSpaces: n = !1 } = {}) {
 	if (!Array.isArray(e) || e.length > 5e3) throw Error("Invalid Report formatting.");
-	let n = 0, r = e.map((e) => {
+	let r = 0, i = e.map((e) => {
 		if (!e || typeof e.text != "string") throw Error("Invalid Report formatted text.");
-		if (n += e.text.length, n > 21e4) throw Error("Report formatted text is too long.");
+		if (r += e.text.length, r > 21e4) throw Error("Report formatted text is too long.");
 		let t = { text: e.text };
 		for (let n of [
 			"bold",
@@ -50832,16 +50836,16 @@ function gZ(e, { list: t = !1 } = {}) {
 		}
 		return t;
 	});
-	return t && (r = hZ(r).map(mZ).filter((e) => uZ(e)).flatMap((e, t) => t ? [{ text: "\n" }, ...e] : e)), fZ(mZ(r));
+	return t && (i = gZ(i).map((e) => hZ(e)).filter((e) => uZ(e)).flatMap((e, t) => t ? [{ text: "\n" }, ...e] : e)), fZ(hZ(i, n));
 }
-function _Z(e) {
+function vZ(e) {
 	let t = e.kind === "list" ? (e.items || []).join("\n") : e.text || "";
 	return e.richText || [{ text: t }];
 }
-function vZ(e) {
+function yZ(e) {
 	return {
 		type: "doc",
-		content: hZ(e).map((e) => ({
+		content: gZ(e).map((e) => ({
 			type: "paragraph",
 			content: e.map((e) => ({
 				type: "text",
@@ -50860,7 +50864,7 @@ function vZ(e) {
 		}))
 	};
 }
-function yZ(e) {
+function bZ(e) {
 	return fZ((e.content || []).flatMap((e, t) => [...t ? [{ text: "\n" }] : [], ...(e.content || []).map((e) => {
 		let t = { text: e.type === "hardBreak" ? "\n" : e.text || "" };
 		for (let n of e.marks || []) [
@@ -50875,19 +50879,19 @@ function yZ(e) {
 }
 //#endregion
 //#region public/report-source-formatting.js
-var bZ = [
+var xZ = [
 	"bold",
 	"italic",
 	"underline",
 	"strike",
 	"highlight"
 ];
-function xZ(e) {
+function SZ(e) {
 	let t = [];
 	for (let n of [...e].sort((e, t) => e[0] - t[0] || e[1] - t[1])) t.length && n[0] <= t.at(-1)[1] ? t.at(-1)[1] = Math.max(t.at(-1)[1], n[1]) : t.push([...n]);
 	return t;
 }
-function SZ(e) {
+function CZ(e) {
 	if (e === void 0) return [];
 	if (!Array.isArray(e) || e.length > 200) throw Error("Invalid Report source formatting.");
 	let t = /* @__PURE__ */ new Map(), n = 0, r = 0;
@@ -50902,17 +50906,17 @@ function SZ(e) {
 		let a = i.formats || {};
 		if (!a || typeof a != "object" || Array.isArray(a)) throw Error("Invalid Report source styles.");
 		for (let [o, s] of Object.entries(a)) {
-			if (!bZ.includes(o) || !Array.isArray(s)) throw Error("Invalid Report source style.");
+			if (!xZ.includes(o) || !Array.isArray(s)) throw Error("Invalid Report source style.");
 			if (r += s.length, n > 5e5 || r > 1e3) throw Error("Too much Report source formatting.");
 			for (let e of s) if (!Array.isArray(e) || e.length !== 2 || !e.every(Number.isSafeInteger) || e[0] < 0 || e[1] <= e[0] || e[1] > i.text.length) throw Error("Invalid Report formatting range.");
-			let a = t.get(e).formats, c = xZ([...a[o] || [], ...s]);
+			let a = t.get(e).formats, c = SZ([...a[o] || [], ...s]);
 			c.length && (a[o] = c);
 		}
 	}
 	if (n > 5e5) throw Error("Too much Report source formatting.");
 	return [...t.values()].filter((e) => Object.keys(e.formats).length);
 }
-function CZ(e, t = [], n = "highlight") {
+function wZ(e, t = [], n = "highlight") {
 	let r = [];
 	for (let i of t) {
 		let t = i.formats?.[n] || [];
@@ -50922,10 +50926,10 @@ function CZ(e, t = [], n = "highlight") {
 			n >= 0 && e.text.indexOf(i.text, n + 1) < 0 && r.push(...t.map(([e, t]) => [e + n, t + n]));
 		}
 	}
-	return xZ(r);
+	return SZ(r);
 }
-function wZ(e, t = []) {
-	let n = new Map(bZ.map((n) => [n, CZ(e, t, n)]));
+function TZ(e, t = []) {
+	let n = new Map(xZ.map((n) => [n, wZ(e, t, n)]));
 	e.superscriptRanges?.length && n.set("superscript", e.superscriptRanges);
 	let r = [.../* @__PURE__ */ new Set([
 		0,
@@ -50938,22 +50942,22 @@ function wZ(e, t = []) {
 		return o;
 	}).filter((e) => e.text);
 }
-function TZ(e, t, n, r, i = !1) {
-	if (!bZ.includes(r)) throw Error("Invalid Report source style.");
+function EZ(e, t, n, r, i = !1) {
+	if (!xZ.includes(r)) throw Error("Invalid Report source style.");
 	let a = {};
-	for (let o of bZ) {
-		let s = CZ(t, e, o);
-		o === r && (s = i ? s.flatMap(([e, t]) => t <= n[0] || e >= n[1] ? [[e, t]] : [[e, Math.min(t, n[0])], [Math.max(e, n[1]), t]].filter(([e, t]) => t > e)) : xZ([...s, n])), s.length && (a[o] = s);
+	for (let o of xZ) {
+		let s = wZ(t, e, o);
+		o === r && (s = i ? s.flatMap(([e, t]) => t <= n[0] || e >= n[1] ? [[e, t]] : [[e, Math.min(t, n[0])], [Math.max(e, n[1]), t]].filter(([e, t]) => t > e)) : SZ([...s, n])), s.length && (a[o] = s);
 	}
-	return SZ([...e.filter((e) => e.key !== t.key), {
+	return CZ([...e.filter((e) => e.key !== t.key), {
 		key: t.key,
 		text: t.text,
 		formats: a
 	}]);
 }
-function EZ({ onChange: e, isCurrent: t }) {
+function DZ({ onChange: e, isCurrent: t }) {
 	let n = /* @__PURE__ */ new Set(), r = [], i = !1, a = (e) => !i && t() && e.element.isConnected && e.element.getClientRects().length > 0 && e.element.textContent === e.part.text, o = (e) => {
-		e.element.replaceChildren(...wZ(e.part, e.block.sourceFormatting).map((e) => {
+		e.element.replaceChildren(...TZ(e.part, e.block.sourceFormatting).map((e) => {
 			let t = document.createTextNode(e.text);
 			for (let [n, r] of [
 				["bold", "strong"],
@@ -50986,7 +50990,7 @@ function EZ({ onChange: e, isCurrent: t }) {
 			}
 			r.sort((e, t) => e.entry.element.compareDocumentPosition(t.entry.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 		}
-	}, c = (e, t) => CZ(e.entry.part, e.entry.block.sourceFormatting, t).some(([t, n]) => t <= e.range[0] && n >= e.range[1]), l = (e, t) => {
+	}, c = (e, t) => wZ(e.entry.part, e.entry.block.sourceFormatting, t).some(([t, n]) => t <= e.range[0] && n >= e.range[1]), l = (e, t) => {
 		let n = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r;
 		for (; r = n.nextNode();) {
 			if (t <= r.length) return [r, t];
@@ -51016,16 +51020,16 @@ function EZ({ onChange: e, isCurrent: t }) {
 			r = r.filter((e) => n.has(e.entry));
 		},
 		capture: s,
-		snapshotRuns: (e, t) => wZ([...n].find((n) => n.block === e && n.part.text === t)?.part || {
+		snapshotRuns: (e, t) => TZ([...n].find((n) => n.block === e && n.part.text === t)?.part || {
 			key: `${e.kind}:text::0`,
 			text: t
 		}, e.sourceFormatting),
 		hasSelection: () => r.length > 0 && r.every((e) => a(e.entry)),
 		isActive: (e) => r.length > 0 && r.every((t) => c(t, e)),
 		toggle(t) {
-			if (!bZ.includes(t) || !r.length || !r.every((e) => a(e.entry))) return;
+			if (!xZ.includes(t) || !r.length || !r.every((e) => a(e.entry))) return;
 			let i = [...r], u = i.every((e) => c(e, t)), d = /* @__PURE__ */ new Map();
-			for (let { entry: e, range: n } of i) d.set(e.block, TZ(d.get(e.block) || e.block.sourceFormatting || [], e.part, n, t, u));
+			for (let { entry: e, range: n } of i) d.set(e.block, EZ(d.get(e.block) || e.block.sourceFormatting || [], e.part, n, t, u));
 			d.forEach((e, t) => {
 				e.length ? t.sourceFormatting = e : delete t.sourceFormatting;
 			});
@@ -51042,11 +51046,11 @@ function EZ({ onChange: e, isCurrent: t }) {
 }
 //#endregion
 //#region src/report-text-editor.js
-var DZ = Df.create({
+var OZ = Df.create({
 	name: "doc",
 	topNode: !0,
 	content: "paragraph+"
-}), OZ = Df.create({
+}), kZ = Df.create({
 	name: "paragraph",
 	group: "block",
 	content: "inline*",
@@ -51059,7 +51063,7 @@ var DZ = Df.create({
 		{ tag: "li" }
 	],
 	renderHTML: () => ["p", 0]
-}), kZ = Df.create({
+}), AZ = Df.create({
 	name: "hardBreak",
 	inline: !0,
 	group: "inline",
@@ -51069,11 +51073,11 @@ var DZ = Df.create({
 	addKeyboardShortcuts() {
 		return { "Shift-Enter": () => this.editor.commands.insertContent({ type: "hardBreak" }) };
 	}
-}), AZ = $d.create({
+}), jZ = $d.create({
 	name: "highlight",
 	parseHTML: () => [{ tag: "mark" }],
 	renderHTML: () => ["mark", 0]
-}), jZ = $d.create({
+}), MZ = $d.create({
 	name: "link",
 	inclusive: !1,
 	addAttributes: () => ({ href: {
@@ -51089,15 +51093,15 @@ var DZ = Df.create({
 		cu(e, { rel: "noopener noreferrer" }),
 		0
 	]
-}), MZ = (e) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${e.map((e) => `<path d="${e}"/>`).join("")}</svg>`, NZ = MZ([
+}), NZ = (e) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${e.map((e) => `<path d="${e}"/>`).join("")}</svg>`, PZ = NZ([
 	"M5 12l6-8 5 4-6 8-5-4Z",
 	"M5 12l-2 5h6",
 	"M2 19h15"
 ]);
-function PZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () => !1, canRedo: a = () => !1, onError: o = () => {}, isCurrent: s = () => !0 }) {
+function FZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () => !1, canRedo: a = () => !1, onError: o = () => {}, isCurrent: s = () => !0 }) {
 	let c = document.createElement("div");
 	c.className = "report-format-toolbar", c.setAttribute("role", "toolbar"), c.setAttribute("aria-label", "Report formatting");
-	let l = null, u = !1, d = null, f = /* @__PURE__ */ new Set(), p = [], m = EZ({
+	let l = null, u = !1, d = null, f = /* @__PURE__ */ new Set(), p = [], m = DZ({
 		onChange: e,
 		isCurrent: s
 	}), h = () => !u && s() && l && !l.editor.isDestroyed && l.element.isConnected, g = () => {
@@ -51114,9 +51118,9 @@ function PZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 		return i.type = "button", i.title = e, i.setAttribute("aria-label", e), i.innerHTML = t, i.addEventListener("mousedown", (e) => e.preventDefault()), i.addEventListener("click", () => {
 			!u && s() && (!r || h()) && n();
 		}), r && p.push(i), i;
-	}, v = /* @__PURE__ */ new Map(), y = _("Undo", MZ(["M7 4 3 8l4 4", "M3 8h8a5 5 0 0 1 0 10H8"]), () => n?.(), !1);
+	}, v = /* @__PURE__ */ new Map(), y = _("Undo", NZ(["M7 4 3 8l4 4", "M3 8h8a5 5 0 0 1 0 10H8"]), () => n?.(), !1);
 	y.className = "report-format-undo", y.title = "Undo (⌘Z / Ctrl+Z)", c.append(y);
-	let b = _("Redo", MZ(["M13 4l4 4-4 4", "M17 8H9a5 5 0 0 0 0 10h3"]), () => r?.(), !1);
+	let b = _("Redo", NZ(["M13 4l4 4-4 4", "M17 8H9a5 5 0 0 0 0 10h3"]), () => r?.(), !1);
 	b.className = "report-format-redo", b.title = "Redo (⌘⇧Z / Ctrl+Shift+Z)", c.append(b);
 	for (let [e, t, n] of [
 		[
@@ -51142,7 +51146,7 @@ function PZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 		[
 			"highlight",
 			"Highlight",
-			NZ
+			PZ
 		]
 	]) {
 		let r = _(t, n, () => {
@@ -51168,17 +51172,20 @@ function PZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 	let S = (e) => {
 		e.element.dataset.kind = e.block.kind, e.element.dataset.headingLevel = String(e.block.headingLevel || 1), e.element.dataset.listStyle = e.block.listStyle || "bullet", e.element.querySelector("[contenteditable]")?.setAttribute("aria-label", `Report ${e.block.kind === "list" ? "list items" : e.block.kind}`);
 	}, C = (t, n = !1) => {
-		let r = gZ(yZ(t.editor.getJSON()), { list: t.block.kind === "list" });
+		let r = _Z(bZ(t.editor.getJSON()), {
+			list: t.block.kind === "list",
+			preserveTrailingSpaces: t.block.kind === "paragraph"
+		});
 		t.block.kind === "list" ? (t.block.items = uZ(r).split("\n"), delete t.block.text) : (t.block.text = uZ(r), delete t.block.items), t.block.richText = r, e(t.block, { group: n ? `text:${t.block.id}` : null }), g();
 	}, w = (e, t = {}) => {
 		h() && (l.block.kind = e, delete l.block.headingLevel, delete l.block.listStyle, Object.assign(l.block, t), S(l), C(l), l.editor.commands.focus());
 	};
 	x.addEventListener("change", () => w(x.value.startsWith("heading") ? "heading" : "paragraph", x.value.startsWith("heading") ? { headingLevel: Number(x.value.slice(-1)) } : {})), p.push(x), c.append(x);
-	let T = _("Bulleted list", MZ(["M7 5h10M7 10h10M7 15h10", "M3 4.5h.5v.5H3zM3 9.5h.5v.5H3zM3 14.5h.5v.5H3z"]), () => w(l.block.kind === "list" && l.block.listStyle !== "ordered" ? "paragraph" : "list", { listStyle: "bullet" })), E = _("Numbered list", MZ(["M8 5h9M8 10h9M8 15h9", "M2 3h1v4M2 9c3-2 3 1 0 3h3M2 15h2l-1 1c3 0 2 3-1 2"]), () => w(l.block.kind === "list" && l.block.listStyle === "ordered" ? "paragraph" : "list", { listStyle: "ordered" }));
+	let T = _("Bulleted list", NZ(["M7 5h10M7 10h10M7 15h10", "M3 4.5h.5v.5H3zM3 9.5h.5v.5H3zM3 14.5h.5v.5H3z"]), () => w(l.block.kind === "list" && l.block.listStyle !== "ordered" ? "paragraph" : "list", { listStyle: "bullet" })), E = _("Numbered list", NZ(["M8 5h9M8 10h9M8 15h9", "M2 3h1v4M2 9c3-2 3 1 0 3h3M2 15h2l-1 1c3 0 2 3-1 2"]), () => w(l.block.kind === "list" && l.block.listStyle === "ordered" ? "paragraph" : "list", { listStyle: "ordered" }));
 	c.append(T, E);
 	let D = document.createElement("span");
 	D.className = "report-format-link";
-	let O = _("Link", MZ(["M8 6l2-2a4 4 0 0 1 6 6l-2 2M12 14l-2 2a4 4 0 0 1-6-6l2-2M7 13l6-6"]), () => {
+	let O = _("Link", NZ(["M8 6l2-2a4 4 0 0 1 6 6l-2 2M12 14l-2 2a4 4 0 0 1-6-6l2-2M7 13l6-6"]), () => {
 		if (d) {
 			N();
 			return;
@@ -51289,19 +51296,19 @@ function PZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 			return n.editor = new Tf({
 				element: t,
 				extensions: [
-					DZ,
 					OZ,
-					_C,
 					kZ,
+					_C,
+					AZ,
 					y_,
 					D_,
 					j_,
 					A_,
-					AZ,
 					jZ,
+					MZ,
 					cZ
 				],
-				content: vZ(_Z(e)),
+				content: yZ(vZ(e)),
 				editorProps: {
 					attributes: {
 						role: "textbox",
@@ -51338,7 +51345,7 @@ function PZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 }
 //#endregion
 //#region src/notebook-editor.js
-var FZ = new Set(SX), IZ = {
+var IZ = new Set(SX), LZ = {
 	BC: "Building Code",
 	EBC: "Existing Building Code",
 	BC68: "1968 Building Code",
@@ -51357,16 +51364,16 @@ var FZ = new Set(SX), IZ = {
 	T28: "Administrative Code Title 28",
 	LL: "Construction-Related Local Laws"
 };
-function LZ(e, t) {
+function RZ(e, t) {
 	if (!["selectedPassage", "canonicalSection"].includes(e)) return;
-	let n = String(t || "").split(/\s*[·§]\s*/, 1)[0].trim().replace(/\s+\(?\d{4}\)?$/, ""), r = Object.keys(IZ).find((e) => e === n.toUpperCase() || IZ[e].toLowerCase() === n.toLowerCase());
+	let n = String(t || "").split(/\s*[·§]\s*/, 1)[0].trim().replace(/\s+\(?\d{4}\)?$/, ""), r = Object.keys(LZ).find((e) => e === n.toUpperCase() || LZ[e].toLowerCase() === n.toLowerCase());
 	if (r) return { "--notebook-reference-color": `var(--notebook-reference-${r.toLowerCase()}, LinkText)` };
 }
-function RZ(e) {
-	return String(e || "Linked item").trim().replace(/^([A-Z][A-Z0-9]{0,4})\s+(§\s*)/, (e, t, n) => `${IZ[t] || t} · ${n}`);
+function zZ(e) {
+	return String(e || "Linked item").trim().replace(/^([A-Z][A-Z0-9]{0,4})\s+(§\s*)/, (e, t, n) => `${LZ[t] || t} · ${n}`);
 }
-function zZ(e, t) {
-	let n = RZ(t);
+function BZ(e, t) {
+	let n = zZ(t);
 	if (e === "researchAnswer") return {
 		meta: "Research",
 		title: "Research answer",
@@ -51388,8 +51395,8 @@ function zZ(e, t) {
 		preview: ""
 	};
 }
-function BZ(e, t) {
-	let n = zZ(e, t);
+function VZ(e, t) {
+	let n = BZ(e, t);
 	return [
 		_.createElement("span", {
 			className: "notebook-reference-meta",
@@ -51405,7 +51412,7 @@ function BZ(e, t) {
 		}, n.preview) : null
 	].filter(Boolean);
 }
-var VZ = wB({
+var HZ = wB({
 	type: "permitextReference",
 	propSchema: {
 		referenceKind: {
@@ -51422,7 +51429,7 @@ var VZ = wB({
 			let { referenceKind: t, referenceID: n, label: r } = e.props;
 			return _.createElement("span", {
 				className: "notebook-reference-chip",
-				style: LZ(t, r),
+				style: RZ(t, r),
 				"data-permitext-reference": "true",
 				"data-reference-kind": t,
 				"data-reference-id": n,
@@ -51432,7 +51439,7 @@ var VZ = wB({
 				className: "notebook-passage-source",
 				"aria-label": `Open ${r}`,
 				title: "Open source in Reader"
-			}, ...BZ(t, r)), _.createElement("button", {
+			}, ...VZ(t, r)), _.createElement("button", {
 				type: "button",
 				className: "notebook-passage-toggle",
 				"data-notebook-passage-toggle": "true",
@@ -51442,13 +51449,13 @@ var VZ = wB({
 		return _.createElement("button", {
 			type: "button",
 			className: "notebook-reference-chip",
-			style: LZ(e.props.referenceKind, e.props.label),
+			style: RZ(e.props.referenceKind, e.props.label),
 			"data-permitext-reference": "true",
 			"data-reference-kind": e.props.referenceKind,
 			"data-reference-id": e.props.referenceID,
 			"data-reference-label": e.props.label,
 			"aria-label": `Open ${e.props.label}`
-		}, ...BZ(e.props.referenceKind, e.props.label));
+		}, ...VZ(e.props.referenceKind, e.props.label));
 	},
 	toExternalHTML: ({ inlineContent: e }) => _.createElement("span", {
 		className: "notebook-reference-chip",
@@ -51456,8 +51463,8 @@ var VZ = wB({
 		"data-reference-kind": e.props.referenceKind,
 		"data-reference-id": e.props.referenceID,
 		"data-reference-label": e.props.label
-	}, ...BZ(e.props.referenceKind, e.props.label))
-}), HZ = Object.fromEntries(Object.entries(ky).filter(([e]) => FZ.has(e)).map(([e, t]) => {
+	}, ...VZ(e.props.referenceKind, e.props.label))
+}), UZ = Object.fromEntries(Object.entries(ky).filter(([e]) => IZ.has(e)).map(([e, t]) => {
 	if (![
 		"paragraph",
 		"heading",
@@ -51495,18 +51502,18 @@ var VZ = wB({
 			}
 		}
 	}];
-})), UZ = My.backgroundColor, WZ = {
-	...UZ,
+})), WZ = My.backgroundColor, GZ = {
+	...WZ,
 	implementation: {
-		...UZ.implementation,
-		mark: UZ.implementation.mark.extend({ parseHTML() {
+		...WZ.implementation,
+		mark: WZ.implementation.mark.extend({ parseHTML() {
 			return [{
 				tag: "mark",
 				getAttrs: () => ({ stringValue: "yellow" })
 			}, ...this.parent?.() || []];
 		} })
 	}
-}, GZ = tv({
+}, KZ = tv({
 	type: "superscript",
 	propSchema: "boolean"
 }, {
@@ -51518,7 +51525,7 @@ var VZ = wB({
 		};
 	},
 	parse: (e) => e.tagName === "SUP" || e.style.verticalAlign === "super" || void 0
-}), KZ = tv({
+}), qZ = tv({
 	type: "fontSize",
 	propSchema: "string"
 }, {
@@ -51531,19 +51538,19 @@ var VZ = wB({
 	},
 	parse: (e) => fX(e.style.fontSize)
 });
-function qZ(e) {
+function JZ(e) {
 	return e && {
 		"--notebook-text-color-light": e.light,
 		"--notebook-text-color-dark": e.dark
 	};
 }
-var JZ = tv({
+var YZ = tv({
 	type: "textColor",
 	propSchema: "string"
 }, {
 	render: (e) => {
 		let t = document.createElement("span");
-		for (let [n, r] of Object.entries(qZ(dX(e)) || {})) t.style.setProperty(n, r);
+		for (let [n, r] of Object.entries(JZ(dX(e)) || {})) t.style.setProperty(n, r);
 		return {
 			dom: t,
 			contentDOM: t
@@ -51560,24 +51567,24 @@ var JZ = tv({
 		let t = e.getAttribute("data-notebook-text-color");
 		if (dX(t)) return t;
 	}
-}), YZ = Fy.create({
-	blockSpecs: HZ,
+}), XZ = Fy.create({
+	blockSpecs: UZ,
 	inlineContentSpecs: {
 		...Ny,
-		permitextReference: VZ
+		permitextReference: HZ
 	},
 	styleSpecs: {
 		bold: My.bold,
 		italic: My.italic,
 		strike: My.strike,
 		underline: My.underline,
-		backgroundColor: WZ,
-		textColor: JZ,
-		superscript: GZ,
-		fontSize: KZ
+		backgroundColor: GZ,
+		textColor: YZ,
+		superscript: KZ,
+		fontSize: qZ
 	}
 });
-function XZ(e) {
+function ZZ(e) {
 	let t = [
 		2,
 		3,
@@ -51612,9 +51619,9 @@ function XZ(e) {
 		label: "Delete table"
 	}), t;
 }
-function ZZ(e, t) {
+function QZ(e, t) {
 	if (t === "append-column") {
-		let t = XZ(e).find((e) => e.value === "column");
+		let t = ZZ(e).find((e) => e.value === "column");
 		return !t || t.disabled ? !1 : e.exec((e, t, n) => {
 			let { map: r, tableStart: i, top: a } = dp(e), o = i + r.map[a * r.width + r.width - 1];
 			return mp(e.apply(e.tr.setSelection(V.create(e.doc, o + 2))), t && ((n) => {
@@ -51624,7 +51631,7 @@ function ZZ(e, t) {
 	}
 	let n = /^insert-([1-9][0-9]?)x([1-9][0-9]?)$/.exec(t);
 	if (n && (Number(n[1]) > 50 || Number(n[2]) > 20)) return !1;
-	let r = XZ(e).find((e) => e.value === t);
+	let r = ZZ(e).find((e) => e.value === t);
 	if (!n && (!r || r.disabled)) return !1;
 	let i = e.getTextCursorPosition().block;
 	if (t.startsWith("insert-")) {
@@ -51671,7 +51678,7 @@ function ZZ(e, t) {
 	}
 	return !0;
 }
-function QZ({ editor: e, options: t }) {
+function $Z({ editor: e, options: t }) {
 	let [n, r] = (0, _.useState)(!1), [i, a] = (0, _.useState)(""), [o, s] = (0, _.useState)(""), [c, l] = (0, _.useState)(""), u = (0, _.useRef)(null), d = (0, _.useRef)(null), f = (0, _.useRef)(null), p = () => {
 		let t = e._tiptapEditor.state;
 		return {
@@ -51828,17 +51835,17 @@ function QZ({ editor: e, options: t }) {
 		label: _.createElement("span", { className: "notebook-format-color-option" }, _.createElement("span", {
 			className: "notebook-format-color-swatch",
 			"aria-hidden": "true",
-			style: t.light ? qZ(t) : void 0
+			style: t.light ? JZ(t) : void 0
 		}), t.label)
 	})), j = O("Text color", _.createElement("span", {
 		className: "notebook-format-color-icon",
 		"aria-hidden": "true",
-		style: qZ(dX(h.styles.textColor))
+		style: JZ(dX(h.styles.textColor))
 	}, "A"), A, (t) => t === "default" ? e.removeStyles({ textColor: "" }) : e.addStyles({ textColor: t }), !v), M = y?.props?.lineSpacing || "normal", N = O("Line spacing", C(["M5 3v14M2 6l3-3 3 3M2 14l3 3 3-3", "M11 4h7m-7 6h7m-7 6h7"]), lX.map((e) => ({
 		value: e,
 		label: e === "normal" ? "Default" : e === "1" ? "1 · Single" : e === "2" ? "2 · Double" : e,
 		selected: M === e
-	})), (t) => e.transact(() => g.forEach((n) => e.updateBlock(n, { props: { lineSpacing: t } }))), !g.length), ee = O("Table", C(["M4 4h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z", "M3 8h14M3 12h14M8 4v12m4-12v12"]), XZ(e), (t) => ZZ(e, t)), P = _.createElement(aJ, {
+	})), (t) => e.transact(() => g.forEach((n) => e.updateBlock(n, { props: { lineSpacing: t } }))), !g.length), ee = O("Table", C(["M4 4h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z", "M3 8h14M3 12h14M8 4v12m4-12v12"]), ZZ(e), (t) => QZ(e, t)), P = _.createElement(aJ, {
 		position: "bottom-start",
 		offset: 8,
 		withinPortal: !1,
@@ -51970,7 +51977,7 @@ function QZ({ editor: e, options: t }) {
 		}
 	}, t.toolbarStatusElement ? null : t.status || ""));
 }
-function $Z(e) {
+function eQ(e) {
 	let t = String(e?.referenceKind || "").trim(), n = String(e?.referenceID || "").trim(), r = String(e?.label || "").trim();
 	if (!xX.includes(t) || !n || !r) throw Error("A Notebook reference requires a supported kind, ID, and label.");
 	return {
@@ -51979,7 +51986,7 @@ function $Z(e) {
 		label: r
 	};
 }
-function eQ(e) {
+function tQ(e) {
 	return hX({
 		schema: _X,
 		schemaVersion: 2,
@@ -51987,18 +51994,18 @@ function eQ(e) {
 		document: e
 	});
 }
-function tQ(e, t) {
+function nQ(e, t) {
 	e.transact((n) => {
 		e.replaceBlocks(e.document, t), LX(n, t);
 	});
 }
-function nQ() {
+function rQ() {
 	let e = document.documentElement.dataset.theme;
 	return e === "dark" || e === "light" ? e : window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
-function rQ({ options: e, controllerRef: t }) {
-	let [n, r] = (0, _.useState)(nQ), i = (0, _.useMemo)(() => DX(e.document), []), a = kP({
-		schema: YZ,
+function iQ({ options: e, controllerRef: t }) {
+	let [n, r] = (0, _.useState)(rQ), i = (0, _.useMemo)(() => DX(e.document), []), a = kP({
+		schema: XZ,
 		extensions: [FX],
 		dictionary: {
 			...uC,
@@ -52027,7 +52034,7 @@ function rQ({ options: e, controllerRef: t }) {
 		resolveFileUrl: e.resolveFileUrl
 	}), o = (0, _.useRef)(e.document);
 	return (0, _.useEffect)(() => {
-		let e = () => r(nQ()), t = new MutationObserver(e);
+		let e = () => r(rQ()), t = new MutationObserver(e);
 		t.observe(document.documentElement, {
 			attributes: !0,
 			attributeFilter: ["class", "data-theme"]
@@ -52042,7 +52049,7 @@ function rQ({ options: e, controllerRef: t }) {
 		t.current === a && (t.current = null);
 	}), [a]), (0, _.useEffect)(() => {
 		let t = e.document;
-		t && t !== o.current && (o.current = t, tQ(a, DX(t)));
+		t && t !== o.current && (o.current = t, nQ(a, DX(t)));
 	}, [a, e.document]), _.createElement(rX, {
 		editor: a,
 		className: "permitext-notebook-editor",
@@ -52054,22 +52061,22 @@ function rQ({ options: e, controllerRef: t }) {
 		tableHandles: e.tableHandles !== !1,
 		renderEditor: !1,
 		onChange: () => {
-			t.current && e.onChange?.(e.native ? void 0 : eQ(IX(a)));
+			t.current && e.onChange?.(e.native ? void 0 : tQ(IX(a)));
 		},
 		"aria-label": e.ariaLabel || "Notebook card"
-	}, e.toolbar !== !1 && e.editable !== !1 && _.createElement(QZ, {
+	}, e.toolbar !== !1 && e.editable !== !1 && _.createElement($Z, {
 		editor: a,
 		options: e
 	}), _.createElement(rB));
 }
-function iQ(e, t = {}) {
+function aQ(e, t = {}) {
 	if (!(e instanceof HTMLElement)) throw Error("A Notebook editor mount element is required.");
 	let n = (e) => JSON.stringify(e.state.doc.toJSON(), (e, t) => e === "id" ? void 0 : t), r = { current: null }, i = (0, y.createRoot)(e), a = null, o = {
 		...t,
 		onStatusMount: (e) => {
 			a = e;
 		}
-	}, s = () => i.render(_.createElement(rQ, {
+	}, s = () => i.render(_.createElement(iQ, {
 		options: o,
 		controllerRef: r
 	}));
@@ -52078,14 +52085,14 @@ function iQ(e, t = {}) {
 			o.status = String(e || ""), a && !t.toolbarStatusElement && (a.textContent = o.status);
 		},
 		setEditable(e) {
-			o.editable = !!e, r.current && (r.current.isEditable = o.editable), i.render(_.createElement(rQ, {
+			o.editable = !!e, r.current && (r.current.isEditable = o.editable), i.render(_.createElement(iQ, {
 				options: { ...o },
 				controllerRef: r
 			}));
 		},
 		getDocument() {
 			let e = r.current;
-			return eQ(e ? IX(e) : t.document?.document || []);
+			return tQ(e ? IX(e) : t.document?.document || []);
 		},
 		getEditingPosition() {
 			let e = r.current?._tiptapEditor, t = e?.state.selection;
@@ -52108,7 +52115,7 @@ function iQ(e, t = {}) {
 		},
 		setDocument(e) {
 			let t = r.current;
-			t && tQ(t, DX(e));
+			t && nQ(t, DX(e));
 		},
 		insertImage() {
 			let e = r.current;
@@ -52118,13 +52125,13 @@ function iQ(e, t = {}) {
 			let t = r.current;
 			return t ? (t.focus(), t.insertInlineContent([{
 				type: "permitextReference",
-				props: $Z(e)
+				props: eQ(e)
 			}, " "]), !0) : !1;
 		},
 		appendReference(e, t = [], n = [], i = null) {
 			let a = r.current, o = a?.document.at(-1);
 			if (!a || !o) return !1;
-			let s = a.insertBlocks(sX($Z(e), t, n, i), o, "after");
+			let s = a.insertBlocks(sX(eQ(e), t, n, i), o, "after");
 			return a.setTextCursorPosition(s.at(-1), "end"), a.focus(), !0;
 		},
 		replaceAssetURL(e, t) {
@@ -52142,7 +52149,7 @@ function iQ(e, t = {}) {
 				let n = a(t);
 				return JSON.stringify(n) !== JSON.stringify(t) && (i = !0), n;
 			});
-			return i && tQ(n, o), i;
+			return i && nQ(n, o), i;
 		},
 		undo() {
 			r.current?.undo();
@@ -52159,4 +52166,4 @@ function iQ(e, t = {}) {
 	};
 }
 //#endregion
-export { ZZ as applyNotebookTableAction, PZ as createReportFormatting, iQ as mountPermitextNotebookEditor, XZ as notebookTableActions, YZ as permitextNotebookSchema };
+export { QZ as applyNotebookTableAction, FZ as createReportFormatting, aQ as mountPermitextNotebookEditor, ZZ as notebookTableActions, XZ as permitextNotebookSchema };

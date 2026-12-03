@@ -15,6 +15,17 @@ const block = normalizeReportDraftBlock({id:'rich',kind:'paragraph',text,richTex
 assert.deepEqual(block.richText,runs);
 assert.deepEqual(normalizeReportManifestItem(block).richText,runs);
 assert.equal(stableReportJSON(block),stableReportJSON(normalizeReportDraftBlock(JSON.parse(JSON.stringify(block)))));
+const spacedRuns = [...runs, {text:'  '}];
+const spacedParagraph = normalizeReportDraftBlock({id:'spaced',kind:'paragraph',text:text+'  ',richText:spacedRuns});
+assert.equal(spacedParagraph.text,text+'  ');
+assert.deepEqual(spacedParagraph.richText,spacedRuns);
+assert.deepEqual(reportDocumentRuns(reportRunsDocument(spacedParagraph.richText)),spacedRuns);
+assert.deepEqual(canonicalReportRuns(spacedRuns, {preserveTrailingSpaces:true}),spacedRuns);
+assert.deepEqual(normalizeReportDraftBlock(JSON.parse(JSON.stringify(spacedParagraph))),spacedParagraph);
+assert.equal(normalizeReportDraftBlock({kind:'paragraph',text:' Body \n\n'}).text,'Body ');
+assert.throws(()=>normalizeReportDraftBlock({kind:'paragraph',text:'  '}),/Invalid Report paragraph/);
+assert.equal(normalizeReportManifestItem(spacedParagraph).text,text);
+assert.deepEqual(normalizeReportManifestItem(spacedParagraph).richText,runs);
 assert.throws(()=>normalizeReportRuns([{text:'other'}],text),/does not match/);
 for (const href of ['javascript:alert(1)','data:text/html,test','file:///etc/passwd']) {
   assert.throws(()=>canonicalReportRuns([{text:'link',href}]),/Invalid Report link/);

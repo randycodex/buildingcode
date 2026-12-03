@@ -5,6 +5,19 @@ import {normalizeReportDraftPayload} from '../report-contract.mjs';
 const make=()=>({id:'report-a',version:1,title:'Report',reportDate:'2026-10-18',introduction:'Original',blocks:[{id:'p',kind:'paragraph',text:'Before'}]});
 const apply=(draft,content)=>{assert(content); Object.assign(draft,content);};
 {
+  const history=createReportUndo(),draft=make();
+  history.bind(draft);
+  draft.blocks[0].text='Before ';
+  draft.blocks[0].richText=[{text:'Before '}];
+  history.record(draft,'text:p');
+  apply(draft,history.undo(draft));
+  assert.equal(draft.blocks[0].text,'Before');
+  apply(draft,history.redo(draft));
+  assert.equal(draft.blocks[0].text,'Before ');
+  assert.equal(draft.blocks[0].richText[0].text,'Before ');
+  assert.equal(normalizeReportDraftPayload({...draft,createdBy:'qa',updatedBy:'qa'}).blocks[0].text,'Before ');
+}
+{
   const history=createReportUndo(),draft=make(); history.bind(draft);
   draft.blocks.push({id:'placeholder',kind:'paragraph',text:''});history.record(draft);
   assert(history.canUndo(draft),'Inserting an empty editor block is an undoable action.');
