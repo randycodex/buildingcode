@@ -20073,7 +20073,7 @@ async function handleInternalResearchSpend(request, response, exportCSV = false)
 async function handleResearchV2Config(request,response){
   const context=await authenticatedResearchBody(request,response,{requireResearch:true});
   if(!context)return;
-  sendJSON(response,200,researchV2Availability(process.env,context.userID));
+  sendJSON(response,200,{...researchV2Availability(process.env,context.userID),canEditLatestQuestion:true});
 }
 
 async function handleResearchUsage(request, response) {
@@ -21072,14 +21072,16 @@ async function handleResearchConversationMessage(request, response) {
     sendJSON(response, 409, { error: "The conversation's Project is unavailable. Restore access before asking another question.", code: "RESEARCH_PROJECT_REVIEW_REQUIRED" }); return;
   }
   const originalConversation = structuredClone(conversation);
-  const activeMessages = activeResearchMessages(conversation);
-  let topicContext = activeResearchTopicContext(conversation);
+  const editQuestionID = context.body.editQuestionID;
+  if (editQuestionID != null && (!conversationOnly || typeof editQuestionID !== "string" || !editQuestionID)) {
+    sendError(response, 400, "Choose the latest question in this Assistant conversation.");
+    return;
+  }
   const question = normalizedResearchText(context.body.question, 2_000);
   if (question.length < 3) {
     sendError(response, 400, "Enter a research question.");
     return;
   }
-  topicContext = researchFailedHumanMeasurementTopicContext({ conversation, question, topicContext });
   if (conversation.projectContextReviewRequired && !conversationOnly) {
     sendJSON(response, 409, {
       error: "Review the user-provided Project context before generating another answer.",
@@ -21184,7 +21186,20 @@ async function handleResearchConversationMessage(request, response) {
       progressResponse.error(499, "Research was cancelled.", { code: "RESEARCH_CANCELLED" });
       return;
     }
-    sendJSON(response, 409, { error: "The included passages changed. Reopen this conversation before asking.", code: "RESEARCH_CONTEXT_CHANGED" }); return;
+    const passagesChanged = context.body.expectedEvidenceSetVersion !== Number(conversation.evidenceSetVersion || 1);
+    sendJSON(response, 409, {
+      error: passagesChanged ? "The included passages changed." : "The conversation changed.",
+      code: passagesChanged ? "RESEARCH_CONTEXT_CHANGED" : "RESEARCH_CONVERSATION_CHANGED", passagesChanged, charged: false
+    });
+    return;
+  }
+  let editIndex = -1;
+  if (editQuestionID != null) {
+    editIndex = (conversation.messages || []).findLastIndex(message => message.role === "user");
+    if (editIndex < 0 || conversation.messages[editIndex].id !== editQuestionID) {
+      progressResponse.error(409, "Only the latest question can be edited.", { code: "RESEARCH_CONVERSATION_CHANGED", charged: false });
+      return;
+    }
   }
   // Presentation sidecar stays outside verdict history and operational logs.
   let recoveryRequestDescription = null, recoveryHumanContext = [];
@@ -21307,6 +21322,23 @@ async function handleResearchConversationMessage(request, response) {
       });
       return;
     }
+    if (editIndex >= 0) {
+      // Exclude the superseded exchange from generation. Only a successful
+      // answer commits this change to the conversation.
+      conversation.messages = conversation.messages.slice(0, editIndex);
+      delete conversation.topicContext;
+      if (!conversation.messages.some(message => message.role === "user")) {
+        delete conversation.starterQuestion;
+        if (!researchConversationHasManualTitle(conversation)) {
+          delete conversation.title;
+          delete conversation.titleSource;
+        }
+      }
+    }
+    const activeMessages = activeResearchMessages(conversation);
+    const topicContext = researchFailedHumanMeasurementTopicContext({
+      conversation, question, topicContext: activeResearchTopicContext(conversation)
+    });
     const selections = (conversation.sources || []).filter((source) => source.kind === "selection");
     const projectLink = await researchConversationProjectLink(context.userID, conversation);
     const decisionLink = researchCodeDecisionLink(projectLink);
@@ -23563,7 +23595,7 @@ async function handleResearchConversationMessage(request, response) {
         verificationAttemptDiagnostics: researchVerificationAttemptDiagnostics(error.verificationAttempts) });
       return;
     }
-    if (!researchReservationCompleted && researchRequestID &&
+    if (editIndex < 0 && !researchReservationCompleted && researchRequestID &&
         !["RESEARCH_CONTEXT_CHANGED", "RESEARCH_CONVERSATION_CHANGED", "RESEARCH_CONVERSATION_DELETED"].includes(failureCode)) {
       try {
         await persistFailedResearchQuestion(context.userID, conversation, {

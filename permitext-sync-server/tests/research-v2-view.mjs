@@ -12,6 +12,8 @@ class Element {
   get lastChild(){return this.children.at(-1);}
   get childNodes(){return this.children;}
   append(...items){for(const item of items){item.parent=this;this.children.push(item);}}
+  insertBefore(item, reference){item.parent=this;this.children.splice(reference?this.children.indexOf(reference):this.children.length,0,item);}
+  get nextSibling(){return this.parent?.children[this.parent.children.indexOf(this)+1]||null;}
   replaceChildren(...items){this.children=[];this.append(...items);}
   setAttribute(key,value){this.attributes[key]=value;}
   removeAttribute(key){delete this.attributes[key];}
@@ -190,16 +192,48 @@ view.dispose();
  const stoppedInput=stopped.element.querySelector('.rv2-input');
  stopped.element.querySelector('.rv2-send').handlers.click();
  all(stopped.element).find(element=>element.textContent==='Stop').handlers.click();await tick();
- assert.equal(stoppedInput.value,'  Keep my question.\n','Stop restores the exact draft including whitespace');
- assert.equal(retainedDraft,stoppedInput.value);assert.equal(stoppedInput.disabled,false);
- assert.equal(stopped.element.querySelector('.rv2-turn-status').textContent,'Stopped. Your draft and passages are retained.');
+ assert.equal(stoppedInput.value,'','Stop leaves the message out of the composer');
+ assert.equal(retainedDraft,'');assert.equal(stoppedInput.disabled,false);
+ assert.equal(stopped.element.querySelector('.rv2-turn-status').textContent,'Stopped.');
+ assert.equal(stopped.element.querySelector('.rv2-turn-status').className.includes('is-error'),false);
+ assert.equal(stopped.element.querySelector('.rv2-pending-turn').children[0].textContent,'Keep my question.');
+ assert.equal(request.stopped,true,'Stop remains recoverable if the retain request fails');
  const stoppedRequestID=request.requestID;
+ stoppedInput.value='My next question';stoppedInput.handlers.input();
  stopped.element.querySelector('.rv2-send').handlers.click();
- assert.equal(stoppedInput.value,'');assert.equal(attempts[1].requestID,stoppedRequestID);
+ assert.equal(stoppedInput.value,'');assert.notEqual(attempts[1].requestID,stoppedRequestID);
  attempts[1].complete();await tick();
  assert.equal(stoppedInput.value,'');assert.equal(retainedDraft,'');assert.equal(request,null);
  assert.equal(stopped.element.querySelector('.rv2-turn-status').hidden,true,'Completed requests remove the generation notice');
  assert.equal(stoppedInput.disabled,false);stopped.dispose();
+}
+{
+ const callback = deferred(), edited=[],drafts=[];
+ const view=createResearchV2View({canEditLatestQuestion:true,initialDraft:'An unrelated unsent message',onDraft:value=>drafts.push(value),
+  conversation:{id:'editing',messages:[{id:'old',role:'user',question:'The earlier question'},
+    {id:'last',role:'user',question:'The latest question'},{id:'answer',role:'assistant',answer:{answerText:'The previous answer'}}]},
+  onSend:args=>{edited.push(args);return callback.promise;}});
+ const edit=all(view.element).filter(el=>el.attributes['aria-label']==='Edit last question'&&el.tagName==='button');
+ assert.equal(edit.length,1,'Only the latest question can be edited');
+ edit[0].handlers.click();
+ const editor=view.element.querySelector('.rv2-edit-question'), textarea=all(editor).find(el=>el.tagName==='textarea');
+ textarea.value='The corrected latest question';textarea.handlers.input();
+ const submit=editor.handlers.submit({preventDefault(){}});
+ assert.equal(edited[0].editQuestionID,'last');assert.equal(edited[0].question,textarea.value);
+ assert.equal(view.element.querySelector('.rv2-input').value,'An unrelated unsent message');
+ callback.resolve();await submit;assert.deepEqual(drafts,[]);view.dispose();
+}
+{
+ let refreshes=0;
+ const view=createResearchV2View({initialDraft:'Keep this question',onDraft(){},onRefresh:async()=>{refreshes++;},
+  onSend:async()=>{throw Object.assign(Error('Raw stale revision message'),{code:'RESEARCH_CONVERSATION_CHANGED'});}});
+ view.element.querySelector('.rv2-send').handlers.click();await tick();
+ const status=view.element.querySelector('.rv2-turn-status');
+ assert.match(status.textContent,/The conversation changed/);
+ assert(!status.className.includes('is-error'));
+ await all(status).find(el=>el.textContent==='Refresh conversation').handlers.click();
+ assert.equal(refreshes,1);assert.equal(view.element.querySelector('.rv2-input').value,'Keep this question');
+ view.dispose();
 }
 const reviewAttempts=[];let persistedReviewRequest=null;
 const rejectedView=createResearchV2View({conversation:{id:'review-retry',sources:[source],messages:[]},initialDraft:'Explain the table.',onDraft(){},isCurrent:()=>true,

@@ -210,6 +210,8 @@ export function createResearchV2View(options) {
     }
   }
   const messages=conversation?.messages||[];
+  const lastQuestion = messages.findLast(message => message.role === 'user');
+  let latestEditButton;
   if(!messages.length){
     const welcome=node('div','rv2-welcome');welcome.append(node('h3','','What are you researching?'),node('p','','Ask a question or attach a passage from Reader.'));
     thread.append(welcome);
@@ -217,7 +219,46 @@ export function createResearchV2View(options) {
   messages.forEach(message=>{
     if(message.role==='user'){
       const bubble=node('div','rv2-user',message.question||'');bubble.setAttribute('aria-label','Your question');thread.append(bubble);
-      if(message.failure){const failure=node('div','rv2-answer');failure.append(node('p','',message.failure.message||'This question did not complete.'));
+      if (options.canEditLatestQuestion && message === lastQuestion && message.id) {
+        latestEditButton = action('Edit', () => {
+          if (busy || includeBusy || revealBusy || operationPending()) return;
+          latestEditButton.hidden = true;
+          const editor = node('form', 'rv2-edit-question');
+          const revised = node('textarea');
+          revised.setAttribute('aria-label', 'Edit last question');
+          revised.rows = 3;
+          revised.maxLength = 2000;
+          revised.value = lastRequest?.editQuestionID === message.id ? lastRequest.question : message.question || '';
+          const controls = node('div', 'rv2-question-edit-actions');
+          const submit = node('button', 'rv2-text-action', 'Update answer');
+          submit.type = 'submit';
+          const close = () => { editor.remove(); latestEditButton.hidden = false; };
+          const cancelEdit = action('Cancel', () => { close(); latestEditButton.focus(); }, 'rv2-text-action');
+          const validate = () => {
+            const value = revised.value.trim();
+            submit.disabled = value.length < 3 || value === message.question.trim();
+          };
+          revised.addEventListener('input', validate);
+          editor.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (submit.disabled || busy || includeBusy || revealBusy || operationPending()) return;
+            editor.hidden = true;
+            const completed = await sendQuestion({submittedDraft:revised.value,editQuestionID:message.id});
+            if (!isCurrent()) return;
+            if (completed) close();
+            else { editor.hidden = false; revised.focus(); }
+          });
+          controls.append(cancelEdit, submit);
+          editor.append(revised, controls);
+          thread.insertBefore(editor, latestEditButton.nextSibling);
+          validate();
+          revised.focus();
+        }, 'rv2-text-action rv2-edit-latest');
+        latestEditButton.setAttribute('aria-label', 'Edit last question');
+        thread.append(latestEditButton);
+      }
+      if(message.failure){const failure=node('div','rv2-answer');
+        failure.append(node('p','',message.failure.status==='cancelled'?'Stopped.':message.failure.message||'This question did not complete.'));
         const sameContext=Number(message.contextRevision||0)===Number(conversation.contextRevision||0);
         failure.append(action(sameContext?'Retry question':'Ask again',()=>{if(busy||includeBusy)return;input.value=message.question||'';onDraft(input.value);lastRequest={question:input.value.trim(),requestID:sameContext&&(message.requestID||message.researchRequestID)||crypto.randomUUID()};update();void sendQuestion();},'rv2-text-action'));thread.append(failure);}
     }else if(message.role==='assistant'){
@@ -288,7 +329,7 @@ export function createResearchV2View(options) {
     remove.innerHTML='<svg aria-hidden="true" focusable="false" data-lucide-icon="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>';
     passageControls.push(chip,remove);attachment.append(chip,remove);chips.append(attachment);
   });
-  const input=node('textarea','rv2-input');input.setAttribute('aria-label','Research question');input.dataset.researchDraftKey=options.draftKey||'';input.placeholder='Message';input.rows=1;input.maxLength=2000;input.value=initialDraft;
+  const input=node('textarea','rv2-input');input.setAttribute('aria-label','Research question');input.dataset.researchDraftKey=options.draftKey||'';input.placeholder='Message';input.rows=1;input.maxLength=2000;input.value=lastRequest?.stopped && initialDraft.trim()===lastRequest.question?'':initialDraft;
   let measuredDraft=null,measuredWidth=0,composerResize=null;
   const resizeInput=()=>{
     const width=input.clientWidth;
@@ -300,7 +341,18 @@ export function createResearchV2View(options) {
   input.addEventListener('input',()=>{lastRequest=null;onDraft(input.value);update();});
   const controls=node('div','rv2-composer-controls');
   const send=action('↑',()=>void sendQuestion(),'rv2-send');send.setAttribute('aria-label','Send question');
-  const cancel=action('Stop',()=>controller?.abort(),'rv2-text-action');cancel.hidden=true;
+  const cancel=action('Stop', () => {
+    if (!controller || controller.signal.aborted) return;
+    if (!lastRequest.editQuestionID) {
+      lastRequest = {...lastRequest, stopped:true};
+      options.requestStore?.write(lastRequest);
+      onDraft('');
+    }
+    const status = pendingTurn?.querySelector('.rv2-turn-status');
+    if (status) status.textContent = 'Stopping…';
+    controller.abort('assistant-stop');
+    update();
+  },'rv2-text-action');cancel.hidden=true;
   controls.append(cancel,send);composer.append(chips,input,controls);
   composer.addEventListener('click',event=>{
     if(event.target===composer||event.target===controls)input.focus({preventScroll:true});
@@ -344,6 +396,8 @@ export function createResearchV2View(options) {
   const operationPending=()=>chatTransitionPending||Boolean(options.operationGate?.status());
   function update(){if(disposed)return;resizeInput();const pending=operationPending();input.disabled=busy||chatTransitionPending||Boolean(options.operationGate?.blocksInput?.());send.disabled=busy||includeBusy||revealBusy||pending||!input.value.trim();cancel.hidden=!busy;root.setAttribute('aria-busy',String(busy||includeBusy||revealBusy||pending));
     if(newChat)newChat.disabled=includeBusy||pending;
+    if(latestEditButton)latestEditButton.disabled=busy||includeBusy||revealBusy||pending;
+    cancel.disabled=Boolean(controller?.signal.aborted);
     passageControls.forEach(button=>{button.disabled=busy||includeBusy||revealBusy||pending;});
     operationStatus.textContent=chatTransitionPending?'Starting new chat…':options.operationGate?.status() || '';operationStatus.hidden=!pending;
     projectContext?.querySelectorAll('button').forEach(button=>{button.disabled=busy||includeBusy||revealBusy||pending;});}
@@ -529,36 +583,102 @@ export function createResearchV2View(options) {
       },'rv2-text-action');more.hidden=!nextCursor;content.append(more);
     }catch(error){if(valid(attempt))notice(error.message,true);}
   }
-  async function sendQuestion(){
-    if(busy||includeBusy||revealBusy||operationPending()||!input.value.trim())return;
-        const submittedDraft=input.value,question=submittedDraft.trim();
-    if(!lastRequest||lastRequest.question!==question)lastRequest={question,requestID:crypto.randomUUID()};
-    options.requestStore?.write(lastRequest);
-    const attempt=++generation;busy=true;detail.hidden=true;thread.hidden=false;controller=new AbortController();notice('');
+  function showPendingTurn(question) {
     thread.querySelector('.rv2-welcome')?.setAttribute('hidden','');
-    pendingTurn?.remove();pendingTurn=node('div','rv2-pending-turn');
-    const turnStatus=node('p','rv2-status rv2-turn-status');
-    turnStatus.setAttribute('role','status');turnStatus.setAttribute('aria-live','polite');
-    const turnNotice=(text,error=false)=>{
+    pendingTurn?.remove();
+    pendingTurn = node('div','rv2-pending-turn');
+    const turnStatus = node('p','rv2-status rv2-turn-status');
+    turnStatus.setAttribute('role','status');
+    turnStatus.setAttribute('aria-live','polite');
+    pendingTurn.append(node('div','rv2-user',question),turnStatus);
+    thread.append(pendingTurn);
+    return turnStatus;
+  }
+
+  if (lastRequest?.stopped && !messages.some(message =>
+    (message.requestID || message.researchRequestID) === lastRequest.requestID)) {
+    showPendingTurn(lastRequest.question).textContent = 'Stopped.';
+  }
+
+  async function sendQuestion({submittedDraft = input.value, editQuestionID} = {}) {
+    const question = submittedDraft.trim();
+    if (busy || includeBusy || revealBusy || operationPending() || !question) return false;
+    if (!lastRequest || lastRequest.question !== question || lastRequest.editQuestionID !== editQuestionID || lastRequest.stopped || lastRequest.contextChanged) {
+      lastRequest = {question,requestID:crypto.randomUUID(),startedAt:new Date().toISOString(),
+        ...(editQuestionID ? {editQuestionID} : {})};
+    }
+    options.requestStore?.write(lastRequest);
+    const attempt = ++generation;
+    busy = true;
+    detail.hidden = true;
+    thread.hidden = false;
+    controller = new AbortController();
+    const {signal} = controller;
+    notice('');
+    const turnStatus = showPendingTurn(question);
+    const turnNotice = (text,error=false) => {
       turnStatus.hidden=!text;turnStatus.textContent=text;turnStatus.classList.toggle('is-error',error);onStatus?.(text);
     };
-    pendingTurn.append(node('div','rv2-user',question),turnStatus);thread.append(pendingTurn);
-    // Clear the visible composer now; retain its durable draft/request until
-    // success so failures, stops and interrupted sessions remain recoverable.
-    input.value='';update();turnNotice('Preparing your answer…');thread.scrollTop=thread.scrollHeight;
-    try{await onSend({...lastRequest,signal:controller.signal,onProgress:event=>{
-      if(valid(attempt))turnNotice(event.stage==='checking_citation_support'?'Checking the answer against the sources…':/search|retriev|discover/.test(event.stage)?'Finding relevant code for your question…':'Developing your answer…');
-    }});if(valid(attempt)){turnNotice('');onDraft('');lastRequest=null;options.requestStore?.write(null);}}
-    catch(error){if(valid(attempt)){input.value=submittedDraft;update();turnNotice(error.name==='AbortError'?'Stopped. Your draft and passages are retained.':error.message,true);
-      if((error.payload?.code||error.code)==='V2_REVIEW_FAILED'){
-        // A definitive failed review is not an uncertain in-flight request.
-        // An explicit retry gets a new identity and the same visible inputs.
-        lastRequest=null;options.requestStore?.write(null);
-        const retry=action('Retry answer',()=>{retry.remove();void sendQuestion();},'rv2-text-action');
-        turnStatus.append(retry);
+    if (!editQuestionID) input.value = '';
+    update();
+    turnNotice('Preparing your answer…');
+    thread.scrollTop=thread.scrollHeight;
+    try {
+      await onSend({...lastRequest,signal,onProgress:event=>{
+        if(valid(attempt) && !signal.aborted)turnNotice(event.stage==='checking_citation_support'?'Checking the answer against the sources…':/search|retriev|discover/.test(event.stage)?'Finding relevant code for your question…':'Developing your answer…');
+      }});
+      if (valid(attempt)) {
+        turnNotice(signal.aborted ? 'Stopped.' : '');
+        if (!editQuestionID) onDraft('');
+        lastRequest = null;
+        options.requestStore?.write(null);
       }
-    }}
-    finally{busy=false;controller=null;update();}
+      return true;
+    } catch(error) {
+      if (!valid(attempt)) return false;
+      if (signal.aborted) {
+        turnNotice('Stopped.');
+        return false;
+      }
+      if (!editQuestionID) input.value = submittedDraft;
+      const code = error.payload?.code || error.code;
+      if (options.onRefresh && ['RESEARCH_CONTEXT_CHANGED','RESEARCH_CONVERSATION_CHANGED'].includes(code)) {
+        turnNotice(error.payload?.passagesChanged
+          ? 'The included passages changed. Refresh the conversation before sending again.'
+          : 'The conversation changed. Refresh it before sending again.');
+        const refresh = action('Refresh conversation', async () => {
+          if (busy || includeBusy || !isCurrent()) return;
+          refresh.disabled = true;
+          if (code === 'RESEARCH_CONTEXT_CHANGED') {
+            // The old request belongs to the prior context. Keep the text
+            // available for review and assign a new ID on the next send.
+            lastRequest = {...lastRequest, contextChanged:true};
+            options.requestStore?.write(lastRequest);
+          }
+          includeBusy = true;
+          update();
+          try { await options.onRefresh(); }
+          catch (refreshError) { if (isCurrent()) { notice(refreshError.message,true); refresh.disabled=false; } }
+          finally { includeBusy=false; update(); }
+        }, 'rv2-text-action');
+        turnStatus.append(refresh);
+      } else {
+        turnNotice(error.message,true);
+      }
+      if (code === 'V2_REVIEW_FAILED') {
+        lastRequest = null;
+        options.requestStore?.write(null);
+        if (!editQuestionID) {
+          const retry=action('Retry answer',()=>{retry.remove();void sendQuestion();},'rv2-text-action');
+          turnStatus.append(retry);
+        }
+      }
+      return false;
+    } finally {
+      busy=false;
+      controller=null;
+      update();
+    }
   }
   composer.addEventListener('submit',event=>{event.preventDefault();void sendQuestion();});
   input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();void sendQuestion();}});
@@ -571,7 +691,7 @@ export function createResearchV2View(options) {
     const behavior=thread.style.scrollBehavior;
     thread.style.scrollBehavior='auto';
     if(revealEntry)thread.scrollTop+=revealEntry.getBoundingClientRect().top-thread.getBoundingClientRect().top-70;
-    else thread.scrollTop=messages.length?thread.scrollHeight:0;
+    else thread.scrollTop=messages.length||pendingTurn?thread.scrollHeight:0;
     thread.style.scrollBehavior=behavior || '';
     initialScroll?.disconnect();
     return true;
@@ -597,7 +717,7 @@ export function createResearchV2View(options) {
     resizeInput();
     if(typeof ResizeObserver==='function'){composerResize=new ResizeObserver(resizeInput);composerResize.observe(input);}
     // First mounts can be detached; retained threads can be positioned now.
-    if(messages.length){initialScroll=new ResizeObserver(positionThread);initialScroll.observe(thread);}
+    if(messages.length||pendingTurn){initialScroll=new ResizeObserver(positionThread);initialScroll.observe(thread);}
     positionThread();
     if(revealEntry)revealController=revealResearchAnswer({entry:revealEntry,tokens:revealTokens,isCurrent,
       onDone:()=>{revealBusy=false;update();}});

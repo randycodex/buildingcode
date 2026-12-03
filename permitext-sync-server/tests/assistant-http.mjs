@@ -19,7 +19,7 @@ Object.assign(process.env,{NODE_ENV:'test',OPENAI_API_KEY:'offline-project-conte
  PERMITEXT_RESEARCH_USER_DAILY_CAP_USD:'7',PERMITEXT_RESEARCH_USER_MONTHLY_CAP_USD:'7',PERMITEXT_RESEARCH_DAILY_CAP_USD:'7',PERMITEXT_RESEARCH_MONTHLY_CAP_USD:'7',
  PERMITEXT_RESEARCH_INPUT_USD_PER_MILLION_TOKENS:'.1',PERMITEXT_RESEARCH_CACHED_INPUT_USD_PER_MILLION_TOKENS:'.01',PERMITEXT_RESEARCH_OUTPUT_USD_PER_MILLION_TOKENS:'.5',PERMITEXT_RESEARCH_PRICING_VERSION:'offline-context-test'});
 if(postgres)process.env.PERMITEXT_SYNC_DATABASE_URL=postgres.connectionString;
-const nativeFetch=globalThis.fetch;let server,calls=0,figureCounts=0,figureCalls=0,figureHash,providerGate;
+const nativeFetch=globalThis.fetch;let server,calls=0,figureCounts=0,figureCalls=0,figureHash,providerGate,failProvider=false;
 function assertSelectedFigure(parts){
  const images=parts.filter(part=>part.type==='input_image');
  assert.equal(images.length,1,'Only the selected Reader figure reaches the provider');
@@ -38,6 +38,7 @@ globalThis.fetch=async(url,options)=>{
  }
  if(String(url)!=='https://api.openai.com/v1/responses')return nativeFetch(url,options);
  calls++;const body=JSON.parse(options.body);let output;
+ if(failProvider)throw new Error('Synthetic provider failure');
  if (providerGate) {
   const gate = providerGate;
   providerGate = null;
@@ -138,6 +139,41 @@ try{
  const retried = await post('/research/conversations/message', {...stopInput, expectedRevision:stoppedChat.revision});
  assert.deepEqual(retried.conversation.messages.map(message => message.role), ['user', 'assistant']);
  assert.equal(retried.conversation.messages[0].requestID, stopInput.requestID);
+
+ const baseConversation=oldClient.conversation;
+ const lastQuestion=baseConversation.messages.at(-2);
+ const originalAnswerID=baseConversation.messages.at(-1).id;
+ const originalLastAnswer=(await post('/research/answers/get',{answerID:originalAnswerID})).answer;
+ const edit={conversationID:baseConversation.id,editQuestionID:lastQuestion.id,
+  expectedRevision:baseConversation.revision,expectedEvidenceSetVersion:baseConversation.evidenceSetVersion||1,
+  researchEngine:'v2',question:'Summarize the project facts in a different way.'};
+ const beforeEdit=calls;
+ const stale=await post('/research/conversations/message',{...edit,expectedRevision:edit.expectedRevision-1,requestID:'stale-edit'},409);
+ assert.equal(stale.code,'RESEARCH_CONVERSATION_CHANGED');assert.equal(stale.passagesChanged,false);
+ const stalePassages=await post('/research/conversations/message',{
+  ...edit,expectedEvidenceSetVersion:edit.expectedEvidenceSetVersion+1,requestID:'stale-passages'
+ },409);
+ assert.equal(stalePassages.code,'RESEARCH_CONTEXT_CHANGED');assert.equal(stalePassages.passagesChanged,true);
+ await post('/research/conversations/message',{
+  ...edit,editQuestionID:baseConversation.messages[0].id,requestID:'edit-earlier-question'
+ },409);
+ assert.equal(calls,beforeEdit,'Stale context and older edits do not call the provider');
+ failProvider=true;
+ try {
+  await post('/research/conversations/message',{...edit,requestID:'edit-failure'},502);
+ } finally {failProvider=false;}
+ const failedEdit=(await post('/research/conversations/get',{conversationID:edit.conversationID})).conversation;
+ assert.deepEqual(failedEdit.messages,baseConversation.messages,'A failed edit keeps the original question and answer');
+ const revised=await post('/research/conversations/message',{...edit,requestID:'edit-latest-question'});
+ assert.equal(revised.conversation.messages.length,baseConversation.messages.length);
+ assert.deepEqual(revised.conversation.messages.slice(0,-2),baseConversation.messages.slice(0,-2));
+ assert.equal(revised.conversation.messages.at(-2).question,edit.question);
+ assert.notEqual(revised.conversation.messages.at(-1).id,originalAnswerID);
+ assert.deepEqual((await post('/research/answers/get',{answerID:originalAnswerID})).answer,originalLastAnswer);
+ const replayedEdit=await post('/research/conversations/message',{...edit,requestID:'edit-latest-question'});
+ assert.equal(replayedEdit.replayed,true);
+ assert.equal(replayedEdit.conversation.messages.at(-1).id,revised.conversation.messages.at(-1).id);
+
 
  const mapPassage={sectionID:'6881',
   selectedText:'Within the boroughs of Staten Island (Richmond County) and Queens, the fire districts shall comprise such areas indicated on the "fire district maps" as per Figures D106.1(1) and D106.1(2).'};
