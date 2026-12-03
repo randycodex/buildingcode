@@ -19421,12 +19421,20 @@ body .panel-track > article.workspace-panel.report-draft-panel :is(.report-intro
   right: max(8px, anchor(right, var(--report-spacing-right)));
   position-try-fallbacks: flip-block;
   margin: 4px 0;
-  width: 132px;
+  width: min(216px, calc(100vw - 16px));
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--menu-surface, var(--surface));
   color: var(--text-primary);
+}
+.report-spacing-target {
+  padding: 6px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .report-draft-add-controls .report-spacing-menu button {
   display: block;

@@ -1,4 +1,4 @@
-export const webAppVersion = "20261202-centered-notes-v2761";
+export const webAppVersion = "20261202-report-source-spacing-v2762";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";

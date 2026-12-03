@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-centered-notes-v2761";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-source-spacing-v2762";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261202-centered-notes-v2761";
+} from "./offline-storage.js?v=20261202-report-source-spacing-v2762";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -36383,7 +36383,11 @@ async function renderProjectReportDraft(project, resume = null) {
     spacingMenu.className = "report-spacing-menu";
     spacingMenu.popover = "auto";
     spacingMenu.setAttribute("role", "group");
-    spacingMenu.setAttribute("aria-label", "Space before selected item");
+    const spacingTarget = document.createElement("div");
+    spacingTarget.className = "report-spacing-target";
+    spacingTarget.id = `report-spacing-target-${crypto.randomUUID()}`;
+    spacingMenu.setAttribute("aria-labelledby", spacingTarget.id);
+    spacingMenu.append(spacingTarget);
     spacingButton.popoverTargetElement = spacingMenu;
     const spacingOptions = reportSpacingBeforeOptions.map(points => {
       const option = document.createElement("button");
@@ -36405,7 +36409,10 @@ async function renderProjectReportDraft(project, resume = null) {
     paintReportSpacing = () => {
       const block = selectedSpacingBlock();
       spacingButton.disabled = !block;
-      spacingButton.title = block ? "Space before selected item" : "Select a report item to adjust spacing";
+      const label = block ? `Space before ${reportBlockTitle(block)}` : "Select a report item to adjust spacing";
+      spacingButton.title = label;
+      spacingTarget.textContent = label;
+      spacingTarget.title = label;
       spacingOptions.forEach((option, index) => {
         option.setAttribute("aria-pressed", String(reportSpacingBeforeOptions[index] === (block?.spaceBeforePoints || 0)));
       });
