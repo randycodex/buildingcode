@@ -1,4 +1,4 @@
-import {renderReportPDF} from './report-pdf-preview.js?v=20261115-page-layout-v5';
+import {renderReportPDF} from './report-pdf-preview.js?v=20261202-pdf-memory-v6';
 
 // Render the same PDF bytes as export. Keep the last complete preview visible
 // until a replacement is ready, and discard responses for superseded drafts.

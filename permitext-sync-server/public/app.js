@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-layout-cache-v2759";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-workspace-memory-v2760";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -40,7 +40,7 @@ import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=202611
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
 import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261109-notebook-desk-v1299";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
-import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry } from "./notebook-columns.js?v=5";
+import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
 import { createReaderBlockWindow } from "./reader-block-window.js?v=11";
 import { createReaderSectionVisibility } from "./reader-section-visibility.js?v=4";
@@ -48,7 +48,7 @@ import { renderReaderBlockBatches } from "./reader-render-batches.js?v=20261012-
 import { withoutPersistentSearchQueries, writeSearchQuerySession, restoreSearchQuerySession, startSearchQuerySession } from "./search-query-session.js?v=20261012-search-session-v2";
 import { createReportOutline, createReportInsertion, reportInsertionIndex, moveReportBlock, reportDropIndex, scrollReportTarget, revealOutlineHandle, navigateReportOutline } from "./report-outline.js?v=20261115-outline-insert-v14";
 import { applyLetterDocumentLayout, applyDocumentLayout, reportPageFormats, reportSpacingBeforeOptions } from "./document-layout.js?v=20261202-report-spacing-v5";
-import { createReportPageLayout } from './report-page-layout.js?v=10';
+import { createReportPageLayout } from './report-page-layout.js?v=20261202-pdf-memory-v11';
 import { createReportPageEditor } from './report-page-editor.js?v=5';
 import { createReportAutosave } from "./report-autosave.js?v=1";
 import { createReportSwitch, createReportSourcePreviews, retainReportChildren } from "./report-presentation.js?v=1";
@@ -59,7 +59,7 @@ import { normalizeWorkflowView, normalizeWorkflowMembership, paneBelongsToView, 
 import { createReportScreen } from "./report-screen.js?v=20261107-floating-panels-v7";
 import { floatingWorkspacePanelBounds, bindFloatingWorkspacePanel, createFloatingWorkspaceTabs } from "./floating-workspace-panel.js?v=5";
 import { createReportResizeDivider, createReportVersionsControls, reportWorkspaceMinimumWidth } from "./report-library.js?v=20261118-report-resize-v17";
-import { createReportComparison, reportComparisonLayout, reportOutlineRailWidth, preserveReportReadingPosition, resetReportColumnWidths } from "./report-comparison.js?v=20261118-report-sidebar-width-v32";
+import { createReportComparison, reportComparisonLayout, reportOutlineRailWidth, preserveReportReadingPosition, resetReportColumnWidths } from "./report-comparison.js?v=20261202-pdf-memory-v33";
 import { readWorkspaceResume, writeWorkspaceResume, restoreWorkspaceResume, captureReportResume, applyReportResumeLayout, restoreReportResumeScroll } from "./workspace-resume.js?v=20261115-reports-rail-v6";
 import { appendFindingTemplate, normalizeProjectQuestions, normalizeRecordsChecklist, suggestedRecords, recordStatuses, reportCommentKey, reportBlockUsesSource, reportsContainingSource, reportEvidenceCoverage, reportCommentPresentation } from "./project-workflow.js?v=20261114-report-source-toggle-v9";
 import { nycMappedFactFields, previewNYCPropertyRefresh, applyNYCPropertyRefresh } from "./nyc-property-facts.js?v=20261004-zola-facts-v1";
@@ -70,7 +70,7 @@ import { codeSourceKey, codeSourceIdentity } from "./active-code-sources.js";
 import { bindPublicCodeRevisionChecks, createPublicCodeRevisionController, isPublicCodePath } from "./public-code-revision.js?v=20261027-reference-metadata-v5";
 import { createPublicContentCache } from "./public-content-cache.js?v=1";
 import { createWorkspaceAccessGate } from "./workspace-access-gate.js?v=20260923-public-panes-v1";
-import { createWorkspacePaneHydrator } from "./workspace-pane-hydration.js?v=20260923-independent-panes-v1";
+import { createWorkspacePaneHydrator } from "./workspace-pane-hydration.js?v=20261202-viewport-panes-v2";
 import { searchReaderTextSections, rankReaderSearchResults } from "./reader-search-match.js?v=20261120-matching-v5";
 import { searchWords, searchWordPattern } from "./search-words.js?v=20261025-workspace-chrome-v1379";
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261202-report-layout-cache-v2759";
+} from "./offline-storage.js?v=20261202-workspace-memory-v2760";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -802,7 +802,7 @@ const workboardMounts = new Map();
 let notebookModulePromise = null;
 let notebookStylesPromise = null;
 const notebookMounts = new Map();
-const notebookCatalogs = new Map();
+const notebookCatalogs = createNotebookCatalogCache(() => syncProjectIdentity(activeWorkspaceRecord()?.projectID));
 const notebookCatalogRequests = new Map();
 let notebookIndexTitleScroll = null;
 let notebookNoteOpeningGeneration = 0;
@@ -2132,6 +2132,8 @@ function applySharedWorkspaceState(serializedState) {
 
 function clearWorkspaceTransientRuntime({preservePresentation = false} = {}) {
   if (!preservePresentation) workspaceViewPresentation?.cancel();
+  workspacePaneViewportObserver?.disconnect();
+  workspacePaneViewportObserver = null;
   projectInformationMounts.clear();
   researchOpenGeneration += 1;
   searchTimers.forEach((timer) => clearTimeout(timer));
@@ -2285,7 +2287,7 @@ async function switchWorkspace(workspaceID, options = {}) {
     if (!current()) { renderWorkspaceTabs(); return false; }
     await renderWorkspace({ persist: false });
     await Promise.all([...track.querySelectorAll(':scope > .workspace-panel')]
-      .filter(pane => workflowPaneIsVisible(pane.dataset.paneId))
+      .filter(pane => workflowPaneIsVisible(pane.dataset.paneId) && !pane.dataset.workspacePaneViewportDeferred)
       .map(pane => whenWorkspacePaneReady(pane.dataset.paneId)));
     if (!current()) return false;
     track.removeAttribute("aria-busy");
@@ -2324,6 +2326,7 @@ async function switchWorkspace(workspaceID, options = {}) {
       activeWorkspaceID = workspaceID;
       workspaceRegistry = { ...workspaceRegistry, activeWorkspaceID };
       applyStoredWorkspaceLayout(nextLayout, {preservePresentation:true});
+      const viewport = { workspaceID, scrollLeft: Number(state.trackScrollLeft) || 0 };
       if (!target.projectID) {
         setOpenProjectDetails([]);
         state.projectContextOpen = false;
@@ -2338,6 +2341,7 @@ async function switchWorkspace(workspaceID, options = {}) {
       navigation = state.workflowNavigationGeneration || 0;
       const current = () => ownsPresentation() && ownsSelection() && activeWorkspaceID === workspaceID &&
         (state.workflowNavigationGeneration || 0) === navigation;
+      workspacePaneViewportRestore = viewport;
       try {
         // The loading shells stay behind the outgoing frame. Wait for this
         // project's access decision and visible editors before presenting it.
@@ -2348,15 +2352,15 @@ async function switchWorkspace(workspaceID, options = {}) {
         finally { suppressReaderScrollRestore = false; }
         if (!current()) return false;
         await Promise.all([...track.querySelectorAll(':scope > .workspace-panel')]
-          .filter(pane => workflowPaneIsVisible(pane.dataset.paneId))
+          .filter(pane => workflowPaneIsVisible(pane.dataset.paneId) && !pane.dataset.workspacePaneViewportDeferred)
           .map(pane => whenWorkspacePaneReady(pane.dataset.paneId)));
         if (!current()) return false;
-        const scrollLeft = Number(state.trackScrollLeft) || 0;
-        track.scrollTo({left:Math.min(scrollLeft, Math.max(0, track.scrollWidth - track.clientWidth)), behavior:'instant'});
+        track.scrollTo({left:Math.min(viewport.scrollLeft, Math.max(0, track.scrollWidth - track.clientWidth)), behavior:'instant'});
         refreshOpenSettingsWorkspace();
         if (options.focus !== false) focusActiveWorkspaceTab();
         return true;
       } finally {
+        if (workspacePaneViewportRestore === viewport) workspacePaneViewportRestore = null;
         if (ownsSelection() && activeWorkspaceID === workspaceID) {
           track.removeAttribute("aria-busy");
           renderProjectUpdateBadge();
@@ -3700,8 +3704,8 @@ function publishNotebookColumn(projectID, paneID, card, cards) {
     column.cardID = card.id || ''; column.title = card.title || '';
     if (card.id) delete column.newNote;
     if (changed) saveWorkspaceState();
-    const catalog = notebookCatalogs.get(projectID) || [];
-    if (card.id) {
+    const catalog = notebookCatalogs.get(projectID);
+    if (card.id && catalog) {
       const summary = catalog.find(item => item.id === card.id);
       if (summary) Object.assign(summary, {title: card.title,
         ...(card.createdAt ? {createdAt: card.createdAt} : {}),
@@ -3826,7 +3830,8 @@ async function moveClosedNotebookNoteToTrash(project, card, {allowOpen = false, 
     const cached = await loadNotebookProjectSnapshot(requestIdentity.userID, projectID).catch(() => null);
     if (cached?.cardPayload) await saveNotebookProjectSnapshot({...cached, cardPayload: {...cached.cardPayload, cards: (cached.cardPayload.cards || []).filter(item => item.id !== card.id)}}).catch(() => {});
     if (!current()) return;
-    notebookCatalogs.set(projectID, (notebookCatalogs.get(projectID) || []).filter(item => item.id !== card.id));
+    const catalog = notebookCatalogs.get(projectID);
+    if (catalog) notebookCatalogs.set(projectID, catalog.filter(item => item.id !== card.id));
     if (openMount) await retireNotebookNoteColumns(project, card.id);
     state.notebookColumns = (state.notebookColumns || []).filter(column => column.projectID !== projectID || column.cardID !== card.id);
     invalidateInitialProjectFoundation(projectID); saveWorkspaceState(); syncNotebookNoteTabs();
@@ -3878,7 +3883,8 @@ async function mutateNotebookNotesFromMenu(project, cards, {trash = false, archi
       const payload = await postResearch('/notebook/cards/archive',{projectID,cardID:card.id,expectedVersion:latest.card.version,archived});
       requireCurrentAccountRequest(identity);
       if (!current()) return false;
-      notebookCatalogs.set(projectID,(notebookCatalogs.get(projectID) || []).map(item => item.id === card.id ? payload.card : item));
+      const catalog = notebookCatalogs.get(projectID);
+      if (catalog) notebookCatalogs.set(projectID, catalog.map(item => item.id === card.id ? payload.card : item));
       const cached = await loadNotebookProjectSnapshot(identity.userID,projectID).catch(() => null);
       if (cached?.cardPayload) await saveNotebookProjectSnapshot({...cached,cardPayload:{...cached.cardPayload,
         cards:(cached.cardPayload.cards || []).map(item => item.id === card.id ? payload.card : item)}}).catch(() => {});
@@ -4022,7 +4028,7 @@ async function ensureNotebookTabCatalog({ refresh = false } = {}) {
   if (!project || !hasCapability('notebook')) return;
   const projectID = projectDetailKey(project), identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
   if (notebookCatalogRequests.has(projectID)) return notebookCatalogRequests.get(projectID);
-  if (notebookCatalogs.has(projectID) && !refresh) return;
+  if (!refresh && notebookCatalogs.get(projectID)) return;
   const current = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID;
   const request = postResearch('/notebook/cards/list', {projectID}).catch(async error => {
     if (!privateCacheFallbackAllowed(error)) throw error;
@@ -4042,8 +4048,8 @@ async function ensureNotebookTabCatalog({ refresh = false } = {}) {
 
 function publishSavedNotebookCard(projectID, card) {
   if (!card?.id) return;
-  const cards = notebookCatalogs.get(projectID) || [];
-  notebookCatalogs.set(projectID, [card, ...cards.filter(item => item.id !== card.id)]);
+  const cards = notebookCatalogs.get(projectID);
+  if (cards) notebookCatalogs.set(projectID, [card, ...cards.filter(item => item.id !== card.id)]);
   syncNotebookNoteTabs();
 }
 
@@ -4167,11 +4173,11 @@ async function createNotebookNoteColumn(project = workspaceProject()) {
       await openNotebookNoteColumn(project, {id:'', title:column?.title || 'Untitled', newNote:true, column});
       return;
     }
-    const catalog = notebookCatalogs.get(projectID) || [];
     const payload = await postResearch('/notebook/cards/save', {projectID, clientMutationID: crypto.randomUUID(),
       expectedVersion: 0, cardType: 'finding', title: 'Untitled', document: emptyNotebookDocument(), evidenceLinks: []});
     if (!current()) return;
-    notebookCatalogs.set(projectID, [...catalog.filter(card => card.id !== payload.card.id), payload.card]);
+    const catalog = notebookCatalogs.get(projectID);
+    if (catalog) notebookCatalogs.set(projectID, [...catalog.filter(card => card.id !== payload.card.id), payload.card]);
     const opened = await openNotebookNoteColumn(project, payload.card);
     if (opened && current()) {
       const column = notebookColumnsForProject(project).find(item => item.open && item.cardID === payload.card.id);
@@ -52953,6 +52959,8 @@ function renderCodeQuestionShellChrome() {
 // Render entry points resolve once ordered shells are mounted. Navigation that
 // needs a usable target awaits whenWorkspacePaneReady(id), never unrelated panes.
 let workspacePaneHydrator = null;
+let workspacePaneViewportObserver = null;
+let workspacePaneViewportRestore = null;
 let workspaceAccessState = null;
 const workspacePaneReadyWaiters = new Set();
 
@@ -52974,6 +52982,7 @@ function whenWorkspacePaneReady(paneID) {
   if (!pane) return Promise.resolve(false);
   if (!pane.dataset.workspacePaneLoading && !pane.dataset.readerTabPending) return Promise.resolve(true);
   if (pane.dataset.workspacePaneUnavailable === "true") return Promise.resolve(false);
+  if (pane.dataset.workspacePaneViewportDeferred) workspacePaneHydrator?.activate(paneID);
   return new Promise((resolve) => workspacePaneReadyWaiters.add({
     shell: pane, workspaceID: activeWorkspaceID, identity: captureAccountRequest(), resolve
   }));
@@ -53220,6 +53229,13 @@ function getWorkspacePaneHydrator() {
   if (workspacePaneHydrator) return workspacePaneHydrator;
   workspacePaneHydrator = createWorkspacePaneHydrator({
     isContextCurrent: workspacePaneContextIsCurrent,
+    onStart(job) {
+      const shell = job.placeholder;
+      if (!shell.dataset.workspacePaneViewportDeferred) return;
+      workspacePaneViewportObserver?.unobserve(shell);
+      delete shell.dataset.workspacePaneViewportDeferred;
+      shell.setAttribute("aria-busy", "true");
+    },
     onReady(job, pane) {
       let published = false, discarded = false;
       const publish = () => {
@@ -53494,6 +53510,8 @@ async function mountWorkspacePanesIndependently(context, options = {}) {
     applyPaneWeight(descriptor.placeholder, descriptor.id);
   }
   appendPaneSequence(descriptors.map((descriptor) => descriptor.placeholder));
+  const viewport = workspacePaneViewportRestore?.workspaceID === context.workspaceID ? workspacePaneViewportRestore : null;
+  if (viewport) track.scrollTo({left:viewport.scrollLeft, behavior:"instant"});
   const hydrator = getWorkspacePaneHydrator();
   for (const id of refresh) hydrator.cancel(id);
   // reconcile schedules loads on microtasks, after every desired shell is mounted.
@@ -53504,6 +53522,35 @@ async function mountWorkspacePanesIndependently(context, options = {}) {
     (descriptor.publicContent || !options.accessGate || options.accessGate.allowed) &&
     (!descriptor.deferWhileHidden || workflowPaneIsVisible(descriptor.id) || descriptor.existing)
   );
+  workspacePaneViewportObserver?.disconnect();
+  workspacePaneViewportObserver = null;
+  if (typeof IntersectionObserver === "function") {
+    const candidates = runnable.filter(({existing, placeholder}) =>
+      !existing && (viewport || placeholder.dataset.workspacePaneViewportDeferred));
+    if (candidates.length) {
+      const {left, right} = track.getBoundingClientRect();
+      const deferred = candidates.filter(({placeholder}) => {
+        const bounds = placeholder.getBoundingClientRect();
+        return bounds.width === 0 || bounds.right <= left || bounds.left >= right;
+      });
+      if (deferred.length) {
+        const observer = new IntersectionObserver(entries => {
+          if (!workspacePaneContextIsCurrent(context)) { observer.disconnect(); return; }
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            hydrator.activate(entry.target.dataset.paneId);
+          }
+        }, {root:track, rootMargin:"0px 120px"});
+        workspacePaneViewportObserver = observer;
+        for (const descriptor of deferred) {
+          descriptor.deferForViewport = true;
+          descriptor.placeholder.dataset.workspacePaneViewportDeferred = "true";
+          descriptor.placeholder.setAttribute("aria-busy", "false");
+          observer.observe(descriptor.placeholder);
+        }
+      }
+    }
+  }
   for (const descriptor of runnable) {
     if (!descriptor.placeholder.dataset.workspacePaneDeferred) continue;
     delete descriptor.placeholder.dataset.workspacePaneDeferred;

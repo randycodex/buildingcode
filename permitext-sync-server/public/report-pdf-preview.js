@@ -13,17 +13,32 @@ export async function renderReportPDF(container, blob, current, {eagerFirstPage 
   }
   if (!current()) { await pdf.destroy(); return () => {}; }
   let disposed = false;
-  const renders = new Set();
   const visible = new Set(), pages = new Map();
   let resizeTimer;
   let observer, resizeObserver;
+  const releaseCanvas = canvas => {
+    if (!canvas) return;
+    canvas.remove();
+    canvas.width = canvas.height = 0;
+  };
+  const releasePage = record => {
+    record.revision += 1;
+    record.pending = false;
+    record.render?.cancel();
+    releaseCanvas(record.canvas);
+    record.canvas = null;
+    record.scale = 0;
+    if (!record.painting) record.page.cleanup?.();
+  };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
     observer?.disconnect();
     resizeObserver?.disconnect();
     clearTimeout(resizeTimer);
-    renders.forEach(render => render.cancel());
+    pages.forEach(releasePage);
+    pages.clear();
+    visible.clear();
     void pdf.destroy().catch(() => {});
   };
   const paint = async item => {
@@ -31,25 +46,29 @@ export async function renderReportPDF(container, blob, current, {eagerFirstPage 
     const record = pages.get(item);
     if (record.painting) { record.pending = true; return; }
     record.painting = true;
+    const revision = record.revision;
+    let canvas;
     try {
       // Scale to the column's actual width. Bound raster memory, not column size.
       const scale = Math.max(1.5, Math.min(item.clientWidth * (window.devicePixelRatio || 1) / record.base.width,
         Math.sqrt(16000000 / (record.base.width * record.base.height))));
       if (scale <= record.scale) return;
       const viewport = record.page.getViewport({ scale });
-      const canvas = document.createElement('canvas');
+      canvas = document.createElement('canvas');
       canvas.width = viewport.width; canvas.height = viewport.height;
       canvas.setAttribute('aria-label', `Report page ${item.dataset.page} of ${pdf.numPages}`);
       canvas.setAttribute('role', 'img');
-      const render = record.page.render({ canvasContext: canvas.getContext('2d'), viewport });
-      renders.add(render);
-      try { await render.promise; } finally { renders.delete(render); }
-      if (disposed || !current()) return;
+      record.render = record.page.render({ canvasContext: canvas.getContext('2d'), viewport });
+      try { await record.render.promise; } finally { record.render = null; }
+      if (disposed || !current() || revision !== record.revision) return;
       // Keep the existing image visible until its sharper replacement is ready.
-      if (record.canvas) record.canvas.replaceWith(canvas);
-      else item.append(canvas);
+      if (record.canvas) {
+        record.canvas.replaceWith(canvas);
+        record.canvas.width = record.canvas.height = 0;
+      } else item.append(canvas);
       record.canvas = canvas; record.scale = scale;
       record.error?.remove();
+      record.error = null;
       if (!record.text) {
         const text = await record.page.getTextContent();
         if (disposed || !current()) return;
@@ -60,21 +79,28 @@ export async function renderReportPDF(container, blob, current, {eagerFirstPage 
         record.text = accessible;
       }
     } catch (error) {
-      if (!disposed && current() && !record.canvas && !record.error) {
+      if (!disposed && current() && revision === record.revision && !record.canvas && !record.error) {
         const message = document.createElement('p');
         message.textContent = 'This page could not be displayed. Download PDF to view the complete report.';
         item.append(message); record.error = message;
       }
     } finally {
+      if (canvas && canvas !== record.canvas) releaseCanvas(canvas);
       record.painting = false;
-      if (record.pending) { record.pending = false; void paint(item); }
+      if (revision !== record.revision && !visible.has(item) && !disposed) record.page.cleanup?.();
+      if (record.pending && visible.has(item)) { record.pending = false; void paint(item); }
     }
   };
   try {
     observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         const item = entry.target;
-        if (!entry.isIntersecting) { visible.delete(item); continue; }
+        if (!entry.isIntersecting) {
+          visible.delete(item);
+          const record = pages.get(item);
+          if (record) releasePage(record);
+          continue;
+        }
         visible.add(item);
         void paint(item);
       }
@@ -94,7 +120,7 @@ export async function renderReportPDF(container, blob, current, {eagerFirstPage 
       item.dataset.page = String(number);
       item.style.aspectRatio = `${viewport.width} / ${viewport.height}`;
       item.setAttribute('aria-label', `Page ${number}`);
-      pages.set(item, {page, base: viewport, scale: 0});
+      pages.set(item, {page, base: viewport, scale: 0, revision: 0});
       container.append(item);
       if (number === 1 && eagerFirstPage) {
         await paint(item);

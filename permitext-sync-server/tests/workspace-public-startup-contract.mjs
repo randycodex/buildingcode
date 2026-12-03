@@ -37,7 +37,7 @@ const sandbox=vm.createContext({notebookReferenceTransition:undefined,createWork
  workflowPaneIsVisible:()=>true,currentColumnWorkflowView:()=>"research",pendingWorkspacePaneRevealID:""
 });
 const names=["activePinnedPaneID","workspacePrivatePresentationAllowed","finishWorkspacePaneReady","whenWorkspacePaneReady","workspaceAccessGateForRender","workspacePaneRenderContext","workspacePaneContextIsCurrent","getWorkspacePaneHydrator","mountWorkspacePanesIndependently","renderWorkspace","renderUtilityWorkspace","restoreInitialProWorkspace"];
-vm.runInContext(`let workspacePaneHydrator=null;let workspaceAccessState=null;const workspacePaneReadyWaiters=new Set();${names.map(actual).join("\n")}`,sandbox);
+vm.runInContext(`let workspacePaneHydrator=null;let workspaceAccessState=null;let workspacePaneViewportObserver=null,workspacePaneViewportRestore=null;const workspacePaneReadyWaiters=new Set();${names.map(actual).join("\n")}`,sandbox);
 assert.equal(await sandbox.renderWorkspace(),true,"Startup resolves after shells, while sync remains held.");
 await tick();assert.equal(pulls,1);assert.equal(privateLoads,0);assert.equal(track.children[0],reader);assert.equal(track.children[1],search);
 assert.equal(await sandbox.whenWorkspacePaneReady("reader"),true);

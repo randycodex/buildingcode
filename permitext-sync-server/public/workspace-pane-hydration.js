@@ -4,7 +4,7 @@
  * starts, its original closure continues even when descriptor metadata changes.
  * existing denotes healthy DOM, never an unfinished loading placeholder.
  */
-export function createWorkspacePaneHydrator({ isContextCurrent, onReady, onError, onDiscard }) {
+export function createWorkspacePaneHydrator({ isContextCurrent, onStart, onReady, onError, onDiscard }) {
   const jobs = new Map();
   let nextAttempt = 0;
 
@@ -26,6 +26,7 @@ export function createWorkspacePaneHydrator({ isContextCurrent, onReady, onError
     job.signal = job.controller.signal;
     job.attempt = ++nextAttempt;
     job.status = "pending";
+    onStart?.(job);
     job.promise = Promise.resolve().then(async () => {
       if (!owns(job) || job.signal.aborted) {
         retire(job);
@@ -78,6 +79,7 @@ export function createWorkspacePaneHydrator({ isContextCurrent, onReady, onError
         retained.context = context;
         retained.descriptor = descriptor;
         retained.placeholder = descriptor.placeholder;
+        if (retained.status === "deferred" && !descriptor.deferForViewport) start(retained);
         continue;
       }
       const job = {
@@ -88,10 +90,19 @@ export function createWorkspacePaneHydrator({ isContextCurrent, onReady, onError
       if (descriptor.existing) {
         job.pane = descriptor.existing;
         job.promise = Promise.resolve();
+      } else if (descriptor.deferForViewport) {
+        job.status = "deferred";
       } else {
         start(job);
       }
     }
+  }
+
+  function activate(id) {
+    const job = jobs.get(id);
+    if (!job || job.status !== "deferred" || !owns(job)) return false;
+    start(job);
+    return true;
   }
 
   function retry(id) {
@@ -119,5 +130,5 @@ export function createWorkspacePaneHydrator({ isContextCurrent, onReady, onError
   // Snapshot the current attempts, including failures, without waiting for jobs
   // already removed from the workspace. Later reconciliations are a new batch.
   const settled = () => Promise.allSettled([...jobs.values()].map((job) => job.promise));
-  return { reconcile, retry, cancel, cancelAll, settled };
+  return { reconcile, activate, retry, cancel, cancelAll, settled };
 }

@@ -82,7 +82,7 @@ const sandbox = vm.createContext({notebookReferenceTransition:undefined,isProAcc
   refreshColumnGroupPresentation() {}, refreshPinnedPaneDivider() { pinnedDividerRefreshes++; }, updateCollapsedPaneDividers() {}, bindReaderScrollIndicator() {},
   updateReaderScrollIndicator() {}, enhanceSelect() {}, restoreReaderScrollPositions() {}, notifyWorkspaceLayoutChange() {}
 });
-vm.runInContext(`let workspacePaneHydrator=null; const workspacePaneReadyWaiters=new Set(); ${actual("activePinnedPaneID")}\n${actual("finishWorkspacePaneReady")}\n${actual("whenWorkspacePaneReady")}\n${actual("workspacePaneContextIsCurrent")}\n${actual("createReportPaneHeader")}\n${actual("showColumnLoadingStatus")}\n${actual("createWorkspacePaneLoadingShell")}\n${actual("getWorkspacePaneHydrator")}\n${actual("mountWorkspacePanesIndependently")}\n globalThis.mount=(context, options={})=>mountWorkspacePanesIndependently(context,{...options,shellReady:true}); globalThis.whenReady=whenWorkspacePaneReady; globalThis.hydrator=()=>workspacePaneHydrator;`,sandbox);
+vm.runInContext(`let workspacePaneHydrator=null,workspacePaneViewportObserver=null,workspacePaneViewportRestore=null; const workspacePaneReadyWaiters=new Set(); ${actual("activePinnedPaneID")}\n${actual("finishWorkspacePaneReady")}\n${actual("whenWorkspacePaneReady")}\n${actual("workspacePaneContextIsCurrent")}\n${actual("createReportPaneHeader")}\n${actual("showColumnLoadingStatus")}\n${actual("createWorkspacePaneLoadingShell")}\n${actual("getWorkspacePaneHydrator")}\n${actual("mountWorkspacePanesIndependently")}\n globalThis.mount=(context, options={})=>mountWorkspacePanesIndependently(context,{...options,shellReady:true}); globalThis.whenReady=whenWorkspacePaneReady; globalThis.hydrator=()=>workspacePaneHydrator;`,sandbox);
 const context = () => ({ key:"account:workspace",workspaceID:"workspace",identity:{},generation });
 const mountAndSettle = async (context, options) => { await sandbox.mount(context, options); await sandbox.hydrator().settled(); };
 const descriptor = (id, load) => ({id,label:id,identity:id,load,close(){}, ...(id === "report" ? {ownerClass:"report-draft-panel"} : {})});
@@ -244,6 +244,39 @@ noteVisible=true;generation++;await mountAndSettle(context());
 assert.equal(lazyBuilds,1);assert.equal(track.children[0],lazyNote);
 assert.equal(lazyNote.draft,'still unsaved');assert.deepEqual(lazyNote.selection,[2,8]);assert.equal(lazyNote.undo,undo);
 sandbox.workflowPaneIsVisible=()=>true;
+
+// A saved horizontal position determines which columns load during the switch.
+let viewportObserver;
+const positions = {left:0, onscreen:400, right:800};
+track.getBoundingClientRect=()=>({left:0,right:400});
+track.scrollTo=({left})=>{trackScrollLeft=left;};
+sandbox.IntersectionObserver=class {
+  constructor(callback) {this.callback=callback;viewportObserver=this;}
+  observe() {} unobserve() {} disconnect() {this.disconnected=true;}
+};
+const originalLoadingShell = sandbox.createWorkspacePaneLoadingShell;
+sandbox.createWorkspacePaneLoadingShell = descriptor => {
+  const shell = originalLoadingShell(descriptor);
+  shell.getBoundingClientRect = () => ({
+    left:positions[descriptor.id]-trackScrollLeft,right:positions[descriptor.id]-trackScrollLeft+400,width:400
+  });
+  return shell;
+};
+const viewportStarts=[];
+descriptors=Object.keys(positions).map(id=>descriptor(id,()=>{viewportStarts.push(id);return pane(id);}));
+generation++;
+vm.runInContext('workspacePaneViewportRestore={workspaceID:"workspace",scrollLeft:400}',sandbox);
+await mountAndSettle(context());
+vm.runInContext('workspacePaneViewportRestore=null',sandbox);
+assert.deepEqual(viewportStarts,['onscreen']);
+const leftShell=track.children[0], rightShell=track.children[2];
+assert.equal(leftShell.dataset.workspacePaneViewportDeferred,"true");
+viewportObserver.callback([{target:rightShell,isIntersecting:true}]);
+await sandbox.hydrator().settled();
+assert.deepEqual(viewportStarts,['onscreen','right']);
+assert.equal(await sandbox.whenReady("left"),true,"Explicit navigation wakes an offscreen target without waiting for a scroll.");
+assert.deepEqual(viewportStarts,['onscreen','right','left']);
+delete sandbox.IntersectionObserver;
 
 // Account invalidation blocks stale publication.
 const privateLoad=deferred(); descriptors=[descriptor("private",()=>privateLoad.promise)]; generation++;

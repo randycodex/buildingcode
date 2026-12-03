@@ -116,3 +116,25 @@ context.loadPDF = async () => ({GlobalWorkerOptions: {}, getDocument: () => ({
 await assert.rejects(context.preview(new Element(), {arrayBuffer: async () => new ArrayBuffer(1)}, () => true), /PDF parsing failed/);
 assert.equal(loadingTaskDestroyed, 1, 'A rejected document load releases its worker before a PDF proxy exists');
 console.log('PDF failure recovery passed: page-setup rejection releases observers/rendering/worker, clean retry succeeds, repeated disposal is safe, and rejected parsing releases its loading task.');
+
+context.loadPDF = async () => ({GlobalWorkerOptions: {}, getDocument: () => ({promise: Promise.resolve(pdf)})});
+const bounded = new Element();
+const closeBounded = await context.preview(bounded, {arrayBuffer:async () => new ArrayBuffer(1)}, () => true);
+const [first, second] = bounded.children;
+intersection.callback([{target:first, isIntersecting:true}]);
+tasks.at(-1).finish();
+await flush();
+const raster = first.children[0], accessibleText = first.children[1], reservedRatio = first.style.aspectRatio;
+intersection.callback([{target:first, isIntersecting:false}, {target:second, isIntersecting:true}]);
+assert.equal(raster.width, 0);
+assert.deepEqual(first.children, [accessibleText], 'Far-offscreen pages retain layout and accessible text instead of pixel buffers.');
+assert.equal(first.style.aspectRatio, reservedRatio);
+const abandoned = tasks.at(-1);
+intersection.callback([{target:second, isIntersecting:false}, {target:first, isIntersecting:true}]);
+assert.equal(abandoned.cancelled, true);
+tasks.at(-1).finish();
+await flush();
+assert.equal(second.children.length, 0, 'A render that finishes after eviction cannot mount its canvas.');
+assert.equal(first.children.filter(node=>node.attributes.role==='img').length, 1, 'Returning to a page regenerates its raster.');
+assert.equal(first.children.filter(node=>node.className==='report-pdf-accessible-text').length, 1);
+closeBounded();

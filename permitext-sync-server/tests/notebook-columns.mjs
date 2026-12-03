@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-import {normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry} from '../public/notebook-columns.js';
+import {normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache} from '../public/notebook-columns.js';
 import {captureWorkspaceLayout, normalizeWorkspaceLayout} from '../public/workspace-state.js';
 import {linkPaneToView} from '../public/workflow-views.js';
 
 const project={id:'project',name:'Test Project'};
+const catalogs = createNotebookCatalogCache(() => project.id);
+catalogs.set(project.id, [{id:'active'}]);
+for (const id of ['a','b','c']) catalogs.set(id, [{id}]);
+assert.deepEqual(catalogs.get('a'), [{id:'a'}]);
+catalogs.set('d', [{id:'d'}]);
+assert.equal(catalogs.size, 4);
+assert.equal(catalogs.has('b'), false, 'Discard the oldest inactive list.');
+assert.deepEqual(catalogs.get(project.id), [{id:'active'}]);
+assert.deepEqual(catalogs.get('a'), [{id:'a'}], 'Recently read lists stay warm.');
+catalogs.clear();
+assert.equal(catalogs.size, 0);
 const initial=[{id:'primary',projectID:'project',cardID:'a',title:'Note A',open:true},
   {id:'second',projectID:'project',cardID:'b',title:'Note B',open:false}];
 assert.equal(notebookColumnPaneID(initial[0]),'project:notebook:project');

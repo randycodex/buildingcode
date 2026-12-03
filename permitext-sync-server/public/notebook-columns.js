@@ -23,6 +23,36 @@ export function notebookColumnPaneID(column) {
   return column.id === 'primary' ? base : `${base}:note:${encodeURIComponent(column.id)}`;
 }
 
+// Only the project list is cached here. Open editors and offline snapshots
+// have their own lifetimes and can reload a list after eviction.
+export function createNotebookCatalogCache(activeProjectID) {
+  const catalogs = new Map();
+  return {
+    get size() { return catalogs.size; },
+    has: id => catalogs.has(id),
+    get(id) {
+      const cards = catalogs.get(id);
+      if (cards) {
+        catalogs.delete(id);
+        catalogs.set(id, cards);
+      }
+      return cards;
+    },
+    set(id, cards) {
+      catalogs.delete(id);
+      catalogs.set(id, cards);
+      if (catalogs.size <= 4) return;
+      const activeID = activeProjectID();
+      for (const key of catalogs.keys()) {
+        if (key === activeID) continue;
+        catalogs.delete(key);
+        break;
+      }
+    },
+    clear() { catalogs.clear(); }
+  };
+}
+
 // Project consumers retain one stable facade, while every column owns its
 // editor, autosave queue, selection and recovery state independently.
 export function createNotebookMountRegistry(projects, {openCard}) {
