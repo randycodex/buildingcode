@@ -29,13 +29,16 @@ let completed=0;
 const editor=createReportPageEditor({host,isCurrent:()=>true,describe:id=>id,field:id=>id==='paragraph'?{element:field,size:10}:null,
   actions:id=>id==='paragraph'?row:null,onSelect(){},onFinish(){completed++;}});
 root.append(editor.inspector);
-const layout={pages:[{page:1,width:612,height:792,margin:54}],regions:[{id:'paragraph',page:1,x:54,y:54,width:504,height:50}]};
+const contextRegion={id:'context',page:1,x:54,y:112,width:504,height:70};
+const layout={pages:[{page:1,width:612,height:792,margin:54}],regions:[{id:'paragraph',page:1,x:54,y:54,width:504,height:50},contextRegion]};
 const pages=()=>{const container=new Element(),page=new Element();page.dataset.page='1';container.append(page);host.append(container);return container;};
 editor.pages({container:pages(),layout});editor.select('paragraph',{focus:true,reveal:false});
 assert.equal(field.parentNode.className,'report-page-edit-overlay');
 assert.equal(field.focused,true);assert.equal(row.parentNode,editor.inspector);
 const focusedParent=field.parentNode;
-editor.pages({container:pages(),layout});
+assert.equal(focusedParent.style.maxHeight,'58px','Pending edits scroll above the next painted item.');
+editor.pages({container:pages(),layout:{...layout,regions:[layout.regions[0],{...contextRegion,y:157}]}});
+assert.equal(focusedParent.style.maxHeight,'103px','Reflow makes room for the expanded paragraph.');
 assert.equal(field.parentNode,focusedParent,'Refreshing PDF pages keeps the same live editor, selection and unsubmitted text');
 assert.equal(field.value,'Unsubmitted text');
 editor.finish();assert.equal(field.parentNode,row);assert.equal(row.parentNode,legacy);assert.equal(completed,1);

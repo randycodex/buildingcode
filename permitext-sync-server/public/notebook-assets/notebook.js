@@ -50799,13 +50799,14 @@ function pZ(e, t, n) {
 		}] : [];
 	}));
 }
-function mZ(e) {
-	let t = e.trimEnd().length, n = e.slice(t).match(/^[ \u00a0]+/)?.[0].length || 0;
-	return e.slice(0, t + n).trimStart();
+function mZ(e, t = !0) {
+	if (t) return e.trimStart();
+	let n = e.trimEnd().length, r = e.slice(n), i = Math.max(r.lastIndexOf("\n"), r.lastIndexOf("\r"));
+	return e.slice(0, n + i + 1).trimStart();
 }
-function hZ(e, t = !1) {
-	let n = uZ(e), r = n.length - n.trimStart().length;
-	return pZ(e, r, t ? r + mZ(n).length : n.trimEnd().length);
+function hZ(e, { paragraph: t = !1, preserveTrailingSpaces: n = !0 } = {}) {
+	let r = uZ(e), i = r.length - r.trimStart().length;
+	return pZ(e, i, t ? i + mZ(r, n).length : r.trimEnd().length);
 }
 function gZ(e) {
 	let t = uZ(e), n = 0;
@@ -50814,11 +50815,11 @@ function gZ(e) {
 		return n += t.length + 1, r;
 	});
 }
-function _Z(e, { list: t = !1, preserveTrailingSpaces: n = !1 } = {}) {
+function _Z(e, { list: t = !1, paragraph: n = !1, preserveTrailingSpaces: r = !0 } = {}) {
 	if (!Array.isArray(e) || e.length > 5e3) throw Error("Invalid Report formatting.");
-	let r = 0, i = e.map((e) => {
+	let i = 0, a = e.map((e) => {
 		if (!e || typeof e.text != "string") throw Error("Invalid Report formatted text.");
-		if (r += e.text.length, r > 21e4) throw Error("Report formatted text is too long.");
+		if (i += e.text.length, i > 21e4) throw Error("Report formatted text is too long.");
 		let t = { text: e.text };
 		for (let n of [
 			"bold",
@@ -50836,7 +50837,10 @@ function _Z(e, { list: t = !1, preserveTrailingSpaces: n = !1 } = {}) {
 		}
 		return t;
 	});
-	return t && (i = gZ(i).map((e) => hZ(e)).filter((e) => uZ(e)).flatMap((e, t) => t ? [{ text: "\n" }, ...e] : e)), fZ(hZ(i, n));
+	return t && (a = gZ(a).map((e) => hZ(e)).filter((e) => uZ(e)).flatMap((e, t) => t ? [{ text: "\n" }, ...e] : e)), fZ(hZ(a, {
+		paragraph: n,
+		preserveTrailingSpaces: r
+	}));
 }
 function vZ(e) {
 	let t = e.kind === "list" ? (e.items || []).join("\n") : e.text || "";
@@ -51174,7 +51178,7 @@ function FZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 	}, C = (t, n = !1) => {
 		let r = _Z(bZ(t.editor.getJSON()), {
 			list: t.block.kind === "list",
-			preserveTrailingSpaces: t.block.kind === "paragraph"
+			paragraph: t.block.kind === "paragraph"
 		});
 		t.block.kind === "list" ? (t.block.items = uZ(r).split("\n"), delete t.block.text) : (t.block.text = uZ(r), delete t.block.items), t.block.richText = r, e(t.block, { group: n ? `text:${t.block.id}` : null }), g();
 	}, w = (e, t = {}) => {

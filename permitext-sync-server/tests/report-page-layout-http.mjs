@@ -190,6 +190,19 @@ try {
   await post('/reports/drafts/save', {...linkedReport, draftID: restoredSpacing.id, expectedVersion: restoredSpacing.version,
     blocks: [{...contextBlock, spaceBeforePoints: 1000}]}, 400);
 
+  const textWithBlankLines = paragraph.text + '\n'.repeat(3);
+  const taller = await saveSpacing(restoredSpacing, [{...paragraph, text:textWithBlankLines,
+    richText:[{text:textWithBlankLines}]}, contextBlock, afterContext]);
+  assert.equal(taller.blocks[0].text, textWithBlankLines);
+  const tallerPreview = await previewSpacing(taller);
+  assert(Math.abs(top(tallerPreview, contextBlock.id) - top(unspacedPreview, contextBlock.id) - 45) < 0.01,
+    'Three new lines at the end of the paragraph move the following source down.');
+  const tallerIssue = await post('/reports/generate', {projectID, draftID:taller.id, expectedVersion:taller.version}, 201);
+  assert.equal(tallerIssue.manifest.items[0].text, textWithBlankLines);
+  const tallerFile = await request('/reports/files/read', {projectID, generatedReportID:tallerIssue.generatedReport.file.generatedReportID});
+  assert.deepEqual(await layout(Buffer.from(await tallerFile.arrayBuffer()), reportPageFormats.letter),
+    await layout(Buffer.from(tallerPreview.pdf,'base64'), reportPageFormats.letter));
+
   const assetID = randomUUID();
   const image = await sharp({create: {width: 12, height: 8, channels: 3, background: '#345678'}}).png().toBuffer();
   const upload = await fetch(`${base}/notebook/assets/upload?projectID=${projectID}&assetID=${assetID}`, {

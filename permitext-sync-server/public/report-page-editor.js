@@ -48,12 +48,18 @@ export function createReportPageEditor({host, isCurrent, describe, field, action
     const pageData = layout.pages[region.page-1], bounds = page.getBoundingClientRect(), root = host.getBoundingClientRect();
     const scale = bounds.width/pageData.width, top = bounds.top + region.y*scale;
     const viewport = container.getBoundingClientRect();
+    // An edit can grow before the replacement PDF has reflowed. Keep the
+    // editor scrollable within the space before the next painted item.
+    const next = regionFor(selected) && layout.regions.find(candidate =>
+      candidate.page === region.page && candidate.id !== region.id && candidate.y > region.y);
+    const bottom = Math.min(pageData.height - pageData.margin, next?.y ?? Infinity);
+    const maxHeight = Math.max(0, (bottom - region.y) * scale);
     overlay.hidden = top >= viewport.bottom || top + region.height*scale <= viewport.top;
     overlay.style.left = `${bounds.left-root.left+pageData.margin*scale}px`;
     overlay.style.top = `${top-root.top}px`;
     overlay.style.width = `${(pageData.width-pageData.margin*2)*scale}px`;
-    overlay.style.minHeight = `${Math.max(region.height*scale,24)}px`;
-    overlay.style.maxHeight = `${Math.max(40,(pageData.height-pageData.margin-region.y)*scale)}px`;
+    overlay.style.minHeight = `${Math.min(maxHeight, Math.max(region.height*scale,24))}px`;
+    overlay.style.maxHeight = `${maxHeight}px`;
     overlay.style.setProperty('--report-page-edit-scale',String(scale));
     overlay.style.setProperty('--report-page-edit-font-size',`${(entry.size || 10)*scale}px`);
     if(entry.element.tagName==='TEXTAREA') {entry.element.style.height='auto';entry.element.style.height=`${entry.element.scrollHeight}px`;}

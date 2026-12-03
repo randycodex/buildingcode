@@ -84,7 +84,7 @@ export function createReportFormatting({onChange, onInsert, onUndo, onRedo, canU
   const store = (entry, typing = false) => {
     const runs = canonicalReportRuns(reportDocumentRuns(entry.editor.getJSON()), {
       list: entry.block.kind === 'list',
-      preserveTrailingSpaces: entry.block.kind === 'paragraph'
+      paragraph: entry.block.kind === 'paragraph'
     });
     if (entry.block.kind === 'list') {entry.block.items = reportRunsText(runs).split('\n'); delete entry.block.text;}
     else {entry.block.text = reportRunsText(runs); delete entry.block.items;}

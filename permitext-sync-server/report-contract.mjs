@@ -52,9 +52,8 @@ const referencedBlockKinds = new Set(
 const maximumDraftBlocks = 200;
 const maximumAuthoredTextLength = 20_000;
 
-function requiredText(value, label, maximum = 500, {preserveTrailingSpaces = false} = {}) {
-  const text = String(value || "");
-  const normalized = preserveTrailingSpaces ? trimReportParagraph(text) : text.trim();
+function requiredText(value, label, maximum = 500, normalize = text => text.trim()) {
+  const normalized = normalize(String(value || ""));
   if (!normalized || normalized.length > maximum) {
     throw new Error(`Invalid ${label}.`);
   }
@@ -174,18 +173,19 @@ function normalizeAuthoredBlock(block, kind, {preserveTrailingSpaces = false} = 
       ...normalizePromotedNoteProvenance(block)
     };
   }
+  const paragraph = kind === "paragraph";
   const text = requiredText(
     block.text,
     kind === "heading" ? "Report heading" : "Report paragraph",
     kind === "heading" ? 500 : maximumAuthoredTextLength,
-    {preserveTrailingSpaces}
+    paragraph ? value => trimReportParagraph(value, preserveTrailingSpaces) : undefined
   );
   return {
     text,
     ...(kind === "heading" && block.headingLevel !== undefined ? {
       headingLevel: block.headingLevel
     } : {}),
-    ...(block.richText ? {richText: normalizeReportRuns(block.richText, text, {preserveTrailingSpaces})} : {}),
+    ...(block.richText ? {richText: normalizeReportRuns(block.richText, text, {paragraph, preserveTrailingSpaces})} : {}),
     ...normalizePromotedNoteProvenance(block)
   };
 }

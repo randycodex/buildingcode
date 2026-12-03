@@ -359,7 +359,7 @@ function drawCover(document, manifest, unversioned) {
 // attached to their text across wrapping and page breaks.
 export function drawReportRichText(document, runs, {size = documentLayout.bodySize, bold = false, paragraphGap = documentLayout.paragraphGap, indent = 0, prefix = "",
   left = document.page.margins.left + indent, width = document.page.width - document.page.margins.right - left,
-  lineHeight = size * documentLayout.lineSpacing, paginate = true, measureOnly = false} = {}) {
+  lineHeight = size * documentLayout.lineSpacing, paginate = true, measureOnly = false, keepFinalLine = false} = {}) {
   let line = [], used = 0, measuredHeight = 0;
   const runSize = run => (Number(run.fontSize) || size) * (run.superscript ? 0.7 : 1);
   const measure = run => document.font(run.bold || bold ? "Report-Bold" : "Report-Regular").fontSize(runSize(run)).widthOfString(run.text);
@@ -369,6 +369,7 @@ export function drawReportRichText(document, runs, {size = documentLayout.bodySi
     if (measureOnly) {line = []; used = 0; return;}
     if (paginate) ensureVerticalSpace(document, height + 2);
     const top = document.y;
+    if (keepFinalLine && !line.some(run => run.text.trim())) document._reportBlankLine?.(left, top, height);
     let x = left;
     const segments = [];
     for (const run of line) {
@@ -401,13 +402,15 @@ export function drawReportRichText(document, runs, {size = documentLayout.bodySi
     } else {line.push(run); used += runWidth;}
   };
   if (prefix) append({text:prefix});
+  let endsWithBreak = false;
   for (const run of runs) {
     const tokens = printableNoteText(run.text).split(/(\n|[^\S\n]+)/u).filter(Boolean);
     for (const token of tokens) {
-      if (token === "\n") flush(); else append({...run,text:token});
+      endsWithBreak = token === "\n";
+      if (endsWithBreak) flush(); else append({...run,text:token});
     }
   }
-  if (line.length) flush();
+  if (line.length || (keepFinalLine && endsWithBreak)) flush();
   if (!measureOnly) document.y += paragraphGap;
   return measuredHeight + paragraphGap;
 }
@@ -609,8 +612,7 @@ function drawBody(document, manifest, projectMaterialBySourceID) {
       } else ensureVerticalSpace(document, 55);
       document._reportEditBody?.();
       if (item.notebookDocument) drawNotebookContent(document, item.notebookDocument, projectMaterialBySourceID);
-      else if (item.richText || markedText) drawReportRichText(document, item.richText || markedText);
-      else drawReportRichText(document, [{text:printableNoteText(item.text)}]);
+      else drawReportRichText(document, item.richText || markedText || [{text:item.text}], {keepFinalLine:true});
       if (item.derivedFrom?.kind === "notebookCard" && item.evidenceLinks?.length) {
         const evidenceHeading = `Evidence linked to ${item.derivedFrom.title}`;
         const firstCitation = item.evidenceLinks.find(link => link.label || link.source?.sectionNumber);

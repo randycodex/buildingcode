@@ -20,9 +20,12 @@ const spacedParagraph = normalizeReportDraftBlock({id:'spaced',kind:'paragraph',
 assert.equal(spacedParagraph.text,text+'  ');
 assert.deepEqual(spacedParagraph.richText,spacedRuns);
 assert.deepEqual(reportDocumentRuns(reportRunsDocument(spacedParagraph.richText)),spacedRuns);
-assert.deepEqual(canonicalReportRuns(spacedRuns, {preserveTrailingSpaces:true}),spacedRuns);
+assert.deepEqual(canonicalReportRuns(spacedRuns, {paragraph:true}),spacedRuns);
 assert.deepEqual(normalizeReportDraftBlock(JSON.parse(JSON.stringify(spacedParagraph))),spacedParagraph);
-assert.equal(normalizeReportDraftBlock({kind:'paragraph',text:' Body \n\n'}).text,'Body ');
+const blankLines = normalizeReportDraftBlock({kind:'paragraph',text:' Body \n\n ',richText:[{text:' Body \n\n '}]});
+assert.equal(blankLines.text,'Body \n\n ');
+assert.equal(reportRunsText(reportDocumentRuns(reportRunsDocument(blankLines.richText))),blankLines.text);
+assert.equal(normalizeReportManifestItem(blankLines).text,'Body \n\n');
 assert.throws(()=>normalizeReportDraftBlock({kind:'paragraph',text:'  '}),/Invalid Report paragraph/);
 assert.equal(normalizeReportManifestItem(spacedParagraph).text,text);
 assert.deepEqual(normalizeReportManifestItem(spacedParagraph).richText,runs);

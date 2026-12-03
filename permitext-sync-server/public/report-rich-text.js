@@ -26,16 +26,19 @@ export function sliceReportRuns(runs, start, end) {
     return to > from ? [{...run, text: run.text.slice(from, to)}] : [];
   }));
 }
-export function trimReportParagraph(text) {
+export function trimReportParagraph(text, preserveTrailingSpaces = true) {
+  if (preserveTrailingSpaces) return text.trimStart();
   const end = text.trimEnd().length;
-  const spaces = text.slice(end).match(/^[ \u00a0]+/)?.[0].length || 0;
-  return text.slice(0, end + spaces).trimStart();
+  const tail = text.slice(end);
+  const lastBreak = Math.max(tail.lastIndexOf('\n'), tail.lastIndexOf('\r'));
+  return text.slice(0, end + lastBreak + 1).trimStart();
 }
 
-function trimRuns(runs, preserveTrailingSpaces = false) {
+function trimRuns(runs, {paragraph = false, preserveTrailingSpaces = true} = {}) {
   const text = reportRunsText(runs);
   const start = text.length - text.trimStart().length;
-  return sliceReportRuns(runs, start, preserveTrailingSpaces ? start + trimReportParagraph(text).length : text.trimEnd().length);
+  const end = paragraph ? start + trimReportParagraph(text, preserveTrailingSpaces).length : text.trimEnd().length;
+  return sliceReportRuns(runs, start, end);
 }
 export function reportRunsLines(runs) {
   const text = reportRunsText(runs);
@@ -46,7 +49,7 @@ export function reportRunsLines(runs) {
     return value;
   });
 }
-export function canonicalReportRuns(value, {list = false, preserveTrailingSpaces = false} = {}) {
+export function canonicalReportRuns(value, {list = false, paragraph = false, preserveTrailingSpaces = true} = {}) {
   if (!Array.isArray(value) || value.length > 5000) throw new Error('Invalid Report formatting.');
   let total = 0;
   let runs = value.map(run => {
@@ -68,7 +71,7 @@ export function canonicalReportRuns(value, {list = false, preserveTrailingSpaces
     const lines = reportRunsLines(runs).map(line => trimRuns(line)).filter(line => reportRunsText(line));
     runs = lines.flatMap((line, index) => index ? [{text:'\n'}, ...line] : line);
   }
-  return compact(trimRuns(runs, preserveTrailingSpaces));
+  return compact(trimRuns(runs, {paragraph, preserveTrailingSpaces}));
 }
 export function normalizeReportRuns(value, expectedText, options) {
   const runs = canonicalReportRuns(value, options);

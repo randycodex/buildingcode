@@ -35,6 +35,7 @@ export function captureReportEditLayout(document) {
   };
   document._reportBegin = (id, kind) => {active = {id,kind,pages:new Map()};};
   document._reportEditBody = () => {if(active) active.body={page,y:document.y};};
+  document._reportBlankLine = (x, y, height) => mark(x, y, 0, height);
   document._reportEnd = () => {
     if (active && !active.pages.size) mark(document.page.margins.left,document.y,
       document.page.width-document.page.margins.left-document.page.margins.right,20);

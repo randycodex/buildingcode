@@ -1,4 +1,4 @@
-import {trimReportParagraph} from './report-rich-text.js?v=2';
+import {trimReportParagraph} from './report-rich-text.js?v=3';
 
 // Session history contains editable content only. Saving and undoing never
 // rewind the Report's server ID, revision, or issued versions.
