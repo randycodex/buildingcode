@@ -35,22 +35,6 @@
   width: 100%;
   max-width: calc(var(--document-printable-width) + 48px);
 }
-
-@media (min-width: 761px) {
-  /* Use the space next to the collapsed List rail for writing. */
-  .panel-track > .notebook-index-panel[data-notebook-list-collapsed="true"]:not([hidden], .is-workflow-hidden, .is-group-hidden) ~ .notebook-panel
-    :is(.notebook-title-control, .notebook-focus > .notebook-editor-surface) {
-    width: calc(100% - var(--panel-padding));
-    max-width: var(--workspace-content-max-width);
-    margin-inline: 0 auto;
-  }
-
-  .panel-track > .notebook-index-panel[data-notebook-list-collapsed="true"]:not([hidden], .is-workflow-hidden, .is-group-hidden) ~ .notebook-panel
-    :is(.notebook-title-control, .notebook-focus, .notebook-format-toolbar, .bn-editor) {
-    padding-inline: 0;
-  }
-}
-
 .notebook-panel .notebook-title-control :is(.notebook-title-text, .notebook-title-editor) {
   font-family: var(--document-font-family);
   font-size: var(--document-note-title-size) !important;
