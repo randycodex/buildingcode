@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-paragraph-flow-v2758";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261202-report-layout-cache-v2759";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -47,7 +47,7 @@ import { createReaderSectionVisibility } from "./reader-section-visibility.js?v=
 import { renderReaderBlockBatches } from "./reader-render-batches.js?v=20261012-reader-batches-v1";
 import { withoutPersistentSearchQueries, writeSearchQuerySession, restoreSearchQuerySession, startSearchQuerySession } from "./search-query-session.js?v=20261012-search-session-v2";
 import { createReportOutline, createReportInsertion, reportInsertionIndex, moveReportBlock, reportDropIndex, scrollReportTarget, revealOutlineHandle, navigateReportOutline } from "./report-outline.js?v=20261115-outline-insert-v14";
-import { applyLetterDocumentLayout, applyDocumentLayout, reportPageFormats, reportSpacingBeforeOptions } from "./document-layout.js?v=4";
+import { applyLetterDocumentLayout, applyDocumentLayout, reportPageFormats, reportSpacingBeforeOptions } from "./document-layout.js?v=20261202-report-spacing-v5";
 import { createReportPageLayout } from './report-page-layout.js?v=10';
 import { createReportPageEditor } from './report-page-editor.js?v=5';
 import { createReportAutosave } from "./report-autosave.js?v=1";
@@ -181,7 +181,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261202-report-paragraph-flow-v2758";
+} from "./offline-storage.js?v=20261202-report-layout-cache-v2759";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,

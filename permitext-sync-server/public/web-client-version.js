@@ -1,4 +1,4 @@
-export const webAppVersion = "20261202-report-paragraph-flow-v2758";
+export const webAppVersion = "20261202-report-layout-cache-v2759";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";
