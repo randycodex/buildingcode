@@ -3415,6 +3415,35 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
     }
 
+    func testFreeUpgradeCallToActionIgnoresStaleActiveSandboxState() {
+        XCTAssertEqual(
+            permitextUpgradeCallToActionTitle(
+                isStoreKitTestProActive: true,
+                currentPlan: .free,
+                proProductDisplayPrice: "$20.00",
+                isStoreKitBusy: false
+            ),
+            "Upgrade to Pro - $20.00/month"
+        )
+    }
+
+    func testForegroundAppleEntitlementRefreshRunsBeforeContentSyncThrottle() throws {
+        let projectRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let source = try String(
+            contentsOf: projectRoot.appendingPathComponent("permitext/ViewModels/CodeLibraryViewModel.swift"),
+            encoding: .utf8
+        )
+        let foreground = try XCTUnwrap(source.range(of: "func performForegroundAccountSyncIfNeeded()"))
+        let nextMethod = try XCTUnwrap(source.range(of: "func refreshContentTrash()", range: foreground.upperBound..<source.endIndex))
+        let body = source[foreground.upperBound..<nextMethod.lowerBound]
+        XCTAssertTrue(body.contains("currentEntitlementSource.isAppleManagedSubscription && !isStoreKitBusy"))
+        let refresh = try XCTUnwrap(body.range(of: "await refreshStoreKitEntitlements()"))
+        let throttle = try XCTUnwrap(body.range(of: "if let lastForegroundAccountSyncAt"))
+        XCTAssertLessThan(refresh.lowerBound, throttle.lowerBound)
+    }
+
     func testStoreKitPurchaseUsesPurchaseActionWithSafeTransactionPreflight() throws {
         let projectRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
@@ -3439,6 +3468,12 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("@Environment(\\.purchase) private var purchase"))
         XCTAssertTrue(settingsSource.contains("acceptedPolicyVersions: policiesAccepted"))
         XCTAssertTrue(settingsSource.contains("Toggle(\"I have reviewed and agree to the current policies.\""))
+        XCTAssertTrue(settingsSource.contains(".manageSubscriptionsSheet(isPresented: $isPresented)"))
+        XCTAssertTrue(settingsSource.contains(".alert(\"Manage sandbox subscription\", isPresented: $isPresented)"))
+        XCTAssertTrue(settingsSource.contains("Settings → Developer → Sandbox Apple Account → Manage"))
+        XCTAssertTrue(settingsSource.contains("library.isStoreKitTestTransaction && library.storeKitTransactionEnvironment?.lowercased() == \"sandbox\""))
+        XCTAssertEqual(settingsSource.components(separatedBy: "AppleSubscriptionManagementButton(isSandbox: isStoreKitSandboxSubscription)").count - 1, 2)
+        XCTAssertFalse(settingsSource.contains("https://apps.apple.com/account/subscriptions"))
         XCTAssertTrue(appSource.contains("ProSubscriptionStoreView()"))
         XCTAssertTrue(viewModelSource.contains("try await storeKitSubscriptionService.prepareForPurchase()"))
         XCTAssertTrue(viewModelSource.contains("accountBackendClient.recordPolicyAcceptance("))

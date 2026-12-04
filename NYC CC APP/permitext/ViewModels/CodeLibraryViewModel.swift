@@ -54,8 +54,9 @@ func permitextUpgradeCallToActionTitle(
     proProductDisplayPrice: String?,
     isStoreKitBusy: Bool
 ) -> String {
-    if isStoreKitTestProActive { return "Pro (Test) Active" }
-    if currentPlan == .pro { return "Pro Active" }
+    if currentPlan == .pro {
+        return isStoreKitTestProActive ? "Pro (Test) Active" : "Pro Active"
+    }
     if isStoreKitBusy { return "Starting Apple purchase..." }
     if let displayPrice = proProductDisplayPrice?.trimmingCharacters(in: .whitespacesAndNewlines),
        !displayPrice.isEmpty {
@@ -4661,12 +4662,11 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     var isStoreKitTestProActive: Bool {
-        guard accountAuthorizedStoreKitPlan == .pro, !hasActiveBackendProEntitlement else { return false }
-        return isStoreKitTestTransaction
+        isStoreKitTestTransaction && !hasActiveBackendProEntitlement
     }
 
     var isStoreKitTestTransaction: Bool {
-        guard accountAuthorizedStoreKitPlan == .pro else { return false }
+        guard currentPlan == .pro, accountAuthorizedStoreKitPlan == .pro else { return false }
         switch storeKitTransactionEnvironment?.lowercased() {
         case "xcode", "sandbox":
             return true
@@ -5956,6 +5956,12 @@ final class CodeLibraryViewModel: ObservableObject {
     func performForegroundAccountSyncIfNeeded() async {
         guard isInitialContentLoaded else { return }
         guard signedInAccount != nil else { return }
+        let identity = privateRequestIdentity
+        if currentEntitlementSource.isAppleManagedSubscription && !isStoreKitBusy {
+            // An expired renewal can change StoreKit access without changing the content checkpoint.
+            await refreshStoreKitEntitlements()
+            guard identity == privateRequestIdentity else { return }
+        }
         let now = Date()
         if let lastForegroundAccountSyncAt,
            now.timeIntervalSince(lastForegroundAccountSyncAt) < foregroundAccountSyncInterval {

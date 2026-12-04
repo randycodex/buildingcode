@@ -188,11 +188,39 @@ private struct AccountDeletionStage: Identifiable {
     ]
 }
 
+private struct AppleSubscriptionManagementButton<Label: View>: View {
+    @State private var isPresented = false
+    let isSandbox: Bool
+    @ViewBuilder let label: () -> Label
+
+    @ViewBuilder
+    var body: some View {
+        if isSandbox {
+            manageButton
+                .alert("Manage sandbox subscription", isPresented: $isPresented) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("On your iPhone, open Settings → Developer → Sandbox Apple Account → Manage.")
+                }
+        } else {
+            manageButton
+                .manageSubscriptionsSheet(isPresented: $isPresented)
+        }
+    }
+
+    private var manageButton: some View {
+        Button {
+            isPresented = true
+        } label: {
+            label()
+        }
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @Environment(\.purchase) private var purchase
     @Environment(\.permitextClerk) private var clerk
     @Environment(\.requestAccountClerkAuthentication) private var requestAuthentication
@@ -225,7 +253,6 @@ struct SettingsView: View {
     @State private var didScrollToInitialSection = false
     @State private var pendingSyncConflictResolution: PendingSyncConflictResolution?
     private let tabBarClearance: CGFloat = CodeScreenMetrics.tabBarClearance
-    private let subscriptionManagementURL = URL(string: "https://apps.apple.com/account/subscriptions")!
     private let privacyPolicyURL = URL(string: "https://per.codes/privacy")!
     private let termsURL = URL(string: "https://per.codes/terms")!
     private let refundsURL = URL(string: "https://per.codes/refunds")!
@@ -530,7 +557,13 @@ struct SettingsView: View {
 
             if library.currentPlan == .free && !library.defersEntitlementPresentation {
                 Button {
-                    Task { await library.requestProSubscriptionStore(clerk: clerk) }
+                    Task {
+                        await library.requestProSubscriptionStore(clerk: clerk)
+                        // The surrounding view presents checkout or sign-in after Account closes.
+                        if library.isProSubscriptionStorePresented || library.isClerkAuthenticationPresented {
+                            dismiss()
+                        }
+                    }
                 } label: {
                     Label(upgradeButtonTitle, systemImage: "sparkles")
                         .font(.subheadline.weight(.semibold))
@@ -563,9 +596,7 @@ struct SettingsView: View {
 
             if library.currentPlan == .pro,
                library.hasAppleManagedBillingForAccountDeletion {
-                Button {
-                    openURL(subscriptionManagementURL)
-                } label: {
+                AppleSubscriptionManagementButton(isSandbox: isStoreKitSandboxSubscription) {
                     Text("Manage Subscription")
                         .font(.footnote.weight(.semibold))
                         .frame(maxWidth: .infinity)
@@ -965,6 +996,10 @@ struct SettingsView: View {
         return "Pro"
     }
 
+    private var isStoreKitSandboxSubscription: Bool {
+        library.isStoreKitTestTransaction && library.storeKitTransactionEnvironment?.lowercased() == "sandbox"
+    }
+
     private var upgradeButtonTitle: String {
         library.upgradeCallToActionTitle
     }
@@ -1296,9 +1331,7 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if library.hasAppleManagedBillingForAccountDeletion {
-                Button {
-                    openURL(subscriptionManagementURL)
-                } label: {
+                AppleSubscriptionManagementButton(isSandbox: isStoreKitSandboxSubscription) {
                     Label("Manage Apple Subscription", systemImage: "arrow.up.right.square")
                 }
                 .buttonStyle(.plain)

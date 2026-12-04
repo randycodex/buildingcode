@@ -26675,6 +26675,27 @@ export function stripeSubscriptionExpiresAt(object) {
   return timestamp ? new Date(timestamp * 1000).toISOString() : null;
 }
 
+async function stripeConfirmedSubscriptionExpiresAt(subscription) {
+  const expiresAt = stripeSubscriptionExpiresAt(subscription);
+  if (!expiresAt || subscription.status === "trialing") return expiresAt;
+
+  // Stripe can advance the subscription period while the renewal invoice is still a draft.
+  const latestInvoice = subscription.latest_invoice;
+  const invoiceID = stripeSubscriptionID(latestInvoice);
+  if (!invoiceID) return null;
+  const invoice = typeof latestInvoice === "object"
+    ? latestInvoice
+    : await stripeAPI(`/v1/invoices/${encodeURIComponent(invoiceID)}`);
+  if (
+    invoice.status !== "paid" ||
+    stripeSubscriptionIDFromObject(invoice) !== stripeSubscriptionID(subscription)
+  ) return null;
+
+  return Date.parse(stripeSubscriptionExpiresAt(invoice)) >= Date.parse(expiresAt)
+    ? expiresAt
+    : null;
+}
+
 function stripeCheckoutProvisionalExpiresAt(event) {
   const eventCreatedAt = Number(event?.created) * 1000;
   const baseTime = Number.isFinite(eventCreatedAt) && eventCreatedAt > 0
@@ -28453,12 +28474,13 @@ async function handleBrowserAccountLink(request, response) {
     let finalContext = await adapter.authenticateUserSession(targetUserID, context.sessionToken);
     if (!finalContext?.entitlement) {
       const subscription = await activeStripeSubscriptionForUserID(sourceUserID);
-      if (subscription) {
+      const expiresAt = subscription && await stripeConfirmedSubscriptionExpiresAt(subscription);
+      if (expiresAt) {
         const packageID = stripePackageIDFromObject(subscription);
         const entitlement = await persistServerEntitlement(targetUserID, "webSubscription", {
           packageID,
           explicitPackage: stripePackageIsExplicit(subscription),
-          expiresAt: stripeSubscriptionExpiresAt(subscription),
+          expiresAt,
           provider: {
             stripeCustomerID: stripeSubscriptionID(subscription.customer),
             stripeSubscriptionID: stripeSubscriptionID(subscription.id),
@@ -28499,12 +28521,13 @@ async function handleBrowserAccountLink(request, response) {
   }
   if (!store.entitlements[targetUserID]) {
     const subscription = await activeStripeSubscriptionForUserID(sourceUserID);
-    if (subscription) {
+    const expiresAt = subscription && await stripeConfirmedSubscriptionExpiresAt(subscription);
+    if (expiresAt) {
       const packageID = stripePackageIDFromObject(subscription);
       grantServerEntitlement(store, targetUserID, "webSubscription", {
         packageID,
         explicitPackage: stripePackageIsExplicit(subscription),
-        expiresAt: stripeSubscriptionExpiresAt(subscription),
+        expiresAt,
         provider: {
           stripeCustomerID: stripeSubscriptionID(subscription.customer),
           stripeSubscriptionID: stripeSubscriptionID(subscription.id),
@@ -30285,19 +30308,34 @@ async function handleStripeRestore(request, response) {
     throw error;
   }
 
-  if (!normalizedStripeAccountUserID(subscription.metadata?.accountUserID)) {
-    await transferStripeSubscriptionMetadata(subscriptionID, userID, packageID);
-  }
-  const entitlement = await persistServerEntitlement(userID, "webSubscription", {
-    packageID,
-    explicitPackage: stripePackageIsExplicit(subscription),
-    expiresAt: stripeSubscriptionExpiresAt(subscription),
-    provider: {
-      stripeCustomerID: stripeSubscriptionID(subscription.customer),
-      stripeSubscriptionID: subscriptionID,
-      restoredManually: true
+  const expiresAt = await stripeConfirmedSubscriptionExpiresAt(subscription);
+  let entitlement = accountContext.entitlement;
+  if (expiresAt) {
+    if (!normalizedStripeAccountUserID(subscription.metadata?.accountUserID)) {
+      await transferStripeSubscriptionMetadata(subscriptionID, userID, packageID);
     }
-  });
+    entitlement = await persistServerEntitlement(userID, "webSubscription", {
+      packageID,
+      explicitPackage: stripePackageIsExplicit(subscription),
+      expiresAt,
+      provider: {
+        stripeCustomerID: stripeSubscriptionID(subscription.customer),
+        stripeSubscriptionID: subscriptionID,
+        restoredManually: true
+      }
+    });
+  } else {
+    const currentPackage = packageID === entitlementPackageIDs.research
+      ? entitlement?.addOns?.research
+      : entitlement;
+    if (
+      entitlementPackageForStripeSubscription(entitlement, subscriptionID) !== packageID ||
+      !(Date.parse(currentPackage?.expiresAt) > Date.now())
+    ) {
+      sendError(response, 402, "Stripe has not confirmed payment for this subscription period.");
+      return;
+    }
+  }
   sendJSON(response, 200, {
     entitlement,
     subscription: {
@@ -30441,6 +30479,8 @@ async function handleStripeWebhook(request, response) {
       ["active", "trialing"].includes(object.status) &&
       await persistedAccountExists(userID)
     ) {
+      const expiresAt = await stripeConfirmedSubscriptionExpiresAt(object);
+      if (!expiresAt) break;
       const packageID = entitlementPackageForStripeSubscription(owner?.entitlement, subscriptionID) ||
         stripePackageIDFromObject(object);
       const result = await applyPersistedStripeSubscriptionEvent({
@@ -30452,7 +30492,7 @@ async function handleStripeWebhook(request, response) {
           explicitPackage: stripePackageIsExplicit(object) ||
             Boolean(owner?.entitlement?.provider?.permitextPackage) ||
             Boolean(owner?.entitlement?.addOns?.research?.provider?.permitextPackage),
-          expiresAt: stripeSubscriptionExpiresAt(object),
+          expiresAt,
           provider: {
             stripeCustomerID: stripeSubscriptionID(object.customer),
             stripeSubscriptionID: subscriptionID,

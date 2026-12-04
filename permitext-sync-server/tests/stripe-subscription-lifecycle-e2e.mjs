@@ -14,6 +14,7 @@ const testPriceID = "price_test_permitext_pro_no_charge";
 const subscriptionID = "sub_test_permitext_pro_no_charge";
 const customerID = "cus_test_permitext_no_charge";
 const invoiceID = "in_test_permitext_no_charge";
+const nextRenewalInvoiceID = "in_test_next_renewal";
 const paymentIntentID = "pi_test_permitext_no_charge";
 const checkoutSessionID = "cs_test_permitext_no_charge";
 
@@ -39,6 +40,8 @@ async function main() {
   const stripeRequests = [];
   let ownerUserID = null;
   let subscriptionStatus = "active";
+  let subscriptionPeriodEnd;
+  let nextRenewalInvoiceStatus;
   const stripeServer = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -57,6 +60,15 @@ async function main() {
       response.end(JSON.stringify({ id: invoiceID, subscription: subscriptionID }));
       return;
     }
+    if (request.method === "GET" && request.url === `/v1/invoices/${nextRenewalInvoiceID}`) {
+      response.end(JSON.stringify({
+        id: nextRenewalInvoiceID,
+        status: nextRenewalInvoiceStatus,
+        parent: { subscription_details: { subscription: subscriptionID } },
+        lines: { data: [{ period: { end: subscriptionPeriodEnd } }] }
+      }));
+      return;
+    }
     if (request.method === "GET" && request.url.startsWith("/v1/invoice_payments?")) {
       response.end(JSON.stringify({
         data: [{
@@ -73,6 +85,10 @@ async function main() {
         id: subscriptionID,
         status: subscriptionStatus,
         customer: customerID,
+        ...(subscriptionPeriodEnd ? {
+          latest_invoice: nextRenewalInvoiceID,
+          items: { data: [{ current_period_end: subscriptionPeriodEnd }] }
+        } : {}),
         metadata: { accountUserID: ownerUserID, permitextPackage: "pro" }
       }));
       return;
@@ -192,6 +208,16 @@ async function main() {
     ownerUserID = initial.account.appUserID;
     const token = initial.account.backendSessionToken;
     assert.equal(initial.entitlement, null);
+    const baseCreated = Math.floor(Date.now() / 1000) - 120;
+    const restoreSubscription = (sessionToken) => request("/billing/stripe/restore", {
+      method: "POST",
+      token: sessionToken,
+      body: { auth: { accountUserID: ownerUserID }, restoreID: subscriptionID }
+    });
+    subscriptionPeriodEnd = baseCreated + 30 * 24 * 60 * 60;
+    nextRenewalInvoiceStatus = "draft";
+    const unpaidInitialRestore = await restoreSubscription(token);
+    assert.equal(unpaidInitialRestore.response.status, 402, unpaidInitialRestore.text);
 
     const checkoutWithoutAcceptance = await request("/billing/web/checkout", {
       method: "POST",
@@ -240,7 +266,6 @@ async function main() {
     );
     assert.equal((await signIn()).entitlement, null, "Checkout API response granted Pro before a signed event.");
 
-    const baseCreated = Math.floor(Date.now() / 1000) - 120;
     const checkoutEvent = {
       id: "evt_test_checkout_paid",
       type: "checkout.session.completed",
@@ -305,16 +330,67 @@ async function main() {
     assert.equal((await signIn()).entitlement.plan, "pro", "Scheduled cancellation removed prepaid access early.");
 
     const beforeFailedInvoice = (await signIn()).entitlement;
+    const nextRenewalExpiration = renewalExpiration + 30 * 24 * 60 * 60;
+    subscriptionPeriodEnd = nextRenewalExpiration;
+    nextRenewalInvoiceStatus = "draft";
+    const activeWithUnpaidRenewal = await webhook({
+      id: "evt_test_unpaid_renewal_rollover",
+      type: "customer.subscription.updated",
+      livemode: false,
+      created: baseCreated + 25,
+      data: { object: {
+        id: subscriptionID,
+        status: "active",
+        latest_invoice: nextRenewalInvoiceID,
+        items: { data: [{ current_period_end: nextRenewalExpiration }] },
+        customer: customerID,
+        metadata: { accountUserID: ownerUserID, permitextPackage: "pro" }
+      } }
+    });
+    assert.equal(activeWithUnpaidRenewal.response.status, 200, activeWithUnpaidRenewal.text);
+    assert.equal(activeWithUnpaidRenewal.json.changed, false, "An active subscription update extended access before its invoice was paid.");
+    assert.deepEqual((await signIn()).entitlement, beforeFailedInvoice);
+
+    const unpaidRestore = await restoreSubscription((await signIn()).account.backendSessionToken);
+    assert.equal(unpaidRestore.response.status, 200, unpaidRestore.text);
+    assert.deepEqual(unpaidRestore.json.entitlement, beforeFailedInvoice,
+      "Restore extended the prepaid period using an unpaid invoice.");
+
+    nextRenewalInvoiceStatus = "open";
+    subscriptionStatus = "past_due";
     const failedInvoice = await webhook({
       id: "evt_test_invoice_failed",
       type: "invoice.payment_failed",
       livemode: false,
       created: baseCreated + 30,
-      data: { object: { id: "in_test_failed", customer: customerID, subscription: subscriptionID } }
+      data: { object: { id: nextRenewalInvoiceID, customer: customerID, subscription: subscriptionID } }
     });
     assert.equal(failedInvoice.response.status, 200, failedInvoice.text);
     assert.equal(failedInvoice.json.changed, false);
     assert.deepEqual((await signIn()).entitlement, beforeFailedInvoice);
+
+    nextRenewalInvoiceStatus = "paid";
+    subscriptionStatus = "active";
+    const recoveredInvoice = await webhook({
+      id: "evt_test_recovered_invoice_paid",
+      type: "invoice.payment_succeeded",
+      livemode: false,
+      created: baseCreated + 35,
+      data: { object: {
+        id: nextRenewalInvoiceID,
+        status: "paid",
+        customer: customerID,
+        parent: { subscription_details: { subscription: subscriptionID } },
+        lines: { data: [{ period: { end: nextRenewalExpiration } }] }
+      } }
+    });
+    assert.equal(recoveredInvoice.response.status, 200, recoveredInvoice.text);
+    assert.equal(recoveredInvoice.json.changed, true);
+    assert.equal((await signIn()).entitlement.expiresAt, new Date(nextRenewalExpiration * 1000).toISOString());
+
+    const paidRestore = await restoreSubscription((await signIn()).account.backendSessionToken);
+    assert.equal(paidRestore.response.status, 200, paidRestore.text);
+    assert.equal(paidRestore.json.entitlement.expiresAt, new Date(nextRenewalExpiration * 1000).toISOString());
 
     const partialRefund = await webhook({
       id: "evt_test_partial_refund",
@@ -362,7 +438,8 @@ async function main() {
       data: { object: {
         id: subscriptionID,
         status: "active",
-        current_period_end: renewalExpiration,
+        latest_invoice: nextRenewalInvoiceID,
+        items: { data: [{ current_period_end: nextRenewalExpiration }] },
         customer: customerID,
         metadata: { accountUserID: ownerUserID, permitextPackage: "pro" }
       } }
@@ -383,7 +460,10 @@ async function main() {
       duplicateCheckoutDidNotDuplicateOwnership: true,
       renewalExtendedExpiration: true,
       scheduledCancellationPreservedPrepaidAccess: true,
+      draftRenewalDidNotExtendAccess: true,
+      restorePreservedPaidAccessOnly: true,
       failedInvoiceDidNotInventRenewal: true,
+      recoveredPaymentExtendedAccess: true,
       partialRefundPreservedPro: true,
       fullRefundCanceledSubscriptionAndRemovedPro: true,
       delayedPreRefundEventRegrantedPro: delayedEventRegrantedPro,

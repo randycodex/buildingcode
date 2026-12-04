@@ -370,6 +370,7 @@ const permitextClientCapabilities = Object.freeze([
 ]);
 let baseWorkspaceKey = "permitext:webWorkspace:v1";
 const accountSessionKey = "permitext:webAccount:v1";
+const accountProfileDeferralKey = "permitext:webAccountProfileDeferral:v1";
 let tabWorkspaceKey = "permitext:webWorkspaceTab:v1";
 let workspaceRegistryKey = "permitext:webWorkspaces:v2";
 let workspaceStateKeyPrefix = "permitext:webWorkspace:v2:";
@@ -1247,14 +1248,19 @@ function loadPersistedAccount(legacyAccount = null) {
 
 function persistAccountSession(account = state?.account || null) {
   const raw = localStorage.getItem(accountSessionKey);
+  let previousAccount = null;
   if (raw) {
     try {
-      if (clientValuesMatch(JSON.parse(raw), account)) return false;
+      previousAccount = JSON.parse(raw);
+      if (clientValuesMatch(previousAccount, account)) return false;
     } catch {
       // Replace malformed persisted state with the current authoritative session.
     }
   } else if (!account) {
     return false;
+  }
+  if (previousAccount?.userID !== account?.userID || previousAccount?.sessionToken !== account?.sessionToken) {
+    localStorage.removeItem(accountProfileDeferralKey);
   }
   if (account && typeof account === "object") {
     localStorage.setItem(accountSessionKey, JSON.stringify(account));
@@ -45389,12 +45395,18 @@ function setupAccountProfile(options = {}) {
 async function presentAccountProfile({ edit = false } = {}) {
   if (!profileSetupSupported()) return;
   const account = await refreshAccountProfile();
-  if (!edit && !profileNeedsSetup(account)) return;
+  if (!edit) {
+    if (!profileNeedsSetup(account)) return;
+    try {
+      if (localStorage.getItem(accountProfileDeferralKey) === account.userID) return;
+    } catch { /* Setup is still available when browser storage is unavailable. */ }
+  }
+  const identity = captureAccountRequest();
   const policyConfiguration = await loadCurrentPolicyConfiguration();
+  requireCurrentAccountRequest(identity);
   if (!edit && (!policyConfiguration.configured || !policyConfiguration.versions)) {
     throw new Error("Account setup is temporarily unavailable while the current policies are being prepared.");
   }
-  const identity = captureAccountRequest();
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "account-dialog profile-dialog";
@@ -45443,7 +45455,13 @@ async function presentAccountProfile({ edit = false } = {}) {
     };
     form.elements.professionalRole.addEventListener("change", syncOtherRole);
     syncOtherRole();
-    dialog.querySelector(".profile-cancel").onclick = () => dialog.close();
+    dialog.querySelector(".profile-cancel").onclick = () => {
+      if (!edit && isCurrentAccountRequest(identity)) {
+        try { localStorage.setItem(accountProfileDeferralKey, account.userID); }
+        catch { /* Continue to the workspace even when browser storage is unavailable. */ }
+      }
+      dialog.close();
+    };
     dialog.addEventListener("close", () => { dialog.remove(); resolve(); });
     form.onsubmit = async event => {
       event.preventDefault();
