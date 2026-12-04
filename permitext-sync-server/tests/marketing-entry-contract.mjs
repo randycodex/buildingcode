@@ -10,10 +10,14 @@ const source = await readFile(new URL("../public/marketing/home.js", import.meta
 function entry(search = "", hash = "", standalone = false) {
   const redirects = [];
   let dismissNotice;
+  let cancelNotice;
   let brandFocused = false;
   const notice = {
-    hidden: false,
-    querySelector: selector => selector === "button"
+    open: false,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    addEventListener(event, handler) { if (event === "cancel") cancelNotice = handler; },
+    querySelector: selector => selector === ".construction-notice-backdrop"
       ? { addEventListener: (event, handler) => { if (event === "click") dismissNotice = handler; } }
       : null
   };
@@ -28,9 +32,13 @@ function entry(search = "", hash = "", standalone = false) {
     })[selector] },
     addEventListener() {}
   });
-  assert.equal(notice.hidden, false);
+  assert.equal(notice.open, true);
+  let canceled = false;
+  cancelNotice({ preventDefault: () => { canceled = true; } });
+  assert.equal(canceled, true);
+  assert.equal(notice.open, true);
   dismissNotice();
-  assert.equal(notice.hidden, true);
+  assert.equal(notice.open, false);
   assert.equal(brandFocused, true);
   return redirects;
 }
@@ -61,7 +69,7 @@ try {
   for (const path of ["/homepage-original", "/homepage-columns", "/homepage-columns-three", "/homepage-norma"]) assert.equal((await request(path, 308)).headers.get("location"), "/");
   assert.match(home, /FIND YOUR WAY THROUGH NYC CODES/);
   assert.match(home, /marketing\/home.js/);
-  assert.match(home, /<aside class="construction-notice"/);
+  assert.match(home, /<dialog class="construction-notice"/);
   assert.match(home, /This site is still under construction/);
   assert.match(home, /aria-label="Dismiss construction notice"/);
   assert.match(home, /<html lang="en">/);

@@ -7,10 +7,14 @@ if (location.hash.startsWith("#cq/") || workspaceParameters.some(key => paramete
 }
 
 const constructionNotice = document.querySelector(".construction-notice");
-constructionNotice?.querySelector("button")?.addEventListener("click", () => {
-  constructionNotice.hidden = true;
-  document.querySelector("header .brand")?.focus();
-});
+if (constructionNotice) {
+  constructionNotice.addEventListener("cancel", event => event.preventDefault());
+  constructionNotice.querySelector(".construction-notice-backdrop").addEventListener("click", () => {
+    constructionNotice.close();
+    document.querySelector("header .brand")?.focus();
+  });
+  constructionNotice.showModal();
+}
 
 // Refresh an existing offline installation; do not install one for marketing visitors.
 if ("serviceWorker" in navigator) {
