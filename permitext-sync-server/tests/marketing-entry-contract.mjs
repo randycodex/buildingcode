@@ -9,30 +9,40 @@ import { parse } from "parse5";
 const source = await readFile(new URL("../public/marketing/home.js", import.meta.url), "utf8");
 function entry(search = "", hash = "", standalone = false) {
   const redirects = [];
-  let noticeOpened = false;
+  let dismissNotice;
+  let brandFocused = false;
+  const notice = {
+    hidden: false,
+    querySelector: selector => selector === "button"
+      ? { addEventListener: (event, handler) => { if (event === "click") dismissNotice = handler; } }
+      : null
+  };
   vm.runInNewContext(source, {
     URLSearchParams,
     location: { search, hash, replace: value => redirects.push(value) },
     matchMedia: () => ({ matches: standalone }),
     navigator: {}, window: {},
-    document: { querySelector: selector => selector === "#development-notice"
-      ? { showModal: () => { noticeOpened = true; } }
-      : null },
+    document: { querySelector: selector => ({
+      ".construction-notice": notice,
+      "header .brand": { focus: () => { brandFocused = true; } }
+    })[selector] },
     addEventListener() {}
   });
-  return { redirects, noticeOpened };
+  assert.equal(notice.hidden, false);
+  dismissNotice();
+  assert.equal(notice.hidden, true);
+  assert.equal(brandFocused, true);
+  return redirects;
 }
-const homepageEntry = { redirects: [], noticeOpened: false };
+const homepageEntry = [];
 assert.deepEqual(entry(), homepageEntry);
 assert.deepEqual(entry("?utm_source=example", "#explore"), homepageEntry);
 assert.deepEqual(entry("", "#ios-details"), homepageEntry);
-assert.deepEqual(entry("", "", true), { redirects: ["/workspace"], noticeOpened: false });
+assert.deepEqual(entry("", "", true), homepageEntry);
 for (const parameter of ["checkout", "session_id", "package", "appleSignIn", "clerk_return", "organizationInvite", "detachedWorkboard", "enableCodeQuestionWorkspace"]) {
-  assert.deepEqual(entry(`?${parameter}=example`, "#explore"), {
-    redirects: [`/workspace?${parameter}=example#explore`], noticeOpened: false
-  });
+  assert.deepEqual(entry(`?${parameter}=example`, "#explore"), [`/workspace?${parameter}=example#explore`]);
 }
-assert.deepEqual(entry("", "#cq/example"), { redirects: ["/workspace#cq/example"], noticeOpened: false });
+assert.deepEqual(entry("", "#cq/example"), ["/workspace#cq/example"]);
 
 const temp = await mkdtemp(join(tmpdir(), "permitext-marketing-test-"));
 process.env.PERMITEXT_SYNC_DATA_PATH = join(temp, "store.json");
@@ -51,7 +61,9 @@ try {
   for (const path of ["/homepage-original", "/homepage-columns", "/homepage-columns-three", "/homepage-norma"]) assert.equal((await request(path, 308)).headers.get("location"), "/");
   assert.match(home, /FIND YOUR WAY THROUGH NYC CODES/);
   assert.match(home, /marketing\/home.js/);
-  assert.doesNotMatch(home, /development-notice|Development is ongoing/);
+  assert.match(home, /<aside class="construction-notice"/);
+  assert.match(home, /This site is still under construction/);
+  assert.match(home, /aria-label="Dismiss construction notice"/);
   assert.match(home, /<html lang="en">/);
   assert.match(home, /:root\{color-scheme:light;/);
   assert.match(home, /@media\(prefers-color-scheme:dark\)\{:root\{color-scheme:dark;/);

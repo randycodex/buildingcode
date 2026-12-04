@@ -1,11 +1,16 @@
-// Preserve old installed-app launches and workspace links when the root becomes
-// the public homepage. No account or workspace storage is read or changed here.
+// Keep workspace callbacks and deep links working from the public homepage.
+// Installed apps launch directly at /workspace via the web manifest.
 const parameters = new URLSearchParams(location.search);
 const workspaceParameters = ["checkout", "session_id", "package", "appleSignIn", "clerk_return", "organizationInvite", "detachedWorkboard", "enableCodeQuestionWorkspace"];
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-if (standalone || location.hash.startsWith("#cq/") || workspaceParameters.some(key => parameters.has(key))) {
+if (location.hash.startsWith("#cq/") || workspaceParameters.some(key => parameters.has(key))) {
   location.replace(`/workspace${location.search}${location.hash}`);
 }
+
+const constructionNotice = document.querySelector(".construction-notice");
+constructionNotice?.querySelector("button")?.addEventListener("click", () => {
+  constructionNotice.hidden = true;
+  document.querySelector("header .brand")?.focus();
+});
 
 // Refresh an existing offline installation; do not install one for marketing visitors.
 if ("serviceWorker" in navigator) {
