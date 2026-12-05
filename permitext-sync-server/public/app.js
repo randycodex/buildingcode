@@ -54629,10 +54629,7 @@ async function start() {
     context:() => `${activeAccount()?.userID || ""}:${accountRuntimeGeneration}:${activeWorkspaceID}`,
     eligible:() => canRunForegroundSync() && ["connected", "offline"].includes(syncedContent?.status)});
   await refreshEntitlementAfterCheckoutReturn();
-  // An upgrade return goes to checkout review; profile details can be set later.
-  if (!incomingProUpgrade && !readProUpgradeIntent()) {
-    await setupAccountProfile().catch(error => console.warn("Profile setup unavailable", error));
-  }
+  await setupAccountProfile().catch(error => console.warn("Profile setup unavailable", error));
   await resumePendingResearchIntent();
   await resumePendingProSave();
   await resumeProUpgradeIntent();

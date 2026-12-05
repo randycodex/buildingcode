@@ -65,6 +65,31 @@ for (const intent of [
 }
 console.log('Marketing upgrade intent passed: guest, auth return, cancellation, expiry, account isolation, and duplicate-dialog handling.');
 
+const startupStart = app.indexOf('  await refreshEntitlementAfterCheckoutReturn();');
+const startupEnd = app.indexOf('\n}', startupStart);
+assert.ok(startupStart >= 0 && startupEnd > startupStart, 'Find the workspace startup sign-in sequence');
+const signInReturn = app.slice(startupStart, startupEnd);
+const storedUpgradeReturn = browser();
+vm.runInContext('rememberProUpgradeIntent()', storedUpgradeReturn.context);
+for (const resumedIntent of [browser('?clerk_return=1&intent=upgrade-pro'), storedUpgradeReturn]) {
+  resumedIntent.account({ userID: 'new-account' });
+  let closeProfile;
+  Object.assign(resumedIntent.context, {
+    refreshEntitlementAfterCheckoutReturn: async () => {},
+    setupAccountProfile: () => new Promise(resolve => { closeProfile = resolve; }),
+    resumePendingResearchIntent: async () => {},
+    resumePendingProSave: async () => {}
+  });
+  const startup = vm.runInContext(`(async () => { ${signInReturn} })()`, resumedIntent.context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(typeof closeProfile, 'function', 'Get Pro must offer account setup after sign-in');
+  assert.equal(resumedIntent.opened.length, 0, 'Checkout must wait for account setup to close');
+  closeProfile();
+  await startup;
+  assert.equal(resumedIntent.opened.length, 1, 'Get Pro must resume checkout when account setup closes');
+}
+console.log('Get Pro return waits for account setup before resuming checkout.');
+
 const checkoutSource = app.slice(app.indexOf('  checkoutButton.addEventListener("click", async () => {'), app.indexOf('  planSecondaryButton.addEventListener("click", async () => {'));
 async function checkout({ pro = false, source = 'webSubscription', accepted = true, failure = false } = {}) {
   const calls = [];
