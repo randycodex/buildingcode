@@ -8,54 +8,41 @@
   </head>
   <body>
     <div id="console-gate" class="console-gate">
-      <p id="status" class="status" role="status">Loading private console data…</p>
+      <p id="status" class="status" role="status">Opening the owner console…</p>
     </div>
     <div id="console-content" hidden>
       <header class="console-header">
-        <div>
-          <p>OWNER-ONLY</p>
-          <h1>per codes Console</h1>
-        </div>
-        <a href="/">Return to per codes</a>
+        <a class="console-brand" href="/" aria-label="per codes home">per codes</a>
+        <h1>Owner console</h1>
       </header>
       <main>
-        <aside class="notice">Owner operations and evaluation records are available here only after server-side owner authentication. Nothing on this page is part of the customer interface.</aside>
-        <section id="review-workspace" class="notice review-workspace" aria-label="Review workspace and archive" hidden></section>
-        <section id="summary" class="summary" hidden></section>
-        <nav class="tabs" aria-label="Console sections" hidden>
-          <div class="console-nav-group" role="group" aria-label="Incoming reports">
-            <span class="console-nav-label">1 · Review feedback</span>
-            <div><button type="button" data-tab="feedback" aria-pressed="true">Feedback candidates</button></div>
-          </div>
-          <div class="console-nav-group" role="group" aria-label="Quality testing">
-            <span class="console-nav-label">2 · Define test cases</span>
-            <div>
-              <button type="button" data-tab="cases" aria-pressed="false">Research cases</button>
-              <button type="button" data-tab="retrieval" aria-pressed="false">Retrieval cases</button>
-              <button type="button" data-tab="zoning" aria-pressed="false">Zoning cases</button>
-            </div>
-          </div>
-          <div class="console-nav-group" role="group" aria-label="Evaluation results">
-            <span class="console-nav-label">3 · Check results</span>
-            <div><button type="button" data-tab="runs" aria-pressed="false">Runs and comparison</button></div>
-          </div>
-          <div class="console-nav-group" role="group" aria-label="Operations">
-            <span class="console-nav-label">Operations</span>
-            <div>
-              <button type="button" data-tab="spend" aria-pressed="false">Research spend</button>
-              <button type="button" data-tab="lifetime-grants" aria-pressed="false">Lifetime grants</button>
-              <button type="button" data-tab="email-subscribers" aria-pressed="false">Email subscribers</button>
-            </div>
-          </div>
+        <nav class="tabs console-tabs" aria-label="Console sections">
+          <button type="button" data-tab="lifetime-grants" aria-controls="lifetime-grants" aria-pressed="true">Lifetime grants</button>
+          <button type="button" data-tab="email-subscribers" aria-controls="email-subscribers" aria-pressed="false">Email subscribers</button>
+          <button type="button" data-tab="feedback" data-research-root aria-controls="research-nav" aria-pressed="false">Research</button>
         </nav>
+        <div id="research-nav" class="research-nav" hidden>
+          <nav class="tabs section-tabs" aria-label="Research sections">
+            <button type="button" data-tab="feedback" aria-controls="feedback" aria-pressed="false">Feedback</button>
+            <button type="button" data-tab="cases" data-cases-root aria-controls="case-nav" aria-pressed="false">Test cases</button>
+            <button type="button" data-tab="runs" aria-controls="runs" aria-pressed="false">Results</button>
+            <button type="button" data-tab="spend" aria-controls="spend" aria-pressed="false">Spend</button>
+          </nav>
+          <nav id="case-nav" class="tabs case-tabs" aria-label="Test case types" hidden>
+            <button type="button" data-tab="cases" aria-controls="cases" aria-pressed="false">Research</button>
+            <button type="button" data-tab="retrieval" aria-controls="retrieval" aria-pressed="false">Retrieval</button>
+            <button type="button" data-tab="zoning" aria-controls="zoning" aria-pressed="false">Zoning</button>
+          </nav>
+        </div>
+        <section id="review-workspace" class="review-workspace" aria-label="Review archive" hidden></section>
+        <section id="lifetime-grants" class="tab-panel"></section>
+        <section id="email-subscribers" class="tab-panel" hidden></section>
+        <section id="feedback" class="tab-panel" hidden></section>
         <section id="cases" class="tab-panel" hidden></section>
         <section id="retrieval" class="tab-panel" hidden></section>
         <section id="zoning" class="tab-panel" hidden></section>
         <section id="runs" class="tab-panel" hidden></section>
-        <section id="feedback" class="tab-panel"></section>
         <section id="spend" class="tab-panel" hidden></section>
-        <section id="lifetime-grants" class="tab-panel" hidden></section>
-        <section id="email-subscribers" class="tab-panel" hidden></section>
       </main>
     </div>
     <script src="/internal/app.js" type="module"></script>

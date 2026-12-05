@@ -38,8 +38,7 @@ function select(label, values, selected) {
 
 export function renderResearchSpendPanel(panel, report, { loadReport, exportCSV }) {
   const section = node("section", null, "research-spend");
-  section.append(node("h2", "Research spend"), node("p",
-    "API cost by account, including completed, failed, and cancelled attempts. Dollar amounts are estimates from recorded provider usage and saved pricing. All dates are UTC.", "meta"));
+  section.append(node("h2", "Research spend"));
   const applied = { period: report.period || "month", startDate: report.startDate, endDate: report.endDate,
     userID: report.userID || "", status: report.status || "all" };
   const form = node("form", null, "spend-filters");
@@ -58,7 +57,9 @@ export function renderResearchSpendPanel(panel, report, { loadReport, exportCSV 
   form.append(period.wrapper, ...dates.map(date => date.wrapper), account.wrapper, outcome.wrapper, apply);
   const actions = node("div", null, "actions spend-exports");
   const message = node("p", "", "operation-status"); message.setAttribute("role", "status");
-  const updateDates = () => dates.forEach(date => { date.input.disabled = period.input.value !== "custom"; });
+  const updateDates = () => dates.forEach(date => {
+    date.wrapper.hidden = date.input.disabled = period.input.value !== "custom";
+  });
   updateDates(); period.input.addEventListener("change", updateDates);
   async function busy(action) {
     const controls = [...form.querySelectorAll("input, select, button"), ...actions.querySelectorAll("button")];
@@ -82,20 +83,21 @@ export function renderResearchSpendPanel(panel, report, { loadReport, exportCSV 
   section.append(form, actions, message, node("p", report.period === "all" ? "All recorded history · UTC" :
     `${report.startDate} through ${report.endDate}, inclusive · UTC`, "meta"));
   const totals = report.totals || {}, cards = node("div", null, "summary");
-  for (const [label, value] of [["Recorded API cost", totalCost(totals)], ["Accounts", integer(totals.users || 0)],
-    ["Request attempts", integer(totals.requests || 0)], ["Total tokens", totalTokens(totals)],
-    ["Cost per completed answer¹", dollars(totals.averageCostPerCompletedRequestUSD)]]) {
+  for (const [label, value] of [["Recorded API cost", totalCost(totals)], ["Requests", integer(totals.requests || 0)],
+    ["Cost per completed answer", dollars(totals.averageCostPerCompletedRequestUSD)]]) {
     const card = node("article"); card.append(node("strong", value), node("span", label)); cards.append(card);
   }
-  section.append(cards, node("p", `${integer(totals.completed || 0)} completed · ${integer(totals.failed || 0)} failed · ${integer(totals.cancelled || 0)} cancelled · ${integer(totals.unresolved || 0)} unresolved. ` +
-    "¹ Includes the cost of all filtered attempts, divided by completed answers.", "meta"));
-  section.append(node("p", "Cached and cache-write tokens are part of input tokens. Query embedding tokens are included in input and total tokens; recorded web-search fees are included in API cost.", "meta"));
-  if (report.legacyUnlinkedOperations) section.append(node("p", `${integer(report.legacyUnlinkedOperations)} older completed operation records no longer have a request link. Their usage is counted from the saved usage ledger to avoid counting it twice; some request details are unavailable.`, "meta"));
+  section.append(cards);
+  const usage = node("details", null, "secondary-details");
+  usage.append(node("summary", "Usage details"),
+    node("p", `${integer(totals.users || 0)} accounts · ${totalTokens(totals)} tokens`, "meta"),
+    node("p", `${integer(totals.completed || 0)} completed · ${integer(totals.failed || 0)} failed · ${integer(totals.cancelled || 0)} cancelled · ${integer(totals.unresolved || 0)} unresolved`, "meta"),
+    node("p", "Cost per answer includes every attempt, divided by completed answers. Recorded costs include web search fees. Input tokens include cached, cache-write, and embedding tokens.", "meta"));
+  if (report.legacyUnlinkedOperations) usage.append(node("p", `${integer(report.legacyUnlinkedOperations)} older records are counted from the usage ledger. Request details for those records are unavailable.`, "meta"));
+  section.append(usage);
   if (totals.unknownCostRequests || totals.partialCostRequests || totals.unknownTokenRequests || totals.partialTokenRequests) {
-    section.append(node("p", `Attempts with unknown cost: ${integer(totals.unknownCostRequests || 0)}; partial cost: ${integer(totals.partialCostRequests || 0)}. ` +
-      `Unknown tokens: ${integer(totals.unknownTokenRequests || 0)}; partial tokens: ${integer(totals.partialTokenRequests || 0)}. ` +
-      `Totals marked ≥ include only recorded amounts. Unresolved additional cost allowance: ${dollars(totals.unreconciledCostUpperBoundUSD)}. ` +
-      "Historical attempts may lack counters that were never saved. Unfinished reservations remain unresolved until final usage is available; reserved allowances are not recorded cost.", "notice"));
+    section.append(node("p", `Totals marked ≥ are incomplete. Unresolved cost allowance: ${dollars(totals.unreconciledCostUpperBoundUSD)}.`, "notice"));
+    usage.append(node("p", `Missing cost: ${integer(totals.unknownCostRequests || 0)} · partial cost: ${integer(totals.partialCostRequests || 0)} · missing tokens: ${integer(totals.unknownTokenRequests || 0)} · partial tokens: ${integer(totals.partialTokenRequests || 0)}`, "meta"));
   }
   section.append(node("h3", "Accounts"));
   const accounts = table(["Account", "Attempts", "Completed", "Failed / cancelled", "Input", "Cached input", "Cache writes", "Output", "Total tokens", "API cost", ""], "Account usage and costs");
@@ -111,7 +113,9 @@ export function renderResearchSpendPanel(panel, report, { loadReport, exportCSV 
   }
   section.append(accounts.wrapper);
   if (!report.users?.length) section.append(node("p", "No recorded Research attempts match these filters."));
-  section.append(node("h3", "Request attempts"));
+  const requestHistory = node("details", null, "secondary-details");
+  requestHistory.open = Boolean(report.userID);
+  requestHistory.append(node("summary", "Request history"));
   const requests = report.requests || [], list = node("div"), pagination = node("div", null, "actions spend-pagination");
   const previous = node("button", "Previous"), next = node("button", "Next"), pageLabel = node("span", "", "meta");
   previous.type = next.type = "button";
@@ -144,6 +148,8 @@ export function renderResearchSpendPanel(panel, report, { loadReport, exportCSV 
   }
   previous.addEventListener("click", () => { page--; renderRequests(); });
   next.addEventListener("click", () => { page++; renderRequests(); });
-  renderRequests(); section.append(list, pagination);
+  renderRequests();
+  requestHistory.append(list, pagination);
+  section.append(requestHistory);
   panel.replaceChildren(section);
 }

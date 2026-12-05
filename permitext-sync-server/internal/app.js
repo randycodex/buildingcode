@@ -4,35 +4,47 @@ const accountSessionKey = "permitext:webAccount:v1";
 const consoleGate = document.querySelector("#console-gate");
 const consoleContent = document.querySelector("#console-content");
 const statusElement = document.querySelector("#status");
-const summaryElement = document.querySelector("#summary");
-const tabs = document.querySelector(".tabs");
+const researchNav = document.querySelector("#research-nav");
+const caseNav = document.querySelector("#case-nav");
+const archivePanel = document.querySelector("#review-workspace");
+const tabButtons = [...consoleContent.querySelectorAll("button[data-tab]")];
 const panels = Object.fromEntries([...document.querySelectorAll(".tab-panel")].map((panel) => [panel.id, panel]));
+const caseTabs = new Set(["cases", "retrieval", "zoning"]);
+const reviewTabs = new Set(["feedback", ...caseTabs, "runs"]);
+const researchTabs = new Set([...reviewTabs, "spend"]);
 let data = null;
+let pendingEvaluations = null;
 let selectedCaseID = "";
 let caseQuery = "";
 let caseStatus = "needs-review";
 const queueViews = { retrieval: "needs-review", zoning: "needs-review" };
-let activeTab = "feedback";
+let activeTab = "lifetime-grants";
 const renderedTabs = new Set();
+const loadingTabs = new Set();
 let refreshCaseQueue = null;
 let selectedRetrievalCaseID = "";
 let selectedZoningCaseID = "";
 let selectedFeedbackStatus = "open";
 let selectedFeedbackCategory = "all";
+const expandedFeedback = new Set();
 let lifetimeGrantData = { invitations: [], audit: [] };
 let lifetimeGrantLookup = null;
 let lifetimeGrantMessage = "";
+let lifetimeGrantHistoryError = "";
+let lifetimeGrantRevokeMode = false;
 let reviewView = "active";
 
 const evaluationData = (view = reviewView) => internalRequest("/internal/evaluations/data", { reviewView: view });
 
 function renderReviewWorkspace() {
-  const panel = document.querySelector("#review-workspace"), archive = data.reviewArchive;
-  panel.hidden = !archive?.enabled;
-  if (!archive?.enabled) return;
-  panel.replaceChildren(element("h2", { text: reviewView === "archive" ? "Archived review material" : "Current review workspace" }));
+  const archive = data?.reviewArchive;
+  archivePanel.hidden = !archive?.enabled || !reviewTabs.has(activeTab);
+  if (archivePanel.hidden) return;
+  const details = element("details", { className: "secondary-details" });
+  details.open = reviewView === "archive";
+  details.append(element("summary", { text: details.open ? "Viewing archived reviews" : "Review archive" }));
   const counts = archive.archivedCounts;
-  panel.append(element("p", { text: `Started fresh on ${new Date(archive.resetAt).toLocaleString()}. Archived: ${counts.feedback} feedback reports, ${counts.researchCases + counts.retrievalCases + counts.zoningCases} test cases, ${counts.reviews} reviews, and ${counts.runs} saved runs. Spending history, account access, and subscriber preferences are preserved.` }));
+  details.append(element("p", { className: "meta", text: `Archived ${formattedConsoleDate(archive.resetAt)} · ${counts.feedback} feedback reports · ${counts.researchCases + counts.retrievalCases + counts.zoningCases} cases · ${counts.reviews} reviews · ${counts.runs} runs` }));
   const actions = element("div", { className: "actions" }), status = element("p", { className: "meta" });
   status.setAttribute("role", "status");
   const toggle = element("button", { text: reviewView === "archive" ? "Return to current workspace" : "View archive" });
@@ -49,7 +61,8 @@ function renderReviewWorkspace() {
       queueViews.retrieval = queueViews.zoning = reviewView === "archive" ? "all" : "needs-review";
       selectedFeedbackStatus = reviewView === "archive" ? "all" : "open";
       selectedFeedbackCategory = "all";
-      renderAll();
+      reviewTabs.forEach(tab => renderedTabs.delete(tab));
+      await renderActiveTab();
     } catch (error) { status.textContent = error.message; toggle.disabled = download.disabled = false; }
   });
   download.addEventListener("click", async () => {
@@ -62,7 +75,9 @@ function renderReviewWorkspace() {
     } catch (error) { status.textContent = error.message; }
     finally { download.disabled = false; }
   });
-  actions.append(toggle, download); panel.append(actions, status);
+  actions.append(toggle, download);
+  details.append(actions, status);
+  archivePanel.replaceChildren(details);
 }
 let researchSpendReport = null;
 
@@ -111,30 +126,6 @@ function appendList(parent, title, items) {
   (items || []).forEach((item) => list.append(element("li", { text: item })));
   if (!items?.length) list.append(element("li", { text: "None" }));
   parent.append(list);
-}
-
-function renderSummary() {
-  const approved = data.dataset.cases.filter((item) => item.status === "approved").length;
-  const retrievalApproved = data.retrievalDataset.cases.filter((item) => item.status === "approved").length;
-  const zoningApproved = data.zoningDataset.cases.filter((item) => item.status === "approved").length;
-  const openFeedback = (data.feedbackRecords || data.feedbackCandidates || []).filter((item) =>
-    ["new", "reviewing", "evaluation_candidate"].includes(item.triageStatus || "new")
-  ).length;
-  summaryElement.replaceChildren();
-  [
-    ["Open feedback", openFeedback],
-    ["Research cases", data.dataset.cases.length],
-    ["Research approved", approved],
-    ["Retrieval approved", `${retrievalApproved}/${data.retrievalDataset.cases.length}`],
-    ["Zoning approved", `${zoningApproved}/${data.zoningDataset.cases.length}`],
-    ["Saved runs", data.runs.length],
-    ["Month spend", `${data.researchSpend?.totals?.unknownCostRequests || data.researchSpend?.totals?.partialCostRequests ? "≥ " : ""}$${Number(data.researchSpend?.totals?.estimatedCostUSD || 0).toFixed(4)}`]
-  ].forEach(([label, value]) => {
-    const card = element("article");
-    card.append(element("strong", { text: value }), element("span", { text: label }));
-    summaryElement.append(card);
-  });
-  summaryElement.hidden = false;
 }
 
 async function saveFeedbackTriage(feedback, triageStatus, reviewer, notes, formStatus) {
@@ -317,7 +308,7 @@ function caseDetail(testCase, options = {}) {
 
 function renderCases() {
   if (!data.dataset.cases.length) {
-    panels.cases.replaceChildren(element("article", { className: "card", text: "No Research cases in the current review workspace. Previous cases are available in the archive." }));
+    panels.cases.replaceChildren(element("p", { className: "meta", text: "No research test cases here." }));
     return;
   }
   const previousListScroll = panels.cases.querySelector(".case-results")?.scrollTop || 0;
@@ -454,7 +445,7 @@ function retrievalCaseDetail(retrievalCase) {
 function renderRetrievalCases() {
   const cases = data.retrievalDataset.cases;
   if (!cases.length) {
-    panels.retrieval.replaceChildren(element("article", { className: "card", text: "No Retrieval cases in the current review workspace. Previous cases are available in the archive." }));
+    panels.retrieval.replaceChildren(element("p", { className: "meta", text: "No retrieval test cases here." }));
     return;
   }
   selectedRetrievalCaseID ||= queueCases(cases)[0]?.id || "";
@@ -514,7 +505,7 @@ function zoningCaseDetail(testCase) {
 function renderZoningCases() {
   const cases = data.zoningReviewCases;
   if (!cases.length) {
-    panels.zoning.replaceChildren(element("article", { className: "card", text: "No Zoning cases in the current review workspace. Previous cases are available in the archive." }));
+    panels.zoning.replaceChildren(element("p", { className: "meta", text: "No zoning test cases here." }));
     return;
   }
   selectedZoningCaseID ||= queueCases(cases)[0]?.id || "";
@@ -649,8 +640,9 @@ function runResultCard(run, caseID) {
 
 function renderRuns() {
   const section = element("section");
+  section.append(element("h2", { text: "Evaluation results" }));
   if (!data.runs.length) {
-    section.append(element("article", { className: "card", text: "No evaluation runs in this review workspace." }));
+    section.append(element("p", { className: "meta", text: "No evaluation runs here." }));
     panels.runs.replaceChildren(section);
     return;
   }
@@ -677,7 +669,11 @@ function renderRuns() {
     runResultCard(data.runs[Number(right.value)], caseSelect.value)
   );
   [left, right, caseSelect].forEach((control) => control.addEventListener("change", redraw));
-  controls.append(left, right, caseSelect);
+  for (const [name, control] of [["First run", left], ["Second run", right], ["Test case", caseSelect]]) {
+    const label = element("label", { className: "control-label" });
+    label.append(element("span", { text: name }), control);
+    controls.append(label);
+  }
   section.append(controls, grid);
   panels.runs.replaceChildren(section);
   redraw();
@@ -694,16 +690,26 @@ function feedbackStatusLabel(status) {
 }
 
 function renderFeedbackItem(feedback) {
-  const item = element("article", { className: "feedback-item card" });
+  const entry = element("details", { className: "feedback-item card" });
+  const summary = element("summary");
   const triageStatus = feedback.triageStatus || "new";
+  summary.append(
+    element("strong", { className: "feedback-summary-title", text: feedback.question || "Question unavailable" }),
+    element("span", { className: `badge ${triageStatus}`, text: feedbackStatusLabel(triageStatus) })
+  );
+  const item = element("div", { className: "feedback-detail" });
+  entry.append(summary, item);
+  entry.open = expandedFeedback.has(feedback.id);
+  entry.addEventListener("toggle", () => {
+    if (entry.open) expandedFeedback.add(feedback.id);
+    else expandedFeedback.delete(feedback.id);
+  });
   item.append(
-    element("span", { className: `badge ${triageStatus}`, text: feedbackStatusLabel(triageStatus) }),
     element("span", { className: "badge", text: feedback.category.replaceAll("_", " ") }),
-    element("h2", { text: feedback.question || "Question unavailable" }),
     element("p", {
       className: "meta",
       text: [
-        feedback.updatedAt || feedback.createdAt || "Unknown date",
+        formattedConsoleDate(feedback.updatedAt || feedback.createdAt),
         feedback.model || "Unknown model",
         feedback.promptVersion || "Unknown prompt",
         feedback.evidenceVersion || "Unknown evidence version"
@@ -719,12 +725,12 @@ function renderFeedbackItem(feedback) {
   );
   if (feedback.supportingReference) {
     item.append(
-      element("h3", { text: "Supporting section or source supplied by the user" }),
+      element("h3", { text: "Source supplied by the user" }),
       element("p", { text: feedback.supportingReference })
     );
   }
   item.append(
-    element("h3", { text: "Immutable generated answer" }),
+    element("h3", { text: "Original answer" }),
     element("div", { className: "answer evidence", text: feedback.answer?.answerText || [
       feedback.answer?.conclusion,
       ...(feedback.answer?.supportedPoints || []).map((point, index) =>
@@ -758,21 +764,23 @@ function renderFeedbackItem(feedback) {
   }
   if (reviewView === "archive") {
     item.append(element("p", { className: "meta", text: "Archived feedback is read-only." }));
-    return item;
+    return entry;
   }
   const form = element("section", { className: "review-form" });
-  form.append(element("h3", { text: "Owner triage" }));
+  form.append(element("h3", { text: "Review feedback" }));
   const reviewer = element("input");
   reviewer.placeholder = "Reviewer";
+  reviewer.setAttribute("aria-label", "Reviewer");
   reviewer.value = feedback.triagedBy || "per codes owner";
   const notes = element("textarea");
   notes.rows = 3;
-  notes.placeholder = "What was checked, what remains uncertain, or why this report was closed";
+  notes.placeholder = "Review notes";
+  notes.setAttribute("aria-label", "Review notes");
   notes.value = feedback.triageNotes || "";
   const actions = element("div", { className: "actions" });
   [
     ["reviewing", "Start review", ""],
-    ["evaluation_candidate", "Queue as evaluation candidate", ""],
+    ["evaluation_candidate", "Queue for testing", ""],
     ["resolved", "Mark resolved", ""],
     ["dismissed", "Dismiss", "reject"],
     ["new", "Return to new", "reject"]
@@ -785,19 +793,10 @@ function renderFeedbackItem(feedback) {
     actions.append(button);
   });
   const formStatus = element("p", { className: "meta" });
-  form.append(
-    reviewer,
-    notes,
-    element("p", {
-      className: "meta",
-      text: "Queueing this report does not create or approve an evaluation case and cannot change the production prompt or model."
-    }),
-    actions,
-    formStatus
-  );
+  form.append(reviewer, notes, actions, formStatus);
   item.append(form);
   item.append(feedbackCaseForm(feedback));
-  return item;
+  return entry;
 }
 
 function feedbackCaseForm(feedback) {
@@ -857,7 +856,8 @@ function feedbackCaseForm(feedback) {
         case: { question: fields.question.value, facts: fields.facts.value, expectedAnswer: fields.expectedAnswer.value,
           requiredConcepts: fields.requiredConcepts.value, forbiddenClaims: fields.forbiddenClaims.value,
           requiredSourceKeys: selected.filter(item => item.checkbox.checked).map(item => item.key), additionalSources }, ...extraValues });
-      await loadData();
+      await refreshEvaluations();
+      if (activeTab === "feedback") renderFeedback();
     } catch (error) { status.textContent = error.message; panel.querySelectorAll("button").forEach(button => button.disabled = false); }
   };
   if (!feedback.sourceRecordsError) {
@@ -894,15 +894,12 @@ function feedbackCaseForm(feedback) {
 
 function renderFeedback() {
   const section = element("section");
-  section.append(
-    element("h2", { text: "Feedback candidates" }),
-    element("p", { className: "meta", text: "User reports are review signals, not proof that an answer is right or wrong. Triage never promotes a case or changes production behavior automatically." })
-  );
+  section.append(element("h2", { text: "Feedback" }));
   const records = data.feedbackRecords || data.feedbackCandidates || [];
   const quality = data.feedbackQuality;
   if (quality) {
-    const report = element("section", { className: "card" });
-    report.append(element("h3", { text: data.reviewArchive?.enabled && reviewView === "active" ? "Tester outcomes since reset" : "Tester outcomes this month" }), element("p", { text: `${quality.ratedAnswers} rated answers: ${quality.usableAsIs} usable as written, ${quality.neededCorrection} needing correction, ${quality.notUsable} not usable.` }),
+    const report = element("details", { className: "secondary-details" });
+    report.append(element("summary", { text: data.reviewArchive?.enabled && reviewView === "active" ? "Tester outcomes since reset" : "Tester outcomes this month" }), element("p", { text: `${quality.ratedAnswers} rated answers · ${quality.usableAsIs} usable as written · ${quality.neededCorrection} needing correction · ${quality.notUsable} not usable` }),
       element("p", { text: `Outside checking: ${quality.outsideChecking.none} none, ${quality.outsideChecking.brief} brief, ${quality.outsideChecking.substantial} substantial.` }),
       element("p", { text: `Rating coverage: ${quality.ratedCompletedTurns}/${quality.completedTurns} completed live turns. Failed or cancelled turns: ${quality.failedTurns}.` }),
       element("p", { text: `Estimated API cost per usable answer: ${quality.estimatedCostPerUsableAnswerUSD == null ? "Not established — incomplete ratings or cost data" : `$${quality.estimatedCostPerUsableAnswerUSD.toFixed(4)}`}` }),
@@ -911,6 +908,7 @@ function renderFeedback() {
   }
   const controls = element("div", { className: "feedback-controls" });
   const statusFilter = element("select");
+  statusFilter.setAttribute("aria-label", "Feedback status");
   [
     ["open", "Open feedback"],
     ["all", "All feedback"],
@@ -926,6 +924,7 @@ function renderFeedback() {
   });
   statusFilter.value = selectedFeedbackStatus;
   const categoryFilter = element("select");
+  categoryFilter.setAttribute("aria-label", "Feedback category");
   const categories = Array.from(new Set(records.map((item) => item.category))).filter(Boolean).sort();
   [["all", "All categories"], ...categories.map((category) => [category, category.replaceAll("_", " ")])].forEach(([value, label]) => {
     const option = element("option", { text: label });
@@ -955,7 +954,7 @@ function renderFeedback() {
 }
 
 function renderResearchSpend() {
-  const report = researchSpendReport || data.researchSpend || { totals: {}, users: [], requests: [] };
+  const report = researchSpendReport;
   renderResearchSpendPanel(panels.spend, report, {
     loadReport: async filters => {
       researchSpendReport = (await internalRequest("/internal/research-spend/data", { filters })).report;
@@ -1069,12 +1068,17 @@ function formattedConsoleDate(value) {
 }
 
 async function lookupLifetimeGrant(email, resultStatus) {
-  resultStatus.textContent = "Checking the exact email in Clerk and per codes…";
+  resultStatus.classList.remove("is-error");
+  resultStatus.textContent = "Finding account…";
   lifetimeGrantMessage = "";
   try {
-    lifetimeGrantLookup = await internalRequest("/internal/lifetime-grants/lookup", { email });
+    const result = await internalRequest("/internal/lifetime-grants/lookup", { email });
+    if (!resultStatus.isConnected) return;
+    lifetimeGrantLookup = result;
     renderLifetimeGrants();
+    if (lifetimeGrantRevokeMode) panels["lifetime-grants"].querySelector(".grant-confirmation input")?.focus();
   } catch (error) {
+    if (!resultStatus.isConnected) return;
     lifetimeGrantLookup = null;
     resultStatus.textContent = error.message;
     resultStatus.classList.add("is-error");
@@ -1082,8 +1086,6 @@ async function lookupLifetimeGrant(email, resultStatus) {
 }
 
 async function changeLifetimeGrant(action, email, confirmationEmail, resultStatus) {
-  const actionLabel = action === "invite" ? "send this Lifetime Pro invitation" : "revoke Lifetime Pro";
-  if (!window.confirm(`Confirm that you want to ${actionLabel} for ${email}.`)) return;
   resultStatus.classList.remove("is-error");
   resultStatus.textContent = action === "invite" ? "Sending invitation…" : "Revoking Lifetime Pro…";
   try {
@@ -1093,7 +1095,12 @@ async function changeLifetimeGrant(action, email, confirmationEmail, resultStatu
     });
     lifetimeGrantLookup = payload.state;
     lifetimeGrantMessage = payload.message;
-    lifetimeGrantData = await internalRequest("/internal/lifetime-grants/data");
+    lifetimeGrantHistoryError = "";
+    try {
+      lifetimeGrantData = await internalRequest("/internal/lifetime-grants/data");
+    } catch {
+      lifetimeGrantHistoryError = "Reload this page to refresh grant history.";
+    }
     renderLifetimeGrants();
   } catch (error) {
     resultStatus.textContent = error.message;
@@ -1103,16 +1110,13 @@ async function changeLifetimeGrant(action, email, confirmationEmail, resultStatu
 
 function lifetimeGrantStateCopy(state) {
   if (state.entitlement?.source === "lifetimeGrant") return "Lifetime Pro is active.";
-  if (state.entitlement) {
-    return `Provider-managed Pro is present (${state.entitlement.source}). It cannot be overwritten here.`;
-  }
+  if (state.entitlement) return "Pro is managed by the billing provider.";
   if (state.invitation?.status === "pending") {
-    return "Invitation pending. It will activate only after this exact verified email signs in.";
+    return "Invitation pending. Access starts after the recipient signs in with this verified email.";
   }
-  if (state.invitation?.status === "revoked") return "The previous Lifetime Pro invitation was revoked.";
-  if (state.permitextAccountExists) return "per codes account found. Lifetime Pro can be activated now.";
-  if (state.clerkAccountExists) return "Clerk identity found, but it has not completed per codes sign-in yet.";
-  return "No account exists yet. per codes can email an invitation and hold Lifetime Pro pending.";
+  if (state.invitation?.status === "revoked") return "Lifetime Pro was revoked.";
+  if (state.permitextAccountExists) return "This account is on Free.";
+  return "This email has yet to sign in to per codes.";
 }
 
 function renderLifetimeGrantResult(section) {
@@ -1120,10 +1124,12 @@ function renderLifetimeGrantResult(section) {
   if (!state) return;
   const card = element("article", { className: "card lifetime-result" });
   card.append(
-    element("p", { className: "eyebrow", text: "EXACT EMAIL RESULT" }),
     element("h3", { text: state.email }),
     element("p", { className: "grant-state", text: lifetimeGrantStateCopy(state) })
   );
+  renderLifetimeGrantAction(card, state);
+  const details = element("details", { className: "secondary-details" });
+  details.append(element("summary", { text: "Account details" }));
   const facts = element("dl", { className: "grant-facts" });
   [
     ["Clerk identity", state.clerkAccountExists ? "Found" : "Not created"],
@@ -1134,15 +1140,16 @@ function renderLifetimeGrantResult(section) {
   ].forEach(([label, value]) => {
     facts.append(element("dt", { text: label }), element("dd", { text: value }));
   });
-  card.append(facts);
+  details.append(facts);
+  card.append(details);
+  section.append(card);
+}
 
+function renderLifetimeGrantAction(card, state) {
   const hasLifetimeAccess = state.entitlement?.source === "lifetimeGrant";
   const hasPendingInvitation = state.invitation?.status === "pending";
   const revoke = hasLifetimeAccess || hasPendingInvitation;
-  if (!revoke && state.entitlement) {
-    section.append(card);
-    return;
-  }
+  if (!revoke && (state.entitlement || lifetimeGrantRevokeMode)) return;
 
   const action = revoke ? "revoke" : "invite";
   const actionTitle = hasLifetimeAccess ? "Revoke Lifetime Pro"
@@ -1150,6 +1157,7 @@ function renderLifetimeGrantResult(section) {
     : state.invitation?.status === "revoked" ? "Send a new Lifetime Pro invitation"
     : "Invite to Lifetime Pro";
   const disclosure = element("details", { className: "grant-change" });
+  disclosure.open = lifetimeGrantRevokeMode && revoke;
   disclosure.append(element("summary", {
     className: revoke ? "reject" : "",
     text: actionTitle
@@ -1169,7 +1177,7 @@ function renderLifetimeGrantResult(section) {
   resultStatus.setAttribute("role", "status");
   const submit = element("button", {
     className: revoke ? "reject" : "",
-    text: revoke ? "Confirm revocation" : "Confirm invitation"
+    text: hasPendingInvitation && !hasLifetimeAccess ? "Confirm cancellation" : revoke ? "Confirm revocation" : "Confirm invitation"
   });
   submit.type = "submit";
   const updateActionState = () => {
@@ -1194,10 +1202,12 @@ function renderLifetimeGrantResult(section) {
   form.append(confirmLabel, actions, resultStatus);
   disclosure.append(form);
   card.append(disclosure);
-  section.append(card);
 }
 
 function renderLifetimeGrantActivity(section) {
+  const details = element("details", { className: "secondary-details grant-history" });
+  details.append(element("summary", { text: "Grant history" }));
+  if (lifetimeGrantHistoryError) details.append(element("p", { className: "meta", text: lifetimeGrantHistoryError }));
   const wrapper = element("div", { className: "grant-activity-grid" });
   const invitations = element("article", { className: "card" });
   invitations.append(element("h3", { text: "Invitations and access" }));
@@ -1233,16 +1243,35 @@ function renderLifetimeGrantActivity(section) {
     audit.append(row);
   });
   wrapper.append(invitations, audit);
-  section.append(wrapper);
+  details.append(wrapper);
+  section.append(details);
 }
 
-function renderLifetimeGrants() {
+function renderLifetimeGrants({ focusEmail = false } = {}) {
   const section = element("section", { className: "lifetime-grants" });
+  const heading = element("header", { className: "section-heading" });
+  heading.append(element("h2", { text: lifetimeGrantRevokeMode ? "Revoke Lifetime Pro" : "Lifetime grants" }));
+  if (lifetimeGrantRevokeMode || lifetimeGrantLookup?.entitlement?.source !== "lifetimeGrant") {
+    const actions = element("div", { className: "actions grant-mode-actions" });
+    const shortcut = element("button", {
+      className: lifetimeGrantRevokeMode ? "" : "reject",
+      text: lifetimeGrantRevokeMode ? "Back to grants" : "Revoke Lifetime Pro"
+    });
+    shortcut.type = "button";
+    shortcut.addEventListener("click", () => {
+      lifetimeGrantRevokeMode = !lifetimeGrantRevokeMode;
+      lifetimeGrantLookup = null;
+      lifetimeGrantMessage = "";
+      renderLifetimeGrants({ focusEmail: true });
+    });
+    actions.append(shortcut);
+    heading.append(actions);
+  }
   section.append(
-    element("h2", { text: "Manage Lifetime Pro" }),
+    heading,
     element("p", {
       className: "meta",
-      text: "Look up the account’s exact email to revoke Lifetime Pro, cancel a pending invitation, or invite someone."
+      text: lifetimeGrantRevokeMode ? "Enter the account email to revoke access." : "Find an account to check or grant Lifetime Pro."
     })
   );
   if (lifetimeGrantMessage) {
@@ -1250,7 +1279,7 @@ function renderLifetimeGrants() {
   }
   const search = element("form", { className: "grant-search" });
   const emailLabel = element("label");
-  emailLabel.append(element("span", { text: "User email address" }));
+  emailLabel.append(element("span", { text: "Account email" }));
   const email = element("input");
   email.type = "email";
   email.required = true;
@@ -1258,7 +1287,7 @@ function renderLifetimeGrants() {
   email.placeholder = "person@example.com";
   email.value = lifetimeGrantLookup?.email || "";
   emailLabel.append(email);
-  const searchButton = element("button", { text: "Check exact email" });
+  const searchButton = element("button", { text: lifetimeGrantRevokeMode ? "Continue" : "Find account" });
   searchButton.type = "submit";
   const resultStatus = element("p", { className: "meta operation-status" });
   resultStatus.setAttribute("role", "status");
@@ -1269,16 +1298,15 @@ function renderLifetimeGrants() {
   search.append(emailLabel, searchButton, resultStatus);
   section.append(search);
   renderLifetimeGrantResult(section);
-  renderLifetimeGrantActivity(section);
+  if (!lifetimeGrantRevokeMode) renderLifetimeGrantActivity(section);
   panels["lifetime-grants"].replaceChildren(section);
+  if (focusEmail) email.focus();
 }
 
 function renderEmailSubscribers() {
-  const section = element("section", { className: "card email-subscribers" });
-  section.append(element("h2", { text: "Email subscribers" }), element("p", {
-    className: "meta",
-    text: "Users currently subscribed to product updates, tips, and announcements. The CSV checks subscription status again when you export."
-  }));
+  const section = element("section", { className: "email-subscribers" });
+  const heading = element("header", { className: "section-heading" });
+  heading.append(element("h2", { text: "Email subscribers" }));
   const actions = element("div", { className: "actions" });
   const refresh = element("button", { text: "Refresh list" });
   const download = element("button", { text: "Export CSV" });
@@ -1287,7 +1315,8 @@ function renderEmailSubscribers() {
   const status = element("p", { className: "meta" });
   status.setAttribute("role", "status");
   const results = element("div", { className: "subscriber-results" });
-  section.append(actions, status, results);
+  heading.append(actions);
+  section.append(heading, status, results);
   panels["email-subscribers"].replaceChildren(section);
 
   async function refreshList() {
@@ -1355,28 +1384,49 @@ const tabRenderers = { cases: renderCases, retrieval: renderRetrievalCases, zoni
   runs: renderRuns, feedback: renderFeedback, spend: renderResearchSpend, "lifetime-grants": renderLifetimeGrants,
   "email-subscribers": renderEmailSubscribers };
 
-function renderActiveTab() {
-  if (!renderedTabs.has(activeTab)) {
-    tabRenderers[activeTab]();
-    renderedTabs.add(activeTab);
+async function renderActiveTab() {
+  const tab = activeTab;
+  if (renderedTabs.has(tab) || loadingTabs.has(tab)) {
+    renderReviewWorkspace();
+    return;
+  }
+  const panel = panels[tab];
+  loadingTabs.add(tab);
+  try {
+    if (reviewTabs.has(tab) && !data) {
+      panel.replaceChildren(element("p", { className: "meta", text: "Loading research reviews…" }));
+      pendingEvaluations ||= evaluationData().then(result => { data = result; })
+        .finally(() => { pendingEvaluations = null; });
+      await pendingEvaluations;
+    }
+    if (tab === "spend" && !researchSpendReport) {
+      panel.replaceChildren(element("p", { className: "meta", text: "Loading research spend…" }));
+      researchSpendReport = (await internalRequest("/internal/research-spend/data")).report;
+    }
+    if (tab === activeTab) {
+      tabRenderers[tab]();
+      renderedTabs.add(tab);
+    }
+  } catch (error) {
+    const status = element("div", { className: "status is-error" });
+    const retry = element("button", { text: "Retry" });
+    retry.type = "button";
+    retry.addEventListener("click", () => void renderActiveTab());
+    status.append(element("p", { text: error.message }), retry);
+    panel.replaceChildren(status);
+  } finally {
+    loadingTabs.delete(tab);
+    renderReviewWorkspace();
   }
 }
 
-function renderAll() {
-  renderSummary();
-  renderReviewWorkspace();
-  renderedTabs.clear();
-  renderActiveTab();
-  tabs.hidden = false;
-  consoleContent.hidden = false;
-  consoleGate.hidden = true;
-}
-
 async function refreshEvaluations() {
-  data = await evaluationData();
-  renderSummary();
+  const view = reviewView;
+  const next = await evaluationData(view);
+  if (view !== reviewView) return;
+  data = next;
   // Keep the live review form, notes, focus, and scroll in place.
-  renderedTabs.clear();
+  reviewTabs.forEach(tab => renderedTabs.delete(tab));
   if (activeTab === "retrieval" || activeTab === "zoning") {
     const isRetrieval = activeTab === "retrieval";
     const cases = isRetrieval ? data.retrievalDataset.cases : data.zoningDataset.cases;
@@ -1401,13 +1451,29 @@ async function refreshEvaluations() {
 
 }
 
-async function loadData() {
+function selectConsoleTab(tab) {
+  activeTab = tab;
+  const inResearch = researchTabs.has(tab);
+  const inCases = caseTabs.has(tab);
+  researchNav.hidden = !inResearch;
+  caseNav.hidden = !inCases;
+  archivePanel.hidden = true;
+  for (const button of tabButtons) {
+    const selected = button.hasAttribute("data-research-root") ? inResearch
+      : button.hasAttribute("data-cases-root") ? inCases
+      : button.dataset.tab === tab;
+    button.setAttribute("aria-pressed", String(selected));
+  }
+  Object.entries(panels).forEach(([name, panel]) => { panel.hidden = name !== tab; });
+  void renderActiveTab();
+}
+
+async function loadConsole() {
   try {
-    [data, lifetimeGrantData] = await Promise.all([
-      evaluationData(),
-      internalRequest("/internal/lifetime-grants/data")
-    ]);
-    renderAll();
+    lifetimeGrantData = await internalRequest("/internal/lifetime-grants/data");
+    consoleContent.hidden = false;
+    consoleGate.hidden = true;
+    selectConsoleTab(activeTab);
   } catch (error) {
     consoleContent.hidden = true;
     consoleGate.hidden = false;
@@ -1416,13 +1482,8 @@ async function loadData() {
   }
 }
 
-tabs.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-tab]");
-  if (!button) return;
-  tabs.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-  activeTab = button.dataset.tab;
-  renderActiveTab();
-  Object.entries(panels).forEach(([name, panel]) => { panel.hidden = name !== button.dataset.tab; });
-});
+for (const button of tabButtons) {
+  button.addEventListener("click", () => selectConsoleTab(button.dataset.tab));
+}
 
-loadData();
+loadConsole();

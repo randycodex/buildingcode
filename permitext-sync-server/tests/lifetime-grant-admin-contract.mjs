@@ -208,7 +208,7 @@ const resultRenderer = consoleSource.slice(
 );
 const fixtureEmail = "lifetime-review@example.test";
 
-function renderGrantFixture({ entitlement = null, invitation = null }) {
+function renderGrantFixture({ entitlement = null, invitation = null, revokeMode = false }) {
   const changes = [];
   const nodes = [];
   function element(tag, { text = "" } = {}) {
@@ -223,12 +223,13 @@ function renderGrantFixture({ entitlement = null, invitation = null }) {
   runInNewContext(`${resultRenderer}\nrenderLifetimeGrantResult(section);`, {
     section: element("section"),
     element,
+    lifetimeGrantRevokeMode: revokeMode,
     lifetimeGrantLookup: { email: fixtureEmail, entitlement, invitation },
     lifetimeGrantStateCopy: () => "Fixture grant state",
     changeLifetimeGrant: async (action, email, confirmation) => changes.push({ action, email, confirmation })
   });
   const find = tag => nodes.find(node => node.tag === tag);
-  return { changes, summary: find("summary"), form: find("form"), input: find("input"), submit: find("button") };
+  return { changes, action: find("details"), summary: find("summary"), form: find("form"), input: find("input"), submit: find("button") };
 }
 
 const activeGrant = renderGrantFixture({ entitlement: { source: "lifetimeGrant" } });
@@ -248,8 +249,11 @@ assert(
 );
 assert(renderGrantFixture({ invitation: { status: "pending" } }).summary?.text === "Cancel Lifetime Pro invitation",
   "A pending invitation should offer cancellation.");
-assert(!renderGrantFixture({ entitlement: { source: "webSubscription" } }).summary,
+assert(!renderGrantFixture({ entitlement: { source: "webSubscription" } }).form,
   "A paid subscription should not offer lifetime grant changes.");
 assert(renderGrantFixture({}).summary?.text === "Invite to Lifetime Pro", "Free accounts should still be eligible for invitations.");
+assert(renderGrantFixture({ entitlement: { source: "lifetimeGrant" }, revokeMode: true }).action.open,
+  "The direct revoke flow must open the confirmation as soon as the grant is found.");
+assert(!renderGrantFixture({ revokeMode: true }).form, "The direct revoke flow must not offer to invite an ineligible account.");
 
 console.log("Lifetime Pro invitation and revocation contract passed.");
