@@ -31,7 +31,6 @@ let lifetimeGrantData = { invitations: [], audit: [] };
 let lifetimeGrantLookup = null;
 let lifetimeGrantMessage = "";
 let lifetimeGrantHistoryError = "";
-let lifetimeGrantRevokeMode = false;
 let reviewView = "active";
 
 const evaluationData = (view = reviewView) => internalRequest("/internal/evaluations/data", { reviewView: view });
@@ -1076,7 +1075,6 @@ async function lookupLifetimeGrant(email, resultStatus) {
     if (!resultStatus.isConnected) return;
     lifetimeGrantLookup = result;
     renderLifetimeGrants();
-    if (lifetimeGrantRevokeMode) panels["lifetime-grants"].querySelector(".grant-confirmation input")?.focus();
   } catch (error) {
     if (!resultStatus.isConnected) return;
     lifetimeGrantLookup = null;
@@ -1085,23 +1083,26 @@ async function lookupLifetimeGrant(email, resultStatus) {
   }
 }
 
-async function changeLifetimeGrant(action, email, confirmationEmail, resultStatus) {
+async function changeLifetimeGrant(action, values, resultStatus) {
   resultStatus.classList.remove("is-error");
   resultStatus.textContent = action === "invite" ? "Sending invitation…" : "Revoking Lifetime Pro…";
   try {
-    const payload = await internalRequest(`/internal/lifetime-grants/${action}`, {
-      email,
-      confirmationEmail
-    });
-    lifetimeGrantLookup = payload.state;
+    const payload = await internalRequest(`/internal/lifetime-grants/${action}`, values);
+    lifetimeGrantLookup = payload.state || null;
     lifetimeGrantMessage = payload.message;
     lifetimeGrantHistoryError = "";
     try {
       lifetimeGrantData = await internalRequest("/internal/lifetime-grants/data");
     } catch {
+      if (payload.invitation) {
+        lifetimeGrantData.invitations = lifetimeGrantData.invitations.map((item) =>
+          item.id === payload.invitation.id ? { ...item, ...payload.invitation } : item
+        );
+      }
       lifetimeGrantHistoryError = "Reload this page to refresh grant history.";
     }
     renderLifetimeGrants();
+    if (payload.invitation) panels["lifetime-grants"].querySelector(".status.is-success")?.focus();
   } catch (error) {
     resultStatus.textContent = error.message;
     resultStatus.classList.add("is-error");
@@ -1149,7 +1150,7 @@ function renderLifetimeGrantAction(card, state) {
   const hasLifetimeAccess = state.entitlement?.source === "lifetimeGrant";
   const hasPendingInvitation = state.invitation?.status === "pending";
   const revoke = hasLifetimeAccess || hasPendingInvitation;
-  if (!revoke && (state.entitlement || lifetimeGrantRevokeMode)) return;
+  if (!revoke && state.entitlement) return;
 
   const action = revoke ? "revoke" : "invite";
   const actionTitle = hasLifetimeAccess ? "Revoke Lifetime Pro"
@@ -1157,7 +1158,6 @@ function renderLifetimeGrantAction(card, state) {
     : state.invitation?.status === "revoked" ? "Send a new Lifetime Pro invitation"
     : "Invite to Lifetime Pro";
   const disclosure = element("details", { className: "grant-change" });
-  disclosure.open = lifetimeGrantRevokeMode && revoke;
   disclosure.append(element("summary", {
     className: revoke ? "reject" : "",
     text: actionTitle
@@ -1191,7 +1191,10 @@ function renderLifetimeGrantAction(card, state) {
     confirmation.disabled = true;
     updateActionState();
     try {
-      await changeLifetimeGrant(action, state.email, confirmation.value, resultStatus);
+      await changeLifetimeGrant(action, {
+        email: state.email,
+        confirmationEmail: confirmation.value
+      }, resultStatus);
     } finally {
       confirmation.disabled = false;
       updateActionState();
@@ -1204,37 +1207,71 @@ function renderLifetimeGrantAction(card, state) {
   card.append(disclosure);
 }
 
+function renderLifetimeGrantRowAction(row, header, item, email) {
+  if (item.status !== "active" && item.status !== "pending") return;
+  const title = item.status === "pending" ? "Cancel invitation" : "Revoke";
+  const action = element("button", { className: "grant-row-action", text: title });
+  action.type = "button";
+  action.setAttribute("aria-label", `${title} for ${email}`);
+  const resultStatus = element("p", { className: "meta operation-status" });
+  resultStatus.setAttribute("role", "status");
+  action.addEventListener("click", async () => {
+    const question = item.status === "pending"
+      ? `Cancel the Lifetime Pro invitation for ${email}?`
+      : `Revoke Lifetime Pro for ${email}?`;
+    if (!window.confirm(question)) return;
+    action.disabled = true;
+    try {
+      await changeLifetimeGrant("revoke", {
+        invitationID: item.id,
+        invitationUpdatedAt: item.updatedAt,
+        emailHash: item.emailHash,
+        email: item.email
+      }, resultStatus);
+    } finally {
+      action.disabled = false;
+    }
+  });
+  header.append(action);
+  row.append(resultStatus);
+}
+
 function renderLifetimeGrantActivity(section) {
-  const details = element("details", { className: "secondary-details grant-history" });
-  details.append(element("summary", { text: "Grant history" }));
-  if (lifetimeGrantHistoryError) details.append(element("p", { className: "meta", text: lifetimeGrantHistoryError }));
-  const wrapper = element("div", { className: "grant-activity-grid" });
   const invitations = element("article", { className: "card" });
   invitations.append(element("h3", { text: "Invitations and access" }));
   if (!lifetimeGrantData.invitations?.length) {
     invitations.append(element("p", { className: "meta", text: "No Lifetime Pro invitations yet." }));
   }
-  (lifetimeGrantData.invitations || []).forEach((item) => {
+  const listedGrants = [...(lifetimeGrantData.invitations || [])].sort(
+    (left, right) => Number(left.status === "revoked") - Number(right.status === "revoked")
+  );
+  listedGrants.forEach((item) => {
+    const email = item.email || item.emailMasked || "Email unavailable";
     const row = element("div", { className: "grant-activity-row" });
-    row.append(
-      element("strong", { text: item.emailMasked || "Masked email unavailable" }),
-      element("span", { className: `badge grant-${item.status}`, text: item.status }),
-      element("p", {
-        className: "meta",
-        text: `${item.targetUserID || "Awaiting first sign-in"} · updated ${formattedConsoleDate(item.updatedAt)}`
-      })
+    const header = element("div", { className: "grant-row-header" });
+    const identity = element("div", { className: "grant-row-identity" });
+    identity.append(
+      element("strong", { text: email }),
+      element("span", { className: `badge grant-${item.status}`, text: item.status })
     );
+    header.append(identity);
+    row.append(header, element("p", {
+      className: "meta",
+      text: `Updated ${formattedConsoleDate(item.updatedAt)}`
+    }));
+    renderLifetimeGrantRowAction(row, header, item, email);
     invitations.append(row);
   });
-  const audit = element("article", { className: "card" });
-  audit.append(element("h3", { text: "Audit history" }));
+
+  const audit = element("details", { className: "secondary-details grant-history" });
+  audit.append(element("summary", { text: "Audit history" }));
   if (!lifetimeGrantData.audit?.length) {
     audit.append(element("p", { className: "meta", text: "No Lifetime Pro changes recorded yet." }));
   }
   (lifetimeGrantData.audit || []).forEach((item) => {
     const row = element("div", { className: "grant-activity-row" });
     row.append(
-      element("strong", { text: `${item.action.replaceAll("_", " ")} · ${item.targetEmailMasked}` }),
+      element("strong", { text: `${item.action.replaceAll("_", " ")} · ${item.targetEmail || item.targetEmailMasked || "Email unavailable"}` }),
       element("p", {
         className: "meta",
         text: `${formattedConsoleDate(item.createdAt)} · ${item.performedBy || "owner-console"} · ${item.actorUserID}`
@@ -1242,41 +1279,26 @@ function renderLifetimeGrantActivity(section) {
     );
     audit.append(row);
   });
-  wrapper.append(invitations, audit);
-  details.append(wrapper);
-  section.append(details);
+  section.append(invitations, audit);
 }
 
-function renderLifetimeGrants({ focusEmail = false } = {}) {
+function renderLifetimeGrants() {
   const section = element("section", { className: "lifetime-grants" });
   const heading = element("header", { className: "section-heading" });
-  heading.append(element("h2", { text: lifetimeGrantRevokeMode ? "Revoke Lifetime Pro" : "Lifetime grants" }));
-  if (lifetimeGrantRevokeMode || lifetimeGrantLookup?.entitlement?.source !== "lifetimeGrant") {
-    const actions = element("div", { className: "actions grant-mode-actions" });
-    const shortcut = element("button", {
-      className: lifetimeGrantRevokeMode ? "" : "reject",
-      text: lifetimeGrantRevokeMode ? "Back to grants" : "Revoke Lifetime Pro"
-    });
-    shortcut.type = "button";
-    shortcut.addEventListener("click", () => {
-      lifetimeGrantRevokeMode = !lifetimeGrantRevokeMode;
-      lifetimeGrantLookup = null;
-      lifetimeGrantMessage = "";
-      renderLifetimeGrants({ focusEmail: true });
-    });
-    actions.append(shortcut);
-    heading.append(actions);
-  }
-  section.append(
-    heading,
-    element("p", {
-      className: "meta",
-      text: lifetimeGrantRevokeMode ? "Enter the account email to revoke access." : "Find an account to check or grant Lifetime Pro."
-    })
-  );
+  heading.append(element("h2", { text: "Lifetime grants" }));
+  section.append(heading);
   if (lifetimeGrantMessage) {
-    section.append(element("p", { className: "status is-success", text: lifetimeGrantMessage }));
+    const message = element("p", { className: "status is-success", text: lifetimeGrantMessage });
+    message.tabIndex = -1;
+    message.setAttribute("role", "status");
+    section.append(message);
   }
+  if (lifetimeGrantHistoryError) section.append(element("p", { className: "meta", text: lifetimeGrantHistoryError }));
+  renderLifetimeGrantActivity(section);
+
+  const manage = element("details", { className: "secondary-details grant-manage" });
+  manage.open = Boolean(lifetimeGrantLookup);
+  manage.append(element("summary", { text: "Find or invite an account" }));
   const search = element("form", { className: "grant-search" });
   const emailLabel = element("label");
   emailLabel.append(element("span", { text: "Account email" }));
@@ -1287,7 +1309,7 @@ function renderLifetimeGrants({ focusEmail = false } = {}) {
   email.placeholder = "person@example.com";
   email.value = lifetimeGrantLookup?.email || "";
   emailLabel.append(email);
-  const searchButton = element("button", { text: lifetimeGrantRevokeMode ? "Continue" : "Find account" });
+  const searchButton = element("button", { text: "Find account" });
   searchButton.type = "submit";
   const resultStatus = element("p", { className: "meta operation-status" });
   resultStatus.setAttribute("role", "status");
@@ -1296,11 +1318,10 @@ function renderLifetimeGrants({ focusEmail = false } = {}) {
     lookupLifetimeGrant(email.value, resultStatus);
   });
   search.append(emailLabel, searchButton, resultStatus);
-  section.append(search);
-  renderLifetimeGrantResult(section);
-  if (!lifetimeGrantRevokeMode) renderLifetimeGrantActivity(section);
+  manage.append(search);
+  renderLifetimeGrantResult(manage);
+  section.append(manage);
   panels["lifetime-grants"].replaceChildren(section);
-  if (focusEmail) email.focus();
 }
 
 function renderEmailSubscribers() {

@@ -123,6 +123,54 @@ export async function verifiedClerkUserIdentity(
   };
 }
 
+export async function lifetimeGrantHistoryEmails(
+  invitations,
+  audit,
+  accountEmails,
+  { environment = process.env, clerkClient = null } = {}
+) {
+  const hashes = new Set([
+    ...invitations.map((invitation) => invitation.emailHash),
+    ...audit.map((event) => event.targetEmailHash)
+  ].filter(Boolean));
+  const emails = new Map();
+  function addEmail(candidate) {
+    const email = normalizedLifetimeGrantEmail(candidate);
+    const hash = lifetimeGrantEmailHash(email);
+    if (hashes.has(hash)) emails.set(hash, email);
+  }
+  invitations.forEach((invitation) => addEmail(invitation.email));
+  accountEmails.forEach(addEmail);
+  const secretKey = String(environment.CLERK_SECRET_KEY || "").trim();
+  if (emails.size === hashes.size || (!secretKey && !clerkClient)) return emails;
+
+  const client = clerkClient || createClerkClient({ secretKey });
+  const userIDs = [...new Set([
+    ...invitations.filter((row) => !emails.has(row.emailHash)).map((row) => row.targetUserID),
+    ...audit.filter((row) => !emails.has(row.targetEmailHash)).map((row) => row.targetUserID)
+  ].filter((id) => id?.startsWith("clerk:user_")).map((id) => id.slice("clerk:".length)))];
+  for (let offset = 0; offset < userIDs.length; offset += 100) {
+    const userId = userIDs.slice(offset, offset + 100);
+    const result = await client.users.getUserList({ userId, limit: userId.length }).catch(() => null);
+    for (const user of result?.data || []) userEmailAddresses(user).forEach(addEmail);
+  }
+
+  const unresolved = invitations.filter((row) => row.clerkInvitationID && !emails.has(row.emailHash));
+  for (let offset = 0; offset < unresolved.length; offset += 10) {
+    await Promise.all(unresolved.slice(offset, offset + 10).map(async (row) => {
+      const result = await client.invitations.getInvitationList({
+        query: row.clerkInvitationID,
+        ...(row.status === "revoked" ? { status: "revoked" } : {})
+      }).catch(() => null);
+      const invitation = result?.data?.find((item) => item.id === row.clerkInvitationID);
+      if (invitation && lifetimeGrantEmailHash(invitation.emailAddress) === row.emailHash) {
+        addEmail(invitation.emailAddress);
+      }
+    }));
+  }
+  return emails;
+}
+
 export async function sendClerkLifetimeGrantInvitation(
   email,
   { environment = process.env, clerkClient = null } = {}

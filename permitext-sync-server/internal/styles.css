@@ -188,7 +188,6 @@ textarea, input, select { width: 100%; padding: 10px; border: 1px solid var(--li
 
 .lifetime-grants { display: grid; gap: 14px; max-width: 720px; }
 .lifetime-grants > .section-heading, .lifetime-grants > p { margin: 0; }
-.grant-mode-actions .reject { border-color: var(--danger); color: var(--danger); }
 .status.is-success { border: 0; background: var(--positive-surface); color: var(--positive); }
 .grant-search {
   display: grid;
@@ -235,17 +234,31 @@ textarea, input, select { width: 100%; padding: 10px; border: 1px solid var(--li
 .grant-actions button.reject { background: var(--danger-surface); color: var(--danger); }
 .grant-actions button:disabled, .grant-search button:disabled { opacity: .38; cursor: not-allowed; }
 .operation-status.is-error { color: var(--danger); }
-.grant-activity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .grant-activity-row { padding: 13px 0; border-top: 1px solid var(--line); }
 .grant-activity-row:first-of-type { border-top: 0; }
 .grant-activity-row p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.grant-activity-row strong { overflow-wrap: anywhere; }
+.grant-row-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.grant-row-identity { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.grant-row-action {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--danger-surface);
+  color: var(--danger);
+  font-weight: 700;
+}
+.grant-row-action:disabled { opacity: .5; cursor: wait; }
+.grant-manage .lifetime-result { margin-top: 12px; }
 .badge.grant-active { color: var(--positive); }
 .badge.grant-pending { color: var(--accent); }
 .badge.grant-revoked { color: var(--danger); }
 
 @media (max-width: 800px) {
   .split, .compare-grid, .compare-controls, .feedback-controls,
-  .grant-search, .grant-activity-grid { grid-template-columns: 1fr; }
+  .grant-search { grid-template-columns: 1fr; }
   .console-tabs { margin-bottom: 20px; }
 }
 
@@ -290,7 +303,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .secondary-details > summary { padding: 12px 0; font-size: 14px; font-weight: 600; cursor: pointer; }
 .secondary-details[open] { padding-bottom: 12px; }
 .secondary-details > p { margin: 8px 0; }
-.secondary-details .grant-activity-grid { margin-top: 4px; }
 .lifetime-result .secondary-details { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
 .lifetime-result .grant-change > summary { margin-bottom: 2px; }
 .status.is-error > p { margin: 0 0 10px; }

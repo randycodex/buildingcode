@@ -105,6 +105,7 @@ import {
   LifetimeGrantAdminError,
   lifetimeGrantChangeDecision,
   lifetimeGrantEmailHash,
+  lifetimeGrantHistoryEmails,
   lookupClerkUserByExactEmail,
   maskedLifetimeGrantEmail,
   normalizedLifetimeGrantEmail,
@@ -1326,6 +1327,14 @@ export function createFileStoreAdapter() {
     async listEmailSubscribers() {
       const store = await this.read();
       return emailSubscribersFromAccounts(Object.values(store.users || {}));
+    },
+    async lifetimeGrantAccountEmails(userIDs) {
+      if (!userIDs.length) return [];
+      const { users } = await this.read();
+      return userIDs.flatMap((id) => [
+        users?.[id]?.email,
+        users?.[id]?.verifiedEmails || []
+      ].flat());
     },
     async lifetimeGrantInvitation(emailHash) {
       const store = await this.read();
@@ -4168,6 +4177,17 @@ async function createPostgresStoreAdapter() {
       await ensureSchema();
       await migrateLegacyStateIfNeeded();
       return postgresEmailSubscribers(sql);
+    },
+    async lifetimeGrantAccountEmails(userIDs) {
+      if (!userIDs.length) return [];
+      await ensureSchema();
+      await migrateLegacyStateIfNeeded();
+      const rows = await sql`
+        SELECT account->>'email' AS email, account->'verifiedEmails' AS verified_emails
+        FROM permitext_users
+        WHERE id = ANY(${userIDs})
+      `;
+      return rows.flatMap((row) => [row.email, safeJSON(row.verified_emails, [])].flat());
     },
     async lifetimeGrantInvitation(emailHash) {
       await ensureSchema();
@@ -26167,11 +26187,12 @@ function lifetimeGrantInvitationRecord({
   now = new Date()
 }) {
   const timestamp = now instanceof Date ? now.toISOString() : new Date(now).toISOString();
-  const normalizedEmail = normalizedLifetimeGrantEmail(email);
+  const normalizedEmail = normalizedLifetimeGrantEmail(email || existing?.email);
   return {
     id: existing?.id || `lgi_${randomUUID()}`,
-    emailHash: lifetimeGrantEmailHash(normalizedEmail),
-    emailMasked: maskedLifetimeGrantEmail(normalizedEmail),
+    email: normalizedEmail || null,
+    emailHash: lifetimeGrantEmailHash(normalizedEmail) || existing?.emailHash,
+    emailMasked: maskedLifetimeGrantEmail(normalizedEmail) || existing?.emailMasked,
     status,
     targetUserID: targetUserID || existing?.targetUserID || null,
     invitedByUserID: actorUserID || existing?.invitedByUserID,
@@ -26190,6 +26211,7 @@ function lifetimeGrantAuditRecord({
   action,
   actorUserID,
   email,
+  invitation = null,
   targetUserID = null,
   previousEntitlement = null,
   nextEntitlement = null,
@@ -26203,8 +26225,8 @@ function lifetimeGrantAuditRecord({
     actorUserID,
     performedBy,
     targetUserID,
-    targetEmailHash: lifetimeGrantEmailHash(email),
-    targetEmailMasked: maskedLifetimeGrantEmail(email),
+    targetEmailHash: invitation?.emailHash || lifetimeGrantEmailHash(email),
+    targetEmailMasked: invitation?.emailMasked || maskedLifetimeGrantEmail(email),
     previousSource: previousEntitlement?.source || null,
     nextSource: nextEntitlement?.source || null,
     invitationStatus,
@@ -31146,9 +31168,14 @@ async function handleInternalLifetimeGrantData(request, response) {
     storedLifetimeGrantInvitations(100),
     storedLifetimeGrantAudit(100)
   ]);
+  const userIDs = [...new Set([...invitations, ...audit].map((record) => record.targetUserID).filter(Boolean))];
+  const accountEmails = await (await storeAdapter()).lifetimeGrantAccountEmails(userIDs);
+  const emails = await lifetimeGrantHistoryEmails(invitations, audit, accountEmails);
   sendJSON(response, 200, {
     invitations: invitations.map((invitation) => ({
       id: invitation.id,
+      email: emails.get(invitation.emailHash) || null,
+      emailHash: invitation.emailHash,
       emailMasked: invitation.emailMasked,
       status: invitation.status,
       targetUserID: invitation.targetUserID || null,
@@ -31164,6 +31191,7 @@ async function handleInternalLifetimeGrantData(request, response) {
       actorUserID: event.actorUserID,
       performedBy: event.performedBy,
       targetUserID: event.targetUserID || null,
+      targetEmail: emails.get(event.targetEmailHash) || null,
       targetEmailMasked: event.targetEmailMasked,
       previousSource: event.previousSource || null,
       nextSource: event.nextSource || null,
@@ -31249,15 +31277,27 @@ async function handleInternalLifetimeGrantInvite(request, response) {
 async function handleInternalLifetimeGrantRevoke(request, response) {
   const context = await authenticatedInternalBody(request, response);
   if (!context) return;
-  const email = normalizedLifetimeGrantEmail(context.body.email);
-  const confirmationEmail = normalizedLifetimeGrantEmail(context.body.confirmationEmail);
-  if (!email || email !== confirmationEmail) {
+  const { invitationID, invitationUpdatedAt } = context.body;
+  const fromList = typeof invitationID === "string" && Boolean(invitationID);
+  const requestedEmail = normalizedLifetimeGrantEmail(context.body.email);
+  const emailHash = fromList ? context.body.emailHash : lifetimeGrantEmailHash(requestedEmail);
+  if (fromList && (typeof emailHash !== "string" || !/^[a-f0-9]{64}$/.test(emailHash) || !invitationUpdatedAt)) {
+    sendError(response, 400, "Reload the grant list before revoking this grant.");
+    return;
+  }
+  if (!fromList && (!requestedEmail || requestedEmail !== normalizedLifetimeGrantEmail(context.body.confirmationEmail))) {
     sendError(response, 400, "Type the exact email address again to confirm revocation.");
     return;
   }
   try {
-    const emailHash = lifetimeGrantEmailHash(email);
     const existingInvitation = await storedLifetimeGrantInvitation(emailHash);
+    if (fromList && (existingInvitation?.id !== invitationID ||
+        existingInvitation.updatedAt !== invitationUpdatedAt ||
+        !["active", "pending"].includes(existingInvitation.status))) {
+      throw new LifetimeGrantAdminError(409, "This grant changed. Reload the grant list and try again.");
+    }
+    // A row is identified by its stored grant, even if the email can no longer be recovered.
+    const email = lifetimeGrantEmailHash(requestedEmail) === emailHash ? requestedEmail : null;
     const target = existingInvitation ? null : await optionalLifetimeGrantClerkTarget(email);
     const targetUserID = existingInvitation?.targetUserID || target?.userID || null;
     if (!existingInvitation && !targetUserID) {
@@ -31283,7 +31323,7 @@ async function handleInternalLifetimeGrantRevoke(request, response) {
     await appendStoredLifetimeGrantAudit(lifetimeGrantAuditRecord({
       action: "revoked",
       actorUserID: context.userID,
-      email,
+      invitation,
       targetUserID,
       previousEntitlement,
       nextEntitlement: previousEntitlement?.source === "lifetimeGrant" ? null : previousEntitlement,
@@ -31291,9 +31331,11 @@ async function handleInternalLifetimeGrantRevoke(request, response) {
     }));
     sendJSON(response, 200, {
       message: previousEntitlement && previousEntitlement.source !== "lifetimeGrant"
-        ? "The Lifetime Pro invitation was revoked. Provider-managed Apple or Stripe access remains unchanged."
-        : "Lifetime Pro access and any pending invitation were revoked.",
-      state: await lifetimeGrantConsoleState(email)
+        ? "Lifetime Pro revoked. The paid subscription is still active."
+        : existingInvitation?.status === "pending" ? "Invitation canceled." : "Lifetime Pro revoked.",
+      ...(fromList
+        ? { invitation: { id: invitation.id, status: invitation.status, updatedAt: invitation.updatedAt } }
+        : { state: await lifetimeGrantConsoleState(email) })
     });
   } catch (error) {
     if (!sendLifetimeGrantAdminError(response, error)) throw error;

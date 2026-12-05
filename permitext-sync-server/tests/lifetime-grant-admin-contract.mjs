@@ -5,6 +5,7 @@ import {
   exactClerkUserForEmail,
   lifetimeGrantChangeDecision,
   lifetimeGrantEmailHash,
+  lifetimeGrantHistoryEmails,
   lookupClerkUserByExactEmail,
   maskedLifetimeGrantEmail,
   normalizedLifetimeGrantEmail,
@@ -165,6 +166,34 @@ for (const source of ["appleSubscription", "webSubscription"]) {
   );
 }
 
+const legacyGrantEmails = await lifetimeGrantHistoryEmails(
+  [
+    { emailHash: lifetimeGrantEmailHash("person@example.com"), targetUserID: "clerk:user_exact" },
+    { emailHash: lifetimeGrantEmailHash("invite@example.com"), clerkInvitationID: "inv_123" },
+    { emailHash: lifetimeGrantEmailHash("archived@example.com"), targetUserID: "clerk:user_deleted" },
+    { emailHash: lifetimeGrantEmailHash("known@example.com"), email: "known@example.com" }
+  ],
+  [{ targetEmailHash: lifetimeGrantEmailHash("original@example.com") }],
+  ["original@example.com", "unrelated@example.com"],
+  {
+    clerkClient: {
+      users: { async getUserList() { return { data: [exactUser, clerkUser("user_deleted", "archived@example.com", "unverified")] }; } },
+      invitations: {
+        async getInvitationList({ query }) {
+          assert(query === "inv_123", "The invitation lookup was not scoped to the stored ID.");
+          return { data: [{ id: "inv_other", emailAddress: "archived@example.com" }, { id: query, emailAddress: "invite@example.com" }] };
+        }
+      }
+    }
+  }
+);
+for (const email of ["person@example.com", "invite@example.com", "original@example.com", "known@example.com"]) {
+  assert(legacyGrantEmails.get(lifetimeGrantEmailHash(email)) === email, `Missing a verified history address for ${email}.`);
+}
+for (const email of ["unrelated@example.com", "archived@example.com"]) {
+  assert(!legacyGrantEmails.has(lifetimeGrantEmailHash(email)), `Disclosed an unmatched or unverified history address for ${email}.`);
+}
+
 const [serverSource, consoleHTML, consoleSource] = await Promise.all([
   readFile(new URL("../app.mjs", import.meta.url), "utf8"),
   readFile(new URL("../internal/index.html", import.meta.url), "utf8"),
@@ -208,7 +237,7 @@ const resultRenderer = consoleSource.slice(
 );
 const fixtureEmail = "lifetime-review@example.test";
 
-function renderGrantFixture({ entitlement = null, invitation = null, revokeMode = false }) {
+function renderGrantFixture({ entitlement = null, invitation = null }) {
   const changes = [];
   const nodes = [];
   function element(tag, { text = "" } = {}) {
@@ -223,10 +252,9 @@ function renderGrantFixture({ entitlement = null, invitation = null, revokeMode 
   runInNewContext(`${resultRenderer}\nrenderLifetimeGrantResult(section);`, {
     section: element("section"),
     element,
-    lifetimeGrantRevokeMode: revokeMode,
     lifetimeGrantLookup: { email: fixtureEmail, entitlement, invitation },
     lifetimeGrantStateCopy: () => "Fixture grant state",
-    changeLifetimeGrant: async (action, email, confirmation) => changes.push({ action, email, confirmation })
+    changeLifetimeGrant: async (action, values) => changes.push({ action, ...values })
   });
   const find = tag => nodes.find(node => node.tag === tag);
   return { changes, action: find("details"), summary: find("summary"), form: find("form"), input: find("input"), submit: find("button") };
@@ -252,8 +280,51 @@ assert(renderGrantFixture({ invitation: { status: "pending" } }).summary?.text =
 assert(!renderGrantFixture({ entitlement: { source: "webSubscription" } }).form,
   "A paid subscription should not offer lifetime grant changes.");
 assert(renderGrantFixture({}).summary?.text === "Invite to Lifetime Pro", "Free accounts should still be eligible for invitations.");
-assert(renderGrantFixture({ entitlement: { source: "lifetimeGrant" }, revokeMode: true }).action.open,
-  "The direct revoke flow must open the confirmation as soon as the grant is found.");
-assert(!renderGrantFixture({ revokeMode: true }).form, "The direct revoke flow must not offer to invite an ineligible account.");
+
+const rowRenderer = consoleSource.slice(
+  consoleSource.indexOf("function renderLifetimeGrantRowAction("),
+  consoleSource.indexOf("\nfunction renderLifetimeGrants(")
+);
+const fixtureInvitations = [
+  { id: "lgi_active", email: fixtureEmail, status: "active", emailHash: lifetimeGrantEmailHash(fixtureEmail), updatedAt: "2026-12-03T00:00:00.000Z" },
+  { id: "lgi_pending", emailMasked: "pe***@example.test", status: "pending" },
+  { id: "lgi_revoked", email: "revoked@example.test", status: "revoked" }
+];
+const rowNodes = [];
+const rowChanges = [];
+const questions = [];
+let approve = false;
+function rowElement(tag, options = {}) {
+  const node = {
+    tag, ...options, events: {}, setAttribute() {}, append() {},
+    addEventListener(type, handler) { this.events[type] = handler; }
+  };
+  rowNodes.push(node);
+  return node;
+}
+runInNewContext(`${rowRenderer}\nrenderLifetimeGrantActivity(section);`, {
+  section: rowElement("section"),
+  element: rowElement,
+  lifetimeGrantData: { invitations: fixtureInvitations, audit: [] },
+  formattedConsoleDate: () => "Fixture date",
+  window: { confirm(question) { questions.push(question); return approve; } },
+  changeLifetimeGrant: async (action, values) => rowChanges.push({ action, ...values })
+});
+const rowButtons = rowNodes.filter((node) => node.tag === "button");
+assert(rowButtons.length === 2, "Only active and pending grant rows should offer actions.");
+assert(rowButtons[0].text === "Revoke" && rowButtons[1].text === "Cancel invitation",
+  "Grant rows are missing the direct revoke or cancel actions.");
+assert(rowNodes.some((node) => node.tag === "strong" && node.text === fixtureEmail), "The full grant email is missing.");
+assert(!rowNodes.some((node) => node.tag === "input"), "Revoking a listed grant should not require an email input.");
+await rowButtons[0].events.click();
+assert(rowChanges.length === 0 && questions[0].includes(fixtureEmail), "Cancellation did not stop the selected grant action.");
+approve = true;
+await rowButtons[0].events.click();
+assert(
+  rowChanges[0]?.action === "revoke" && rowChanges[0]?.invitationID === fixtureInvitations[0].id &&
+  rowChanges[0]?.invitationUpdatedAt === fixtureInvitations[0].updatedAt &&
+  rowChanges[0]?.emailHash === fixtureInvitations[0].emailHash,
+  "The row action did not target the selected grant record and version."
+);
 
 console.log("Lifetime Pro invitation and revocation contract passed.");
