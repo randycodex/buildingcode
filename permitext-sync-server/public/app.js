@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261203-assistant-turns-v2764";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261205-pro-checkout-v2765";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -108,8 +108,9 @@ import {
   settingsAccountSummary,
   settingsPlanCopy,
   settingsResearchAllowanceSummary,
+  webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261109-plan-actions-v8";
+} from "./settings-copy.js?v=20261205-pro-checkout-v9";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -181,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261203-assistant-turns-v2764";
+} from "./offline-storage.js?v=20261205-pro-checkout-v2765";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -45633,20 +45634,77 @@ function renderProAccountEntry(dialog) {
 }
 
 function showProAccountCheckout(dialog) {
-  if (!dialog.isConnected || !activeAccount()) return;
+  const account = activeAccount();
+  if (!dialog.isConnected || !account) return;
+  const pro = isProAccount();
   const panel = renderSettings({ upgrade: true });
   panel.classList.add("pro-checkout-panel");
+  const scroll = panel.querySelector(".settings-scroll");
   const plan = panel.querySelector(".settings-plan-card");
-  plan.querySelector("h3").textContent = isProAccount() ? "Your Pro plan" : "Upgrade this account";
-  panel.querySelector(".settings-scroll").replaceChildren(plan);
+  plan.classList.remove("settings-card");
+  plan.classList.add("pro-checkout-card");
+
+  const heading = document.createElement("header");
+  const title = document.createElement("h1");
+  title.id = plan.querySelector("h3").id;
+  title.tabIndex = -1;
+  title.textContent = pro ? "Your Pro plan" : "Upgrade to Pro";
+  const accountLabel = document.createElement("p");
+  accountLabel.className = "pro-checkout-account";
+  accountLabel.textContent = account.email || account.displayName || "";
+  heading.append(title);
+  if (accountLabel.textContent) heading.append(accountLabel);
+
+  const checkoutButton = plan.querySelector(".account-checkout");
+  const restoreButton = plan.querySelector(".account-plan-secondary");
   const status = panel.querySelector(".settings-status-message");
   const back = document.createElement("button");
   back.type = "button";
   back.className = "settings-link-button";
   back.textContent = "Back";
-  back.addEventListener("click", () => mountAccountScreenContent(dialog, renderProAccountEntry(dialog)));
-  panel.querySelector(".settings-footer").replaceChildren(status, back);
+  back.addEventListener("click", () => {
+    const entry = renderProAccountEntry(dialog);
+    mountAccountScreenContent(dialog, entry);
+    entry.querySelector(".primary")?.focus({ preventScroll: true });
+  });
+  const secondaryActions = document.createElement("div");
+  secondaryActions.className = "pro-checkout-secondary";
+  secondaryActions.append(back, restoreButton);
+
+  if (pro) {
+    plan.replaceChildren(heading, checkoutButton, status, secondaryActions);
+  } else {
+    const summary = document.createElement("div");
+    summary.className = "pro-checkout-summary";
+    summary.innerHTML = `
+      <p id="settings-stripe-tax-disclosure" class="pro-checkout-price">
+        <strong>${webProMonthlyPrice}</strong><span> / month</span>
+        <small>Plus applicable taxes</small>
+      </p>
+      <ul>
+        <li>Unlimited saved sections and notes</li>
+        <li>Projects, Notebook, Report, and professional exports</li>
+        <li>Offline access</li>
+        <li>100 AI-assisted Research turns each month</li>
+      </ul>`;
+    const terms = plan.querySelector(".settings-plan-details");
+    terms.textContent = "No trial. Renews monthly until canceled. Cancel before your next renewal in Manage Subscription.";
+    summary.append(terms);
+
+    const consent = plan.querySelector(".settings-purchase-consent");
+    const payment = document.createElement("div");
+    payment.className = "pro-checkout-payment";
+    const checkoutNotice = document.createElement("p");
+    checkoutNotice.id = "pro-checkout-payment-note";
+    checkoutNotice.textContent = "You’ll review your total and complete payment in Stripe Checkout.";
+    consent.querySelector("input").setAttribute("aria-describedby", checkoutNotice.id);
+    payment.append(consent, checkoutNotice);
+    plan.replaceChildren(heading, summary, payment, checkoutButton, status, secondaryActions);
+  }
+  scroll.replaceChildren(plan);
+  panel.querySelector(".settings-footer").remove();
   mountAccountScreenContent(dialog, panel);
+  title.focus({ preventScroll: true });
 }
 
 function workspaceFloatingPanelReference() {
@@ -45803,7 +45861,12 @@ function mountAccountScreenContent(dialog, panel) {
   const title = document.createElement("h1");
   title.className = "eyebrow panel-kind";
   title.textContent = upgrade ? "Get Pro" : signIn ? "Sign in" : "Settings";
-  if (floating && panel.__settingsTabs) header.append(panel.__settingsTabs.element);
+  if (panel.classList.contains("pro-checkout-panel")) {
+    const brand = document.createElement("span");
+    brand.className = "pro-checkout-brand";
+    brand.textContent = "Per Codes";
+    header.append(brand);
+  } else if (floating && panel.__settingsTabs) header.append(panel.__settingsTabs.element);
   else if (!upgrade) header.append(title);
   if (!floating) {
     const close = document.createElement("button");
@@ -46314,12 +46377,6 @@ function renderSettings({ upgrade = false } = {}) {
   const checkoutButton = panel.querySelector(".account-checkout");
   const purchaseConsent = panel.querySelector(".settings-purchase-consent");
   const policyAcceptance = panel.querySelector(".settings-policy-acceptance");
-  if (upgrade) {
-    const checkoutNotice = document.createElement("p");
-    checkoutNotice.className = "settings-card-copy";
-    checkoutNotice.textContent = "Agree below to continue to Stripe Checkout. You will review and complete payment there.";
-    purchaseConsent.before(checkoutNotice);
-  }
   const policyDocumentLinks = Array.from(panel.querySelectorAll("[data-policy-document]"));
   const planSecondaryButton = panel.querySelector(".account-plan-secondary");
   const offlineCopy = panel.querySelector(".settings-offline-copy");
@@ -46358,6 +46415,8 @@ function renderSettings({ upgrade = false } = {}) {
   };
   if (clerkSignInReturnNotice) {
     setStatus(clerkSignInReturnNotice.message, clerkSignInReturnNotice.isError);
+  } else if (upgrade && !isProAccount()) {
+    setStatus("Loading purchase policies…");
   }
 
   const renderResearchPacks = () => {
@@ -46757,7 +46816,7 @@ function renderSettings({ upgrade = false } = {}) {
     checkoutButton.classList.toggle("is-pro-active", pro);
     checkoutButton.textContent = pro
       ? "Manage Subscription"
-      : "Upgrade to Pro - $20.00/month";
+      : upgrade ? "Continue to Stripe Checkout" : "Upgrade to Pro - $20.00/month";
     planDetails.hidden = pro;
     stripeTaxDisclosure.hidden = pro;
     stripeTaxDisclosure.textContent = webStripePriceDisclosure;
@@ -46799,11 +46858,10 @@ function renderSettings({ upgrade = false } = {}) {
     .then((configuration) => {
       applyPolicyConfiguration(configuration);
       syncAccountState();
-      if (upgrade && panel.isConnected) {
-        panel.querySelector(".settings-purchase-consent")?.scrollIntoView({ block: "center" });
-        setStatus(isProAccount()
-          ? (currentEntitlement()?.source === "lifetimeGrant" ? "Lifetime Pro is already active. No subscription is needed." : "Pro is already active. You can manage your existing subscription here.")
-          : "Review the policies below. Agreeing will open Stripe Checkout; payment is completed there.");
+      if (upgrade && isProAccount()) {
+        setStatus(currentEntitlement()?.source === "lifetimeGrant" ? "Lifetime Pro is active." : "Pro is active.");
+      } else if (upgrade && !clerkSignInReturnNotice) {
+        setStatus("");
       }
       if (activeAccount() && !isProAccount() && !configuration.configured) {
         setStatus("Purchases are temporarily unavailable while approved policy versions are being prepared.", true);

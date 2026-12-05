@@ -7,7 +7,8 @@ export const settingsCopy = Object.freeze({
   signedInAccountSuffix: "Pro unlocks saved sections, notes, Projects, and sync across your devices."
 });
 
-export const webStripePriceDisclosure = "$20/month plus applicable taxes shown by Stripe.";
+export const webProMonthlyPrice = "$20";
+export const webStripePriceDisclosure = `${webProMonthlyPrice}/month plus applicable taxes shown by Stripe.`;
 
 export function settingsPlanCopy({ pro = false, source = null } = {}) {
   if (!pro) {

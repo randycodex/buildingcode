@@ -19579,12 +19579,111 @@ body.is-account-redirect-loading > :not(.account-redirect-loading) { visibility:
 .pro-account-entry .account-welcome-actions { margin-top: 28px; }
 .pro-account-entry .account-welcome-actions .primary { appearance: none; border: 0; box-shadow: none; }
 .pro-account-entry .account-welcome-actions [data-account-mode="signIn"] { appearance: none; background: transparent; color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--text-primary) 35%, transparent); box-shadow: none; }
-.pro-upgrade-screen .pro-checkout-panel > .settings-scroll { display: block !important; width: min(100%, 560px); margin: 0 auto; padding: 36px; box-sizing: border-box; overflow-y: auto; }
-.pro-upgrade-screen .pro-checkout-panel .settings-plan-card { border: 0; margin: 0; padding: 0; }
-.pro-checkout-panel :is(.settings-plan-features, .settings-plan-usage, .settings-research-packs) { display: none !important; }
-.pro-upgrade-screen .pro-checkout-panel .account-checkout { width: 100%; min-height: 48px; margin-top: 20px; border-radius: var(--radius-pill); }
-.pro-upgrade-screen .pro-checkout-panel .settings-footer { display: flex; flex-direction: column; justify-content: center; gap: 12px; height: auto; min-height: 64px; padding: 16px 32px; border-top: 0; }
-.pro-upgrade-screen .pro-checkout-panel .settings-status-message:not(:empty) { position: static; max-width: 488px; padding: 0; background: transparent; border: 0; text-align: center; }
+.workspace-shell > .pro-upgrade-screen:has(> .pro-checkout-panel) { grid-row: 1 / -1; }
+.workspace-shell:has(> .pro-upgrade-screen > .pro-checkout-panel) > .topbar { visibility: hidden; }
+.pro-upgrade-screen:has(> .pro-checkout-panel) > .account-screen-header { justify-content: space-between; }
+.pro-checkout-brand { color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.pro-upgrade-screen > .pro-checkout-panel {
+  display: flex;
+  flex-direction: column;
+}
+.pro-upgrade-screen .pro-checkout-panel > .settings-scroll {
+  display: block;
+  width: min(100%, 552px);
+  margin: 0 auto;
+  padding: clamp(12px, 4vh, 40px) clamp(16px, 5vw, 32px) max(24px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.pro-checkout-card { display: grid; gap: var(--space-4); min-width: 0; }
+.pro-checkout-card h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: clamp(28px, 5vw, 36px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+}
+.pro-checkout-card .pro-checkout-account {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.pro-checkout-summary {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--settings-card-surface);
+}
+.pro-checkout-card .pro-checkout-price {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.pro-checkout-price strong { font-size: 34px; font-weight: 650; letter-spacing: -.04em; }
+.pro-checkout-price small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.pro-checkout-summary ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: 1.2em;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pro-checkout-card .settings-plan-details,
+.pro-checkout-payment > p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pro-checkout-payment { display: grid; gap: var(--space-2); }
+.pro-checkout-card .settings-purchase-consent {
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px !important;
+  line-height: 1.5;
+}
+.pro-checkout-card .settings-purchase-consent input { width: 18px; height: 18px; margin-top: 2px; }
+.pro-checkout-payment > p { padding-inline-start: calc(20px + var(--space-2)); }
+.pro-checkout-summary:has(.settings-plan-details[hidden]),
+.pro-checkout-payment:has(.settings-purchase-consent[hidden]) { display: none; }
+.pro-upgrade-screen .pro-checkout-card .account-checkout {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  font-size: 14px !important;
+  font-weight: 650;
+}
+.pro-upgrade-screen .pro-checkout-card .account-checkout:not(.is-pro-active) {
+  background: var(--text-primary);
+  color: var(--surface);
+}
+.pro-checkout-card .settings-status-message:not(:empty) {
+  padding: 0;
+  font-size: 13px !important;
+  text-align: left;
+}
+.pro-checkout-secondary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pro-checkout-card .pro-checkout-secondary .settings-link-button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: 13px !important;
+}
+
 
 .account-identity > div[hidden] { display: none; }
 .account-dialog.profile-dialog { height: fit-content; max-height: calc(100dvh - 48px); overflow: auto; }
