@@ -169,6 +169,19 @@ textarea, input, select { width: 100%; padding: 10px; border: 1px solid #3a3a3a;
 .grant-facts dt, .grant-facts dd { margin: 0; padding: 9px 0; border-bottom: 1px solid #2c2c2c; }
 .grant-facts dt { color: #aaa69f; }
 .grant-facts dd { overflow-wrap: anywhere; }
+.grant-change > summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #474747;
+  border-radius: 10px;
+  color: #f2f0eb;
+  font-weight: 700;
+  cursor: pointer;
+}
+.grant-change > summary.reject { border-color: #754040; color: #ffd2cd; }
+.grant-change > summary:focus-visible { outline: 2px solid #f4a340; outline-offset: 3px; }
+.grant-confirmation { display: grid; gap: 12px; margin-top: 12px; }
 .grant-actions button.reject { background: #4a2020; color: #ffd2cd; }
 .grant-actions button:disabled, .grant-search button:disabled { opacity: .38; cursor: not-allowed; }
 .operation-status.is-error { color: #ffb4ab; }

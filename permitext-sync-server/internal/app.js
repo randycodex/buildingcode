@@ -1084,6 +1084,7 @@ async function lookupLifetimeGrant(email, resultStatus) {
 async function changeLifetimeGrant(action, email, confirmationEmail, resultStatus) {
   const actionLabel = action === "invite" ? "send this Lifetime Pro invitation" : "revoke Lifetime Pro";
   if (!window.confirm(`Confirm that you want to ${actionLabel} for ${email}.`)) return;
+  resultStatus.classList.remove("is-error");
   resultStatus.textContent = action === "invite" ? "Sending invitation…" : "Revoking Lifetime Pro…";
   try {
     const payload = await internalRequest(`/internal/lifetime-grants/${action}`, {
@@ -1101,7 +1102,6 @@ async function changeLifetimeGrant(action, email, confirmationEmail, resultStatu
 }
 
 function lifetimeGrantStateCopy(state) {
-  if (!state) return "Search an exact email to inspect or invite an account.";
   if (state.entitlement?.source === "lifetimeGrant") return "Lifetime Pro is active.";
   if (state.entitlement) {
     return `Provider-managed Pro is present (${state.entitlement.source}). It cannot be overwritten here.`;
@@ -1136,49 +1136,64 @@ function renderLifetimeGrantResult(section) {
   });
   card.append(facts);
 
+  const hasLifetimeAccess = state.entitlement?.source === "lifetimeGrant";
+  const hasPendingInvitation = state.invitation?.status === "pending";
+  const revoke = hasLifetimeAccess || hasPendingInvitation;
+  if (!revoke && state.entitlement) {
+    section.append(card);
+    return;
+  }
+
+  const action = revoke ? "revoke" : "invite";
+  const actionTitle = hasLifetimeAccess ? "Revoke Lifetime Pro"
+    : hasPendingInvitation ? "Cancel Lifetime Pro invitation"
+    : state.invitation?.status === "revoked" ? "Send a new Lifetime Pro invitation"
+    : "Invite to Lifetime Pro";
+  const disclosure = element("details", { className: "grant-change" });
+  disclosure.append(element("summary", {
+    className: revoke ? "reject" : "",
+    text: actionTitle
+  }));
+  const form = element("form", { className: "grant-confirmation" });
   const confirmLabel = element("label", { className: "confirmation-field" });
-  confirmLabel.append(element("span", { text: `Type ${state.email} to confirm a change` }));
+  confirmLabel.append(element("span", { text: `Type ${state.email} to confirm this action` }));
   const confirmation = element("input");
   confirmation.type = "email";
+  confirmation.required = true;
   confirmation.autocomplete = "off";
   confirmation.spellcheck = false;
   confirmLabel.append(confirmation);
-  card.append(confirmLabel);
 
   const actions = element("div", { className: "actions grant-actions" });
   const resultStatus = element("p", { className: "meta operation-status" });
-  const hasPaidEntitlement = Boolean(state.entitlement && state.entitlement.source !== "lifetimeGrant");
-  const hasRevocableLifetimeAccess = state.entitlement?.source === "lifetimeGrant" || state.invitation?.status === "pending";
-  const inviteButton = element("button", {
-    text: state.invitation?.status === "revoked" ? "Send a new Lifetime Pro invitation" : "Invite to Lifetime Pro"
+  resultStatus.setAttribute("role", "status");
+  const submit = element("button", {
+    className: revoke ? "reject" : "",
+    text: revoke ? "Confirm revocation" : "Confirm invitation"
   });
-  inviteButton.type = "button";
-  inviteButton.disabled = hasPaidEntitlement || hasRevocableLifetimeAccess;
-  inviteButton.addEventListener("click", () =>
-    changeLifetimeGrant("invite", state.email, confirmation.value, resultStatus)
-  );
-  const revokeButton = element("button", { className: "reject", text: "Revoke Lifetime Pro" });
-  revokeButton.type = "button";
-  revokeButton.disabled = !hasRevocableLifetimeAccess;
-  revokeButton.addEventListener("click", () =>
-    changeLifetimeGrant("revoke", state.email, confirmation.value, resultStatus)
-  );
+  submit.type = "submit";
   const updateActionState = () => {
-    const confirmed = confirmation.value.trim().toLowerCase() === state.email.toLowerCase();
-    inviteButton.disabled = !confirmed || hasPaidEntitlement || hasRevocableLifetimeAccess;
-    revokeButton.disabled = !confirmed || !hasRevocableLifetimeAccess;
+    submit.disabled = confirmation.disabled || confirmation.value.trim().toLowerCase() !== state.email;
   };
   confirmation.addEventListener("input", updateActionState);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    updateActionState();
+    if (submit.disabled) return;
+    confirmation.disabled = true;
+    updateActionState();
+    try {
+      await changeLifetimeGrant(action, state.email, confirmation.value, resultStatus);
+    } finally {
+      confirmation.disabled = false;
+      updateActionState();
+    }
+  });
   updateActionState();
-  actions.append(inviteButton, revokeButton);
-  card.append(
-    actions,
-    element("p", {
-      className: "meta",
-      text: "Revoke removes only per codes Lifetime Pro. Apple and Stripe subscriptions are never changed by this console."
-    }),
-    resultStatus
-  );
+  actions.append(submit);
+  form.append(confirmLabel, actions, resultStatus);
+  disclosure.append(form);
+  card.append(disclosure);
   section.append(card);
 }
 
@@ -1224,10 +1239,10 @@ function renderLifetimeGrantActivity(section) {
 function renderLifetimeGrants() {
   const section = element("section", { className: "lifetime-grants" });
   section.append(
-    element("h2", { text: "Lifetime Pro invitations" }),
+    element("h2", { text: "Manage Lifetime Pro" }),
     element("p", {
       className: "meta",
-      text: "Enter one exact email. Existing per codes accounts activate immediately; everyone else receives a Clerk invitation email and activates automatically after their first verified sign-in."
+      text: "Look up the account’s exact email to revoke Lifetime Pro, cancel a pending invitation, or invite someone."
     })
   );
   if (lifetimeGrantMessage) {
@@ -1246,6 +1261,7 @@ function renderLifetimeGrants() {
   const searchButton = element("button", { text: "Check exact email" });
   searchButton.type = "submit";
   const resultStatus = element("p", { className: "meta operation-status" });
+  resultStatus.setAttribute("role", "status");
   search.addEventListener("submit", (event) => {
     event.preventDefault();
     lookupLifetimeGrant(email.value, resultStatus);

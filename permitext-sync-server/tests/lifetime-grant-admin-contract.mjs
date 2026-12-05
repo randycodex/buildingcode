@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 import {
   LifetimeGrantAdminError,
   exactClerkUserForEmail,
@@ -191,7 +192,7 @@ assert(
 );
 assert(
   consoleHTML.includes('data-tab="lifetime-grants"') &&
-    consoleSource.includes("Type ${state.email} to confirm a change") &&
+    consoleSource.includes("Type ${state.email} to confirm this action") &&
     consoleSource.includes("Revoke Lifetime Pro"),
   "The owner console is missing invitation confirmation or revocation controls."
 );
@@ -200,5 +201,55 @@ assert(
     !consoleSource.includes("PERMITEXT_SYNC_GRANT_ADMIN_TOKEN"),
   "The browser console references a server grant secret."
 );
+
+const resultRenderer = consoleSource.slice(
+  consoleSource.indexOf("function renderLifetimeGrantResult("),
+  consoleSource.indexOf("\nfunction renderLifetimeGrantActivity(")
+);
+const fixtureEmail = "lifetime-review@example.test";
+
+function renderGrantFixture({ entitlement = null, invitation = null }) {
+  const changes = [];
+  const nodes = [];
+  function element(tag, { text = "" } = {}) {
+    const node = {
+      tag, text, value: "", disabled: false, events: {},
+      setAttribute() {}, append() {},
+      addEventListener(type, handler) { this.events[type] = handler; }
+    };
+    nodes.push(node);
+    return node;
+  }
+  runInNewContext(`${resultRenderer}\nrenderLifetimeGrantResult(section);`, {
+    section: element("section"),
+    element,
+    lifetimeGrantLookup: { email: fixtureEmail, entitlement, invitation },
+    lifetimeGrantStateCopy: () => "Fixture grant state",
+    changeLifetimeGrant: async (action, email, confirmation) => changes.push({ action, email, confirmation })
+  });
+  const find = tag => nodes.find(node => node.tag === tag);
+  return { changes, summary: find("summary"), form: find("form"), input: find("input"), submit: find("button") };
+}
+
+const activeGrant = renderGrantFixture({ entitlement: { source: "lifetimeGrant" } });
+assert(activeGrant.summary?.text === "Revoke Lifetime Pro", "An active grant needs a visible revoke action before entering the confirmation email.");
+assert(activeGrant.submit.disabled, "Revocation is enabled without an exact email confirmation.");
+activeGrant.input.value = "someone-else@example.test";
+activeGrant.input.events.input();
+await activeGrant.form.events.submit({ preventDefault() {} });
+assert(activeGrant.changes.length === 0, "An incorrect email confirmation submitted revocation.");
+activeGrant.input.value = fixtureEmail.toUpperCase();
+activeGrant.input.events.input();
+assert(!activeGrant.submit.disabled, "The exact email with different capitalization should enable revocation.");
+await activeGrant.form.events.submit({ preventDefault() {} });
+assert(
+  activeGrant.changes.length === 1 && activeGrant.changes[0].action === "revoke" && activeGrant.changes[0].email === fixtureEmail,
+  "The revocation did not target the account shown in the console."
+);
+assert(renderGrantFixture({ invitation: { status: "pending" } }).summary?.text === "Cancel Lifetime Pro invitation",
+  "A pending invitation should offer cancellation.");
+assert(!renderGrantFixture({ entitlement: { source: "webSubscription" } }).summary,
+  "A paid subscription should not offer lifetime grant changes.");
+assert(renderGrantFixture({}).summary?.text === "Invite to Lifetime Pro", "Free accounts should still be eligible for invitations.");
 
 console.log("Lifetime Pro invitation and revocation contract passed.");
