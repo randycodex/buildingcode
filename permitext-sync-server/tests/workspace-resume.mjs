@@ -124,4 +124,30 @@ startup.toggleAccountDialog=()=>{guestAccountReopens++;};
 writeWorkspaceResume(storage,'tab-one',{...context,userID:''},{view:'account',account:accountLayout});
 await startup.restoreWorkspaceAfterRefresh();
 assert.equal(guestAccountReopens,0,'Refreshing a failed guest sign-in returns to the welcome instead of the old account chooser');
+// A stored Research or Notebook view can match a Pro tab with no Project.
+const emptyContext = {...context, projectID:''};
+const resumedWorkflows = [];
+startup.state.account = {userID:'owner'};
+startup.workspaceAccessGateForRender = () => ({allowed:true, ready:Promise.resolve()});
+startup.workspaceColumnsRequireProject = () => startup.isPro && !hydratedProject;
+startup.switchWorkflowView = view => { resumedWorkflows.push(view); return true; };
+startup.isPro = true;
+hydratedProject = null;
+for (const view of ['research','notebook']) {
+  assert.equal(writeWorkspaceResume(storage,'tab-one',emptyContext,{view}),true);
+  await startup.restoreWorkspaceAfterRefresh();
+}
+assert.deepEqual(resumedWorkflows,[], 'Refreshing an empty Pro workspace cannot invoke the interactive workspace chooser.');
+
+hydratedProject = {id:'project-one'};
+writeWorkspaceResume(storage,'tab-one',context,{view:'notebook'});
+await startup.restoreWorkspaceAfterRefresh();
+assert.deepEqual(resumedWorkflows,['notebook'],'A selected Project can still restore its last workflow.');
+
+hydratedProject = null;
+startup.isPro = false;
+writeWorkspaceResume(storage,'tab-one',emptyContext,{view:'research'});
+await startup.restoreWorkspaceAfterRefresh();
+assert.deepEqual(resumedWorkflows,['notebook','research'],'Free reading can still restore without a Project.');
+
 console.log('Workspace resume passed: per-tab/account/project boundaries, selected drafts and PDFs, layout and scroll, all screens, access fences and storage failure.');
