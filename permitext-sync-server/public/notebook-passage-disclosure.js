@@ -61,11 +61,11 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
   return groups;
 }
 
-export function createNotebookPassageDisclosure(element, { getDocument, getEvidenceLinks, getReferenceTheme }) {
+export function createNotebookPassageDisclosure(element, { getDocument, getEvidenceLinks, getReferenceTheme, collapsedIDs, onChange }) {
   const document = element.ownerDocument;
   const scope = `notebook-passages-${++nextScope}`;
   const style = document.createElement("style");
-  const collapsed = new Set();
+  const collapsed = new Set(collapsedIDs);
   let groups = new Map(), disposed = false, scheduled = false;
   element.dataset.notebookPassages = scope;
   document.head.append(style);
@@ -134,6 +134,7 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
       if (!groups.has(id)) return false;
       if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
       paint();
+      onChange?.(new Set(collapsed));
       return true;
     },
     destroy() {

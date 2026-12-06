@@ -1,4 +1,4 @@
-export const webAppVersion = "20261205-quiet-workspace-refresh-v2768";
+export const webAppVersion = "20261206-workspace-polish-v2769";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";

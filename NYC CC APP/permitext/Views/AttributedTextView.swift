@@ -1391,9 +1391,10 @@ private struct ReaderDefinitionPopover: View {
     let entries: [ReaderDefinitionEntry]
     let onClose: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var textHeight: CGFloat = 162
 
     var body: some View {
-        ReaderDefinitionContent(entries: entries)
+        ReaderDefinitionContent(entries: entries, onHeightChange: { textHeight = $0 })
             .accessibilityIdentifier("reader-definition-card")
             .accessibilityAction(.escape, onClose)
             .padding(.top, 18)
@@ -1403,34 +1404,46 @@ private struct ReaderDefinitionPopover: View {
             // A compact popover anchored to a text block can be clipped if the block exceeds the viewport.
             .presentationCompactAdaptation(.sheet)
             .readerSheetSurface()
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.height(min(textHeight + 18, 560)), .large])
             .presentationDragIndicator(.visible)
     }
 }
 
 struct ReaderDefinitionContent: View {
     let entries: [ReaderDefinitionEntry]
+    var onHeightChange: ((CGFloat) -> Void)? = nil
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(entries) { entry in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(entry.source.term ?? entry.term).font(.headline)
-                        Text(entry.text).textSelection(.enabled)
-                        Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
-                        if entry.resolution == "multiple-definitions" {
-                            Text("This term refers to several definitions. Check each source for applicability.")
-                                .font(.caption).foregroundStyle(.secondary)
-                        } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
-                            Text("This entry refers to another section. Its definition still needs verification.")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+        ViewThatFits(in: .vertical) {
+            definitionText
+            ScrollView { definitionText }
+                .defaultScrollAnchor(.top)
+        }
+    }
+
+    private var definitionText: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(entries) { entry in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(entry.source.term ?? entry.term).font(.headline)
+                    Text(entry.text).textSelection(.enabled)
+                    Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
+                    if entry.resolution == "multiple-definitions" {
+                        Text("This term refers to several definitions. Check each source for applicability.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
+                        Text("This entry refers to another section. Its definition still needs verification.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
+        }
+        .padding(.horizontal, 18)
+        .padding(.bottom, 18)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if height > 0 { onHeightChange?(height) }
         }
     }
 

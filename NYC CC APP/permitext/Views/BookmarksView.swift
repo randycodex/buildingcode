@@ -1,10 +1,15 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 private struct ProjectCardDrag {
     let id: Int64
     let sessionID: UUID
+    let projectIDs: [Int64]
+    let frames: [Int64: CGRect]
+    var targetID: Int64
+    var translation: CGSize = .zero
+
+    var frame: CGRect { frames[id] ?? .zero }
 }
 
 private struct ReferenceCardEditMenu: ViewModifier {
@@ -20,32 +25,6 @@ private struct ReferenceCardEditMenu: ViewModifier {
         } else {
             content
         }
-    }
-}
-
-private struct ProjectCardDropDelegate: DropDelegate {
-    static let contentType = UTType(exportedAs: "com.randycodex.permitext.project-card")
-    let isLocalDrag: () -> Bool
-    let move: () -> Void
-    let finish: () -> Void
-
-    func validateDrop(info: DropInfo) -> Bool {
-        isLocalDrag() && info.hasItemsConforming(to: [Self.contentType])
-    }
-
-    func dropEntered(info: DropInfo) {
-        guard validateDrop(info: info) else { return }
-        move()
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: validateDrop(info: info) ? .move : .cancel)
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        guard validateDrop(info: info) else { return false }
-        finish()
-        return true
     }
 }
 
@@ -86,6 +65,11 @@ struct BookmarksView: View {
     @State private var showingSettings = false
     @State private var showingAccessSettings = false
     @State private var projectCardDrag: ProjectCardDrag?
+    @State private var projectCardFrames: [Int64: CGRect] = [:]
+    @State private var projectCardTapBlockedUntil: ContinuousClock.Instant?
+    @State private var selectedProjectCardID: Int64?
+    @GestureState private var isDraggingProjectCard = false
+    private static let projectGridSpace = "project-card-grid"
 
     private static let filterCodeSectionIDsDefaultsKey = "BookmarksView.sourceFilters.v2"
     private static let filterFolderIDsDefaultsKey = "BookmarksView.filterFolderIDs"
@@ -278,6 +262,12 @@ struct BookmarksView: View {
         .background { CodeAppBackdrop(accent: accentColor).ignoresSafeArea() }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $selectedProjectCardID) { folderID in
+            ProjectView(folderID: folderID)
+                .id(library.privateSessionID)
+                .cardZoomDestination(id: folderID, in: folderTileNamespace,
+                                     reduceMotion: reduceMotion, cornerFill: .duringZoom)
+        }
         .onAppear {
             // Reader bookmark actions publish the updated bookmark list
             // synchronously. Rebuild from that state instead of reading
@@ -286,7 +276,11 @@ struct BookmarksView: View {
             rebuildBookmarkCaches()
         }
         .onDisappear { projectCardDrag = nil }
-        .onChange(of: library.privateSessionID) { _, _ in projectCardDrag = nil }
+        .onChange(of: library.privateSessionID) { _, _ in
+            projectCardDrag = nil
+            projectCardTapBlockedUntil = nil
+            selectedProjectCardID = nil
+        }
         .onChange(of: savedFilterCodeSectionIDs) { _, newValue in
             filterDefaults.set(newValue.sorted(), forKey: Self.filterCodeSectionIDsDefaultsKey)
             rebuildBookmarkCaches()
@@ -615,33 +609,24 @@ private var filteredSavedEmptyState: some View {
     }
 
     private func folderGrid(_ folders: [CodeFolder]) -> some View {
+        let tileHeight = dynamicTypeSize.isAccessibilitySize ? nil : preferredProjectTileHeight
         let columns = Array(
             repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
             count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
         )
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-            ForEach(folders) { folder in
+            ForEach(projectDragOrder(folders)) { folder in
                 if folder.folderType == .project && library.hasProjectAccess {
-                    projectTileSlot(folder, tileHeight: dynamicTypeSize.isAccessibilitySize ? nil : preferredProjectTileHeight)
+                    projectTileSlot(folder, tileHeight: tileHeight)
                         .contentShape(.interaction, RoundedRectangle(cornerRadius: 28, style: .continuous))
-                        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 28, style: .continuous))
-                        .onDrag {
-                            projectCardDrag = ProjectCardDrag(id: folder.id, sessionID: library.privateSessionID)
-                            let provider = NSItemProvider()
-                            provider.registerDataRepresentation(forTypeIdentifier: ProjectCardDropDelegate.contentType.identifier,
-                                visibility: .ownProcess) { completion in
-                                completion(Data(folder.clientID.utf8), nil)
-                                return nil
-                            }
-                            return provider
+                        .opacity(projectCardDrag?.id == folder.id ? 0 : 1)
+                        .onGeometryChange(for: CGRect.self) { proxy in
+                            proxy.frame(in: .named(Self.projectGridSpace))
+                        } action: { frame in
+                            projectCardFrames[folder.id] = frame
                         }
-                        .onDrop(of: [ProjectCardDropDelegate.contentType], delegate: ProjectCardDropDelegate(
-                            isLocalDrag: {
-                                projectCardDrag?.sessionID == library.privateSessionID && library.hasProjectAccess
-                            },
-                            move: { moveDraggedProject(to: folder.id) },
-                            finish: { projectCardDrag = nil }
-                        ))
+                        .onDisappear { projectCardFrames.removeValue(forKey: folder.id) }
+                        .simultaneousGesture(projectCardReorderGesture(folder, folders: folders))
                         .accessibilityHint("Open Project. Touch and hold, then drag to reorder.")
                         .accessibilityAction(named: "Move earlier") { moveProject(folder, offset: -1) }
                         .accessibilityAction(named: "Move later") { moveProject(folder, offset: 1) }
@@ -650,13 +635,76 @@ private var filteredSavedEmptyState: some View {
                 }
             }
         }
+        .overlay(alignment: .topLeading) {
+            if let drag = projectCardDrag, let folder = folders.first(where: { $0.id == drag.id }) {
+                projectTile(folder, tileHeight: tileHeight)
+                    .frame(width: drag.frame.width, height: drag.frame.height)
+                    .scaleEffect(reduceMotion ? 1 : 1.05)
+                    .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+                    .position(x: drag.frame.midX + drag.translation.width, y: drag.frame.midY + drag.translation.height)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .coordinateSpace(.named(Self.projectGridSpace))
+        .onChange(of: isDraggingProjectCard) { _, dragging in
+            if !dragging, projectCardDrag != nil {
+                withAnimation(projectReorderAnimation) { clearProjectDrag() }
+            }
+        }
     }
 
-    private func moveDraggedProject(to targetID: Int64) {
-        guard let drag = projectCardDrag else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            _ = library.moveProject(id: drag.id, to: targetID, sessionID: drag.sessionID)
-        }
+    private var projectReorderAnimation: Animation? { reduceMotion ? nil : .smooth(duration: 0.24) }
+
+    private func projectDragOrder(_ folders: [CodeFolder]) -> [CodeFolder] {
+        guard let drag = projectCardDrag,
+              let from = folders.firstIndex(where: { $0.id == drag.id }),
+              let to = folders.firstIndex(where: { $0.id == drag.targetID }), from != to else { return folders }
+        var ordered = folders
+        let folder = ordered.remove(at: from)
+        ordered.insert(folder, at: to)
+        return ordered
+    }
+
+    private func projectCardReorderGesture(_ folder: CodeFolder, folders: [CodeFolder]) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.32)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.projectGridSpace)))
+            .updating($isDraggingProjectCard) { value, active, _ in
+                if case .second(true, _) = value { active = true }
+            }
+            .onChanged { value in
+                guard case let .second(true, movement) = value else { return }
+                if projectCardDrag == nil, projectCardFrames[folder.id] != nil {
+                    projectCardDrag = ProjectCardDrag(id: folder.id, sessionID: library.privateSessionID,
+                        projectIDs: folders.map(\.id), frames: projectCardFrames, targetID: folder.id)
+                }
+                guard var drag = projectCardDrag, drag.id == folder.id, let movement else { return }
+                drag.translation = movement.translation
+                let center = CGPoint(x: drag.frame.midX + movement.translation.width,
+                                     y: drag.frame.midY + movement.translation.height)
+                let targetID = drag.projectIDs.first { drag.frames[$0]?.insetBy(dx: 4, dy: 4).contains(center) == true }
+                if let targetID, targetID != drag.targetID {
+                    // Relayout the stationary cards while the lifted card stays under the finger.
+                    projectCardDrag?.translation = drag.translation
+                    drag.targetID = targetID
+                    withAnimation(projectReorderAnimation) { projectCardDrag = drag }
+                } else {
+                    projectCardDrag = drag
+                }
+            }
+            .onEnded { value in
+                guard case .second(true, _) = value, let drag = projectCardDrag, drag.id == folder.id else { return }
+                withAnimation(projectReorderAnimation) {
+                    _ = library.moveProject(id: drag.id, to: drag.targetID, sessionID: drag.sessionID)
+                    clearProjectDrag()
+                }
+            }
+    }
+
+    private func clearProjectDrag() {
+        projectCardDrag = nil
+        // The touch that released a lifted card can also arrive as a button action.
+        projectCardTapBlockedUntil = .now + .milliseconds(300)
     }
 
     private func moveProject(_ folder: CodeFolder, offset: Int) {
@@ -669,25 +717,26 @@ private var filteredSavedEmptyState: some View {
     private func projectTileSlot(_ folder: CodeFolder, tileHeight: CGFloat? = nil) -> some View {
         if library.hasProjectAccess {
             Group {
-                if let onOpenProject, folder.folderType == .project {
-                    Button { onOpenProject(folder.id) } label: {
-                        if let projectTransitionNamespace {
+                if folder.folderType == .project {
+                    Button {
+                        guard projectCardDrag == nil,
+                              projectCardTapBlockedUntil.map({ ContinuousClock.now >= $0 }) ?? true else { return }
+                        if let onOpenProject { onOpenProject(folder.id) }
+                        else { selectedProjectCardID = folder.id }
+                    } label: {
+                        if let namespace = onOpenProject == nil ? folderTileNamespace : projectTransitionNamespace {
                             projectTile(folder, tileHeight: tileHeight)
-                                .cardZoomSource(id: folder.id, in: projectTransitionNamespace, reduceMotion: reduceMotion)
+                                .cardZoomSource(id: folder.id, in: namespace, reduceMotion: reduceMotion)
                         } else {
                             projectTile(folder, tileHeight: tileHeight)
                         }
                     }
                 } else {
-                    let skipZoom = reduceMotion || folder.folderType != .project
                     NavigationLink {
                         ProjectView(folderID: folder.id)
                             .id(library.privateSessionID)
-                            .cardZoomDestination(id: folder.id, in: folderTileNamespace,
-                                                 reduceMotion: skipZoom, cornerFill: .duringZoom)
                     } label: {
                         projectTile(folder, tileHeight: tileHeight)
-                            .cardZoomSource(id: folder.id, in: folderTileNamespace, reduceMotion: skipZoom)
                     }
                 }
             }
@@ -1569,7 +1618,7 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
                 ReaderCardViewport {
                     if isPresented {
                         content()
-                            .frame(height: height)
+                            .frame(maxHeight: height, alignment: .bottom)
                             .padding(.bottom, bottomPadding)
                             .transition(reduceMotion ? .opacity : .offset(y: height + bottomPadding))
                     }
@@ -2752,8 +2801,8 @@ struct ProjectView: View {
             } else if !visibleProjectBookmarks.isEmpty {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if sortMode == .recentlySaved || sortMode == .title {
-                        ForEach(visibleProjectBookmarks, id: \.rowID) { bookmark in
-                            projectBookmarkRow(bookmark, showsSource: true)
+                        ForEach(Array(visibleProjectBookmarks.enumerated()), id: \.element.rowID) { index, bookmark in
+                            projectBookmarkRow(bookmark, number: index + 1, showsSource: true)
                             CodeHairline()
                         }
                     } else {
@@ -2761,8 +2810,11 @@ struct ProjectView: View {
                             visibleProjectBookmarks,
                             alphabetizeCodeBooks: sortMode == .codeBook
                         )
+                        let visibleItems = groups.filter { !collapsedEvidenceGroupIDs.contains($0.id) }.flatMap(\.items)
+                        let numbers = Dictionary(visibleItems.enumerated().map { ($0.element.rowID, $0.offset + 1) },
+                                                 uniquingKeysWith: { first, _ in first })
                         ForEach(groups) { group in
-                            projectEvidenceGroup(group)
+                            projectEvidenceGroup(group, numbers: numbers)
                         }
                     }
                 }
@@ -2900,9 +2952,12 @@ struct ProjectView: View {
     }
 
     @ViewBuilder
-    private func projectEvidenceGroup(_ group: ProjectEvidenceCodeGroup) -> some View {
+    private func projectEvidenceGroup(_ group: ProjectEvidenceCodeGroup, numbers: [String: Int]) -> some View {
         let groupAccent = Color(uiColor: CodeSectionThemeProfile(codeSectionName: group.codeSectionName).accentColor)
         let isCollapsed = collapsedEvidenceGroupIDs.contains(group.id)
+        let edition = NativeReaderEditionLabel.label(for: group.codeVersion)
+        let year = edition.range(of: #"\b(?:19|20)\d{2}\b"#, options: .regularExpression).map { String(edition[$0]) }
+        let title = year.flatMap { group.displayTitle.contains($0) ? nil : "\(group.displayTitle) · \($0)" } ?? group.displayTitle
 
         VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -2915,7 +2970,7 @@ struct ProjectView: View {
                 }
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(group.displayTitle)
+                    Text(title)
                         .font(CodeTypography.sectionLabel)
                         .foregroundStyle(groupAccent)
                         .textCase(.uppercase)
@@ -2931,7 +2986,7 @@ struct ProjectView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(group.displayTitle)
+            .accessibilityLabel(title)
             .accessibilityValue(isCollapsed ? "Collapsed" : "Expanded")
 
             if !isCollapsed {
@@ -2945,7 +3000,7 @@ struct ProjectView: View {
                         .padding(.bottom, 8)
 
                     ForEach(chapter.items, id: \.rowID) { bookmark in
-                        projectBookmarkRow(bookmark)
+                        projectBookmarkRow(bookmark, number: numbers[bookmark.rowID])
                         CodeHairline()
                     }
                 }
@@ -3069,15 +3124,15 @@ struct ProjectView: View {
     }
 
     @ViewBuilder
-    private func projectBookmarkRow(_ bookmark: BookmarkedSection, showsSource: Bool = false) -> some View {
+    private func projectBookmarkRow(_ bookmark: BookmarkedSection, number: Int?, showsSource: Bool = false) -> some View {
         let isSelected = selectedBookmarkRowIDs.contains(bookmark.rowID)
-        let label = projectBookmarkContent(bookmark, showsSource: showsSource).contentShape(Rectangle())
+        let label = projectBookmarkContent(bookmark, number: number, showsSource: showsSource).contentShape(Rectangle())
         Group {
             if isSelecting {
                 Button { toggleSelection(bookmark.rowID) } label: {
                     HStack(alignment: .top, spacing: 12) {
                         ListSelectionIndicator(isSelected: isSelected)
-                        projectBookmarkContent(bookmark, showsSource: showsSource)
+                        label
                     }
                     .frame(minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
@@ -3112,15 +3167,18 @@ struct ProjectView: View {
         .padding(.vertical, CodeScreenMetrics.rowVerticalPadding)
     }
 
-    private func projectBookmarkContent(_ bookmark: BookmarkedSection, showsSource: Bool) -> some View {
+    private func projectBookmarkContent(_ bookmark: BookmarkedSection, number: Int?, showsSource: Bool) -> some View {
         let bookmarkAccent = bookmark.codeSectionName.isEmpty
             ? Color(uiColor: library.accentColor(for: bookmark.codeSectionID))
             : Color(uiColor: CodeSectionThemeProfile(codeSectionName: bookmark.codeSectionName).accentColor)
 
         return VStack(alignment: .leading, spacing: 4) {
-            Text(bookmark.sectionNumber)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if let number { Text("\(number).").monospacedDigit() }
+                Text(bookmark.sectionNumber)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
             Text(bookmark.evidenceDisplayTitle)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)

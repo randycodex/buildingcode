@@ -96,13 +96,14 @@ const layoutContext = vm.createContext({ Event, syncReferenceReaderLayout() {}, 
 vm.runInContext(actual('notifyWorkspaceLayoutChange'), layoutContext); layoutContext.notifyWorkspaceLayoutChange();
 const a = { id: 'a', codePrefix: 'BC', codeVersion: '2022', sectionID: '1005' };
 initializeReaderTabs(a); addReaderTab(a, {codePrefix: 'PC', codeVersion: '2022', sectionID: '403'}, 'pc');
-const state = {readers: [a], workflowMembership: {}}; let serial = 0, renders = 0;
+const state = {readers: [a], workflowMembership: {}, paneWeights: {}, searchLinkedReaders: {}}; let serial = 0, renders = 0;
 const context = vm.createContext({workingResearchNote:()=>null,state, readerTabs, initializeReaderTabs, activateReaderTab, addReaderTab, openRecentReaderTab, removeReaderTab, retainedReaderTab, canAddReaderTab, maximumReaderTabs,
   isProAccount: () => true, rememberReaderTabPosition() {}, retainReaderColumn() {},
   newReaderState: fields => ({id: `column-${++serial}`, ...fields}),
+  searchLinkedReadersBySearch: () => state.searchLinkedReaders,
   linkPaneToView: value => value, currentColumnWorkflowView: () => 'research', paneIDForReader: reader => `reader:${reader.id}`,
   placePaneAfter() {}, saveWorkspaceState() {}, transitionWorkspace: async () => {renders++;}, scrollPaneIntoView() {}, showWebNotice() {}});
-vm.runInContext(readerLimit + actual('transferReaderTab'), context);
+vm.runInContext(readerLimit + actual('removeWorkspaceReader') + '\n' + actual('transferReaderTab'), context);
 await context.transferReaderTab(a, 'pc', {duplicate: true});
 const b = state.readers[1]; assert.equal(state.readers.length, 2); assert.equal(readerTabs(a).length, 2);
 assert.equal(b.sectionID, '403'); assert.notEqual(b.id, a.id);
@@ -110,8 +111,12 @@ b.sectionID = '404'; assert.equal(a.sectionID, '403', 'Duplicated columns naviga
 await context.transferReaderTab(a, 'pc');
 assert.equal(state.readers.length, 3); assert.equal(readerTabs(a).length, 1); assert.equal(a.sectionID, '1005');
 const c = state.readers[2];
+state.paneWeights[`reader:${c.id}`] = 480;
+state.searchLinkedReaders.search = c.id;
 await context.transferReaderTab(c, c.activeTabID, {destination: a});
 assert.equal(state.readers.length, 2); assert.equal(readerTabs(a).length, 2); assert.equal(a.sectionID, '403');
+assert.equal(state.paneWeights[`reader:${c.id}`], undefined);
+assert.equal(state.searchLinkedReaders.search, undefined);
 assert.equal(renders, 3);
 
 // Actual source-opening path: normal links share a column, existing code tabs
@@ -129,6 +134,7 @@ Object.assign(context, {
   track: {querySelector: () => null}, CSS: {escape: value => value},
   defaultPaneWidthForID: () => 600, appendPaneIfMissing() {}, updateBrowserSectionURL() {}, scheduleContinuitySync() {},
   whenWorkspacePaneReady: async () => true, paneIsCollapsed: () => false,
+  workspaceSavedEvidenceKeys: () => new Set(),
   columnExpansionController: () => ({reveal() {}}), revealReaderSourceTarget() {}
 });
 vm.runInContext(actual('prepareReaderSourceTab') + '\n' + source.slice(source.indexOf('function reusableSearchReader('), source.indexOf('\nfunction removeSectionDetail(', source.indexOf('function reusableSearchReader('))), context);

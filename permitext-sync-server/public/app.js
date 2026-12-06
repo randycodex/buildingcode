@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261205-quiet-workspace-refresh-v2768";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261206-workspace-polish-v2769";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -30,7 +30,7 @@ import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, ac
 import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=17';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=8";
-import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=3";
+import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=4";
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
@@ -102,8 +102,9 @@ import {
   renumberedReaderException,
   parseCodeJumpAnchor,
   rewriteStructuredCodeLinks,
+  officialZoningSectionReference,
   readerCodeReferenceTarget
-} from "./code-references.js?v=20261124-code-reference-links-v20";
+} from "./code-references.js?v=20261206-zoning-reader-v21";
 import {
   settingsAccountSummary,
   settingsPlanCopy,
@@ -182,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261205-quiet-workspace-refresh-v2768";
+} from "./offline-storage.js?v=20261206-workspace-polish-v2769";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -391,7 +392,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261202-report-paragraph-flow-v14";
+const notebookClientVersion = "20261206-note-formatting-v15";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -437,6 +438,7 @@ const toggleAnalysisButton = document.querySelector("#toggle-analysis") || (() =
 })();
 const toggleWorkboardButton = null;
 const fitColumnsButton = document.querySelector("#fit-columns");
+let columnWidthsRestoredContext = "";
 const mobileMoreButton = document.querySelector("#mobile-more");
 const workspaceActionsButton = document.querySelector("#workspace-actions");
 const settingsButton = document.querySelector("#toggle-settings");
@@ -816,6 +818,7 @@ const notebookColumnRegistry = createNotebookMountRegistry(notebookMounts, {open
 const notebookColumnMounts = notebookColumnRegistry.mounts;
 // Numeric reading positions only; private document/selection data stays within its mount.
 const notebookReturnScrollPositions = new Map();
+const notebookCollapsedPassages = new Map();
 function notebookReturnScrollKey(context, cardID) {
   return JSON.stringify([context.generation, context.workspaceID, context.projectID, cardID]);
 }
@@ -3065,6 +3068,10 @@ function updateWorkspaceLayoutControls() {
   const hasColumns = defaultActivePaneIDs().some(workflowPaneIsVisible);
   fitColumnsButton.hidden = false;
   fitColumnsButton.disabled = !hasColumns && !reportReady;
+  const restoreOrder = hasColumns && columnWidthsRestoredContext === columnRestoreContext();
+  const restoreLabel = restoreOrder ? "Restore column order" : "Restore column widths";
+  fitColumnsButton.setAttribute("aria-label", restoreLabel);
+  fitColumnsButton.dataset.description = restoreOrder ? "Restore the default column order" : "Restore default column widths";
   document.querySelectorAll("#collapse-all-columns, #expand-all-columns")
     .forEach(button => { button.hidden = false; button.disabled = !hasColumns && !reportReady; });
 }
@@ -5126,11 +5133,52 @@ async function transferReaderTab(reader, tabID, { duplicate = false, destination
     if (reader.activeTabID === tabID) retainReaderColumn(reader);
     const last = readerTabs(reader).length === 1;
     removeReaderTab(reader, tabID);
-    if (last) state.readers = state.readers.filter(item => item !== reader);
+    if (last) removeWorkspaceReader(reader);
   }
   saveWorkspaceState();
   await transitionWorkspace("utility", { refreshPaneIDs: [paneIDForReader(reader), paneIDForReader(destination)] });
   scrollPaneIntoView(paneIDForReader(destination));
+}
+
+const readerTabDragType = "application/x-permitext-reader-tab";
+let readerTabDrag;
+
+function clearReaderTabDrag() {
+  readerTabDrag = null;
+  track.querySelector(".reader-tab-drop-target")?.classList.remove("reader-tab-drop-target");
+}
+
+function bindReaderTabDrop(panel) {
+  if (panel._readerTabDropBound) return;
+  panel._readerTabDropBound = true;
+  const destinationFor = event => {
+    const drag = readerTabDrag;
+    if (!drag || !event.dataTransfer?.types.includes(readerTabDragType) ||
+        drag.workspaceID !== activeWorkspaceID || drag.view !== currentColumnWorkflowView() ||
+        !isCurrentAccountRequest(drag.identity) || !state.readers.includes(drag.reader) || !isProAccount()) return null;
+    const destination = state.readers.find(reader => reader.id === panel.dataset.readerId);
+    return destination && destination !== drag.reader && canAddReaderTab(destination) ? destination : null;
+  };
+  panel.addEventListener("dragover", event => {
+    if (!destinationFor(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    if (!panel.classList.contains("reader-tab-drop-target")) {
+      track.querySelector(".reader-tab-drop-target")?.classList.remove("reader-tab-drop-target");
+      panel.classList.add("reader-tab-drop-target");
+    }
+  });
+  panel.addEventListener("dragleave", event => {
+    if (!panel.contains(event.relatedTarget)) panel.classList.remove("reader-tab-drop-target");
+  });
+  panel.addEventListener("drop", event => {
+    const destination = destinationFor(event);
+    if (!destination || event.dataTransfer.getData(readerTabDragType) !== readerTabDrag.tabID) return;
+    event.preventDefault();
+    const { reader, tabID } = readerTabDrag;
+    clearReaderTabDrag();
+    void transferReaderTab(reader, tabID, { destination });
+  });
 }
 
 function openReaderTabMenu(reader, tabID, anchor) {
@@ -5157,6 +5205,8 @@ function openReaderTabMenu(reader, tabID, anchor) {
     const limit = atLimit ? ` (maximum ${maximumReaderColumns} Readers open)` : '';
     add(`Move to new column${limit}`, () => transferReaderTab(reader, tabID), atLimit || readerTabs(reader).length < 2);
     add(`Duplicate in new column${limit}`, () => transferReaderTab(reader, tabID, { duplicate: true }), atLimit);
+  }
+  if (isProAccount()) {
     for (const destination of state.readers.filter(item => item !== reader && workflowPaneIsVisible(paneIDForReader(item)))) {
       add(`Move to ${readerPositionLabel(destination)}${canAddReaderTab(destination) ? '' : ` (full · ${maximumReaderTabs} codes)`}`,
         () => transferReaderTab(reader, tabID, { destination }), !canAddReaderTab(destination));
@@ -5186,6 +5236,7 @@ function openReaderTabMenu(reader, tabID, anchor) {
 
 function renderReaderTabs(panel, reader) {
   initializeReaderTabs(reader);
+  bindReaderTabDrop(panel);
   let strip = panel.querySelector('.reader-column-tabs');
   if (!strip) {
     strip = document.createElement('div');
@@ -5213,6 +5264,15 @@ function renderReaderTabs(panel, reader) {
     button.tabIndex = tab.id === reader.activeTabID ? 0 : -1;
     button.title = [name, tab.sectionNumber ? `§ ${tab.sectionNumber}` : tab.title !== 'Reader' ? tab.title : ''].filter(Boolean).join(' · ');
     button.setAttribute('aria-label', button.title);
+    button.draggable = isProAccount();
+    button.addEventListener("dragstart", event => {
+      if (!event.dataTransfer || !state.readers.includes(reader) || !isProAccount()) { event.preventDefault(); return; }
+      clearReaderTabDrag();
+      readerTabDrag = { reader, tabID: tab.id, identity: captureAccountRequest(), workspaceID: activeWorkspaceID, view: currentColumnWorkflowView() };
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData(readerTabDragType, tab.id);
+    });
+    button.addEventListener("dragend", clearReaderTabDrag);
     button.addEventListener('click', () => void switchReaderTab(reader, tab.id));
     button.addEventListener('contextmenu', event => { event.preventDefault(); openReaderTabMenu(reader, tab.id, button); });
     button.addEventListener('keydown', event => {
@@ -10793,6 +10853,7 @@ function replaceActiveAccount(nextAccount, options = {}) {
   workspaceViewPresentation?.cancel();
   cancelPendingProjectChoice?.();
   notebookReturnScrollPositions.clear();
+  notebookCollapsedPassages.clear();
   notebookReturnCardIDs.clear();
   workspaceRenderGeneration += 1;
   projectStudioTransitionGeneration += 1;
@@ -21274,6 +21335,18 @@ function linkInlineCodeReferences(root, panel, reader) {
   if (!root || root.dataset.inlineReferencesLinked === "true") return;
   root.dataset.inlineReferencesLinked = "true";
 
+  root.querySelectorAll('a[href^="https://zr.planning.nyc.gov/"]').forEach(link => {
+    const target = officialZoningSectionReference(link.href);
+    if (!target || link.dataset.codeJumpBound === "true") return;
+    link.dataset.codeJumpBound = "true";
+    link.addEventListener("click", event => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (link.getAttribute("aria-busy") === "true") return;
+      void openInlineCodeReference(reader, target.codePrefix, target.sectionNumber, link, {target, restoreFocus: event.detail === 0});
+    });
+  });
+
   root.querySelectorAll("[data-code-jump-anchor]").forEach((reference) => {
     if (reference.dataset.codeJumpBound === "true") return;
     reference.dataset.codeJumpBound = "true";
@@ -22518,6 +22591,13 @@ function refreshSearchChapterCounts(results) {
   });
 }
 
+function resultOrdinal(number = "") {
+  const ordinal = document.createElement("span");
+  ordinal.className = "result-ordinal";
+  ordinal.textContent = number ? `${number}.` : "";
+  return ordinal;
+}
+
 function updateSearchScopeSummary(panel, instance) {
   const button = panel._searchSourcesButton || panel.querySelector(".search-sources-button");
   if (!button) return;
@@ -22753,6 +22833,7 @@ async function renderSearchHistory(panel, instance, options = {}) {
     heading.textContent = 'Recently viewed';
     list.append(heading);
     const now = new Date();
+    let ordinal = 0;
     recentViewHistoryGroups(recentSections, now).forEach((group, index) => {
       const groupSection = document.createElement('section');
       groupSection.className = 'search-recent-group';
@@ -22779,12 +22860,13 @@ async function renderSearchHistory(panel, instance, options = {}) {
         title.textContent = entry.isNestedListParagraph
           ? String(entry.sectionNumber || "Paragraph").trim()
           : sectionDisplayTitle(entry.sectionNumber, entry.title, "Section");
+        const position = ++ordinal;
         const preview = document.createElement("span");
         preview.className = "search-jump-preview";
         preview.textContent = entry.previewText || "";
         if (entry.previewText) markResearchSelectable(preview, entry);
         preview.id = `recent-preview-${crypto.randomUUID()}`;
-        openButton.setAttribute("aria-label", `${title.textContent}, ${code.textContent}`);
+        openButton.setAttribute("aria-label", `${position}. ${title.textContent}, ${code.textContent}`);
         openButton.setAttribute("aria-describedby", preview.id);
         const metadata = document.createElement('span');
         metadata.className = 'search-jump-meta';
@@ -22798,6 +22880,7 @@ async function renderSearchHistory(panel, instance, options = {}) {
           time.textContent = viewed.label;
           metadata.append(time);
         }
+        title.prepend(resultOrdinal(position));
         openButton.append(title, metadata, preview);
         openButton.addEventListener("click", () => {
           if (window.getSelection && String(window.getSelection()).trim()) return;
@@ -23105,6 +23188,14 @@ async function renderSearch(instance, options = {}) {
   input.value = searchInstance.query || "";
   const resultsScroller = panel.querySelector(".search-results");
   let scrollSaveTimer;
+  let scrollLoadTimer;
+  const loadMoreAfterScroll = () => {
+    clearTimeout(scrollLoadTimer);
+    const pages = resultsScroller.searchGroupPages;
+    scrollLoadTimer = setTimeout(() => {
+      if (resultsScroller.isConnected && pages === resultsScroller.searchGroupPages) loadMoreSearchGroupNearEnd(resultsScroller);
+    }, 200);
+  };
   resultsScroller.addEventListener("scroll", (event) => {
     if (resultsScroller.dataset.restoringSearch === "true") return;
     if (event.target.matches?.(".search-jump-list")) {
@@ -23113,14 +23204,15 @@ async function renderSearch(instance, options = {}) {
       const position = searchPositionState(searchInstance);
       const scrollingDown = resultsScroller.scrollTop > position.scrollTop;
       position.scrollTop = resultsScroller.scrollTop;
-      if (scrollingDown) loadMoreSearchGroupNearEnd(resultsScroller);
+      if (scrollingDown) loadMoreAfterScroll();
+      else clearTimeout(scrollLoadTimer);
     } else return;
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => saveWorkspaceState(), 150);
   }, { passive: true, capture: true });
   resultsScroller.addEventListener("wheel", (event) => {
-    // The scroll position may not change, or a fast gesture can skip past a footer.
-    if (event.deltaY > 0 && !event.ctrlKey) loadMoreSearchGroupNearEnd(resultsScroller);
+    if (event.deltaY > 0 && !event.ctrlKey) loadMoreAfterScroll();
+    else if (event.deltaY < 0) clearTimeout(scrollLoadTimer);
   }, { passive: true });
   updateSearchDock(panel, searchInstance);
   renderSearchRecentPopover(panel, searchInstance);
@@ -23714,6 +23806,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       const presentation = searchResultPresentation(result, query, { workspaceSearch: true });
       const heading = document.createElement("strong");
       heading.className = "result-heading";
+      heading.append(resultOrdinal());
       const title = document.createElement("span");
       title.className = "result-title";
       appendHighlighted(title, presentation.heading, query);
@@ -23769,6 +23862,10 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       if (result === preferredResult) chapterBody.prepend(row);
       else chapterBody.append(row);
     });
+  });
+  results.querySelectorAll(".result-row-main .result-ordinal").forEach((ordinal, index) => {
+    const label = `${index + 1}.`;
+    if (ordinal.textContent !== label) ordinal.textContent = label;
   });
   refreshSearchChapterCounts(results);
 }
@@ -23857,7 +23954,7 @@ function appendSearchGroupLoadMore(results, page, options) {
     if (!options.isCurrent() || !group.classList.contains("is-open") || !status.hidden ||
         button.disabled || footer.contains(document.activeElement)) return false;
     const bounds = footer.getBoundingClientRect();
-    if (bounds.bottom <= viewport.top || bounds.top > viewport.bottom + 180) return false;
+    if (bounds.bottom <= viewport.top || bounds.top >= viewport.bottom) return false;
     void page.loadMore();
     return true;
   };
@@ -34140,10 +34237,17 @@ async function renderProjectNotebook(project, options = {}) {
         onOpenReference: null
       });
       const focusedEditor = editorMount;
+      const disclosureKey = notebookReturnScrollKey(returnScrollContext, focusedCardID);
       focusedPassageDisclosure = createNotebookPassageDisclosure(editorElement, {
         getDocument: () => focusedEditor.getDocument(),
         getEvidenceLinks: () => activeCard?.evidenceLinks || [],
-        getReferenceTheme: notebookReferenceTheme
+        getReferenceTheme: notebookReferenceTheme,
+        collapsedIDs: notebookCollapsedPassages.get(disclosureKey),
+        onChange: collapsedIDs => {
+          if (!focusedCardID || !isCurrentAccountRequest(requestIdentity)) return;
+          if (collapsedIDs.size) notebookCollapsedPassages.set(disclosureKey, collapsedIDs);
+          else notebookCollapsedPassages.delete(disclosureKey);
+        }
       });
       passageDisclosure = focusedPassageDisclosure;
       if (!notebookReadOnly && !activeCard.id) {
@@ -43066,7 +43170,9 @@ function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnaps
   title.textContent = titleText;
   const metaLine = document.createElement("span");
   metaLine.className = "saved-section-meta-line";
-  metaLine.append(meta);
+  const ordinal = resultOrdinal();
+  ordinal.classList.add("saved-evidence-ordinal");
+  metaLine.append(ordinal, meta);
   heading.append(metaLine, title);
   openButton.append(heading);
   if (item.previewText) {
@@ -43233,6 +43339,15 @@ function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnaps
 }
 
 function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", options = {}) {
+  content.classList.add("saved-evidence-numbered");
+  const refreshOrdinals = () => {
+    let position = 0;
+    content.querySelectorAll(".saved-evidence-ordinal").forEach(ordinal => {
+      const collapsed = ordinal.closest(".saved-code-group")?.classList.contains("is-collapsed");
+      const label = collapsed ? "" : `${++position}.`;
+      if (ordinal.textContent !== label) ordinal.textContent = label;
+    });
+  };
   // Keep this snapshot local to this synchronous render; later renders must see new edits and clears.
   const annotationSnapshot = {
     annotations: currentContentSummary().annotations,
@@ -43242,6 +43357,7 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
   const openResultKey = openSourceResultKey(paneID);
   if (options.inbox) {
     savedItems.forEach(item => appendSavedEvidenceRow(content, item, paneID, options, annotationSnapshot, openResultKey));
+    refreshOrdinals();
     return;
   }
   const codeGroups = new Map();
@@ -43270,7 +43386,9 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
     codeLabel.className = "section-label saved-code-label saved-code-toggle";
     codeLabel.setAttribute("aria-controls", codeBody.id);
     const codeLabelText = document.createElement("span");
-    codeLabelText.textContent = codeDisplayLabel(prefix, items[0]?.codeVersion || "");
+    const codeLabelName = codeDisplayLabel(prefix, items[0]?.codeVersion || "");
+    const year = savedEvidenceEdition(items[0]).match(/\b(?:19|20)\d{2}\b/)?.[0];
+    codeLabelText.textContent = year && !codeLabelName.includes(year) ? `${codeLabelName} · ${year}` : codeLabelName;
     const chevron = document.createElement("span");
     chevron.className = "saved-code-toggle-chevron";
     chevron.setAttribute("aria-hidden", "true");
@@ -43282,12 +43400,13 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
       codeGroup,
       codeBody,
       [codeLabel],
-      codeDisplayLabel(prefix, items[0]?.codeVersion || ""),
+      codeLabelText.textContent,
       !initiallyCollapsed,
       {
         onChange: (expanded) => {
           const collapsed = !expanded;
           codeGroup.classList.toggle("is-collapsed", collapsed);
+          refreshOrdinals();
           if (typeof options.onCodeGroupToggle === "function") {
             options.onCodeGroupToggle(groupKey, collapsed);
           }
@@ -43350,6 +43469,7 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
 
     content.append(codeGroup);
   });
+  refreshOrdinals();
 }
 
 async function animateSavedRowRemoval(row) {
@@ -53850,28 +53970,12 @@ async function toggleUtilityPane(key) {
   }
 }
 
-async function resetVisibleColumnWidths() {
-  const before = captureWorkspaceColumnMotion();
-  const report = track.querySelector(":scope > .shared-report-column:not([hidden]) .report-draft-panel");
-  if (report?.querySelector(".report-workspace-columns")) {
-    reportScreen?.resetWidth?.();
-    resetReportColumnWidths(report, syncReferenceReaderLayout);
-  }
-  const paneIDs = new Set(activePaneIDs().filter(workflowPaneIsVisible));
-  if (!paneIDs.size) {
-    animateWorkspaceColumnMotion(before, {resize:true});
-    if (report) saveWorkspaceState();
-    return;
-  }
-  workspaceColumnExpansion?.restore();
-  if (columnGroupingEnabled) {
-    for (const group of state.columnGroups || []) {
-      for (const [id, column] of Object.entries(group.columns || {})) if (paneIDs.has(id)) column.width = defaultPaneWidthForID(id);
-    }
-  }
-  track.querySelectorAll(":scope > .workspace-panel:not(.is-workflow-hidden)").forEach(panel => {
-    panel._collapseAnimation?.cancel(); panel._restoreCollapseChildWidths?.();
-  });
+function columnRestoreContext() {
+  return JSON.stringify([accountRuntimeGeneration, activeWorkspaceID, currentColumnWorkflowView(),
+    activePaneIDs().filter(workflowPaneIsVisible).sort()]);
+}
+
+function restoreDefaultColumnOrder() {
   const order = orderedWorkspaceColumnIDs(defaultActivePaneIDs());
   const active = new Set(order);
   const readersByParent = new Map();
@@ -53888,12 +53992,41 @@ async function resetVisibleColumnWidths() {
   state.paneOrder = order.filter(id => !linkedReaders.has(id))
     .flatMap(id => [id, ...(readersByParent.get(id) || [])]);
   state.pinnedPaneID = "";
-  for (const id of paneIDs) if (!isProjectReportDraftPaneID(id)) state.paneWeights[id] = defaultPaneWidthForID(id);
-  if (currentColumnWorkflowView() === "research") state.researchColumnWidthsManual = false;
+}
+
+async function resetVisibleColumnWidths({ widths = true, order = true } = {}) {
+  const before = captureWorkspaceColumnMotion();
+  const report = track.querySelector(":scope > .shared-report-column:not([hidden]) .report-draft-panel");
+  if (widths && report?.querySelector(".report-workspace-columns")) {
+    reportScreen?.resetWidth?.();
+    resetReportColumnWidths(report, syncReferenceReaderLayout);
+  }
+  const paneIDs = new Set(activePaneIDs().filter(workflowPaneIsVisible));
+  if (!paneIDs.size) {
+    animateWorkspaceColumnMotion(before, {resize:true});
+    if (report) saveWorkspaceState();
+    return;
+  }
+  if (widths) {
+    workspaceColumnExpansion?.restore();
+    if (columnGroupingEnabled) {
+      for (const group of state.columnGroups || []) {
+        for (const [id, column] of Object.entries(group.columns || {})) if (paneIDs.has(id)) column.width = defaultPaneWidthForID(id);
+      }
+    }
+    track.querySelectorAll(":scope > .workspace-panel:not(.is-workflow-hidden)").forEach(panel => {
+      panel._collapseAnimation?.cancel(); panel._restoreCollapseChildWidths?.();
+    });
+    for (const id of paneIDs) if (!isProjectReportDraftPaneID(id)) state.paneWeights[id] = defaultPaneWidthForID(id);
+    if (currentColumnWorkflowView() === "research") state.researchColumnWidthsManual = false;
+  }
+  if (order) restoreDefaultColumnOrder();
+  columnWidthsRestoredContext = order ? "" : columnRestoreContext();
   saveWorkspaceState();
   appendPaneSequence([...track.querySelectorAll(':scope > .workspace-panel')]);
-  syncResearchColumnLayout({ reset: true });
-  animateWorkspaceColumnMotion(before, {resize:true});
+  syncResearchColumnLayout({ reset: widths });
+  animateWorkspaceColumnMotion(before, { resize: widths });
+  updateWorkspaceLayoutControls();
 }
 
 async function closeAllColumns() {
@@ -54577,7 +54710,8 @@ async function start() {
     if (!event.matches) closeMobileMoreSheet({ restoreFocus: false });
   });
   fitColumnsButton.addEventListener("click", () => {
-    resetVisibleColumnWidths();
+    const order = columnWidthsRestoredContext === columnRestoreContext();
+    void resetVisibleColumnWidths({ widths: !order, order });
   });
   document.querySelector("#collapse-all-columns").addEventListener("click", () => setAllColumnsCollapsed(true));
   document.querySelector("#expand-all-columns").addEventListener("click", () => setAllColumnsCollapsed(false));

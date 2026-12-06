@@ -57,7 +57,7 @@ final class NotebookDocumentEditorController: ObservableObject {
     }
 
     enum FormatCommand: String {
-        case fontSize, textColor, lineSpacing, table
+        case fontSize, highlightColor, textColor, lineSpacing, table
     }
 
     func applyFormat(_ command: FormatCommand, value: String) async throws {
@@ -95,7 +95,7 @@ struct NotebookDocumentFormatting: Decodable, Equatable {
     var italic = false
     var underline = false
     var strike = false
-    var highlight = false
+    var highlightColor = "default"
     var textColor = "default"
     var blockType = "paragraph"
     var selectedText = ""

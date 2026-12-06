@@ -1398,7 +1398,9 @@ struct NativeChapterTextReaderView: View {
         }
         if let reference = NativeReaderLinkResolver.reference(for: url) {
             let sectionNumbers = reference.sectionNumberCandidates
-            if reference.codePrefix == nil, !sectionNumbers.isEmpty,
+            if (reference.codePrefix == nil || reference.codePrefix == "ZR" &&
+                NativeReaderCodeSectionResolver.codeSectionID(for: "ZR", in: library.codeSections) == chapter.codeSectionID),
+               !sectionNumbers.isEmpty,
                let target = sectionTargets.first(where: { target in
                    target.sectionNumber.map(sectionNumbers.contains) == true
                }) {
@@ -2353,6 +2355,11 @@ enum NativeReaderLinkResolver {
     static func reference(for url: URL) -> NativeReaderReference? {
         guard var fragment = url.fragment?.removingPercentEncoding,
               !fragment.isEmpty else { return nil }
+        if url.scheme?.lowercased() == "https", url.host?.lowercased() == "zr.planning.nyc.gov",
+           url.path.range(of: #"^/article-[ivxlcdm]+/chapter-\d+/?$"#, options: [.regularExpression, .caseInsensitive]) != nil,
+           fragment.range(of: #"^\d{2,3}-\d{2,5}$"#, options: .regularExpression) != nil {
+            return NativeReaderReference(kind: .section, codePrefix: "ZR", token: fragment)
+        }
         fragment = fragment.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         if fragment.uppercased().hasPrefix("JD_") {
             fragment.removeFirst(3)

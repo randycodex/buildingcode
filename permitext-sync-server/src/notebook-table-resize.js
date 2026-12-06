@@ -34,6 +34,8 @@ const rowHeightAttribute = Extension.create({
   }
 });
 
+let nextResizePreview = 0;
+
 function isCell(node) {
   return node?.type.spec.tableRole === "cell" || node?.type.spec.tableRole === "header_cell";
 }
@@ -55,7 +57,7 @@ function resizeTarget(view, cellPosition, axis, handle) {
   const size = axis === "column"
     ? column?.getBoundingClientRect().width || handle.parentElement.getBoundingClientRect().width / cell.attrs.colspan
     : row?.getBoundingClientRect().height;
-  if (size > 0) return { axis, doc: view.state.doc, index, map, size, table, tableStart };
+  if (size > 0) return { axis, doc: view.state.doc, index, map, size, table, tableStart, tableElement };
 }
 
 function boundedSize(target, delta) {
@@ -89,6 +91,30 @@ function applySize(view, target, size) {
   if (transaction.docChanged) view.dispatch(closeHistory(transaction));
 }
 
+function createResizePreview(view, target) {
+  const document = view.dom.ownerDocument;
+  const host = view.dom.parentElement;
+  const block = target.tableElement.closest(".bn-block-outer[data-id]");
+  if (!host || !block) return;
+  const id = String(++nextResizePreview);
+  const style = document.createElement("style");
+  const table = `[data-notebook-resize-preview="${id}"] .bn-block-outer[data-id="${document.defaultView.CSS.escape(block.dataset.id)}"] > .bn-block > [data-content-type="table"] table`;
+  const index = target.index + 1;
+  host.dataset.notebookResizePreview = id;
+  document.head.append(style);
+  return {
+    update(size) {
+      style.textContent = target.axis === "column"
+        ? `${table} > colgroup > col:nth-child(${index}) { width: ${size}px !important; min-width: ${size}px !important; }`
+        : `${table} > tbody > tr:nth-child(${index}) { height: ${size}px !important; }`;
+    },
+    clear() {
+      style.remove();
+      if (host.dataset.notebookResizePreview === id) delete host.dataset.notebookResizePreview;
+    }
+  };
+}
+
 function resizeHandle(view, cellPosition, axis) {
   const handle = view.dom.ownerDocument.createElement("button");
   handle.type = "button";
@@ -105,9 +131,9 @@ function resizeHandle(view, cellPosition, axis) {
   };
   let drag;
   const clearDrag = () => {
+    drag?.preview?.clear();
     drag = undefined;
     delete handle.dataset.dragging;
-    handle.style.removeProperty("--notebook-resize-offset");
   };
   handle.addEventListener("pointerdown", event => {
     if (event.button !== 0 || drag) return;
@@ -115,7 +141,7 @@ function resizeHandle(view, cellPosition, axis) {
     if (!target) return;
     event.preventDefault();
     handle.setPointerCapture(event.pointerId);
-    drag = { target, start: coordinate(event), pointerId: event.pointerId };
+    drag = { target, start: coordinate(event), pointerId: event.pointerId, preview: createResizePreview(view, target) };
     handle.dataset.dragging = "true";
   });
   handle.addEventListener("mousedown", event => {
@@ -124,16 +150,18 @@ function resizeHandle(view, cellPosition, axis) {
   });
   handle.addEventListener("pointermove", event => {
     if (event.pointerId !== drag?.pointerId) return;
+    if (!view.editable || view.state.doc !== drag.target.doc) { clearDrag(); return; }
     const size = boundedSize(drag.target, coordinate(event) - drag.start);
-    handle.style.setProperty("--notebook-resize-offset", `${size - drag.target.size}px`);
+    drag.preview?.update(size);
   });
   handle.addEventListener("pointerup", event => {
     if (event.pointerId !== drag?.pointerId) return;
     const { target, start } = drag;
-    clearDrag();
     const delta = coordinate(event) - start;
     if (Math.abs(delta) >= 2) applySize(view, target, boundedSize(target, delta));
+    clearDrag();
   });
+  handle.addEventListener("pointercancel", clearDrag);
   handle.addEventListener("lostpointercapture", clearDrag);
   handle.addEventListener("keydown", event => {
     const [smaller, larger] = axis === "column" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];

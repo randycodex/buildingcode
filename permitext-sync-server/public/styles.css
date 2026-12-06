@@ -14978,8 +14978,7 @@ html body .saved-project-summary textarea.saved-project-fact-input.saved-project
   line-height: 1.2;
 }
 
-.notebook-reference-chip > :is(.notebook-passage-source, .notebook-passage-toggle):hover {
-  background: var(--menu-highlight);
+.notebook-reference-chip > .notebook-passage-toggle:is(:hover, :focus-visible) {
   color: var(--text-primary);
 }
 
@@ -15008,6 +15007,21 @@ html body .saved-project-summary textarea.saved-project-fact-input.saved-project
 
 .notebook-reference-chip[data-reference-code-theme] :is(.notebook-reference-meta, .notebook-reference-title) {
   color: var(--code-accent);
+}
+
+.notebook-reference-chip > .notebook-passage-source:is(:hover, :focus-visible) .notebook-reference-title {
+  color: color-mix(in srgb, var(--code-accent, var(--project-color, var(--text-primary))) 55%, var(--text-primary));
+}
+
+.workspace-panel.reader-tab-drop-target {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.result-ordinal {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: .45em;
 }
 
 .notebook-reference-chip:focus-visible,

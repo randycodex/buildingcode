@@ -314,7 +314,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             }, object: nil)], timeout: 10), .completed)
         }
         assertSecondIsFirst(true)
-        XCTAssertEqual(app.tabBars.count, 0, "Dragging rearranges cards without opening a Project")
+        XCTAssertFalse(element(in: app, identifier: "project-folder-root").exists,
+                       "Dragging rearranges cards without opening a Project")
         keepScreenshot(named: "Projects reordered by holding and dragging", from: app)
         second.tap()
         XCTAssertTrue(element(in: app, identifier: "project-folder-root").waitForExistence(timeout: 10))
@@ -324,7 +325,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         assertSecondIsFirst(true)
         second.press(forDuration: 0.8, thenDragTo: first)
         assertSecondIsFirst(false)
-        XCTAssertEqual(app.tabBars.count, 0)
+        XCTAssertFalse(element(in: app, identifier: "project-folder-root").exists)
         keepScreenshot(named: "Projects dragged back to their original order", from: app)
 #endif
     }
@@ -4014,30 +4015,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
 
         let card = element(in: app, identifier: "reader-definition-card")
-        let handle = app.buttons["reader-definition-handle"]
         let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch
         XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
         keepScreenshot(named: "Definitions card over Reader", from: app)
         let compactTop = card.frame.minY
-        let drag = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        drag.press(forDuration: 0.05, thenDragTo: drag.withOffset(CGVector(dx: 0, dy: -150)),
-                   withVelocity: .slow, thenHoldForDuration: 0)
-        var previousTop: CGFloat?
-        let expansionSettled = NSPredicate { _, _ in
-            let top = card.frame.minY
-            defer { previousTop = top }
-            return top < compactTop - 100 && previousTop.map { abs(top - $0) < 1 } == true
-        }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expansionSettled, object: nil)],
-                                     timeout: 5), .completed)
-        let expandedTop = card.frame.minY
+        XCTAssertLessThan(card.frame.height, app.frame.height * 0.4, "A short definition should fit its content.")
 
         app.buttons["main-tab-search"].tap()
         XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 10))
         XCTAssertFalse(card.isHittable)
         app.buttons["main-tab-reader"].tap()
         XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        XCTAssertEqual(card.frame.minY, expandedTop, accuracy: 5)
+        XCTAssertEqual(card.frame.minY, compactTop, accuracy: 5)
         dismissDefinitionCard(card, in: app)
     }
 

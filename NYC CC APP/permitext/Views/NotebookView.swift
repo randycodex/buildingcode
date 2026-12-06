@@ -1483,7 +1483,17 @@ private struct NotebookCardEditorView: View {
             styleButton("Italic", icon: "italic", style: "italic", isActive: formatting.italic)
             styleButton("Underline", icon: "underline", style: "underline", isActive: formatting.underline)
             styleButton("Strikethrough", icon: "strikethrough", style: "strike", isActive: formatting.strike)
-            styleButton("Highlight", icon: "highlighter", style: "highlight", isActive: formatting.highlight)
+            Menu {
+                formatButton("No highlight", command: .highlightColor, value: "default")
+                ForEach(["Yellow", "Orange", "Green", "Blue", "Purple", "Pink"], id: \.self) { color in
+                    formatButton(color, command: .highlightColor, value: color.lowercased())
+                }
+            } label: {
+                formattingItem(Image(systemName: "highlighter"))
+                    .foregroundStyle(formatting.highlightColor == "default" ? Color.primary : accentColor)
+            }
+            .accessibilityLabel("Highlight")
+            .accessibilityValue(formatting.highlightColor == "default" ? "No highlight" : formatting.highlightColor.capitalized)
             Menu {
                 formatButton("Default", command: .textColor, value: "default")
                 ForEach(["Gray", "Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Pink"], id: \.self) { color in

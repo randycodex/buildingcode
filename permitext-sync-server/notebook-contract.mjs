@@ -1,5 +1,5 @@
 import { normalizeNotebookQuestions } from "./public/notebook-questions.js";
-import { normalizeNotebookStyles, notebookFontSize, notebookLineSpacings, notebookTextColor } from "./public/notebook-styles.js";
+import { normalizeNotebookStyles, notebookFontSize, notebookHighlightColors, notebookLineSpacings, notebookTextColor } from "./public/notebook-styles.js";
 import {
   emptyNotebookDocument as emptyVersionedNotebookDocument,
   isNotebookTableRowHeight,
@@ -171,8 +171,8 @@ function canonicalStyles(styles) {
       canonical.fontSize=size;
       continue;
     }
-    if (name === "backgroundColor" && (value === "yellow" || value === "default")) {
-      if (value === "yellow") canonical.backgroundColor = "yellow";
+    if (name === "backgroundColor" && Object.hasOwn(notebookHighlightColors, value)) {
+      canonical.backgroundColor = value;
       continue;
     }
     if (name === "textColor") {
@@ -490,7 +490,11 @@ function renderInlineHTML(content) {
     if (node.styles.strike) html = `<s>${html}</s>`;
     if (node.styles.underline) html = `<u>${html}</u>`;
     if (node.styles.superscript) html = `<sup>${html}</sup>`;
-    if (node.styles.backgroundColor === "yellow") html = `<mark>${html}</mark>`;
+    const highlight = node.styles.backgroundColor;
+    if (highlight === "yellow") html = `<mark>${html}</mark>`;
+    else if (highlight && Object.hasOwn(notebookHighlightColors, highlight)) {
+      html = `<mark data-notebook-highlight="${highlight}" style="background-color:${notebookHighlightColors[highlight].light};color:#171717">${html}</mark>`;
+    }
     if (node.styles.fontSize) html = `<span style="font-size:${node.styles.fontSize}pt">${html}</span>`;
     const textColor = notebookTextColor(node.styles.textColor);
     if (textColor) html = `<span data-notebook-text-color="${node.styles.textColor}" style="color:${textColor.light}">${html}</span>`;

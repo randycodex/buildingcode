@@ -1,6 +1,6 @@
 import { applyNotebookTableAction, mountPermitextNotebookEditor, notebookTableActions } from "./notebook-editor.js";
 import { nativeNotebookDocumentSnapshot } from "./native-notebook-state.js";
-import { notebookFontSizes, notebookLineSpacings, notebookTextColor } from "../public/notebook-styles.js";
+import { notebookFontSizes, notebookHighlightColors, notebookLineSpacings, notebookTextColor } from "../public/notebook-styles.js";
 import { appendFindingTemplate } from "../public/project-workflow.js";
 import "./native-notebook.css";
 
@@ -65,7 +65,7 @@ function formattingSnapshot() {
   const history = editor?.getExtension("yUndo") || editor?.getExtension("history");
   return {
     bold: !!styles.bold, italic: !!styles.italic, underline: !!styles.underline, strike: !!styles.strike,
-    highlight: styles.backgroundColor === "yellow", textColor: styles.textColor || "default",
+    highlightColor: styles.backgroundColor || "default", textColor: styles.textColor || "default",
     canUndo: Boolean(history && editor.canExec(history.undoCommand)),
     canRedo: Boolean(history && editor.canExec(history.redoCommand)),
     tableActions: notebookTableActions(editor).map(choice => ({ ...choice, disabled: Boolean(choice.disabled) })),
@@ -368,6 +368,7 @@ window.PermitextNativeNotebook = {
       case "blur": return finalizeEditing();
       case "format":
       case "fontSize":
+      case "highlightColor":
       case "textColor":
       case "lineSpacing":
       case "table":
@@ -388,12 +389,13 @@ window.PermitextNativeNotebook = {
         }
         if (!["undo", "redo"].includes(command.type)) restoreInsertionPosition();
         if (command.type === "format") {
-          if (command.style === "highlight") {
-            if (editor.getActiveStyles().backgroundColor === "yellow") editor.removeStyles({backgroundColor: "yellow"});
-            else editor.addStyles({backgroundColor: "yellow"});
-          } else {
-            if (!["bold", "italic", "strike", "underline"].includes(command.style)) throw new Error("Unsupported text style.");
-            editor.toggleStyles({ [command.style]: true });
+          if (!["bold", "italic", "strike", "underline"].includes(command.style)) throw new Error("Unsupported text style.");
+          editor.toggleStyles({ [command.style]: true });
+        } else if (command.type === "highlightColor") {
+          if (command.value === "default") editor.removeStyles({backgroundColor: ""});
+          else {
+            if (!Object.hasOwn(notebookHighlightColors, command.value)) throw new Error("Unsupported highlight color.");
+            editor.addStyles({backgroundColor: command.value});
           }
         } else if (command.type === "fontSize") {
           if (command.value === "default") editor.removeStyles({fontSize: editor.getActiveStyles().fontSize || ""});

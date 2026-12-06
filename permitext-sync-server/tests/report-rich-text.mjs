@@ -47,6 +47,10 @@ assert.equal(validated.document[0].content[0].styles.backgroundColor,'yellow');
 note.document[0].content[0].styles.underline=true;
 assert.match(renderNotebookDocumentHTML(validateNotebookDocument(note).document), /<u>/);
 assert.match(renderNotebookDocumentHTML(validated),/<mark><strong>Highlighted note<\/strong><\/mark>/);
+note.document[0].content[0].styles.backgroundColor='blue';
+const colored = validateNotebookDocument(note).document;
+assert.equal(colored.document[0].content[0].styles.backgroundColor, 'blue');
+assert.match(renderNotebookDocumentHTML(colored), /<mark data-notebook-highlight="blue"[^>]*>/);
 note.document[0].content[0].styles.backgroundColor='url(evil)';
 assert.throws(()=>validateNotebookDocument(note),/unsupported style/);
 

@@ -45,8 +45,9 @@ const ownerDocument={createElement:()=>({textContent:'',remove(){this.removed=tr
  defaultView:{CSS:{escape:value=>value},MutationObserver:class {constructor(callback){this.callback=callback;observers.push(this);}observe(_element,options){assert.equal(options.attributes,undefined);}disconnect(){this.disconnected=true;}}}};
 const element={dataset:{},ownerDocument,querySelectorAll:selector=>selector==='[data-permitext-reference]'?references:buttons};
 let themes={a:'building',b:'mechanical'};
+let collapsedIDs;
 const disclosure=createNotebookPassageDisclosure(element,{getDocument:()=>document,getEvidenceLinks:()=>links,
- getReferenceTheme:(_reference,link)=>themes[link?.id]});
+ getReferenceTheme:(_reference,link)=>themes[link?.id], onChange:ids=>{collapsedIDs=ids;}});
 const ref=(id,kind='selectedPassage')=>({dataset:{referenceId:id,referenceKind:kind}});
 assert.deepEqual(buttons.map(button=>button.hidden),[false,false,true]);
 assert.equal(buttons[0].title,'Open source in Reader');
@@ -67,6 +68,10 @@ assert.equal(headers[1].attrs['aria-expanded'],'false','A view refresh retains e
 assert.deepEqual(references.map(reference=>Array.from(reference.classList)),[['code-theme-electrical'],[],[]]);
 disclosure.destroy();assert.equal(styles[0].removed,true);assert.equal(observers[0].disconnected,true);
 assert.equal(disclosure.toggle(ref('a')),false);
+const reopened=createNotebookPassageDisclosure(element,{getDocument:()=>document,getEvidenceLinks:()=>links,collapsedIDs});
+assert.equal(headers[0].attrs['aria-expanded'],'true');
+assert.equal(headers[1].attrs['aria-expanded'],'false','Reopening the note restores its collapsed passage IDs.');
+reopened.destroy();
 
 const editorSource=await readFile(new URL('../src/notebook-editor.js',import.meta.url),'utf8');
 const renderer=editorSource.slice(editorSource.indexOf('const notebookReferenceCodeNames'),editorSource.indexOf('const notebookBlockSpecs'));
