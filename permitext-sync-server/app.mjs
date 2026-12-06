@@ -9641,7 +9641,7 @@ function mockResearchEvidenceAnalysis(evidence, projectFacts = [], retrievalLimi
     unresolvedProjectFacts: ["Confirm the project facts material to the cited conditions."],
     evidenceLimitations: retrievalLimitations.length
       ? retrievalLimitations.map((item) => item.text || String(item))
-      : ["per codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
+      : ["Per Codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
     highValueFollowUpQuestions: ["Which project fact controls whether the cited condition applies?"]
   };
 }
@@ -9681,7 +9681,7 @@ export function deterministicResearchEvidenceAnalysisForBoundedCitation(
     // Keep retrieval diagnostics in answer.retrieval.limitations, as in the
     // general-turn path. Copying them here injects unrelated claims into both
     // the initial answer and its revision before substantive verification.
-    evidenceLimitations: ["per codes limited this answer to the enacted section identified by the user's exact citation."],
+    evidenceLimitations: ["Per Codes limited this answer to the enacted section identified by the user's exact citation."],
     highValueFollowUpQuestions: []
   };
 }
@@ -9765,7 +9765,7 @@ export function deterministicResearchEvidenceAnalysisForTurn(
     // sibling cross-references are retained in answer.retrieval.limitations.
     // They are internal search-process metadata, not legal facts for the model
     // to repeat as user-facing evidence limitations.
-    evidenceLimitations: ["per codes limited this answer to the enacted evidence assembled for the current question."],
+    evidenceLimitations: ["Per Codes limited this answer to the enacted evidence assembled for the current question."],
     highValueFollowUpQuestions: []
   };
 }
@@ -9782,7 +9782,7 @@ export function canonicalResearchBoundedCitationInterpretation(
     ...interpretation,
     evidenceLimitations: evidenceLimitations.length
       ? evidenceLimitations
-      : ["per codes limited this answer to the enacted section identified by the user's exact citation."]
+      : ["Per Codes limited this answer to the enacted section identified by the user's exact citation."]
   };
 }
 
@@ -9977,7 +9977,7 @@ function mockResearchInterpretation(question, evidence, options = {}) {
   }, new Map()).values());
   const subject = answerEvidenceGroups.length === 1
     ? `the enacted provision, ${answerEvidenceGroups[0].section.sectionNumber || answerEvidenceGroups[0].section.title}`
-    : `the ${answerEvidenceGroups.length} enacted provisions per codes assembled`;
+    : `the ${answerEvidenceGroups.length} enacted provisions Per Codes assembled`;
   const conversational = options.responseStyle === "conversational";
   const governingAncestorScopes = evidence.filter((section) =>
     /Governing ancestor scope for pinned/i.test(String(section?.relationship || ""))
@@ -10063,7 +10063,7 @@ function mockResearchInterpretation(question, evidence, options = {}) {
         : "Confirm the project scope, occupancy, location, existing conditions, and any applicable agency determinations."
     ],
     followUpQuestions: ["What project fact would determine whether the cited conditions apply?"],
-    evidenceLimitations: ["per codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
+    evidenceLimitations: ["Per Codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
     additionalEvidenceNeeded: ["Confirm any referenced standard, agency rule, figure, or other authority outside the current enacted corpus before final reliance."],
     supportingSourceUses: [],
     citations: answerEvidenceGroups.slice(0, maximumResearchSupportedPoints).map(({ section, sourceIDs }) => ({
@@ -10349,7 +10349,7 @@ export function researchWebSupportRequestBody({
     include: ["web_search_call.action.sources"],
     instructions: [
       "Find concise supporting information from the allowed official websites for a building-code research answer.",
-      "The enacted per codes corpus remains the primary legal authority.",
+      "The enacted Per Codes corpus remains the primary legal authority.",
       "Do not make a project compliance determination and do not treat guidance as enacted law.",
       "Do not guess the identity of an unexplained acronym, agency, or program, and do not substitute a similarly named authority. Use a source only when it explicitly identifies the named authority and jurisdiction.",
       "Open each supplied candidate official page that corresponds to a named outside authority before broadening the search. If a candidate is only an official index or starting page and does not establish a substantive minimum, cite that page and state that limitation instead of inventing a rule.",
@@ -10502,11 +10502,11 @@ export async function openAIResearchWebSupport(question, userID, options = {}) {
   );
   const unattributedCandidateOfficialURLs = uncoveredCandidateURLs();
   const limitation = unattributedRequestedDocuments.length
-    ? `per codes could not retrieve a source-specific attributable passage for ${unattributedRequestedDocuments.join(", ")}; that document was not used in this answer.`
+    ? `Per Codes could not retrieve a source-specific attributable passage for ${unattributedRequestedDocuments.join(", ")}; that document was not used in this answer.`
     : unattributedCandidateOfficialURLs.length
-      ? `per codes could not retrieve an attributable passage from ${unattributedCandidateOfficialURLs.join(", ")}; the page remains only an official starting point and was not used as proof of a substantive requirement.`
+      ? `Per Codes could not retrieve an attributable passage from ${unattributedCandidateOfficialURLs.join(", ")}; the page remains only an official starting point and was not used as proof of a substantive requirement.`
     : sources.length === 0
-      ? "per codes searched the approved official supporting web sources but could not retrieve an attributable passage; web guidance was not used in this answer."
+      ? "Per Codes searched the approved official supporting web sources but could not retrieve an attributable passage; web guidance was not used in this answer."
       : "";
   return {
     summary,
@@ -11028,7 +11028,7 @@ export function researchOfficialGuidanceOnlyInterpretation(webSupport = {}) {
     bindings.map((binding) => binding.text)
   );
   if (!narrative.claims.length) {
-    const error = new Error("per codes could not bind the retrieved official guidance to attributable claims.");
+    const error = new Error("Per Codes could not bind the retrieved official guidance to attributable claims.");
     error.code = "RESEARCH_OFFICIAL_GUIDANCE_UNAVAILABLE";
     throw error;
   }
@@ -12021,7 +12021,7 @@ async function openAIResearchZoningRepair(
     deterministicContext: options.zoningDeterministicContext
   });
   if (!repairPacket.sources.length || repairPacket.incompleteAtomicSources.length) {
-    const error = new Error("per codes could not bind the Zoning repair to a controlling source passage.");
+    const error = new Error("Per Codes could not bind the Zoning repair to a controlling source passage.");
     error.code = "RESEARCH_VERIFICATION_FAILED";
     throw error;
   }
@@ -12539,9 +12539,9 @@ async function researchSourcesForSelection(sectionID, selectedText, options = {}
     requestedRichSources.every((source) => source.kind === "table");
   if (primary.visualSources.length && !visualSourceIDs.length && !automaticFigures && !diagnosticStructuredTextOnly) {
     const error = new Error(
-      "per codes detected official visual evidence elsewhere in this enacted section. " +
+      "Per Codes detected official visual evidence elsewhere in this enacted section. " +
       "Use Find Relevant Evidence to review and explicitly select any applicable visuals before analysis; " +
-      "per codes will not silently include unselected visual material."
+      "Per Codes will not silently include unselected visual material."
     );
     error.code = "RESEARCH_VISUAL_REVIEW_REQUIRED";
     throw error;
@@ -14836,7 +14836,7 @@ async function handleOrganizationInvitationAccept(request, response) {
   }
   if (invitation.invitedUserID && invitation.invitedUserID !== context.userID) {
     sendJSON(response, 403, {
-      error: "This invitation belongs to a different per codes account.",
+      error: "This invitation belongs to a different Per Codes account.",
       code: "ORGANIZATION_INVITATION_ACCOUNT_MISMATCH"
     });
     return;
@@ -15509,7 +15509,7 @@ function collaborationActorDisplayName(context) {
   return String(
     context.authContext.account?.displayName ||
     context.authContext.account?.publicUsername ||
-    "per codes professional"
+    "Per Codes professional"
   ).trim();
 }
 
@@ -17546,7 +17546,7 @@ async function reportConfigurationForProject(userID, projectID) {
   const controls = access.organization
     ? normalizedOrganizationFirmControls(access.organization)
     : defaultFirmControls({
-        organizationName: "per codes",
+        organizationName: "Per Codes",
         ownerUserID: userID,
         createdAt: access.project?.updatedAt || new Date().toISOString()
       });
@@ -18077,7 +18077,7 @@ async function handleReportGenerate(request, response, {preview = false} = {}) {
         userID: context.userID,
         displayName: context.authContext.account?.displayName ||
           context.authContext.account?.publicUsername ||
-          "per codes user"
+          "Per Codes user"
       },
       codeEdition,
       items,
@@ -18750,7 +18750,7 @@ async function handleReportFileRead(request, response) {
     sendError(response, 409, "The stored Report PDF no longer matches its immutable content hash.");
     return;
   }
-  const safeTitle = String(artifact.payload.title || "per codes Project Report")
+  const safeTitle = String(artifact.payload.title || "Per Codes Project Report")
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80) || "per-codes-Project-Report";
@@ -20451,7 +20451,7 @@ async function handleInternalFeedbackTriage(request, response) {
   const feedbackID = String(context.body.feedbackID || "").trim();
   const triageStatus = String(context.body.triageStatus || "").trim();
   const notes = normalizedResearchText(context.body.notes, 4_000);
-  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "per codes owner";
+  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "Per Codes owner";
   if (!feedbackID || !researchFeedbackTriageStatuses.has(triageStatus)) {
     sendError(response, 400, "Provide a feedback record and valid triage status.");
     return;
@@ -20523,7 +20523,7 @@ async function handleInternalEvaluationReview(request, response) {
   const runID = String(context.body.runID || "").trim();
   const decision = String(context.body.decision || "").trim();
   const notes = normalizedResearchText(context.body.notes, 4_000);
-  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "per codes owner";
+  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "Per Codes owner";
   const caseKinds = new Set(["case", "retrieval-case", "zoning-case"]);
   const allowedDecisions = kind === "run"
     ? new Set(["approved", "rejected"])
@@ -21435,7 +21435,7 @@ async function handleResearchConversationMessage(request, response) {
       progressResponse.json(422, {
         code: "RESEARCH_ZONING_SOURCE_UNAVAILABLE",
         charged: false,
-        error: "Zoning Research is not enabled for the available Zoning Resolution snapshot. per codes cannot determine whether zoning allows this work using Construction Code excerpts. You can read the zoning text in the Reader; this Research attempt used no model calls or Research turns."
+        error: "Zoning Research is not enabled for the available Zoning Resolution snapshot. Per Codes cannot determine whether zoning allows this work using Construction Code excerpts. You can read the zoning text in the Reader; this Research attempt used no model calls or Research turns."
       });
       return;
     }
@@ -21899,7 +21899,7 @@ async function handleResearchConversationMessage(request, response) {
       researchOperation.failureCode = "RESEARCH_EVIDENCE_NOT_FOUND";
       progressResponse.progress("checking_citation_support", "active");
       progressResponse.json(422, {
-        error: "per codes could not locate the exact current enacted Building Code section requested.",
+        error: "Per Codes could not locate the exact current enacted Building Code section requested.",
         code: "RESEARCH_EVIDENCE_NOT_FOUND",
         codeBasis: answerCodeBasis,
         retrieval: {
@@ -23053,7 +23053,7 @@ async function handleResearchConversationMessage(request, response) {
           });
           if (applyEvidenceBoundaryFallback()) break;
           if (zoningPlan && !zoningPlan.callPolicy.allowFullAnswerRewrite) {
-            const error = new Error("The Zoning answer failed a deterministic gate; per codes did not perform a full-answer rewrite.");
+            const error = new Error("The Zoning answer failed a deterministic gate; Per Codes did not perform a full-answer rewrite.");
             error.code = "RESEARCH_VERIFICATION_FAILED";
             error.verificationAttempts = verificationAttempts;
             throw error;
@@ -23152,7 +23152,7 @@ async function handleResearchConversationMessage(request, response) {
         if (contextualVerification.pass) break;
         if (applyEvidenceBoundaryFallback()) break;
         if (zoningPlan && !zoningPlan.callPolicy.allowFullAnswerRewrite) {
-          const error = new Error("The Zoning answer did not pass bounded verification; per codes did not perform a full-answer rewrite.");
+          const error = new Error("The Zoning answer did not pass bounded verification; Per Codes did not perform a full-answer rewrite.");
           error.code = "RESEARCH_VERIFICATION_FAILED";
           error.verificationAttempts = verificationAttempts;
           throw error;
@@ -25682,7 +25682,7 @@ export function compatibilityAccountMergeAllowed(adapter) {
 }
 
 const accountEntitlementConflictMessage =
-  "Both accounts already have separate Pro entitlements. Nothing was changed. Contact support so per codes can preserve the lifetime grant and resolve the duplicate purchase safely.";
+  "Both accounts already have separate Pro entitlements. Nothing was changed. Contact support so Per Codes can preserve the lifetime grant and resolve the duplicate purchase safely.";
 
 function accountMergeHasConflict(mergedAccount) {
   return mergedAccount?.entitlementConflict === true;
@@ -26350,7 +26350,7 @@ export function stripeConfigurationStatus(options = {}) {
     return {
       ready: false,
       mode,
-      message: "Stripe checkout requested an unsupported per codes package."
+      message: "Stripe checkout requested an unsupported Per Codes package."
     };
   }
   if (!String(priceID || "").trim()) missing.push(stripePriceEnvironmentKey(packageID));
@@ -26638,17 +26638,17 @@ export function validateStripeRestoreOwnership({
   if (distinctOwners.length > 1) {
     throw new ClientAuthError(
       409,
-      "Stripe subscription ownership records conflict. Contact per codes support."
+      "Stripe subscription ownership records conflict. Contact Per Codes support."
     );
   }
   if (!distinctOwners.length) {
     throw new ClientAuthError(
       409,
-      "This Stripe subscription is not linked to a per codes account. Contact per codes support."
+      "This Stripe subscription is not linked to a Per Codes account. Contact Per Codes support."
     );
   }
   if (distinctOwners[0] !== requestedOwner) {
-    throw new ClientAuthError(403, "This Stripe subscription belongs to a different per codes account.");
+    throw new ClientAuthError(403, "This Stripe subscription belongs to a different Per Codes account.");
   }
 
   return requestedOwner;
@@ -26948,7 +26948,7 @@ export async function cancelStripeSubscriptionAfterFullRefund({
   const normalizedSubscriptionID = stripeSubscriptionID(subscriptionID);
   const normalizedOwnerUserID = normalizedStripeAccountUserID(ownerUserID);
   if (!normalizedSubscriptionID || !normalizedOwnerUserID) {
-    throw new Error("A Stripe subscription and per codes owner are required for refund cancellation.");
+    throw new Error("A Stripe subscription and Per Codes owner are required for refund cancellation.");
   }
   const subscription = await requestStripe(
     `/v1/subscriptions/${encodeURIComponent(normalizedSubscriptionID)}`
@@ -29011,7 +29011,7 @@ async function handleAccountDelete(request, response) {
     } catch (error) {
       console.error("Account deletion stopped because Stripe cancellation failed.", error);
       sendJSON(response, 502, {
-        error: "per codes could not confirm that Stripe billing was canceled. Your account and data were not deleted. Try again or manage the subscription from Settings.",
+        error: "Per Codes could not confirm that Stripe billing was canceled. Your account and data were not deleted. Try again or manage the subscription from Settings.",
         code: "STRIPE_CANCELLATION_FAILED",
         partial: false,
         stages: accountDeletionStages({ billingStatus: "failed" })
@@ -29028,8 +29028,8 @@ async function handleAccountDelete(request, response) {
       const ownershipUnresolved = ["PRIVATE_ASSET_OWNERSHIP_UNRESOLVED", "PRIVATE_ASSET_OWNER_CONFLICT"].includes(error?.code);
       sendJSON(response, 500, {
         error: ownershipUnresolved
-          ? "per codes handled applicable billing, but could not verify ownership of older private files. Your private files, account, and remaining data were not deleted. Contact support to resolve file ownership before retrying cleanup."
-          : "per codes handled applicable billing, but could not delete private images. Your per codes account and remaining data were not deleted. Retry cleanup or contact support.",
+          ? "Per Codes handled applicable billing, but could not verify ownership of older private files. Your private files, account, and remaining data were not deleted. Contact support to resolve file ownership before retrying cleanup."
+          : "Per Codes handled applicable billing, but could not delete private images. Your Per Codes account and remaining data were not deleted. Retry cleanup or contact support.",
         code: "PRIVATE_ASSET_DELETION_FAILED",
         ...(ownershipUnresolved ? { causeCode: error.code } : {}),
         partial: billingCancellation.canceledSubscriptions.length > 0,
@@ -29050,7 +29050,7 @@ async function handleAccountDelete(request, response) {
     }
     if (!accountDeleted) {
       sendJSON(response, 500, {
-        error: "per codes deleted private images but could not confirm deletion of the account and remaining data. Retry cleanup or contact support.",
+        error: "Per Codes deleted private images but could not confirm deletion of the account and remaining data. Retry cleanup or contact support.",
         code: "ACCOUNT_DATA_DELETION_FAILED",
         partial: privateAssets.length > 0 || billingCancellation.canceledSubscriptions.length > 0,
         stages: accountDeletionStages({
@@ -30003,12 +30003,12 @@ async function handleWebCheckout(request, response) {
   const body = await readJSON(request);
   const packageID = normalizedCommercialPackageID(body.packageID);
   if (!packageID) {
-    sendError(response, 400, "Choose a supported per codes package.");
+    sendError(response, 400, "Choose a supported Per Codes package.");
     return;
   }
   if (packageID !== entitlementPackageIDs.pro) {
     sendJSON(response, 410, {
-      error: "Research is included with per codes Pro and is no longer sold separately.",
+      error: "Research is included with Per Codes Pro and is no longer sold separately.",
       code: "PACKAGE_RETIRED"
     });
     return;
@@ -30078,7 +30078,7 @@ async function handleWebCheckout(request, response) {
   );
   const cancelURL = sameOriginAbsoluteURL(baseURL, body.cancelURL, "/?checkout=cancel");
   if (!successURL || !cancelURL) {
-    sendError(response, 400, "Checkout return URLs must use the per codes origin.");
+    sendError(response, 400, "Checkout return URLs must use the Per Codes origin.");
     return;
   }
   const taxParameters = stripeCheckoutTaxParameters();
@@ -30140,7 +30140,7 @@ async function handleResearchCreditCheckout(request, response) {
   if (!accountContext) return;
   if (!hasActiveProEntitlement(accountContext.entitlement)) {
     sendJSON(response, 403, {
-      error: "per codes Pro is required before buying additional Research turns.",
+      error: "Per Codes Pro is required before buying additional Research turns.",
       code: "PRO_REQUIRED_FOR_RESEARCH"
     });
     return;
@@ -30154,7 +30154,7 @@ async function handleResearchCreditCheckout(request, response) {
   );
   const cancelURL = sameOriginAbsoluteURL(baseURL, body.cancelURL, "/?checkout=cancel");
   if (!successURL || !cancelURL) {
-    sendError(response, 400, "Checkout return URLs must use the per codes origin.");
+    sendError(response, 400, "Checkout return URLs must use the Per Codes origin.");
     return;
   }
   const purchaseMetadata = {
@@ -30300,7 +30300,7 @@ async function handleStripeRestore(request, response) {
 
   const packageID = stripePackageIDFromObject(subscription);
   if (!packageID) {
-    sendError(response, 422, "Stripe subscription has unsupported per codes package metadata.");
+    sendError(response, 422, "Stripe subscription has unsupported Per Codes package metadata.");
     return;
   }
   if (
@@ -30681,7 +30681,7 @@ async function handleAppleTransactionVerify(request, response) {
     const acceptedAccountTokens = appleBillingAccountTokens(accountContext.account);
     const transactionAccountToken = String(payload.appAccountToken || "").toLowerCase();
     if (!transactionAccountToken || !acceptedAccountTokens.has(transactionAccountToken)) {
-      sendError(response, 403, "This Apple purchase is not linked to the signed-in per codes account.");
+      sendError(response, 403, "This Apple purchase is not linked to the signed-in Per Codes account.");
       return;
     }
     if (!transactionID || Number(payload.quantity || 1) !== 1 || payload.revocationDate) {
@@ -30709,7 +30709,7 @@ async function handleAppleTransactionVerify(request, response) {
     });
     if (!result.created && result.ownerUserID !== userID) {
       sendJSON(response, 409, {
-        error: "This Apple purchase is already linked to another per codes account.",
+        error: "This Apple purchase is already linked to another Per Codes account.",
         code: "RESEARCH_PURCHASE_ALREADY_LINKED"
       });
       return;
@@ -30728,7 +30728,7 @@ async function handleAppleTransactionVerify(request, response) {
     return;
   }
   if (!packageID) {
-    sendError(response, 422, "This Apple product is not a configured per codes package.");
+    sendError(response, 422, "This Apple product is not a configured Per Codes package.");
     return;
   }
   const provider = {
@@ -30751,7 +30751,7 @@ async function handleAppleTransactionVerify(request, response) {
       notificationState
     });
     if (authoritativeState.ownershipConflict) {
-      sendError(response, 409, "This Apple purchase is already linked to another per codes account.");
+      sendError(response, 409, "This Apple purchase is already linked to another Per Codes account.");
       return;
     }
     console.info("Apple transaction verification used newer notification state.", {
@@ -30831,7 +30831,7 @@ async function handleAppleTransactionVerify(request, response) {
         notificationState: currentNotificationState
       });
       if (authoritativeState.ownershipConflict) {
-        sendError(response, 409, "This Apple purchase is already linked to another per codes account.");
+        sendError(response, 409, "This Apple purchase is already linked to another Per Codes account.");
         return;
       }
       sendJSON(response, 200, {
@@ -30844,7 +30844,7 @@ async function handleAppleTransactionVerify(request, response) {
       });
       return;
     }
-    sendError(response, 409, "This Apple purchase is already linked to another per codes account.");
+    sendError(response, 409, "This Apple purchase is already linked to another Per Codes account.");
     return;
   }
   sendJSON(response, 200, {
@@ -31265,8 +31265,8 @@ async function handleInternalLifetimeGrantInvite(request, response) {
     }));
     sendJSON(response, 200, {
       message: status === "active"
-        ? "Lifetime Pro is active for this per codes account."
-        : "Invitation email sent. Lifetime Pro will activate when this exact verified email first signs in to per codes.",
+        ? "Lifetime Pro is active for this Per Codes account."
+        : "Invitation email sent. Lifetime Pro will activate when this exact verified email first signs in to Per Codes.",
       state: await lifetimeGrantConsoleState(email)
     });
   } catch (error) {
@@ -35168,13 +35168,13 @@ async function handleCodeQuestionIssueComplete(request, response) {
       author: {
         userID: context.actorUserID,
         displayName: context.authContext.account?.displayName ||
-          context.authContext.account?.publicUsername || "per codes professional"
+          context.authContext.account?.publicUsername || "Per Codes professional"
       },
       codeEdition: defaultResearchCodeEdition,
       items: codeMemoManifestItems(memoContext),
       disclaimers: [
         ...permitextRequiredReportDisclaimers,
-        "per codes Issued Record — professional work product; not agency approval or a compliance certificate."
+        "Per Codes Issued Record — professional work product; not agency approval or a compliance certificate."
       ],
       reportVersion: pending.issueVersion,
       sourceVersions: {
@@ -35432,7 +35432,7 @@ async function handleCodeQuestionIssuedFileRead(request, response) {
     return;
   }
   const extension = format === "structured" ? "json" : format;
-  const safeTitle = String(generated.payload.title || "per codes Code Memo")
+  const safeTitle = String(generated.payload.title || "Per Codes Code Memo")
     .replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "per-codes-Code-Memo";
   response.writeHead(200, {
     ...securityHeaders(),

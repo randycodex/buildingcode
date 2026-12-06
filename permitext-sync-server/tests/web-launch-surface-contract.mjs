@@ -38,7 +38,7 @@ for (const fileName of ["404.html", "subscription-confirmation.html"]) {
 
 const notFound = await readFile(new URL("404.html", publicRoot), "utf8");
 assert.match(notFound, /Error 404/);
-assert.match(notFound, /href="\/">Return to per codes<\/a>/);
+assert.match(notFound, /href="\/">Return to Per Codes<\/a>/);
 assert.match(notFound, /href="\/support">Contact support<\/a>/);
 
 const robots = await readFile(new URL("robots.txt", publicRoot), "utf8");
@@ -121,4 +121,4 @@ assert.match(webClient, /const caption = image\.closest\("figure"\)\?\.querySele
 assert.match(webClient, /`Official code figure: \$\{sourceName\}`/);
 assert.doesNotMatch(webClient, /image\.alt = image\.alt \|\| "";/);
 
-console.log(`per codes web launch surface passed (${publicHTMLFiles.length} HTML documents).`);
+console.log(`Per Codes web launch surface passed (${publicHTMLFiles.length} HTML documents).`);

@@ -2016,7 +2016,7 @@ async function main() {
         webRoot.text.includes("Pro is active. Projects, Notebook, Report, professional exports, offline access, and AI-assisted Research are unlocked.") &&
         webRoot.text.includes("Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 AI-assisted Research turns each month. Code reading and search remain free.") &&
         workspaceScript.text.includes("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.") &&
-        workspaceScript.text.includes('accountIdentityName.textContent = account.displayName || "per codes account"') &&
+        workspaceScript.text.includes('accountIdentityName.textContent = account.displayName || "Per Codes account"') &&
         workspaceScript.text.includes('accountIdentityEmail.textContent = account.email || "Email unavailable"') &&
         workspaceScript.text.includes('accountCopy.textContent = account ? "" : settingsAccountSummary(null)') &&
         workspaceScript.text.includes("signInButton.hidden = Boolean(account)") &&
@@ -2034,7 +2034,7 @@ async function main() {
         workspaceScript.text.includes("const renderSyncConflictReview = () => {") &&
         workspaceScript.text.includes('["Use server", false]') &&
         workspaceScript.text.includes('["Keep mine", true]') &&
-        workspaceScript.text.includes("per codes resolved every safe match automatically.") &&
+        workspaceScript.text.includes("Per Codes resolved every safe match automatically.") &&
         workspaceScript.text.includes("Use server keeps the latest synced copy. Keep mine uploads this device's copy as the newest version.") &&
         workspaceScript.text.includes('collapsedSettingsCardIDs.delete("settings-sync-conflicts-title")') &&
         workspaceScript.text.includes('card?.scrollIntoView({ block: "center", behavior: "smooth" });') &&
@@ -6427,10 +6427,10 @@ async function main() {
     );
 
     const internalConsole = await request("/internal");
-    assert(internalConsole.response.ok && internalConsole.text.includes("per codes Console"), "Local owner console did not load.");
+    assert(internalConsole.response.ok && internalConsole.text.includes("Per Codes Console"), "Local owner console did not load.");
     const adminConsole = await request("/admin/");
     assert(
-      adminConsole.response.ok && adminConsole.text.includes("per codes Console"),
+      adminConsole.response.ok && adminConsole.text.includes("Per Codes Console"),
       "The canonical owner console route did not load."
     );
     const unauthorizedInternalData = await request("/internal/evaluations/data", {

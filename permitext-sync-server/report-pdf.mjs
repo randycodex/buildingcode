@@ -100,8 +100,8 @@ function reportPresentation(manifest) {
   const accent = String(manifest.presentation?.branding?.accentColorHex || "").trim().toLowerCase();
   return {
     accent: /^#[0-9a-f]{6}$/.test(accent) ? accent : colors.accent,
-    coverLabel: manifest.presentation?.template?.coverLabel || "per codes Project Report",
-    displayName: manifest.presentation?.branding?.displayName || "per codes",
+    coverLabel: manifest.presentation?.template?.coverLabel || "Per Codes Project Report",
+    displayName: manifest.presentation?.branding?.displayName || "Per Codes",
     website: manifest.presentation?.branding?.website || "",
     footerText: manifest.presentation?.branding?.footerText || ""
   };
@@ -765,9 +765,9 @@ export async function renderReportPDF(manifest, {
     lang: "en-US",
     info: {
       Title: manifest.title,
-      Author: manifest.author?.displayName || "per codes user",
+      Author: manifest.author?.displayName || "Per Codes user",
       Subject: `${manifest.project?.name || "Project"} code research report`,
-      Creator: manifest.generatorVersion || "per codes",
+      Creator: manifest.generatorVersion || "Per Codes",
       CreationDate: new Date(manifest.createdAt),
       ModDate: new Date(manifest.createdAt)
     }

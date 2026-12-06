@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 export const firmControlsSchemaVersion = 1;
 
 export const permitextRequiredReportDisclaimers = Object.freeze([
-  "per codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.",
+  "Per Codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.",
   "AI-assisted Research is limited to the approved evidence recorded in this report and may require additional Project facts or professional review."
 ]);
 
@@ -78,7 +78,7 @@ function normalizedTemplate(template, index, now) {
     name: requiredText(template?.name, "Report template name", 120),
     description: optionalText(template?.description, "Report template description", 1_000),
     coverLabel: requiredText(
-      template?.coverLabel || "per codes Project Report",
+      template?.coverLabel || "Per Codes Project Report",
       "Report template cover label",
       160
     ),
@@ -112,9 +112,9 @@ export function defaultFirmControls({
     projectTagAssignments: {},
     reportTemplates: [{
       id: "permitext-standard",
-      name: "per codes Standard",
-      description: "per codes's professional-use report presentation.",
-      coverLabel: "per codes Project Report",
+      name: "Per Codes Standard",
+      description: "Per Codes's professional-use report presentation.",
+      coverLabel: "Per Codes Project Report",
       disclaimers: [],
       status: "active",
       createdAt: now,

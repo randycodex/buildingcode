@@ -42,7 +42,7 @@ export function settingsAccountSummary(account) {
   if (displayName) {
     return `Signed in as ${displayName}. ${settingsCopy.signedInAccountSuffix}`;
   }
-  const provider = String(account.authProvider || "per codes").trim() || "per codes";
+  const provider = String(account.authProvider || "Per Codes").trim() || "Per Codes";
   return `Signed in with ${provider}. ${settingsCopy.signedInAccountSuffix}`;
 }
 

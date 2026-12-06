@@ -205,7 +205,7 @@ async function main() {
       }
     });
     assert.equal(invalidReturn.response.status, 400);
-    assert.match(invalidReturn.json.error, /per codes origin/);
+    assert.match(invalidReturn.json.error, /Per Codes origin/);
 
     await withFileStoreLock(dataPath, async () => {
       const storeBeforeUsage = JSON.parse(await readFile(dataPath, "utf8"));

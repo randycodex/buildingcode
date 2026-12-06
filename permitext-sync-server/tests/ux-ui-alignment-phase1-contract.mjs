@@ -59,9 +59,9 @@ assert.match(stylesSource, /\.search-panel \.search-box \{[^}]*height: 48px;[^}]
 assert.match(stylesSource, /\.report-draft-add-controls button \{[^}]*width: auto;[^}]*height: 40px;[^}]*min-height: 40px;/, "Compact Report add controls must remain 40 pixels high.");
 assert.match(stylesSource, /\.report-draft-primary-actions button \{[^}]*width: auto;[^}]*height: 40px;[^}]*min-height: 40px;/, "Compact Report save/export controls must remain 40 pixels high.");
 assert.match(clientSource, /function confirmAccountDeletion\([\s\S]*?Type DELETE to confirm[\s\S]*?confirmButton\.disabled = true/);
-assert.match(clientSource, /I understand that deleting per codes does not cancel App Store billing\./);
-assert.match(clientSource, /per codes will delete[\s\S]*?per codes will not delete/);
-assert.match(clientSource, /Canceling Stripe billing[\s\S]*?Deleting per codes data[\s\S]*?Clearing this device[\s\S]*?Removing per codes sign-in identity/);
+assert.match(clientSource, /I understand that deleting Per Codes does not cancel App Store billing\./);
+assert.match(clientSource, /Per Codes will delete[\s\S]*?Per Codes will not delete/);
+assert.match(clientSource, /Canceling Stripe billing[\s\S]*?Deleting Per Codes data[\s\S]*?Clearing this device[\s\S]*?Removing Per Codes sign-in identity/);
 assert.match(clientSource, /Retry cleanup/);
 assert.match(clientSource, /Contact Support/);
 assert.doesNotMatch(clientSource, /clerk\?\.user\?\.delete\(\)/);

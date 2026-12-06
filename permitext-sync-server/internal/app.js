@@ -91,7 +91,7 @@ function account() {
 
 async function internalResponse(path, values = {}) {
   const current = account();
-  if (!current) throw new Error("Sign in to per codes in this browser before opening the owner console.");
+  if (!current) throw new Error("Sign in to Per Codes in this browser before opening the owner console.");
   const response = await fetch(path, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${current.sessionToken}` },
@@ -164,7 +164,7 @@ function reviewForm(testCase, options = {}) {
   }));
   const reviewer = element("input");
   reviewer.placeholder = "Reviewer";
-  reviewer.value = testCase.reviewer || "per codes owner";
+  reviewer.value = testCase.reviewer || "Per Codes owner";
   const notes = element("textarea");
   notes.rows = 3;
   notes.placeholder = "Reviewer notes";
@@ -770,7 +770,7 @@ function renderFeedbackItem(feedback) {
   const reviewer = element("input");
   reviewer.placeholder = "Reviewer";
   reviewer.setAttribute("aria-label", "Reviewer");
-  reviewer.value = feedback.triagedBy || "per codes owner";
+  reviewer.value = feedback.triagedBy || "Per Codes owner";
   const notes = element("textarea");
   notes.rows = 3;
   notes.placeholder = "Review notes";
@@ -1117,7 +1117,7 @@ function lifetimeGrantStateCopy(state) {
   }
   if (state.invitation?.status === "revoked") return "Lifetime Pro was revoked.";
   if (state.permitextAccountExists) return "This account is on Free.";
-  return "This email has yet to sign in to per codes.";
+  return "This email has yet to sign in to Per Codes.";
 }
 
 function renderLifetimeGrantResult(section) {
@@ -1134,10 +1134,10 @@ function renderLifetimeGrantResult(section) {
   const facts = element("dl", { className: "grant-facts" });
   [
     ["Clerk identity", state.clerkAccountExists ? "Found" : "Not created"],
-    ["per codes account", state.permitextAccountExists ? "Signed in before" : "Not signed in yet"],
+    ["Per Codes account", state.permitextAccountExists ? "Signed in before" : "Not signed in yet"],
     ["Invitation", state.invitation?.status || "None"],
     ["Current access", state.entitlement ? `${state.entitlement.plan || "Pro"} · ${state.entitlement.source}` : "Free / no entitlement"],
-    ["per codes user ID", state.target?.userID || "Assigned after sign-in"]
+    ["Per Codes user ID", state.target?.userID || "Assigned after sign-in"]
   ].forEach(([label, value]) => {
     facts.append(element("dt", { text: label }), element("dd", { text: value }));
   });

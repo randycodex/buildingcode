@@ -126,7 +126,7 @@ const PermitextReference = createReactInlineContentSpec(
         values: [...notebookReferenceKinds]
       },
       referenceID: { default: "" },
-      label: { default: "Linked per codes item" }
+      label: { default: "Linked Per Codes item" }
     },
     content: "none"
   },

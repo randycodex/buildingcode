@@ -6,14 +6,179 @@ if (location.hash.startsWith("#cq/") || workspaceParameters.some(key => paramete
   location.replace(`/workspace${location.search}${location.hash}`);
 }
 
-const constructionNotice = document.querySelector(".construction-notice");
-if (constructionNotice) {
-  constructionNotice.addEventListener("cancel", event => event.preventDefault());
-  constructionNotice.querySelector(".construction-notice-backdrop").addEventListener("click", () => {
-    constructionNotice.close();
-    document.querySelector("header .brand")?.focus();
+for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) {
+  const cards = Array.from(workspaceGallery.children);
+  const buttons = cards.map(card => card.querySelector("button"));
+  const titles = cards.map(card => card.querySelector("h3").textContent);
+  const pagination = workspaceGallery.parentElement.querySelector(".workspace-gallery-pagination");
+  const previews = Array.from(workspaceGallery.parentElement.querySelectorAll(".workspace-gallery-preview"), button => ({
+    button,
+    step: Number(button.dataset.step),
+    title: button.querySelector(".workspace-gallery-preview-title"),
+    image: button.querySelector("img"),
+  }));
+  const indicators = cards.map((card, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-controls", card.id);
+    button.setAttribute("aria-label", `Go to ${titles[index]} slide`);
+    return button;
   });
-  constructionNotice.showModal();
+  pagination.append(...indicators);
+  const lastIndex = cards.length - 1;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const loops = previews.length > 0;
+  const firstPosition = loops ? 1 : 0;
+  const slides = loops ? [loopCopy(cards[lastIndex]), ...cards, loopCopy(cards[0])] : cards;
+  const supportsScrollEnd = "onscrollend" in workspaceGallery;
+  let destinationPosition = null;
+  let activeIndex = -1;
+  let pendingStep = 0;
+  let scrollTimer;
+
+  function loopCopy(card) {
+    const copy = card.cloneNode(true);
+    copy.removeAttribute("id");
+    copy.setAttribute("aria-hidden", "true");
+    copy.inert = true;
+    copy.querySelector("img").loading = "eager";
+    return copy;
+  }
+
+  function slideLeft(position) {
+    return slides[position].offsetLeft - slides[0].offsetLeft;
+  }
+
+  function scrollPosition() {
+    const step = slideLeft(1);
+    return step ? Math.max(0, Math.min(slides.length - 1, Math.round(workspaceGallery.scrollLeft / step))) : firstPosition;
+  }
+
+  function selectedIndex() {
+    return wrapIndex((destinationPosition ?? scrollPosition()) - firstPosition);
+  }
+
+  function wrapIndex(index) {
+    return (index + cards.length) % cards.length;
+  }
+
+  function updateSlideState() {
+    const current = selectedIndex();
+    if (current === activeIndex) return;
+    buttons.forEach((button, index) => {
+      const label = index === current
+        ? `Next workspace, ${titles[wrapIndex(index + 1)]}`
+        : `Show ${titles[index]}`;
+      if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
+      if (previews.length) button.tabIndex = index === current ? 0 : -1;
+    });
+    for (const { button, step, title, image } of previews) {
+      const index = wrapIndex(current + step);
+      const direction = step < 0 ? "Previous" : "Next";
+      title.textContent = titles[index];
+      image.src = cards[index].querySelector("img").src;
+      button.setAttribute("aria-label", `${direction} workspace, ${titles[index]}`);
+    }
+    indicators[activeIndex]?.removeAttribute("aria-current");
+    indicators[current].setAttribute("aria-current", "true");
+    activeIndex = current;
+  }
+
+  function showSlide(position) {
+    const left = slideLeft(position);
+    if (destinationPosition === position || (destinationPosition === null && Math.abs(workspaceGallery.scrollLeft - left) < 1)) return;
+    pendingStep = 0;
+    const animate = !reducedMotion.matches;
+    destinationPosition = animate ? position : null;
+    workspaceGallery.scrollTo({
+      left,
+      behavior: animate ? "smooth" : "auto",
+    });
+    if (animate) updateSlideState();
+    else syncAfterScroll();
+  }
+
+  function stepSlide(step) {
+    const position = (destinationPosition ?? scrollPosition()) + step;
+    if (position < 0 || position >= slides.length) {
+      pendingStep = step;
+      return;
+    }
+    showSlide(position);
+  }
+
+  function syncAfterScroll() {
+    destinationPosition = null;
+    const position = scrollPosition();
+    const realPosition = firstPosition + wrapIndex(position - firstPosition);
+    // Move from an end copy to the identical real card after it has snapped into view.
+    if (position !== realPosition) workspaceGallery.scrollLeft = slideLeft(realPosition);
+    updateSlideState();
+    const step = pendingStep;
+    pendingStep = 0;
+    if (step) stepSlide(step);
+  }
+
+  if (loops) {
+    workspaceGallery.prepend(slides[0]);
+    workspaceGallery.append(slides[slides.length - 1]);
+  }
+  const initialIndex = cards.findIndex(card => `#${card.id}` === location.hash);
+  workspaceGallery.scrollLeft = slideLeft(firstPosition + Math.max(0, initialIndex));
+
+  buttons.forEach((button, index) => {
+    let wasCenteredOnPress;
+    button.addEventListener("pointerdown", () => {
+      wasCenteredOnPress = index === selectedIndex();
+    });
+    button.addEventListener("click", event => {
+      const centered = (event.detail > 0 ? wasCenteredOnPress : undefined) ?? (index === selectedIndex());
+      const target = centered ? wrapIndex(index + 1) : index;
+      if (loops && centered) stepSlide(1);
+      else showSlide(firstPosition + target);
+      if (event.detail === 0) buttons[target].focus({ preventScroll: true });
+      wasCenteredOnPress = undefined;
+    });
+    button.disabled = false;
+  });
+
+  indicators.forEach((indicator, index) => {
+    indicator.addEventListener("click", () => showSlide(firstPosition + index));
+  });
+
+  for (const { button, step } of previews) {
+    button.addEventListener("click", () => stepSlide(step));
+  }
+
+  workspaceGallery.addEventListener("scroll", () => {
+    updateSlideState();
+    if (!supportsScrollEnd) {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(syncAfterScroll, 100);
+    }
+  }, { passive: true });
+  workspaceGallery.addEventListener("scrollend", syncAfterScroll);
+  workspaceGallery.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const next = selectedIndex() + direction;
+    const target = loops ? wrapIndex(next) : Math.max(0, Math.min(lastIndex, next));
+    if (loops) stepSlide(direction);
+    else showSlide(target);
+    if (event.target !== workspaceGallery) buttons[target].focus({ preventScroll: true });
+  });
+  new ResizeObserver(() => {
+    if (loops && activeIndex >= 0) {
+      workspaceGallery.scrollLeft = slideLeft(firstPosition + activeIndex);
+      pendingStep = 0;
+    }
+    syncAfterScroll();
+  }).observe(workspaceGallery);
+  workspaceGallery.setAttribute("data-enhanced", "");
+  updateSlideState();
+  for (const { button } of previews) button.hidden = false;
+  pagination.hidden = false;
 }
 
 // Refresh an existing offline installation; do not install one for marketing visitors.

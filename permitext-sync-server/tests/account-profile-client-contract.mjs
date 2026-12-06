@@ -27,7 +27,7 @@ const profileStart = source.indexOf("function profileNeedsName(account) {");
 const profileEnd = source.indexOf("\nfunction profileNeedsSetup", profileStart);
 assert(profileStart >= 0 && profileEnd > profileStart);
 vm.runInContext(source.slice(profileStart, profileEnd), context);
-for (const displayName of ["", "per codes account", "Permitext account", "Apple account", "Web browser"]) {
+for (const displayName of ["", "Per Codes account", "per codes account", "Permitext account", "Apple account", "Web browser"]) {
   assert.equal(context.profileNeedsName({ displayName }), true, `${displayName || "Empty name"} must still require profile setup`);
 }
 for (const displayName of ["Randy R", "Permitext User", "per codes Studio"]) {

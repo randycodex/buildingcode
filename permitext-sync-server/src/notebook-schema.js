@@ -69,7 +69,7 @@ function tiptapInlineToBlockNote(node) {
       props: {
         referenceKind: String(node.attrs?.referenceKind || ""),
         referenceID: String(node.attrs?.referenceID || ""),
-        label: String(node.attrs?.label || "Linked per codes item")
+        label: String(node.attrs?.label || "Linked Per Codes item")
       }
     };
   }

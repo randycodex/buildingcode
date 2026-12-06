@@ -50051,7 +50051,7 @@ function EX(e) {
 		props: {
 			referenceKind: String(e.attrs?.referenceKind || ""),
 			referenceID: String(e.attrs?.referenceID || ""),
-			label: String(e.attrs?.label || "Linked per codes item")
+			label: String(e.attrs?.label || "Linked Per Codes item")
 		}
 	} : null;
 }
@@ -51472,7 +51472,7 @@ var GZ = wB({
 			values: [...SX]
 		},
 		referenceID: { default: "" },
-		label: { default: "Linked per codes item" }
+		label: { default: "Linked Per Codes item" }
 	},
 	content: "none"
 }, {

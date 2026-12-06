@@ -9,37 +9,14 @@ import { parse } from "parse5";
 const source = await readFile(new URL("../public/marketing/home.js", import.meta.url), "utf8");
 function entry(search = "", hash = "", standalone = false) {
   const redirects = [];
-  let dismissNotice;
-  let cancelNotice;
-  let brandFocused = false;
-  const notice = {
-    open: false,
-    showModal() { this.open = true; },
-    close() { this.open = false; },
-    addEventListener(event, handler) { if (event === "cancel") cancelNotice = handler; },
-    querySelector: selector => selector === ".construction-notice-backdrop"
-      ? { addEventListener: (event, handler) => { if (event === "click") dismissNotice = handler; } }
-      : null
-  };
   vm.runInNewContext(source, {
     URLSearchParams,
     location: { search, hash, replace: value => redirects.push(value) },
     matchMedia: () => ({ matches: standalone }),
     navigator: {}, window: {},
-    document: { querySelector: selector => ({
-      ".construction-notice": notice,
-      "header .brand": { focus: () => { brandFocused = true; } }
-    })[selector] },
+    document: { querySelector: () => null, querySelectorAll: () => [] },
     addEventListener() {}
   });
-  assert.equal(notice.open, true);
-  let canceled = false;
-  cancelNotice({ preventDefault: () => { canceled = true; } });
-  assert.equal(canceled, true);
-  assert.equal(notice.open, true);
-  dismissNotice();
-  assert.equal(notice.open, false);
-  assert.equal(brandFocused, true);
   return redirects;
 }
 const homepageEntry = [];
@@ -69,9 +46,7 @@ try {
   for (const path of ["/homepage-original", "/homepage-columns", "/homepage-columns-three", "/homepage-norma"]) assert.equal((await request(path, 308)).headers.get("location"), "/");
   assert.match(home, /FIND YOUR WAY THROUGH NYC CODES/);
   assert.match(home, /marketing\/home.js/);
-  assert.match(home, /<dialog class="construction-notice"/);
-  assert.match(home, /This site is still under construction/);
-  assert.match(home, /aria-label="Dismiss construction notice"/);
+  assert.doesNotMatch(home, /construction-notice|This site is still under construction/);
   assert.match(home, /<html lang="en">/);
   assert.match(home, /:root\{color-scheme:light;/);
   assert.match(home, /@media\(prefers-color-scheme:dark\)\{:root\{color-scheme:dark;/);

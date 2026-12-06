@@ -25,7 +25,7 @@ const reportDraftsStoreName = "report-drafts";
 const notebookProjectsStoreName = "notebook-projects";
 const deletedAccountsStoreName = "deleted-accounts";
 const activeLibraryKey = "active-library";
-const shellCacheName = "permitext-pro-shell-v2769";
+const shellCacheName = "permitext-pro-shell-v2770";
 const shellAssetVersion = "20261025-workspace-chrome-v1379";
 const offlineAssetVersion = "20260901-2014-code-assets-v15";
 const offlineAssetCacheName = `permitext-pro-code-assets-${offlineAssetVersion}`;
@@ -47,6 +47,7 @@ const shellURLs = [
   "/web/workflow-views.js?v=16",
   "/web/active-code-sources.js",
   "/web/offline-code-metadata.js?v=2",
+  "/web/code-reference-resolution.js?v=2",
   "/web/code-reference-resolution.js?v=3",
   "/web/downloaded-library.js?v=17",
   "/web/downloaded-library-worker.js?v=17",
@@ -109,8 +110,8 @@ const shellURLs = [
   "/web/return-sync.js?v=1",
   "/web/project-update-policy.js?v=2",
   "/web/project-fact-edits.js?v=1",
-  "/web/web-client-version.js?v=20261206-workspace-polish-v2769",
-  "/web/web-app-update.js?v=20261119-update-notice-v4",
+  "/web/web-client-version.js?v=20261206-homepage-brand-v2770",
+  "/web/web-app-update.js?v=20261206-homepage-brand-v2770",
   "/web/research-delete-controls.js?v=14",
   "/web/assistant-composer-hint.js?v=1",
   "/web/research-related-provisions.js?v=3",
@@ -132,22 +133,22 @@ const shellURLs = [
   "/web/reader-tabs.js?v=5",
   "/workspace",
   "/",
-  "/marketing/home.js?v=20260921-theme-switch-v1",
-  "/web/manifest.webmanifest?v=20260919-workspace-entry-v1",
+  "/marketing/home.js?v=20261206-homepage-brand-v2770",
+  "/web/manifest.webmanifest?v=20261206-homepage-brand-v2770",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
-  "/web/styles.css?v=20261206-workspace-polish-v2769",
+  "/web/styles.css?v=20261206-homepage-brand-v2770",
   "/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0",
   "/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0",
   "/web/fonts/source-serif-4-latin-wght-normal.woff2",
   "/web/fonts/source-serif-4-latin-wght-italic.woff2",
-  "/web/app.js?v=20261206-workspace-polish-v2769",
-  "/web/settings-copy.js?v=20261205-pro-checkout-v9",
+  "/web/app.js?v=20261206-homepage-brand-v2770",
+  "/web/settings-copy.js?v=20261206-homepage-brand-v2770",
   "/web/project-artifact-checkpoints.js?v=20260817-research-live-sync-v3",
   "/web/research-progress.js?v=20261005-natural-recovery-v127",
   "/web/research-failure-recovery.js?v=20261005-natural-recovery-v4",
   "/web/client-reliability.js?v=20260923-request-cancellation-v2",
-  "/web/offline-storage.js?v=20261206-workspace-polish-v2769",
+  "/web/offline-storage.js?v=20261206-homepage-brand-v2770",
   "/web/research-intent-state.js?v=20261010-project-message-timeout-v780",
   "/web/sync-conflict-resolution.js?v=20260914-question-opt-in-v2",
   "/web/column-expansion.js?v=20261111-selective-menus-v3",
@@ -160,11 +161,11 @@ const shellURLs = [
   "/web/code-question-client-state.js?v=20261115-project-url-state-v5",
   "/web/code-question-server.js?v=20260817-adaptive-research-answer-v1",
   "/web/code-question-legacy.js?v=20260806-code-question-legacy-v1",
-  "/web/code-question-issue.js?v=20260803-code-question-issue-v1",
+  "/web/code-question-issue.js?v=20261206-homepage-brand-v2770",
   "/web/code-question-define.js?v=20260803-code-question-analyze-v3",
   "/web/code-question-evidence.js?v=20260807-code-question-phase5a-v1",
-  "/web/code-question-analysis.js?v=20260817-adaptive-research-answer-v1",
-  "/web/code-question-review.js?v=20260803-code-question-review-v1",
+  "/web/code-question-analysis.js?v=20261206-homepage-brand-v2770",
+  "/web/code-question-review.js?v=20261206-homepage-brand-v2770",
   "/web/code-references.js?v=20261124-code-reference-links-v20",
   "/web/sync-identity.js?v=20261021-identity-fast-path-v8",
   "/web/private-workspace-state.js?v=20260912-account-recovery-v8",
@@ -1107,7 +1108,7 @@ export async function prepareOfflineShell() {
       // Keep this document's proven shell; fetching its obsolete manifest from
       // the newer server would mix generations or fail an otherwise usable download.
       if (!navigator.serviceWorker.controller || !(await hasCoherentCachedShell(cache))) {
-        throw new Error("The app update is ready, but this tab's offline app is incomplete. Close all per codes tabs and reopen the app before preparing offline access.");
+        throw new Error("The app update is ready, but this tab's offline app is incomplete. Close all Per Codes tabs and reopen the app before preparing offline access.");
       }
       return registration;
     }

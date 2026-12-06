@@ -496,7 +496,7 @@ assert.deepEqual(boundedCitationAnalysis.controllingProvisions, [{
 }]);
 assert.deepEqual(boundedCitationAnalysis.unresolvedProjectFacts, []);
 assert.deepEqual(boundedCitationAnalysis.highValueFollowUpQuestions, []);
-assert.deepEqual(boundedCitationAnalysis.evidenceLimitations, ["per codes limited this answer to the enacted section identified by the user's exact citation."]);
+assert.deepEqual(boundedCitationAnalysis.evidenceLimitations, ["Per Codes limited this answer to the enacted section identified by the user's exact citation."]);
 // Replay the live failure's internal diagnostics through initial and revised
 // exact-citation formatting. Diagnostics must remain available to retrieval,
 // but cannot become claims in the user-facing answer.
@@ -572,7 +572,7 @@ assert.deepEqual(deterministicTurnAnalysis.unresolvedProjectFacts, [
 ]);
 assert.deepEqual(
   deterministicTurnAnalysis.evidenceLimitations,
-  ["per codes limited this answer to the enacted evidence assembled for the current question."],
+  ["Per Codes limited this answer to the enacted evidence assembled for the current question."],
   "Internal retrieval diagnostics must not become model-visible legal evidence limitations."
 );
 assert.doesNotThrow(
@@ -631,7 +631,7 @@ assert.deepEqual(
   }, boundedCitationAnalysis),
   {
     answerText: "Section 101.1 supplies the requested title.",
-    evidenceLimitations: ["per codes limited this answer to the enacted section identified by the user's exact citation."]
+    evidenceLimitations: ["Per Codes limited this answer to the enacted section identified by the user's exact citation."]
   },
   "An exact-citation answer must use the deterministic retrieval boundary instead of a model-invented limitation."
 );

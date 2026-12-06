@@ -56,7 +56,7 @@ assert(!webIndex.includes('data-profile-edit="publicUsername"'));
 assert(!webApp.includes('name="publicUsername"'));
 assert(!iosSettings.includes('TextField("Username'));
 assert(!iosSettings.includes('Text("@\\(username)")'));
-assert(webApp.includes('accountIdentityName.textContent = account.displayName || "per codes account"'));
+assert(webApp.includes('accountIdentityName.textContent = account.displayName || "Per Codes account"'));
 assert(webApp.includes('accountIdentityEmail.textContent = account.email || "Email unavailable"'));
 assert(webApp.includes('accountCopy.textContent = account ? "" : settingsAccountSummary(null)'));
 assert(webApp.includes('replaceActiveAccount(null);\n      panel.closest(".account-dialog")?.close();'));

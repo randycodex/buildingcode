@@ -18,8 +18,8 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261206-workspace-polish-v2769";
-import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261206-homepage-brand-v2770";
+import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
 import { automaticContentUpdatesEnabled, projectUpdateApplyBlocker } from "./project-update-policy.js?v=2";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261205-pro-checkout-v9";
+} from "./settings-copy.js?v=20261206-homepage-brand-v2770";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261206-workspace-polish-v2769";
+} from "./offline-storage.js?v=20261206-homepage-brand-v2770";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -313,7 +313,7 @@ import {
   transferAnalysisCitations,
   updateConclusionDraft,
   useAnalysisAsStartingPoint
-} from "./code-question-analysis.js?v=20260817-adaptive-research-answer-v1";
+} from "./code-question-analysis.js?v=20261206-homepage-brand-v2770";
 import {
   adaptLegacyReviewThread,
   appendReviewComment,
@@ -324,13 +324,13 @@ import {
   normalizeReviewWorkspace,
   transitionReviewRequest,
   unresolvedBlockingRequests
-} from "./code-question-review.js?v=20260803-code-question-review-v1";
+} from "./code-question-review.js?v=20261206-homepage-brand-v2770";
 import {
   codeMemoReadiness,
   emptyIssueWorkspace,
   issuedRecordStatus,
   normalizeIssueWorkspace
-} from "./code-question-issue.js?v=20260803-code-question-issue-v1";
+} from "./code-question-issue.js?v=20261206-homepage-brand-v2770";
 import {
   emptyLegacyWorkspace,
   filterLegacyItems,
@@ -392,7 +392,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261206-note-formatting-v15";
+const notebookClientVersion = "20261206-homepage-brand-v2770";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -2172,9 +2172,9 @@ async function prepareWebAppReload() {
   const identity = captureAccountRequest(), editingGeneration = projectUpdateEditingGeneration;
   const blocked = message => ({ message });
   if (workspaceRestoreError || workspaceMigrationError) {
-    return blocked("per codes could not restore this workspace. Keep this tab open and resolve its recovery notice before updating.");
+    return blocked("Per Codes could not restore this workspace. Keep this tab open and resolve its recovery notice before updating.");
   }
-  if (activeResearchProgress.size) return blocked("Wait for the Assistant to finish, then update per codes.");
+  if (activeResearchProgress.size) return blocked("Wait for the Assistant to finish, then update Per Codes.");
   try {
     await Promise.all([...notebookColumnMounts.values()].map(mount => mount.persistDraft?.()));
     flushSearchQueryPersistence(); flushResearchDraftPersistence(); saveWorkspaceState();
@@ -2198,13 +2198,13 @@ async function prepareWebAppReload() {
     if ([...document.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open]')]
       .some(node => node !== projectMenu && node !== projectDetailsScreen?.element &&
         node.getClientRects().length && !node.hidden)) {
-      return blocked("Close the open dialog, then update per codes.");
+      return blocked("Close the open dialog, then update Per Codes.");
     }
     if (track.classList.contains("is-resizing") || track.querySelector('.workspace-panel.is-dragging')) {
-      return blocked("Finish resizing or moving the column, then update per codes.");
+      return blocked("Finish resizing or moving the column, then update Per Codes.");
     }
     return true;
-  } catch { return blocked("per codes could not save your work on this device. Keep this tab open and try again before updating."); }
+  } catch { return blocked("Per Codes could not save your work on this device. Keep this tab open and try again before updating."); }
 }
 
 function workspaceTransitionPaneLabel(paneID) {
@@ -4497,7 +4497,7 @@ function renderProjectWorkboard(project) {
   const isGeneric = projectDetailMatches(identity, genericWorkboardIdentity);
   const remoteRevision = isGeneric ? "" : syncedWorkboardForProject(projectID)?.updatedAt || "";
   const syncEnabled = !isGeneric && Boolean(activeAccount());
-  const projectName = isGeneric ? "per codes" : identity.name || identity.title || "Project";
+  const projectName = isGeneric ? "Per Codes" : identity.name || identity.title || "Project";
   let heading = mounted.panel.querySelector(":scope > .panel-title");
   if (!heading) {
     heading = document.createElement("h2");
@@ -4611,7 +4611,7 @@ async function detachProjectWorkboard(project) {
   if (!popup) {
     await showWebNotice(
       "Workboard window blocked",
-      "Allow pop-ups for per codes, then try opening the Workboard again."
+      "Allow pop-ups for Per Codes, then try opening the Workboard again."
     );
     return;
   }
@@ -7835,7 +7835,7 @@ function codeTrustProfile(prefix = "BC", codeVersion = "") {
       authority: "New York City Department of Buildings",
       sourceLabel: "official NYC 2014 Construction Codes",
       sourceURL: "https://www.nyc.gov/site/buildings/codes/2014-construction-codes.page",
-      boundary: "Applicability is project-specific and may depend on the application filing date. per codes uses the official DOB consolidated archive and flags unresolved extraction discrepancies for review.",
+      boundary: "Applicability is project-specific and may depend on the application filing date. Per Codes uses the official DOB consolidated archive and flags unresolved extraction discrepancies for review.",
       verificationLabel: "Official source package checked",
       verifiedOn: "2026-09-01"
     };
@@ -8466,13 +8466,13 @@ function loadReleaseIdentity() {
 
 function feedbackURL(releaseID = "unknown") {
   const parameters = new URLSearchParams({
-    subject: `per codes feedback — release ${releaseID}`,
+    subject: `Per Codes feedback — release ${releaseID}`,
     body: [
       "What happened?",
       "",
       "What did you expect?",
       "",
-      `per codes release: ${releaseID}`
+      `Per Codes release: ${releaseID}`
     ].join("\n")
   });
   return `mailto:support@per.codes?${parameters.toString()}`;
@@ -8681,7 +8681,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261121-account-dependencies-v6");
+  return import("/web/account-verification-assets/account-verification.js?v=20261206-homepage-brand-v2770");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -8989,16 +8989,16 @@ function showWebNotice(title, message, options = {}) {
 
 function accountDeletionBillingMessage({ appleManaged, stripeManaged, lifetimeGrant }) {
   if (appleManaged && stripeManaged) {
-    return "Your Stripe subscription will be canceled first. Deleting per codes does not cancel your App Store subscription; Apple may continue billing you.";
+    return "Your Stripe subscription will be canceled first. Deleting Per Codes does not cancel your App Store subscription; Apple may continue billing you.";
   }
   if (appleManaged) {
-    return "Deleting per codes does not cancel your App Store subscription. Apple may continue billing you.";
+    return "Deleting Per Codes does not cancel your App Store subscription. Apple may continue billing you.";
   }
   if (stripeManaged) {
     return "Your Stripe subscription will be canceled first. If cancellation cannot be confirmed, nothing will be deleted.";
   }
   if (lifetimeGrant) return "Your Lifetime Pro grant will be permanently removed.";
-  return "No recurring per codes subscription is linked to this account.";
+  return "No recurring Per Codes subscription is linked to this account.";
 }
 
 function accountDeletionList(title, items) {
@@ -9033,20 +9033,20 @@ function confirmAccountDeletion({ appleManaged, stripeManaged, lifetimeGrant }) 
   const heading = document.createElement("h2");
   heading.className = "web-warning-title";
   heading.id = titleID;
-  heading.textContent = "Delete per codes account?";
+  heading.textContent = "Delete Per Codes account?";
   const warning = document.createElement("p");
   warning.className = "account-deletion-permanent-warning";
   warning.id = descriptionID;
   warning.textContent = "This is permanent and cannot be undone.";
-  const deleteList = accountDeletionList("per codes will delete", [
-    "Your per codes account and sign-in sessions",
+  const deleteList = accountDeletionList("Per Codes will delete", [
+    "Your Per Codes account and sign-in sessions",
     "Saved passages and notes",
     "Projects and their stored content",
     "Research history and reports",
     "Private images and synchronized data",
     "Entitlements and organizations you own",
     "Unused additional Research turns (they are forfeited and are not automatically refunded)",
-    "per codes data stored on this device"
+    "Per Codes data stored on this device"
   ]);
   const billing = document.createElement("section");
   billing.className = "account-deletion-disclosure account-deletion-billing";
@@ -9069,11 +9069,11 @@ function confirmAccountDeletion({ appleManaged, stripeManaged, lifetimeGrant }) 
     appleAcknowledgment = document.createElement("input");
     appleAcknowledgment.type = "checkbox";
     const acknowledgmentCopy = document.createElement("span");
-    acknowledgmentCopy.textContent = "I understand that deleting per codes does not cancel App Store billing.";
+    acknowledgmentCopy.textContent = "I understand that deleting Per Codes does not cancel App Store billing.";
     acknowledgmentLabel.append(appleAcknowledgment, acknowledgmentCopy);
     billing.append(acknowledgmentLabel);
   }
-  const preserveList = accountDeletionList("per codes will not delete", [
+  const preserveList = accountDeletionList("Per Codes will not delete", [
     "Your Google/Gmail, Apple, or Microsoft account",
     "Records retained by Apple, Stripe, or Clerk for billing or legal purposes",
     "A minimal purchase-ownership record used to prevent fraud and restore qualifying purchases"
@@ -9151,7 +9151,7 @@ function openAccountDeletionProgress() {
   const heading = document.createElement("h2");
   heading.className = "web-warning-title";
   heading.id = titleID;
-  heading.textContent = "Deleting per codes account";
+  heading.textContent = "Deleting Per Codes account";
   const summary = document.createElement("p");
   summary.className = "web-warning-message account-deletion-result-summary";
   summary.textContent = "Keep this window open until every stage finishes.";
@@ -9160,9 +9160,9 @@ function openAccountDeletionProgress() {
   const stageRows = new Map();
   [
     ["billing", "Canceling Stripe billing"],
-    ["data", "Deleting per codes data"],
+    ["data", "Deleting Per Codes data"],
     ["device", "Clearing this device"],
-    ["identity", "Removing per codes sign-in identity"]
+    ["identity", "Removing Per Codes sign-in identity"]
   ].forEach(([key, label]) => {
     const row = document.createElement("li");
     row.dataset.status = "pending";
@@ -9343,7 +9343,7 @@ function openWebTextPrompt({
 
 function stripeRestoreIDError(value) {
   const restoreID = String(value || "").trim();
-  if (!restoreID) return "Enter the Stripe ID from your per codes receipt.";
+  if (!restoreID) return "Enter the Stripe ID from your Per Codes receipt.";
   if (!/^(?:cs_|sub_)[A-Za-z0-9_]+$/.test(restoreID)) {
     return "Use a Stripe checkout session ID beginning with cs_ or a subscription ID beginning with sub_.";
   }
@@ -9371,7 +9371,7 @@ function openStripeRestoreDialog(onSubmit) {
   const body = document.createElement("p");
   body.className = "web-warning-message";
   body.id = messageID;
-  body.textContent = "Copy the checkout session or subscription ID from your per codes Stripe receipt.";
+  body.textContent = "Copy the checkout session or subscription ID from your Per Codes Stripe receipt.";
   const label = document.createElement("label");
   label.className = "web-warning-field";
   label.htmlFor = inputID;
@@ -11776,7 +11776,7 @@ function syncWorkspaceDocumentTitle() {
   if (detachedProjectWindow) return;
   const project = !pendingProjectWorkspaceLink && workspacePrivatePresentationAllowed() ? workspaceProject() : null;
   const name = String(project?.name || project?.title || '').replace(/\s+/g, ' ').trim();
-  const title = name ? `${name} · per codes` : 'per codes workspace';
+  const title = name ? `${name} · Per Codes` : 'Per Codes workspace';
   if (document.title !== title) document.title = title;
 }
 
@@ -12983,7 +12983,7 @@ async function completeClerkPermitextSignIn(config) {
   const linkFrom = existingAccount && existingAccount.userID !== targetUserID
     ? { accountUserID: existingAccount.userID, sessionToken: existingAccount.sessionToken }
     : undefined;
-  const displayName = clerkUser.fullName || clerkUser.firstName || "per codes account";
+  const displayName = clerkUser.fullName || clerkUser.firstName || "Per Codes account";
   const completeSignIn = async () => {
     if (linkFrom) await requireAccountLinkWorkSaved(existingAccount, requestIdentity);
     requireCurrentAccountRequest(requestIdentity);
@@ -25873,7 +25873,7 @@ function renderResearchInterpretation(container, result, options = {}) {
     ? [
         `Based on ${enactedCount} enacted ${enactedCount === 1 ? "provision" : "provisions"}`,
         sourceSummary.userPinnedCount ? `${sourceSummary.userPinnedCount} pinned by you` : "",
-        sourceSummary.permitextDiscoveredCount ? `${sourceSummary.permitextDiscoveredCount} identified by per codes` : "",
+        sourceSummary.permitextDiscoveredCount ? `${sourceSummary.permitextDiscoveredCount} identified by Per Codes` : "",
         sourceSummary.crossReferenceCount ? `${sourceSummary.crossReferenceCount} cross-references reviewed` : ""
       ].filter(Boolean).join(" · ")
     : researchAnswerHasVerificationRecovery(result)
@@ -26287,7 +26287,7 @@ async function projectsWithOrganizationAccess(projects = []) {
   return mergeProjectsWithOrganizationAccess(projects, workspace);
 }
 
-async function readProjectReportFile(projectID, file, title = "per codes Project Report") {
+async function readProjectReportFile(projectID, file, title = "Per Codes Project Report") {
   const requestIdentity = captureAccountRequest();
   const account = activeAccount();
   if (!account) throw new Error("Sign in from Account to download private Project Reports.");
@@ -26309,12 +26309,12 @@ async function readProjectReportFile(projectID, file, title = "per codes Project
   }
   const blob = await response.blob();
   requireCurrentAccountRequest(requestIdentity);
-  const safeTitle = String(title || "per codes Project Report")
+  const safeTitle = String(title || "Per Codes Project Report")
     .replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "per-codes-Project-Report";
   return { pdfBlob: blob, filename: `${safeTitle}-v${file.reportVersion || 1}-${file.format || "report"}.pdf` };
 }
 
-async function downloadProjectReportFile(projectID, file, title = "per codes Project Report") {
+async function downloadProjectReportFile(projectID, file, title = "Per Codes Project Report") {
   const packet = await readProjectReportFile(projectID, file, title);
   const url = URL.createObjectURL(packet.pdfBlob);
   const anchor = document.createElement("a");
@@ -27315,7 +27315,7 @@ async function persistResearchCandidateDisposition(candidate, disposition, quest
     const conversation = await startLinkedResearchForCodeDecision(questionID, { open: false });
     conversationID = String(conversation?.id || "").trim();
   }
-  if (!conversationID) throw new Error("per codes could not open the linked Research conversation.");
+  if (!conversationID) throw new Error("Per Codes could not open the linked Research conversation.");
   state.researchConversationID = conversationID;
   const dispositionAccount = activeAccount();
   const dispositionContext = {
@@ -27638,7 +27638,7 @@ function renderEvidenceDiscovery(container) {
         const maximumSelections = Number(visualRequirement?.maximumSelections || 4);
         const selectedVisualSourceIDs = new Set(candidate.selectedVisualSourceIDs || []);
         const visualSourcesSummary = document.createElement("p");
-        visualSourcesSummary.textContent = `${candidate.visualSources.length}${visualRequirementCount ? ` of ${visualRequirementCount}` : ""} official assets verified by content hash. Select only the applicable image${maximumSelections === 1 ? "" : "s"} (up to ${maximumSelections}); per codes will preserve the selected bytes with the Research record.`;
+        visualSourcesSummary.textContent = `${candidate.visualSources.length}${visualRequirementCount ? ` of ${visualRequirementCount}` : ""} official assets verified by content hash. Select only the applicable image${maximumSelections === 1 ? "" : "s"} (up to ${maximumSelections}); Per Codes will preserve the selected bytes with the Research record.`;
         const visualSourcesDetails = document.createElement("details");
         visualSourcesDetails.open = candidate.visualReviewOpen === true;
         visualSourcesDetails.addEventListener("toggle", () => {
@@ -27871,7 +27871,7 @@ function renderEvidenceDiscovery(container) {
           if (!researchOpenContextIsCurrent(prepareContext)) return;
           targetConversationID = String(linkedConversation?.id || "").trim();
           if (!targetConversationID) {
-            throw new Error("per codes could not start the question’s linked Research conversation.");
+            throw new Error("Per Codes could not start the question’s linked Research conversation.");
           }
         }
         const selectedPassages = approved.map((candidate) => ({
@@ -29330,7 +29330,7 @@ async function renderLegacyResearch(paneID = "utility:analysis") {
     const heading = document.createElement("h3");
     heading.textContent = "Sign in to keep private research history";
     const copy = document.createElement("p");
-    copy.textContent = "Research conversations are stored with your per codes account and stay separate from official code content.";
+    copy.textContent = "Research conversations are stored with your Per Codes account and stay separate from official code content.";
     const button = document.createElement("button");
     button.className = "ghost-button";
     button.type = "button";
@@ -34451,7 +34451,7 @@ async function renderProjectNotebook(project, options = {}) {
   } catch (error) {
     if (disposed || !isCurrentAccountRequest(requestIdentity)) return panel;
     status.textContent = error.payload?.code === "PRO_REQUIRED_NOTEBOOK"
-      ? "The Project Notebook is included with per codes Pro."
+      ? "The Project Notebook is included with Per Codes Pro."
       : `Notebook unavailable: ${error.message}`;
     showDraftStatus(status.textContent);
     await appendNotebookDeviceRecovery(shell, projectID, requestIdentity);
@@ -34857,7 +34857,7 @@ async function renderProjectReportDraft(project, resume = null) {
   let reportOptions = {
     templates: [],
     defaultReportTemplateID: "permitext-standard",
-    branding: { displayName: "per codes", accentColorHex: "#a65318" }
+    branding: { displayName: "Per Codes", accentColorHex: "#a65318" }
   };
   let selectedReportTemplateID = "permitext-standard";
   let activeDraft = emptyProjectReportDraft(identity);
@@ -37030,7 +37030,7 @@ async function renderProjectReportDraft(project, resume = null) {
   } catch (error) {
     if (disposed || !isCurrentAccountRequest(requestIdentity) || activeWorkspaceID !== requestWorkspaceID) return panel;
     showStatusError(error.payload?.code === "PRO_REQUIRED_EXPORTS"
-      ? "Professional Project Reports are included with per codes Pro."
+      ? "Professional Project Reports are included with Per Codes Pro."
       : `Report unavailable: ${error.message}`);
     const retry = document.createElement("button");
     retry.type = "button";
@@ -37671,7 +37671,7 @@ function projectCollaborationArtifacts(foundation, type) {
 function projectCollaborationActor(item, prefix = "createdBy") {
   const displayName = String(item?.[`${prefix}DisplayName`] || "").trim();
   const userID = String(item?.[`${prefix}UserID`] || "").trim();
-  return displayName || (userID === activeAccount()?.userID ? "You" : userID) || "per codes professional";
+  return displayName || (userID === activeAccount()?.userID ? "You" : userID) || "Per Codes professional";
 }
 
 function projectCollaborationAccess(identity, permission) {
@@ -38104,7 +38104,7 @@ function coordinationActivityActor(event, foundation) {
     (foundation?.coordinationAssignees || [])
       .find((assignee) => assignee.userID === actorUserID)?.displayName ||
     (actorUserID === activeAccount()?.userID ? "You" : actorUserID) ||
-    "per codes professional";
+    "Per Codes professional";
 }
 
 function coordinationCommentsByThread(foundation) {
@@ -38889,7 +38889,7 @@ function appendProjectReportExports(content, identity, foundation) {
     row.className = "project-report-export";
     const copy = document.createElement("div");
     const name = document.createElement("strong");
-    name.textContent = artifact.payload.title || "per codes Project Report";
+    name.textContent = artifact.payload.title || "Per Codes Project Report";
     const meta = document.createElement("span");
     meta.textContent = [
       artifact.payload.reportVersion ? `Version ${artifact.payload.reportVersion}` : "",
@@ -44939,7 +44939,7 @@ function renderFirmStandardsEditor(organization, setFirmStatus) {
       : "Research usage will appear after this workspace refreshes.";
     const retentionNotice = document.createElement("p");
     retentionNotice.className = "settings-firm-muted";
-    retentionNotice.textContent = "Retention is policy metadata only. per codes will not automatically delete Project data.";
+    retentionNotice.textContent = "Retention is policy metadata only. Per Codes will not automatically delete Project data.";
     const billingNotice = document.createElement("p");
     billingNotice.className = "settings-firm-muted";
     billingNotice.textContent = `${organization.billingIdentity.status} billing state · ${organization.billingIdentity.seatLimit} seats. Billing identifiers and subscription operations remain server-only.`;
@@ -45270,7 +45270,7 @@ async function renderFirmWorkspaceSettings(panel, settingsProjects, setStatus) {
             }
           });
           invitationResult.append(link, copyButton);
-          setFirmStatus("Invitation created. per codes does not email it yet; send the private link directly.");
+          setFirmStatus("Invitation created. Per Codes does not email it yet; send the private link directly.");
         } catch (error) {
           setFirmStatus(error.message || "The invitation could not be created.", true);
           inviteButton.disabled = false;
@@ -45470,7 +45470,7 @@ function wireSettingsCardCollapsing(panel) {
 
 function profileNeedsName(account) {
   // Existing accounts may still carry the former generated placeholder.
-  return !String(account?.displayName || "").trim() || ["per codes account", "Permitext account", "Apple account", "Web browser"].includes(account.displayName);
+  return !String(account?.displayName || "").trim() || ["Per Codes account", "per codes account", "Permitext account", "Apple account", "Web browser"].includes(account.displayName);
 }
 
 function profileNeedsSetup(account) {
@@ -45535,7 +45535,7 @@ async function presentAccountProfile({ edit = false } = {}) {
     dialog.setAttribute("aria-label", edit ? "Edit profile" : "Set up your account");
     dialog.innerHTML = `<form class="profile-form">
       <h1>${edit ? "Edit profile" : "Set up your account"}</h1>
-      <p>How should your name appear in per codes?</p>
+      <p>How should your name appear in Per Codes?</p>
       <label>Name<input name="displayName" autocomplete="name" required maxlength="100"></label>
       <label>Email<input name="email" type="text" readonly></label>
       <label>Professional role (optional)<select name="professionalRole">
@@ -45652,7 +45652,7 @@ function renderAccountWelcome(dialog) {
   const panel = document.createElement("section");
   panel.className = "account-welcome";
   panel.innerHTML = `
-    <p class="account-welcome-brand">per codes</p>
+    <p class="account-welcome-brand">Per Codes</p>
     <h1>Your account, your workspace.</h1>
     <p>Read and search for free.<br>Saving, Projects, and Research require Pro.</p>
     <div class="account-welcome-actions">
@@ -45703,7 +45703,7 @@ function renderAccountWelcome(dialog) {
 function renderDirectSignInEntry(dialog) {
   const panel = renderAccountWelcome(dialog);
   panel.classList.add("direct-sign-in-entry");
-  panel.querySelector("h1").textContent = "Sign in to per codes";
+  panel.querySelector("h1").textContent = "Sign in to Per Codes";
   panel.querySelector("h1 + p").textContent = "Open your account and saved work.";
   panel.querySelector('[data-account-mode="signUp"]').remove();
   const retry = panel.querySelector('[data-account-mode="signIn"]');
@@ -45745,7 +45745,7 @@ function renderProAccountEntry(dialog) {
     upgrade.textContent = isProAccount() ? "Manage Pro" : "Continue to checkout";
     upgrade.addEventListener("click", () => showProAccountCheckout(dialog));
     actions.replaceChildren(upgrade);
-    const name = account.email || account.displayName || "your per codes account";
+    const name = account.email || account.displayName || "your Per Codes account";
     panel.querySelector(".account-welcome-existing").textContent = `Continue with ${name}.`;
   } else {
     panel.querySelector('[data-account-mode="signUp"]').textContent = "Continue with Pro";
@@ -46584,7 +46584,7 @@ function renderSettings({ upgrade = false } = {}) {
       : [];
     syncConflictsCard.hidden = conflicts.length === 0;
     syncConflictsSummary.textContent = conflicts.length
-      ? `per codes resolved every safe match automatically. ${conflicts.length} ${conflicts.length === 1 ? "change may" : "changes may"} contain unique edits and ${conflicts.length === 1 ? "needs" : "need"} your decision.`
+      ? `Per Codes resolved every safe match automatically. ${conflicts.length} ${conflicts.length === 1 ? "change may" : "changes may"} contain unique edits and ${conflicts.length === 1 ? "needs" : "need"} your decision.`
       : "";
     syncConflictsList.replaceChildren();
 
@@ -46947,7 +46947,7 @@ function renderSettings({ upgrade = false } = {}) {
     planSecondaryButton.textContent = "Restore Purchases";
     accountIdentity.hidden = !account;
     if (account) {
-      accountIdentityName.textContent = account.displayName || "per codes account";
+      accountIdentityName.textContent = account.displayName || "Per Codes account";
       accountIdentityEmail.textContent = account.email || "Email unavailable";
       const roleLabel = professionalRoleLabel(account.professionalRole, account.professionalRoleOther);
       accountIdentityRoleRow.hidden = false;
@@ -47195,14 +47195,14 @@ function renderSettings({ upgrade = false } = {}) {
         "data",
         "failed",
         assetDeleted
-          ? "Private images were deleted, but deletion of the remaining per codes data was not confirmed."
-          : error.payload?.error || error.message || "per codes data deletion was not confirmed."
+          ? "Private images were deleted, but deletion of the remaining Per Codes data was not confirmed."
+          : error.payload?.error || error.message || "Per Codes data deletion was not confirmed."
       );
       progress.setStage("device", "skipped", "Not started because server deletion did not finish.");
       progress.setStage("identity", "skipped", "Not started because server deletion did not finish.");
       progress.finish({
         title: error.payload?.partial ? "Deletion incomplete" : "Deletion stopped",
-        message: error.payload?.error || error.message || "per codes could not complete account deletion.",
+        message: error.payload?.error || error.message || "Per Codes could not complete account deletion.",
         retryLabel: isCurrentAccountRequest(deletionIdentity) ? "Retry deletion" : "",
         onRetry: () => {
           if (!isCurrentAccountRequest(deletionIdentity)) return;
@@ -47235,7 +47235,7 @@ function renderSettings({ upgrade = false } = {}) {
       progress.setStage(
         "data",
         "complete",
-        `per codes data and ${payload.deletedPrivateAssetCount || 0} private image${payload.deletedPrivateAssetCount === 1 ? "" : "s"} were deleted.`
+        `Per Codes data and ${payload.deletedPrivateAssetCount || 0} private image${payload.deletedPrivateAssetCount === 1 ? "" : "s"} were deleted.`
       );
 
       progress.setStage("device", "active");
@@ -47254,7 +47254,7 @@ function renderSettings({ upgrade = false } = {}) {
           "identity",
           identityResult === "deleted" ? "complete" : "skipped",
           identityResult === "deleted"
-            ? "The per codes Clerk sign-in identity was removed."
+            ? "The Per Codes Clerk sign-in identity was removed."
             : "No separate Clerk identity needed removal."
         );
       } catch (error) {
@@ -47272,7 +47272,7 @@ function renderSettings({ upgrade = false } = {}) {
       const finishCleanup = () => {
         const incomplete = deviceFailures.length > 0 || Boolean(identityError);
         progress.finish({
-          title: incomplete ? "per codes data deleted; cleanup incomplete" : "per codes account deleted",
+          title: incomplete ? "Per Codes data deleted; cleanup incomplete" : "Per Codes account deleted",
           message: incomplete
             ? "The stages marked Needs attention remain. Retry cleanup or contact support; the result above shows exactly what was completed."
             : "Your account and data were handled as shown above. Unattributed legacy browser data remains isolated for ownership review.",
@@ -47297,7 +47297,7 @@ function renderSettings({ upgrade = false } = {}) {
               try {
                 await removeClerkIdentity();
                 identityError = null;
-                progress.setStage("identity", "complete", "The per codes Clerk sign-in identity was removed.");
+                progress.setStage("identity", "complete", "The Per Codes Clerk sign-in identity was removed.");
               } catch (error) {
                 identityError = error;
                 progress.setStage("identity", "failed", error.message || "The Clerk sign-in identity was not removed.");
@@ -50256,7 +50256,7 @@ async function linkLegacySourceToQuestion(project, source, questionID, options =
 async function createQuestionFromLegacySource(project, source) {
   const questionText = await openWebTextPrompt({
     title: "Create question from earlier work",
-    message: `${legacyGuidanceForSource(source.sourceKind)} Enter the precise question; per codes will not infer it from the source.`,
+    message: `${legacyGuidanceForSource(source.sourceKind)} Enter the precise question; Per Codes will not infer it from the source.`,
     label: "Precise question",
     required: true,
     multiline: true,
@@ -50679,7 +50679,7 @@ function renderCodeDecisionResearchBody(_project, questionID) {
   intro.className = "code-decision-research-intro";
   intro.innerHTML = `
     <p class="code-question-pane-status">Research workspace updated</p>
-    <p>This compatibility column has been replaced by per codes’s existing persisted Research workspace so conversations, evidence discovery, history, and Project assignment remain one system.</p>`;
+    <p>This compatibility column has been replaced by Per Codes’s existing persisted Research workspace so conversations, evidence discovery, history, and Project assignment remain one system.</p>`;
   wrap.appendChild(intro);
   const actions = document.createElement("div");
   actions.className = "code-decision-research-actions";
@@ -50960,7 +50960,7 @@ async function createLocalCodeQuestionDraft(project, options = {}) {
   if (!questionText) {
     questionText = await openWebTextPrompt({
       title: "Ask Assistant",
-        message: "Ask the professional question naturally. per codes will preserve your evidence and analysis alongside the investigation.",
+        message: "Ask the professional question naturally. Per Codes will preserve your evidence and analysis alongside the investigation.",
       label: "What do you need to decide?",
       required: true,
       multiline: true,
@@ -54783,7 +54783,7 @@ function renderWorkspaceLoadError(error) {
   const message = document.createElement("p");
   message.textContent = detachedWorkboardRoute
     ? String(error?.message || "The Workboard could not be loaded.")
-    : `per codes could not load this workspace. ${String(error?.message || "Please try again.")}`;
+    : `Per Codes could not load this workspace. ${String(error?.message || "Please try again.")}`;
   const retry = document.createElement("button");
   retry.type = "button";
   retry.className = "toolbar-button";

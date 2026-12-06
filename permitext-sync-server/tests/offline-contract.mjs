@@ -234,11 +234,11 @@ assert(shellPrecacheURLs.includes("/web/code-question-workspace.js?v=20261115-pr
 assert(shellPrecacheURLs.includes("/web/code-question-client-state.js?v=20261115-project-url-state-v5"));
 assert(shellPrecacheURLs.includes("/web/code-question-server.js?v=20260817-adaptive-research-answer-v1"));
 assert(shellPrecacheURLs.includes("/web/code-question-legacy.js?v=20260806-code-question-legacy-v1"));
-assert(shellPrecacheURLs.includes("/web/code-question-issue.js?v=20260803-code-question-issue-v1"));
+assert(shellPrecacheURLs.includes("/web/code-question-issue.js?v=20261206-homepage-brand-v2770"));
 assert(shellPrecacheURLs.includes("/web/code-question-define.js?v=20260803-code-question-analyze-v3"));
 assert(shellPrecacheURLs.includes("/web/code-question-evidence.js?v=20260807-code-question-phase5a-v1"));
-assert(shellPrecacheURLs.includes("/web/code-question-analysis.js?v=20260817-adaptive-research-answer-v1"));
-assert(shellPrecacheURLs.includes("/web/code-question-review.js?v=20260803-code-question-review-v1"));
+assert(shellPrecacheURLs.includes("/web/code-question-analysis.js?v=20261206-homepage-brand-v2770"));
+assert(shellPrecacheURLs.includes("/web/code-question-review.js?v=20261206-homepage-brand-v2770"));
 assert(shellPrecacheURLs.includes("/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0"));
 assert(shellPrecacheURLs.includes("/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0"));
 assert(shellPrecacheURLs.includes("/web/fonts/source-serif-4-latin-wght-normal.woff2"));
