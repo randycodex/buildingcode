@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261205-pro-checkout-v2765";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261205-add-workspace-v2766";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261205-pro-checkout-v2765";
+} from "./offline-storage.js?v=20261205-add-workspace-v2766";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -2697,7 +2697,9 @@ function closeWorkspaceContextMenu() {
   workspaceContextMenuBinding = null;
   workspaceContextMenu?.remove();
   workspaceContextMenu = null;
-  workspaceActionsButton?.setAttribute("aria-expanded", "false");
+  if (workspaceActionsButton?.hasAttribute("aria-controls")) {
+    workspaceActionsButton.setAttribute("aria-expanded", "false");
+  }
 }
 
 function closeWorkspaceMenu() {
@@ -3038,23 +3040,31 @@ function renderWorkspaceTabs() {
   container.hidden = detachedProjectWindow || !isProAccount();
   if (container.hidden) closeWorkspaceMenu();
   if (detachedProjectWindow) return;
-  if (!privateAllowed) {
-    const label = workspaceActionsButton.querySelector(".workspace-current-name");
-    if (label) label.textContent = "Workspace";
-    workspaceActionsButton.title = "Workspace and view options";
-    workspaceActionsButton.setAttribute("aria-label", "Workspace and view options");
-    workspaceActionsButton.disabled = false;
-    return;
+  if (empty) {
+    workspaceActionsButton.removeAttribute("aria-controls");
+    workspaceActionsButton.removeAttribute("aria-expanded");
+  } else {
+    workspaceActionsButton.setAttribute("aria-controls", "workspace-menu-panel");
+    workspaceActionsButton.setAttribute("aria-expanded", String(Boolean(workspaceMenu || workspaceContextMenu)));
   }
-  const workspace = activeWorkspaceRecord();
-  const activeVisibleWorkspace = visibleWorkspaces.find((candidate) => candidate.id === workspace?.id);
-  const emptyLabel = "Workspace";
+  workspaceActionsButton.onclick = () => {
+    if (empty) {
+      void createNewWorkspace();
+    } else if (workspaceMenu || workspaceContextMenu) {
+      closeWorkspaceContextMenu();
+    } else {
+      void openWorkspaceMenu();
+    }
+  };
+  const selectedWorkspaceID = privateAllowed ? activeWorkspaceRecord()?.id : null;
+  const activeVisibleWorkspace = visibleWorkspaces.find((candidate) => candidate.id === selectedWorkspaceID);
+  const name = activeVisibleWorkspace?.name || (empty ? "Add Workspace" : "Workspace");
   const label = workspaceActionsButton.querySelector(".workspace-current-name");
-  if (label) label.textContent = activeVisibleWorkspace?.name || emptyLabel;
-  workspaceActionsButton.title = activeVisibleWorkspace?.name || emptyLabel;
-  workspaceActionsButton.setAttribute("aria-label", activeVisibleWorkspace
-    ? `Open ${activeVisibleWorkspace.name} Workspace menu`
-    : "Choose Workspace");
+  if (label) label.textContent = name;
+  const actionLabel = activeVisibleWorkspace ? `Open ${name} Workspace menu`
+    : empty ? name : privateAllowed ? "Choose Workspace" : "Workspace and view options";
+  workspaceActionsButton.title = privateAllowed ? name : actionLabel;
+  workspaceActionsButton.setAttribute("aria-label", actionLabel);
   workspaceActionsButton.disabled = false;
 }
 
@@ -45884,7 +45894,8 @@ function mountAccountScreenContent(dialog, panel) {
 function toggleAccountDialog({ upgrade = false, signIn = false, mount = null } = {}) {
   const directSignIn = signIn && !activeAccount();
   const floating = !upgrade && !directSignIn;
-  if (floating && !mount && !detachedProjectWindow && isProAccount()) return openWorkspaceMenu("settings");
+  if (floating && !mount && !detachedProjectWindow && isProAccount() &&
+      !document.querySelector(".workspace-shell.has-no-workspace")) return openWorkspaceMenu("settings");
   document.querySelector('.workspace-manager-floating')?._close?.();
   const existing = document.querySelector(floating ? ".settings-floating-panel[open]" : ".account-workspace-view[open]");
   if (existing) {
@@ -54553,13 +54564,6 @@ async function start() {
   document.querySelectorAll('[data-open-reader]').forEach(bindReaderToolbarButton);
   toggleArchiveButton?.addEventListener("click", () => {
     toggleUtilityPane("archive");
-  });
-  workspaceActionsButton?.addEventListener("click", () => {
-    if (workspaceMenu || workspaceContextMenu) {
-      closeWorkspaceContextMenu();
-      return;
-    }
-    void openWorkspaceMenu();
   });
   settingsButton?.addEventListener("click", () => {
     const panel = document.querySelector(".settings-floating-panel[open]");

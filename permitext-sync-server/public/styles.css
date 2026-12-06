@@ -22064,8 +22064,18 @@ body .bn-mantine :is(.mantine-Menu-dropdown, .mantine-Popover-dropdown, .bn-menu
   margin-inline: calc(-1 * var(--workspace-floating-panel-gutter));
 }
 .workspace-menu-page .workspace-view-options { padding-inline: var(--workspace-floating-panel-gutter); }
-.topbar:has(.topbar-workspaces:not([hidden])) #toggle-settings { display: none; }
+.workspace-shell:not(.has-no-workspace) > .topbar:has(.topbar-workspaces:not([hidden])) #toggle-settings { display: none; }
 #workspace-actions .workspace-menu-chevron { width: 14px; height: 14px; flex: 0 0 14px; }
+.workspace-shell.has-no-workspace .topbar #workspace-actions { flex: 0 0 auto; width: max-content; max-width: none; }
+.workspace-shell.has-no-workspace #workspace-actions .workspace-current-name { text-transform: none; }
+.workspace-shell.has-no-workspace #workspace-actions .workspace-menu-chevron { display: none; }
+@media (max-width: 760px) {
+  .workspace-shell.has-no-workspace .topbar .workflow-layout-actions:not(:has(button:not(:disabled))) { display: none; }
+}
+@media (max-width: 360px) {
+  .workspace-shell.has-no-workspace .topbar #workspace-actions { padding-inline: 6px; }
+  .workspace-shell.has-no-workspace #workspace-actions > .workspace-button-icon { display: none; }
+}
 .workspace-floating-panel[hidden],
 .settings-floating-panel .settings-account-column[hidden],
 .workspace-floating-panel .project-information-panel[hidden] { display: none !important; }

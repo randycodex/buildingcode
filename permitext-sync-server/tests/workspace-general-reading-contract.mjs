@@ -6,6 +6,16 @@ const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf
 const start = source.indexOf('function renderWorkspaceTabs(');
 const actual = source.slice(start, source.indexOf('\n}', start) + 2);
 let account = null, allowed = false, projects = [], panes = [], view = 'research', created = 0, privateReads = 0;
+let selectedWorkspace = null, openedMenus = 0;
+const workspaceActionsLabel = {textContent: ''};
+const toolbar = {hidden: true};
+const attributes = new Map();
+const workspaceActionsButton = {
+  closest: () => toolbar,
+  querySelector: () => workspaceActionsLabel,
+  setAttribute: (key, value) => attributes.set(key, value),
+  removeAttribute: key => attributes.delete(key)
+};
 const prompt = {hidden: true, querySelector: () => button};
 const button = {};
 const classes = new Set();
@@ -14,14 +24,17 @@ const context = vm.createContext({
   isProAccount: () => Boolean(account),
   workspaceColumnsRequireProject: () => Boolean(account) && projects.length === 0,
   document: {querySelector: () => shell},
-  renderProjectUpdateBadge() {}, detachedProjectWindow: false,
+  syncProjectWorkspaceURL() {}, renderProjectUpdateBadge() {}, detachedProjectWindow: false,
+  workspaceMenu: null, workspaceContextMenu: null,
+  closeWorkspaceMenu() {}, openWorkspaceMenu() { openedMenus++; },
+  activeWorkspaceRecord: () => selectedWorkspace,
   workspacePrivatePresentationAllowed: () => allowed,
   activeAccount: () => account,
   visibleWorkspaceRecords() { privateReads++; assert(allowed); return projects; },
   currentColumnWorkflowView: () => view,
   defaultActivePaneIDs: () => panes.map(pane => pane.id),
   workflowPaneIsVisible: id => panes.find(pane => pane.id === id)?.view === view,
-  workspaceActionsButton: null,
+  workspaceActionsButton,
   createNewWorkspace: async () => { created++; }
 });
 vm.runInContext(actual, context);
@@ -45,11 +58,16 @@ account = {userID: 'owner'};
 context.renderWorkspaceTabs();
 assert.equal(privateReads, 0, 'Pending/denied private access must not expose cached Project names.');
 assert.equal(prompt.hidden, true, 'Unverified private access is not proof of an empty account.');
+assert.equal(attributes.get('aria-label'), 'Workspace and view options');
 allowed = true;
 context.renderWorkspaceTabs();
 assert.equal(prompt.hidden, true, 'The workspace-required screen supplies the action without a duplicate overlay.');
-await button.onclick();
-assert.equal(created, 1, 'The optional workspace action remains usable for a verified empty account.');
+assert.equal(workspaceActionsLabel.textContent, 'Add Workspace');
+assert.equal(attributes.get('aria-label'), 'Add Workspace');
+assert.equal(attributes.has('aria-controls'), false, 'The creation action does not control the workspace menu.');
+workspaceActionsButton.onclick();
+assert.equal(created, 1, 'Clicking the toolbar opens creation directly for a verified empty account.');
+assert.equal(openedMenus, 0);
 panes = [{id: 'reader:pro-loading', view: 'research'}];
 context.renderWorkspaceTabs();
 assert.equal(prompt.hidden, true, 'The legacy add-workspace overlay stays out of Pro column gating.');
@@ -60,5 +78,13 @@ projects = [{id: 'project:p1', name: 'P1'}];
 context.renderWorkspaceTabs();
 assert.equal(classes.has('has-no-workspace'), false);
 assert.equal(prompt.hidden, true, 'An existing Project keeps its normal workspace navigation.');
+assert.equal(attributes.get('aria-label'), 'Choose Workspace');
+workspaceActionsButton.onclick();
+assert.equal(openedMenus, 1, 'An unselected account with existing workspaces still opens the chooser.');
+selectedWorkspace = projects[0];
+context.renderWorkspaceTabs();
+assert.equal(workspaceActionsLabel.textContent, 'P1');
+assert.equal(attributes.get('aria-label'), 'Open P1 Workspace menu');
+assert.equal(attributes.get('aria-controls'), 'workspace-menu-panel');
 assert.deepEqual(projects, [{id: 'project:p1', name: 'P1'}]);
 console.log('General workspace shell passed: public Free welcome, no duplicate workspace-required overlay, view isolation and private-access fencing.');
