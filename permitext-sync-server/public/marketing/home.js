@@ -6,6 +6,15 @@ if (location.hash.startsWith("#cq/") || workspaceParameters.some(key => paramete
   location.replace(`/workspace${location.search}${location.hash}`);
 }
 
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (isIOS) {
+  for (const link of document.querySelectorAll("[data-ios-app-link]")) {
+    link.href = "percodes-reader://per.codes/";
+    link.textContent = "Open Per Codes";
+  }
+}
+
 for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) {
   const cards = Array.from(workspaceGallery.children);
   const buttons = cards.map(card => card.querySelector("button"));

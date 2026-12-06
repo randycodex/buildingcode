@@ -7,14 +7,17 @@ import vm from "node:vm";
 import { parse } from "parse5";
 
 const source = await readFile(new URL("../public/marketing/home.js", import.meta.url), "utf8");
-function entry(search = "", hash = "", standalone = false) {
+function entry(search = "", hash = "", standalone = false, { device = {}, appLinks = [] } = {}) {
   const redirects = [];
   vm.runInNewContext(source, {
     URLSearchParams,
     location: { search, hash, replace: value => redirects.push(value) },
     matchMedia: () => ({ matches: standalone }),
-    navigator: {}, window: {},
-    document: { querySelector: () => null, querySelectorAll: () => [] },
+    navigator: device, window: {},
+    document: {
+      querySelector: () => null,
+      querySelectorAll: selector => selector === "[data-ios-app-link]" ? appLinks : []
+    },
     addEventListener() {}
   });
   return redirects;
@@ -77,7 +80,20 @@ try {
   assert.equal(manifest.start_url, "/workspace");
   assert.equal(manifest.id, "/");
   assert.equal(elements.filter(e => e.tagName === "h1").length, 1);
-  assert.equal(elements.filter(e => e.tagName === "a" && attrs(e).href === "#how").length, 3);
+  const mobileLinks = elements.filter(e => e.tagName === "a" && Object.hasOwn(attrs(e), "data-ios-app-link"));
+  assert.equal(mobileLinks.length, 4);
+  for (const device of [
+    { userAgent: "Mozilla/5.0 (iPhone)", opensApp: true },
+    { userAgent: "Mozilla/5.0 (Macintosh)", platform: "MacIntel", maxTouchPoints: 5, opensApp: true },
+    { userAgent: "Mozilla/5.0 (Linux; Android)", opensApp: false }
+  ]) {
+    const appLinks = mobileLinks.map(link => ({ href: attrs(link).href, textContent: link.childNodes[0].value }));
+    entry("", "", false, { device, appLinks });
+    for (const link of appLinks) {
+      assert.equal(link.href, device.opensApp ? "percodes-reader://per.codes/" : "#how");
+      assert.equal(link.textContent, device.opensApp ? "Open Per Codes" : "Explore Per Codes");
+    }
+  }
   assert.doesNotMatch(home, /apps\.apple\.com|mailto:|Book a demo|Start free trial/);
   console.log("Permitext marketing entry passed: live HTTP routes, assets, anchors, legacy callbacks, and installed-app entry.");
 } finally {

@@ -133,7 +133,7 @@ const shellURLs = [
   "/web/reader-tabs.js?v=5",
   "/workspace",
   "/",
-  "/marketing/home.js?v=20261206-homepage-brand-v2770",
+  "/marketing/home.js?v=20261206-ios-app-link-v1",
   "/web/manifest.webmanifest?v=20261206-homepage-brand-v2770",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
