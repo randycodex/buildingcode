@@ -15,6 +15,10 @@
   --workspace-overview-width: min(calc(100% - 40px), calc(var(--workspace-image-width) + 2 * (var(--workspace-preview-width) + var(--workspace-preview-gap))));
 }
 
+header > .brand {
+  color: #FFFFFF;
+}
+
 .overview {
   width: var(--workspace-overview-width);
   max-width: none;
@@ -297,7 +301,12 @@
   margin-inline: auto;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
+  scrollbar-width: none;
   scroll-snap-type: x proximity;
+}
+
+.phone-gallery::-webkit-scrollbar {
+  display: none;
 }
 
 @media (min-width: 1200px) {
@@ -305,7 +314,7 @@
 
   .phone-gallery {
     --phone-gallery-gap: 32px;
-    grid-auto-columns: max(248px, calc((100% - 4 * var(--phone-gallery-gap)) / 5));
+    grid-auto-columns: minmax(0, 1fr);
   }
 }
 
@@ -325,7 +334,17 @@
 }
 
 @media (max-width: 680px) {
-  .phone-gallery { grid-auto-columns: min(100%, 400px); }
+  .phone-gallery {
+    /* Leave room for the caption, sticky action, and space above the screenshot. */
+    --phone-image-width: calc(max(140px, 100svh - 250px) * 1320 / 2868);
+    grid-auto-columns: min(100%, clamp(200px, var(--phone-image-width), 400px));
+  }
+
+  .phone-gallery img {
+    width: min(100%, var(--phone-image-width));
+    aspect-ratio: 1320 / 2868;
+  }
+
   #ios.section { padding-inline: 16px; }
   .ios { padding-inline: 16px; }
 }
@@ -515,7 +534,7 @@
     <li id="detail-reader">
       <figure>
         <button type="button" aria-label="Show Reader tabs and columns" disabled>
-          <img src="/marketing/workflow-reader-tabs-columns.jpg" alt="Two Readers open side by side with four code tabs in the Administrative Code Reader" width="1350" height="1350" loading="lazy">
+          <img src="/marketing/workflow-reader-tabs-columns.jpg?v=20261206-reader-closeup" alt="One Reader showing the 2022 General Administrative Code with four code tabs" width="1054" height="1054" loading="lazy">
         </button>
         <figcaption>
           <h3>Reader tabs and columns</h3>
@@ -616,36 +635,10 @@
         </figcaption>
       </figure>
     </li>
-    <li id="detail-appearance">
-      <figure>
-        <button type="button" aria-label="Show Appearance" disabled>
-          <img src="/marketing/workflow-appearance.jpg" alt="The Appearance settings show six theme previews beside Reader" width="600" height="600" loading="lazy">
-        </button>
-        <figcaption>
-          <h3>Appearance</h3>
-          <div class="workspace-description">
-            <p>Choose a workspace theme under Settings, then Appearance. Grayscale uses neutral columns, while Tinted and Header Colors help distinguish the codes you have open.</p>
-          </div>
-        </figcaption>
-      </figure>
-    </li>
-    <li id="detail-resume">
-      <figure>
-        <button type="button" aria-label="Show Resume a workspace" disabled>
-          <img src="/marketing/workflow-resume-workspace.jpg" alt="Cedar Arts Center restored with the Administrative Code tab active and other columns collapsed" width="1600" height="1600" loading="lazy">
-        </button>
-        <figcaption>
-          <h3>Resume a workspace</h3>
-          <div class="workspace-description">
-            <p>Reopen the workspace in the same browser to return to the chapter you had open. The workspace restores the column order, collapsed columns, and selected Reader tab.</p>
-          </div>
-        </figcaption>
-      </figure>
-    </li>
     <li id="detail-search">
       <figure>
         <button type="button" aria-label="Show Search to Reader" disabled>
-          <img src="/marketing/workflow-search-to-reader.jpg" alt="The Search results for section 1005.3.2 stay open beside the matching provision" width="1240" height="1240" loading="lazy">
+          <img src="/marketing/workflow-search-results.png" alt="Search for section 1005.3.2 with the matching Building Code result selected" width="719" height="719" loading="lazy">
         </button>
         <figcaption>
           <h3>Search to Reader</h3>
@@ -658,7 +651,7 @@
     <li id="detail-assistant">
       <figure>
         <button type="button" aria-label="Show Check an Assistant citation" disabled>
-          <img src="/marketing/workflow-assistant-citation.jpg" alt="A cited Assistant answer with the enacted provision expanded in Sources and an Open in Reader button" width="1030" height="1030" loading="lazy">
+          <img src="/marketing/workflow-assistant-citation-closeup.png" alt="An Assistant answer beside its expanded 2022 Building Code citation and Open in Reader button" width="1012" height="1012" loading="lazy">
         </button>
         <figcaption>
           <h3>Check an Assistant citation</h3>
@@ -670,13 +663,13 @@
     </li>
     <li id="detail-report">
       <figure>
-        <button type="button" aria-label="Show Notes to Report" disabled>
-          <img src="/marketing/workflow-note-to-report.jpg" alt="The Cedar Arts Center review note in the Report outline and document with PDF controls visible" width="1598" height="1598" loading="lazy">
+        <button type="button" aria-label="Show Save a report to the Project" disabled>
+          <img src="/marketing/workflow-saved-report-pdf.png" alt="Save PDF to Project beside the Saved PDFs menu, which lists version 1 of the Cedar Arts Center Code Research Report" width="540" height="540" loading="lazy">
         </button>
         <figcaption>
-          <h3>Notes to Report</h3>
+          <h3>Save a report to the Project</h3>
           <div class="workspace-description">
-            <p>Add a Project note from the Report’s Sources panel. It appears in the outline so you can jump to it while editing. Export the report as a PDF or save a PDF copy to the Project.</p>
+            <p>Save a PDF copy of your report to the Project. Open Saved PDFs to return to that version or copy its link.</p>
           </div>
         </figcaption>
       </figure>
@@ -700,7 +693,7 @@
       <figure>
         <img src="/marketing/showcase-iphone-project.png" alt="The Project tab selected on iPhone, with Cedar Arts Center’s eight pinned facts above the project cards" width="1320" height="2868" loading="lazy">
         <figcaption>
-          <span>Project</span>
+          <span>Dashboard</span>
           <p>See pinned facts and open the project’s notes, evidence, calculations, and reports.</p>
         </figcaption>
       </figure>
