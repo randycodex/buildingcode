@@ -71,6 +71,65 @@ await assert.rejects(headless.run(), /needs to reload/);
 assert.equal(headless.loads.length, 0, "An already-loaded headless instance cannot claim UI readiness");
 console.log("Clerk loader passed: ordered UI initialization, shared callers, three retry paths, missing UI and headless guard.");
 
+const choiceSource = source.slice(
+  source.indexOf("async function showGoogleAccountChoice()"),
+  source.indexOf("\nasync function completeClerkPermitextSignIn")
+);
+async function chooseGoogleAccount({ mode, returnTo, hash = "", priorSession = null, signedIn = false }) {
+  const location = new URL("https://per.codes/account/google");
+  location.search = new URLSearchParams({ mode, return_to: returnTo });
+  location.hash = hash;
+  const mounted = [];
+  const ended = [];
+  const redirects = [];
+  const shell = { removed: false, remove() { this.removed = true; } };
+  let switchAccount;
+  const node = () => ({
+    setAttribute() {}, append() {}, remove() {}, replaceChildren() {},
+    addEventListener(_event, handler) { switchAccount = handler; }
+  });
+  const context = vm.createContext({
+    URL, location,
+    window: { location: { replace: href => redirects.push(href) } },
+    document: { createElement: node, querySelector: () => shell, body: { append() {} } },
+    activeAccount: () => signedIn ? { userID: "synthetic-signed-in" } : null,
+    clerkWebSignInConfig: async () => ({ available: true }),
+    loadClerkScript: async () => ({
+      session: priorSession ? { id: priorSession } : null,
+      async signOut(callback, options) { ended.push(options.sessionId); callback(); },
+      mountSignIn(_node, options) { mounted.push({ mode: "signIn", options }); },
+      mountSignUp(_node, options) { mounted.push({ mode: "signUp", options }); }
+    })
+  });
+  await vm.runInContext(`${choiceSource}\nshowGoogleAccountChoice();`, context);
+  return { mounted, ended, redirects, shell, switchAccount };
+}
+
+const returnTo = "/workspace/sample?intent=upgrade-pro#section";
+for (const mode of ["signIn", "signUp"]) {
+  const choice = await chooseGoogleAccount({ mode, returnTo, priorSession: "previous-session" });
+  assert.equal(choice.mounted.length, 0);
+  assert.deepEqual(choice.ended, [], "Opening the URL alone cannot end a prior Clerk session.");
+  await choice.switchAccount();
+  assert.deepEqual(choice.ended, ["previous-session"], "End only the earlier session after the user chooses to switch.");
+  assert.equal(choice.shell.removed, true);
+  assert.equal(choice.mounted[0]?.mode, mode);
+  const options = choice.mounted[0].options;
+  assert.equal(options.oidcPrompt, "select_account");
+  assert.equal(options.signInForceRedirectUrl, "https://per.codes/workspace/sample?intent=upgrade-pro&clerk_return=1#section");
+  assert.equal(options.signUpForceRedirectUrl, options.signInForceRedirectUrl);
+  assert.equal(new URL(options.signUpUrl).searchParams.get("mode"), "signUp");
+}
+const callback = await chooseGoogleAccount({
+  mode: "signIn", returnTo: "https://untrusted.example/workspace", hash: "#/sso-callback", priorSession: "new-session"
+});
+assert.deepEqual(callback.ended, [], "The OAuth callback must keep its newly activated session.");
+assert.equal(callback.mounted[0].options.signInForceRedirectUrl, "https://per.codes/workspace?clerk_return=1");
+const signedInChoice = await chooseGoogleAccount({ mode: "signIn", returnTo, signedIn: true });
+assert.equal(signedInChoice.mounted.length, 0, "A signed-in workspace cannot start an account change from the entry URL.");
+assert.deepEqual(signedInChoice.redirects, ["https://per.codes/workspace/sample?intent=upgrade-pro#section"]);
+console.log("Clerk Google account choice passed: both modes, fresh provider prompt, safe return routes, and callback session preservation.");
+
 // On a newly migrated origin, authentication can finish before the first
 // private pull. Startup must wait for that pull and remain account-fenced.
 const returnStart = source.indexOf("async function resumeClerkSignInReturn()");

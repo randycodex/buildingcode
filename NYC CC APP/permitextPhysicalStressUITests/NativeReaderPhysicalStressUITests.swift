@@ -6170,6 +6170,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(switchMode.isHittable, "The sign-in sheet must accept input after one tap.")
         XCTAssertFalse(closeAccount.exists, "The Account sheet must be dismissed before presenting sign-in.")
         XCTAssertEqual(switchMode.label, "New to per codes? Create account")
+
+        let alternateGoogle = app.buttons["authentication-choose-google-account"]
+        XCTAssertTrue(alternateGoogle.waitForExistence(timeout: 15))
+        XCTAssertTrue(alternateGoogle.isHittable, "Sign-in should offer a different Google account.")
+
+        switchMode.tap()
+        XCTAssertEqual(switchMode.label, "Already have an account? Sign in")
+        XCTAssertTrue(alternateGoogle.isHittable, "Account creation should offer a different Google account too.")
     }
 
     func testAccountEntryAtAccessibilitySizeCanReturnToExploration() {

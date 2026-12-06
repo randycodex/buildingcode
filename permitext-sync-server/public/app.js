@@ -12915,6 +12915,116 @@ function loadClerkScript(config) {
   return clerkScriptPromise;
 }
 
+function googleAccountChoiceButton({ mode = "signIn", upgrade = false } = {}) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "google-account-choice-button";
+  button.textContent = "Use another Google account";
+  button.addEventListener("click", () => {
+    if (activeAccount()) return;
+    if (upgrade) rememberProUpgradeIntent();
+    else clearProUpgradeIntent();
+    const returnURL = new URL(location.href);
+    returnURL.searchParams.set("clerk_return", "1");
+    if (upgrade) returnURL.searchParams.set("intent", "upgrade-pro");
+    const destination = new URL("/account/google", location.origin);
+    destination.searchParams.set("mode", mode);
+    destination.searchParams.set("return_to", returnURL.pathname + returnURL.search + returnURL.hash);
+    window.location.assign(destination.href);
+  });
+  return button;
+}
+
+async function showGoogleAccountChoice() {
+  const entry = new URL(location.href);
+  const mode = entry.searchParams.get("mode") === "signUp" ? "signUp" : "signIn";
+  let returnURL = new URL("/workspace", entry.origin);
+  try {
+    const requested = new URL(entry.searchParams.get("return_to") || "/workspace", entry.origin);
+    if (requested.origin === entry.origin && /^\/(workspace|chapter)(\/|$)/.test(requested.pathname)) {
+      returnURL = requested;
+    }
+  } catch { /* Use the workspace when the return URL is invalid. */ }
+  returnURL.searchParams.set("clerk_return", "1");
+  const backURL = new URL(returnURL);
+  backURL.searchParams.delete("clerk_return");
+  if (activeAccount()) {
+    window.location.replace(backURL.href);
+    return;
+  }
+
+  const screen = document.createElement("main");
+  screen.className = "google-account-choice";
+  const status = document.createElement("p");
+  status.setAttribute("role", "status");
+  status.textContent = "Loading secure sign-in…";
+  const content = document.createElement("div");
+  const back = document.createElement("a");
+  back.href = backURL.href;
+  back.textContent = "Back";
+  document.querySelector(".workspace-shell").remove();
+  screen.append(status, content, back);
+  document.body.append(screen);
+
+  try {
+    const config = await clerkWebSignInConfig();
+    if (!config.available) throw new Error("Clerk sign-in is unavailable.");
+    const clerk = await loadClerkScript(config);
+    if (activeAccount()) {
+      window.location.replace(backURL.href);
+      return;
+    }
+    const signInURL = new URL(entry);
+    signInURL.hash = "";
+    signInURL.searchParams.set("mode", "signIn");
+    const signUpURL = new URL(signInURL);
+    signUpURL.searchParams.set("mode", "signUp");
+    const options = {
+      routing: "hash",
+      oauthFlow: "redirect",
+      oidcPrompt: "select_account",
+      signInUrl: signInURL.href,
+      signUpUrl: signUpURL.href,
+      signInForceRedirectUrl: returnURL.href,
+      signUpForceRedirectUrl: returnURL.href
+    };
+    const mountChoice = () => {
+      content.replaceChildren();
+      if (mode === "signUp") clerk.mountSignUp(content, options);
+      else clerk.mountSignIn(content, { ...options, withSignUp: true });
+      status.remove();
+    };
+    const sessionID = !entry.hash && clerk.session?.id;
+    if (!sessionID) {
+      mountChoice();
+      return;
+    }
+    // A visit to this page cannot end a Clerk session on its own.
+    status.textContent = "A sign-in session is already active.";
+    const switchAccount = document.createElement("button");
+    switchAccount.type = "button";
+    switchAccount.className = "google-account-choice-button";
+    switchAccount.textContent = "Use another Google account";
+    switchAccount.addEventListener("click", async () => {
+      switchAccount.disabled = true;
+      try {
+        if (activeAccount() || clerk.session?.id !== sessionID) {
+          window.location.replace(backURL.href);
+          return;
+        }
+        await clerk.signOut(() => {}, { sessionId: sessionID });
+        mountChoice();
+      } catch {
+        status.textContent = "Could not switch accounts. Try again.";
+        switchAccount.disabled = false;
+      }
+    });
+    content.append(switchAccount);
+  } catch {
+    status.textContent = "Could not open Google account selection. Go back and try again.";
+  }
+}
+
 async function completeClerkPermitextSignIn(config) {
   const requestIdentity = captureAccountRequest();
   const existingAccount = activeAccount();
@@ -45554,6 +45664,13 @@ function renderAccountWelcome(dialog) {
     <button type="button" class="account-welcome-explore">Continue exploring</button>`;
   panel.querySelector(".account-welcome-explore").addEventListener("click", () => dialog.close());
   const buttons = Array.from(panel.querySelectorAll("[data-account-mode]"));
+  if (!activeAccount()) {
+    const upgrade = dialog.dataset.proUpgrade === "true";
+    panel.querySelector(".account-welcome-actions").after(googleAccountChoiceButton({
+      mode: upgrade ? "signUp" : "signIn",
+      upgrade
+    }));
+  }
   const status = panel.querySelector(".account-welcome-status");
   buttons.forEach(button => button.addEventListener("click", async () => {
     if (buttons.some(item => item.disabled)) return;
@@ -46380,6 +46497,9 @@ function renderSettings({ upgrade = false } = {}) {
   const planDetails = panel.querySelector(".settings-plan-details");
   const stripeTaxDisclosure = panel.querySelector(".settings-stripe-tax-disclosure");
   const signInButton = panel.querySelector(".account-sign-in");
+  const alternateGoogle = googleAccountChoiceButton();
+  alternateGoogle.hidden = true;
+  if (!upgrade) signInButton.after(alternateGoogle);
   const signOutButton = panel.querySelector(".account-clear");
   const deleteAccountButton = panel.querySelector(".account-delete");
   const syncConflictsCard = panel.querySelector(".settings-sync-conflicts-card");
@@ -46853,6 +46973,7 @@ function renderSettings({ upgrade = false } = {}) {
     signOutButton.hidden = !account;
     deleteAccountButton.hidden = !account;
     signInButton.hidden = Boolean(account);
+    alternateGoogle.hidden = Boolean(account) || panel.dataset.clerkReady !== "true";
     signInButton.textContent = "Sign in";
     accountCopy.textContent = account ? "" : settingsAccountSummary(null);
     renderSyncConflictReview();
@@ -46937,6 +47058,7 @@ function renderSettings({ upgrade = false } = {}) {
     signInButton.hidden = Boolean(account);
     signInButton.disabled = false;
     signInButton.textContent = "Sign in or create an account";
+    alternateGoogle.hidden = Boolean(account);
     if (!account) {
       accountCopy.textContent = "Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.";
     }
@@ -48447,7 +48569,9 @@ function renderFirstUseWelcome() {
     });
     actions.append(signIn);
   }
-  content.append(heading, supporting, actions, reader);
+  content.append(heading, supporting, actions);
+  if (!activeAccount()) content.append(googleAccountChoiceButton());
+  content.append(reader);
   welcome.append(content);
   return welcome;
 }
@@ -54343,6 +54467,10 @@ async function restoreInitialProWorkspace() {
 }
 
 async function start() {
+  if (location.pathname === "/account/google") {
+    await showGoogleAccountChoice();
+    return;
+  }
   if (location.pathname.includes("/chapter/") && sectionRouteIDFromLocation()) {
     // Chapter and section headings can share the first provision's catalog ID.
     // A second link can therefore change only the fragment in an existing tab.

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import UIKit
 import os.signpost
@@ -30,8 +31,15 @@ private struct PermitextClerkAuthenticationView: View {
     @State private var preparationAttempt = 0
     @State private var staleSessionID: String?
     @State private var switchesAuthenticationMode = false
+    @State private var alternateGoogleTask: Task<Void, Never>?
+    @State private var alternateGoogleError: String?
 
     private var isCreatingAccount: Bool { createsAccount != switchesAuthenticationMode }
+    private var googleSignInEnabled: Bool {
+        clerk.environment?.userSettings.social.values.contains {
+            $0.strategy == OAuthProvider.google.strategy && $0.enabled && $0.authenticatable
+        } == true
+    }
 
     var body: some View {
         Group {
@@ -40,7 +48,22 @@ private struct PermitextClerkAuthenticationView: View {
                 VStack(spacing: 0) {
                     AuthView(mode: isCreatingAccount ? .signUp : .signIn)
                         .id(isCreatingAccount)
+                    if googleSignInEnabled {
+                        if let alternateGoogleError {
+                            Text(alternateGoogleError)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 20)
+                        }
+                        Button("Use another Google account", action: chooseAnotherGoogleAccount)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .accessibilityIdentifier("authentication-choose-google-account")
+                    }
                     Button(isCreatingAccount ? "Already have an account? Sign in" : "New to per codes? Create account") {
+                        alternateGoogleError = nil
                         switchesAuthenticationMode.toggle()
                     }
                     .font(.subheadline.weight(.semibold))
@@ -50,6 +73,7 @@ private struct PermitextClerkAuthenticationView: View {
                     .padding(.bottom, 12)
                     .accessibilityIdentifier("authentication-switch-mode")
                 }
+                .disabled(alternateGoogleTask != nil)
                 .background(Color(uiColor: .systemBackground))
             case .preparing:
                 authenticationPreparationContent()
@@ -72,6 +96,28 @@ private struct PermitextClerkAuthenticationView: View {
             .task(id: preparationAttempt) {
                 await prepareForAuthentication()
             }
+            .onDisappear { alternateGoogleTask?.cancel() }
+    }
+
+    private func chooseAnotherGoogleAccount() {
+        guard alternateGoogleTask == nil else { return }
+        alternateGoogleError = nil
+        let mode: HostedAuthMode = isCreatingAccount ? .signUp : .signIn
+        alternateGoogleTask = Task {
+            defer { alternateGoogleTask = nil }
+            do {
+                try await clerk.auth.startHostedAuth(
+                    mode: mode,
+                    prefersEphemeralWebBrowserSession: true
+                )
+            } catch is CancellationError {
+                return
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+                return
+            } catch {
+                alternateGoogleError = "Could not open secure sign-in. Try again."
+            }
+        }
     }
 
     private func authenticationPreparationContent(message: String? = nil) -> some View {

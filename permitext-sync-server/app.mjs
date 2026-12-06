@@ -7734,11 +7734,12 @@ export function researchProgressResponder(request, response, enabled) {
   };
 }
 
-function sendHTML(response, html, { scriptNonce = null, extraHeaders = {} } = {}) {
+function sendHTML(response, html, { scriptNonce = null, extraHeaders = {}, clerkSignIn = false } = {}) {
+  const clerkChallengeSources = clerkSignIn ? " https://challenges.cloudflare.com https://*.protect.clerk.com" : "";
   const clerkScriptSources = "https://*.clerk.accounts.dev https://clerk.permitext.com https://clerk.per.codes";
   const scriptPolicy = scriptNonce
-    ? `'self' 'nonce-${scriptNonce}' https://appleid.cdn-apple.com ${clerkScriptSources}`
-    : `'self' https://appleid.cdn-apple.com ${clerkScriptSources}`;
+    ? `'self' 'nonce-${scriptNonce}' https://appleid.cdn-apple.com ${clerkScriptSources}${clerkChallengeSources}`
+    : `'self' https://appleid.cdn-apple.com ${clerkScriptSources}${clerkChallengeSources}`;
   response.writeHead(200, {
     ...securityHeaders(),
     "content-type": "text/html; charset=utf-8",
@@ -7747,9 +7748,10 @@ function sendHTML(response, html, { scriptNonce = null, extraHeaders = {} } = {}
       "default-src 'self'",
       `script-src ${scriptPolicy}`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' blob: data:",
-      "connect-src 'self' https://*.clerk.accounts.dev https://clerk.permitext.com https://clerk.per.codes",
-      "frame-src 'self' blob:",
+      `img-src 'self' blob: data:${clerkSignIn ? " https://img.clerk.com" : ""}`,
+      `connect-src 'self' https://*.clerk.accounts.dev https://clerk.permitext.com https://clerk.per.codes${clerkSignIn ? " https://*.protect.clerk.com:*" : ""}`,
+      `frame-src 'self' blob:${clerkChallengeSources}`,
+      ...(clerkSignIn ? ["worker-src 'self' blob:"] : []),
       "object-src 'none'",
       "base-uri 'none'",
       "frame-ancestors 'none'",
@@ -35855,6 +35857,10 @@ async function handleRequestUnlocked(request, response) {
     }
     if (request.method === "GET" && path === "admin/accounts/grant-summaries") {
       await handleGrantAccountSummaries(request, response);
+      return;
+    }
+    if (request.method === "GET" && path === "account/google") {
+      sendHTML(response, await readFile(join(webPublicPath, "index.html"), "utf8"), { clerkSignIn: true });
       return;
     }
     if (request.method === "GET" && path === "account/apple-web-config") {

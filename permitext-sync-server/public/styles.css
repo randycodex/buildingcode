@@ -19553,6 +19553,33 @@ body .panel-track > article.workspace-panel.report-draft-panel .report-draft-cla
 .account-welcome-actions { display: grid; gap: 10px; margin-top: 40px; }
 .account-welcome-actions button { min-height: 48px; border-radius: 999px; font-weight: 600; }
 .account-welcome-actions .primary { background: var(--text-primary); color: var(--surface); }
+.google-account-choice-button {
+  align-self: center;
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.google-account-choice-button:is(:hover, :focus-visible) { color: var(--text-primary); }
+.google-account-choice {
+  display: grid;
+  justify-items: center;
+  align-content: safe center;
+  gap: 16px;
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 24px 16px;
+  color: var(--text-primary);
+  background: var(--surface);
+}
+.google-account-choice > div { min-width: 0; max-width: 100%; }
+.google-account-choice > a { color: var(--text-secondary); padding: 12px; }
 .account-welcome-existing { font-size: 13px; }
 .account-welcome-explore { align-self: center; min-height: 44px; margin-top: 16px; }
 .account-welcome-status:empty { display: none; }
