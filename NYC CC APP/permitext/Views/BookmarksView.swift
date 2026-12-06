@@ -400,7 +400,7 @@ struct BookmarksView: View {
     @ViewBuilder
     private var savedScreenContent: some View {
         if showsProjectsSection { folderGrid(projectFolders) }
-        else if let onOpenLibrary {
+        else if let onOpenLibrary, !projectFolders.isEmpty {
             Button(action: onOpenLibrary) {
                 CodeSurface(accent: accentColor, showsBorder: false) {
                     VStack(alignment: .leading, spacing: 12) {
@@ -423,21 +423,34 @@ struct BookmarksView: View {
     @ViewBuilder
     private var pinnedSavedHeader: some View {
         if onOpenProject != nil {
-            HStack {
-                Button(action: openNewProject) {
-                    ToolbarActionIcon(systemImage: "plus")
-                        .foregroundStyle(Color.appChrome)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(newProjectLabel)
-                .codeLiquidGlassCircle()
-
-                Spacer(minLength: 0)
+            ZStack {
                 CodeMainScreenTitleLabel(title: screenTitle, animatesChanges: false, alignment: .center)
-                Spacer(minLength: 0)
 
-                accountButton
+                HStack {
+                    Button(action: openNewProject) {
+                        ToolbarActionIcon(systemImage: "plus")
+                            .foregroundStyle(Color.appChrome)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(newProjectLabel)
                     .codeLiquidGlassCircle()
+
+                    Spacer(minLength: 0)
+
+                    if let onOpenLibrary, !showsProjectsSection, projectFolders.isEmpty {
+                        Button(action: onOpenLibrary) {
+                            ToolbarActionIcon(systemImage: "book")
+                                .foregroundStyle(Color.appChrome)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Open Code Library")
+                        .accessibilityIdentifier("projects-open-code-library")
+                        .codeLiquidGlassCircle()
+                    }
+
+                    accountButton
+                        .codeLiquidGlassCircle()
+                }
             }
             .frame(height: CodeScreenMetrics.mainHeaderHeight)
             .padding(.bottom, 8)

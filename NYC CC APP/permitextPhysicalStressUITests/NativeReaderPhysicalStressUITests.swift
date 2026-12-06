@@ -943,17 +943,25 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
-    func testFreeCodeLibraryCardPreservesReaderAndSearch() throws {
+    func testEmptyFreeProjectsHidesLibraryCardAndKeepsReaderAndSearch() throws {
 #if !DEBUG
         throw XCTSkip("Free navigation uses the isolated Debug fixture.")
 #else
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-access-flow-fixture", "--native-access-free", "--permitext-disable-clerk"]
         app.launch()
-        let libraryCard = app.buttons["projects-code-library"]
-        XCTAssertTrue(libraryCard.waitForExistence(timeout: 45))
+        let libraryButton = app.buttons["projects-open-code-library"]
+        XCTAssertTrue(libraryButton.waitForExistence(timeout: 45))
+        XCTAssertFalse(app.buttons["projects-code-library"].exists)
+        let title = app.staticTexts["screen-title-Projects"]
+        XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 1)
+        XCTAssertLessThan(title.frame.maxX, libraryButton.frame.minX)
+        XCTAssertTrue(app.buttons["New project · Pro"].isHittable)
+        XCTAssertTrue(app.buttons["Open Account"].isHittable)
         XCTAssertEqual(app.tabBars.count, 0)
-        libraryCard.tap()
+        keepScreenshot(named: "Free Projects without the Code Library card", from: app)
+
+        libraryButton.tap()
         XCTAssertTrue(app.buttons["main-tab-reader"].waitForExistence(timeout: 15))
         XCTAssertEqual(app.tabBars.buttons.count, 2)
         XCTAssertFalse(app.buttons["main-tab-research"].exists)
@@ -961,7 +969,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
         keepScreenshot(named: "Free Code Library search", from: app)
         app.buttons["project-close"].tap()
-        XCTAssertTrue(libraryCard.waitForExistence(timeout: 10))
+        XCTAssertTrue(libraryButton.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["projects-code-library"].exists)
         XCTAssertEqual(app.tabBars.count, 0)
 #endif
     }
