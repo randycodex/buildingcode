@@ -1,6 +1,6 @@
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata } from "./offline-code-metadata.js?v=2";
-import {codeReferenceRequest, resolveCodeReference} from "./code-reference-resolution.js?v=2";
+import {codeReferenceRequest, resolveCodeReference} from "./code-reference-resolution.js?v=3";
 export { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata };
 import {downloadedLibraryStatus, readDownloadedLibrary, removeDownloadedLibrary} from './downloaded-library.js?v=17';
 import { searchRelevanceRank, matchingSearchDefinition, initialSearchGroupLimit, searchVocabulary, searchSpellingSuggestions } from "./search-relevance.js?v=20261110-general-provisions-v2";
@@ -47,7 +47,7 @@ const shellURLs = [
   "/web/workflow-views.js?v=16",
   "/web/active-code-sources.js",
   "/web/offline-code-metadata.js?v=2",
-  "/web/code-reference-resolution.js?v=2",
+  "/web/code-reference-resolution.js?v=3",
   "/web/downloaded-library.js?v=17",
   "/web/downloaded-library-worker.js?v=17",
   "/web/downloaded-library-core.js?v=15",
@@ -165,7 +165,7 @@ const shellURLs = [
   "/web/code-question-evidence.js?v=20260807-code-question-phase5a-v1",
   "/web/code-question-analysis.js?v=20260817-adaptive-research-answer-v1",
   "/web/code-question-review.js?v=20260803-code-question-review-v1",
-  "/web/code-references.js?v=20261206-zoning-reader-v21",
+  "/web/code-references.js?v=20261124-code-reference-links-v20",
   "/web/sync-identity.js?v=20261021-identity-fast-path-v8",
   "/web/private-workspace-state.js?v=20260912-account-recovery-v8",
   "/web/legacy-workspace-restore.js?v=20261115-project-url-cache-v6",

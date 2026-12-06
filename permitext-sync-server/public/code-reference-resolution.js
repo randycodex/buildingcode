@@ -18,6 +18,14 @@ export function codeReferenceRequest(params) {
     number: params.get("number").toUpperCase(), kind: params.get("kind")};
 }
 
+export function officialZoningSectionNumber(href) {
+  let url;
+  try { url = new URL(href); } catch { return null; }
+  if (url.origin !== "https://zr.planning.nyc.gov" || !/^\/article-[ivxlcdm]+\/chapter-\d+\/?$/i.test(url.pathname)) return null;
+  const number = url.hash.slice(1);
+  return /^\d{2,3}-\d{2,5}$/.test(number) ? number : null;
+}
+
 export function resolveCodeReference(records, {code, version, number, kind}) {
   const belongsToChapter = section => {
     const chapter = String(section.sourceChapterNumber || section.chapterNumber || "");

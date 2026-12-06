@@ -102,9 +102,9 @@ import {
   renumberedReaderException,
   parseCodeJumpAnchor,
   rewriteStructuredCodeLinks,
-  officialZoningSectionReference,
   readerCodeReferenceTarget
-} from "./code-references.js?v=20261206-zoning-reader-v21";
+} from "./code-references.js?v=20261124-code-reference-links-v20";
+import { officialZoningSectionNumber } from "./code-reference-resolution.js?v=3";
 import {
   settingsAccountSummary,
   settingsPlanCopy,
@@ -21336,14 +21336,14 @@ function linkInlineCodeReferences(root, panel, reader) {
   root.dataset.inlineReferencesLinked = "true";
 
   root.querySelectorAll('a[href^="https://zr.planning.nyc.gov/"]').forEach(link => {
-    const target = officialZoningSectionReference(link.href);
-    if (!target || link.dataset.codeJumpBound === "true") return;
+    const sectionNumber = officialZoningSectionNumber(link.href);
+    if (!sectionNumber || link.dataset.codeJumpBound === "true") return;
     link.dataset.codeJumpBound = "true";
     link.addEventListener("click", event => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (link.getAttribute("aria-busy") === "true") return;
-      void openInlineCodeReference(reader, target.codePrefix, target.sectionNumber, link, {target, restoreFocus: event.detail === 0});
+      void openInlineCodeReference(reader, "ZR", sectionNumber, link, {restoreFocus: event.detail === 0});
     });
   });
 

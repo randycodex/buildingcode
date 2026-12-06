@@ -1,20 +1,21 @@
 import {
   inlineCodeReferencePhrases,
-  officialZoningSectionReference,
   parseCodeJumpAnchor,
   qualifiedReaderReference,
   renumberedReaderException,
   rewriteStructuredCodeLinks
 } from "../public/code-references.js";
 
+import { officialZoningSectionNumber } from "../public/code-reference-resolution.js";
+
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const zoning = officialZoningSectionReference("https://zr.planning.nyc.gov/article-i/chapter-2#12-10");
-assert(zoning?.codePrefix === "ZR" && zoning.sectionNumber === "12-10", "A published Zoning Resolution section link resolves to its Reader citation.");
-assert(!officialZoningSectionReference("https://zr.planning.nyc.gov/article-i/chapter-2"), "A link without an exact section keeps its published destination.");
-assert(!officialZoningSectionReference("https://www.nyc.gov/site/buildings/codes#12-10"), "Non-zoning NYC pages keep their published destinations.");
+const zoning = officialZoningSectionNumber("https://zr.planning.nyc.gov/article-i/chapter-2#12-10");
+assert(zoning === "12-10", "A published Zoning Resolution section link resolves to its Reader citation.");
+assert(!officialZoningSectionNumber("https://zr.planning.nyc.gov/article-i/chapter-2"), "A link without an exact section keeps its published destination.");
+assert(!officialZoningSectionNumber("https://www.nyc.gov/site/buildings/codes#12-10"), "Non-zoning NYC pages keep their published destinations.");
 
 const rangeText = "Sections 101.4.1 through 101.4.6";
 const range = inlineCodeReferencePhrases(rangeText)[0];
