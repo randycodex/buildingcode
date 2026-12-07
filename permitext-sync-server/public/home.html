@@ -16,7 +16,6 @@
   --workspace-overview-width: min(calc(100% - 40px), calc(var(--workspace-image-width) + 2 * (var(--workspace-preview-width) + var(--workspace-preview-gap))));
   --surface-shadow: 0 18px 40px -8px rgb(0 0 0 / .55), 0 4px 12px rgb(0 0 0 / .24);
   --screenshot-shadow-compact: 0 12px 24px -8px rgb(0 0 0 / .52), 0 4px 10px -3px rgb(0 0 0 / .24);
-  --screenshot-shadow-gutter: 14px;
 }
 
 main :is(h1, h2) { color: var(--accent); }
@@ -82,6 +81,32 @@ body > header .button {
     background: var(--accent);
     color: var(--onbutton);
   }
+}
+
+@media (max-width: 800px) {
+  body > header {
+    --wordmark-row-height: 52px;
+    --pinned-actions-top: 12px;
+    inset-block-start: calc(var(--pinned-actions-top) - var(--wordmark-row-height));
+    height: auto;
+    grid-template:
+      "wordmark wordmark" var(--wordmark-row-height)
+      "pricing workspace" auto / max-content max-content;
+    justify-content: center;
+    column-gap: 12px;
+    padding-block-end: 12px;
+  }
+
+  body > header:has(> .brand:focus-visible) { inset-block-start: 0; }
+
+  header > .brand {
+    grid-area: wordmark;
+    justify-self: center;
+  }
+
+  header > .brand:not(:focus-visible) { transform: none; }
+  .header-pricing { grid-area: pricing; }
+  .header-actions { grid-area: workspace; }
 }
 
 @media (max-width: 420px) {
@@ -387,7 +412,7 @@ body > header .button {
   box-shadow: var(--screenshot-shadow-compact);
 }
 
-/* Use the crop on the right to remove the divider captured in Report. */
+/* Keep the wide Report framing aligned to the workspace controls. */
 #showcase-report img {
   object-position: left top;
 }
@@ -469,18 +494,19 @@ body > header .button {
 
 .phone-gallery {
   --phone-gallery-gap: clamp(16px, 4vw, 48px);
+  --phone-gallery-inset: 14px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: calc((min(100%, 900px) - var(--phone-gallery-gap)) / 2);
   gap: var(--phone-gallery-gap);
   max-width: var(--workspace-image-width);
-  margin-inline: calc(-1 * var(--screenshot-shadow-gutter));
-  padding-inline: var(--screenshot-shadow-gutter);
+  margin-inline: calc(-1 * var(--phone-gallery-inset));
+  padding-inline: var(--phone-gallery-inset);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
-  scroll-padding-inline: var(--screenshot-shadow-gutter);
+  scroll-padding-inline: var(--phone-gallery-inset);
 }
 
 .phone-gallery::-webkit-scrollbar {
@@ -511,23 +537,78 @@ body > header .button {
   :root {
     --workspace-image-gutter: 20px;
   }
+
   .hero p { white-space: normal; }
+
+  .overview img {
+    aspect-ratio: 7 / 8;
+    object-position: right top;
+  }
+
+  .workspace-overview-carousel { --gallery-image-ratio: 21 / 20; }
+
+  #workspace-gallery figure > button { overflow: hidden; }
+
+  #workspace-gallery img {
+    object-position: var(--phone-shot-position, center top);
+    scale: var(--phone-shot-scale, 1);
+    transform-origin: var(--phone-shot-origin, center top);
+  }
+
+  [data-workspace-shot="reader"] { --phone-shot-position: 72% top; }
+
+  [data-workspace-shot="evidence"] {
+    --phone-shot-position: left top;
+    --phone-shot-scale: 1.08;
+    --phone-shot-origin: left top;
+  }
+
+  [data-workspace-shot="assistant"] {
+    --phone-shot-position: 46% center;
+    --phone-shot-scale: 1.15;
+    --phone-shot-origin: center;
+  }
+
+  [data-workspace-shot="calculator"] {
+    --phone-shot-position: 97% top;
+    --phone-shot-scale: 1.25;
+    --phone-shot-origin: left top;
+  }
+
+  [data-workspace-shot="notes"] {
+    --phone-shot-position: right top;
+    --phone-shot-scale: 1.3;
+    --phone-shot-origin: right top;
+  }
+
+  [data-workspace-shot="report"] {
+    --phone-shot-position: 58% top;
+    --phone-shot-scale: 1.18;
+  }
 }
 
 @media (max-width: 680px) {
+  #ios.section {
+    --ios-inline-padding: 16px;
+    padding-inline: var(--ios-inline-padding);
+  }
+
+  .ios { padding-inline: var(--ios-inline-padding); }
+
   .phone-gallery {
+    /* Extend past both wrappers so screenshots can scroll to the viewport edge. */
+    --phone-gallery-inset: calc(2 * var(--ios-inline-padding));
     /* Leave room for the caption and space above the screenshot. */
     --phone-image-width: calc(max(140px, 100svh - 250px) * 1320 / 2868);
     grid-auto-columns: min(100%, clamp(200px, var(--phone-image-width), 400px));
   }
 
+  .phone-gallery:focus-visible { outline-offset: -4px; }
+
   .phone-gallery img {
     width: min(100%, var(--phone-image-width));
     aspect-ratio: 1320 / 2868;
   }
-
-  #ios.section { padding-inline: 16px; }
-  .ios { padding-inline: 16px; }
 }
 
 .phone-action{display:none}@media(max-width:800px){.phone-action{display:inline-flex}}
@@ -616,7 +697,7 @@ body > header .button {
 </header>
 <main><section class="hero"><h1>FIND YOUR WAY THROUGH NYC CODES</h1><p>Find the governing evidence. Ask the code question. Document the decision.</p></section>
 <div class="overview">
-  <img src="/marketing/showcase-workspace.jpg" alt="Fire Code, Plumbing Code, and Building Code open side by side in the Cedar Arts Center workspace" width="3552" height="1344" fetchpriority="high">
+  <img src="/marketing/showcase-workspace.jpg" alt="2022 Building Code means of egress provisions open in the Cedar Arts Center workspace" width="3552" height="1344" fetchpriority="high">
 </div>
 <section class="section workspace-showcase" id="how" aria-labelledby="web-workspace-title">
   <div class="intro">
@@ -629,7 +710,7 @@ body > header .button {
       <span class="workspace-gallery-preview-title">Report</span>
     </button>
     <ul class="workspace-gallery" id="workspace-gallery" tabindex="0" role="list" aria-label="Workspace screenshots">
-      <li id="showcase-reader">
+      <li id="showcase-reader" data-workspace-shot="reader">
         <figure>
           <button type="button" aria-label="Show Reader workspace" disabled>
             <img src="/marketing/showcase-reader-library.png" alt="Construction code library open beside Plumbing Code Chapter 4, Fixtures, Faucets and Fixture Fittings" width="1992" height="1050" loading="lazy">
@@ -646,7 +727,10 @@ body > header .button {
       <li id="showcase-search">
         <figure>
           <button type="button" aria-label="Show Search workspace" disabled>
-            <img src="/marketing/showcase-search-recent-workspace.png" alt="Recently viewed Building Code and Plumbing Code provisions in Search in the Cedar Arts Center workspace" width="1869" height="866" loading="lazy">
+            <picture>
+              <source media="(max-width: 800px)" srcset="/marketing/workflow-search-results.png">
+              <img src="/marketing/showcase-search-recent-workspace.png" alt="Search for NYC code provisions in the Cedar Arts Center workspace" width="1869" height="866" loading="lazy">
+            </picture>
           </button>
           <figcaption>
             <h3>Search</h3>
@@ -656,7 +740,7 @@ body > header .button {
           </figcaption>
         </figure>
       </li>
-      <li id="showcase-evidence">
+      <li id="showcase-evidence" data-workspace-shot="evidence">
         <figure>
           <button type="button" aria-label="Show Evidence workspace" disabled>
             <img src="/marketing/showcase-evidence.png" alt="Two saved Cedar Arts Center provisions in Evidence beside the Building Code Reader" width="1869" height="866" loading="lazy">
@@ -669,7 +753,7 @@ body > header .button {
           </figcaption>
         </figure>
       </li>
-      <li id="showcase-assistant">
+      <li id="showcase-assistant" data-workspace-shot="assistant">
         <figure>
           <button type="button" aria-label="Show Assistant workspace" disabled>
             <img src="/marketing/showcase-assistant.png" alt="Assistant with Chats on the left, a cited answer about egress capacity in the middle, and Sources on the right" width="1869" height="866" loading="lazy">
@@ -682,7 +766,7 @@ body > header .button {
           </figcaption>
         </figure>
       </li>
-      <li id="showcase-calculator">
+      <li id="showcase-calculator" data-workspace-shot="calculator">
         <figure>
           <button type="button" aria-label="Show Calculator workspace" disabled>
             <img src="/marketing/showcase-calculator.png" alt="Cedar Arts Center gallery occupant-load calculation beside the Building Code table" width="1869" height="866" loading="lazy">
@@ -695,7 +779,7 @@ body > header .button {
           </figcaption>
         </figure>
       </li>
-      <li id="showcase-notes">
+      <li id="showcase-notes" data-workspace-shot="notes">
         <figure>
           <button type="button" aria-label="Show Notes workspace" disabled>
             <img src="/marketing/showcase-notes.png" alt="Building Code Reader beside a Notes list and the Cedar Arts Center review note, including a table, linked passages, and review comments" width="2010" height="1070" loading="lazy">
@@ -708,7 +792,7 @@ body > header .button {
           </figcaption>
         </figure>
       </li>
-      <li id="showcase-report">
+      <li id="showcase-report" data-workspace-shot="report">
         <figure>
           <button type="button" aria-label="Show Report workspace" disabled>
             <img src="/marketing/showcase-report.png" alt="Cedar Arts Center report with Sources, Outline, the document, and the Reports list expanded" width="1869" height="866" loading="lazy">
