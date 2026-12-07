@@ -43,6 +43,8 @@ for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) 
   const cards = Array.from(workspaceGallery.children);
   const buttons = cards.map(card => card.querySelector("button"));
   const titles = cards.map(card => card.querySelector("h3").textContent);
+  const sampleLink = workspaceGallery.querySelector(".workspace-sample");
+  const sampleCard = sampleLink?.closest("li");
   const pagination = workspaceGallery.parentElement.querySelector(".workspace-gallery-pagination");
   const previews = Array.from(workspaceGallery.parentElement.querySelectorAll(".workspace-gallery-preview"), button => ({
     button,
@@ -99,6 +101,7 @@ for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) 
   function updateSlideState() {
     const current = selectedIndex();
     if (current === activeIndex) return;
+    if (sampleLink) sampleLink.tabIndex = cards[current] === sampleCard ? 0 : -1;
     buttons.forEach((button, index) => {
       const label = index === current
         ? `Next workspace, ${titles[wrapIndex(index + 1)]}`
