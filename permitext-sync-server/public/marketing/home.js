@@ -6,6 +6,25 @@ if (location.hash.startsWith("#cq/") || workspaceParameters.some(key => paramete
   location.replace(`/workspace${location.search}${location.hash}`);
 }
 
+const siteHeader = document.querySelector("body > header");
+if (siteHeader) {
+  const wordmark = siteHeader.querySelector(".brand");
+  let wordmarkOffset = 0;
+  const updateHeader = () => {
+    const scrollTop = Math.max(0, window.scrollY);
+    const offset = Math.min(scrollTop, siteHeader.offsetHeight);
+    siteHeader.toggleAttribute("data-scrolled", scrollTop > 8);
+    if (wordmark && offset !== wordmarkOffset) {
+      wordmarkOffset = offset;
+      wordmark.style.setProperty("--wordmark-scroll-offset", `${-offset}px`);
+    }
+  };
+  updateHeader();
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  window.addEventListener("resize", updateHeader);
+  window.addEventListener("pageshow", updateHeader);
+}
+
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 if (isIOS) {
@@ -13,6 +32,11 @@ if (isIOS) {
     link.href = "percodes-reader://per.codes/";
     link.textContent = "Open Per Codes";
   }
+}
+
+const appStorePreview = document.querySelector(".app-store-preview");
+if (appStorePreview && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
+  appStorePreview.hidden = false;
 }
 
 for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) {

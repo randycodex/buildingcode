@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261206-homepage-brand-v2770";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261206-homepage-checkout-v2775";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261206-homepage-brand-v2770";
+} from "./offline-storage.js?v=20261206-homepage-checkout-v2775";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -12678,12 +12678,13 @@ document.querySelector("#download-unavailable-project-work")?.addEventListener("
 
 const pendingProSaveKey = "permitext.pendingProSave.v1";
 const proUpgradeIntentKey = "permitext.proUpgradeIntent.v1";
-const incomingProUpgrade = new URLSearchParams(location.search).get("intent") === "upgrade-pro";
+const incomingProUpgrade = new URLSearchParams(location.search).get("intent");
 let proUpgradeCaptured = false;
 
-function rememberProUpgradeIntent() {
+function rememberProUpgradeIntent(name = "upgrade-pro") {
   try {
     sessionStorage.setItem(proUpgradeIntentKey, JSON.stringify({
+      name,
       accountID: activeAccount()?.userID || null,
       expiresAt: Date.now() + 30 * 60 * 1000
     }));
@@ -12702,22 +12703,23 @@ function readProUpgradeIntent() {
       clearProUpgradeIntent();
       return null;
     }
-    return intent;
+    return { ...intent, name: intent.name === "pro-checkout" ? "pro-checkout" : "upgrade-pro" };
   } catch { clearProUpgradeIntent(); return null; }
 }
 
 async function resumeProUpgradeIntent() {
   if (!proUpgradeCaptured) {
     proUpgradeCaptured = true;
-    if (incomingProUpgrade) {
-      rememberProUpgradeIntent();
+    if (incomingProUpgrade === "upgrade-pro" || incomingProUpgrade === "pro-checkout") {
+      rememberProUpgradeIntent(incomingProUpgrade);
       const url = new URL(location.href);
       url.searchParams.delete("intent");
       history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }
   }
-  if (!readProUpgradeIntent()) return;
-  if (activeAccount() && isProAccount()) {
+  const intent = readProUpgradeIntent();
+  if (!intent) return;
+  if (activeAccount() && isProAccount() && intent.name !== "pro-checkout") {
     clearProUpgradeIntent();
     return;
   }
@@ -12725,7 +12727,7 @@ async function resumeProUpgradeIntent() {
   if (existing?.open && existing.dataset?.proUpgrade === "true") return;
   existing?.close?.();
   existing?.remove?.();
-  toggleAccountDialog({ upgrade: true });
+  toggleAccountDialog({ upgrade: true, proIntent: intent.name });
 }
 
 let resumingProSave = false;
@@ -13487,7 +13489,7 @@ function showAccountRedirectLoading() {
   };
 }
 
-async function startDirectClerkAccountEntry(button, { mode = "signIn", upgrade = false } = {}) {
+async function startDirectClerkAccountEntry(button, { mode = "signIn", upgrade = false, proIntent = "upgrade-pro" } = {}) {
   if (button.disabled) return false;
   const identity = captureAccountRequest();
   const navigation = state.workflowNavigationGeneration || 0;
@@ -13522,9 +13524,9 @@ async function startDirectClerkAccountEntry(button, { mode = "signIn", upgrade =
     const returnURL = new URL(returnPath, hostedPreview ? "https://per.codes" : window.location.href);
     returnURL.searchParams.set('clerk_return', '1');
     if (upgrade) {
-      rememberProUpgradeIntent();
+      rememberProUpgradeIntent(proIntent);
       // Carry the intent across hosted authentication, including local previews.
-      returnURL.searchParams.set("intent", "upgrade-pro");
+      returnURL.searchParams.set("intent", proIntent);
     }
     destination.searchParams.set("redirect_url", returnURL.href);
     window.location.assign(destination.href);
@@ -45637,9 +45639,10 @@ function showHostedAccountFallback(panel, dialog, mode, error) {
   const link = panel.querySelector(".account-welcome-live-sign-in");
   if (!link) return false;
   const upgrade = dialog.dataset.proUpgrade === "true";
-  const destination = upgrade ? new URL("https://per.codes/workspace?intent=upgrade-pro")
+  const destination = upgrade ? new URL("https://per.codes/workspace")
     : new URL(mode === "signUp" ? "https://accounts.per.codes/sign-up" : "https://accounts.per.codes/sign-in");
-  if (!upgrade) destination.searchParams.set("redirect_url", "https://per.codes/workspace?clerk_return=1");
+  if (upgrade) destination.searchParams.set("intent", dialog.dataset.proIntent || "upgrade-pro");
+  else destination.searchParams.set("redirect_url", "https://per.codes/workspace?clerk_return=1");
   link.href = destination.href;
   link.textContent = upgrade ? "Get Pro on per.codes" : mode === "signUp" ? "Create account on per.codes" : "Sign in on per.codes";
   link.hidden = false;
@@ -45669,7 +45672,9 @@ function renderAccountWelcome(dialog) {
   buttons.forEach(button => button.addEventListener("click", async () => {
     if (buttons.some(item => item.disabled)) return;
     if (dialog.dataset.proUpgrade === "true" && !activeAccount()) {
-      return startDirectClerkAccountEntry(button, { mode: button.dataset.accountMode, upgrade: true });
+      return startDirectClerkAccountEntry(button, {
+        mode: button.dataset.accountMode, upgrade: true, proIntent: dialog.dataset.proIntent
+      });
     }
     buttons.forEach(item => { item.disabled = true; });
     showColumnLoadingStatus(status, "Loading");
@@ -45719,6 +45724,12 @@ function renderProAccountEntry(dialog) {
   const panel = renderAccountWelcome(dialog);
   panel.classList.add("pro-account-entry");
   panel.querySelector(".account-welcome-explore").remove();
+  if (!account && dialog.dataset.proIntent === "pro-checkout") {
+    panel.querySelector("h1").textContent = "Sign in to continue to checkout";
+    panel.querySelector("h1 + p").textContent = "Use the Per Codes account you want to upgrade, or create one.";
+    panel.querySelector(".account-welcome-existing").remove();
+    return panel;
+  }
   panel.querySelector("h1").textContent = "Your professional workspace.";
   panel.querySelector("h1 + p").textContent = "Save your work, organize Projects, and research with the code beside you.";
   const price = document.createElement("p");
@@ -45758,7 +45769,9 @@ function showProAccountCheckout(dialog) {
   const account = activeAccount();
   if (!dialog.isConnected || !account) return;
   const pro = isProAccount();
-  const panel = renderSettings({ upgrade: true });
+  const proIntent = dialog.dataset.proIntent || "upgrade-pro";
+  const directCheckout = proIntent === "pro-checkout";
+  const panel = renderSettings({ upgrade: true, proIntent });
   panel.classList.add("pro-checkout-panel");
   const scroll = panel.querySelector(".settings-scroll");
   const plan = panel.querySelector(".settings-plan-card");
@@ -45779,15 +45792,21 @@ function showProAccountCheckout(dialog) {
   const checkoutButton = plan.querySelector(".account-checkout");
   const restoreButton = plan.querySelector(".account-plan-secondary");
   const status = panel.querySelector(".settings-status-message");
-  const back = document.createElement("button");
-  back.type = "button";
+  const back = document.createElement(directCheckout ? "a" : "button");
   back.className = "settings-link-button";
-  back.textContent = "Back";
-  back.addEventListener("click", () => {
-    const entry = renderProAccountEntry(dialog);
-    mountAccountScreenContent(dialog, entry);
-    entry.querySelector(".primary")?.focus({ preventScroll: true });
-  });
+  if (directCheckout) {
+    back.textContent = "Back to plans";
+    back.href = "/#plans";
+    back.addEventListener("click", clearProUpgradeIntent);
+  } else {
+    back.type = "button";
+    back.textContent = "Back";
+    back.addEventListener("click", () => {
+      const entry = renderProAccountEntry(dialog);
+      mountAccountScreenContent(dialog, entry);
+      entry.querySelector(".primary")?.focus({ preventScroll: true });
+    });
+  }
   const secondaryActions = document.createElement("div");
   secondaryActions.className = "pro-checkout-secondary";
   secondaryActions.append(back, restoreButton);
@@ -45809,6 +45828,7 @@ function showProAccountCheckout(dialog) {
         <li>100 AI-assisted Research turns each month</li>
       </ul>`;
     const terms = plan.querySelector(".settings-plan-details");
+    if (directCheckout) summary.querySelector("ul").remove();
     terms.textContent = "No trial. Renews monthly until canceled. Cancel before your next renewal in Manage Subscription.";
     summary.append(terms);
 
@@ -46002,7 +46022,7 @@ function mountAccountScreenContent(dialog, panel) {
   dialog.replaceChildren(header, panel);
 }
 
-function toggleAccountDialog({ upgrade = false, signIn = false, mount = null } = {}) {
+function toggleAccountDialog({ upgrade = false, signIn = false, mount = null, proIntent = "upgrade-pro" } = {}) {
   const directSignIn = signIn && !activeAccount();
   const floating = !upgrade && !directSignIn;
   if (floating && !mount && !detachedProjectWindow && isProAccount()) return openWorkspaceMenu("settings");
@@ -46034,6 +46054,7 @@ function toggleAccountDialog({ upgrade = false, signIn = false, mount = null } =
   if (directSignIn) dialog.dataset.signIn = "true";
   if (upgrade) {
     dialog.dataset.proUpgrade = "true";
+    dialog.dataset.proIntent = proIntent;
     dialog.classList.add("pro-upgrade-screen");
   }
   let closedWithKeyboard = false;
@@ -46097,7 +46118,7 @@ function toggleAccountDialog({ upgrade = false, signIn = false, mount = null } =
   syncWorkflowNavigation();
   if (!mount) (dialog.querySelector('[role="tab"][aria-selected="true"]') || dialog).focus({ preventScroll: true });
   if (directSignIn) panel.querySelector('[data-account-mode="signIn"]')?.click();
-  else if (upgrade && activeAccount() && !isProAccount()) showProAccountCheckout(dialog);
+  else if (upgrade && activeAccount() && (!isProAccount() || proIntent === "pro-checkout")) showProAccountCheckout(dialog);
 }
 
 async function openSearchCodeSourceSettings(panel) {
@@ -46269,7 +46290,7 @@ async function refreshAfterResearchDeletion(result, identity) {
   await transitionWorkspace('utility', {refreshPaneIDs:[...new Set(refreshPaneIDs)]});
 }
 
-function renderSettings({ upgrade = false } = {}) {
+function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
   const settingsIdentity = captureAccountRequest();
   const panel = renderTemplate(settingsTemplate);
   applyPaneWeight(panel, "utility:settings");
@@ -47369,7 +47390,7 @@ function renderSettings({ upgrade = false } = {}) {
         {
           auth: { accountUserID: account.userID },
           packageID: "pro",
-          ...(upgrade ? { cancelURL: new URL("/workspace?intent=upgrade-pro", location.origin).href } : {})
+          ...(upgrade ? { cancelURL: new URL(`/workspace?intent=${proIntent}`, location.origin).href } : {})
         },
         { token: account.sessionToken }
       );

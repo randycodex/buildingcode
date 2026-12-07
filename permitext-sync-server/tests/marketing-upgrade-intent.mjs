@@ -54,6 +54,17 @@ existingPro.account({userID:'pro-account', plan:'pro'});
 await existingPro.run();
 assert.equal(existingPro.opened.length, 0, 'An existing Pro account returns to the workspace instead of an upgrade screen');
 assert.equal(existingPro.store.size, 0, 'An active Pro plan consumes the upgrade intent');
+const reviewedPlan = browser('?intent=pro-checkout');
+await reviewedPlan.run();
+assert.equal(reviewedPlan.opened[0].proIntent, 'pro-checkout');
+const reviewedPlanReturn = browser('?clerk_return=1', reviewedPlan.store);
+reviewedPlanReturn.account({ userID: 'new-account' });
+await reviewedPlanReturn.run();
+assert.equal(reviewedPlanReturn.opened[0].proIntent, 'pro-checkout', 'Preserve the reviewed plan after sign-in');
+const subscribedReview = browser('?intent=pro-checkout');
+subscribedReview.account({ userID: 'pro-account', plan: 'pro' });
+await subscribedReview.run();
+assert.equal(subscribedReview.opened[0].proIntent, 'pro-checkout', 'Existing subscribers can reach plan management');
 for (const intent of [
   { expiresAt: Date.now() - 1 },
   { expiresAt: Date.now() + 10000, accountID: 'another-account' }
@@ -71,7 +82,7 @@ assert.ok(startupStart >= 0 && startupEnd > startupStart, 'Find the workspace st
 const signInReturn = app.slice(startupStart, startupEnd);
 const storedUpgradeReturn = browser();
 vm.runInContext('rememberProUpgradeIntent()', storedUpgradeReturn.context);
-for (const resumedIntent of [browser('?clerk_return=1&intent=upgrade-pro'), storedUpgradeReturn]) {
+for (const resumedIntent of [browser('?clerk_return=1&intent=upgrade-pro'), browser('?clerk_return=1&intent=pro-checkout'), storedUpgradeReturn]) {
   resumedIntent.account({ userID: 'new-account' });
   let closeProfile;
   Object.assign(resumedIntent.context, {
@@ -91,11 +102,11 @@ for (const resumedIntent of [browser('?clerk_return=1&intent=upgrade-pro'), stor
 console.log('Get Pro return waits for account setup before resuming checkout.');
 
 const checkoutSource = app.slice(app.indexOf('  checkoutButton.addEventListener("click", async () => {'), app.indexOf('  planSecondaryButton.addEventListener("click", async () => {'));
-async function checkout({ pro = false, source = 'webSubscription', accepted = true, failure = false } = {}) {
+async function checkout({ pro = false, source = 'webSubscription', accepted = true, failure = false, proIntent = 'upgrade-pro' } = {}) {
   const calls = [];
   let handler;
   const ctx = vm.createContext({
-    URL, upgrade: true, checkoutInFlight: false, settingsIdentity: {},
+    URL, upgrade: true, proIntent, checkoutInFlight: false, settingsIdentity: {},
     isCurrentAccountRequest: () => true, requireCurrentAccountRequest() {},
     activeAccount: () => ({ userID: 'account-a', sessionToken: 'test-token' }),
     isProAccount: () => pro, currentEntitlement: () => ({ source }),
@@ -122,6 +133,8 @@ assert.equal(free.calls.filter(x => x.path === '/billing/web/checkout').length, 
 assert.equal(free.calls[0].path, '/account/policy-acceptance');
 assert.equal(free.calls[1].body.cancelURL, 'https://permitext.com/workspace?intent=upgrade-pro', 'Canceling checkout returns to the workspace upgrade review');
 assert.equal(free.ctx.window.location.href, 'https://checkout.stripe.com/test');
+const reviewedCheckout = await checkout({ proIntent: 'pro-checkout' });
+assert.equal(reviewedCheckout.calls[1].body.cancelURL, 'https://permitext.com/workspace?intent=pro-checkout');
 const missingConsent = await checkout({ accepted: false });
 assert.equal(missingConsent.calls.length, 0, 'Never record acceptance or create checkout without consent');
 const lifetime = await checkout({ pro: true, source: 'lifetimeGrant' });

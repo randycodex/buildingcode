@@ -7,15 +7,15 @@ import vm from "node:vm";
 import { parse } from "parse5";
 
 const source = await readFile(new URL("../public/marketing/home.js", import.meta.url), "utf8");
-function entry(search = "", hash = "", standalone = false, { device = {}, appLinks = [] } = {}) {
+function entry(search = "", hash = "", standalone = false, { device = {}, appLinks = [], hostname = "per.codes", appStorePreview = null } = {}) {
   const redirects = [];
   vm.runInNewContext(source, {
     URLSearchParams,
-    location: { search, hash, replace: value => redirects.push(value) },
+    location: { search, hash, hostname, replace: value => redirects.push(value) },
     matchMedia: () => ({ matches: standalone }),
     navigator: device, window: {},
     document: {
-      querySelector: () => null,
+      querySelector: selector => selector === ".app-store-preview" ? appStorePreview : null,
       querySelectorAll: selector => selector === "[data-ios-app-link]" ? appLinks : []
     },
     addEventListener() {}
@@ -31,6 +31,11 @@ for (const parameter of ["checkout", "session_id", "package", "appleSignIn", "cl
   assert.deepEqual(entry(`?${parameter}=example`, "#explore"), [`/workspace?${parameter}=example#explore`]);
 }
 assert.deepEqual(entry("", "#cq/example"), ["/workspace#cq/example"]);
+const downloadPreview = { hidden: true };
+entry("", "", false, { appStorePreview: downloadPreview });
+assert.equal(downloadPreview.hidden, true, "Keep the App Store placeholder off the public page");
+entry("", "", false, { hostname: "127.0.0.1", appStorePreview: downloadPreview });
+assert.equal(downloadPreview.hidden, false, "Show the placeholder in the local preview");
 
 const temp = await mkdtemp(join(tmpdir(), "permitext-marketing-test-"));
 process.env.PERMITEXT_SYNC_DATA_PATH = join(temp, "store.json");
@@ -57,6 +62,8 @@ try {
   assert.doesNotMatch(source, /themeButton|localStorage/);
   assert.doesNotMatch(home, /noindex|homepage preview/);
   assert.doesNotMatch(home, /id="panel-track"|src="\/web\/app\.js/);
+  assert.match(home, /id="get-pro" href="\/workspace\?intent=pro-checkout"/);
+  assert.equal((await fetch(`${base}/pro`, { redirect: "manual" })).ok, false, "The intermediate Pro page is gone");
   assert.match(workspace, /id="panel-track"/);
   assert.doesNotMatch(workspace, /marketing\/home/);
   for (const path of ["/web", "/web/", "/workspace/"]) {
@@ -67,6 +74,18 @@ try {
   function walk(node) { if (node.tagName) elements.push(node); for (const child of node.childNodes || []) walk(child); }
   walk(parse(home));
   const attrs = element => Object.fromEntries(element.attrs.map(({ name, value }) => [name, value]));
+  const appStorePreview = elements.find(element => attrs(element).class === "app-store-preview");
+  assert.equal(attrs(appStorePreview).hidden, "");
+  const header = elements.find(element => element.tagName === "header");
+  const [pricing, wordmark] = header.childNodes.filter(element => element.tagName === "a");
+  assert.equal(pricing.childNodes[0].value, "Pricing");
+  assert.equal(attrs(pricing).href, "#plans");
+  assert.equal(wordmark.childNodes[0].value, "Per Codes");
+  const headerActions = elements.find(element => element.tagName === "nav" && attrs(element).class === "header-actions");
+  const headerLinks = headerActions?.childNodes.filter(element => element.tagName === "a") ?? [];
+  assert.deepEqual(headerLinks.map(link => link.childNodes[0].value), ["Workspace", "Explore Per Codes"]);
+  const [openWorkspaceLink] = headerLinks;
+  assert.equal(attrs(openWorkspaceLink).href, "/workspace");
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
   for (const element of elements) {
@@ -81,7 +100,7 @@ try {
   assert.equal(manifest.id, "/");
   assert.equal(elements.filter(e => e.tagName === "h1").length, 1);
   const mobileLinks = elements.filter(e => e.tagName === "a" && Object.hasOwn(attrs(e), "data-ios-app-link"));
-  assert.equal(mobileLinks.length, 4);
+  assert.equal(mobileLinks.length, 3);
   for (const device of [
     { userAgent: "Mozilla/5.0 (iPhone)", opensApp: true },
     { userAgent: "Mozilla/5.0 (Macintosh)", platform: "MacIntel", maxTouchPoints: 5, opensApp: true },
