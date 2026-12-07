@@ -100,7 +100,7 @@ try {
   assert.equal(manifest.id, "/");
   assert.equal(elements.filter(e => e.tagName === "h1").length, 1);
   const mobileLinks = elements.filter(e => e.tagName === "a" && Object.hasOwn(attrs(e), "data-ios-app-link"));
-  assert.equal(mobileLinks.length, 3);
+  assert.equal(mobileLinks.length, 2);
   for (const device of [
     { userAgent: "Mozilla/5.0 (iPhone)", opensApp: true },
     { userAgent: "Mozilla/5.0 (Macintosh)", platform: "MacIntel", maxTouchPoints: 5, opensApp: true },
