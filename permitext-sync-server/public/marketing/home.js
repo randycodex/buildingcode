@@ -68,6 +68,7 @@ for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) 
   let activeIndex = -1;
   let pendingStep = 0;
   let scrollTimer;
+  let paginationFade;
 
   function loopCopy(card) {
     const copy = card.cloneNode(true);
@@ -118,6 +119,7 @@ for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) 
   }
 
   function showSlide(position) {
+    cancelPaginationFade();
     const left = slideLeft(position);
     if (destinationPosition === position || (destinationPosition === null && Math.abs(workspaceGallery.scrollLeft - left) < 1)) return;
     pendingStep = 0;
@@ -129,6 +131,38 @@ for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) 
     });
     if (animate) updateSlideState();
     else syncAfterScroll();
+  }
+
+  function cancelPaginationFade() {
+    paginationFade?.cancel();
+    paginationFade = undefined;
+  }
+
+  async function fadeToSlide(position) {
+    const opacity = getComputedStyle(workspaceGallery).opacity;
+    cancelPaginationFade();
+    slides[position].querySelector("img").loading = "eager";
+    const fadeOut = workspaceGallery.animate([{ opacity }, { opacity: 0 }], {
+      duration: 110,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+    paginationFade = fadeOut;
+    try {
+      await fadeOut.finished;
+    } catch {
+      return;
+    }
+    if (paginationFade !== fadeOut) return;
+
+    pendingStep = 0;
+    workspaceGallery.scrollTo({ left: slideLeft(position), behavior: "auto" });
+    syncAfterScroll();
+    fadeOut.cancel();
+    paginationFade = workspaceGallery.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 210,
+      easing: "ease-out",
+    });
   }
 
   function stepSlide(step) {
@@ -176,13 +210,23 @@ for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) 
   });
 
   indicators.forEach((indicator, index) => {
-    indicator.addEventListener("click", () => showSlide(firstPosition + index));
+    indicator.addEventListener("click", () => {
+      const current = selectedIndex();
+      if (index === current) cancelPaginationFade();
+      else if (reducedMotion.matches) showSlide(firstPosition + index);
+      else if (loops && index === wrapIndex(current + 1)) stepSlide(1);
+      else if (loops && index === wrapIndex(current - 1)) stepSlide(-1);
+      else if (Math.abs(index - current) === 1) showSlide(firstPosition + index);
+      else void fadeToSlide(firstPosition + index);
+    });
   });
 
   for (const { button, step } of previews) {
     button.addEventListener("click", () => stepSlide(step));
   }
 
+  workspaceGallery.addEventListener("pointerdown", cancelPaginationFade);
+  workspaceGallery.addEventListener("wheel", cancelPaginationFade, { passive: true });
   workspaceGallery.addEventListener("scroll", () => {
     updateSlideState();
     if (!supportsScrollEnd) {
