@@ -5,6 +5,7 @@
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 :root {
+  --accent: #CDFFC4;
   --section-gap: 68px;
   --section-top-gap: 120px;
   --workspace-image-width: 1440px;
@@ -17,6 +18,8 @@
   --screenshot-shadow-compact: 0 12px 24px -8px rgb(0 0 0 / .52), 0 4px 10px -3px rgb(0 0 0 / .24);
   --screenshot-shadow-gutter: 14px;
 }
+
+main :is(h1, h2) { color: var(--accent); }
 
 body > header {
   position: sticky;
@@ -47,7 +50,7 @@ body > header[data-scrolled] a:not(:focus-visible) { opacity: .72; }
 .header-pricing { justify-self: start; }
 
 header > .brand {
-  color: #FFFFFF;
+  color: var(--accent);
   font-size: 20px;
   font-weight: 400;
   letter-spacing: -.6px;
@@ -68,16 +71,15 @@ header > .brand:not(:focus-visible) {
 body > header .button {
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--accent);
   background: transparent;
-  color: var(--ink);
+  color: var(--accent);
   white-space: nowrap;
 }
 
 @media (hover: hover) {
   body > header .button:hover {
-    border-color: var(--button);
-    background: var(--button);
+    background: var(--accent);
     color: var(--onbutton);
   }
 }
@@ -98,8 +100,8 @@ body > header .button {
 
 .footer {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: center;
   gap: 24px;
   width: min(calc(100% - 44px), 1200px);
   margin-inline: auto;
@@ -109,17 +111,20 @@ body > header .button {
 }
 
 .footer > .brand {
-  font-size: clamp(32px, 10.25vw, 150px);
+  color: var(--accent);
+  font-size: clamp(32px, 10.25vw, 250px);
   line-height: .8;
+  opacity: .08;
   white-space: nowrap;
 }
+
+.footer > .brand:focus-visible { opacity: 1; }
 
 .footer nav {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 12px 24px;
-  margin-inline-start: auto;
+  justify-content: center;
+  gap: 12px clamp(24px, 3vw, 40px);
   color: var(--muted);
   font-size: 12px;
 }
@@ -127,10 +132,7 @@ body > header .button {
 .footer a { text-box: trim-both cap alphabetic; }
 
 @media (max-width: 800px) {
-  .footer {
-    flex-wrap: wrap;
-    padding-block: 24px 95px;
-  }
+  .footer { padding-block: 24px 95px; }
 }
 
 .overview {
@@ -967,5 +969,14 @@ body > header .button {
   </div>
 </section>
 </main>
-<footer class="footer"><a class="brand" href="#top" aria-label="Per Codes, back to top">Per Codes</a><nav aria-label="Footer"><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Subscription and refund details</a></nav></footer><div class="mobile"><a class="button" href="#how" data-ios-app-link>Explore Per Codes</a></div>
+<footer class="footer">
+  <nav aria-label="Footer">
+    <a href="/support">Support</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="/refunds">Subscription and refund details</a>
+  </nav>
+  <a class="brand" href="#top" aria-label="Per Codes, back to top">Per Codes</a>
+</footer>
+<div class="mobile"><a class="button" href="#how" data-ios-app-link>Explore Per Codes</a></div>
 <script src="/web/analytics.js?v=20260918-privacy-analytics-v1" type="module"></script></body></html>
