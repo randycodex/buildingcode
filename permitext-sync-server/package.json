@@ -312,7 +312,7 @@
     "@clerk/shared": "4.31.0",
     "@mantine/core": "^9.8.0",
     "@mantine/hooks": "^9.8.0",
-    "@neondatabase/serverless": "^1.2.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "pdfjs-dist": "5.4.149",
