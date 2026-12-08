@@ -1,5 +1,5 @@
-//#region \0rolldown/runtime.js
-var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t), e = null), t.exports), s = (e, i, o, s) => {
+// \0rolldown/runtime.js
+var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), s = (e, i, o, s) => {
 	if (i && typeof i == "object" || typeof i == "function") for (var c = r(i), l = 0, u = c.length, d; l < u; l++) d = c[l], !a.call(e, d) && d !== o && t(e, d, {
 		get: ((e) => i[e]).bind(null, d),
 		enumerable: !(s = n(i, d)) || s.enumerable
@@ -1413,11 +1413,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	}
 	function cn(e, t, n) {
-		if (t != null && (t = "" + Xt(t), t !== e.value && (e.value = t), n == null)) {
-			e.defaultValue !== t && (e.defaultValue = t);
-			return;
-		}
-		e.defaultValue = n == null ? "" : "" + Xt(n);
+		t != null && (t = "" + Xt(t), t !== e.value && (e.value = t), n == null) ? e.defaultValue !== t && (e.defaultValue = t) : e.defaultValue = n == null ? "" : "" + Xt(n);
 	}
 	function ln(e, t, n, r) {
 		if (t == null) {
@@ -2878,9 +2874,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				shared: r.shared,
 				callbacks: r.callbacks
 			}, e.updateQueue = n;
-			return;
-		}
-		e = n.lastBaseUpdate, e === null ? n.firstBaseUpdate = t : e.next = t, n.lastBaseUpdate = t;
+		} else e = n.lastBaseUpdate, e === null ? n.firstBaseUpdate = t : e.next = t, n.lastBaseUpdate = t;
 	}
 	var vo = !1;
 	function yo() {
@@ -3348,15 +3342,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					if (ta) {
 						if (ea) {
 							b: {
-								for (var i = ea, a = ra; i.nodeType !== 8;) {
-									if (!a) {
-										i = null;
-										break b;
-									}
-									if (i = vm(i.nextSibling), i === null) {
-										i = null;
-										break b;
-									}
+								for (var i = ea, a = ra; i.nodeType !== 8;) if (!a || (i = vm(i.nextSibling), i === null)) {
+									i = null;
+									break b;
 								}
 								a = i.data, i = a === "F!" || a === "F" ? i : null;
 							}
@@ -4981,13 +4969,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					r.push(s), s.view && (a = !0);
 				} else a || Lp(o).view && (a = !0);
 				Bl = !0, Pp(o, Gl === 0 ? t : t + "_" + Gl, n), Gl++;
-			} else (e.tag !== 22 || e.memoizedState === null) && (e.tag === 30 && i || ql(e.child, t, n, r, i) && (a = !0));
+			} else e.tag === 22 && e.memoizedState !== null || e.tag === 30 && i || ql(e.child, t, n, r, i) && (a = !0);
 			e = e.sibling;
 		}
 		return a;
 	}
 	function Jl(e, t) {
-		for (; e !== null;) e.tag === 5 ? Fp(e.stateNode, e.memoizedProps) : (e.tag !== 22 || e.memoizedState === null) && (e.tag === 30 && t || Jl(e.child, t)), e = e.sibling;
+		for (; e !== null;) e.tag === 5 ? Fp(e.stateNode, e.memoizedProps) : e.tag === 22 && e.memoizedState !== null || e.tag === 30 && t || Jl(e.child, t), e = e.sibling;
 	}
 	function Yl(e) {
 		if (e.subtreeFlags & 18874368) for (e = e.child; e !== null;) {
@@ -6055,7 +6043,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	}
 	function Bd(e, t, n) {
-		(e === nd && (ad === 2 || ad === 9) || e.cancelPendingCommit !== null) && (qd(e, 0), Wd(e, id, hd, !1)), dt(e, n), (!(td & 2) || e !== nd) && (e === nd && (!(td & 2) && (pd |= n), dd === 4 && Wd(e, id, hd, !1)), Nf(e));
+		(e === nd && (ad === 2 || ad === 9) || e.cancelPendingCommit !== null) && (qd(e, 0), Wd(e, id, hd, !1)), dt(e, n), td & 2 && e === nd || (e === nd && (!(td & 2) && (pd |= n), dd === 4 && Wd(e, id, hd, !1)), Nf(e));
 	}
 	function Vd(e, t, n) {
 		if (td & 6) throw Error(i(327));
@@ -6065,65 +6053,64 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				cd && !r && Wd(e, t, 0, !1);
 				break;
 			}
-			if (n = e.current.alternate, o && !Ud(n)) {
-				a = $d(e, t, !1), o = !1;
-				continue;
-			}
-			if (a === 2) {
-				if (o = t, e.errorRecoveryDisabledLanes & o) var s = 0;
-				else s = e.pendingLanes & -536870913, s = s === 0 ? s & 536870912 ? 536870912 : 0 : s;
-				if (s !== 0) {
-					t = s;
-					a: {
-						var c = e;
-						a = _d;
-						var l = c.current.memoizedState.isDehydrated;
-						if (l && (qd(c, s).flags |= 256), s = $d(c, s, !1), s !== 2 && s !== 6) {
-							if (ld && !l) {
-								c.errorRecoveryDisabledLanes |= o, pd |= o, a = 4;
-								break a;
+			if (n = e.current.alternate, o && !Ud(n)) a = $d(e, t, !1), o = !1;
+			else {
+				if (a === 2) {
+					if (o = t, e.errorRecoveryDisabledLanes & o) var s = 0;
+					else s = e.pendingLanes & -536870913, s = s === 0 ? s & 536870912 ? 536870912 : 0 : s;
+					if (s !== 0) {
+						t = s;
+						a: {
+							var c = e;
+							a = _d;
+							var l = c.current.memoizedState.isDehydrated;
+							if (l && (qd(c, s).flags |= 256), s = $d(c, s, !1), s !== 2 && s !== 6) {
+								if (ld && !l) {
+									c.errorRecoveryDisabledLanes |= o, pd |= o, a = 4;
+									break a;
+								}
+								o = vd, vd = a, o !== null && (vd === null ? vd = o : vd.push.apply(vd, o));
 							}
-							o = vd, vd = a, o !== null && (vd === null ? vd = o : vd.push.apply(vd, o));
+							a = s;
 						}
-						a = s;
+						if (o = !1, a !== 2) continue;
 					}
-					if (o = !1, a !== 2) continue;
 				}
-			}
-			if (a === 1) {
-				qd(e, 0), Wd(e, t, 0, !0);
+				if (a === 1) {
+					qd(e, 0), Wd(e, t, 0, !0);
+					break;
+				}
+				a: {
+					switch (r = e, o = a, o) {
+						case 0:
+						case 1: throw Error(i(345));
+						case 4: if ((t & 4194048) !== t && (t & 62914560) !== t) break;
+						case 6:
+							Wd(r, t, hd, !sd);
+							break a;
+						case 2:
+							vd = null;
+							break;
+						case 3:
+						case 5: break;
+						default: throw Error(i(329));
+					}
+					if ((t & 62914560) === t && (a = bd + 300 - ze(), 10 < a)) {
+						if (Wd(r, t, hd, !sd), at(r, 0, !0) !== 0) break a;
+						Od = t, r.timeoutHandle = Tp(Hd.bind(null, r, n, vd, Cd, yd, t, hd, pd, gd, sd, o, "Throttled", -0, 0), a);
+						break a;
+					}
+					Hd(r, n, vd, Cd, yd, t, hd, pd, gd, sd, o, null, -0, 0);
+				}
 				break;
 			}
-			a: {
-				switch (r = e, o = a, o) {
-					case 0:
-					case 1: throw Error(i(345));
-					case 4: if ((t & 4194048) !== t && (t & 62914560) !== t) break;
-					case 6:
-						Wd(r, t, hd, !sd);
-						break a;
-					case 2:
-						vd = null;
-						break;
-					case 3:
-					case 5: break;
-					default: throw Error(i(329));
-				}
-				if ((t & 62914560) === t && (a = bd + 300 - ze(), 10 < a)) {
-					if (Wd(r, t, hd, !sd), at(r, 0, !0) !== 0) break a;
-					Od = t, r.timeoutHandle = Tp(Hd.bind(null, r, n, vd, Cd, yd, t, hd, pd, gd, sd, o, "Throttled", -0, 0), a);
-					break a;
-				}
-				Hd(r, n, vd, Cd, yd, t, hd, pd, gd, sd, o, null, -0, 0);
-			}
-			break;
 		} while (1);
 		Nf(e);
 	}
 	function Hd(e, t, n, r, i, a, o, s, c, l, u, d, f, p) {
 		e.timeoutHandle = -1;
 		var m = t.subtreeFlags, h = (a & 335544064) === a;
-		if (d = null, (h || m & 8192 || (m & 16785408) == 16785408) && (d = {
+		d = null, (h || m & 8192 || (m & 16785408) == 16785408) && (d = {
 			stylesheets: null,
 			count: 0,
 			imgCount: 0,
@@ -6132,11 +6119,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			waitingForImages: !0,
 			waitingForViewTransition: !1,
 			unsuspend: vn
-		}, Vl = null, qu(t, a, d), h && (m = d, h = e.containerInfo, h = (h.nodeType === 9 ? h : h.ownerDocument).__reactViewTransition, h != null && (m.count++, m.waitingForViewTransition = !0, m = dh.bind(m), h.finished.then(m, m))), m = (a & 62914560) === a ? bd - ze() : (a & 4194048) === a ? xd - ze() : 0, m = lh(d, m), m !== null)) {
-			Od = a, e.cancelPendingCommit = m(lf.bind(null, e, t, a, n, r, i, o, s, c, l, u, d, null, f, p)), Wd(e, a, o, !l);
-			return;
-		}
-		lf(e, t, a, n, r, i, o, s, c, l, u, d);
+		}, Vl = null, qu(t, a, d), h && (m = d, h = e.containerInfo, h = (h.nodeType === 9 ? h : h.ownerDocument).__reactViewTransition, h != null && (m.count++, m.waitingForViewTransition = !0, m = dh.bind(m), h.finished.then(m, m))), m = (a & 62914560) === a ? bd - ze() : (a & 4194048) === a ? xd - ze() : 0, m = lh(d, m), m !== null) ? (Od = a, e.cancelPendingCommit = m(lf.bind(null, e, t, a, n, r, i, o, s, c, l, u, d, null, f, p)), Wd(e, a, o, !l)) : lf(e, t, a, n, r, i, o, s, c, l, u, d);
 	}
 	function Ud(e) {
 		for (var t = e;;) {
@@ -7054,11 +7037,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			}
 			case "src":
 			case "href":
-				if (r === "" && (t !== "a" || n !== "href")) {
-					e.removeAttribute(n);
-					break;
-				}
-				if (r == null || typeof r == "function" || typeof r == "symbol" || typeof r == "boolean") {
+				if (r === "" && (t !== "a" || n !== "href") || r == null || typeof r == "function" || typeof r == "symbol" || typeof r == "boolean") {
 					e.removeAttribute(n);
 					break;
 				}
@@ -7872,7 +7851,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		this._observers === null && (this._observers = /* @__PURE__ */ new Set()), this._observers.add(e), h(this._fragmentFiber.child, !1, $p, e, void 0, void 0);
 	};
 	function $p(e, t) {
-		return e.tag !== 6 && (e = b(e), t.observe(e), !1);
+		return e.tag === 6 || (e = b(e), t.observe(e)), !1;
 	}
 	Wp.prototype.unobserveUsing = function(e) {
 		var t = this._observers;
@@ -7886,7 +7865,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	};
 	function em(e, t) {
-		return e.tag !== 6 && (e = b(e), t.unobserve(e), !1);
+		return e.tag === 6 || (e = b(e), t.unobserve(e)), !1;
 	}
 	var tm = [], nm = !1;
 	function rm(e, t, n) {
@@ -9123,8 +9102,7 @@ function E(e) {
 function D(e, t) {
 	return new b(e, t);
 }
-//#endregion
-//#region node_modules/orderedmap/dist/index.js
+// node_modules/orderedmap/dist/index.js
 function O(e) {
 	this.content = e;
 }
@@ -9189,27 +9167,25 @@ O.prototype = {
 	if (e) for (var n in e) t.push(n, e[n]);
 	return new O(t);
 };
-//#endregion
-//#region node_modules/prosemirror-model/dist/index.js
+// node_modules/prosemirror-model/dist/index.js
 function k(e, t, n) {
 	for (let r = 0;; r++) {
 		if (r == e.childCount || r == t.childCount) return e.childCount == t.childCount ? null : n;
 		let i = e.child(r), a = t.child(r);
-		if (i == a) {
+		if (i == a) n += i.nodeSize;
+		else {
+			if (!i.sameMarkup(a)) return n;
+			if (i.isText && i.text != a.text) {
+				let e = i.text, t = a.text, r = 0;
+				for (; e[r] == t[r]; r++) n++;
+				return r && r < e.length && r < t.length && M(e.charCodeAt(r - 1)) && j(e.charCodeAt(r)) && n--, n;
+			}
+			if (i.content.size || a.content.size) {
+				let e = k(i.content, a.content, n + 1);
+				if (e != null) return e;
+			}
 			n += i.nodeSize;
-			continue;
 		}
-		if (!i.sameMarkup(a)) return n;
-		if (i.isText && i.text != a.text) {
-			let e = i.text, t = a.text, r = 0;
-			for (; e[r] == t[r]; r++) n++;
-			return r && r < e.length && r < t.length && M(e.charCodeAt(r - 1)) && j(e.charCodeAt(r)) && n--, n;
-		}
-		if (i.content.size || a.content.size) {
-			let e = k(i.content, a.content, n + 1);
-			if (e != null) return e;
-		}
-		n += i.nodeSize;
 	}
 }
 function A(e, t, n, r) {
@@ -9219,27 +9195,26 @@ function A(e, t, n, r) {
 			b: r
 		};
 		let o = e.child(--i), s = t.child(--a), c = o.nodeSize;
-		if (o == s) {
-			n -= c, r -= c;
-			continue;
-		}
-		if (!o.sameMarkup(s)) return {
-			a: n,
-			b: r
-		};
-		if (o.isText && o.text != s.text) {
-			let e = o.text, t = s.text, i = e.length, a = t.length;
-			for (; i > 0 && a > 0 && e[i - 1] == t[a - 1];) i--, a--, n--, r--;
-			return i && a && i < e.length && M(e.charCodeAt(i - 1)) && j(e.charCodeAt(i)) && (n++, r++), {
+		if (o == s) n -= c, r -= c;
+		else {
+			if (!o.sameMarkup(s)) return {
 				a: n,
 				b: r
 			};
+			if (o.isText && o.text != s.text) {
+				let e = o.text, t = s.text, i = e.length, a = t.length;
+				for (; i > 0 && a > 0 && e[i - 1] == t[a - 1];) i--, a--, n--, r--;
+				return i && a && i < e.length && M(e.charCodeAt(i - 1)) && j(e.charCodeAt(i)) && (n++, r++), {
+					a: n,
+					b: r
+				};
+			}
+			if (o.content.size || s.content.size) {
+				let e = A(o.content, s.content, n - 1, r - 1);
+				if (e) return e;
+			}
+			n -= c, r -= c;
 		}
-		if (o.content.size || s.content.size) {
-			let e = A(o.content, s.content, n - 1, r - 1);
-			if (e) return e;
-		}
-		n -= c, r -= c;
 	}
 }
 function j(e) {
@@ -9632,14 +9607,14 @@ var z = class e {
 			n = r, r = e;
 		}
 		let i = n.marks;
-		for (var a = 0; a < i.length; a++) i[a].type.spec.inclusive === !1 && (!r || !i[a].isInSet(r.marks)) && (i = i[a--].removeFromSet(i));
+		for (var a = 0; a < i.length; a++) i[a].type.spec.inclusive !== !1 || r && i[a].isInSet(r.marks) || (i = i[a--].removeFromSet(i));
 		return i;
 	}
 	marksAcross(e) {
 		let t = this.parent.maybeChild(this.index());
 		if (!t || !t.isInline) return null;
 		let n = t.marks, r = e.parent.maybeChild(e.index());
-		for (var i = 0; i < n.length; i++) n[i].type.spec.inclusive === !1 && (!r || !n[i].isInSet(r.marks)) && (n = n[i--].removeFromSet(n));
+		for (var i = 0; i < n.length; i++) n[i].type.spec.inclusive !== !1 || r && n[i].isInSet(r.marks) || (n = n[i--].removeFromSet(n));
 		return n;
 	}
 	sharedDepth(e) {
@@ -10008,7 +9983,7 @@ var xe = class e {
 			}
 			for (let e = 0; e < i.next.length; e++) {
 				let { type: a, next: o } = i.next[e];
-				!a.isLeaf && !a.hasRequiredAttrs() && !(a.name in t) && (!r.type || o.validEnd) && (n.push({
+				a.isLeaf || a.hasRequiredAttrs() || a.name in t || r.type && !o.validEnd || (n.push({
 					match: a.contentMatch,
 					type: a,
 					via: r
@@ -10656,7 +10631,7 @@ var tt = class {
 		e.nodeName == "BR" && this.top.type && this.top.type.inlineContent && this.addTextNode(e.ownerDocument.createTextNode("\n"), t);
 	}
 	ignoreFallback(e, t) {
-		e.nodeName == "BR" && (!this.top.type || !this.top.type.inlineContent) && this.findPlace(this.parser.schema.text("-"), t, !0);
+		e.nodeName != "BR" || this.top.type && this.top.type.inlineContent || this.findPlace(this.parser.schema.text("-"), t, !0);
 	}
 	readStyles(e, t) {
 		let n = e.style;
@@ -10853,12 +10828,11 @@ var st = class e {
 				let n = 0, a = 0;
 				for (; n < i.length && a < e.marks.length;) {
 					let t = e.marks[a];
-					if (!this.marks[t.type.name]) {
-						a++;
-						continue;
+					if (!this.marks[t.type.name]) a++;
+					else {
+						if (!t.eq(i[n][0]) || t.type.spec.spanning === !1) break;
+						n++, a++;
 					}
-					if (!t.eq(i[n][0]) || t.type.spec.spanning === !1) break;
-					n++, a++;
 				}
 				for (; n < i.length;) r = i.pop()[1];
 				for (; a < e.marks.length;) {
@@ -10971,8 +10945,7 @@ function pt(e, t, n, r) {
 		contentDOM: s
 	};
 }
-//#endregion
-//#region node_modules/prosemirror-transform/dist/index.js
+// node_modules/prosemirror-transform/dist/index.js
 var mt = 65535, ht = 2 ** 16;
 function gt(e, t) {
 	return e + t * ht;
@@ -13031,8 +13004,7 @@ var Fr = Pr(nr, ir, lr), Ir = Pr(nr, fr, pr), Lr = {
 };
 for (let e in Lr) Rr[e] = Lr[e];
 typeof navigator < "u" ? /Mac|iP(hone|[oa]d)/.test(navigator.platform) : typeof os < "u" && os.platform && os.platform();
-//#endregion
-//#region node_modules/prosemirror-schema-list/dist/index.js
+// node_modules/prosemirror-schema-list/dist/index.js
 function zr(e, t = null) {
 	return function(n, r) {
 		let { $from: i, $to: a } = n.selection, o = i.blockRange(a);
@@ -13101,8 +13073,7 @@ function Gr(e) {
 		return !0;
 	};
 }
-//#endregion
-//#region node_modules/prosemirror-view/dist/index.js
+// node_modules/prosemirror-view/dist/index.js
 var Kr = function(e) {
 	for (var t = 0;; t++) if (e = e.previousSibling, !e) return t;
 }, qr = function(e) {
@@ -13919,7 +13890,7 @@ var oa = 0, sa = 1, ca = 2, la = 3, ua = class {
 	}
 	static create(t, n, r, i) {
 		let a = i.nodeViews[n.type.name], o = a && a(n, i, r);
-		return (!o || !o.dom) && (o = st.renderSpec(document, n.type.spec.toDOM(n, r), null, n.attrs)), new e(t, n, o.dom, o.contentDOM || o.dom, o);
+		return o && o.dom || (o = st.renderSpec(document, n.type.spec.toDOM(n, r), null, n.attrs)), new e(t, n, o.dom, o.contentDOM || o.dom, o);
 	}
 	parseRule() {
 		return this.dirty & la || this.mark.type.spec.reparseInView ? null : {
@@ -14197,7 +14168,7 @@ function Ca(e, t, n, r) {
 		let a = r[t], o = n[t];
 		if (t) {
 			let t;
-			o && o.nodeName == a.nodeName && i != e && (t = i.parentNode) && t.nodeName.toLowerCase() == a.nodeName ? i = t : (t = document.createElement(a.nodeName), t.pmIsDeco = !0, t.appendChild(i), o = xa[0], i = t);
+			o && o.nodeName == a.nodeName && i != e && (t = i.parentNode) && t.nodeName.toLowerCase() == a.nodeName || (t = document.createElement(a.nodeName), t.pmIsDeco = !0, t.appendChild(i), o = xa[0]), i = t;
 		}
 		wa(i, o || xa[0], a);
 	}
@@ -15741,12 +15712,11 @@ function zs(e) {
 		let r = t[n];
 		if (r.from != r.to) for (let i = n + 1; i < t.length; i++) {
 			let a = t[i];
-			if (a.from == r.from) {
-				a.to != r.to && (t == e && (t = e.slice()), t[i] = a.copy(a.from, r.to), Bs(t, i + 1, a.copy(r.to, a.to)));
-				continue;
+			if (a.from == r.from) a.to != r.to && (t == e && (t = e.slice()), t[i] = a.copy(a.from, r.to), Bs(t, i + 1, a.copy(r.to, a.to)));
+			else {
+				a.from < r.to && (t == e && (t = e.slice()), t[n] = r.copy(r.from, a.from), Bs(t, i, r.copy(a.from, r.to)));
+				break;
 			}
-			a.from < r.to && (t == e && (t = e.slice()), t[n] = r.copy(r.from, a.from), Bs(t, i, r.copy(a.from, r.to)));
-			break;
 		}
 	}
 	return t;
@@ -16219,7 +16189,7 @@ var cc = class {
 			let t = l && (hi || yi) && !this.composing && !n.selection.empty && !e.selection.empty && fc(n.selection, e.selection);
 			if (l) {
 				let n = yi ? this.trackWrites = this.domSelectionRange().focusNode : null;
-				this.composing && (this.input.compositionNode = ds(this)), (r || !this.docView.update(e.doc, s, o, this)) && (this.docView.updateOuterDeco(s), this.docView.destroy(), this.docView = ha(e.doc, s, o, this.dom, this)), n && (!this.trackWrites || !this.dom.contains(this.trackWrites)) && (t = !0);
+				this.composing && (this.input.compositionNode = ds(this)), (r || !this.docView.update(e.doc, s, o, this)) && (this.docView.updateOuterDeco(s), this.docView.destroy(), this.docView = ha(e.doc, s, o, this.dom, this)), !n || this.trackWrites && this.dom.contains(this.trackWrites) || (t = !0);
 			}
 			let i = this.input.mouseDown;
 			t || !(i && this.domObserver.currentSelection.eq(this.domSelectionRange()) && Ya(this) && i.delaySelUpdate()) ? La(this, t) : (Wa(this, e.selection), this.domObserver.setCurSelection()), this.domObserver.start();
@@ -16489,8 +16459,7 @@ function Sc(e) {
 	var t = !(vc && e.metaKey && e.shiftKey && !e.ctrlKey && !e.altKey || yc && e.shiftKey && e.key && e.key.length == 1 || e.key == "Unidentified") && e.key || (e.shiftKey ? _c : gc)[e.keyCode] || e.key || "Unidentified";
 	return t == "Esc" && (t = "Escape"), t == "Del" && (t = "Delete"), t == "Left" && (t = "ArrowLeft"), t == "Up" && (t = "ArrowUp"), t == "Right" && (t = "ArrowRight"), t == "Down" && (t = "ArrowDown"), t;
 }
-//#endregion
-//#region node_modules/prosemirror-keymap/dist/index.js
+// node_modules/prosemirror-keymap/dist/index.js
 var Cc = typeof navigator < "u" && /Mac|iP(hone|[oa]d)/.test(navigator.platform), wc = typeof navigator < "u" && /Win/.test(navigator.platform);
 function Tc(e) {
 	let t = e.split(/-(?!$)/), n = t[t.length - 1];
@@ -16536,8 +16505,7 @@ function kc(e) {
 		return !1;
 	};
 }
-//#endregion
-//#region node_modules/@tiptap/core/dist/index.js
+// node_modules/@tiptap/core/dist/index.js
 function Ac(e) {
 	let { state: t, transaction: n } = e, { selection: r } = n, { doc: i } = n, { storedMarks: a } = n;
 	return {
@@ -16727,7 +16695,7 @@ function Zc(e, t, n = {}) {
 function Qc(e, t, n) {
 	if (!e || !t) return;
 	let r = e.parent.childAfter(e.parentOffset);
-	if ((!r.node || !r.node.marks.some((e) => e.type === t)) && (r = e.parent.childBefore(e.parentOffset)), !r.node || !r.node.marks.some((e) => e.type === t)) return;
+	if (r.node && r.node.marks.some((e) => e.type === t) || (r = e.parent.childBefore(e.parentOffset)), !r.node || !r.node.marks.some((e) => e.type === t)) return;
 	if (!n) {
 		let e = r.node.marks.find((e) => e.type === t);
 		e && (n = e.attrs);
@@ -17222,29 +17190,25 @@ function ou(e) {
 	let t = [], n = "", r = !1, i = !1, a = 0, o = e.length;
 	for (let s = 0; s < o; s += 1) {
 		let o = e[s];
-		if (o === "'" && !i) {
-			r = !r, n += o;
-			continue;
-		}
-		if (o === "\"" && !r) {
-			i = !i, n += o;
-			continue;
-		}
-		if (!r && !i) {
-			if (o === "(") {
-				a += 1, n += o;
-				continue;
+		if (o === "'" && !i) r = !r, n += o;
+		else if (o === "\"" && !r) i = !i, n += o;
+		else {
+			if (!r && !i) {
+				if (o === "(") {
+					a += 1, n += o;
+					continue;
+				}
+				if (o === ")" && a > 0) {
+					--a, n += o;
+					continue;
+				}
+				if (o === ";" && a === 0) {
+					t.push(n), n = "";
+					continue;
+				}
 			}
-			if (o === ")" && a > 0) {
-				--a, n += o;
-				continue;
-			}
-			if (o === ";" && a === 0) {
-				t.push(n), n = "";
-				continue;
-			}
+			n += o;
 		}
-		n += o;
 	}
 	return n && t.push(n), t;
 }
@@ -17262,20 +17226,14 @@ function cu(...e) {
 	return e.filter((e) => !!e).reduce((e, t) => {
 		let n = { ...e };
 		return Object.entries(t).forEach(([e, t]) => {
-			if (e === "__proto__") {
-				Object.defineProperty(n, e, {
-					configurable: !0,
-					enumerable: !0,
-					value: t,
-					writable: !0
-				});
-				return;
-			}
-			if (!n[e]) {
-				n[e] = t;
-				return;
-			}
-			if (e === "class") {
+			if (e === "__proto__") Object.defineProperty(n, e, {
+				configurable: !0,
+				enumerable: !0,
+				value: t,
+				writable: !0
+			});
+			else if (!n[e]) n[e] = t;
+			else if (e === "class") {
 				let r = t ? String(t).split(" ") : [], i = n[e] ? n[e].split(" ") : [], a = r.filter((e) => !i.includes(e));
 				n[e] = [...i, ...a].join(" ");
 			} else if (e === "style") {
@@ -19265,7 +19223,7 @@ var Cf = class e {
 		if (!this.children || this.children.length === 0) return r;
 		let i = Object.keys(t);
 		return this.children.forEach((a) => {
-			n && r.length > 0 || (a.node.type.name === e && i.every((e) => t[e] === a.node.attrs[e]) && r.push(a), !(n && r.length > 0) && (r = r.concat(a.querySelectorAll(e, t, n))));
+			n && r.length > 0 || (a.node.type.name === e && i.every((e) => t[e] === a.node.attrs[e]) && r.push(a), n && r.length > 0 || (r = r.concat(a.querySelectorAll(e, t, n))));
 		}), r;
 	}
 	setAttribute(e) {
@@ -19526,7 +19484,7 @@ var Cf = class e {
 			editor: this,
 			event: c.event,
 			transaction: o
-		}), !(e.getMeta("preventUpdate") || !n.some((e) => e.docChanged) || a.doc.eq(t.doc)) && this.emit("update", {
+		}), e.getMeta("preventUpdate") || !n.some((e) => e.docChanged) || a.doc.eq(t.doc) || this.emit("update", {
 			editor: this,
 			transaction: e,
 			appendedTransactions: n.slice(1)
@@ -19776,7 +19734,7 @@ var If = class {
 		let t = [], n = {};
 		for (let r = e.top; r < e.bottom; r++) for (let i = e.left; i < e.right; i++) {
 			let a = r * this.width + i, o = this.map[a];
-			n[o] || (n[o] = !0, !(i == e.left && i && this.map[a - 1] == o || r == e.top && r && this.map[a - this.width] == o) && t.push(o));
+			n[o] || (n[o] = !0, i == e.left && i && this.map[a - 1] == o || r == e.top && r && this.map[a - this.width] == o || t.push(o));
 		}
 		return t;
 	}
@@ -19876,7 +19834,7 @@ function zf(e, t, n) {
 		let s = null, c = o.attrs;
 		for (let n = 0; n < c.colspan; n++) {
 			let r = t[(i + n) % e.width * 2];
-			r != null && (!c.colwidth || c.colwidth[n] != r) && ((s ||= Bf(c))[n] = r);
+			r == null || c.colwidth && c.colwidth[n] == r || ((s ||= Bf(c))[n] = r);
 		}
 		s && e.problems.unshift({
 			type: "colwidth mismatch",
@@ -21045,8 +21003,7 @@ function hm({ allowTableNodeSelection: e = !1 } = {}) {
 		}
 	});
 }
-//#endregion
-//#region node_modules/@blocknote/core/dist/getDefaultSlashMenuItems-DfDOr807.js
+// node_modules/@blocknote/core/dist/getDefaultSlashMenuItems-DfDOr807.js
 var gm = "childContainer", _m = "blockGroupChild";
 function vm(e) {
 	return e.isInGroup("childContainer") && e.isInGroup("bnBlock");
@@ -22947,8 +22904,7 @@ function r_(e) {
 function i_(e, t) {
 	return e.filter(({ title: e, aliases: n }) => e.toLowerCase().includes(t.toLowerCase()) || n && n.filter((e) => e.toLowerCase().includes(t.toLowerCase())).length !== 0);
 }
-//#endregion
-//#region node_modules/@blocknote/core/dist/markGroups-BszXCkX8.js
+// node_modules/@blocknote/core/dist/markGroups-BszXCkX8.js
 var a_ = "annotation";
 function o_(e) {
 	return e && $l(e.options.extensions).some((e) => {
@@ -22964,8 +22920,7 @@ function s_(e) {
 		return typeof t != "string" || !t.split(" ").includes("annotation");
 	}).map((e) => e.name).join(" ") : "_";
 }
-//#endregion
-//#region node_modules/@tiptap/core/dist/jsx-runtime/jsx-runtime.js
+// node_modules/@tiptap/core/dist/jsx-runtime/jsx-runtime.js
 var c_ = /* @__PURE__ */ new WeakSet(), l_ = /* @__PURE__ */ new WeakSet();
 function u_(e) {
 	let t = e;
@@ -25311,8 +25266,7 @@ function Ry(e) {
 function zy(e) {
 	return typeof e == "function" ? Ry(e) : e ?? Ry(async () => []);
 }
-//#endregion
-//#region node_modules/fast-deep-equal/index.js
+// node_modules/fast-deep-equal/index.js
 var By = /* @__PURE__ */ o(((e, t) => {
 	t.exports = function e(t, n) {
 		if (t === n) return !0;
@@ -25431,16 +25385,15 @@ var Wy = /* @__PURE__ */ function(e) {
 		n && (i = this.remapping(r, this.items.length), a = i.maps.length);
 		let o = t.tr, s, c, l = [], u = [];
 		return this.items.forEach((t, n) => {
-			if (!t.step) {
-				i || (i = this.remapping(r, n + 1), a = i.maps.length), a--, u.push(t);
-				return;
+			if (!t.step) i || (i = this.remapping(r, n + 1), a = i.maps.length), a--, u.push(t);
+			else {
+				if (i) {
+					u.push(new Jy(t.map));
+					let e = t.step.map(i.slice(a)), n;
+					e && o.maybeStep(e).doc && (n = o.mapping.maps[o.mapping.maps.length - 1], l.push(new Jy(n, void 0, void 0, l.length + u.length))), a--, n && i.appendMap(n, a);
+				} else o.maybeStep(t.step);
+				if (t.selection) return s = i ? t.selection.map(i.slice(a)) : t.selection, c = new e(this.items.slice(0, r).append(u.reverse().concat(l)), this.eventCount - 1), !1;
 			}
-			if (i) {
-				u.push(new Jy(t.map));
-				let e = t.step.map(i.slice(a)), n;
-				e && o.maybeStep(e).doc && (n = o.mapping.maps[o.mapping.maps.length - 1], l.push(new Jy(n, void 0, void 0, l.length + u.length))), a--, n && i.appendMap(n, a);
-			} else o.maybeStep(t.step);
-			if (t.selection) return s = i ? t.selection.map(i.slice(a)) : t.selection, c = new e(this.items.slice(0, r).append(u.reverse().concat(l)), this.eventCount - 1), !1;
 		}, this.items.length, 0), {
 			remaining: c,
 			transform: o,
@@ -25732,8 +25685,7 @@ function hb(e, t) {
 		if (e.type.inlineContent && t.includes(e.type.name)) return n.push([e, r]), !1;
 	}), n;
 }
-//#endregion
-//#region node_modules/prosemirror-highlight/dist/shiki.js
+// node_modules/prosemirror-highlight/dist/shiki.js
 function gb(e, t) {
 	return function({ content: n, language: r, pos: i, size: a }) {
 		let o = [], { tokens: s, fg: c, bg: l, rootStyle: u } = e.codeToTokens(n, {
@@ -25761,8 +25713,7 @@ function gb(e, t) {
 function _b(e) {
 	return typeof e == "string" ? e : Object.entries(e).map(([e, t]) => `${e}:${t}`).join(";");
 }
-//#endregion
-//#region node_modules/@blocknote/core/dist/extensions-CEgexSyF.js
+// node_modules/@blocknote/core/dist/extensions-CEgexSyF.js
 var vb = /* @__PURE__ */ c(By(), 1);
 function yb(e, t) {
 	let n, r;
@@ -28686,8 +28637,7 @@ function hC(e, t, n, r, i, a) {
 	return !1;
 }
 new dC(/--$/, "—", { inCodeMark: !1 }), new dC(/\.\.\.$/, "…", { inCodeMark: !1 }), new dC(/(?:^|[\s\{\[\(\<'"\u2018\u201C])(")$/, "“", { inCodeMark: !1 }), new dC(/"$/, "”", { inCodeMark: !1 }), new dC(/(?:^|[\s\{\[\(\<'"\u2018\u201C])(')$/, "‘", { inCodeMark: !1 }), new dC(/'$/, "’", { inCodeMark: !1 });
-//#endregion
-//#region node_modules/@tiptap/extension-text/dist/index.js
+// node_modules/@tiptap/extension-text/dist/index.js
 var gC = Df.create({
 	name: "text",
 	group: "inline",
@@ -28784,9 +28734,7 @@ function xC(e) {
 		let n = e.index(t), r = e.node(t);
 		if (n == 0) {
 			if (r.type.spec.isolating) return !0;
-			continue;
-		}
-		for (let e = r.child(n - 1);; e = e.lastChild) {
+		} else for (let e = r.child(n - 1);; e = e.lastChild) {
 			if (e.childCount == 0 && !e.inlineContent || bC(e.type)) return !0;
 			if (e.inlineContent) return !1;
 		}
@@ -28798,9 +28746,7 @@ function SC(e) {
 		let n = e.indexAfter(t), r = e.node(t);
 		if (n == r.childCount) {
 			if (r.type.spec.isolating) return !0;
-			continue;
-		}
-		for (let e = r.child(n);; e = e.firstChild) {
+		} else for (let e = r.child(n);; e = e.firstChild) {
 			if (e.childCount == 0 && !e.inlineContent || bC(e.type)) return !0;
 			if (e.inlineContent) return !1;
 		}
@@ -28860,8 +28806,7 @@ function OC(e) {
 	let t = document.createElement("div");
 	return t.className = "ProseMirror-gapcursor", W.create(e.doc, [Ds.widget(e.selection.head, t, { key: "gapcursor" })]);
 }
-//#endregion
-//#region node_modules/@tiptap/extensions/dist/gap-cursor/index.js
+// node_modules/@tiptap/extensions/dist/gap-cursor/index.js
 var kC = cf.create({
 	name: "gapCursor",
 	addProseMirrorPlugins() {
@@ -28875,8 +28820,7 @@ var kC = cf.create({
 		})) ?? null };
 	}
 });
-//#endregion
-//#region node_modules/@blocknote/core/dist/src-DksfoQmN.js
+// node_modules/@blocknote/core/dist/src-DksfoQmN.js
 function AC(e) {
 	return e.matches("[data-editable]") ? e : e.querySelector("[data-editable]") || e;
 }
@@ -33354,8 +33298,7 @@ function lk(e) {
 		}]
 	})(e);
 }
-//#endregion
-//#region node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
+// node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
 function uk() {
 	return typeof window < "u";
 }
@@ -33451,8 +33394,7 @@ function Nk(e, t, n) {
 function Pk(e) {
 	return e.parent && Object.getPrototypeOf(e.parent) ? e.frameElement : null;
 }
-//#endregion
-//#region node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
+// node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
 var Fk = [
 	"top",
 	"right",
@@ -33555,20 +33497,7 @@ function uA(e) {
 		y: n
 	};
 }
-var dA = /* #__PURE__ */ [
-	"input:not([inert]):not([inert] *)",
-	"select:not([inert]):not([inert] *)",
-	"textarea:not([inert]):not([inert] *)",
-	"a[href]:not([inert]):not([inert] *)",
-	"area[href]:not([inert]):not([inert] *)",
-	"button:not([inert]):not([inert] *)",
-	"[tabindex]:not(slot):not([inert]):not([inert] *)",
-	"audio[controls]:not([inert]):not([inert] *)",
-	"video[controls]:not([inert]):not([inert] *)",
-	"[contenteditable]:not([contenteditable=\"false\"]):not([inert]):not([inert] *)",
-	"details>summary:first-of-type:not([inert]):not([inert] *)",
-	"details:not([inert]):not([inert] *)"
-].join(","), fA = typeof Element > "u", pA = fA ? function() {} : Element.prototype.matches || Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector, mA = !fA && Element.prototype.getRootNode ? function(e) {
+var dA = "input:not([inert]):not([inert] *),select:not([inert]):not([inert] *),textarea:not([inert]):not([inert] *),a[href]:not([inert]):not([inert] *),area[href]:not([inert]):not([inert] *),button:not([inert]):not([inert] *),[tabindex]:not(slot):not([inert]):not([inert] *),audio[controls]:not([inert]):not([inert] *),video[controls]:not([inert]):not([inert] *),[contenteditable]:not([contenteditable=\"false\"]):not([inert]):not([inert] *),details>summary:first-of-type:not([inert]):not([inert] *),details:not([inert]):not([inert] *)", fA = typeof Element > "u", pA = fA ? function() {} : Element.prototype.matches || Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector, mA = !fA && Element.prototype.getRootNode ? function(e) {
 	return e?.getRootNode?.call(e);
 } : function(e) {
 	return e?.ownerDocument;
@@ -33733,8 +33662,7 @@ var dA = /* #__PURE__ */ [
 	if (t ||= {}, !e) throw Error("No node provided");
 	return pA.call(e, dA) !== !1 && FA(t, e);
 };
-//#endregion
-//#region node_modules/@floating-ui/react/dist/floating-ui.react.utils.mjs
+// node_modules/@floating-ui/react/dist/floating-ui.react.utils.mjs
 function VA() {
 	let e = navigator.userAgentData;
 	return e != null && e.platform ? e.platform : navigator.platform;
@@ -33888,8 +33816,7 @@ function Cj(e) {
 		delete e.dataset.tabindex, t ? e.setAttribute("tabindex", t) : e.removeAttribute("tabindex");
 	});
 }
-//#endregion
-//#region node_modules/@floating-ui/core/dist/floating-ui.core.mjs
+// node_modules/@floating-ui/core/dist/floating-ui.core.mjs
 function wj(e, t, n) {
 	let { reference: r, floating: i } = e, a = Xk(t), o = Zk(t), s = Yk(o), c = Kk(t), l = a === "y", u = r.x + r.width / 2 - i.width / 2, d = r.y + r.height / 2 - i.height / 2, f = r[s] / 2 - i[s] / 2, p;
 	switch (c) {
@@ -34005,7 +33932,7 @@ var Ej = 50, Dj = async (e, t, n) => {
 			x: n,
 			y: r
 		}, p = Zk(i), m = Yk(p), h = await o.getDimensions(l), g = p === "y", _ = g ? "top" : "left", v = g ? "bottom" : "right", y = g ? "clientHeight" : "clientWidth", b = a.reference[m] + a.reference[p] - f[p] - a.floating[m], x = f[p] - a.reference[p], S = await (o.getOffsetParent == null ? void 0 : o.getOffsetParent(l)), C = S ? S[y] : 0;
-		(!C || !await (o.isElement == null ? void 0 : o.isElement(S))) && (C = s.floating[y] || a.floating[m]);
+		C && await (o.isElement == null ? void 0 : o.isElement(S)) || (C = s.floating[y] || a.floating[m]);
 		let w = b / 2 - x / 2, T = C / 2 - h[m] / 2 - 1, E = Rk(d[_], T), D = Rk(d[v], T), O = C - h[m] - D, k = C / 2 - h[m] / 2 + w, A = Wk(E, k, O), j = !c.arrow && qk(i) != null && k !== A && a.reference[m] / 2 - (k < E ? E : D) - h[m] / 2 < 0, M = j ? k < E ? k - E : k - O : 0;
 		return {
 			[p]: f[p] + M,
@@ -34323,8 +34250,7 @@ var Bj = function(e) {
 		}
 	};
 };
-//#endregion
-//#region node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
+// node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
 function Wj(e) {
 	let t = kk(e), n = parseFloat(t.width) || 0, r = parseFloat(t.height) || 0, i = gk(e), a = i ? e.offsetWidth : n, o = i ? e.offsetHeight : r, s = Bk(n) !== a || Bk(r) !== o;
 	return s && (n = a, r = o), {
@@ -34340,7 +34266,7 @@ function Kj(e) {
 	let t = Gj(e);
 	if (!gk(t)) return Hk(1);
 	let n = t.getBoundingClientRect(), { width: r, height: i, $: a } = Wj(t), o = (a ? Bk(n.width) : n.width) / r, s = (a ? Bk(n.height) : n.height) / i;
-	return (!o || !Number.isFinite(o)) && (o = 1), (!s || !Number.isFinite(s)) && (s = 1), {
+	return o && Number.isFinite(o) || (o = 1), s && Number.isFinite(s) || (s = 1), {
 		x: o,
 		y: s
 	};
@@ -34858,8 +34784,7 @@ var FM = (e) => {
 		options: [e, t]
 	};
 };
-//#endregion
-//#region node_modules/@floating-ui/react/dist/floating-ui.react.mjs
+// node_modules/@floating-ui/react/dist/floating-ui.react.mjs
 function GM(e) {
 	let t = _.useRef(void 0), n = _.useCallback((t) => {
 		let n = e.map((e) => {
@@ -35005,9 +34930,7 @@ function _N(e, t) {
 				t.addEventListener("mousemove", r), E.current = () => {
 					t.removeEventListener("mousemove", r);
 				};
-				return;
-			}
-			(b.current !== "touch" || !XA(o.floating, e.relatedTarget)) && k(e);
+			} else b.current === "touch" && XA(o.floating, e.relatedTarget) || k(e);
 		}
 		function a(e) {
 			M() || i.current.floatingContext && (h.current == null || h.current({
@@ -35099,7 +35022,7 @@ function _N(e, t) {
 				function i() {
 					!w.current && !v.current && r(!0, t, "hover");
 				}
-				(!u || dj(b.current)) && (n || gN(y.current) === 0 || D.current && e.movementX ** 2 + e.movementY ** 2 < 2 || (pN(C), b.current === "touch" ? i() : (D.current = !0, C.current = window.setTimeout(i, gN(y.current)))));
+				u && !dj(b.current) || n || gN(y.current) === 0 || D.current && e.movementX ** 2 + e.movementY ** 2 < 2 || (pN(C), b.current === "touch" ? i() : (D.current = !0, C.current = window.setTimeout(i, gN(y.current))));
 			}
 		};
 	}, [
@@ -35487,11 +35410,7 @@ function tP(e) {
 					let e = F.current, t = re(), n = t[e] || t[t.length - 1] || L;
 					gk(n) && n.focus();
 				}
-				if (v.current.insideReactTree) {
-					v.current.insideReactTree = !1;
-					return;
-				}
-				(w || !l) && t && a && !te.current && t !== ZN() && (P.current = !0, h(!1, e, "focus-out"));
+				v.current.insideReactTree ? v.current.insideReactTree = !1 : (w || !l) && t && a && !te.current && t !== ZN() && (P.current = !0, h(!1, e, "focus-out"));
 			});
 		}
 		let n = !(j || !M);
@@ -35707,10 +35626,7 @@ function aP(e, t) {
 			let e = !0;
 			if (i.forEach((t) => {
 				var n;
-				if ((n = t.context) != null && n.open && !t.context.dataRef.current.__escapeKeyBubbles) {
-					e = !1;
-					return;
-				}
+				(n = t.context) != null && n.open && !t.context.dataRef.current.__escapeKeyBubbles && (e = !1);
 			}), !e) return;
 		}
 		r(!1, cj(e) ? e.nativeEvent : e, "escape-key");
@@ -35744,10 +35660,7 @@ function aP(e, t) {
 			let e = !0;
 			if (p.forEach((t) => {
 				var n;
-				if ((n = t.context) != null && n.open && !t.context.dataRef.current.__outsidePressBubbles) {
-					e = !1;
-					return;
-				}
+				(n = t.context) != null && n.open && !t.context.dataRef.current.__outsidePressBubbles && (e = !1);
 			}), !e) return;
 		}
 		r(!1, e, "outside-press");
@@ -36007,7 +35920,7 @@ function lP(e, t) {
 			let t = e.relatedTarget, n = e.nativeEvent, i = hk(t) && t.hasAttribute(fN("focus-guard")) && t.getAttribute("data-type") === "outside";
 			u.current = window.setTimeout(() => {
 				let e = YA(o.domReference ? o.domReference.ownerDocument : document);
-				(t || e !== o.domReference) && (XA(a.current.floatingContext?.refs.floating.current, e) || XA(o.domReference, e) || i || r(!1, n, "focus"));
+				!t && e === o.domReference || XA(a.current.floatingContext?.refs.floating.current, e) || XA(o.domReference, e) || i || r(!1, n, "focus");
 			});
 		}
 	}), [
@@ -36322,8 +36235,7 @@ function SP(e) {
 	};
 	return u.__options = { blockPointerEvents: n }, u;
 }
-//#endregion
-//#region node_modules/@blocknote/react/dist/confirmDiscardUnsavedComment-DXWqp4rZ.js
+// node_modules/@blocknote/react/dist/confirmDiscardUnsavedComment-DXWqp4rZ.js
 function CP(e, t) {
 	let n = (t?.editor ?? q()).getExtension(e);
 	if (!n) throw Error("Extension not found", { cause: { plugin: e } });
@@ -36472,8 +36384,7 @@ var DP = (e) => {
 function FP(e) {
 	return !e.hasUnsavedContent || !e.confirmBeforeDiscard || (e.confirm ?? ((e) => window.confirm(e)))(e.message);
 }
-//#endregion
-//#region node_modules/@blocknote/core/dist/comments.js
+// node_modules/@blocknote/core/dist/comments.js
 var IP = E(({ editor: e, options: { submitOnEnter: t = !0, onSubmit: n } }) => {
 	let r = !1;
 	async function i() {
@@ -37799,8 +37710,7 @@ function WI({ children: e, emoji: t }) {
 	});
 }
 bI.displayName = "EmojiPicker.Root", xI.displayName = "EmojiPicker.Search", CI.displayName = "EmojiPicker.Viewport", RI.displayName = "EmojiPicker.List", BI.displayName = "EmojiPicker.Loading", HI.displayName = "EmojiPicker.Empty", zI.displayName = "EmojiPicker.SkinToneSelector", UI.displayName = "EmojiPicker.ActiveEmoji", WI.displayName = "EmojiPicker.SkinTone";
-//#endregion
-//#region node_modules/@tiptap/react/dist/index.js
+// node_modules/@tiptap/react/dist/index.js
 var GI = wD(), KI = (...e) => (t) => {
 	e.forEach((e) => {
 		typeof e == "function" ? e(t) : e && (e.current = t);
@@ -38169,8 +38079,7 @@ function mL({ ...e }) {
 	});
 }
 mL.displayName = "Tiptap.Content", Object.assign(pL, { Content: mL });
-//#endregion
-//#region node_modules/@blocknote/react/dist/blocknote-react.js
+// node_modules/@blocknote/react/dist/blocknote-react.js
 var hL = Object.defineProperty, gL = (e, t) => {
 	let n = {};
 	for (var r in e) hL(n, r, {
@@ -39740,7 +39649,7 @@ function XR(e, t, n) {
 	};
 }
 async function ZR(e, { emojiVersion: t, signal: n } = {}) {
-	let { loadFrimousseData: r } = await import("./emoji-data-3REWMm1Y.js");
+	let { loadFrimousseData: r } = await import("./emoji-data-DSxxAim3.js");
 	n?.throwIfAborted();
 	let i = await r(e);
 	return n?.throwIfAborted(), XR(i, YR(i), t);
@@ -41623,13 +41532,11 @@ function TB(e, t) {
 function EB(e) {
 	vh() ? e.preventDefault() : gh() && e.currentTarget.focus();
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/keys/keys.mjs
+// node_modules/@mantine/core/esm/core/utils/keys/keys.mjs
 function DB(e) {
 	return Object.keys(e);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/deep-merge/deep-merge.mjs
+// node_modules/@mantine/core/esm/core/utils/deep-merge/deep-merge.mjs
 function OB(e) {
 	return e && typeof e == "object" && !Array.isArray(e);
 }
@@ -41644,13 +41551,11 @@ function AB(e, t) {
 		kB(r[e]) && kB(n[e]) ? n[e] = AB(n[e], r[e]) : n[e] = r[e];
 	}), n;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/camel-to-kebab-case/camel-to-kebab-case.mjs
+// node_modules/@mantine/core/esm/core/utils/camel-to-kebab-case/camel-to-kebab-case.mjs
 function jB(e) {
 	return e.replace(/[A-Z]/g, (e) => `-${e.toLowerCase()}`);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/units-converters/px.mjs
+// node_modules/@mantine/core/esm/core/utils/units-converters/px.mjs
 function MB(e) {
 	return typeof e != "string" || !e.includes("var(--mantine-scale)") ? e : e.match(/^calc\((.*?)\)$/)?.[1].split("*")[0].trim();
 }
@@ -41658,8 +41563,7 @@ function NB(e) {
 	let t = MB(e);
 	return typeof t == "number" ? t : typeof t == "string" ? t.includes("calc") || t.includes("var") ? t : t.includes("px") ? Number(t.replace("px", "")) : t.includes("rem") ? Number(t.replace("rem", "")) * 16 : t.includes("em") ? Number(t.replace("em", "")) * 16 : Number(t) : NaN;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/units-converters/rem.mjs
+// node_modules/@mantine/core/esm/core/utils/units-converters/rem.mjs
 function PB(e) {
 	return e === "0rem" ? "0rem" : `calc(${e} * var(--mantine-scale))`;
 }
@@ -41685,13 +41589,11 @@ function FB(e, { shouldScale: t = !1 } = {}) {
 	return n;
 }
 var Z = FB("rem", { shouldScale: !0 }), IB = FB("em");
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/filter-props/filter-props.mjs
+// node_modules/@mantine/core/esm/core/utils/filter-props/filter-props.mjs
 function LB(e) {
 	return Object.keys(e).reduce((t, n) => (e[n] !== void 0 && (t[n] = e[n]), t), {});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/is-number-like/is-number-like.mjs
+// node_modules/@mantine/core/esm/core/utils/is-number-like/is-number-like.mjs
 function RB(e) {
 	if (typeof e == "number") return !0;
 	if (typeof e == "string") {
@@ -41701,13 +41603,11 @@ function RB(e) {
 	}
 	return !1;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/is-element/is-element.mjs
+// node_modules/@mantine/core/esm/core/utils/is-element/is-element.mjs
 function zB(e) {
 	return Array.isArray(e) || e === null ? !1 : typeof e == "object" && e.type !== _.Fragment;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/create-safe-context/create-safe-context.mjs
+// node_modules/@mantine/core/esm/core/utils/create-safe-context/create-safe-context.mjs
 function BB(e) {
 	let t = (0, _.createContext)(null);
 	return [t, () => {
@@ -41716,23 +41616,20 @@ function BB(e) {
 		return n;
 	}];
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/get-safe-id/get-safe-id.mjs
+// node_modules/@mantine/core/esm/core/utils/get-safe-id/get-safe-id.mjs
 function VB(e, t) {
 	return (n) => {
 		if (typeof n != "string" || n.trim().length === 0) throw Error(t);
 		return `${e}-${n}`;
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/find-element-ancestor/find-element-ancestor.mjs
+// node_modules/@mantine/core/esm/core/utils/find-element-ancestor/find-element-ancestor.mjs
 function HB(e, t) {
 	let n = e;
 	for (; (n = n.parentElement) && !n.matches(t););
 	return n;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/create-scoped-keydown-handler/create-scoped-keydown-handler.mjs
+// node_modules/@mantine/core/esm/core/utils/create-scoped-keydown-handler/create-scoped-keydown-handler.mjs
 function UB(e, t, n) {
 	for (let n = e - 1; n >= 0; --n) if (!t[n].disabled) return n;
 	if (n) {
@@ -41782,8 +41679,7 @@ function KB({ parentSelector: e, siblingSelector: t, onKeyDown: n, loop: r = !0,
 		}
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/get-default-z-index/get-default-z-index.mjs
+// node_modules/@mantine/core/esm/core/utils/get-default-z-index/get-default-z-index.mjs
 var qB = {
 	app: 100,
 	modal: 200,
@@ -41794,18 +41690,15 @@ var qB = {
 function JB(e) {
 	return qB[e];
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/noop/noop.mjs
+// node_modules/@mantine/core/esm/core/utils/noop/noop.mjs
 var YB = () => {};
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/close-on-escape/close-on-escape.mjs
+// node_modules/@mantine/core/esm/core/utils/close-on-escape/close-on-escape.mjs
 function XB(e, t = { active: !0 }) {
 	return typeof e != "function" || !t.active ? t.onKeyDown || YB : (n) => {
 		n.key === "Escape" && (e(n), t.onTrigger?.());
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/get-size/get-size.mjs
+// node_modules/@mantine/core/esm/core/utils/get-size/get-size.mjs
 function ZB(e, t = "size", n = !0) {
 	if (e !== void 0) return RB(e) ? n ? Z(e) : e : `var(--${t}-${e})`;
 }
@@ -41824,25 +41717,21 @@ function tV(e) {
 function nV(e) {
 	if (e) return ZB(e, "mantine-shadow", !1);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/create-event-handler/create-event-handler.mjs
+// node_modules/@mantine/core/esm/core/utils/create-event-handler/create-event-handler.mjs
 function rV(e, t) {
 	return (n) => {
 		e?.(n), t?.(n);
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/get-context-item-index/get-context-item-index.mjs
+// node_modules/@mantine/core/esm/core/utils/get-context-item-index/get-context-item-index.mjs
 function iV(e, t, n) {
 	return n ? Array.from(HB(n, t)?.querySelectorAll(e) || []).findIndex((e) => e === n) : null;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/utils/random-id/random-id.mjs
+// node_modules/@mantine/hooks/esm/utils/random-id/random-id.mjs
 function aV(e = "mantine-") {
 	return `${e}${Math.random().toString(36).slice(2, 11)}`;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-click-outside/use-click-outside.mjs
+// node_modules/@mantine/hooks/esm/use-click-outside/use-click-outside.mjs
 var oV = ["mousedown", "touchstart"];
 function sV(e, t, n, r = !0, i = !1) {
 	let a = (0, _.useRef)(null), o = t || oV, s = (0, _.useEffectEvent)((t) => {
@@ -41864,8 +41753,7 @@ function sV(e, t, n, r = !0, i = !1) {
 		i
 	]), a;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-media-query/use-media-query.mjs
+// node_modules/@mantine/hooks/esm/use-media-query/use-media-query.mjs
 function cV(e, t) {
 	if (typeof t == "boolean") return t;
 	if (typeof window < "u" && "matchMedia" in window) try {
@@ -41892,11 +41780,9 @@ function lV(e, t, { getInitialValueInEffect: n } = { getInitialValueInEffect: !0
 		}
 	}, [e]), r || !1;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-isomorphic-effect/use-isomorphic-effect.mjs
+// node_modules/@mantine/hooks/esm/use-isomorphic-effect/use-isomorphic-effect.mjs
 var uV = typeof document < "u" ? _.useLayoutEffect : _.useEffect;
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-did-update/use-did-update.mjs
+// node_modules/@mantine/hooks/esm/use-did-update/use-did-update.mjs
 function dV(e, t) {
 	return e.length !== t.length || t.some((t, n) => !Object.is(t, e[n]));
 }
@@ -41904,15 +41790,11 @@ function fV(e, t) {
 	let n = (0, _.useRef)(!1), r = (0, _.useRef)(null), i = (0, _.useRef)(void 0), a = {};
 	(0, _.useEffect)(() => {
 		let o = r.current === a, s = i.current;
-		if (r.current = a, i.current = t, !n.current) {
-			n.current = !0;
-			return;
-		}
-		if (!o && !(t && s && !dV(s, t))) return e();
+		if (r.current = a, i.current = t, !n.current) n.current = !0;
+		else if (!o && !(t && s && !dV(s, t))) return e();
 	}, t);
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-focus-return/use-focus-return.mjs
+// node_modules/@mantine/hooks/esm/use-focus-return/use-focus-return.mjs
 function pV({ opened: e, shouldReturnFocus: t = !0 }) {
 	let n = (0, _.useRef)(null), r = () => {
 		n.current && "focus" in n.current && typeof n.current.focus == "function" && n.current?.focus({ preventScroll: !0 });
@@ -41934,8 +41816,7 @@ function pV({ opened: e, shouldReturnFocus: t = !0 }) {
 		};
 	}, [e, t]), r;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-focus-trap/tabbable.mjs
+// node_modules/@mantine/hooks/esm/use-focus-trap/tabbable.mjs
 var mV = /input|select|textarea|button|object|summary|iframe/, hV = "a, input, select, textarea, button, object, summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]";
 function gV(e) {
 	let t = e.getAttribute("contenteditable");
@@ -41973,8 +41854,7 @@ function CV(e) {
 	let t = Array.from(e.querySelectorAll(hV)).filter(SV), n = t.filter((e) => bV(e) > 0).sort((e, t) => bV(e) - bV(t)), r = t.filter((e) => !(bV(e) > 0));
 	return [...n, ...r];
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-focus-trap/scope-tab.mjs
+// node_modules/@mantine/hooks/esm/use-focus-trap/scope-tab.mjs
 var wV = [
 	"date",
 	"time",
@@ -42022,17 +41902,12 @@ function NV(e, t) {
 	let n = e.getRootNode(), r = n.activeElement;
 	if (!r || r !== e && !e.contains(r)) return;
 	let i = jV(e, r, t.shiftKey);
-	if (OV(r)) {
-		setTimeout(() => {
-			let t = n.activeElement;
-			e.isConnected && t !== r && t !== i[0] && MV([...i, r], n);
-		});
-		return;
-	}
-	t.preventDefault(), MV(i, n);
+	OV(r) ? setTimeout(() => {
+		let t = n.activeElement;
+		e.isConnected && t !== r && t !== i[0] && MV([...i, r], n);
+	}) : (t.preventDefault(), MV(i, n));
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-focus-trap/use-focus-trap.mjs
+// node_modules/@mantine/hooks/esm/use-focus-trap/use-focus-trap.mjs
 var PV = /* @__PURE__ */ new Set();
 function FV(e, t) {
 	let n = t.getRootNode().activeElement;
@@ -42052,15 +41927,9 @@ function IV(e = !0) {
 		}
 		t ? t.focus({ preventScroll: !0 }) : console.warn("[@mantine/hooks/use-focus-trap] Failed to find focusable element within provided node", e);
 	}, r = (0, _.useCallback)((r) => {
-		if (e) {
-			if (r === null) {
-				t.current = null;
-				return;
-			}
-			t.current !== r && (setTimeout(() => {
-				r.getRootNode() ? n(r) : console.warn("[@mantine/hooks/use-focus-trap] Ref node is not part of the dom", r);
-			}), t.current = r);
-		}
+		e && (r === null ? t.current = null : t.current !== r && (setTimeout(() => {
+			r.getRootNode() ? n(r) : console.warn("[@mantine/hooks/use-focus-trap] Ref node is not part of the dom", r);
+		}), t.current = r));
 	}, [e]);
 	return (0, _.useEffect)(() => {
 		if (!e) return;
@@ -42075,23 +41944,20 @@ function IV(e = !0) {
 		};
 	}, [e]), r;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-force-update/use-force-update.mjs
+// node_modules/@mantine/hooks/esm/use-force-update/use-force-update.mjs
 var LV = (e) => (e + 1) % 1e6;
 function RV() {
 	let [, e] = (0, _.useReducer)(LV, 0);
 	return e;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-id/use-id.mjs
+// node_modules/@mantine/hooks/esm/use-id/use-id.mjs
 function zV(e) {
 	let t = (0, _.useId)(), [n, r] = (0, _.useState)(`mantine-${t.replace(/:/g, "")}`), i = (0, _.useRef)(!1);
 	return uV(() => {
 		i.current || (i.current = !0, r(aV()));
 	}, []), typeof e == "string" ? e : n;
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-merged-ref/use-merged-ref.mjs
+// node_modules/@mantine/hooks/esm/use-merged-ref/use-merged-ref.mjs
 function BV(e, t) {
 	if (typeof e == "function") return e(t);
 	typeof e == "object" && e && "current" in e && (e.current = t);
@@ -42113,8 +41979,7 @@ function VV(...e) {
 function HV(...e) {
 	return (0, _.useCallback)(VV(...e), e);
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-uncontrolled/use-uncontrolled.mjs
+// node_modules/@mantine/hooks/esm/use-uncontrolled/use-uncontrolled.mjs
 function UV({ value: e, defaultValue: t, finalValue: n, onChange: r = () => {} }) {
 	let [i, a] = (0, _.useState)(t === void 0 ? n : t);
 	return e === void 0 ? [
@@ -42129,13 +41994,11 @@ function UV({ value: e, defaultValue: t, finalValue: n, onChange: r = () => {} }
 		!0
 	];
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-reduced-motion/use-reduced-motion.mjs
+// node_modules/@mantine/hooks/esm/use-reduced-motion/use-reduced-motion.mjs
 function WV(e, t) {
 	return lV("(prefers-reduced-motion: reduce)", e, t);
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-hover/use-hover.mjs
+// node_modules/@mantine/hooks/esm/use-hover/use-hover.mjs
 function GV() {
 	let [e, t] = (0, _.useState)(!1), n = (0, _.useRef)(null), r = (0, _.useCallback)(() => {
 		t(!0);
@@ -42149,8 +42012,7 @@ function GV() {
 		hovered: e
 	};
 }
-//#endregion
-//#region node_modules/@mantine/hooks/esm/use-long-press/use-long-press.mjs
+// node_modules/@mantine/hooks/esm/use-long-press/use-long-press.mjs
 var KV = ["mouse", "touch"], qV = 10;
 function JV(e, t = {}) {
 	let { threshold: n = 400, events: r = KV, cancelOnMove: i = !1, onStart: a, onFinish: o, onCancel: s } = t, c = (0, _.useRef)(!1), l = (0, _.useRef)(!1), u = (0, _.useRef)(-1), d = (0, _.useRef)(null);
@@ -42201,24 +42063,20 @@ function XV(e) {
 function ZV(e) {
 	return e.nativeEvent instanceof MouseEvent;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/get-ref-prop/get-ref-prop.mjs
+// node_modules/@mantine/core/esm/core/utils/get-ref-prop/get-ref-prop.mjs
 function QV(e) {
 	return e?.props?.ref;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/get-single-element-child/get-single-element-child.mjs
+// node_modules/@mantine/core/esm/core/utils/get-single-element-child/get-single-element-child.mjs
 function $V(e) {
 	let t = _.Children.toArray(e);
 	return t.length !== 1 || !zB(t[0]) ? null : t[0];
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/create-vars-resolver/create-vars-resolver.mjs
+// node_modules/@mantine/core/esm/core/styles-api/create-vars-resolver/create-vars-resolver.mjs
 function eH(e) {
 	return e;
 }
-//#endregion
-//#region node_modules/@mantine/core/node_modules/clsx/dist/clsx.mjs
+// node_modules/@mantine/core/node_modules/clsx/dist/clsx.mjs
 function tH(e) {
 	var t, n, r = "";
 	if (typeof e == "string" || typeof e == "number") r += e;
@@ -42234,8 +42092,7 @@ function nH() {
 	for (var e, t, n = 0, r = "", i = arguments.length; n < i; n++) (e = arguments[n]) && (t = tH(e)) && (r && (r += " "), r += t);
 	return r;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/resolve-class-names/resolve-class-names.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/resolve-class-names/resolve-class-names.mjs
 var rH = {};
 function iH(e) {
 	let t = {};
@@ -42248,20 +42105,17 @@ function iH(e) {
 function aH({ theme: e, classNames: t, props: n, stylesCtx: r }) {
 	return iH((Array.isArray(t) ? t : [t]).map((t) => typeof t == "function" ? t(e, n, r) : t || rH));
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/resolve-styles/resolve-styles.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/resolve-styles/resolve-styles.mjs
 function oH({ theme: e, styles: t, props: n, stylesCtx: r }) {
 	let i = Array.isArray(t) ? t : [t], a = {};
 	for (let t of i) typeof t == "function" ? Object.assign(a, t(e, n, r)) : t && Object.assign(a, t);
 	return a;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-scheme-managers/is-mantine-color-scheme.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-scheme-managers/is-mantine-color-scheme.mjs
 function sH(e) {
 	return e === "auto" || e === "dark" || e === "light";
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-scheme-managers/local-storage-manager.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-scheme-managers/local-storage-manager.mjs
 function cH({ key: e = "mantine-color-scheme-value" } = {}) {
 	let t;
 	return {
@@ -42294,13 +42148,11 @@ function cH({ key: e = "mantine-color-scheme-value" } = {}) {
 		}
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-primary-shade/get-primary-shade.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-primary-shade/get-primary-shade.mjs
 function lH(e, t) {
 	return typeof e.primaryShade == "number" ? e.primaryShade : t === "dark" ? e.primaryShade.dark : e.primaryShade.light;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/to-rgba/to-rgba.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/to-rgba/to-rgba.mjs
 function uH(e) {
 	return /^#?([0-9A-F]{3,4}|[0-9A-F]{6}|[0-9A-F]{8})$/i.test(e);
 }
@@ -42356,8 +42208,7 @@ function mH(e) {
 		a: 1
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/luminance/luminance.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/luminance/luminance.mjs
 function hH(e) {
 	return e <= .03928 ? e / 12.92 : ((e + .055) / 1.055) ** 2.4;
 }
@@ -42373,8 +42224,7 @@ function _H(e) {
 function vH(e, t = .179) {
 	return !e.startsWith("var(") && _H(e) > t;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/parse-theme-color/parse-theme-color.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/parse-theme-color/parse-theme-color.mjs
 function yH({ color: e, theme: t, colorScheme: n }) {
 	if (typeof e != "string") throw Error(`[@mantine/core] Failed to parse color. Expected color to be a string, instead got ${typeof e}`);
 	if (e === "bright") return {
@@ -42422,8 +42272,7 @@ function yH({ color: e, theme: t, colorScheme: n }) {
 		variable: void 0
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-theme-color/get-theme-color.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-theme-color/get-theme-color.mjs
 function bH(e, t) {
 	let n = yH({
 		color: e || t.primaryColor,
@@ -42431,20 +42280,17 @@ function bH(e, t) {
 	});
 	return n.variable ? `var(${n.variable})` : e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/virtual-color/virtual-color.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/virtual-color/virtual-color.mjs
 function xH(e) {
 	return !!e && typeof e == "object" && "mantine-virtual-color" in e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/darken/darken.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/darken/darken.mjs
 function SH(e, t) {
 	if (e.startsWith("var(")) return `color-mix(in srgb, ${e}, black ${t * 100}%)`;
 	let { r: n, g: r, b: i, a } = mH(e), o = 1 - t, s = (e) => Math.round(e * o);
 	return `rgba(${s(n)}, ${s(r)}, ${s(i)}, ${a})`;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-gradient/get-gradient.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-gradient/get-gradient.mjs
 function CH(e, t) {
 	let n = {
 		from: e?.from || t.defaultGradient.from,
@@ -42453,8 +42299,7 @@ function CH(e, t) {
 	}, r = bH(n.from, t), i = bH(n.to, t);
 	return `linear-gradient(${n.deg}deg, ${r} 0%, ${i} 100%)`;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/rgba/rgba.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/rgba/rgba.mjs
 function wH(e, t) {
 	if (typeof e != "string" || t > 1 || t < 0) return "rgba(0, 0, 0, 1)";
 	if (e.startsWith("var(")) return `color-mix(in srgb, ${e}, transparent ${(1 - t) * 100}%)`;
@@ -42596,8 +42441,7 @@ var TH = wH, EH = ({ color: e, theme: t, variant: n, gradient: r, autoContrast: 
 		border: `${Z(1)} solid var(--mantine-color-default-border)`
 	} : {};
 };
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-contrast-color/get-contrast-color.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-contrast-color/get-contrast-color.mjs
 function DH({ color: e, theme: t, autoContrast: n, colorScheme: r }) {
 	return (typeof n == "boolean" ? n : t.autoContrast) && yH({
 		color: e || t.primaryColor,
@@ -42621,13 +42465,11 @@ function kH(e, t) {
 		autoContrast: null
 	});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-auto-contrast-value/get-auto-contrast-value.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/color-functions/get-auto-contrast-value/get-auto-contrast-value.mjs
 function AH(e, t) {
 	return typeof e == "boolean" ? e : t.autoContrast;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/Mantine.context.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/Mantine.context.mjs
 var jH = (0, _.createContext)(null);
 function MH() {
 	let e = (0, _.use)(jH);
@@ -42661,8 +42503,7 @@ function BH() {
 function VH() {
 	return MH().deduplicateInlineStyles;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/use-mantine-color-scheme/use-provider-color-scheme.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/use-mantine-color-scheme/use-provider-color-scheme.mjs
 function HH(e, t) {
 	let n = typeof window < "u" && "matchMedia" in window && window.matchMedia("(prefers-color-scheme: dark)")?.matches, r = e === "auto" ? n ? "dark" : "light" : e;
 	t()?.setAttribute("data-mantine-color-scheme", r);
@@ -42692,8 +42533,7 @@ function UH({ manager: e, defaultColorScheme: t, getRootElement: n, forceColorSc
 		clearColorScheme: l
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/default-colors.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/default-colors.mjs
 var WH = {
 	dark: [
 		"#C9C9C9",
@@ -42986,8 +42826,7 @@ function ZH(e, t) {
 		fontFamily: t.fontFamily
 	}), XH(n), n;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineThemeProvider/MantineThemeProvider.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineThemeProvider/MantineThemeProvider.mjs
 var QH = (0, _.createContext)(null), $H = () => (0, _.use)(QH) || KH;
 function eU() {
 	let e = (0, _.use)(QH);
@@ -43006,19 +42845,16 @@ function tU({ theme: e, children: t, inherit: n = !0 }) {
 	});
 }
 tU.displayName = "@mantine/core/MantineThemeProvider";
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/convert-css-variables/css-variables-object-to-string.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/convert-css-variables/css-variables-object-to-string.mjs
 function nU(e) {
 	return Object.entries(e).map(([e, t]) => `${e}: ${t};`).join("");
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/convert-css-variables/convert-css-variables.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/convert-css-variables/convert-css-variables.mjs
 function rU(e, t) {
 	let n = t ? [t] : [":root", ":host"], r = nU(e.variables), i = r ? `${n.join(", ")}{${r}}` : "", a = nU(e.dark), o = nU(e.light), s = (e) => n.map((t) => t === ":host" ? `${t}([data-mantine-color-scheme="${e}"])` : `${t}[data-mantine-color-scheme="${e}"]`).join(", ");
 	return `${i}\n\n${a ? `${s("dark")}{${a}}` : ""}\n\n${o ? `${s("light")}{${o}}` : ""}`;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/get-css-color-variables.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/get-css-color-variables.mjs
 function iU({ theme: e, color: t, colorScheme: n, name: r = t, withColorValues: i = !0 }) {
 	if (!e.colors[t]) return {};
 	if (n === "light") {
@@ -43070,8 +42906,7 @@ function iU({ theme: e, color: t, colorScheme: n, name: r = t, withColorValues: 
 		...o
 	} : o;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/default-css-variables-resolver.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/default-css-variables-resolver.mjs
 function aU(e, t, n) {
 	DB(t).forEach((r) => Object.assign(e, { [`--mantine-${n}-${r}`]: t[r] }));
 }
@@ -43145,23 +42980,19 @@ var oU = (e) => {
 		r.variables[`--mantine-primary-color-${n}`] = `var(--mantine-color-${e.primaryColor}-${n})`;
 	}), DB(e.colors).forEach((t) => {
 		let n = e.colors[t];
-		if (xH(n)) {
-			Object.assign(r.light, iU({
-				theme: e,
-				name: n.name,
-				color: n.light,
-				colorScheme: "light",
-				withColorValues: !0
-			})), Object.assign(r.dark, iU({
-				theme: e,
-				name: n.name,
-				color: n.dark,
-				colorScheme: "dark",
-				withColorValues: !0
-			})), r.light[`--mantine-color-${n.name}-contrast`] = OH(n, e, "light"), r.dark[`--mantine-color-${n.name}-contrast`] = OH(n, e, "dark");
-			return;
-		}
-		n.forEach((e, n) => {
+		xH(n) ? (Object.assign(r.light, iU({
+			theme: e,
+			name: n.name,
+			color: n.light,
+			colorScheme: "light",
+			withColorValues: !0
+		})), Object.assign(r.dark, iU({
+			theme: e,
+			name: n.name,
+			color: n.dark,
+			colorScheme: "dark",
+			withColorValues: !0
+		})), r.light[`--mantine-color-${n.name}-contrast`] = OH(n, e, "light"), r.dark[`--mantine-color-${n.name}-contrast`] = OH(n, e, "dark")) : (n.forEach((e, n) => {
 			r.variables[`--mantine-color-${t}-${n}`] = e;
 		}), Object.assign(r.light, iU({
 			theme: e,
@@ -43173,15 +43004,14 @@ var oU = (e) => {
 			color: t,
 			colorScheme: "dark",
 			withColorValues: !1
-		}));
+		})));
 	});
 	let i = e.headings.sizes;
 	return DB(i).forEach((t) => {
 		r.variables[`--mantine-${t}-font-size`] = i[t].fontSize, r.variables[`--mantine-${t}-line-height`] = i[t].lineHeight, r.variables[`--mantine-${t}-font-weight`] = i[t].fontWeight || e.headings.fontWeight;
 	}), r;
 };
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineClasses/MantineClasses.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineClasses/MantineClasses.mjs
 function sU() {
 	let e = eU(), t = FH(), n = DB(e.breakpoints).reduce((t, n) => {
 		let r = e.breakpoints[n].includes("px"), i = NB(e.breakpoints[n]);
@@ -43193,14 +43023,12 @@ function sU() {
 		dangerouslySetInnerHTML: { __html: n }
 	});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/get-merged-variables.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/get-merged-variables.mjs
 function cU({ theme: e, generator: t }) {
 	let n = oU(e), r = t?.(e);
 	return r ? AB(n, r) : n;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/remove-default-variables.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/remove-default-variables.mjs
 var lU = oU(KH);
 function uU(e) {
 	let t = {
@@ -43216,8 +43044,7 @@ function uU(e) {
 		lU.dark[n] !== e.dark[n] && (t.dark[n] = e.dark[n]);
 	}), t;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/MantineCssVariables.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineCssVariables/MantineCssVariables.mjs
 function dU(e) {
 	return rU({
 		variables: {},
@@ -43237,15 +43064,13 @@ function fU({ cssVariablesSelector: e, deduplicateCssVariables: t }) {
 	}) : null;
 }
 fU.displayName = "@mantine/CssVariables";
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/use-respect-reduce-motion/use-respect-reduce-motion.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/use-respect-reduce-motion/use-respect-reduce-motion.mjs
 function pU({ respectReducedMotion: e, getRootElement: t }) {
 	uV(() => {
 		e && t()?.setAttribute("data-respect-reduced-motion", "true");
 	}, [e]);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/MantineProvider.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/MantineProvider.mjs
 function mU({ theme: e, children: t, getStyleNonce: n, withStaticClasses: r = !0, withGlobalClasses: i = !0, deduplicateCssVariables: a = !0, withCssVariables: o = !0, cssVariablesSelector: s, classNamesPrefix: c = "mantine", colorSchemeManager: l = cH(), defaultColorScheme: u = "light", getRootElement: d = () => document.documentElement, cssVariablesResolver: f, forceColorScheme: p, stylesTransform: m, env: h, deduplicateInlineStyles: g = !1 }) {
 	let { colorScheme: _, setColorScheme: v, clearColorScheme: y } = UH({
 		defaultColorScheme: u,
@@ -43285,8 +43110,7 @@ function mU({ theme: e, children: t, getStyleNonce: n, withStaticClasses: r = !0
 	});
 }
 mU.displayName = "@mantine/core/MantineProvider";
-//#endregion
-//#region node_modules/@mantine/core/esm/core/MantineProvider/use-props/use-props.mjs
+// node_modules/@mantine/core/esm/core/MantineProvider/use-props/use-props.mjs
 function Q(e, t, n) {
 	let r = eU(), i = (Array.isArray(e) ? e : [e]).filter(Boolean), a = {};
 	for (let e of i) {
@@ -43302,8 +43126,7 @@ function Q(e, t, n) {
 		...LB(n)
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-resolved-styles-api/use-resolved-styles-api.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-resolved-styles-api/use-resolved-styles-api.mjs
 function hU({ classNames: e, styles: t, props: n, stylesCtx: r }) {
 	let i = eU();
 	return {
@@ -43321,8 +43144,7 @@ function hU({ classNames: e, styles: t, props: n, stylesCtx: r }) {
 		})
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-global-class-names/get-global-class-names.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-global-class-names/get-global-class-names.mjs
 var gU = {
 	always: "mantine-focus-always",
 	auto: "mantine-focus-auto",
@@ -43331,8 +43153,7 @@ var gU = {
 function _U({ theme: e, options: t, unstyled: n }) {
 	return nH(t?.focusable && !n && (e.focusClassName || gU[e.focusRing]), t?.active && !n && e.activeClassName);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/utils/shallow-equal/shallow-equal.mjs
+// node_modules/@mantine/core/esm/core/utils/shallow-equal/shallow-equal.mjs
 function vU(e, t, n = 1) {
 	if (Object.is(e, t)) return !0;
 	if (n === 0 || typeof e != "object" || typeof t != "object" || e === null || t === null) return !1;
@@ -43346,8 +43167,7 @@ function vU(e, t, n = 1) {
 	for (let i of r) if (!Object.hasOwn(t, i) || !vU(e[i], t[i], n - 1)) return !1;
 	return !0;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-options-class-names/get-options-class-names.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-options-class-names/get-options-class-names.mjs
 function yU({ selector: e, stylesCtx: t, options: n, props: r, theme: i }) {
 	return aH({
 		theme: i,
@@ -43356,8 +43176,7 @@ function yU({ selector: e, stylesCtx: t, options: n, props: r, theme: i }) {
 		stylesCtx: t
 	})[e];
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-resolved-class-names/get-resolved-class-names.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-resolved-class-names/get-resolved-class-names.mjs
 function bU({ selector: e, stylesCtx: t, theme: n, classNames: r, props: i }) {
 	return aH({
 		theme: n,
@@ -43366,28 +43185,23 @@ function bU({ selector: e, stylesCtx: t, theme: n, classNames: r, props: i }) {
 		stylesCtx: t
 	})[e];
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-root-class-name/get-root-class-name.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-root-class-name/get-root-class-name.mjs
 function xU({ rootSelector: e, selector: t, className: n }) {
 	return e === t ? n : void 0;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-selector-class-name/get-selector-class-name.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-selector-class-name/get-selector-class-name.mjs
 function SU({ selector: e, classes: t, unstyled: n }) {
 	return n ? void 0 : t[e];
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-static-class-names/get-static-class-names.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-static-class-names/get-static-class-names.mjs
 function CU({ themeName: e, classNamesPrefix: t, selector: n, withStaticClass: r }) {
 	return r === !1 ? [] : e.map((e) => `${t}-${e}-${n}`);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-variant-class-name/get-variant-class-name.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-variant-class-name/get-variant-class-name.mjs
 function wU({ options: e, classes: t, selector: n, unstyled: r }) {
 	return e?.variant && !r ? t[`${n}--${e.variant}`] : void 0;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-class-name.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-class-name/get-class-name.mjs
 function TU({ theme: e, options: t, themeName: n, selector: r, classNamesPrefix: i, resolvedClassNames: a, resolvedThemeClassNames: o, classes: s, unstyled: c, className: l, rootSelector: u, props: d, stylesCtx: f, withStaticClasses: p, headless: m, transformedStyles: h }) {
 	return nH(_U({
 		theme: e,
@@ -43425,8 +43239,7 @@ function TU({ theme: e, options: t, themeName: n, selector: r, classNamesPrefix:
 		withStaticClass: t?.withStaticClass
 	}), t?.className);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/resolve-style/resolve-style.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/resolve-style/resolve-style.mjs
 function EU({ style: e, theme: t }) {
 	return Array.isArray(e) ? e.reduce((e, n) => ({
 		...e,
@@ -43436,8 +43249,7 @@ function EU({ style: e, theme: t }) {
 		})
 	}), {}) : typeof e == "function" ? e(t) : e ?? {};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/get-style.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/get-style.mjs
 function DU({ theme: e, selector: t, options: n, props: r, stylesCtx: i, rootSelector: a, withStylesTransform: o, resolvedStyles: s, resolvedThemeStyles: c, resolvedVars: l, resolvedRootStyle: u }) {
 	return {
 		...c[t],
@@ -43456,8 +43268,7 @@ function DU({ theme: e, selector: t, options: n, props: r, stylesCtx: i, rootSel
 		})
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/resolve-vars/merge-vars.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/get-style/resolve-vars/merge-vars.mjs
 function OU(e) {
 	return e.reduce((e, t) => (t && Object.keys(t).forEach((n) => {
 		e[n] = {
@@ -43466,8 +43277,7 @@ function OU(e) {
 		};
 	}), e), {});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/use-transformed-styles.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/use-transformed-styles.mjs
 function kU({ props: e, stylesCtx: t, themeName: n, theme: r }) {
 	let i = zH()?.();
 	return {
@@ -43483,8 +43293,7 @@ function kU({ props: e, stylesCtx: t, themeName: n, theme: r }) {
 		withStylesTransform: !!i
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/styles-api/use-styles/use-styles.mjs
+// node_modules/@mantine/core/esm/core/styles-api/use-styles/use-styles.mjs
 function AU({ name: e, classes: t, props: n, stylesCtx: r, className: i, style: a, rootSelector: o = "root", unstyled: s, classNames: c, styles: l, vars: u, varsResolver: d, attributes: f, stable: p }) {
 	let m = eU(), h = PH(), g = IH(), _ = LH(), v = (Array.isArray(e) ? e : [e]).filter((e) => e), { withStylesTransform: y, getTransformedStyles: b } = kU({
 		props: n,
@@ -43582,27 +43391,24 @@ function AU({ name: e, classes: t, props: n, stylesCtx: r, className: i, style: 
 }
 function jU(e, t, n) {
 	let r = (0, _.useRef)(null);
-	return t ? ((!r.current || !vU(r.current.deps, n, 3)) && (r.current = {
+	return t ? (r.current && vU(r.current.deps, n, 3) || (r.current = {
 		deps: n,
 		getStyles: e
 	}), r.current.getStyles) : e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/InlineStyles/css-object-to-string/css-object-to-string.mjs
+// node_modules/@mantine/core/esm/core/InlineStyles/css-object-to-string/css-object-to-string.mjs
 function MU(e) {
 	return DB(e).reduce((t, n) => e[n] === void 0 ? t : `${t}${jB(n)}:${e[n]};`, "").trim();
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/InlineStyles/styles-to-string/styles-to-string.mjs
+// node_modules/@mantine/core/esm/core/InlineStyles/styles-to-string/styles-to-string.mjs
 function NU({ selector: e, styles: t, media: n, container: r }) {
 	let i = t ? MU(t) : "", a = Array.isArray(n) ? n.map((t) => `@media${t.query}{${e}{${MU(t.styles)}}}`) : [], o = Array.isArray(r) ? r.map((t) => `@container ${t.query}{${e}{${MU(t.styles)}}}`) : [];
 	return `${i ? `${e}{${i}}` : ""}${a.join("")}${o.join("")}`.trim();
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/InlineStyles/InlineStyles.mjs
+// node_modules/@mantine/core/esm/core/InlineStyles/InlineStyles.mjs
 function PU(e) {
 	let t = 5381;
-	for (let n = 0; n < e.length; n++) t = (t << 5) + t + e.charCodeAt(n) & 4294967295;
+	for (let n = 0; n < e.length; n++) t = (t << 5) + t + e.charCodeAt(n) | 0;
 	return (t >>> 0).toString(36);
 }
 function FU({ deduplicate: e, ...t }) {
@@ -43618,18 +43424,16 @@ function FU({ deduplicate: e, ...t }) {
 		dangerouslySetInnerHTML: { __html: r }
 	});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/InlineStyles/hash-styles.mjs
+// node_modules/@mantine/core/esm/core/InlineStyles/hash-styles.mjs
 function IU(e) {
 	let t = 5381;
-	for (let n = 0; n < e.length; n++) t = (t << 5) + t + e.charCodeAt(n) & 4294967295;
+	for (let n = 0; n < e.length; n++) t = (t << 5) + t + e.charCodeAt(n) | 0;
 	return (t >>> 0).toString(36);
 }
 function LU(e, t) {
 	return `__mdi__-${IU(`${e ? MU(e) : ""}|${Array.isArray(t) ? t.map((e) => `${e.query}:${MU(e.styles)}`).join("|") : ""}`)}`;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/extract-style-props/extract-style-props.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/extract-style-props/extract-style-props.mjs
 function RU(e) {
 	let { m: t, mx: n, my: r, mt: i, mb: a, ml: o, mr: s, me: c, ms: l, mis: u, mie: d, p: f, px: p, py: m, pt: h, pb: g, pl: _, pr: v, pe: y, ps: b, pis: x, pie: S, bd: C, bdrs: w, bg: T, c: E, opacity: D, ff: O, fz: k, fw: A, lts: j, ta: M, lh: N, fs: ee, tt: P, td: te, w: F, miw: ne, maw: I, h: L, mih: re, mah: ie, bgsz: ae, bgp: oe, bgr: se, bga: ce, pos: le, top: ue, left: de, bottom: fe, right: R, inset: z, display: pe, flex: me, hiddenFrom: he, visibleFrom: ge, lightHidden: _e, darkHidden: ve, sx: ye, ...be } = e;
 	return {
@@ -43697,8 +43501,7 @@ function RU(e) {
 		rest: be
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/style-props-data.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/style-props-data.mjs
 var zU = {
 	m: {
 		type: "spacing",
@@ -43917,8 +43720,7 @@ var zU = {
 		property: "flex"
 	}
 };
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/color-resolver/color-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/color-resolver/color-resolver.mjs
 function BU(e, t) {
 	let n = yH({
 		color: e,
@@ -43933,8 +43735,7 @@ function VU(e, t) {
 	});
 	return n.isThemeColor && n.shade === void 0 ? `var(--mantine-color-${n.color}-text)` : BU(e, t);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/border-resolver/border-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/border-resolver/border-resolver.mjs
 function HU(e, t) {
 	if (typeof e == "number") return Z(e);
 	if (typeof e == "string") {
@@ -43943,8 +43744,7 @@ function HU(e, t) {
 	}
 	return e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/font-family-resolver/font-family-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/font-family-resolver/font-family-resolver.mjs
 var UU = {
 	text: "var(--mantine-font-family)",
 	mono: "var(--mantine-font-family-monospace)",
@@ -43955,8 +43755,7 @@ var UU = {
 function WU(e) {
 	return typeof e == "string" && e in UU ? UU[e] : e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/font-size-resolver/font-size-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/font-size-resolver/font-size-resolver.mjs
 var GU = [
 	"h1",
 	"h2",
@@ -43968,13 +43767,11 @@ var GU = [
 function KU(e, t) {
 	return typeof e == "string" && e in t.fontSizes ? `var(--mantine-font-size-${e})` : typeof e == "string" && GU.includes(e) ? `var(--mantine-${e}-font-size)` : typeof e == "number" || typeof e == "string" ? Z(e) : e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/identity-resolver/identity-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/identity-resolver/identity-resolver.mjs
 function qU(e) {
 	return e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/line-height-resolver/line-height-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/line-height-resolver/line-height-resolver.mjs
 var JU = [
 	"h1",
 	"h2",
@@ -43986,18 +43783,15 @@ var JU = [
 function YU(e, t) {
 	return typeof e == "string" && e in t.lineHeights ? `var(--mantine-line-height-${e})` : typeof e == "string" && JU.includes(e) ? `var(--mantine-${e}-line-height)` : e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/radius-resolver/radius-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/radius-resolver/radius-resolver.mjs
 function XU(e, t) {
 	return typeof e == "string" && e in t.radius ? `var(--mantine-radius-${e})` : typeof e == "number" || typeof e == "string" ? Z(e) : e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/size-resolver/size-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/size-resolver/size-resolver.mjs
 function ZU(e) {
 	return typeof e == "number" ? Z(e) : e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/spacing-resolver/spacing-resolver.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/spacing-resolver/spacing-resolver.mjs
 function QU(e, t) {
 	if (typeof e == "number") return Z(e);
 	if (typeof e == "string") {
@@ -44008,8 +43802,7 @@ function QU(e, t) {
 	}
 	return e;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/resolvers/index.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/resolvers/index.mjs
 var $U = {
 	color: BU,
 	textColor: VU,
@@ -44022,8 +43815,7 @@ var $U = {
 	fontFamily: WU,
 	border: HU
 };
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/parse-style-props/sort-media-queries.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/parse-style-props/sort-media-queries.mjs
 function eW(e) {
 	return e.replace("(min-width: ", "").replace("em)", "");
 }
@@ -44037,8 +43829,7 @@ function tW({ media: e, ...t }) {
 		media: n
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/style-props/parse-style-props/parse-style-props.mjs
+// node_modules/@mantine/core/esm/core/Box/style-props/parse-style-props/parse-style-props.mjs
 function nW(e) {
 	if (typeof e != "object" || !e) return !1;
 	let t = Object.keys(e);
@@ -44078,27 +43869,23 @@ function oW({ styleProps: e, data: t, theme: n }) {
 		media: {}
 	}));
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/use-random-classname/use-random-classname.mjs
+// node_modules/@mantine/core/esm/core/Box/use-random-classname/use-random-classname.mjs
 function sW() {
 	return `__m__-${(0, _.useId)().replace(/[:«»]/g, "")}`;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/get-style-object/get-style-object.mjs
+// node_modules/@mantine/core/esm/core/Box/get-style-object/get-style-object.mjs
 function cW(e, t) {
 	return Array.isArray(e) ? [...e].reduce((e, n) => ({
 		...e,
 		...cW(n, t)
 	}), {}) : typeof e == "function" ? e(t) : e ?? {};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/factory/create-polymorphic-component.mjs
+// node_modules/@mantine/core/esm/core/factory/create-polymorphic-component.mjs
 function lW(e) {
 	return e;
 }
 var uW = lW;
-//#endregion
-//#region node_modules/@mantine/core/esm/core/factory/factory.mjs
+// node_modules/@mantine/core/esm/core/factory/factory.mjs
 function dW(e) {
 	return e;
 }
@@ -44115,8 +43902,7 @@ function fW(e) {
 function pW(e) {
 	return fW(e);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/factory/polymorphic-factory.mjs
+// node_modules/@mantine/core/esm/core/factory/polymorphic-factory.mjs
 function mW(e) {
 	let t = e;
 	return t.withProps = (e) => {
@@ -44127,8 +43913,7 @@ function mW(e) {
 		return n.extend = t.extend, n.displayName = `WithProps(${t.displayName})`, n;
 	}, t.extend = dW, t;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/get-box-mod/get-box-mod.mjs
+// node_modules/@mantine/core/esm/core/Box/get-box-mod/get-box-mod.mjs
 function hW(e) {
 	return `data-${(e.startsWith("data-") ? e.slice(5) : e).replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}`;
 }
@@ -44144,8 +43929,7 @@ function _W(e) {
 		..._W(t)
 	}), {}) : gW(e) : null;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/get-box-style/get-box-style.mjs
+// node_modules/@mantine/core/esm/core/Box/get-box-style/get-box-style.mjs
 function vW(e, t) {
 	return Array.isArray(e) ? [...e].reduce((e, n) => ({
 		...e,
@@ -44160,8 +43944,7 @@ function yW({ theme: e, style: t, vars: n, styleProps: r }) {
 		...r
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/core/Box/Box.mjs
+// node_modules/@mantine/core/esm/core/Box/Box.mjs
 function bW({ component: e, style: t, __vars: n, className: r, variant: i, mod: a, size: o, hiddenFrom: s, visibleFrom: c, lightHidden: l, darkHidden: u, renderRoot: d, __size: f, ref: p, ...m }) {
 	let h = eU(), g = e || "div", { styleProps: _, rest: v } = RU(m), y = RH()?.()?.(_.sx), b = sW(), x = oW({
 		styleProps: _,
@@ -44204,8 +43987,7 @@ var $ = uW(bW), xW = (0, _.createContext)({
 function SW() {
 	return (0, _.use)(xW);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/UnstyledButton/UnstyledButton.module.mjs
+// node_modules/@mantine/core/esm/components/UnstyledButton/UnstyledButton.module.mjs
 var CW = { root: "m_87cf2631" }, wW = { __staticSelector: "UnstyledButton" }, TW = mW((e) => {
 	let t = Q("UnstyledButton", wW, e), { className: n, component: r = "button", __staticSelector: i, unstyled: a, classNames: o, styles: s, style: c, attributes: l, ...u } = t, d = AU({
 		name: i,
@@ -44226,8 +44008,7 @@ var CW = { root: "m_87cf2631" }, wW = { __staticSelector: "UnstyledButton" }, TW
 	});
 });
 TW.classes = CW, TW.displayName = "@mantine/core/UnstyledButton";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/VisuallyHidden/VisuallyHidden.module.mjs
+// node_modules/@mantine/core/esm/components/VisuallyHidden/VisuallyHidden.module.mjs
 var EW = { root: "m_515a97f8" }, DW = fW((e) => {
 	let t = Q("VisuallyHidden", null, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, attributes: c, ...l } = t, u = AU({
 		name: "VisuallyHidden",
@@ -44247,8 +44028,7 @@ var EW = { root: "m_515a97f8" }, DW = fW((e) => {
 	});
 });
 DW.classes = EW, DW.displayName = "@mantine/core/VisuallyHidden";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Paper/Paper.module.mjs
+// node_modules/@mantine/core/esm/components/Paper/Paper.module.mjs
 var OW = { root: "m_1b7284a3" }, kW = eH((e, { radius: t, shadow: n }) => ({ root: {
 	"--paper-radius": t === void 0 ? void 0 : $B(t),
 	"--paper-shadow": nV(n)
@@ -44274,8 +44054,7 @@ var OW = { root: "m_1b7284a3" }, kW = eH((e, { radius: t, shadow: n }) => ({ roo
 	});
 });
 AW.classes = OW, AW.varsResolver = kW, AW.displayName = "@mantine/core/Paper";
-//#endregion
-//#region node_modules/@mantine/core/esm/utils/Floating/FloatingArrow/get-arrow-position-styles.mjs
+// node_modules/@mantine/core/esm/utils/Floating/FloatingArrow/get-arrow-position-styles.mjs
 function jW(e, t, n, r) {
 	return e === "center" || r === "center" ? { top: t } : e === "end" ? { bottom: n } : e === "start" ? { top: n } : {};
 }
@@ -44382,8 +44161,7 @@ function IW({ position: e, dir: t }) {
 	if (n === "left") return r === "start" ? { borderTopRightRadius: 0 } : { borderBottomRightRadius: 0 };
 	if (n === "right") return r === "start" ? { borderTopLeftRadius: 0 } : { borderBottomLeftRadius: 0 };
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/utils/Floating/FloatingArrow/FloatingArrow.mjs
+// node_modules/@mantine/core/esm/utils/Floating/FloatingArrow/FloatingArrow.mjs
 function LW({ position: e, arrowSize: t, arrowOffset: n, arrowRadius: r, arrowPosition: i, visible: a, arrowX: o, arrowY: s, style: c, ...l }) {
 	let { dir: u } = SW();
 	return a ? /* @__PURE__ */ (0, K.jsx)("div", {
@@ -44405,8 +44183,7 @@ function LW({ position: e, arrowSize: t, arrowOffset: n, arrowRadius: r, arrowPo
 	}) : null;
 }
 LW.displayName = "@mantine/core/FloatingArrow";
-//#endregion
-//#region node_modules/@mantine/core/esm/utils/Floating/get-floating-position/get-floating-position.mjs
+// node_modules/@mantine/core/esm/utils/Floating/get-floating-position/get-floating-position.mjs
 function RW(e, t) {
 	if (e === "rtl" && (t.includes("right") || t.includes("left"))) {
 		let [e, n] = t.split("-"), r = e === "right" ? "left" : "right";
@@ -44414,8 +44191,7 @@ function RW(e, t) {
 	}
 	return t;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/utils/Floating/use-delayed-hover.mjs
+// node_modules/@mantine/core/esm/utils/Floating/use-delayed-hover.mjs
 function zW({ open: e, close: t, openDelay: n, closeDelay: r }) {
 	let i = (0, _.useRef)(-1), a = (0, _.useRef)(-1), o = () => {
 		window.clearTimeout(i.current), window.clearTimeout(a.current);
@@ -44429,8 +44205,7 @@ function zW({ open: e, close: t, openDelay: n, closeDelay: r }) {
 		}
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Overlay/Overlay.module.mjs
+// node_modules/@mantine/core/esm/components/Overlay/Overlay.module.mjs
 var BW = { root: "m_9814e45f" }, VW = { zIndex: JB("modal") }, HW = eH((e, { gradient: t, color: n, backgroundOpacity: r, blur: i, radius: a, zIndex: o }) => ({ root: {
 	"--overlay-bg": t || (n !== void 0 || r !== void 0) && wH(n || "#000", r ?? .6) || void 0,
 	"--overlay-filter": i ? `blur(${Z(i)})` : void 0,
@@ -44461,8 +44236,7 @@ var BW = { root: "m_9814e45f" }, VW = { zIndex: JB("modal") }, HW = eH((e, { gra
 	});
 });
 UW.classes = BW, UW.varsResolver = HW, UW.displayName = "@mantine/core/Overlay";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Portal/Portal.mjs
+// node_modules/@mantine/core/esm/components/Portal/Portal.mjs
 function WW(e) {
 	let t = document.createElement("div");
 	return t.setAttribute("data-portal", "true"), typeof e.className == "string" && t.classList.add(...e.className.split(" ").filter(Boolean)), typeof e.style == "object" && Object.assign(t.style, e.style), typeof e.id == "string" && t.setAttribute("id", e.id), t;
@@ -44496,15 +44270,13 @@ var qW = { reuseTargetNode: !0 }, JW = fW((e) => {
 	}, [n]), o ? (0, v.createPortal)(/* @__PURE__ */ (0, K.jsx)(K.Fragment, { children: t }), o) : null;
 });
 JW.displayName = "@mantine/core/Portal";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Portal/OptionalPortal.mjs
+// node_modules/@mantine/core/esm/components/Portal/OptionalPortal.mjs
 var YW = fW(({ withinPortal: e = !0, children: t, ...n }) => BH() === "test" || !e ? /* @__PURE__ */ (0, K.jsx)(K.Fragment, { children: t }) : /* @__PURE__ */ (0, K.jsx)(JW, {
 	...n,
 	children: t
 }));
 YW.displayName = "@mantine/core/OptionalPortal";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Transition/transitions.mjs
+// node_modules/@mantine/core/esm/components/Transition/transitions.mjs
 var XW = (e) => ({
 	in: {
 		opacity: 1,
@@ -44743,8 +44515,7 @@ function $W({ transition: e, state: t, duration: n, timingFunction: r }) {
 		...e[QW[t]]
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Transition/use-transition.mjs
+// node_modules/@mantine/core/esm/components/Transition/use-transition.mjs
 function eG({ duration: e, exitDuration: t, timingFunction: n, mounted: r, onEnter: i, onExit: a, onEntered: o, onExited: s, enterDelay: c, exitDelay: l }) {
 	let u = eU(), d = WV(), f = u.respectReducedMotion ? d : !1, [p, m] = (0, _.useState)(f ? 0 : e), [h, g] = (0, _.useState)(r ? "entered" : "exited"), y = (0, _.useRef)(-1), b = (0, _.useRef)(-1), x = (0, _.useRef)(-1);
 	function S() {
@@ -44767,13 +44538,9 @@ function eG({ duration: e, exitDuration: t, timingFunction: n, mounted: r, onEnt
 			x.current = e;
 		}
 	}, w = (e) => {
-		if (S(), typeof (e ? c : l) != "number") {
+		S(), typeof (e ? c : l) == "number" ? b.current = window.setTimeout(() => {
 			C(e);
-			return;
-		}
-		b.current = window.setTimeout(() => {
-			C(e);
-		}, e ? c : l);
+		}, e ? c : l) : C(e);
 	};
 	return fV(() => {
 		w(r);
@@ -44785,8 +44552,7 @@ function eG({ duration: e, exitDuration: t, timingFunction: n, mounted: r, onEnt
 		transitionTimingFunction: n || "ease"
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Transition/Transition.mjs
+// node_modules/@mantine/core/esm/components/Transition/Transition.mjs
 function tG({ keepMounted: e, keepMountedMode: t = "activity", transition: n = "fade", duration: r = 250, exitDuration: i = r, mounted: a, children: o, timingFunction: s = "ease", onExit: c, onEntered: l, onEnter: u, onExited: d, enterDelay: f, exitDelay: p }) {
 	let m = BH(), { transitionDuration: h, transitionStatus: g, transitionTimingFunction: v } = eG({
 		mounted: a,
@@ -44826,8 +44592,7 @@ function tG({ keepMounted: e, keepMountedMode: t = "activity", transition: n = "
 	})) });
 }
 tG.displayName = "@mantine/core/Transition";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Transition/get-transition-props/get-transition-props.mjs
+// node_modules/@mantine/core/esm/components/Transition/get-transition-props/get-transition-props.mjs
 var nG = {
 	duration: 100,
 	transition: "fade"
@@ -44839,11 +44604,9 @@ function rG(e, t) {
 		...e
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Popover/Popover.context.mjs
+// node_modules/@mantine/core/esm/components/Popover/Popover.context.mjs
 var [iG, aG] = BB("Popover component was not found in the tree");
-//#endregion
-//#region node_modules/@mantine/core/esm/utils/Floating/use-context-menu-handlers.mjs
+// node_modules/@mantine/core/esm/utils/Floating/use-context-menu-handlers.mjs
 function oG({ childProps: e, disabled: t, opened: n, longPressDelay: r = 500, setReference: i, open: a }) {
 	let o = (0, _.useRef)(!1), s = (0, _.useRef)(!1), c = (0, _.useRef)(null), l = (0, _.useRef)(t);
 	l.current = t;
@@ -44865,7 +44628,7 @@ function oG({ childProps: e, disabled: t, opened: n, longPressDelay: r = 500, se
 	}, d = rV(e.onMouseDown, (e) => {
 		t || e.button === 2 && e.stopPropagation();
 	}), f = rV(e.onContextMenu, (e) => {
-		t || e.defaultPrevented || (e.preventDefault(), !s.current && (u(e.clientX, e.clientY, e.currentTarget), o.current && (s.current = !0)));
+		t || e.defaultPrevented || (e.preventDefault(), s.current || (u(e.clientX, e.clientY, e.currentTarget), o.current && (s.current = !0)));
 	}), p = JV((e) => {
 		if (l.current || s.current) return;
 		let t = e, n = t.touches[0] ?? t.changedTouches[0];
@@ -44900,8 +44663,7 @@ function oG({ childProps: e, disabled: t, opened: n, longPressDelay: r = 500, se
 		"data-expanded": n ? !0 : void 0
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Popover/PopoverContextMenu/PopoverContextMenu.mjs
+// node_modules/@mantine/core/esm/components/Popover/PopoverContextMenu/PopoverContextMenu.mjs
 function sG(e) {
 	let { children: t, disabled: n, longPressDelay: r } = Q("PopoverContextMenu", null, e), i = $V(t);
 	if (!i) throw Error("Popover.ContextMenu component children should be an element or a component that accepts ref. Fragments, strings, numbers and other primitive values are not supported");
@@ -44918,8 +44680,7 @@ function sG(e) {
 	return (0, _.cloneElement)(i, o);
 }
 sG.displayName = "@mantine/core/PopoverContextMenu";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/FocusTrap/FocusTrap.mjs
+// node_modules/@mantine/core/esm/components/FocusTrap/FocusTrap.mjs
 function cG({ children: e, active: t = !0, refProp: n = "ref", innerRef: r }) {
 	let i = HV(IV(t), r), a = $V(e);
 	return a ? (0, _.cloneElement)(a, { [n]: i }) : e;
@@ -44932,8 +44693,7 @@ function lG(e) {
 	});
 }
 cG.displayName = "@mantine/core/FocusTrap", lG.displayName = "@mantine/core/FocusTrapInitialFocus", cG.InitialFocus = lG;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Popover/Popover.module.mjs
+// node_modules/@mantine/core/esm/components/Popover/Popover.module.mjs
 var uG = {
 	dropdown: "m_38a85659",
 	arrow: "m_a31dc6c1",
@@ -45020,8 +44780,7 @@ var uG = {
 	});
 });
 dG.classes = uG, dG.displayName = "@mantine/core/PopoverDropdown";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Popover/PopoverTarget/PopoverTarget.mjs
+// node_modules/@mantine/core/esm/components/Popover/PopoverTarget/PopoverTarget.mjs
 var fG = {
 	refProp: "ref",
 	popupType: "dialog"
@@ -45046,8 +44805,7 @@ var fG = {
 	});
 });
 pG.displayName = "@mantine/core/PopoverTarget";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Popover/use-popover.mjs
+// node_modules/@mantine/core/esm/components/Popover/use-popover.mjs
 function mG(e) {
 	if (e === void 0) return {
 		shift: !0,
@@ -45168,8 +44926,7 @@ function gG(e) {
 		resetLockedPlacement: u
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Popover/Popover.mjs
+// node_modules/@mantine/core/esm/components/Popover/Popover.mjs
 var _G = {
 	position: "bottom",
 	offset: 8,
@@ -45331,8 +45088,7 @@ yG.Target = pG, yG.Dropdown = dG, yG.ContextMenu = sG, yG.varsResolver = vG, yG.
 	});
 	return t.extend = yG.extend, t.displayName = `WithProps(${yG.displayName})`, t;
 };
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Loader/Loader.module.mjs
+// node_modules/@mantine/core/esm/components/Loader/Loader.module.mjs
 var bG = {
 	root: "m_5ae2e3c",
 	barsLoader: "m_7a2bd4cd",
@@ -45354,8 +45110,7 @@ var bG = {
 	]
 });
 xG.displayName = "@mantine/core/Bars";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Loader/loaders/Dots.mjs
+// node_modules/@mantine/core/esm/components/Loader/loaders/Dots.mjs
 var SG = ({ className: e, ...t }) => /* @__PURE__ */ (0, K.jsxs)($, {
 	component: "span",
 	className: nH(bG.dotsLoader, e),
@@ -45367,16 +45122,14 @@ var SG = ({ className: e, ...t }) => /* @__PURE__ */ (0, K.jsxs)($, {
 	]
 });
 SG.displayName = "@mantine/core/Dots";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Loader/loaders/Oval.mjs
+// node_modules/@mantine/core/esm/components/Loader/loaders/Oval.mjs
 var CG = ({ className: e, ...t }) => /* @__PURE__ */ (0, K.jsx)($, {
 	component: "span",
 	className: nH(bG.ovalLoader, e),
 	...t
 });
 CG.displayName = "@mantine/core/Oval";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Loader/Loader.mjs
+// node_modules/@mantine/core/esm/components/Loader/Loader.mjs
 var wG = {
 	bars: xG,
 	oval: CG,
@@ -45414,8 +45167,7 @@ var wG = {
 	});
 });
 DG.defaultLoaders = wG, DG.classes = bG, DG.varsResolver = EG, DG.displayName = "@mantine/core/Loader";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/ActionIcon/ActionIcon.module.mjs
+// node_modules/@mantine/core/esm/components/ActionIcon/ActionIcon.module.mjs
 var OG = {
 	root: "m_8d3f4000",
 	icon: "m_8d3afb97",
@@ -45446,8 +45198,7 @@ var OG = {
 	});
 });
 jG.classes = OG, jG.varsResolver = AG, jG.displayName = "@mantine/core/ActionIconGroup";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/ActionIcon/ActionIconGroupSection/ActionIconGroupSection.mjs
+// node_modules/@mantine/core/esm/components/ActionIcon/ActionIconGroupSection/ActionIconGroupSection.mjs
 var MG = eH((e, { radius: t, color: n, gradient: r, variant: i, autoContrast: a, size: o }) => {
 	let s = e.variantColorResolver({
 		color: n || e.primaryColor,
@@ -45487,8 +45238,7 @@ var MG = eH((e, { radius: t, color: n, gradient: r, variant: i, autoContrast: a,
 	});
 });
 NG.classes = OG, NG.varsResolver = MG, NG.displayName = "@mantine/core/ActionIconGroupSection";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/ActionIcon/ActionIcon.mjs
+// node_modules/@mantine/core/esm/components/ActionIcon/ActionIcon.mjs
 var PG = eH((e, { size: t, radius: n, variant: r, gradient: i, color: a, autoContrast: o }) => {
 	let s = e.variantColorResolver({
 		color: a || e.primaryColor,
@@ -45555,8 +45305,7 @@ var PG = eH((e, { size: t, radius: n, variant: r, gradient: i, color: a, autoCon
 	});
 });
 FG.classes = OG, FG.varsResolver = PG, FG.displayName = "@mantine/core/ActionIcon", FG.Group = jG, FG.GroupSection = NG;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/CloseButton/CloseIcon.mjs
+// node_modules/@mantine/core/esm/components/CloseButton/CloseIcon.mjs
 function IG({ size: e = "var(--cb-icon-size, 70%)", style: t, ...n }) {
 	return /* @__PURE__ */ (0, K.jsx)("svg", {
 		viewBox: "0 0 15 15",
@@ -45577,8 +45326,7 @@ function IG({ size: e = "var(--cb-icon-size, 70%)", style: t, ...n }) {
 	});
 }
 IG.displayName = "@mantine/core/CloseIcon";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/CloseButton/CloseButton.module.mjs
+// node_modules/@mantine/core/esm/components/CloseButton/CloseButton.module.mjs
 var LG = {
 	root: "m_86a44da5",
 	"root--subtle": "m_220c80f2"
@@ -45614,13 +45362,11 @@ var LG = {
 	});
 });
 BG.classes = LG, BG.varsResolver = zG, BG.displayName = "@mantine/core/CloseButton";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Group/filter-falsy-children/filter-falsy-children.mjs
+// node_modules/@mantine/core/esm/components/Group/filter-falsy-children/filter-falsy-children.mjs
 function VG(e) {
 	return _.Children.toArray(e).filter(Boolean);
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Group/Group.module.mjs
+// node_modules/@mantine/core/esm/components/Group/Group.module.mjs
 var HG = { root: "m_4081bf90" }, UG = {
 	preventGrowOverflow: !0,
 	gap: "md",
@@ -45658,8 +45404,7 @@ var HG = { root: "m_4081bf90" }, UG = {
 	});
 });
 GG.classes = HG, GG.varsResolver = WG, GG.displayName = "@mantine/core/Group";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/Input.context.mjs
+// node_modules/@mantine/core/esm/components/Input/Input.context.mjs
 var KG = (0, _.createContext)({ size: "sm" }), qG = fW((e) => {
 	let t = Q("InputClearButton", null, e), { size: n, variant: r, vars: i, classNames: a, styles: o, ...s } = t, c = (0, _.use)(KG), { resolvedClassNames: l, resolvedStyles: u } = hU({
 		classNames: a,
@@ -45681,8 +45426,7 @@ var KG = (0, _.createContext)({ size: "sm" }), qG = fW((e) => {
 	});
 });
 qG.displayName = "@mantine/core/InputClearButton";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputClearSection/InputClearSection.mjs
+// node_modules/@mantine/core/esm/components/Input/InputClearSection/InputClearSection.mjs
 var JG = {
 	xs: 7,
 	sm: 8,
@@ -45703,8 +45447,7 @@ function YG({ __clearable: e, __clearSection: t, rightSection: n, __defaultRight
 		children: [o, n || r]
 	}) : n === null ? null : n || o || r;
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputWrapper.context.mjs
+// node_modules/@mantine/core/esm/components/Input/InputWrapper.context.mjs
 var XG = (0, _.createContext)({
 	offsetBottom: !1,
 	offsetTop: !1,
@@ -45749,8 +45492,7 @@ var XG = (0, _.createContext)({
 	});
 });
 $G.classes = ZG, $G.varsResolver = QG, $G.displayName = "@mantine/core/InputDescription";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputError/InputError.mjs
+// node_modules/@mantine/core/esm/components/Input/InputError/InputError.mjs
 var eK = eH((e, { size: t }) => ({ error: { "--input-error-size": t === void 0 ? void 0 : `calc(${eV(t)} - ${Z(2)})` } })), tK = fW((e) => {
 	let t = Q("InputError", null, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, attributes: c, __staticSelector: l, __inheritStyles: u = !0, ...d } = t, f = AU({
 		name: ["InputWrapper", l],
@@ -45776,8 +45518,7 @@ var eK = eH((e, { size: t }) => ({ error: { "--input-error-size": t === void 0 ?
 	});
 });
 tK.classes = ZG, tK.varsResolver = eK, tK.displayName = "@mantine/core/InputError";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputLabel/InputLabel.mjs
+// node_modules/@mantine/core/esm/components/Input/InputLabel/InputLabel.mjs
 var nK = { labelElement: "label" }, rK = eH((e, { size: t }) => ({ label: {
 	"--input-label-size": eV(t),
 	"--input-asterisk-color": void 0
@@ -45816,8 +45557,7 @@ var nK = { labelElement: "label" }, rK = eH((e, { size: t }) => ({ label: {
 	});
 });
 iK.classes = ZG, iK.varsResolver = rK, iK.displayName = "@mantine/core/InputLabel";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputPlaceholder/InputPlaceholder.mjs
+// node_modules/@mantine/core/esm/components/Input/InputPlaceholder/InputPlaceholder.mjs
 var aK = fW((e) => {
 	let t = Q("InputPlaceholder", null, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, __staticSelector: c, error: l, mod: u, attributes: d, ...f } = t, p = AU({
 		name: ["InputPlaceholder", c],
@@ -45839,8 +45579,7 @@ var aK = fW((e) => {
 	});
 });
 aK.classes = ZG, aK.displayName = "@mantine/core/InputPlaceholder";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputSuccess/InputSuccess.mjs
+// node_modules/@mantine/core/esm/components/Input/InputSuccess/InputSuccess.mjs
 var oK = eH((e, { size: t }) => ({ success: { "--input-success-size": t === void 0 ? void 0 : `calc(${eV(t)} - ${Z(2)})` } })), sK = fW((e) => {
 	let t = Q("InputSuccess", null, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, attributes: c, __staticSelector: l, __inheritStyles: u = !0, ...d } = t, f = AU({
 		name: ["InputWrapper", l],
@@ -45866,8 +45605,7 @@ var oK = eH((e, { size: t }) => ({ success: { "--input-success-size": t === void
 	});
 });
 sK.classes = ZG, sK.varsResolver = oK, sK.displayName = "@mantine/core/InputSuccess";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputWrapper/get-input-offsets/get-input-offsets.mjs
+// node_modules/@mantine/core/esm/components/Input/InputWrapper/get-input-offsets/get-input-offsets.mjs
 function cK(e, { hasDescription: t, hasError: n }) {
 	let r = e.findIndex((e) => e === "input"), i = e.slice(0, r), a = e.slice(r + 1), o = t && i.includes("description") || n && i.includes("error");
 	return {
@@ -45875,8 +45613,7 @@ function cK(e, { hasDescription: t, hasError: n }) {
 		offsetTop: o
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/InputWrapper/InputWrapper.mjs
+// node_modules/@mantine/core/esm/components/Input/InputWrapper/InputWrapper.mjs
 var lK = {
 	labelElement: "label",
 	inputContainer: (e) => e,
@@ -45972,8 +45709,7 @@ var lK = {
 	});
 });
 dK.classes = ZG, dK.varsResolver = uK, dK.displayName = "@mantine/core/InputWrapper";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/Input.mjs
+// node_modules/@mantine/core/esm/components/Input/Input.mjs
 var fK = {
 	variant: "default",
 	leftSectionPointerEvents: "none",
@@ -46096,8 +45832,7 @@ var fK = {
 	});
 });
 mK.classes = ZG, mK.varsResolver = pK, mK.Wrapper = dK, mK.Label = iK, mK.Error = tK, mK.Success = sK, mK.Description = $G, mK.Placeholder = aK, mK.ClearButton = qG, mK.displayName = "@mantine/core/Input";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Input/use-input-props.mjs
+// node_modules/@mantine/core/esm/components/Input/use-input-props.mjs
 function hK(e, t, n) {
 	let r = Q([
 		"Input",
@@ -46155,8 +45890,7 @@ function hK(e, t, n) {
 		}
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/InputBase/InputBase.mjs
+// node_modules/@mantine/core/esm/components/InputBase/InputBase.mjs
 var gK = {
 	__staticSelector: "InputBase",
 	withAria: !0,
@@ -46175,8 +45909,7 @@ _K.classes = {
 	...mK.classes,
 	...mK.Wrapper.classes
 }, _K.displayName = "@mantine/core/InputBase";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Flex/flex-props.mjs
+// node_modules/@mantine/core/esm/components/Flex/flex-props.mjs
 var vK = {
 	gap: {
 		type: "spacing",
@@ -46245,8 +45978,7 @@ var vK = {
 	})] });
 });
 bK.classes = yK, bK.displayName = "@mantine/core/Flex";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Accordion/AccordionChevron.mjs
+// node_modules/@mantine/core/esm/components/Accordion/AccordionChevron.mjs
 function xK({ style: e, size: t = 16, ...n }) {
 	return /* @__PURE__ */ (0, K.jsx)("svg", {
 		viewBox: "0 0 15 15",
@@ -46268,11 +46000,9 @@ function xK({ style: e, size: t = 16, ...n }) {
 	});
 }
 xK.displayName = "@mantine/core/AccordionChevron";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Text/Text.module.mjs
+// node_modules/@mantine/core/esm/components/Text/Text.module.mjs
 var SK = { root: "m_b6d8b162" };
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Text/Text.mjs
+// node_modules/@mantine/core/esm/components/Text/Text.mjs
 function CK(e) {
 	if (e === "start") return "start";
 	if (e === "end" || e) return "end";
@@ -46312,8 +46042,7 @@ var wK = { inherit: !1 }, TK = eH((e, { variant: t, lineClamp: n, gradient: r, s
 	});
 });
 EK.classes = SK, EK.varsResolver = TK, EK.displayName = "@mantine/core/Text";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Checkbox/CheckIcon.mjs
+// node_modules/@mantine/core/esm/components/Checkbox/CheckIcon.mjs
 function DK({ size: e, style: t, ...n }) {
 	let r = e === void 0 ? t : {
 		width: Z(e),
@@ -46335,8 +46064,7 @@ function DK({ size: e, style: t, ...n }) {
 		})
 	});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Avatar/Avatar.module.mjs
+// node_modules/@mantine/core/esm/components/Avatar/Avatar.module.mjs
 var OK = {
 	group: "m_11def92b",
 	root: "m_f85678b6",
@@ -46366,8 +46094,7 @@ var OK = {
 	});
 });
 jK.classes = OK, jK.varsResolver = AK, jK.displayName = "@mantine/core/AvatarGroup";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Avatar/AvatarPlaceholderIcon.mjs
+// node_modules/@mantine/core/esm/components/Avatar/AvatarPlaceholderIcon.mjs
 function MK(e) {
 	return /* @__PURE__ */ (0, K.jsx)("svg", {
 		...e,
@@ -46383,8 +46110,7 @@ function MK(e) {
 		})
 	});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Avatar/get-initials-color/get-initials-color.mjs
+// node_modules/@mantine/core/esm/components/Avatar/get-initials-color/get-initials-color.mjs
 function NK(e) {
 	let t = 0;
 	for (let n = 0; n < e.length; n += 1) {
@@ -46410,14 +46136,12 @@ function FK(e, t = PK) {
 	let n = NK(e);
 	return t[Math.abs(n) % t.length];
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Avatar/get-initials/get-initials.mjs
+// node_modules/@mantine/core/esm/components/Avatar/get-initials/get-initials.mjs
 function IK(e, t = 2) {
 	let n = e.split(" ");
 	return n.length === 1 ? e.slice(0, t).toUpperCase() : n.map((e) => e[0]).slice(0, t).join("").toUpperCase();
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Avatar/Avatar.mjs
+// node_modules/@mantine/core/esm/components/Avatar/Avatar.mjs
 var LK = eH((e, { size: t, radius: n, variant: r, gradient: i, color: a, autoContrast: o, name: s, allowedInitialsColors: c }) => {
 	let l = a === "initials" && typeof s == "string" ? FK(s, c) : a, u = e.variantColorResolver({
 		color: l || "gray",
@@ -46467,8 +46191,7 @@ var LK = eH((e, { size: t, radius: n, variant: r, gradient: i, color: a, autoCon
 	});
 });
 RK.classes = OK, RK.varsResolver = LK, RK.displayName = "@mantine/core/Avatar", RK.Group = jK;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Badge/Badge.module.mjs
+// node_modules/@mantine/core/esm/components/Badge/Badge.module.mjs
 var zK = {
 	root: "m_347db0ec",
 	"root--dot": "m_fbd81e3d",
@@ -46535,8 +46258,7 @@ var zK = {
 	});
 });
 VK.classes = zK, VK.varsResolver = BK, VK.displayName = "@mantine/core/Badge";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Button/Button.module.mjs
+// node_modules/@mantine/core/esm/components/Button/Button.module.mjs
 var HK = {
 	root: "m_77c9d27d",
 	inner: "m_80f1301b",
@@ -46568,8 +46290,7 @@ var HK = {
 	});
 });
 GK.classes = HK, GK.varsResolver = WK, GK.displayName = "@mantine/core/ButtonGroup";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Button/ButtonGroupSection/ButtonGroupSection.mjs
+// node_modules/@mantine/core/esm/components/Button/ButtonGroupSection/ButtonGroupSection.mjs
 var KK = eH((e, { radius: t, color: n, gradient: r, variant: i, autoContrast: a, size: o }) => {
 	let s = e.variantColorResolver({
 		color: n || e.primaryColor,
@@ -46608,8 +46329,7 @@ var KK = eH((e, { radius: t, color: n, gradient: r, variant: i, autoContrast: a,
 	});
 });
 qK.classes = HK, qK.varsResolver = KK, qK.displayName = "@mantine/core/ButtonGroupSection";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Button/Button.mjs
+// node_modules/@mantine/core/esm/components/Button/Button.mjs
 var JK = {
 	in: {
 		opacity: 1,
@@ -46708,8 +46428,7 @@ var JK = {
 	});
 });
 XK.classes = HK, XK.varsResolver = YK, XK.displayName = "@mantine/core/Button", XK.Group = GK, XK.GroupSection = qK;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Card/Card.context.mjs
+// node_modules/@mantine/core/esm/components/Card/Card.context.mjs
 var [ZK, QK] = BB("Card component was not found in tree"), $K = {
 	root: "m_e615b15f",
 	section: "m_599a2148"
@@ -46730,8 +46449,7 @@ var [ZK, QK] = BB("Card component was not found in tree"), $K = {
 	});
 });
 eq.classes = $K, eq.displayName = "@mantine/core/CardSection";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Card/Card.mjs
+// node_modules/@mantine/core/esm/components/Card/Card.mjs
 var tq = eH((e, { padding: t }) => ({ root: { "--card-padding": QB(t) } })), nq = { orientation: "vertical" }, rq = mW((e) => {
 	let t = Q("Card", nq, e), { classNames: n, className: r, style: i, styles: a, unstyled: o, vars: s, children: c, padding: l, attributes: u, orientation: d, ...f } = t, p = AU({
 		name: "Card",
@@ -46762,8 +46480,7 @@ var tq = eH((e, { padding: t }) => ({ root: { "--card-padding": QB(t) } })), nq 
 	});
 });
 rq.classes = $K, rq.varsResolver = tq, rq.displayName = "@mantine/core/Card", rq.Section = eq;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Chip/ChipGroup/ChipGroup.mjs
+// node_modules/@mantine/core/esm/components/Chip/ChipGroup/ChipGroup.mjs
 var iq = pW((e) => {
 	let { value: t, defaultValue: n, onChange: r, multiple: i, children: a } = Q("ChipGroup", null, e), [o, s] = UV({
 		value: t,
@@ -46873,8 +46590,7 @@ var aq = (0, _.createContext)(null), oq = {
 	});
 });
 lq.classes = oq, lq.varsResolver = cq, lq.displayName = "@mantine/core/Chip", lq.Group = iq;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Divider/Divider.module.mjs
+// node_modules/@mantine/core/esm/components/Divider/Divider.module.mjs
 var uq = {
 	root: "m_3eebeb36",
 	label: "m_9e365f20"
@@ -46914,8 +46630,7 @@ var uq = {
 	});
 });
 pq.classes = uq, pq.varsResolver = fq, pq.displayName = "@mantine/core/Divider";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/FileButton/FileButton.mjs
+// node_modules/@mantine/core/esm/components/FileButton/FileButton.mjs
 var mq = pW((e) => {
 	let { onChange: t, children: n, multiple: r, accept: i, name: a, form: o, resetRef: s, disabled: c, capture: l, inputProps: u, ref: d, ...f } = Q("FileButton", null, e), p = (0, _.useRef)(null), m = () => {
 		!c && p.current?.click();
@@ -47014,8 +46729,7 @@ var hq = {
 	});
 });
 gq.classes = _K.classes, gq.displayName = "@mantine/core/FileInput";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/LoadingOverlay/LoadingOverlay.module.mjs
+// node_modules/@mantine/core/esm/components/LoadingOverlay/LoadingOverlay.module.mjs
 var _q = {
 	root: "m_6e45937b",
 	loader: "m_e8eb006c",
@@ -47089,11 +46803,9 @@ var _q = {
 	});
 });
 bq.classes = _q, bq.varsResolver = yq, bq.displayName = "@mantine/core/LoadingOverlay";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/Menu.context.mjs
+// node_modules/@mantine/core/esm/components/Menu/Menu.context.mjs
 var [xq, Sq] = BB("Menu component was not found in the tree"), Cq = (0, _.createContext)(null);
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuCheckboxGroup/MenuCheckboxGroup.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuCheckboxGroup/MenuCheckboxGroup.mjs
 function wq(e) {
 	let { value: t, defaultValue: n, onChange: r, children: i } = Q("MenuCheckboxGroup", null, e), [a, o] = UV({
 		value: t,
@@ -47112,11 +46824,9 @@ function wq(e) {
 	});
 }
 wq.displayName = "@mantine/core/MenuCheckboxGroup";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuSub/MenuSub.context.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuSub/MenuSub.context.mjs
 var Tq = (0, _.createContext)(null);
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuSelectableItem/MenuSelectableItem.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuSelectableItem/MenuSelectableItem.mjs
 function Eq({ role: e, checked: t, indicator: n, onSelect: r, color: i, closeMenuOnClick: a, rightSection: o, children: s, disabled: c, dataDisabled: l, className: u, style: d, styles: f, classNames: p, buttonRef: m, others: h }) {
 	let g = Sq(), v = (0, _.use)(Tq), y = eU(), { dir: b } = SW(), x = b === "rtl" ? "ArrowRight" : "ArrowLeft", S = (0, _.useRef)(null), C = rV(h.onClick, () => {
 		l || (r(), a && g.closeDropdownImmediately());
@@ -47199,8 +46909,7 @@ function Eq({ role: e, checked: t, indicator: n, onSelect: r, color: i, closeMen
 		]
 	});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/Menu.module.mjs
+// node_modules/@mantine/core/esm/components/Menu/Menu.module.mjs
 var Dq = {
 	dropdown: "m_dc9b7c9f",
 	label: "m_9bfac126",
@@ -47240,8 +46949,7 @@ var Dq = {
 	});
 });
 Oq.classes = Dq, Oq.displayName = "@mantine/core/MenuCheckboxItem";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuContextMenu/MenuContextMenu.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuContextMenu/MenuContextMenu.mjs
 function kq(e) {
 	let { children: t, disabled: n, longPressDelay: r } = Q("MenuContextMenu", null, e), i = $V(t);
 	if (!i) throw Error("Menu.ContextMenu component children should be an element or a component that accepts ref. Fragments, strings, numbers and other primitive values are not supported");
@@ -47256,8 +46964,7 @@ function kq(e) {
 	return (0, _.cloneElement)(i, s);
 }
 kq.displayName = "@mantine/core/MenuContextMenu";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuDivider/MenuDivider.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuDivider/MenuDivider.mjs
 var Aq = fW((e) => {
 	let { classNames: t, className: n, style: r, styles: i, vars: a, ...o } = Q("MenuDivider", null, e), s = Sq();
 	return /* @__PURE__ */ (0, K.jsx)($, {
@@ -47271,8 +46978,7 @@ var Aq = fW((e) => {
 	});
 });
 Aq.classes = Dq, Aq.displayName = "@mantine/core/MenuDivider";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/use-menu-type-ahead.mjs
+// node_modules/@mantine/core/esm/components/Menu/use-menu-type-ahead.mjs
 var jq = 500;
 function Mq(e) {
 	return ((e.querySelector("[data-menu-item-label]") ?? e).textContent ?? "").trim().toLowerCase();
@@ -47321,15 +47027,14 @@ function Pq({ enabled: e, opened: t, getDropdown: n }) {
 		u && (t.preventDefault(), u.focus());
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuDropdown/MenuDropdown.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuDropdown/MenuDropdown.mjs
 var Fq = fW((e) => {
 	let { classNames: t, className: n, style: r, styles: i, vars: a, onMouseEnter: o, onMouseLeave: s, onKeyDown: c, children: l, ref: u, ...d } = Q("MenuDropdown", null, e), f = (0, _.useRef)(null), p = Sq(), m = Pq({
 		enabled: !p.hasSearch,
 		opened: p.opened,
 		getDropdown: () => f.current
 	}), h = rV(c, (e) => {
-		m(e), !(e.defaultPrevented || p.hasSearch) && (e.key === "ArrowUp" || e.key === "ArrowDown") && (e.preventDefault(), f.current?.querySelectorAll("[data-menu-item]:not(:disabled)")[0]?.focus());
+		m(e), e.defaultPrevented || p.hasSearch || (e.key === "ArrowUp" || e.key === "ArrowDown") && (e.preventDefault(), f.current?.querySelectorAll("[data-menu-item]:not(:disabled)")[0]?.focus());
 	}), g = rV(o, () => (p.trigger === "hover" || p.trigger === "click-hover") && p.openDropdown()), v = rV(s, () => (p.trigger === "hover" || p.trigger === "click-hover") && p.closeDropdown());
 	return /* @__PURE__ */ (0, K.jsxs)(yG.Dropdown, {
 		...d,
@@ -47358,8 +47063,7 @@ var Fq = fW((e) => {
 	});
 });
 Fq.classes = Dq, Fq.displayName = "@mantine/core/MenuDropdown";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuItem/MenuItem.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuItem/MenuItem.mjs
 var Iq = mW((e) => {
 	let { classNames: t, className: n, style: r, styles: i, vars: a, color: o, closeMenuOnClick: s, leftSection: c, rightSection: l, children: u, disabled: d, "data-disabled": f, ref: p, ...m } = Q("MenuItem", null, e), h = Sq(), g = (0, _.use)(Tq), v = eU(), { dir: y } = SW(), b = y === "rtl" ? "ArrowRight" : "ArrowLeft", x = (0, _.useRef)(null), S = m, C = rV(S.onClick, () => {
 		f || (typeof s == "boolean" ? s && h.closeDropdownImmediately() : h.closeOnItemClick && h.closeDropdownImmediately());
@@ -47448,8 +47152,7 @@ var Iq = mW((e) => {
 	});
 });
 Iq.classes = Dq, Iq.displayName = "@mantine/core/MenuItem";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuLabel/MenuLabel.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuLabel/MenuLabel.mjs
 var Lq = fW((e) => {
 	let { classNames: t, className: n, style: r, styles: i, vars: a, ...o } = Q("MenuLabel", null, e), s = Sq();
 	return /* @__PURE__ */ (0, K.jsx)($, {
@@ -47463,11 +47166,9 @@ var Lq = fW((e) => {
 	});
 });
 Lq.classes = Dq, Lq.displayName = "@mantine/core/MenuLabel";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuRadioGroup/MenuRadioGroup.context.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuRadioGroup/MenuRadioGroup.context.mjs
 var Rq = (0, _.createContext)(null);
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuRadioGroup/MenuRadioGroup.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuRadioGroup/MenuRadioGroup.mjs
 function zq(e) {
 	let { value: t, defaultValue: n, onChange: r, children: i } = Q("MenuRadioGroup", null, e), [a, o] = UV({
 		value: t,
@@ -47484,8 +47185,7 @@ function zq(e) {
 	});
 }
 zq.displayName = "@mantine/core/MenuRadioGroup";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Radio/RadioIcon.mjs
+// node_modules/@mantine/core/esm/components/Radio/RadioIcon.mjs
 function Bq({ size: e, style: t, ...n }) {
 	return /* @__PURE__ */ (0, K.jsx)("svg", {
 		xmlns: "http://www.w3.org/2000/svg",
@@ -47506,8 +47206,7 @@ function Bq({ size: e, style: t, ...n }) {
 		})
 	});
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuRadioItem/MenuRadioItem.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuRadioItem/MenuRadioItem.mjs
 var Vq = fW((e) => {
 	let { classNames: t, className: n, style: r, styles: i, vars: a, color: o, closeMenuOnClick: s, rightSection: c, children: l, disabled: u, "data-disabled": d, value: f, checked: p, onChange: m, checkIcon: h, ref: g, ...v } = Q("MenuRadioItem", null, e), y = Sq(), b = (0, _.use)(Rq), x = p ?? (b ? b.value === f : !1), S = h ?? y.checkIcon ?? /* @__PURE__ */ (0, K.jsx)(Bq, { size: 5 });
 	return /* @__PURE__ */ (0, K.jsx)(Eq, {
@@ -47532,8 +47231,7 @@ var Vq = fW((e) => {
 	});
 });
 Vq.classes = Dq, Vq.displayName = "@mantine/core/MenuRadioItem";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuSearch/MenuSearch.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuSearch/MenuSearch.mjs
 var Hq = "[data-menu-item]:not([data-disabled])", Uq = "[data-menu-active]";
 function Wq(e) {
 	return e?.closest("[data-menu-dropdown]");
@@ -47600,15 +47298,14 @@ var Yq = { clearSearchOnClose: !0 }, Xq = fW((e) => {
 	});
 });
 Xq.classes = Dq, Xq.displayName = "@mantine/core/MenuSearch";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuSubDropdown/MenuSubDropdown.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuSubDropdown/MenuSubDropdown.mjs
 var Zq = fW((e) => {
 	let { classNames: t, className: n, style: r, styles: i, vars: a, onMouseEnter: o, onMouseLeave: s, onPointerEnter: c, onPointerLeave: l, onKeyDown: u, children: d, ref: f, ...p } = Q("MenuSubDropdown", null, e), m = (0, _.useRef)(null), h = Sq(), g = (0, _.use)(Tq), v = Pq({
 		enabled: !h.hasSearch,
 		opened: g?.opened ?? !1,
 		getDropdown: () => m.current
 	}), y = rV(u, (e) => {
-		v(e), !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && e.key !== " " && e.stopPropagation();
+		v(e), e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === " " || e.stopPropagation();
 	}), b = g?.getFloatingProps({
 		onMouseEnter: o,
 		onMouseLeave: s,
@@ -47635,8 +47332,7 @@ var Zq = fW((e) => {
 	});
 });
 Zq.classes = Dq, Zq.displayName = "@mantine/core/MenuSubDropdown";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuSubItem/MenuSubItem.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuSubItem/MenuSubItem.mjs
 var Qq = mW((e) => {
 	let { classNames: t, className: n, style: r, styles: i, vars: a, color: o, leftSection: s, rightSection: c, children: l, disabled: u, "data-disabled": d, closeMenuOnClick: f, ref: p, ...m } = Q("MenuSubItem", null, e), h = Sq(), g = (0, _.use)(Tq), v = eU(), { dir: y } = SW(), b = y === "rtl" ? "ArrowLeft" : "ArrowRight", x = y === "rtl" ? "ArrowRight" : "ArrowLeft", S = (0, _.useRef)(null), C = m, w = o ? v.variantColorResolver({
 		color: o,
@@ -47735,8 +47431,7 @@ var Qq = mW((e) => {
 	});
 });
 Qq.classes = Dq, Qq.displayName = "@mantine/core/MenuSubItem";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuSubTarget/MenuSubTarget.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuSubTarget/MenuSubTarget.mjs
 function $q({ children: e, refProp: t }) {
 	if (!zB(e)) throw Error("Menu.Sub.Target component children should be an element or a component that accepts ref. Fragments, strings, numbers and other primitive values are not supported");
 	return Sq(), /* @__PURE__ */ (0, K.jsx)(yG.Target, {
@@ -47746,8 +47441,7 @@ function $q({ children: e, refProp: t }) {
 	});
 }
 $q.displayName = "@mantine/core/MenuSubTarget";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuSub/MenuSub.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuSub/MenuSub.mjs
 var eJ = {
 	offset: 0,
 	position: "right-start",
@@ -47820,8 +47514,7 @@ function tJ(e) {
 	});
 }
 tJ.extend = (e) => e, tJ.displayName = "@mantine/core/MenuSub", tJ.Target = $q, tJ.Dropdown = Zq, tJ.Item = Qq;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/MenuTarget/MenuTarget.mjs
+// node_modules/@mantine/core/esm/components/Menu/MenuTarget/MenuTarget.mjs
 var nJ = { refProp: "ref" };
 function rJ(e) {
 	let { children: t, refProp: n, ...r } = Q("MenuTarget", nJ, e), i = $V(t);
@@ -47844,8 +47537,7 @@ function rJ(e) {
 	});
 }
 rJ.displayName = "@mantine/core/MenuTarget";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Menu/Menu.mjs
+// node_modules/@mantine/core/esm/components/Menu/Menu.mjs
 var iJ = {
 	trapFocus: !0,
 	closeOnItemClick: !0,
@@ -47944,8 +47636,7 @@ var iJ = {
 	});
 });
 aJ.displayName = "@mantine/core/Menu", aJ.classes = Dq, aJ.Item = Iq, aJ.Label = Lq, aJ.Dropdown = Fq, aJ.Target = rJ, aJ.Divider = Aq, aJ.Search = Xq, aJ.Sub = tJ, aJ.CheckboxItem = Oq, aJ.CheckboxGroup = wq, aJ.RadioItem = Vq, aJ.RadioGroup = zq, aJ.ContextMenu = kq;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tooltip/TooltipFloating/use-floating-tooltip.mjs
+// node_modules/@mantine/core/esm/components/Tooltip/TooltipFloating/use-floating-tooltip.mjs
 function oJ({ offset: e, position: t, defaultOpened: n }) {
 	let [r, i] = (0, _.useState)(n), a = (0, _.useRef)(null), { x: o, y: s, elements: c, refs: l, update: u, placement: d } = sP({
 		placement: t,
@@ -47997,8 +47688,7 @@ function oJ({ offset: e, position: t, defaultOpened: n }) {
 		floating: l.setFloating
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tooltip/Tooltip.module.mjs
+// node_modules/@mantine/core/esm/components/Tooltip/Tooltip.module.mjs
 var sJ = {
 	tooltip: "m_1b3c8819",
 	arrow: "m_f898399f"
@@ -48062,8 +47752,7 @@ var sJ = {
 	})] });
 });
 uJ.classes = sJ, uJ.varsResolver = lJ, uJ.displayName = "@mantine/core/TooltipFloating";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tooltip/TooltipGroup/TooltipGroup.mjs
+// node_modules/@mantine/core/esm/components/Tooltip/TooltipGroup/TooltipGroup.mjs
 var dJ = (0, _.createContext)({ withinGroup: !1 }), fJ = {
 	openDelay: 0,
 	closeDelay: 0
@@ -48082,8 +47771,7 @@ function pJ(e) {
 	});
 }
 pJ.displayName = "@mantine/core/TooltipGroup", pJ.extend = (e) => e;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tooltip/use-tooltip.mjs
+// node_modules/@mantine/core/esm/components/Tooltip/use-tooltip.mjs
 function mJ(e) {
 	if (e === void 0) return {
 		shift: !0,
@@ -48152,8 +47840,7 @@ function gJ(e) {
 		referenceHidden: e.hideDetached && s !== "test" ? g?.referenceHidden : !1
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tooltip/Tooltip.mjs
+// node_modules/@mantine/core/esm/components/Tooltip/Tooltip.mjs
 var _J = {
 	position: "top",
 	refProp: "ref",
@@ -48344,8 +48031,7 @@ var _J = {
 	}))] });
 });
 yJ.classes = sJ, yJ.varsResolver = vJ, yJ.displayName = "@mantine/core/Tooltip", yJ.Floating = uJ, yJ.Group = pJ;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Skeleton/Skeleton.module.mjs
+// node_modules/@mantine/core/esm/components/Skeleton/Skeleton.module.mjs
 var bJ = {
 	root: "m_18320242",
 	"skeleton-fade": "m_299c329c"
@@ -48380,8 +48066,7 @@ var bJ = {
 	});
 });
 CJ.classes = bJ, CJ.varsResolver = SJ, CJ.displayName = "@mantine/core/Skeleton";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Stack/Stack.module.mjs
+// node_modules/@mantine/core/esm/components/Stack/Stack.module.mjs
 var wJ = { root: "m_6d731127" }, TJ = {
 	gap: "md",
 	align: "stretch",
@@ -48411,8 +48096,7 @@ var wJ = { root: "m_6d731127" }, TJ = {
 	});
 });
 DJ.classes = wJ, DJ.varsResolver = EJ, DJ.displayName = "@mantine/core/Stack";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tabs/Tabs.context.mjs
+// node_modules/@mantine/core/esm/components/Tabs/Tabs.context.mjs
 var [OJ, kJ] = BB("Tabs component was not found in the tree"), AJ = {
 	root: "m_89d60db1",
 	"list--default": "m_576c9d4",
@@ -48451,8 +48135,7 @@ var [OJ, kJ] = BB("Tabs component was not found in the tree"), AJ = {
 	});
 });
 jJ.classes = AJ, jJ.displayName = "@mantine/core/TabsList";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tabs/TabsPanel/TabsPanel.mjs
+// node_modules/@mantine/core/esm/components/Tabs/TabsPanel/TabsPanel.mjs
 var MJ = fW((e) => {
 	let t = Q("TabsPanel", null, e), { children: n, className: r, value: i, classNames: a, styles: o, style: s, mod: c, keepMounted: l, ...u } = t, d = BH(), f = kJ();
 	(0, _.useEffect)(() => (f.setMountedPanel(i, !0), () => {
@@ -48479,8 +48162,7 @@ var MJ = fW((e) => {
 	});
 });
 MJ.classes = AJ, MJ.displayName = "@mantine/core/TabsPanel";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tabs/TabsTab/TabsTab.mjs
+// node_modules/@mantine/core/esm/components/Tabs/TabsTab/TabsTab.mjs
 var NJ = fW((e) => {
 	let t = Q("TabsTab", null, e), { className: n, children: r, rightSection: i, leftSection: a, value: o, onClick: s, onKeyDown: c, disabled: l, color: u, style: d, classNames: f, styles: p, vars: m, mod: h, tabIndex: g, ..._ } = t, v = eU(), { dir: y } = SW(), b = kJ(), x = o === b.value, S = (e) => {
 		b.onChange(b.allowTabDeactivation && o === b.value ? null : o), s?.(e);
@@ -48542,8 +48224,7 @@ var NJ = fW((e) => {
 	});
 });
 NJ.classes = AJ, NJ.displayName = "@mantine/core/TabsTab";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Tabs/Tabs.mjs
+// node_modules/@mantine/core/esm/components/Tabs/Tabs.mjs
 var PJ = "Tabs.Tab or Tabs.Panel component was rendered with invalid value or without value", FJ = {
 	keepMounted: !0,
 	keepMountedMode: "activity",
@@ -48620,8 +48301,7 @@ var PJ = "Tabs.Tab or Tabs.Panel component was rendered with invalid value or wi
 	});
 });
 LJ.classes = AJ, LJ.varsResolver = IJ, LJ.displayName = "@mantine/core/Tabs", LJ.Tab = NJ, LJ.Panel = MJ, LJ.List = jJ;
-//#endregion
-//#region node_modules/@mantine/core/esm/components/TextInput/TextInput.mjs
+// node_modules/@mantine/core/esm/components/TextInput/TextInput.mjs
 var RJ = fW((e) => {
 	let t = Q([
 		"Input",
@@ -48635,8 +48315,7 @@ var RJ = fW((e) => {
 	});
 });
 RJ.classes = _K.classes, RJ.displayName = "@mantine/core/TextInput";
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Title/get-title-size.mjs
+// node_modules/@mantine/core/esm/components/Title/get-title-size.mjs
 var zJ = [
 	"h1",
 	"h2",
@@ -48667,8 +48346,7 @@ function VJ(e, t) {
 		lineHeight: `var(--mantine-h${e}-line-height)`
 	};
 }
-//#endregion
-//#region node_modules/@mantine/core/esm/components/Title/Title.module.mjs
+// node_modules/@mantine/core/esm/components/Title/Title.module.mjs
 var HJ = { root: "m_8a5d1357" }, UJ = { order: 1 }, WJ = eH((e, { order: t, size: n, lineClamp: r, textWrap: i }) => {
 	let a = VJ(t || 1, n);
 	return { root: {
@@ -48712,8 +48390,7 @@ var HJ = { root: "m_8a5d1357" }, UJ = { order: 1 }, WJ = eH((e, { order: t, size
 	}) : null;
 });
 GJ.classes = HJ, GJ.varsResolver = WJ, GJ.displayName = "@mantine/core/Title";
-//#endregion
-//#region node_modules/@blocknote/mantine/dist/blocknote-mantine.js
+// node_modules/@blocknote/mantine/dist/blocknote-mantine.js
 var KJ = (e, t, n = !1) => {
 	let r = [];
 	function i(e, r = "--bn") {
@@ -49801,8 +49478,7 @@ var tX = (0, _.forwardRef)((e, t) => {
 	fontFamily: "\"Inter\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, \"Open Sans\", \"Segoe UI\", \"Roboto\", \"Oxygen\", \"Ubuntu\", \"Cantarell\", \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif"
 };
 iX[2], iX[6], iX[2], iX[6], iX[2], iX[7], iX[2], iX[7], iX[2], iX[8], iX[5], iX[7], iX[8], iX[7], iX[4], aX.borderRadius, aX.fontFamily;
-//#endregion
-//#region public/evidence-comments.js?v=6
+// public/evidence-comments.js?v=6
 function oX(e = []) {
 	return e.filter((e) => String(e).trim()).map((e, t) => ({
 		type: "paragraph",
@@ -49813,8 +49489,7 @@ function oX(e = []) {
 		}]
 	}));
 }
-//#endregion
-//#region public/notebook-passage-blocks.js
+// public/notebook-passage-blocks.js
 function sX(e, t = [], n = [], r = null) {
 	return [
 		{
@@ -49838,8 +49513,7 @@ function sX(e, t = [], n = [], r = null) {
 		...oX(n)
 	];
 }
-//#endregion
-//#region public/notebook-styles.js
+// public/notebook-styles.js
 var cX = Object.freeze([
 	"8",
 	"9",
@@ -49985,8 +49659,7 @@ function gX(e) {
 		document: n(e.document || [])
 	};
 }
-//#endregion
-//#region public/notebook-html-paste.js
+// public/notebook-html-paste.js
 function _X(e, t = globalThis.document) {
 	if (!/<table\b/i.test(e) || !t) return e;
 	let n = t.createElement("template");
@@ -50003,8 +49676,7 @@ function _X(e, t = globalThis.document) {
 	}
 	return r ? n.innerHTML : e;
 }
-//#endregion
-//#region src/notebook-schema.js
+// src/notebook-schema.js
 var vX = "permitext-notebook-card", yX = "blocknote-json", bX = 4e3;
 function xX(e) {
 	return Number.isInteger(e) && e >= 24 && e <= 4e3;
@@ -50076,8 +49748,7 @@ function kX(e) {
 	}));
 	return t.length ? t : wX();
 }
-//#endregion
-//#region src/notebook-table-resize.js
+// src/notebook-table-resize.js
 var AX = cf.create({
 	name: "permitextNotebookRowHeight",
 	addGlobalAttributes() {
@@ -50242,7 +49913,7 @@ function zX(e) {
 function BX(e, t, n) {
 	let r = [];
 	function i(e) {
-		for (let t of e) t.type === "table" && (!n || t.id === n) && r.push(t.content.rows), i(t.children ?? []);
+		for (let t of e) t.type !== "table" || n && t.id !== n || r.push(t.content.rows), i(t.children ?? []);
 	}
 	if (i(t), !r.some((e) => e.some((e) => xX(e.height)))) return;
 	let a = 0;
@@ -50256,8 +49927,7 @@ function BX(e, t, n) {
 		}), !1;
 	});
 }
-//#endregion
-//#region node_modules/prosemirror-dropcursor/dist/index.js
+// node_modules/prosemirror-dropcursor/dist/index.js
 function VX(e = {}) {
 	return new U({ view(t) {
 		return new HX(t, e);
@@ -50810,8 +50480,7 @@ var dZ = cf.create({
 		};
 	}
 });
-//#endregion
-//#region public/report-rich-text.js
+// public/report-rich-text.js
 function fZ(e) {
 	try {
 		let t = new URL(String(e || "").trim());
@@ -50929,8 +50598,7 @@ function CZ(e) {
 		return t;
 	})]));
 }
-//#endregion
-//#region public/report-source-formatting.js
+// public/report-source-formatting.js
 var wZ = [
 	"bold",
 	"italic",
@@ -51096,8 +50764,7 @@ function AZ({ onChange: e, isCurrent: t }) {
 		}
 	};
 }
-//#endregion
-//#region src/report-text-editor.js
+// src/report-text-editor.js
 var jZ = Df.create({
 	name: "doc",
 	topNode: !0,
@@ -51395,8 +51062,7 @@ function RZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 	};
 	return g(), ae;
 }
-//#endregion
-//#region src/notebook-editor.js
+// src/notebook-editor.js
 var zZ = new Set(CX), BZ = {
 	BC: "Building Code",
 	EBC: "Existing Building Code",
@@ -52232,5 +51898,4 @@ function sQ(e, t = {}) {
 		}
 	};
 }
-//#endregion
 export { eQ as applyNotebookTableAction, RZ as createReportFormatting, sQ as mountPermitextNotebookEditor, $Z as notebookTableActions, QZ as permitextNotebookSchema };

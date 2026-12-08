@@ -74,7 +74,7 @@ assert.equal(favicon.readUInt16LE(0), 0);
 assert.equal(favicon.readUInt16LE(2), 1);
 assert((await stat(new URL("favicon.ico", publicRoot))).size <= 12_000);
 
-const analyticsTag = /<script src="\/web\/analytics\.js\?v=20260918-privacy-analytics-v1" type="module"><\/script>/;
+const analyticsTag = /<script src="\/web\/analytics\.js\?v=20261208-privacy-analytics-v2" type="module"><\/script>/;
 for (const fileName of ["home.html", "index.html", "support.html", "404.html"]) {
   const html = await readFile(new URL(fileName, publicRoot), "utf8");
   assert.match(html, analyticsTag, `${fileName} must load the privacy-safe page-view analytics bundle.`);

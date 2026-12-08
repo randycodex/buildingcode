@@ -1,5 +1,5 @@
-//#region \0rolldown/runtime.js
-var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t), e = null), t.exports), s = (e, i, o, s) => {
+// \0rolldown/runtime.js
+var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), s = (e, i, o, s) => {
 	if (i && typeof i == "object" || typeof i == "function") for (var c = r(i), l = 0, u = c.length, d; l < u; l++) d = c[l], !a.call(e, d) && d !== o && t(e, d, {
 		get: ((e) => i[e]).bind(null, d),
 		enumerable: !(s = n(i, d)) || s.enumerable
@@ -1413,11 +1413,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	}
 	function vn(e, t, n) {
-		if (t != null && (t = "" + sn(t), t !== e.value && (e.value = t), n == null)) {
-			e.defaultValue !== t && (e.defaultValue = t);
-			return;
-		}
-		e.defaultValue = n == null ? "" : "" + sn(n);
+		t != null && (t = "" + sn(t), t !== e.value && (e.value = t), n == null) ? e.defaultValue !== t && (e.defaultValue = t) : e.defaultValue = n == null ? "" : "" + sn(n);
 	}
 	function yn(e, t, n, r) {
 		if (t == null) {
@@ -2878,9 +2874,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				shared: r.shared,
 				callbacks: r.callbacks
 			}, e.updateQueue = n;
-			return;
-		}
-		e = n.lastBaseUpdate, e === null ? n.firstBaseUpdate = t : e.next = t, n.lastBaseUpdate = t;
+		} else e = n.lastBaseUpdate, e === null ? n.firstBaseUpdate = t : e.next = t, n.lastBaseUpdate = t;
 	}
 	var Do = !1;
 	function Oo() {
@@ -3348,15 +3342,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					if (N) {
 						if (M) {
 							b: {
-								for (var i = M, a = pa; i.nodeType !== 8;) {
-									if (!a) {
-										i = null;
-										break b;
-									}
-									if (i = lm(i.nextSibling), i === null) {
-										i = null;
-										break b;
-									}
+								for (var i = M, a = pa; i.nodeType !== 8;) if (!a || (i = lm(i.nextSibling), i === null)) {
+									i = null;
+									break b;
 								}
 								a = i.data, i = a === "F!" || a === "F" ? i : null;
 							}
@@ -4981,13 +4969,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					r.push(s), s.view && (a = !0);
 				} else a || Op(o).view && (a = !0);
 				Hl = !0, Tp(o, ql === 0 ? t : t + "_" + ql, n), ql++;
-			} else (e.tag !== 22 || e.memoizedState === null) && (e.tag === 30 && i || Yl(e.child, t, n, r, i) && (a = !0));
+			} else e.tag === 22 && e.memoizedState !== null || e.tag === 30 && i || Yl(e.child, t, n, r, i) && (a = !0);
 			e = e.sibling;
 		}
 		return a;
 	}
 	function Xl(e, t) {
-		for (; e !== null;) e.tag === 5 ? Ep(e.stateNode, e.memoizedProps) : (e.tag !== 22 || e.memoizedState === null) && (e.tag === 30 && t || Xl(e.child, t)), e = e.sibling;
+		for (; e !== null;) e.tag === 5 ? Ep(e.stateNode, e.memoizedProps) : e.tag === 22 && e.memoizedState !== null || e.tag === 30 && t || Xl(e.child, t), e = e.sibling;
 	}
 	function Zl(e) {
 		if (e.subtreeFlags & 18874368) for (e = e.child; e !== null;) {
@@ -6055,7 +6043,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	}
 	function Pd(e, t, n) {
-		(e === G && (J === 2 || J === 9) || e.cancelPendingCommit !== null) && (Vd(e, 0), Rd(e, q, ud, !1)), St(e, n), (!(W & 2) || e !== G) && (e === G && (!(W & 2) && (cd |= n), Y === 4 && Rd(e, q, ud, !1)), Ef(e));
+		(e === G && (J === 2 || J === 9) || e.cancelPendingCommit !== null) && (Vd(e, 0), Rd(e, q, ud, !1)), St(e, n), W & 2 && e === G || (e === G && (!(W & 2) && (cd |= n), Y === 4 && Rd(e, q, ud, !1)), Ef(e));
 	}
 	function Fd(e, t, n) {
 		if (W & 6) throw Error(i(327));
@@ -6065,65 +6053,64 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				id && !r && Rd(e, t, 0, !1);
 				break;
 			}
-			if (n = e.current.alternate, o && !Ld(n)) {
-				a = qd(e, t, !1), o = !1;
-				continue;
-			}
-			if (a === 2) {
-				if (o = t, e.errorRecoveryDisabledLanes & o) var s = 0;
-				else s = e.pendingLanes & -536870913, s = s === 0 ? s & 536870912 ? 536870912 : 0 : s;
-				if (s !== 0) {
-					t = s;
-					a: {
-						var c = e;
-						a = fd;
-						var l = c.current.memoizedState.isDehydrated;
-						if (l && (Vd(c, s).flags |= 256), s = qd(c, s, !1), s !== 2 && s !== 6) {
-							if (ad && !l) {
-								c.errorRecoveryDisabledLanes |= o, cd |= o, a = 4;
-								break a;
+			if (n = e.current.alternate, o && !Ld(n)) a = qd(e, t, !1), o = !1;
+			else {
+				if (a === 2) {
+					if (o = t, e.errorRecoveryDisabledLanes & o) var s = 0;
+					else s = e.pendingLanes & -536870913, s = s === 0 ? s & 536870912 ? 536870912 : 0 : s;
+					if (s !== 0) {
+						t = s;
+						a: {
+							var c = e;
+							a = fd;
+							var l = c.current.memoizedState.isDehydrated;
+							if (l && (Vd(c, s).flags |= 256), s = qd(c, s, !1), s !== 2 && s !== 6) {
+								if (ad && !l) {
+									c.errorRecoveryDisabledLanes |= o, cd |= o, a = 4;
+									break a;
+								}
+								o = pd, pd = a, o !== null && (pd === null ? pd = o : pd.push.apply(pd, o));
 							}
-							o = pd, pd = a, o !== null && (pd === null ? pd = o : pd.push.apply(pd, o));
+							a = s;
 						}
-						a = s;
+						if (o = !1, a !== 2) continue;
 					}
-					if (o = !1, a !== 2) continue;
 				}
-			}
-			if (a === 1) {
-				Vd(e, 0), Rd(e, t, 0, !0);
+				if (a === 1) {
+					Vd(e, 0), Rd(e, t, 0, !0);
+					break;
+				}
+				a: {
+					switch (r = e, o = a, o) {
+						case 0:
+						case 1: throw Error(i(345));
+						case 4: if ((t & 4194048) !== t && (t & 62914560) !== t) break;
+						case 6:
+							Rd(r, t, ud, !rd);
+							break a;
+						case 2:
+							pd = null;
+							break;
+						case 3:
+						case 5: break;
+						default: throw Error(i(329));
+					}
+					if ((t & 62914560) === t && (a = hd + 300 - Xe(), 10 < a)) {
+						if (Rd(r, t, ud, !rd), gt(r, 0, !0) !== 0) break a;
+						Sd = t, r.timeoutHandle = gp(Id.bind(null, r, n, pd, vd, md, t, ud, cd, dd, rd, o, "Throttled", -0, 0), a);
+						break a;
+					}
+					Id(r, n, pd, vd, md, t, ud, cd, dd, rd, o, null, -0, 0);
+				}
 				break;
 			}
-			a: {
-				switch (r = e, o = a, o) {
-					case 0:
-					case 1: throw Error(i(345));
-					case 4: if ((t & 4194048) !== t && (t & 62914560) !== t) break;
-					case 6:
-						Rd(r, t, ud, !rd);
-						break a;
-					case 2:
-						pd = null;
-						break;
-					case 3:
-					case 5: break;
-					default: throw Error(i(329));
-				}
-				if ((t & 62914560) === t && (a = hd + 300 - Xe(), 10 < a)) {
-					if (Rd(r, t, ud, !rd), gt(r, 0, !0) !== 0) break a;
-					Sd = t, r.timeoutHandle = gp(Id.bind(null, r, n, pd, vd, md, t, ud, cd, dd, rd, o, "Throttled", -0, 0), a);
-					break a;
-				}
-				Id(r, n, pd, vd, md, t, ud, cd, dd, rd, o, null, -0, 0);
-			}
-			break;
 		} while (1);
 		Ef(e);
 	}
 	function Id(e, t, n, r, i, a, o, s, c, l, u, d, f, p) {
 		e.timeoutHandle = -1;
 		var m = t.subtreeFlags, h = (a & 335544064) === a;
-		if (d = null, (h || m & 8192 || (m & 16785408) == 16785408) && (d = {
+		d = null, (h || m & 8192 || (m & 16785408) == 16785408) && (d = {
 			stylesheets: null,
 			count: 0,
 			imgCount: 0,
@@ -6132,11 +6119,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			waitingForImages: !0,
 			waitingForViewTransition: !1,
 			unsuspend: On
-		}, Ul = null, Ju(t, a, d), h && (m = d, h = e.containerInfo, h = (h.nodeType === 9 ? h : h.ownerDocument).__reactViewTransition, h != null && (m.count++, m.waitingForViewTransition = !0, m = nh.bind(m), h.finished.then(m, m))), m = (a & 62914560) === a ? hd - Xe() : (a & 4194048) === a ? gd - Xe() : 0, m = eh(d, m), m !== null)) {
-			Sd = a, e.cancelPendingCommit = m(nf.bind(null, e, t, a, n, r, i, o, s, c, l, u, d, null, f, p)), Rd(e, a, o, !l);
-			return;
-		}
-		nf(e, t, a, n, r, i, o, s, c, l, u, d);
+		}, Ul = null, Ju(t, a, d), h && (m = d, h = e.containerInfo, h = (h.nodeType === 9 ? h : h.ownerDocument).__reactViewTransition, h != null && (m.count++, m.waitingForViewTransition = !0, m = nh.bind(m), h.finished.then(m, m))), m = (a & 62914560) === a ? hd - Xe() : (a & 4194048) === a ? gd - Xe() : 0, m = eh(d, m), m !== null) ? (Sd = a, e.cancelPendingCommit = m(nf.bind(null, e, t, a, n, r, i, o, s, c, l, u, d, null, f, p)), Rd(e, a, o, !l)) : nf(e, t, a, n, r, i, o, s, c, l, u, d);
 	}
 	function Ld(e) {
 		for (var t = e;;) {
@@ -7054,11 +7037,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			}
 			case "src":
 			case "href":
-				if (r === "" && (t !== "a" || n !== "href")) {
-					e.removeAttribute(n);
-					break;
-				}
-				if (r == null || typeof r == "function" || typeof r == "symbol" || typeof r == "boolean") {
+				if (r === "" && (t !== "a" || n !== "href") || r == null || typeof r == "function" || typeof r == "symbol" || typeof r == "boolean") {
 					e.removeAttribute(n);
 					break;
 				}
@@ -7872,7 +7851,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		this._observers === null && (this._observers = /* @__PURE__ */ new Set()), this._observers.add(e), h(this._fragmentFiber.child, !1, Wp, e, void 0, void 0);
 	};
 	function Wp(e, t) {
-		return e.tag !== 6 && (e = b(e), t.observe(e), !1);
+		return e.tag === 6 || (e = b(e), t.observe(e)), !1;
 	}
 	Fp.prototype.unobserveUsing = function(e) {
 		var t = this._observers;
@@ -7886,7 +7865,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	};
 	function Gp(e, t) {
-		return e.tag !== 6 && (e = b(e), t.unobserve(e), !1);
+		return e.tag === 6 || (e = b(e), t.unobserve(e)), !1;
 	}
 	var Kp = [], qp = !1;
 	function Jp(e, t, n) {
@@ -9200,8 +9179,7 @@ function C({ packageName: e, customMessages: t }) {
 		}
 	};
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/authorization-errors.mjs
+// node_modules/@clerk/shared/dist/authorization-errors.mjs
 var ne = "reverification-error", w = (e) => ({ clerk_error: {
 	type: "forbidden",
 	reason: ne,
@@ -9295,8 +9273,7 @@ function ye() {
 		return r === void 0 && (r = de.some((e) => n.endsWith(e)), e.set(n, r)), r;
 	} };
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/getEnvVariable.mjs
+// node_modules/@clerk/shared/dist/getEnvVariable.mjs
 var be = (e) => !!e?.cloudflare?.env, xe = (e) => !!e?.env, Se = (e, t) => {
 	if (typeof process < "u" && process.env && typeof process.env[e] == "string") return process.env[e];
 	if (typeof {
@@ -9345,8 +9322,7 @@ function Ee(e, t) {
 		}
 	};
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/_chunks/noop-LBsrDrTs.mjs
+// node_modules/@clerk/shared/dist/_chunks/noop-LBsrDrTs.mjs
 var De = (...e) => {}, Oe = () => {
 	let e = De, t = De;
 	return {
@@ -9360,8 +9336,7 @@ var De = (...e) => {}, Oe = () => {
 function Ae() {
 	throw Error(`${ke} Clerk instance not found. Make sure Clerk is initialized before using any Clerk components.`);
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/subscribable.js
+// node_modules/@tanstack/query-core/build/modern/subscribable.js
 var D = class {
 	constructor() {
 		this.listeners = /* @__PURE__ */ new Set(), this.subscribe = this.subscribe.bind(this);
@@ -9439,8 +9414,7 @@ var D = class {
 function Pe(e) {
 	setTimeout(e, 0);
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/utils.js
+// node_modules/@tanstack/query-core/build/modern/utils.js
 var Fe = typeof window > "u" || "Deno" in globalThis;
 function Ie() {}
 function Le(e, t) {
@@ -9565,11 +9539,10 @@ function it(e, t, n) {
 	let r = !1, i;
 	return Object.defineProperty(e, "signal", {
 		enumerable: !0,
-		get: () => (i ??= t(), r ? i : (r = !0, i.aborted ? n() : i.addEventListener("abort", n, { once: !0 }), i))
+		get: () => (i ??= t(), r || (r = !0, i.aborted ? n() : i.addEventListener("abort", n, { once: !0 })), i)
 	}), e;
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/environmentManager.js
+// node_modules/@tanstack/query-core/build/modern/environmentManager.js
 var at = /* @__PURE__ */ (() => {
 	let e = () => Fe;
 	return {
@@ -9581,8 +9554,7 @@ var at = /* @__PURE__ */ (() => {
 		}
 	};
 })();
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/thenable.js
+// node_modules/@tanstack/query-core/build/modern/thenable.js
 function ot() {
 	let e, t, n = new Promise((n, r) => {
 		e = n, t = r;
@@ -9603,8 +9575,7 @@ function ot() {
 		}), t(e);
 	}, n;
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/notifyManager.js
+// node_modules/@tanstack/query-core/build/modern/notifyManager.js
 var st = Pe;
 function ct() {
 	let e = [], t = 0, n = (e) => {
@@ -9685,8 +9656,7 @@ var lt = ct(), ut = new class extends D {
 		return this.#e;
 	}
 }();
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/retryer.js
+// node_modules/@tanstack/query-core/build/modern/retryer.js
 function dt(e) {
 	return Math.min(1e3 * 2 ** e, 3e4);
 }
@@ -9729,13 +9699,9 @@ function mt(e) {
 		Promise.resolve(r).then(d).catch((r) => {
 			if (a()) return;
 			let i = e.retry ?? (at.isServer() ? 0 : 3), o = e.retryDelay ?? dt, s = typeof o == "function" ? o(n, r) : o, c = i === !0 || typeof i == "number" && n < i || typeof i == "function" && i(n, r);
-			if (t || !c) {
-				f(r);
-				return;
-			}
-			n++, e.onFail?.(n, r), Qe(s).then(() => l() ? void 0 : p()).then(() => {
+			t || !c ? f(r) : (n++, e.onFail?.(n, r), Qe(s).then(() => l() ? void 0 : p()).then(() => {
 				t ? f(r) : m();
-			});
+			}));
 		});
 	};
 	return {
@@ -9749,8 +9715,7 @@ function mt(e) {
 		start: () => (u() ? m() : p().then(m), i)
 	};
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/removable.js
+// node_modules/@tanstack/query-core/build/modern/removable.js
 var ht = class {
 	#e;
 	destroy() {
@@ -9768,8 +9733,7 @@ var ht = class {
 		this.#e !== void 0 && (Ne.clearTimeout(this.#e), this.#e = void 0);
 	}
 };
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/infiniteQueryBehavior.js
+// node_modules/@tanstack/query-core/build/modern/infiniteQueryBehavior.js
 function gt(e) {
 	return { onFetch: (t, n) => {
 		let r = t.options, i = t.fetchOptions?.meta?.fetchMore?.direction, a = t.state.data?.pages || [], o = t.state.data?.pageParams || [], s = {
@@ -9833,8 +9797,7 @@ function yt(e, t) {
 function bt(e, t) {
 	return !t || !e.getPreviousPageParam ? !1 : vt(e, t) != null;
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/query.js
+// node_modules/@tanstack/query-core/build/modern/query.js
 var xt = class extends ht {
 	#e;
 	#t;
@@ -10132,8 +10095,7 @@ function wt(e) {
 		fetchStatus: "idle"
 	};
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/queryObserver.js
+// node_modules/@tanstack/query-core/build/modern/queryObserver.js
 var Tt = class extends D {
 	constructor(e, t) {
 		super(), this.options = t, this.#e = e, this.#s = null, this.#o = ot(), this.bindMethods(), this.setOptions(t);
@@ -10311,14 +10273,14 @@ var Tt = class extends D {
 				case "fulfilled":
 					(r || x.data !== o.value) && a();
 					break;
-				case "rejected": (!r || x.error !== o.reason) && a();
+				case "rejected": r && x.error === o.reason || a();
 			}
 		}
 		return x;
 	}
 	updateResult() {
 		let e = this.#r, t = this.createResult(this.#t, this.options);
-		this.#i = this.#t.state, this.#a = this.options, this.#i.data !== void 0 && (this.#u = this.#t), !Je(t, e) && (this.#r = t, this.#C({ listeners: (() => {
+		this.#i = this.#t.state, this.#a = this.options, this.#i.data !== void 0 && (this.#u = this.#t), Je(t, e) || (this.#r = t, this.#C({ listeners: (() => {
 			if (!e) return !0;
 			let { notifyOnChangeProps: t } = this.options, n = typeof t == "function" ? t() : t;
 			if (n === "all" || !n && !this.#m.size) return !0;
@@ -10371,8 +10333,7 @@ function At(e, t) {
 function jt(e, t) {
 	return !Je(e.getCurrentResult(), t);
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/infiniteQueryObserver.js
+// node_modules/@tanstack/query-core/build/modern/infiniteQueryObserver.js
 var Mt = class extends Tt {
 	constructor(e, t) {
 		super(e, t);
@@ -10597,8 +10558,7 @@ function Pt() {
 		submittedAt: 0
 	};
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/mutationCache.js
+// node_modules/@tanstack/query-core/build/modern/mutationCache.js
 var Ft = class extends D {
 	constructor(e = {}) {
 		super(), this.config = e, this.#e = /* @__PURE__ */ new Set(), this.#t = /* @__PURE__ */ new Map(), this.#n = 0;
@@ -10696,8 +10656,7 @@ var Ft = class extends D {
 function It(e) {
 	return e.options.scope?.id;
 }
-//#endregion
-//#region node_modules/@tanstack/query-core/build/modern/queryCache.js
+// node_modules/@tanstack/query-core/build/modern/queryCache.js
 var Lt = class extends D {
 	constructor(e = {}) {
 		super(), this.config = e, this.#e = /* @__PURE__ */ new Map();
@@ -10991,8 +10950,7 @@ function Vt(e, t) {
 	}
 	return e !== e && t !== t;
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/react/index.mjs
+// node_modules/@clerk/shared/dist/react/index.mjs
 function Ht(e, t) {
 	if (!e) throw Error(typeof t == "string" ? t : `${t.displayName} not found`);
 }
@@ -11260,9 +11218,7 @@ var bn = (e) => {
 		if (u) {
 			let t = typeof e == "function" ? e(C) : e, n = Math.max(0, t), r = p.getQueryData(x);
 			n - (S.data?.pages ?? r?.pages ?? []).length > 0 && S.fetchNextPage({ cancelRefetch: !1 });
-			return;
-		}
-		return a(e);
+		} else return a(e);
 	}, [
 		S,
 		C,
@@ -11270,11 +11226,7 @@ var bn = (e) => {
 		p,
 		x
 	]), w = u ? S.isLoading : b.isLoading, re = u ? S.isFetching : b.isFetching, ie = (u ? S.error : b.error) ?? null, ae = !!ie, oe = (0, _.useCallback)(() => {
-		if (u) {
-			S.fetchNextPage({ cancelRefetch: !1 });
-			return;
-		}
-		a((e) => Math.max(0, e + 1));
+		u ? S.fetchNextPage({ cancelRefetch: !1 }) : a((e) => Math.max(0, e + 1));
 	}, [S, u]), se = (0, _.useCallback)(() => {
 		u || a((e) => Math.max(0, e - 1));
 	}, [u]), ce = gn(o.current, s.current);
@@ -11556,15 +11508,13 @@ var $n = Gt, er = (e) => {
 		Zn.throwMissingClerkProviderError({ source: e });
 	});
 };
-//#endregion
-//#region node_modules/@clerk/shared/dist/_chunks/handleValueOrFn-CKEDuW4I.mjs
+// node_modules/@clerk/shared/dist/_chunks/handleValueOrFn-CKEDuW4I.mjs
 function tr(e, t, n) {
 	if (typeof e == "function") return e(t);
 	if (e !== void 0) return e;
 	if (n !== void 0) return n;
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/_chunks/utils-V2FbmPWk.mjs
+// node_modules/@clerk/shared/dist/_chunks/utils-V2FbmPWk.mjs
 var nr = (e) => {
 	Ce() && console.error(`Clerk: ${e}`);
 }, rr = /* @__PURE__ */ c(m(), 1), ir = (e, ...t) => {
@@ -11572,14 +11522,12 @@ var nr = (e) => {
 	for (let e of t) delete n[e];
 	return n;
 };
-//#endregion
-//#region node_modules/@clerk/shared/dist/browser.mjs
+// node_modules/@clerk/shared/dist/browser.mjs
 function ar() {
 	return typeof window < "u";
 }
 new RegExp((/* @__PURE__ */ "bot.spider.crawl.APIs-Google.AdsBot.Googlebot.mediapartners.Google Favicon.FeedFetcher.Google-Read-Aloud.DuplexWeb-Google.googleweblight.bing.yandex.baidu.duckduck.yahoo.ecosia.ia_archiver.facebook.instagram.pinterest.reddit.slack.twitter.whatsapp.youtube.semrush".split(".")).join("|"), "i");
-//#endregion
-//#region node_modules/@clerk/react/dist/hooks-66XwX3F0.mjs
+// node_modules/@clerk/react/dist/hooks-66XwX3F0.mjs
 var or = "You've added multiple <ClerkProvider> components in your React component tree. Wrap your components in a single <ClerkProvider>.", sr = (e) => `You've passed multiple children components to <${e}/>. You can only pass a single child component or text.`, cr = "Unsupported usage of isSatellite, domain or proxyUrl. The usage of isSatellite, domain or proxyUrl as function is not supported in non-browser environments.", lr = "<UserProfile.Page /> component needs to be a direct child of `<UserProfile />` or `<UserButton />`.", ur = "<UserProfile.Link /> component needs to be a direct child of `<UserProfile />` or `<UserButton />`.", dr = "<OrganizationProfile.Page /> component needs to be a direct child of `<OrganizationProfile />` or `<OrganizationSwitcher />`.", fr = "<OrganizationProfile.Link /> component needs to be a direct child of `<OrganizationProfile />` or `<OrganizationSwitcher />`.", pr = (e) => `<${e} /> can only accept <${e}.Page /> and <${e}.Link /> as its children. Any other provided component will be ignored. Additionally, please ensure that the component is rendered in a client component.`, mr = (e) => `Missing props. <${e}.Page /> component requires the following props: url, label, labelIcon, alongside with children to be rendered inside the page.`, hr = (e) => `Missing props. <${e}.Link /> component requires the following props: url, label and labelIcon.`, gr = "<UserButton /> can only accept <UserButton.UserProfilePage />, <UserButton.UserProfileLink /> and <UserButton.MenuItems /> as its children. Any other provided component will be ignored. Additionally, please ensure that the component is rendered in a client component.", _r = "<UserButton.MenuItems /> component can only accept <UserButton.Action /> and <UserButton.Link /> as its children. Any other provided component will be ignored. Additionally, please ensure that the component is rendered in a client component.", vr = "<UserButton.MenuItems /> component needs to be a direct child of `<UserButton />`.", yr = "<UserButton.Action /> component needs to be a direct child of `<UserButton.MenuItems />`.", br = "<UserButton.Link /> component needs to be a direct child of `<UserButton.MenuItems />`.", xr = "Missing props. <UserButton.Link /> component requires the following props: href, label and labelIcon.", Sr = "Missing props. <UserButton.Action /> component requires the following props: label.", Cr = (e) => (t) => {
 	try {
 		return _.Children.only(e);
@@ -11693,28 +11641,21 @@ var Ar = (e) => {
 	});
 	let d = [], f = [], p = [];
 	l.forEach((e, t) => {
-		if (Rr(e)) {
-			d.push({
-				component: e.children,
-				id: e.portalId || t
-			}), f.push({
-				component: e.labelIcon,
-				id: e.portalId || t
-			});
-			return;
-		}
-		zr(e) && p.push({
+		Rr(e) ? (d.push({
+			component: e.children,
+			id: e.portalId || t
+		}), f.push({
+			component: e.labelIcon,
+			id: e.portalId || t
+		})) : zr(e) && p.push({
 			component: e.labelIcon,
 			id: e.portalId || t
 		});
 	});
 	let m = Ar(d), h = Ar(f), g = Ar(p), v = [], y = [];
 	return l.forEach((e, t) => {
-		if (Lr(e, o)) {
-			v.push({ label: e.label });
-			return;
-		}
-		if (Rr(e)) {
+		if (Lr(e, o)) v.push({ label: e.label });
+		else if (Rr(e)) {
 			let { portal: n, mount: r, unmount: i } = m.find((n) => n.id === (e.portalId || t)), { portal: a, mount: o, unmount: s } = h.find((n) => n.id === (e.portalId || t));
 			v.push({
 				label: e.label,
@@ -11730,9 +11671,7 @@ var Ar = (e) => {
 				key: `label:${e.portalId || t}`,
 				portal: a
 			});
-			return;
-		}
-		if (zr(e)) {
+		} else if (zr(e)) {
 			let { portal: n, mount: r, unmount: i } = g.find((n) => n.id === (e.portalId || t));
 			v.push({
 				label: e.label,
@@ -11743,7 +11682,6 @@ var Ar = (e) => {
 				key: `label:${e.portalId || t}`,
 				portal: n
 			});
-			return;
 		}
 	}), {
 		customPages: v,
@@ -12298,8 +12236,7 @@ Object.assign(di, {
 	component: "TaskSetupMFA",
 	renderWhileLoading: !0
 });
-//#endregion
-//#region node_modules/@clerk/shared/dist/retry.mjs
+// node_modules/@clerk/shared/dist/retry.mjs
 var pi = {
 	initialDelay: 125,
 	maxDelayBetweenRetries: 0,
@@ -12335,7 +12272,7 @@ var pi = {
 async function xi(e = "", t) {
 	let { async: n, defer: r, beforeLoad: i, crossOrigin: a, nonce: o } = t || {};
 	return vi(() => new Promise((t, s) => {
-		e || s(/* @__PURE__ */ Error(bi)), (!document || !document.body) && s(/* @__PURE__ */ Error(yi));
+		e || s(/* @__PURE__ */ Error(bi)), document && document.body || s(/* @__PURE__ */ Error(yi));
 		let c = document.createElement("script");
 		a && c.setAttribute("crossorigin", a), c.async = n || !1, c.defer = r || !1, c.addEventListener("load", () => {
 			c.remove(), t(c);
@@ -12344,8 +12281,7 @@ async function xi(e = "", t) {
 		}), c.src = e, o && (c.nonce = o), i?.(c), document.body.appendChild(c);
 	}), { shouldRetry: (e, t) => t <= 5 });
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/proxy.mjs
+// node_modules/@clerk/shared/dist/proxy.mjs
 function Si(e) {
 	return !e || Ci(e) || wi(e);
 }
@@ -12358,8 +12294,7 @@ function wi(e) {
 function Ti(e) {
 	return e ? !wi(e) || typeof window > "u" || !window.location?.origin ? e : new URL(e, window.location.origin).toString() : "";
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/url.mjs
+// node_modules/@clerk/shared/dist/url.mjs
 function Ei(e) {
 	if (!e) return "";
 	let t;
@@ -12368,8 +12303,7 @@ function Ei(e) {
 	else t = /^(clerk\.)*/gi;
 	return `clerk.${e.replace(t, "")}`;
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/versionSelector.mjs
+// node_modules/@clerk/shared/dist/versionSelector.mjs
 var Di = (e, t = "6.31.0") => {
 	if (e) return e;
 	let n = Oi(t);
@@ -12485,19 +12419,14 @@ function Ki(e, t, n, r) {
 		}, e);
 		c();
 		let u = setInterval(() => {
-			if (o) {
-				clearInterval(u);
-				return;
-			}
-			c();
+			o ? clearInterval(u) : c();
 		}, 100);
 	});
 }
 function qi(e) {
 	ji.setPackageName({ packageName: e });
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/deprecated.mjs
+// node_modules/@clerk/shared/dist/deprecated.mjs
 var Ji = /* @__PURE__ */ new Set(), Yi = (e, t, n) => {
 	let r = we() || Te(), i = n ?? e;
 	Ji.has(i) || r || (Ji.add(i), console.warn(`Clerk - DEPRECATION WARNING: "${e}" is deprecated and will be removed in the next major release.\n${t}`));
@@ -12541,14 +12470,9 @@ function oa(e, t) {
 		return;
 	}
 	let n = new URL(e, window.location.href);
-	if (!(t?.allowedProtocols ?? ra).includes(n.protocol)) {
-		console.warn(`Clerk: "${n.protocol}" is not a valid navigation protocol. Aborting navigation. If you think this is a mistake, please open an issue.`);
-		return;
-	}
-	window.dispatchEvent(new CustomEvent(na)), window.location.href = n.href;
+	(t?.allowedProtocols ?? ra).includes(n.protocol) ? (window.dispatchEvent(new CustomEvent(na)), window.location.href = n.href) : console.warn(`Clerk: "${n.protocol}" is not a valid navigation protocol. Aborting navigation. If you think this is a mistake, please open an issue.`);
 }
-//#endregion
-//#region node_modules/@clerk/shared/dist/versionCheck.mjs
+// node_modules/@clerk/shared/dist/versionCheck.mjs
 function sa(e) {
 	let t = e.match(/^(\d+)\.(\d+)\.(\d+)/);
 	if (!t) return null;
@@ -13059,11 +12983,7 @@ var ma = {
 	constructor(e) {
 		this.clerkjs = null, this.preopenOneTap = null, this.preopenUserVerification = null, this.preopenEnableOrganizationsPrompt = null, this.preopenSignIn = null, this.preopenCheckout = null, this.preopenPlanDetails = null, this.preopenSubscriptionDetails = null, this.preopenSignUp = null, this.preopenUserProfile = null, this.preopenOrganizationProfile = null, this.preopenInviteMembers = null, this.preopenCreateOrganization = null, this.preOpenWaitlist = null, this.premountSignInNodes = /* @__PURE__ */ new Map(), this.premountSignUpNodes = /* @__PURE__ */ new Map(), this.premountUserAvatarNodes = /* @__PURE__ */ new Map(), this.premountUserProfileNodes = /* @__PURE__ */ new Map(), this.premountUserButtonNodes = /* @__PURE__ */ new Map(), this.premountOrganizationProfileNodes = /* @__PURE__ */ new Map(), this.premountCreateOrganizationNodes = /* @__PURE__ */ new Map(), this.premountOrganizationSwitcherNodes = /* @__PURE__ */ new Map(), this.premountOrganizationListNodes = /* @__PURE__ */ new Map(), this.premountMethodCalls = /* @__PURE__ */ new Map(), this.premountWaitlistNodes = /* @__PURE__ */ new Map(), this.premountPricingTableNodes = /* @__PURE__ */ new Map(), this.premountAPIKeysNodes = /* @__PURE__ */ new Map(), this.premountConfigureSSONodes = /* @__PURE__ */ new Map(), this.premountOAuthConsentNodes = /* @__PURE__ */ new Map(), this.premountOAuthDeviceVerificationNodes = /* @__PURE__ */ new Map(), this.premountTaskChooseOrganizationNodes = /* @__PURE__ */ new Map(), this.premountTaskResetPasswordNodes = /* @__PURE__ */ new Map(), this.premountTaskSetupMFANodes = /* @__PURE__ */ new Map(), this.premountAddListenerCalls = /* @__PURE__ */ new Map(), this.loadedListeners = [], this.#e = "loading", this.#i = ta(), this.__internal_windowNavigate = (e, t) => {
 			let n = this.clerkjs;
-			if (typeof n?.__internal_windowNavigate == "function") {
-				n.__internal_windowNavigate(e, t);
-				return;
-			}
-			ar() && oa(e, { allowedProtocols: t?.useStaticAllowlistOnly ? ra : [...ra, ...this.options.allowedRedirectProtocols ?? []] });
+			typeof n?.__internal_windowNavigate == "function" ? n.__internal_windowNavigate(e, t) : ar() && oa(e, { allowedProtocols: t?.useStaticAllowlistOnly ? ra : [...ra, ...this.options.allowedRedirectProtocols ?? []] });
 		}, this.setProtectAssertion = (e) => {
 			let t = () => this.clerkjs?.setProtectAssertion(e);
 			this.clerkjs && this.loaded ? t() : this.premountMethodCalls.set("setProtectAssertion", t);
@@ -13492,7 +13412,7 @@ var ma = {
 		}
 	}
 	async getClerkJsEntryChunk() {
-		if ((!this.options.Clerk || this.options.__internal_clerkJSUrl) && !__BUILD_DISABLE_RHC__ && await Ii({
+		if (this.options.Clerk && !this.options.__internal_clerkJSUrl || __BUILD_DISABLE_RHC__ || await Ii({
 			...this.options,
 			publishableKey: this.#r,
 			proxyUrl: this.proxyUrl,
@@ -13771,8 +13691,7 @@ j(({ clerk: e, children: t, ...n }) => {
 	component: "SignUpButton",
 	renderWhileLoading: !0
 }), Qn({ packageName: "@clerk/react" }), qi("@clerk/react");
-//#endregion
-//#region src/account-verification-core.js
+// src/account-verification-core.js
 function Ta(e, t) {
 	let n = t?.user, r = t?.session;
 	if (e?.authProvider !== "clerk" || !n?.id || e.userID !== `clerk:${n.id}` || !r?.id || typeof n.delete != "function") throw Error("The original sign-in identity is unavailable. Sign in to that identity before deleting the account.");
@@ -13800,8 +13719,7 @@ async function Oa(e, t) {
 	let { user: n } = Ea(e);
 	return t(), await n.delete(), "deleted";
 }
-//#endregion
-//#region src/account-verification.js
+// src/account-verification.js
 var ka = class extends _.Component {
 	state = { failed: !1 };
 	static getDerivedStateFromError() {
@@ -13849,5 +13767,4 @@ async function ja({ clerk: e, publishableKey: t, operation: n }) {
 		window.clearTimeout(a), i.unmount(), r.remove();
 	}
 }
-//#endregion
 export { Ta as captureClerkDeletionIdentity, Da as clerkDeletionVerification, Oa as removeCapturedClerkIdentity, Ea as requireCapturedClerkIdentity, ja as runReverifiedClerkOperation };

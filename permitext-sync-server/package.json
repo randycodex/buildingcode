@@ -335,20 +335,23 @@
     "@tiptap/pm": "3.30.5",
     "@tiptap/react": "3.30.5",
     "lodash-es": "4.18.1",
-    "undici": "6.28.1",
+    "undici": "6.29.2",
     "prosemirror-view": "1.42.3",
     "source-map-js": "1.2.2",
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    },
     "@vercel/routing-utils": {
       "path-to-regexp": "6.3.0"
     }
   },
   "engines": {
-    "node": "24.x"
+    "node": "^24.22.3"
   },
   "devDependencies": {
     "@vercel/routing-utils": "6.6.1",
     "@vitejs/plugin-react": "^6.1.1",
     "parse5": "^8.0.0",
-    "vite": "^8.3.1"
+    "vite": "^8.3.8"
   }
 }

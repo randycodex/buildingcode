@@ -3017,6 +3017,17 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let startHeight = cellSize("height")
         drag(row, dy: 60)
         let taller = waitForSize("height") { abs($0 - (startHeight + 60)) <= 6 }
+        // Select the other cell in the same row before shrinking it. This
+        // exercises both row handles without starting from UIKit's last touch.
+        let previousHandle = row.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: previousHandle.midX - app.frame.minX - cellSize("width"),
+            dy: previousHandle.midY - app.frame.minY - taller / 2
+        )).tap()
+        let otherHandle = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            row.exists && row.frame.maxX < previousHandle.minX
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [otherHandle], timeout: 5), .completed)
         drag(row, dy: -60)
         let restored = waitForSize("height") { abs($0 - startHeight) <= 6 }
         print("Note row height in points: \(startHeight), \(taller), \(restored)")
@@ -3117,16 +3128,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(diagnostics.label.contains("refresh=pending"))
         let originalTitle = title.value as? String
         title.tap()
-        keepScreenshot(named: "Cached Note title focused before typing", from: app)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         let insertion = " typed during refresh"
         title.typeText(insertion)
+        XCTAssertTrue(diagnostics.label.contains("refresh=pending"), "Typing must happen before the delayed GET completes.")
         let expected = title.value as? String
-        keepScreenshot(named: "Cached Note immediately after typing", from: app)
         XCTAssertTrue(expected?.contains(insertion) == true)
         XCTAssertEqual(expected?.replacingOccurrences(of: insertion, with: ""), originalTitle)
-        XCTAssertTrue(diagnostics.label.contains("refresh=pending"), "Typing must happen before the delayed GET completes.")
-        keepScreenshot(named: "Cached Note edited while refresh is pending", from: app)
         let completion = NSPredicate { _, _ in diagnostics.label.contains("settled=true") && diagnostics.label.contains("saves=1;") }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: completion, object: nil)], timeout: 25), .completed)
         XCTAssertTrue(waitForValue("saved", on: element(in: app, identifier: "native-notebook-save-status"), timeout: 5))

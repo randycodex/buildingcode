@@ -1,4 +1,4 @@
-//#region node_modules/@vercel/analytics/dist/index.mjs
+// node_modules/@vercel/analytics/dist/index.mjs
 var e = () => {
 	window.va || (window.va = function(...e) {
 		window.vaq || (window.vaq = []), window.vaq.push(e);
@@ -11,11 +11,7 @@ function i() {
 	return "production";
 }
 function a(e = "auto") {
-	if (e === "auto") {
-		window.vam = i();
-		return;
-	}
-	window.vam = e;
+	e === "auto" ? window.vam = i() : window.vam = e;
 }
 function o() {
 	return (r() ? window.vam : i()) || "production";
@@ -61,8 +57,7 @@ function d(t = { debug: !0 }, n) {
 		console.log(`[Vercel Web Analytics] Failed to load script from ${o}. ${e}`);
 	}, document.head.appendChild(u);
 }
-//#endregion
-//#region src/web-analytics.js
+// src/web-analytics.js
 function f(e) {
 	if (e?.type !== "pageview" || typeof e.url != "string" || !e.url) return null;
 	try {
@@ -79,5 +74,4 @@ d({
 	mode: "production",
 	beforeSend: f
 });
-//#endregion
 export { f as privacySafePageView };
