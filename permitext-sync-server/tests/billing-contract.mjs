@@ -307,7 +307,7 @@ expectClientError(
     requestedUserID: "apple:different-user"
   }),
   403,
-  "different per codes account"
+  "different Per Codes account"
 );
 expectClientError(
   () => validateStripeRestoreOwnership({
@@ -320,7 +320,7 @@ expectClientError(
     requestedUserID: "apple:owner"
   }),
   409,
-  "not linked to a per codes account"
+  "not linked to a Per Codes account"
 );
 expectClientError(
   () => validateStripeRestoreOwnership({

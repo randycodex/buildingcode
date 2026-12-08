@@ -7,39 +7,38 @@ import vm from "node:vm";
 import { parse } from "parse5";
 
 const source = await readFile(new URL("../public/marketing/home.js", import.meta.url), "utf8");
-function entry(search = "", hash = "", standalone = false) {
+const introSource = await readFile(new URL("../public/marketing/home-intro.js", import.meta.url), "utf8");
+
+function introState(hash, navigationType, reducedMotion = false) {
+  const dataset = {};
+  vm.runInNewContext(introSource, {
+    location: { hash },
+    performance: { getEntriesByType: () => [{ type: navigationType }] },
+    matchMedia: () => ({ matches: !reducedMotion }),
+    document: { documentElement: { dataset }, addEventListener() {} },
+    setTimeout() {}
+  });
+  return dataset.homeIntro;
+}
+
+assert.equal(introState("", "navigate"), "pending");
+assert.equal(introState("#web-workspace-title", "navigate"), undefined);
+assert.equal(introState("#web-workspace-title", "reload"), "pending");
+assert.equal(introState("#web-workspace-title", "reload", true), undefined);
+
+function entry(search = "", hash = "", standalone = false, { device = {}, appLinks = [], hostname = "per.codes", appStorePreview = null } = {}) {
   const redirects = [];
-  let dismissNotice;
-  let cancelNotice;
-  let brandFocused = false;
-  const notice = {
-    open: false,
-    showModal() { this.open = true; },
-    close() { this.open = false; },
-    addEventListener(event, handler) { if (event === "cancel") cancelNotice = handler; },
-    querySelector: selector => selector === ".construction-notice-backdrop"
-      ? { addEventListener: (event, handler) => { if (event === "click") dismissNotice = handler; } }
-      : null
-  };
   vm.runInNewContext(source, {
     URLSearchParams,
-    location: { search, hash, replace: value => redirects.push(value) },
+    location: { search, hash, hostname, replace: value => redirects.push(value) },
     matchMedia: () => ({ matches: standalone }),
-    navigator: {}, window: {},
-    document: { querySelector: selector => ({
-      ".construction-notice": notice,
-      "header .brand": { focus: () => { brandFocused = true; } }
-    })[selector] },
+    navigator: device, window: {},
+    document: {
+      querySelector: selector => selector === ".app-store-preview" ? appStorePreview : null,
+      querySelectorAll: selector => selector === "[data-ios-app-link]" ? appLinks : []
+    },
     addEventListener() {}
   });
-  assert.equal(notice.open, true);
-  let canceled = false;
-  cancelNotice({ preventDefault: () => { canceled = true; } });
-  assert.equal(canceled, true);
-  assert.equal(notice.open, true);
-  dismissNotice();
-  assert.equal(notice.open, false);
-  assert.equal(brandFocused, true);
   return redirects;
 }
 const homepageEntry = [];
@@ -51,6 +50,11 @@ for (const parameter of ["checkout", "session_id", "package", "appleSignIn", "cl
   assert.deepEqual(entry(`?${parameter}=example`, "#explore"), [`/workspace?${parameter}=example#explore`]);
 }
 assert.deepEqual(entry("", "#cq/example"), ["/workspace#cq/example"]);
+const downloadPreview = { hidden: true };
+entry("", "", false, { appStorePreview: downloadPreview });
+assert.equal(downloadPreview.hidden, true, "Keep the App Store placeholder off the public page");
+entry("", "", false, { hostname: "127.0.0.1", appStorePreview: downloadPreview });
+assert.equal(downloadPreview.hidden, false, "Show the placeholder in the local preview");
 
 const temp = await mkdtemp(join(tmpdir(), "permitext-marketing-test-"));
 process.env.PERMITEXT_SYNC_DATA_PATH = join(temp, "store.json");
@@ -66,12 +70,15 @@ async function request(path, status = 200) {
 try {
   const home = await (await request("/")).text();
   const workspace = await (await request("/workspace")).text();
+  const missing = await fetch(base + "/missing-test-page", { headers: { accept: "text/html" } });
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /<h1>Page not found<\/h1>/);
+  const wrongMethod = await fetch(base + "/sync/push", { headers: { accept: "text/html" } });
+  assert.equal(wrongMethod.status, 405);
   for (const path of ["/homepage-original", "/homepage-columns", "/homepage-columns-three", "/homepage-norma"]) assert.equal((await request(path, 308)).headers.get("location"), "/");
-  assert.match(home, /FIND YOUR WAY THROUGH NYC CODES/);
-  assert.match(home, /marketing\/home.js/);
-  assert.match(home, /<dialog class="construction-notice"/);
-  assert.match(home, /This site is still under construction/);
-  assert.match(home, /aria-label="Dismiss construction notice"/);
+  assert.match(home, /<script src="\/marketing\/home-intro\.js"><\/script><script src="\/marketing\/home\.js[^"]*" defer>/);
+  await request("/marketing/home-intro.js");
+  assert.doesNotMatch(home, /construction-notice|This site is still under construction/);
   assert.match(home, /<html lang="en">/);
   assert.match(home, /:root\{color-scheme:light;/);
   assert.match(home, /@media\(prefers-color-scheme:dark\)\{:root\{color-scheme:dark;/);
@@ -79,6 +86,8 @@ try {
   assert.doesNotMatch(source, /themeButton|localStorage/);
   assert.doesNotMatch(home, /noindex|homepage preview/);
   assert.doesNotMatch(home, /id="panel-track"|src="\/web\/app\.js/);
+  assert.match(home, /id="get-pro" href="\/workspace\?intent=pro-checkout"/);
+  assert.equal((await fetch(`${base}/pro`, { redirect: "manual" })).ok, false, "The intermediate Pro page is gone");
   assert.match(workspace, /id="panel-track"/);
   assert.doesNotMatch(workspace, /marketing\/home/);
   for (const path of ["/web", "/web/", "/workspace/"]) {
@@ -89,12 +98,37 @@ try {
   function walk(node) { if (node.tagName) elements.push(node); for (const child of node.childNodes || []) walk(child); }
   walk(parse(home));
   const attrs = element => Object.fromEntries(element.attrs.map(({ name, value }) => [name, value]));
+  const heroHeading = elements.find(element => element.tagName === "h1");
+  const heroHeadingText = heroHeading.childNodes
+    .flatMap(node => node.childNodes ?? [node])
+    .map(node => node.value)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+  assert.equal(heroHeadingText, "Find your way through NYC codes");
+  const appStorePreview = elements.find(element => attrs(element).class === "app-store-preview");
+  assert.equal(attrs(appStorePreview).hidden, "");
+  const header = elements.find(element => element.tagName === "header");
+  const [pricing, wordmark] = header.childNodes.filter(element => element.tagName === "a");
+  assert.equal(pricing.childNodes[0].value, "Pricing");
+  assert.equal(attrs(pricing).href, "#plans");
+  assert.equal(wordmark.childNodes[0].value, "Per Codes");
+  const headerActions = elements.find(element => element.tagName === "nav" && attrs(element).class === "header-actions");
+  const headerLinks = headerActions?.childNodes.filter(element => element.tagName === "a") ?? [];
+  assert.deepEqual(headerLinks.map(link => link.childNodes[0].value), ["Workspace", "Explore Per Codes"]);
+  const [openWorkspaceLink] = headerLinks;
+  assert.equal(attrs(openWorkspaceLink).href, "/workspace");
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
   for (const element of elements) {
     const a = attrs(element);
     if (a.href?.startsWith("#")) assert(ids.includes(a.href.slice(1)), `Missing anchor ${a.href}`);
     if (a.src?.startsWith("/")) await request(a.src);
+    if (a["data-preview"]?.startsWith("/")) await request(a["data-preview"]);
+    for (const candidate of a.srcset?.split(",") || []) {
+      const [url] = candidate.trim().split(/\s+/);
+      if (url.startsWith("/")) await request(url);
+    }
     if (element.tagName === "link" && a.href?.startsWith("/")) await request(a.href);
   }
   for (const path of ["/privacy", "/terms", "/refunds", "/support", "/web/styles.css", "/web/app.js", "/service-worker.js", "/web/manifest.webmanifest"]) await request(path);
@@ -102,7 +136,20 @@ try {
   assert.equal(manifest.start_url, "/workspace");
   assert.equal(manifest.id, "/");
   assert.equal(elements.filter(e => e.tagName === "h1").length, 1);
-  assert.equal(elements.filter(e => e.tagName === "a" && attrs(e).href === "#how").length, 3);
+  const mobileLinks = elements.filter(e => e.tagName === "a" && Object.hasOwn(attrs(e), "data-ios-app-link"));
+  assert.equal(mobileLinks.length, 2);
+  for (const device of [
+    { userAgent: "Mozilla/5.0 (iPhone)", opensApp: true },
+    { userAgent: "Mozilla/5.0 (Macintosh)", platform: "MacIntel", maxTouchPoints: 5, opensApp: true },
+    { userAgent: "Mozilla/5.0 (Linux; Android)", opensApp: false }
+  ]) {
+    const appLinks = mobileLinks.map(link => ({ href: attrs(link).href, textContent: link.childNodes[0].value }));
+    entry("", "", false, { device, appLinks });
+    for (const link of appLinks) {
+      assert.equal(link.href, device.opensApp ? "percodes-reader://per.codes/" : "#how");
+      assert.equal(link.textContent, device.opensApp ? "Open Per Codes" : "Explore Per Codes");
+    }
+  }
   assert.doesNotMatch(home, /apps\.apple\.com|mailto:|Book a demo|Start free trial/);
   console.log("Permitext marketing entry passed: live HTTP routes, assets, anchors, legacy callbacks, and installed-app entry.");
 } finally {

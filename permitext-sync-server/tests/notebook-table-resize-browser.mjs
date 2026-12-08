@@ -139,11 +139,14 @@ try {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 55, { steps: 6 });
+  const rowPreview = await metrics();
+  assert.ok(rowPreview.rowHeight > shrunk.rowHeight + 50, 'The row grows before the resize handle is released.');
   const save = nextSave();
   await page.mouse.up();
   const saved = await savedTable(save);
   const afterRow = await metrics();
   assert.ok(afterRow.rowHeight > shrunk.rowHeight + 50);
+  near(afterRow.rowHeight, rowPreview.rowHeight);
   near(afterRow.rowHeight, saved.rows[0].height);
   near(afterRow.width, shrunk.width);
 

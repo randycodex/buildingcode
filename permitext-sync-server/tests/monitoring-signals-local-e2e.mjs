@@ -66,7 +66,8 @@ function serverEnvironment(port, dataPath) {
     BLOB_READ_WRITE_TOKEN: "",
     VERCEL_OIDC_TOKEN: "",
     BLOB_STORE_ID: "",
-    OPENAI_API_KEY: "",
+    // Reach the unconfigured spend guardrail with a nonfunctional credential.
+    OPENAI_API_KEY: "offline-monitoring-fixture",
     PERMITEXT_MONITORING_PROVIDER: "",
     PERMITEXT_SYNC_DATA_PATH: dataPath,
     PERMITEXT_PUBLIC_BASE_URL: `http://127.0.0.1:${port}`,

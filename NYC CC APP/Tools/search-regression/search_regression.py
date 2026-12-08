@@ -198,7 +198,7 @@ def run_comparison(
 ) -> dict[str, Any]:
     bundle_path = bundle_root / "bundle.json"
     bundle = load_json(bundle_path)
-    use_prepared = bundle.get("sectionContentSchemaVersion", 1) >= 2
+    use_prepared = not shipped_only and bundle.get("sectionContentSchemaVersion", 1) >= 2
 
     linear_source = load_json(linear_bundle_path) if linear_bundle_path else bundle
     sections = iter_sections(linear_source, bundle_root, use_prepared_text=use_prepared)

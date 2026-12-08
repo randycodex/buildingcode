@@ -1,8 +1,8 @@
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata } from "./offline-code-metadata.js?v=2";
-import {codeReferenceRequest, resolveCodeReference} from "./code-reference-resolution.js?v=2";
+import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=3";
 export { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata };
-import {downloadedLibraryStatus, readDownloadedLibrary, removeDownloadedLibrary} from './downloaded-library.js?v=17';
+import {downloadedLibraryStatus, readDownloadedLibrary, removeDownloadedLibrary, requestPersistentLibraryStorage} from './downloaded-library.js?v=20';
 import { searchRelevanceRank, matchingSearchDefinition, initialSearchGroupLimit, searchVocabulary, searchSpellingSuggestions } from "./search-relevance.js?v=20261110-general-provisions-v2";
 import { searchWords, matchesSearchWords, searchWordsSnippet } from "./search-words.js?v=20261025-workspace-chrome-v1379";
 import { withCodeAssetRevision } from "./code-asset-identity.js?v=20260923-asset-identity-v1";
@@ -25,7 +25,7 @@ const reportDraftsStoreName = "report-drafts";
 const notebookProjectsStoreName = "notebook-projects";
 const deletedAccountsStoreName = "deleted-accounts";
 const activeLibraryKey = "active-library";
-const shellCacheName = "permitext-pro-shell-v2767";
+const shellCacheName = "permitext-pro-shell-v2776";
 const shellAssetVersion = "20261025-workspace-chrome-v1379";
 const offlineAssetVersion = "20260901-2014-code-assets-v15";
 const offlineAssetCacheName = `permitext-pro-code-assets-${offlineAssetVersion}`;
@@ -47,10 +47,10 @@ const shellURLs = [
   "/web/workflow-views.js?v=16",
   "/web/active-code-sources.js",
   "/web/offline-code-metadata.js?v=2",
-  "/web/code-reference-resolution.js?v=2",
-  "/web/downloaded-library.js?v=17",
-  "/web/downloaded-library-worker.js?v=17",
-  "/web/downloaded-library-core.js?v=15",
+  "/web/code-reference-resolution.js?v=3",
+  "/web/downloaded-library.js?v=20",
+  "/web/downloaded-library-worker.js?v=19",
+  "/web/downloaded-library-core.js?v=16",
   "/web/search-citation-query.js?v=1",
   "/web/settings-columns.js?v=3",
   "/web/project-details-columns.js?v=20261021-project-columns-v3",
@@ -64,7 +64,7 @@ const shellURLs = [
   "/web/calculation-project-sync.js?v=2",
   "/web/notebook-passage-blocks.js?v=8",
   "/web/evidence-comments.js?v=6",
-  "/web/notebook-passage-disclosure.js?v=3",
+  "/web/notebook-passage-disclosure.js?v=4",
   "/web/search-words.js?v=20261025-workspace-chrome-v1379",
   "/web/nyc-property-facts.js?v=20261004-zola-facts-v1",
   "/web/active-code-sources.js?v=2",
@@ -76,12 +76,12 @@ const shellURLs = [
   "/web/workspace-access-gate.js?v=20260923-public-panes-v1",
   "/web/workspace-pane-hydration.js?v=20261202-viewport-panes-v2",
   "/web/reader-search-match.js?v=20261120-matching-v5",
-  "/web/reader-evidence-selection.js?v=4",
+  "/web/reader-evidence-selection.js?v=5",
   "/web/report-autosave.js?v=1",
   "/web/report-presentation.js?v=1",
   "/web/workspace-view-presentation.js?v=5",
   "/web/report-undo.js?v=8",
-  "/web/scroll-edge-fades.js?v=20261116-assistant-fade-v12",
+  "/web/scroll-edge-fades.js?v=13",
   "/web/report-outline.js?v=20261115-outline-insert-v14",
   "/web/report-export-review.js?v=20261202-pdf-memory-v15",
   "/web/report-note-review.js?v=3",
@@ -93,10 +93,12 @@ const shellURLs = [
   "/web/reader-chapter-extent.js?v=20261118-reader-chapter-start-v5",
   "/web/sync-identity.js",
   "/web/analytics.js?v=20260918-privacy-analytics-v1",
+  "/web/workspace-entry.js?v=1",
+  "/web/workspace-entry.css?v=1",
   "/favicon.ico",
   "/favicon-32.png",
   "/favicon-16.png",
-  "/web/reader-definitions.js?v=20260917-definitions-v87",
+  "/web/reader-definitions.js?v=20261208-definitions-v88",
   "/web/reader-definition-registry.js?v=20260917-definitions-v87",
   "/web/reader-definition-popover.js?v=20260917-definitions-v87",
   "/web/reader-definition-popover.css?v=20261018-definition-theme-v90",
@@ -109,7 +111,7 @@ const shellURLs = [
   "/web/return-sync.js?v=1",
   "/web/project-update-policy.js?v=2",
   "/web/project-fact-edits.js?v=1",
-  "/web/web-client-version.js?v=20261205-quiet-workspace-refresh-v2767",
+  "/web/web-client-version.js?v=20261208-workspace-performance-v2776",
   "/web/web-app-update.js?v=20261119-update-notice-v4",
   "/web/research-delete-controls.js?v=14",
   "/web/assistant-composer-hint.js?v=1",
@@ -136,18 +138,18 @@ const shellURLs = [
   "/web/manifest.webmanifest?v=20260919-workspace-entry-v1",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
-  "/web/styles.css?v=20261205-quiet-workspace-refresh-v2767",
+  "/web/styles.css?v=20261208-workspace-performance-v2776",
   "/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0",
   "/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0",
   "/web/fonts/source-serif-4-latin-wght-normal.woff2",
   "/web/fonts/source-serif-4-latin-wght-italic.woff2",
-  "/web/app.js?v=20261205-quiet-workspace-refresh-v2767",
+  "/web/app.js?v=20261208-workspace-performance-v2776",
   "/web/settings-copy.js?v=20261205-pro-checkout-v9",
   "/web/project-artifact-checkpoints.js?v=20260817-research-live-sync-v3",
   "/web/research-progress.js?v=20261005-natural-recovery-v127",
   "/web/research-failure-recovery.js?v=20261005-natural-recovery-v4",
   "/web/client-reliability.js?v=20260923-request-cancellation-v2",
-  "/web/offline-storage.js?v=20261205-quiet-workspace-refresh-v2767",
+  "/web/offline-storage.js?v=20261208-workspace-performance-v2776",
   "/web/research-intent-state.js?v=20261010-project-message-timeout-v780",
   "/web/sync-conflict-resolution.js?v=20260914-question-opt-in-v2",
   "/web/column-expansion.js?v=20261111-selective-menus-v3",
@@ -165,7 +167,7 @@ const shellURLs = [
   "/web/code-question-evidence.js?v=20260807-code-question-phase5a-v1",
   "/web/code-question-analysis.js?v=20260817-adaptive-research-answer-v1",
   "/web/code-question-review.js?v=20260803-code-question-review-v1",
-  "/web/code-references.js?v=20261124-code-reference-links-v20",
+  "/web/code-references.js?v=20261206-zoning-reader-v21",
   "/web/sync-identity.js?v=20261021-identity-fast-path-v8",
   "/web/private-workspace-state.js?v=20260912-account-recovery-v8",
   "/web/legacy-workspace-restore.js?v=20261115-project-url-cache-v6",
@@ -173,7 +175,7 @@ const shellURLs = [
   "/web/workflow-views.js?v=12",
   "/web/public-content-cache.js?v=1",
   "/web/report-screen.js?v=20261107-floating-panels-v7",
-  "/web/floating-workspace-panel.js?v=5",
+  "/web/floating-workspace-panel.js?v=6",
   "/web/settings-disclosure-state.js?v=1",
   "/web/settings-saved-content.js?v=5",
   "/web/profile-preference-menu.js?v=4",
@@ -309,6 +311,13 @@ export async function deleteReportDraftRecovery(accountUserID, key, expectedDraf
   }, "Could not clear the saved Report recovery copy.", accountUserID);
 }
 
+let useNotebookImageBytes = false;
+
+function readableNotebookImage(record) {
+  if (!(record?.blob instanceof ArrayBuffer)) return record;
+  return { ...record, blob: new Blob([record.blob], { type: record.contentType }) };
+}
+
 export async function stageNotebookImage({ accountUserID, projectID, cardID, assetID, blob, name }) {
   const localURL = `permitext-notebook-local:${assetID}`;
   const record = {
@@ -327,11 +336,23 @@ export async function stageNotebookImage({ accountUserID, projectID, cardID, ass
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
-  await withOfflineStore(notebookImagesStoreName, "readwrite", async (store) => {
+  const write = (payload) => withOfflineStore(notebookImagesStoreName, "readwrite", async (store) => {
     const previous = await requestResult(store.get(localURL), "Could not check this Notebook image.");
     if (previous && (previous.accountUserID !== accountUserID || previous.projectID !== projectID)) throw new Error("This local Notebook image belongs to another account or Project.");
-    store.put(record);
+    await requestResult(store.put(payload), "Could not store this Notebook image offline.");
   }, "Could not store this Notebook image offline.", accountUserID);
+  if (!useNotebookImageBytes) {
+    try {
+      await write(record);
+      return record;
+    } catch (error) {
+      if (error.name !== "DataCloneError" && error.name !== "UnknownError") throw error;
+    }
+  }
+  // WebKit can disable IndexedDB Blob storage in a private browsing context.
+  // Read the bytes before opening a fresh transaction, which rechecks account ownership.
+  await write({ ...record, blob: await blob.arrayBuffer() });
+  useNotebookImageBytes = true;
   return record;
 }
 
@@ -340,7 +361,7 @@ export async function notebookImageRecord(localURL, accountUserID = null) {
     const record = await requestResult(store.get(localURL), "Could not read this offline Notebook image.");
     if (!record || (accountUserID !== null && record.accountUserID !== accountUserID)) return null;
     await requireAccount(record.accountUserID);
-    return record;
+    return readableNotebookImage(record);
   }, "Could not read this offline Notebook image.", accountUserID);
 }
 
@@ -348,14 +369,14 @@ export async function pendingNotebookImages(accountUserID) {
   return withOfflineStore(notebookImagesStoreName, "readonly", (store) =>
     requestResult(store.index("accountUserID").getAll(accountUserID), "Could not read pending Notebook images."),
   "Could not read pending Notebook images.", accountUserID).then((records) =>
-    records.filter((record) => record.uploadState === "pending"));
+    records.filter((record) => record.uploadState === "pending").map(readableNotebookImage));
 }
 
 export async function notebookImagesForProject(accountUserID, projectID, cardID) {
   return withOfflineStore(notebookImagesStoreName, "readonly", (store) =>
     requestResult(store.index("accountUserID").getAll(accountUserID), "Could not read local Notebook images."),
   "Could not read local Notebook images.", accountUserID).then((records) => records.filter((record) =>
-    record.projectID === projectID && record.cardID === (cardID || "")));
+    record.projectID === projectID && record.cardID === (cardID || "")).map(readableNotebookImage));
 }
 
 export async function markNotebookImageUploaded(localURL, asset, accountUserID = null) {
@@ -366,7 +387,7 @@ export async function markNotebookImageUploaded(localURL, asset, accountUserID =
     const next = { ...current, uploadState: "uploaded", permanentURL: asset.url, remoteAsset: asset,
       error: null, updatedAt: new Date().toISOString() };
     store.put(next);
-    return next;
+    return readableNotebookImage(next);
   }, "Could not finalize this Notebook image upload.", accountUserID);
 }
 
@@ -377,7 +398,7 @@ export async function markNotebookImageUploadError(localURL, message, accountUse
     await requireAccount(current.accountUserID);
     const next = { ...current, error: String(message || "Upload failed."), updatedAt: new Date().toISOString() };
     store.put(next);
-    return next;
+    return readableNotebookImage(next);
   }, "Could not retain this Notebook upload error.", accountUserID);
 }
 
@@ -724,7 +745,7 @@ export async function offlineAccountRecoverySnapshot(accountUserID) {
     loadOfflineSyncSnapshot(accountUserID)
   ]);
   return { accountUserID, drafts: drafts.filter((record) => record.accountUserID === accountUserID),
-    images: images.filter((record) => record.accountUserID === accountUserID),
+    images: images.filter((record) => record.accountUserID === accountUserID).map(readableNotebookImage),
     projects: projects.filter((record) => record.accountUserID === accountUserID), syncSnapshot };
 }
 
@@ -1107,12 +1128,13 @@ export async function prepareOfflineShell() {
       // Keep this document's proven shell; fetching its obsolete manifest from
       // the newer server would mix generations or fail an otherwise usable download.
       if (!navigator.serviceWorker.controller || !(await hasCoherentCachedShell(cache))) {
-        throw new Error("The app update is ready, but this tab's offline app is incomplete. Close all per codes tabs and reopen the app before preparing offline access.");
+        throw new Error("The app update is ready, but this tab's offline app is incomplete. Close all Per Codes tabs and reopen the app before preparing offline access.");
       }
       return registration;
     }
     await navigator.serviceWorker.ready;
-    await cacheCoherentShell(cache);
+    // A first install already cached this generation before activation. Repair only an incomplete shell.
+    if (!await hasCoherentCachedShell(cache)) await cacheCoherentShell(cache);
     return registration;
   })();
   try {
@@ -1232,11 +1254,7 @@ export async function downloadOfflineLibrary(options = {}) {
       libraries: librariesPayload.libraries || [],
       codeTrustProfiles: librariesPayload.codeTrustProfiles || []
     });
-    try {
-      await navigator.storage?.persist?.();
-    } catch {
-      // Persistent storage is a browser preference; the completed library is still usable.
-    }
+    void requestPersistentLibraryStorage();
     return offlineLibraryStatus();
   } catch (error) {
     await deleteInstall(installID).catch(() => {});
@@ -1395,6 +1413,8 @@ async function activeChapterRecords(installID) {
     database.close();
   }
 }
+
+const resolveInstalledReference = createInstalledCodeReferenceResolver();
 
 async function offlineSectionMetadataRecords(installID) {
   const database = await openDatabase();
@@ -1766,7 +1786,7 @@ export async function offlineAPI(path) {
   }
   if (url.pathname === "/code/references/resolve") {
     const target = codeReferenceRequest(url.searchParams);
-    const {section, referenceTarget} = resolveCodeReference(await offlineSectionMetadataRecords(metadata.installID), target);
+    const {section, referenceTarget} = await resolveInstalledReference(metadata.installID, target, () => offlineSectionMetadataRecords(metadata.installID));
     return {section: {...offlineSectionMetadata(section, metadata, [target.version]),
       navigationChapterID: section.navigationChapterID || section.chapterID,
       referenceTarget}};

@@ -23,7 +23,7 @@ function panel(id, reader, scrollTop = 0) {
     querySelectorAll: () => content.children,
     querySelector(selector) { return this.children.find(child => selector.includes(`"${child.dataset.sectionId}"`)) || null; },
     append(child) { this.children.push(child); } };
-  const p = { classList: { contains: () => false }, isConnected: true, dataset: { paneId: id }, querySelector: () => content, content, reader };
+  const p = { classList: { contains: () => false }, isConnected: true, dataset: { paneId: id }, querySelector: selector => selector === ".reader-content" ? content : null, content, reader };
   return p;
 }
 function sectionNode(content, section) {
@@ -371,13 +371,14 @@ console.log('Reader revision recovery passed: fresh manifest, recomputed target 
  const target={isConnected:true,getBoundingClientRect:()=>({top:extent-scroll})};
  const content={isConnected:true,closest:()=>panel,querySelectorAll:()=>[target],getBoundingClientRect:()=>({top:0})};
  const position={sectionID:'kept',sectionOffset:-17};
- const watcher=vm.createContext({AbortController,
+ let frame;
+ const watcher=vm.createContext({AbortController,requestAnimationFrame(fn){frame=fn;return 1;},cancelAnimationFrame(){frame=null;},
   ResizeObserver:class {constructor(fn){resize=fn;}observe(){}disconnect(){}},
   MutationObserver:class {observe(){}disconnect(){}},
   applyReaderScrollPosition:(_panel,saved)=>{assert.equal(saved,position);scroll=extent-saved.sectionOffset;corrections++;}});
  vm.runInContext(actual('watchReaderSourcePosition'),watcher);
  watcher.watchReaderSourcePosition(content,target,position);assert.equal(scroll,417);
- extent+=55;resize();assert.equal(scroll,472);assert.equal(corrections,2);
+ extent+=55;resize();assert.equal(scroll,417);frame();assert.equal(scroll,472);assert.equal(corrections,2);
  events.dispatchEvent(new Event('wheel'));extent+=80;resize();assert.equal(scroll,472,'User scrolling ends automatic anchor correction');
 }
 console.log('Reopened Notebook Reader anchor passed: late layout preserves the exact passage offset until user input.');

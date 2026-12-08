@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 
 const directory = await fs.mkdtemp(join(tmpdir(), "permitext-construction-singleflight-"));
 for (const key of ["OPENAI_API_KEY", "DATABASE_URL", "PERMITEXT_SYNC_DATABASE_URL", "POSTGRES_URL", "NEON_DATABASE_URL", "STORAGE_URL", "BLOB_READ_WRITE_TOKEN", "VERCEL_OIDC_TOKEN"]) delete process.env[key];
-Object.assign(process.env, { NODE_ENV: "test", VERCEL: "", VERCEL_ENV: "", PERMITEXT_SYNC_DATA_PATH: join(directory, "sync.json") });
+Object.assign(process.env, { NODE_ENV: "test", PERMITEXT_BUILD_SEARCH_CATALOGS: "1", VERCEL: "", VERCEL_ENV: "", PERMITEXT_SYNC_DATA_PATH: join(directory, "sync.json") });
 const originalRead = fs.readFile;
 const counts = new Map();
 let failNext = null;
@@ -26,7 +26,21 @@ fs.readFile = async function (path, ...args) {
 };
 syncBuiltinESMExports();
 const { handleRequest } = await import("../app.mjs");
-const server = createServer(handleRequest);
+// Release each cold cohort together, so client connection scheduling cannot
+// turn the last request into a new request after the injected failure.
+let cohort = null;
+function rendezvous(count) {
+  let release;
+  cohort = { remaining: count, ready: new Promise(resolve => { release = resolve; }), release };
+}
+const server = createServer(async (request, response) => {
+  const group = cohort;
+  if (group) {
+    if (--group.remaining === 0) { cohort = null; group.release(); }
+    await group.ready;
+  }
+  return handleRequest(request, response);
+});
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const originalFetch = globalThis.fetch;
@@ -42,6 +56,7 @@ const request = async path => {
 try {
   const chapterPaths = ["BC", "PC", "MC", "AC"].map(code => `/code/chapters?code=${code}&view=startup`);
   failNext = name => name.includes("/2022-construction-codes/prepared/chapters/") && name.endsWith(".json");
+  rendezvous(chapterPaths.length);
   const failed = await Promise.all(chapterPaths.map(request));
   assert.ok(failed.every(result => result.status === 500 && result.cacheControl === "no-store"));
   const firstChapter = failedPath;
@@ -55,6 +70,7 @@ try {
 
   const searches = ["concrete", "fire", "egress", "ramp"].map(query => `/code/search?q=${query}&code=BC&match=exact&candidateOffset=0&limit=5`);
   failNext = name => name.endsWith("/2022-construction-codes/prepared/searchIndex.json");
+  rendezvous(searches.length);
   const failedSearches = await Promise.all(searches.map(request));
   assert.ok(failedSearches.every(result => result.status === 500 && result.cacheControl === "no-store"));
   const indexPath = failedPath;

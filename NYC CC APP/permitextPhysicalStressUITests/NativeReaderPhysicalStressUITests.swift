@@ -68,7 +68,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(toggle.isSelected)
         toggle.tap()
         XCTAssertTrue(actions.wait(for: \.isEnabled, toEqual: true, timeout: 10))
-        app.buttons["Assistant history"].tap()
+        holdPartialBackSwipe(in: app)
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        swipeBackFromBody(in: app)
+        XCTAssertTrue(waitForNonexistence(back))
         let conversation = app.buttons.matching(identifier: "research-history-row").firstMatch
         XCTAssertTrue(conversation.waitForExistence(timeout: 15))
         conversation.tap()
@@ -314,7 +317,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             }, object: nil)], timeout: 10), .completed)
         }
         assertSecondIsFirst(true)
-        XCTAssertEqual(app.tabBars.count, 0, "Dragging rearranges cards without opening a Project")
+        XCTAssertFalse(element(in: app, identifier: "project-folder-root").exists,
+                       "Dragging rearranges cards without opening a Project")
         keepScreenshot(named: "Projects reordered by holding and dragging", from: app)
         second.tap()
         XCTAssertTrue(element(in: app, identifier: "project-folder-root").waitForExistence(timeout: 10))
@@ -324,7 +328,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         assertSecondIsFirst(true)
         second.press(forDuration: 0.8, thenDragTo: first)
         assertSecondIsFirst(false)
-        XCTAssertEqual(app.tabBars.count, 0)
+        XCTAssertFalse(element(in: app, identifier: "project-folder-root").exists)
         keepScreenshot(named: "Projects dragged back to their original order", from: app)
 #endif
     }
@@ -1016,6 +1020,22 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(close.isHittable)
         XCTAssertEqual(close.frame.minY, closeY, accuracy: 2)
         keepScreenshot(named: "Account scroll edge and pinned close", from: app)
+        for id in ["settings-reader-font-size", "settings-reader-line-spacing"] {
+            let slider = app.sliders[id]
+            reveal(slider, in: app)
+            XCTAssertTrue(slider.isHittable)
+            slider.adjust(toNormalizedSliderPosition: 0.2)
+            let low = slider.value as? String
+            slider.adjust(toNormalizedSliderPosition: 0.8)
+            XCTAssertNotNil(low)
+            XCTAssertNotEqual(slider.value as? String, low)
+        }
+        let trash = app.buttons["Trash / Undo deletion"]
+        reveal(trash, in: app)
+        trash.tap()
+        let trashBar = app.navigationBars["Trash"]
+        XCTAssertTrue(trashBar.waitForExistence(timeout: 10))
+        trashBar.buttons["Done"].tap()
         close.tap()
         XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
 #endif
@@ -1220,8 +1240,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             card.tap()
             let destination = app.navigationBars[title]
             guard destination.waitForExistence(timeout: 10) else { return XCTFail("\(title) did not open.") }
-            destination.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(card.waitForExistence(timeout: 10))
+            if section == "overview" || section == "notebook" {
+                holdPartialBackSwipe(in: app)
+                XCTAssertTrue(destination.wait(for: \.isHittable, toEqual: true, timeout: 10),
+                              "A partial swipe should leave \(title) open.")
+                swipeBackFromLeftEdge(in: app)
+            } else {
+                swipeBackFromBody(in: app)
+            }
+            XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 10), "Swipe back from \(title)")
         }
 #endif
     }
@@ -1294,12 +1321,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(editProject.isHittable)
         XCTAssertEqual(editProject.frame.width, editProject.frame.height, accuracy: 1)
         if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone {
-            // The native back glyph is optically offset inside its glass circle.
             let back = app.buttons["project-close"]
-            let cardsWidth = app.buttons["project-section-overview"].frame.union(app.buttons["project-section-review"].frame)
-            let toolbarRadius = editProject.frame.width / 2
-            XCTAssertEqual(back.frame.midX, cardsWidth.minX + toolbarRadius, accuracy: 2)
-            XCTAssertEqual(editProject.frame.midX, cardsWidth.maxX - toolbarRadius, accuracy: 1)
+            XCTAssertTrue(back.isHittable)
+            XCTAssertEqual(back.frame.midY, editProject.frame.midY, accuracy: 2)
+            XCTAssertEqual(back.frame.midX - app.frame.minX, app.frame.maxX - editProject.frame.midX, accuracy: 2)
         }
         editProject.tap()
         let projectEditor = app.navigationBars["Edit project"]
@@ -1618,6 +1643,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
             "saved-folder-", "Acceptance Project")).firstMatch.tap()
         let calculator = app.buttons["project-section-calculator"]
+        let projectEdit = app.buttons["project-edit"]
+        XCTAssertTrue(projectEdit.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        let trailingToolbarEdge = projectEdit.frame.maxX
         reveal(calculator, in: app)
         calculator.tap()
         let calculatorBar = app.navigationBars["Calculator"]
@@ -1631,9 +1659,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(newCalculation.isHittable)
         XCTAssertEqual(newCalculation.frame.midY, calculatorBar.buttons.element(boundBy: 0).frame.midY, accuracy: 2)
         XCTAssertEqual(newCalculation.frame.width, newCalculation.frame.height, accuracy: 1)
-        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertEqual(newCalculation.frame.maxX, app.frame.maxX - 21, accuracy: 1)
-        }
+        XCTAssertEqual(newCalculation.frame.maxX, trailingToolbarEdge, accuracy: 1)
         newCalculation.tap()
         keepScreenshot(named: "Native Calculator at the top", from: app)
         XCTAssertTrue(function.waitForExistence(timeout: 10))
@@ -2221,7 +2247,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         throw XCTSkip("Requires the isolated Debug account fixture.")
 #else
         let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk"]
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-reader-evidence-context-fixture",
+                               "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons["Search"].tap()
@@ -2279,6 +2306,36 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.buttons["main-tab-search"].isHittable)
         assertReaderActionAtTopTrailingCorner(app.buttons["Open passage in a permanent Reader"], beside: back, in: app)
 
+        let probe = element(in: app, identifier: "definition-visible-glyph")
+        let linkedTerm = NSPredicate { _, _ in
+            let glyph = (probe.value as? String ?? "").split(separator: ":")
+            return glyph.count == 5 && glyph[0] == "ready" && glyph[3] == "true"
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: linkedTerm, object: nil)], timeout: 10),
+                       .completed, "The Equipment definition link should be visible in the Search chapter.")
+        let glyph = (probe.value as? String ?? "").split(separator: ":")
+        guard glyph.count == 5, let x = Double(glyph[1]), let y = Double(glyph[2]) else {
+            return XCTFail("Expected a visible Equipment definition glyph.")
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+
+        let card = element(in: app, identifier: "reader-definition-card")
+        let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch
+        let searchTab = app.buttons["main-tab-search"]
+        XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertTrue(app.buttons["reader-definition-handle"].isHittable)
+        XCTAssertTrue(searchTab.isHittable, "The definition card should leave the tab bar available.")
+        XCTAssertLessThan(card.frame.maxY, searchTab.frame.minY - 4)
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertEqual(card.frame.minX, app.frame.minX + 5, accuracy: 2)
+            XCTAssertEqual(card.frame.maxX, app.frame.maxX - 5, accuracy: 2)
+        }
+        keepScreenshot(named: "Reader definition card above the Search tab bar", from: app)
+        dismissDefinitionCard(card, in: app)
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 10))
+
+        holdPartialBackSwipe(in: app)
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 10))
         swipeBackFromBody(in: app)
         let returned = NSPredicate { _, _ in
             !back.exists && field.exists && field.isHittable && field.value as? String == section
@@ -2500,11 +2557,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #else
         let app = XCUIApplication()
         app.launch()
-        let explore = app.buttons["phase5-first-use-explore"]
-        if explore.waitForExistence(timeout: 5) { explore.tap() }
 
         let savedTab = navigationButton(in: app, title: "Saved")
-        XCTAssertTrue(savedTab.waitForExistence(timeout: 45))
+        let guestAccount = app.buttons["Open Account"]
+        if guestAccount.waitForExistence(timeout: 45), app.buttons["main-tab-reader"].isSelected, !savedTab.exists {
+            XCTFail("The four-image Release set requires Saved. Anonymous Reader cannot create that image. The entitled synthetic account fixture requires Debug.")
+            return
+        }
+        XCTAssertTrue(savedTab.waitForExistence(timeout: 10))
         for label in ["First reader", "Second reader", "Search", "Assistant"] {
             XCTAssertTrue(navigationButton(in: app, title: label).exists, "The tab must expose its destination name: \(label).")
         }
@@ -2919,7 +2979,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(column.waitForExistence(timeout: 8))
         XCTAssertTrue(row.waitForExistence(timeout: 8))
         func drag(_ handle: XCUIElement, dx: Double = 0, dy: Double = 0) {
-            let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let handleFrame = handle.frame
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+                dx: handleFrame.midX - app.frame.minX, dy: handleFrame.midY - app.frame.minY
+            ))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: dx, dy: dy)),
                         withVelocity: .slow, thenHoldForDuration: 0)
         }
@@ -2929,21 +2992,44 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             let metrics = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             return (metrics?["firstTableCell"] as? [String: Double])?[axis] ?? 0
         }
-        let startWidth = cellSize("width")
-        XCTAssertGreaterThan(startWidth, 0)
+        // WKWebView delivers its layout diagnostics to Swift on the next animation frame.
+        func waitForSize(_ axis: String, satisfying condition: @escaping (Double) -> Bool) -> Double {
+            let updated = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                let size = cellSize(axis)
+                return size > 0 && condition(size)
+            }, object: nil)
+            let completed = XCTWaiter.wait(for: [updated], timeout: 8)
+            if completed != .completed, let value = layout.value as? String {
+                let diagnostic = XCTAttachment(string: value)
+                diagnostic.name = "Note table geometry after a touch drag"
+                diagnostic.lifetime = .keepAlways
+                add(diagnostic)
+            }
+            XCTAssertEqual(completed, .completed, "The first cell's \(axis) was \(cellSize(axis)).")
+            return cellSize(axis)
+        }
+        let startWidth = waitForSize("width") { $0 > 0 }
         drag(column, dx: 45)
-        let wider = cellSize("width")
-        XCTAssertGreaterThan(wider, startWidth + 25)
+        let wider = waitForSize("width") { $0 > startWidth + 25 }
         drag(column, dx: -25)
-        XCTAssertLessThan(cellSize("width"), wider - 12)
+        _ = waitForSize("width") { $0 < wider - 12 }
 
         let startHeight = cellSize("height")
         drag(row, dy: 60)
-        let taller = cellSize("height")
-        XCTAssertGreaterThan(taller, startHeight + 20)
-        drag(row, dy: -30)
-        XCTAssertLessThan(cellSize("height"), taller - 12)
+        let taller = waitForSize("height") { abs($0 - (startHeight + 60)) <= 6 }
+        drag(row, dy: -60)
+        let restored = waitForSize("height") { abs($0 - startHeight) <= 6 }
+        print("Note row height in points: \(startHeight), \(taller), \(restored)")
         XCTAssertTrue(waitForValue("saved", on: element(in: app, identifier: "native-notebook-save-status"), timeout: 12))
+        // The surrounding Note must take over ordinary vertical drags again after the handle is released.
+        let scrollStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.43))
+        let page = app.webViews.firstMatch
+        scrollStart.press(forDuration: 0.05, thenDragTo: scrollStart.withOffset(CGVector(dx: 0, dy: 100)),
+                          withVelocity: .slow, thenHoldForDuration: 0)
+        let beforeScroll = page.frame.minY
+        scrollStart.press(forDuration: 0.05, thenDragTo: scrollStart.withOffset(CGVector(dx: 0, dy: -110)),
+                          withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertLessThan(page.frame.minY, beforeScroll - 15)
     }
 
     func testNativeNotebookListsLinksAndUndoRemainInOneDocument() {
@@ -2959,7 +3045,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Note"].buttons["Done"].exists)
         let toolbar = app.scrollViews["native-notebook-formatting-toolbar"]
         XCTAssertTrue(toolbar.exists)
-        for label in ["Bold", "Italic", "Underline", "Strikethrough", "Highlight"] {
+        for label in ["Bold", "Italic", "Underline", "Strikethrough"] {
             let control = toolbar.buttons[label]
             XCTAssertTrue(control.isHittable)
             control.tap()
@@ -2967,6 +3053,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             control.tap()
             XCTAssertFalse(control.isSelected)
         }
+        let highlight = toolbar.buttons["Highlight"]
+        highlight.tap()
+        app.buttons["Yellow"].tap()
+        XCTAssertTrue(waitForValue("Yellow", on: highlight))
+        highlight.tap()
+        app.buttons["No highlight"].tap()
+        XCTAssertTrue(waitForValue("No highlight", on: highlight))
         let textColor = toolbar.buttons["Text color"]
         textColor.tap()
         app.buttons["Blue"].tap()
@@ -3321,6 +3414,28 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
     func testNativeNotebookConflictRequiresReviewAndDeletionDoesNotRestoreDraft() throws {
         try verifyNotebookDeletionAfterConflict(fromEditor: true)
+    }
+
+    func testNativeNotebookSwipeReturnsToNotesWithDraftIntact() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--native-notebook-conflict-fixture"]
+        app.launch()
+        let draft = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Local unsynchronized analysis")).firstMatch
+        XCTAssertTrue(draft.wait(for: \.isHittable, toEqual: true, timeout: 30))
+        draft.tap()
+        let back = app.buttons["native-notebook-back"]
+        let review = app.buttons["native-notebook-review-conflict"]
+        XCTAssertTrue(review.waitForExistence(timeout: 30))
+        XCTAssertTrue(nativeNotebookBody(in: app).waitForExistence(timeout: 15))
+
+        holdPartialBackSwipe(in: app)
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        swipeBackFromLeftEdge(in: app)
+        XCTAssertTrue(draft.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        draft.tap()
+        XCTAssertTrue(review.waitForExistence(timeout: 10))
+        XCTAssertTrue(nativeNotebookBody(in: app).waitForExistence(timeout: 15))
     }
 
     func testNativeNotebookSelectionDeletionReturnsToEmptyList() throws {
@@ -3765,8 +3880,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
     func testUnifiedReaderSwitchingSearchReturnAndRelaunch() {
         let app = XCUIApplication()
         app.launch()
-        let explore = app.buttons["phase5-first-use-explore"]
-        if explore.waitForExistence(timeout: 3) { explore.tap() }
         let reader = app.buttons["main-tab-reader"]
         XCTAssertTrue(reader.waitForExistence(timeout: 45), app.debugDescription)
         XCTAssertFalse(app.buttons["main-tab-reader-1"].exists)
@@ -3939,6 +4052,23 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         return app
     }
 
+    func testReaderChapterSwipeBackReturnsToChapters() {
+        let app = launchFixtureProjectReader()
+        let browser = app.scrollViews["reader-chapter-browser-primary"]
+        let chapter = browser.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter 1:")).firstMatch
+
+        holdPartialBackSwipe(in: app)
+        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").wait(for: \.isHittable, toEqual: true, timeout: 10))
+        swipeBackFromBody(in: app)
+        XCTAssertTrue(chapter.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        chapter.tap()
+        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 30))
+
+        swipeBackFromLeftEdge(in: app)
+        XCTAssertTrue(chapter.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertTrue(app.buttons["reader-session-primary"].label.contains("2022"))
+    }
+
     func testChapterTileResumesReadingPositionUntilReset() {
         let app = launchFixtureProjectReader()
         let back = app.navigationBars.buttons.element(boundBy: 0)
@@ -4023,30 +4153,25 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
 
         let card = element(in: app, identifier: "reader-definition-card")
-        let handle = app.buttons["reader-definition-handle"]
         let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch
         XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
         keepScreenshot(named: "Definitions card over Reader", from: app)
         let compactTop = card.frame.minY
-        let drag = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        drag.press(forDuration: 0.05, thenDragTo: drag.withOffset(CGVector(dx: 0, dy: -150)),
-                   withVelocity: .slow, thenHoldForDuration: 0)
-        var previousTop: CGFloat?
-        let expansionSettled = NSPredicate { _, _ in
-            let top = card.frame.minY
-            defer { previousTop = top }
-            return top < compactTop - 100 && previousTop.map { abs(top - $0) < 1 } == true
-        }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expansionSettled, object: nil)],
-                                     timeout: 5), .completed)
-        let expandedTop = card.frame.minY
+        XCTAssertLessThan(card.frame.height, app.frame.height * 0.4, "A short definition should fit its content.")
 
         app.buttons["main-tab-search"].tap()
         XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 10))
         XCTAssertFalse(card.isHittable)
         app.buttons["main-tab-reader"].tap()
         XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        XCTAssertEqual(card.frame.minY, expandedTop, accuracy: 5)
+        XCTAssertEqual(card.frame.minY, compactTop, accuracy: 5)
+
+        let handle = app.buttons["reader-definition-handle"]
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        handle.press(forDuration: 0.05, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: 18)),
+                     withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertTrue(definition.isHittable)
+        XCTAssertEqual(card.frame.minY, compactTop, accuracy: 5, "A short drag should return the card to its resting position.")
         dismissDefinitionCard(card, in: app)
     }
 
@@ -4226,9 +4351,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(openReader.wait(for: \.isHittable, toEqual: true, timeout: 20))
         XCTAssertFalse(app.webViews.firstMatch.exists)
         openReader.tap()
-        XCTAssertTrue(app.webViews.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
         keepScreenshot(named: "HTML chapter opened from the Evidence preview", from: app)
-        _ = openEvidenceChapterFind(in: app)
+        let find = openEvidenceChapterFind(in: app)
+        find.typeText("101.4.6")
+        XCTAssertTrue(app.buttons["Show chapter matches"].wait(for: \.isEnabled, toEqual: true, timeout: 20))
 #endif
     }
 
@@ -4259,6 +4386,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertGreaterThan(action.frame.midX, app.frame.minX + app.frame.width * 0.75)
         XCTAssertEqual(action.frame.midY, back.frame.midY, accuracy: 2)
         XCTAssertEqual(action.frame.width, back.frame.width, accuracy: 2)
+    }
+
+    private func holdPartialBackSwipe(in app: XCUIApplication) {
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.42))
+            .withOffset(CGVector(dx: 12, dy: 0))
+        edge.press(forDuration: 0.05,
+                   thenDragTo: edge.withOffset(CGVector(dx: app.frame.width * 0.19, dy: 0)),
+                   withVelocity: .slow, thenHoldForDuration: 0.6)
     }
 
     private func swipeBackFromBody(in app: XCUIApplication) {
@@ -4621,8 +4756,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(chapterTitle.exists && chapterTitle.isHittable)
         keepScreenshot(named: "Large 2014 Chapter7 after four actual swipes", from: app)
         openChapterSections(in: app)
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        let scope = app.buttons["BC 701.1 Scope."]
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
         keepScreenshot(named: "Large lazy chapter jump navigation remains responsive", from: app)
+        scope.tap()
+        XCTAssertTrue(waitForValueContaining("701.1", on: chapterTitle))
     }
 
     func testNativeEBCFloorHeightStaysPlainAndAppendixBuildingHeightOpensDefinition() {
@@ -4952,25 +5090,32 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.launchArguments = ["--permitext-disable-clerk", "--native-reader-housing-scoped-definition", "--native-reader-housing-harassment"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 45), launchFailureDescription(in: app))
-        let term = app.links.matching(NSPredicate(format: "label ==[c] %@", "harassment")).firstMatch
+        let probe = element(in: app, identifier: "definition-visible-glyph")
+        func linkedGlyph() -> CGPoint? {
+            let value = (probe.value as? String ?? "").split(separator: ":")
+            guard value.count == 5, value[0] == "ready", value[3] == "true",
+                  let x = Double(value[1]), let y = Double(value[2]) else { return nil }
+            return CGPoint(x: x, y: y)
+        }
         // Do not interfere with initial restoration while its geometry settles.
         let initialReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            (app.staticTexts["reader-chapter-title"].value as? String)?.contains("27-2120") == true && term.exists && term.isHittable
+            (app.staticTexts["reader-chapter-title"].value as? String)?.contains("27-2120") == true
         }, object: nil)
         let initiallyAligned = XCTWaiter.wait(for: [initialReady], timeout: 30) == .completed
         keepScreenshot(named: initiallyAligned ? "Native HMC Harassment initial target aligned" : "Native HMC Harassment initial target not aligned after bounded wait", from: app)
         // Explicit navigation can isolate popup behavior if initial restoration
         // does not settle; that observation remains separate from popup acceptance.
         if !initiallyAligned { jumpToSection("27-2120", in: app) }
-        for _ in 0..<8 {
-            if term.exists && term.isHittable { break }
-            app.swipeUp()
+        for _ in 0..<8 where linkedGlyph() == nil {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.68))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.48))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
         }
-        XCTAssertTrue(term.exists && term.isHittable, app.debugDescription)
-        guard term.exists && term.isHittable else { return }
-        let before = term.frame.minY
+        guard let before = linkedGlyph() else {
+            return XCTFail("The Harassment definition link should be visible in section 27-2120.")
+        }
         keepScreenshot(named: "Native HMC Harassment original source passage", from: app)
-        term.tap()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: before.x, dy: before.y)).tap()
         let definitionCard = element(in: app, identifier: "reader-definition-card")
         XCTAssertTrue(definitionCard.waitForExistence(timeout: 10))
         let body = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Except where otherwise provided, the term")).firstMatch
@@ -4992,9 +5137,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(definitionCard.isHittable, "The definition card should remain on screen at the end of its text.")
         keepScreenshot(named: "Native HMC Harassment final clause citation", from: app)
         dismissDefinitionCard(definitionCard, in: app)
-        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !definitionCard.exists && term.isHittable }, object: nil)
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !definitionCard.exists && linkedGlyph().map { abs($0.y - before.y) <= 2 } == true
+        }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
-        XCTAssertEqual(term.frame.minY, before, accuracy: 2)
         keepScreenshot(named: "Native HMC Harassment returned exact source viewport", from: app)
     }
 
@@ -5452,8 +5598,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--permitext-disable-clerk"]
         app.launch()
-        let explore = app.buttons["phase5-first-use-explore"]
-        if explore.waitForExistence(timeout: 5) { explore.tap() }
         let second = navigationButton(in: app, title: "Second reader")
         XCTAssertTrue(second.waitForExistence(timeout: 45))
         second.tap()
@@ -5563,8 +5707,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--permitext-disable-clerk"]
         app.launch()
-        let explore = app.buttons["phase5-first-use-explore"]
-        if explore.waitForExistence(timeout: 5) { explore.tap() }
         func open(_ chapter: String, tab: String) throws -> (String, CGFloat) {
             navigationButton(in: app, title: tab).tap()
             let picker = app.buttons["reader-code-picker"]
@@ -5947,18 +6089,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.buttons["Close chapter find"].tap()
         keepScreenshot(named: "2022 Plumbing Code Table 403.1 footnote j", from: app)
         let link = app.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Section 303.1")).firstMatch
-        if link.isHittable {
+        if link.exists && link.isHittable {
             link.tap()
         } else {
-            // The grouped text view exposes its full text to accessibility.
-            // Locate the visible citation instead of assuming its line wraps.
+            // Vision returns one observation per line. The linked number can
+            // wrap onto the next line after "Section" on a physical iPhone.
             let recognition = VNRecognizeTextRequest()
             recognition.recognitionLevel = .accurate
             recognition.usesLanguageCorrection = false
             try VNImageRequestHandler(data: app.screenshot().pngRepresentation).perform([recognition])
             let citation = try XCTUnwrap(recognition.results?.compactMap { observation in
                 observation.topCandidates(1).first.flatMap { candidate -> CGRect? in
-                    guard let range = candidate.string.range(of: "Section 303.1") else { return nil }
+                    guard let range = candidate.string.range(of: #"\b303\.1\b(?!\.\d)"#, options: .regularExpression) else { return nil }
                     return (try? candidate.boundingBox(for: range))?.boundingBox
                 }
             }.first, "The footnote citation should be visible after Find.")
@@ -5987,6 +6129,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         } else {
             XCTAssertTrue(element(in: app, identifier: "native-report-pdf-preview").waitForExistence(timeout: 45))
             keepScreenshot(named: "Exact saved PDF opened from a private link", from: app)
+            let page = app.buttons["native-report-pdf-page"]
+            XCTAssertTrue(page.isEnabled)
+            let initialPage = page.label
+            page.tap()
+            XCTAssertTrue(app.alerts["Go to page"].waitForExistence(timeout: 5))
+            app.alerts["Go to page"].buttons["Cancel"].tap()
+            XCTAssertEqual(page.label, initialPage)
+            XCTAssertTrue(app.buttons["native-report-pdf-export"].isEnabled)
+            app.navigationBars["Report PDF"].buttons["Close"].tap()
+            XCTAssertTrue(page.wait(for: \.exists, toEqual: false, timeout: 5))
         }
         #else
         throw XCTSkip("Requires a disposable Simulator.")
@@ -6088,6 +6240,25 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         )
     }
 
+    func testSubscriptionPresentationRequiresPolicyConsent() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-pro-presentation-fixture",
+                               "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Pro Monthly"].waitForExistence(timeout: 30))
+        let consent = app.switches["I have reviewed and agree to the current policies."]
+        reveal(consent, in: app)
+        let subscribe = app.buttons["Subscribe"]
+        XCTAssertFalse(subscribe.isEnabled)
+        consent.tap()
+        XCTAssertTrue(subscribe.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        consent.tap()
+        XCTAssertFalse(subscribe.isEnabled)
+        let restore = app.buttons["Restore Purchases"]
+        reveal(restore, in: app)
+        XCTAssertTrue(restore.isHittable)
+    }
+
     func testNormalSignedInAccountKeepsPlanAndPinnedClose() throws {
         let app = XCUIApplication()
         app.launch()
@@ -6159,8 +6330,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
     func testSignInFromAccountPresentsClerkAfterDismissingSettings() throws {
         let app = XCUIApplication()
         app.launch()
-        let explore = app.buttons["phase5-first-use-explore"]
-        if explore.waitForExistence(timeout: 8) { explore.tap() }
 
         let account = app.buttons["Open Account"]
         XCTAssertTrue(account.waitForExistence(timeout: 45))
@@ -6237,154 +6406,168 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
     }
 
-    func testFreeAccountUsesSameAccountDestinationFromSavedAndResearch() throws {
-        try verifyMinimalAccessFlow(guest: false)
+    private var isolatedGuestArguments: [String] {
+        ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+         "--native-access-flow-fixture", "--native-access-guest"]
     }
 
-    private func verifyMinimalAccessFlow(guest: Bool) throws {
+    func testGuestSearchOpensPassageAndGatesSaving() throws {
+#if !DEBUG
+        throw XCTSkip("Guest acceptance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = isolatedGuestArguments
+        app.launch()
+        try verifyFreeSearchAndSaveGate(in: app)
+#endif
+    }
+
+    func testFreeAccountOpensPlanAndSearchGatesSaving() throws {
+#if !DEBUG
+        throw XCTSkip("Free account acceptance uses the isolated Debug fixture.")
+#else
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
-            "--native-access-flow-fixture", guest ? "--native-access-guest" : "--native-access-free"]
-        if guest { app.launchArguments.append("--phase5-first-use-fixture") }
+                               "--native-access-flow-fixture", "--native-access-free"]
         app.launch()
-        if guest {
-            let explore = element(in: app, identifier: "phase5-first-use-explore")
-            XCTAssertTrue(explore.waitForExistence(timeout: 45))
-            keepScreenshot(named: "Guest welcome", from: app)
-            explore.tap()
-        }
-        XCTAssertTrue(app.buttons["main-tab-saved"].waitForExistence(timeout: 45))
-        app.buttons["main-tab-saved"].tap()
-        XCTAssertTrue(app.staticTexts["Saved work requires Pro"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Saved"].exists)
-        keepScreenshot(named: guest ? "Guest Saved" : "Free Saved", from: app)
-        app.buttons[guest ? "Open Account" : "View Plans"].tap()
-        let close = app.buttons[guest ? "Continue exploring" : "account-close"]
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 45))
+        account.tap()
+        let close = app.buttons["account-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
-        if guest { XCTAssertTrue(element(in: app, identifier: "account-welcome").exists) }
-        else { XCTAssertTrue(app.staticTexts["Account"].exists) }
-        keepScreenshot(named: guest ? "Guest account entry" : "Free account plan", from: app)
-        if !guest {
-            let headerY = close.frame.minY
-            app.swipeUp()
-            XCTAssertTrue(close.isHittable)
-            XCTAssertEqual(close.frame.minY, headerY, accuracy: 2)
-        }
+        assertAccountAbovePlan(in: app)
         close.tap()
-        app.buttons["main-tab-research"].tap()
-        XCTAssertTrue(app.staticTexts["Assistant requires Pro"].waitForExistence(timeout: 10))
-        keepScreenshot(named: guest ? "Guest Research" : "Free Research", from: app)
-        app.buttons["research-recovery-action"].tap()
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
-        if guest { XCTAssertTrue(element(in: app, identifier: "account-welcome").exists) }
-        else { XCTAssertTrue(app.staticTexts["Account"].exists) }
-        close.tap()
-        app.buttons["Search"].tap()
+        app.buttons["projects-open-code-library"].tap()
+        try verifyFreeSearchAndSaveGate(in: app)
+#endif
+    }
+
+    private func verifyFreeSearchAndSaveGate(in app: XCUIApplication) throws {
+        let search = app.buttons["main-tab-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 45))
+        search.tap()
         let field = app.textFields["Search codes"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
         field.tap()
-        field.typeText("1106.1")
-        XCTAssertEqual(field.value as? String, "1106.1")
-        let group = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-group-")).firstMatch
+        field.typeText("101.4.5\n")
+        XCTAssertEqual(field.value as? String, "101.4.5")
+        let group = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS[c] %@ AND label CONTAINS %@",
+            "search-group-", "Building Code", "2022")).firstMatch
         XCTAssertTrue(group.waitForExistence(timeout: 45))
-        group.tap()
-        let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-result-")).firstMatch
+        if (group.value as? String)?.hasPrefix("Expanded") != true { group.tap() }
+        let result = app.buttons["search-result-2022 CONSTRUCTION CODES|9"]
         XCTAssertTrue(result.waitForExistence(timeout: 45))
-        keepScreenshot(named: guest ? "Guest search results" : "Free search results", from: app)
-        result.tap()
+        keepScreenshot(named: "Free search results", from: app)
+        result.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["search-passage-back"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.alerts["Upgrade to Pro"].exists, "Reading a search result must stay free.")
-        keepScreenshot(named: guest ? "Guest enacted text" : "Free enacted text", from: app)
-        let save = app.buttons["Save passage"]
-        XCTAssertTrue(save.waitForExistence(timeout: 15))
+        keepScreenshot(named: "Free enacted text", from: app)
+        let passage = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "101.4.5 Fire prevention.")).firstMatch
+        XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        try selectReaderText(in: app, from: ("provisions", "The provisions of the"), through: ("manufacturing", "The manufacturing"))
+        XCTAssertTrue(app.menuItems.firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        let save = revealReaderMenuItem("Save to Evidence", in: app)
+        XCTAssertTrue(save.isHittable, app.debugDescription)
         save.tap()
         XCTAssertTrue(app.alerts["Upgrade to Pro"].waitForExistence(timeout: 10))
         app.alerts.buttons["Not Now"].tap()
         let resumedReader = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: app.buttons["search-passage-back"])
         XCTAssertEqual(XCTWaiter.wait(for: [resumedReader], timeout: 5), .completed)
         app.buttons["search-passage-back"].tap()
-        XCTAssertEqual(field.value as? String, "1106.1")
+        XCTAssertEqual(field.value as? String, "101.4.5")
     }
 
-    func testMinimalWelcomeOffersExploreAndSignInOnly() {
+    func testGuestReaderShowsPublicNavigationAndAccount() throws {
+#if !DEBUG
+        throw XCTSkip("Guest navigation uses the isolated Debug fixture.")
+#else
         let app = XCUIApplication()
-        app.launchArguments += ["--phase5-first-use-fixture"]
+        app.launchArguments = isolatedGuestArguments
         app.launch()
-        let sheet = element(in: app, identifier: "phase5-first-use-sheet")
-        XCTAssertTrue(sheet.waitForExistence(timeout: 45), launchFailureDescription(in: app))
-        XCTAssertTrue(app.staticTexts["Explore NYC construction codes and read the enacted text."].exists)
-        XCTAssertTrue(element(in: app, identifier: "phase5-first-use-explore").isHittable)
-        XCTAssertTrue(element(in: app, identifier: "phase5-first-use-sign-in").isHittable)
-        XCTAssertFalse(element(in: app, identifier: "phase5-first-use-research-example").exists)
-        let attachment = XCTAttachment(screenshot: app.screenshot(), quality: .original)
-        attachment.name = "Minimal welcome"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        let chapters = app.staticTexts["screen-title-Chapters"]
+        XCTAssertTrue(chapters.waitForExistence(timeout: 45), launchFailureDescription(in: app))
+        XCTAssertTrue(app.buttons["main-tab-reader"].isSelected)
+        XCTAssertTrue(app.buttons["main-tab-search"].isHittable)
+        XCTAssertTrue(app.buttons["Open Account"].isHittable)
+        XCTAssertFalse(app.buttons["main-tab-saved"].exists)
+        XCTAssertFalse(app.buttons["main-tab-research"].exists)
+        keepScreenshot(named: "Public Reader navigation", from: app)
+#endif
     }
 
-    func testPhase5FirstUseExploreDismissesDirectlyToReader() {
+    func testFirstAndReturningGuestOpenDirectlyInReader() throws {
+#if !DEBUG
+        throw XCTSkip("Guest launch acceptance uses the isolated Debug fixture.")
+#else
         let app = XCUIApplication()
-        app.launchArguments += ["--phase5-first-use-fixture"]
+        app.launchArguments = isolatedGuestArguments + ["--phase5-first-use-fixture"]
         app.launch()
 
-        let explore = element(in: app, identifier: "phase5-first-use-explore")
-        XCTAssertTrue(explore.waitForExistence(timeout: 45), launchFailureDescription(in: app))
-        explore.tap()
+        func assertGuestReader() {
+            let chapters = app.staticTexts["screen-title-Chapters"]
+            XCTAssertTrue(chapters.waitForExistence(timeout: 45), launchFailureDescription(in: app))
+            XCTAssertTrue(app.buttons["main-tab-reader"].isSelected)
+            XCTAssertTrue(app.buttons["Open Account"].isHittable)
+            XCTAssertFalse(element(in: app, identifier: "phase5-first-use-sheet").exists)
+        }
 
-        XCTAssertTrue(
-            waitForNonexistence(element(in: app, identifier: "phase5-first-use-sheet")),
-            "Explore Permitext did not dismiss first use."
-        )
-        XCTAssertTrue(
-            element(in: app, identifier: "reader-source-edition").waitForExistence(timeout: 10),
-            "Explore Permitext did not return directly to the Reader source grid."
-        )
-    }
-
-    func testPhase5FirstUseSignInOpensAccountSettings() {
-        let app = XCUIApplication()
-        app.launchArguments += ["--phase5-first-use-fixture"]
-        app.launch()
-
-        let signIn = element(in: app, identifier: "phase5-first-use-sign-in")
-        XCTAssertTrue(signIn.waitForExistence(timeout: 45), launchFailureDescription(in: app))
-        signIn.tap()
-
-        XCTAssertTrue(
-            app.staticTexts["Account"].waitForExistence(timeout: 10),
-            "Sign In did not open the existing Account settings."
-        )
-    }
-
-    func testAccountCloseFromWelcomeAndSavedAfterScrolling() {
-        let app = XCUIApplication()
-        app.launchArguments += ["--phase5-first-use-fixture", "--permitext-disable-clerk"]
-        app.launch()
-
-        let signIn = element(in: app, identifier: "phase5-first-use-sign-in")
-        XCTAssertTrue(signIn.waitForExistence(timeout: 45), launchFailureDescription(in: app))
-        signIn.tap()
+        assertGuestReader()
+        app.buttons["Open Account"].tap()
         let close = app.buttons["account-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
-        XCTAssertTrue(close.isHittable)
         close.tap()
-        XCTAssertTrue(waitForNonexistence(close), "Account must dismiss from the welcome route.")
+        XCTAssertTrue(app.buttons["Open Account"].wait(for: \.isHittable, toEqual: true, timeout: 10))
+        app.terminate()
 
-        let saved = navigationButton(in: app, title: "Saved")
-        XCTAssertTrue(saved.waitForExistence(timeout: 10))
-        saved.tap()
-        app.buttons["Open Account"].tap()
-        XCTAssertTrue(close.waitForExistence(timeout: 10), "Saved must expose the Account close control.")
-        XCTAssertTrue(close.isHittable)
-        keepScreenshot(named: "account-close-saved-top", from: app)
+        app.launchArguments = isolatedGuestArguments + ["--native-resume-guest-fixture"]
+        app.launch()
+        assertGuestReader()
+        app.buttons["main-tab-search"].tap()
+        XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
+#endif
+    }
+
+    func testGuestReaderAccountOffersSignIn() throws {
+#if !DEBUG
+        throw XCTSkip("Guest account acceptance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = isolatedGuestArguments
+        app.launch()
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 45))
+        account.tap()
+        assertAccountAbovePlan(in: app)
+        let signIn = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Apple")).firstMatch
+        XCTAssertTrue(signIn.isHittable, "The signed-out Account screen must offer sign-in.")
+        XCTAssertTrue(app.buttons["account-close"].isHittable)
+#endif
+    }
+
+    func testGuestAccountCloseRemainsReachableAfterScrolling() throws {
+#if !DEBUG
+        throw XCTSkip("Guest account acceptance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = isolatedGuestArguments
+        app.launch()
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 45))
+        account.tap()
+        let close = app.buttons["account-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        let headerY = close.frame.midY
+        keepScreenshot(named: "Guest account at the top", from: app)
         app.swipeUp()
         app.swipeUp()
-        XCTAssertTrue(close.isHittable, "The close control must stay available while Account scrolls.")
-        keepScreenshot(named: "account-close-saved-scrolled", from: app)
+        XCTAssertTrue(close.isHittable, "Close must remain reachable while Account scrolls.")
+        XCTAssertEqual(close.frame.midY, headerY, accuracy: 2)
+        keepScreenshot(named: "Guest account after scrolling", from: app)
         close.tap()
-        XCTAssertTrue(waitForNonexistence(close), "Account must dismiss after scrolling from Saved.")
-        XCTAssertTrue(app.buttons["Open Account"].isHittable)
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertTrue(app.buttons["main-tab-reader"].isSelected)
+#endif
     }
 
     func testServerOnlyResearchFailureRestoresOnceAndRetriesOriginalRequest() {
@@ -6595,9 +6778,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             add.tap()
         }
 
-        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.5))
-        let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
-        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
         openNotePicker()
 
         let preview = app.staticTexts["reader-note-selection-preview"]
@@ -6619,7 +6800,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         app.buttons["Done"].tap()
         XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
         openNotePicker()
         XCTAssertTrue(preview.waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertEqual(preview.label.split(whereSeparator: \.isNewline).map(String.init), selected)
@@ -6785,6 +6966,27 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(secondExcerpt.waitForExistence(timeout: 5), app.debugDescription)
         keepScreenshot(named: "Both excerpts after adjusting the selection handles", from: app)
 #endif
+    }
+
+    private func selectReaderText(in app: XCUIApplication, from first: (word: String, phrase: String),
+                                  through last: (word: String, phrase: String)) throws {
+        // Grouped TextKit views include definitions and citations. Start on plain text
+        // so the operating system treats the long press as a selection, not a link preview.
+        let recognition = VNRecognizeTextRequest()
+        recognition.recognitionLevel = .accurate
+        recognition.usesLanguageCorrection = false
+        try VNImageRequestHandler(data: app.screenshot().pngRepresentation).perform([recognition])
+        func coordinate(for word: String, in phrase: String) throws -> XCUICoordinate {
+            let box = try XCTUnwrap(recognition.results?.compactMap { observation -> CGRect? in
+                guard let text = observation.topCandidates(1).first, text.string.localizedCaseInsensitiveContains(phrase),
+                      let range = text.string.range(of: word, options: .caseInsensitive) else { return nil }
+                return (try? text.boundingBox(for: range))?.boundingBox
+            }.first, "The source phrase should be visible: \(phrase)")
+            return app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY))
+        }
+        let start = try coordinate(for: first.word, in: first.phrase)
+        let end = try coordinate(for: last.word, in: last.phrase)
+        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     private func revealReaderMenuItem(_ title: String, in app: XCUIApplication) -> XCUIElement {

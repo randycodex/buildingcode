@@ -61,7 +61,8 @@ assert(
   "A standard PostgreSQL push should use one write transaction and one final state read."
 );
 assert(
-  transactions[0].queries.length === 4 &&
+  transactions[0].queries.length === 5 &&
+    /pg_advisory_xact_lock/.test(transactions[0].queries[0].text) &&
     transactions[0].queries.every((query) => !/MAX\(event_id\)|SELECT entitlement FROM permitext_entitlements/.test(query.text)),
   "The PostgreSQL write transaction still performs duplicate event-cursor or entitlement reads."
 );
@@ -248,7 +249,7 @@ assert(
     appSource.includes(
       'const loadReportPDFModule = createRetryableLazyLoader(() => import("./report-pdf.mjs"));'
     ) &&
-    (appSource.match(/await renderReportPDFOnDemand\(/gu) || []).length === 2,
+    (appSource.match(/await renderReportPDFOnDemand\(/gu) || []).length === 3,
   "PDF generation is not routed through one cached on-demand loader."
 );
 assert(
@@ -274,7 +275,7 @@ assert(
   "Concurrent first requests can initialize duplicate store adapters."
 );
 assert(
-  appSource.includes("listStoredFoundationArtifacts(userID, { ids: [normalizedCardID] })"),
+  /listStoredFoundationArtifacts\(userID, \{ ids: \[normalizedCardID\](?:, envelopeOnly: options\.envelopeOnly)? \}\)/.test(appSource),
   "Opening one Notebook Note still scans every foundation artifact."
 );
 assert(

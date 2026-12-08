@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-import {codeReferenceRequest,resolveCodeReference} from '../public/code-reference-resolution.js';
+import {codeReferenceRequest,createInstalledCodeReferenceResolver} from '../public/code-reference-resolution.js';
 import {offlineSectionMetadata} from '../public/offline-code-metadata.js';
 import {defaultSyncCodeVersion as version} from '../public/sync-identity.js';
 import {isPublicCodePath} from '../public/public-code-revision.js';
@@ -14,12 +14,12 @@ const path='/code/references/resolve?'+params;
 const extract=(text,name)=>{const start=text.search(new RegExp(`(?:export )?async function ${name}\\(`));return text.slice(start,text.indexOf('\n}',start)+2).replace('export ','');};
 const legacy=await readFile(new URL('../public/offline-storage.js',import.meta.url),'utf8');
 const worker=await readFile(new URL('../public/downloaded-library-worker.js',import.meta.url),'utf8');
-const shared={URL,codeReferenceRequest,resolveCodeReference,offlineSectionMetadata,window:{location:{origin:'http://fixture'}}};
-const legacyContext=vm.createContext({...shared,readDownloadedLibrary:async()=>null,metadataRecord:async()=>metadata,offlineSectionMetadataRecords:async()=>records});
+const shared={URL,codeReferenceRequest,createInstalledCodeReferenceResolver,offlineSectionMetadata,window:{location:{origin:'http://fixture'}}};
+const legacyContext=vm.createContext({...shared,resolveInstalledReference:createInstalledCodeReferenceResolver(),readDownloadedLibrary:async()=>null,metadataRecord:async()=>metadata,offlineSectionMetadataRecords:async()=>records});
 vm.runInContext(extract(legacy,'offlineAPI'),legacyContext);
 const local=await legacyContext.offlineAPI(path);
 assert.equal(local.section.sectionID,99);assert.equal(local.section.referenceTarget.match,'first-subsection');assert.ok(!('blocks' in local.section));
-const workerContext=vm.createContext({...shared,self:{location:{origin:'http://fixture'}},activeLock:'fixture',navigator:{locks:{request:async(_name,_options,fn)=>fn()}},
+const workerContext=vm.createContext({...shared,resolveInstalledReference:createInstalledCodeReferenceResolver(),self:{location:{origin:'http://fixture'}},activeLock:'fixture',navigator:{locks:{request:async(_name,_options,fn)=>fn()}},
   active:async()=>({generation:'fixture',metadata,searchContract:2,corpusRevision:'revision-a'}),referenceMetadataRecords:async()=>records});
 vm.runInContext(extract(worker,'read'),workerContext);
 const downloaded=await workerContext.read(path,true,new AbortController().signal);
@@ -28,4 +28,15 @@ assert.equal(await workerContext.read(path+'&expectedPublicCorpusRevision=revisi
 params.set('version','another-edition');
 for(const run of [p=>legacyContext.offlineAPI(p),p=>workerContext.read(p,true,new AbortController().signal)])await assert.rejects(run('/code/references/resolve?'+params),/not available/);
 assert.equal(isPublicCodePath(path),true,'The reference endpoint uses corpus pinning and invalidation');
+const lookup = createInstalledCodeReferenceResolver();
+const target = {code: 'AC', version, kind: 'article-or-section', number: '28-103'};
+let reads = 0;
+const read = async () => { reads++; return records; };
+await Promise.all([lookup('first', target, read), lookup('first', target, read)]);
+await assert.rejects(lookup('first', {...target, number: '999'}, read), /not available/);
+assert.equal(reads, 1, 'One edition scan serves simultaneous requests and different links');
+assert.equal((await lookup('second', target, async () => { reads++; return records.map(row => ({...row, id: 1000})); })).section.id, 1000);
+await assert.rejects(lookup('replacement', target, async () => { throw new Error('temporary read failure'); }), /temporary/);
+assert.equal((await lookup('replacement', target, read)).section.id, 99);
+assert.equal(reads, 3);
 console.log('Offline references passed: legacy and managed downloads, metadata-only preflight, correct article destination, edition isolation, stale-download fallback and public revision coverage.');

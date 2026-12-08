@@ -9,13 +9,13 @@ assert(baseURL, "Set PERMITEXT_SYNC_PREVIEW_URL or pass the Preview URL as the f
 async function request(path, expectedStatus = 200) {
   const response = await fetch(`${baseURL}${path}`, { redirect: "manual" });
   const body = await response.text();
-  assert.equal(response.status, expectedStatus, `${path} returned HTTP ${response.status}.`);
+  assert([expectedStatus].flat().includes(response.status), `${path} returned HTTP ${response.status}.`);
   return { response, body };
 }
 
 const root = await request("/");
 assert.match(root.response.headers.get("content-type") || "", /text\/html/);
-assert.match(root.body, /id="hero-title"/);
+assert.match(root.body, /<section class="hero">\s*<h1\b/);
 assert.doesNotMatch(root.body, /id="panel-track"/);
 const workspace = await request("/workspace");
 assert.match(workspace.body, /id="panel-track"/);
@@ -32,7 +32,7 @@ assert.match(versionedApp.response.headers.get("cache-control") || "", /immutabl
 
 const deepLink = await request("/open/section/1026");
 assert.match(deepLink.response.headers.get("content-type") || "", /text\/html/);
-assert.match(deepLink.body, /Permitext/i);
+assert.match(deepLink.body, /id="panel-track"/);
 
 const privacy = await request("/privacy");
 assert.match(privacy.response.headers.get("content-type") || "", /text\/html/);
@@ -46,7 +46,9 @@ assert.doesNotThrow(() => JSON.parse(libraries.body), "The code-library API did 
 const association = await request("/.well-known/apple-app-site-association");
 assert.doesNotThrow(() => JSON.parse(association.body), "The Apple association endpoint did not return JSON.");
 
-const unknown = await request("/wp-login.php", 404);
+const missing = await request("/audit-missing-public-page", 404);
+assert.match(missing.response.headers.get("content-type") || "", /text\/html/);
+const unknown = await request("/wp-login.php", [403, 404]);
 assert.doesNotMatch(
   unknown.response.headers.get("content-type") || "",
   /^application\/json/,

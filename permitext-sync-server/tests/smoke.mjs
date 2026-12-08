@@ -580,6 +580,7 @@ async function main() {
       workspaceScript.text.includes('settingsSavedContentForSummary(summary)'),
       "Settings data controls must stay scoped to the active workspace.");
     const workspaceStyles = await request("/web/styles.css");
+    const phoneEntryStyles = await request("/web/workspace-entry.css");
     const readerFont = await requestBinary("/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0");
     const workspaceStateScript = await request("/web/workspace-state.js");
     const workspaceStartupSource = workspaceScript.text.slice(
@@ -1101,18 +1102,20 @@ async function main() {
         iosCodeModelsSource.includes('appendingPathComponent("reports/files/upload")') &&
         iosSyncEngineSource.includes("func saveProjectReportPDF") &&
         iosLibraryViewModelSource.includes("func projectHubSnapshot(folderID: Int64)") &&
-        iosLibraryViewModelSource.includes("func projectReportPDF(manifestID: String)") &&
-        iosLibraryViewModelSource.includes("saveProjectReportPDF") &&
+        iosLibraryViewModelSource.includes("func projectReportPDF(manifestID: String, expectedProjectID: String? = nil)") &&
+        iosBookmarksSource.includes("try await library.projectReportPDF(manifestID: report.id)") &&
         iosLibraryViewModelSource.includes("projectBookmarksByFolderID") &&
         iosLibraryViewModelSource.includes("func bookmarks(inFolder folderID: Int64)") &&
         iosLibraryViewModelSource.includes("repository.evidenceReferences(inFolder: folder.id)") &&
         iosUserDataStoreSource.includes("func evidenceReferences(inFolder folderID: Int64)") &&
-        iosBookmarksSource.includes('NavigationLink(value: ProjectOverviewSection.overview)') &&
+        iosBookmarksSource.includes("let sections = ProjectOverviewSection.allCases") &&
+        iosBookmarksSource.includes("projectSectionLink(section, compact: compact)") &&
+        iosBookmarksSource.includes("case .overview:") &&
         iosBookmarksSource.includes('ProjectContextView(folderID: folderID, isEditing: $isEditing)') &&
         iosBookmarksSource.includes('ProjectFactsView(folderID: folderID, isEditing: $isEditing)') &&
-        iosBookmarksSource.includes('projectSectionCard("Notes", systemImage: "note.text",') &&
+        iosBookmarksSource.includes('case .notebook: ("Notes", "note.text")') &&
         iosBookmarksSource.includes("projectNotebookDestination(projectID: projectID)") &&
-        iosBookmarksSource.includes("NavigationLink(value: ProjectOverviewSection.evidence)") &&
+        iosBookmarksSource.includes('case .evidence: ("Evidence", "bookmark")') &&
         iosBookmarksSource.includes(".navigationDestination(for: ProjectOverviewSection.self)") &&
         iosBookmarksSource.includes("case .evidence:\n            projectEvidenceDestination") &&
         iosBookmarksSource.includes("ProjectWorkflowView(folderID: folderID, initialTab: library.projectReviewTab(for: folderID))") &&
@@ -1188,10 +1191,10 @@ async function main() {
         workspaceScript.text.includes("await archiveProjects(selectedProjects)") &&
         workspaceScript.text.includes("await deleteArchivedProjects(selectedProjects)") &&
         workspaceScript.text.includes('deleteButton.textContent = `Delete ${selectedCount}`') &&
-        /membershipTombstones\.forEach\(\(record\)\s*=>\s*enqueueSyncMutation\(\{\s*projectSection:\s*record\s*\},\s*account,\s*\{\s*operationGroupID\s*\}\)\)/.test(workspaceScript.text) &&
-        /enqueueSyncMutation\(deletedProjectMutationForRecord\(project\),\s*account,\s*\{\s*operationGroupID\s*\}\)/.test(workspaceScript.text) &&
-        workspaceScript.text.includes("const deletedIDs = new Set()") &&
-        workspaceScript.text.includes("This cannot be undone."),
+        workspaceScript.text.includes("...membershipTombstones") &&
+        workspaceScript.text.includes("enqueueSyncMutation(deletedProjectMutationForRecord(project), account)") &&
+        workspaceScript.text.includes("await prepareRecoverableDeletion()") &&
+        workspaceScript.text.includes('confirmLabel: "Move to Trash"'),
       "Project panes omitted their shared bulk archive/delete selection flow."
     );
     assert(
@@ -1306,7 +1309,7 @@ async function main() {
       iosUserDataStoreSource.includes("private func folderSectionSyncTargets") &&
         iosUserDataStoreSource.includes('"folderClientID": target.folderClientID') &&
         iosUserDataStoreSource.includes('"folderType": target.folderType.rawValue') &&
-        iosUserDataStoreSource.includes("let evidenceReferences = try evidenceReferences(inFolder: id)") &&
+        iosUserDataStoreSource.includes("let evidenceReferences = folderType == .project ? [] : try evidenceReferences(inFolder: id)") &&
         iosUserDataStoreSource.includes("for reference in evidenceReferences") &&
         iosUserDataStoreSource.includes("codeVersion: reference.codeVersion") &&
         !iosUserDataStoreSource.includes('values: ["scope": "allFolders"]'),
@@ -1354,7 +1357,7 @@ async function main() {
     );
     await import("./research-divider-pointer.mjs");
     await import("./workspace-divider-keyboard.mjs");
-    const resetColumnWidthsStart = workspaceScript.text.indexOf("async function resetVisibleColumnWidths()");
+    const resetColumnWidthsStart = workspaceScript.text.indexOf("function restoreDefaultColumnOrder()");
     const resetColumnWidthsEnd = workspaceScript.text.indexOf("\nasync function closeAllColumns()", resetColumnWidthsStart);
     const resetColumnWidthsSource = workspaceScript.text.slice(resetColumnWidthsStart, resetColumnWidthsEnd);
     assert(
@@ -1365,7 +1368,9 @@ async function main() {
         resetColumnWidthsSource.includes("resetReportColumnWidths(report, syncReferenceReaderLayout)") &&
         resetColumnWidthsSource.includes("const order = orderedWorkspaceColumnIDs(defaultActivePaneIDs())") &&
         resetColumnWidthsSource.includes("readersByParent.get(id)") &&
-        resetColumnWidthsSource.includes("animateWorkspaceColumnMotion(before, {resize:true})") &&
+        resetColumnWidthsSource.includes("async function resetVisibleColumnWidths({ widths = true, order = true } = {})") &&
+        resetColumnWidthsSource.includes("if (order) restoreDefaultColumnOrder()") &&
+        resetColumnWidthsSource.includes("animateWorkspaceColumnMotion(before, { resize: widths })") &&
         !resetColumnWidthsSource.includes("scrollTo({ left: 0"),
       "Reset must restore default column widths and order and animate the layout."
     );
@@ -1470,7 +1475,7 @@ async function main() {
         workspaceScript.text.includes('openNewButton.setAttribute("aria-label", "Open in new Reader")') &&
         workspaceScript.text.includes('prependWorkspaceButtonIcon(openNewButton, "library-big")') &&
         workspaceScript.text.includes('actions.append(openNewButton, saveButton)') &&
-        workspaceScript.text.includes('void openSourceInReader(detail, paneIDForUtilityInstance(searchInstance), {') &&
+        workspaceScript.text.includes('await openSourceInReader(item, paneID, { sourceSurface: "search", isCurrent, forceNewReader') &&
         workspaceScript.text.includes('sourceSurface: "search"') &&
         workspaceScript.text.includes("function updateSearchDock") &&
         workspaceScript.text.includes("summary.hidden = !query;") &&
@@ -1489,7 +1494,7 @@ async function main() {
         !workspaceScript.text.includes('label.textContent = "Recently Viewed"') &&
         workspaceScript.text.includes('list.className = "search-history-list search-history-scroll-list search-jump-list"') &&
         workspaceScript.text.includes("async function openRecentlyViewedInReader(searchInstance, entry)") &&
-        workspaceScript.text.includes("await openSearchResultDetail(recentViewNavigationSource(entry), searchInstance)") &&
+        workspaceScript.text.includes("await openSearchResultDetail(recentViewNavigationSource(entry), searchInstance, { recentIdentity: recentViewIdentity(entry) })") &&
         workspaceScript.text.includes('console.warn("Could not open recently viewed section.", error)') &&
         workspaceScript.text.includes('presentWorkspaceIssue(error?.message || "This section could not be loaded. Try opening it again.")') &&
         workspaceScript.text.includes("for (let attempt = 0; attempt < 3 && !section; attempt += 1)") &&
@@ -1565,7 +1570,7 @@ async function main() {
         workspaceScript.text.includes("referenceSourceReaderID: sourceReader.id") &&
         workspaceScript.text.includes("placePaneAfter(paneIDForReader(sourceReader), paneIDForReader(targetReader))") &&
         workspaceScript.text.includes("inlineCodeReferencePhrases(text)") &&
-        workspaceScript.text.includes('./code-references.js?v=20261124-code-reference-links-v20') &&
+        /from\s+["']\.\/code-references\.js\?v=[^"']+["']/.test(workspaceScript.text) &&
         /from\s+["']\.\/sync-state\.js\?v=[^"']+["']/.test(workspaceScript.text) &&
         !workspaceScript.text.includes("const savedCount = settingsProjectSections") &&
         !workspaceScript.text.includes('swatch.className = "settings-project-swatch"') &&
@@ -1606,8 +1611,8 @@ async function main() {
       webRoot.text.includes('class="mobile-web-message"') &&
         webRoot.text.includes("Use a wider screen") &&
         webRoot.text.includes("This web workspace is designed for desktop and tablet screens.") &&
-        workspaceStyles.text.includes("@media (max-width: 767px) and (pointer: coarse)") &&
-        workspaceStyles.text.includes("body > .workspace-shell"),
+        phoneEntryStyles.text.includes("@media (max-width: 767px) and (pointer: coarse)") &&
+        phoneEntryStyles.text.includes("body > .workspace-shell"),
       "Phone-sized touch browsers should receive accurate desktop/tablet guidance."
     );
     assert(
@@ -1823,7 +1828,7 @@ async function main() {
     );
     assert(
       workspaceScript.text.includes("async function openSavedItemInReader(item, savedPaneID,") &&
-        workspaceScript.text.includes("void openSavedItemInReader(readerItem, paneID)") &&
+        workspaceScript.text.includes("void openSavedItemInReader(readerItem, paneID, { resultKey: row.dataset.savedEvidenceKey })") &&
         workspaceScript.text.includes("async function openSourceInReader(item, anchorPaneID = \"\", options = {})") &&
         workspaceScript.text.includes("readerMatchesSource(candidate, detail)") &&
         workspaceScript.text.includes("candidate.sourceAnchorPaneID === anchorPaneID") &&
@@ -1967,7 +1972,7 @@ async function main() {
     assert(
       !workspaceScript.text.includes("recentlyViewedSearchID: instance.id") &&
         workspaceScript.text.includes("async function openRecentlyViewedInReader(searchInstance, entry)") &&
-        workspaceScript.text.includes("await openSearchResultDetail(recentViewNavigationSource(entry), searchInstance)"),
+        workspaceScript.text.includes("await openSearchResultDetail(recentViewNavigationSource(entry), searchInstance, { recentIdentity: recentViewIdentity(entry) })"),
       "Recently Viewed should open its exact source through the Search detail flow."
     );
     const readerHeaderStyleSource =
@@ -2016,7 +2021,7 @@ async function main() {
         webRoot.text.includes("Pro is active. Projects, Notebook, Report, professional exports, offline access, and AI-assisted Research are unlocked.") &&
         webRoot.text.includes("Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 AI-assisted Research turns each month. Code reading and search remain free.") &&
         workspaceScript.text.includes("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.") &&
-        workspaceScript.text.includes('accountIdentityName.textContent = account.displayName || "per codes account"') &&
+        workspaceScript.text.includes('accountIdentityName.textContent = account.displayName || "Per Codes account"') &&
         workspaceScript.text.includes('accountIdentityEmail.textContent = account.email || "Email unavailable"') &&
         workspaceScript.text.includes('accountCopy.textContent = account ? "" : settingsAccountSummary(null)') &&
         workspaceScript.text.includes("signInButton.hidden = Boolean(account)") &&
@@ -2034,7 +2039,7 @@ async function main() {
         workspaceScript.text.includes("const renderSyncConflictReview = () => {") &&
         workspaceScript.text.includes('["Use server", false]') &&
         workspaceScript.text.includes('["Keep mine", true]') &&
-        workspaceScript.text.includes("per codes resolved every safe match automatically.") &&
+        workspaceScript.text.includes("Per Codes resolved every safe match automatically.") &&
         workspaceScript.text.includes("Use server keeps the latest synced copy. Keep mine uploads this device's copy as the newest version.") &&
         workspaceScript.text.includes('collapsedSettingsCardIDs.delete("settings-sync-conflicts-title")') &&
         workspaceScript.text.includes('card?.scrollIntoView({ block: "center", behavior: "smooth" });') &&
@@ -2218,7 +2223,7 @@ async function main() {
         workspaceScript.text.includes('sectionDetails: saved.sectionDetails && typeof saved.sectionDetails === "object" ? saved.sectionDetails : {}') &&
         workspaceScript.text.includes('sectionDetailAnchors: saved.sectionDetailAnchors && typeof saved.sectionDetailAnchors === "object" ? saved.sectionDetailAnchors : {}') &&
         workspaceScript.text.includes('searchLinkedReaders: saved.searchLinkedReaders && typeof saved.searchLinkedReaders === "object" ? saved.searchLinkedReaders : {}') &&
-        workspaceScript.text.includes("const deepLinkedSectionID = deepLinkedSectionIDFromLocation();") &&
+        workspaceScript.text.includes("const deepLinkedSectionID = sharedHeading || deepLinkedSectionIDFromLocation();") &&
         workspaceScript.text.includes("consumeBrowserSectionURL();") &&
         workspaceScript.text.includes("if (organizationInvitationTokenFromURL())") &&
         workspaceScript.text.includes("await renderWorkspace();"),
@@ -2403,7 +2408,7 @@ async function main() {
         !workspaceScript.text.includes("research-selection-menu") &&
         !workspaceScript.text.includes("Link to Note") &&
         workspaceScript.text.includes("selections: passages.map") &&
-        workspaceScript.text.includes('groupHeading.dataset.researchSelectionExclude = "true"') &&
+        /row\.className = "reader-section-heading-row authored-section-label";\s*row\.dataset\.researchSelectionExclude = "true"/.test(workspaceScript.text) &&
         workspaceScript.text.includes('sectionHeading.dataset.researchSelectionExclude = "true"') &&
         workspaceScript.text.includes('postResearch("/research/conversations/rename"') &&
         workspaceScript.text.includes('renameButton.title = "Rename conversation"') &&
@@ -2492,7 +2497,7 @@ async function main() {
         workspaceScript.text.includes("function mergeEquivalentSavedColumnRows") &&
         workspaceScript.text.includes("bookmark.annotationBlockID = blockID") &&
         workspaceScript.text.includes("item.annotationBlockID") &&
-        workspaceScript.text.includes("const combinedItems = mergeSavedColumnItems(savedItems, annotatedItems)") &&
+        workspaceScript.text.includes("const combinedItems = mergeSavedColumnItems([...savedItems, ...projectOnlyItems.values()], annotatedItems)") &&
         workspaceScript.text.includes("const page = await resolveSavedSearchPage({") &&
         workspaceScript.text.includes("limit: allSavedLimit,") &&
         workspaceScript.text.includes("shouldContinue: () => generation === viewGeneration && panel.isConnected") &&
@@ -2568,13 +2573,13 @@ async function main() {
         !workspaceScript.text.includes('const bookmarkWrapper = wrappers.find') &&
         workspaceScript.text.includes('syncImmediateBookmarkButton(marker, showSectionMarker, bookmarkActionLabel(showSectionMarker, project))') &&
         workspaceStyles.text.includes(".reader-section-saved-marker") &&
-        workspaceStyles.text.includes(".reader-section-saved-marker[hidden]") &&
+        /\.reader-section-saved-marker\)\[hidden\]\s*\{\s*display:\s*none/.test(workspaceStyles.text) &&
         !workspaceScript.text.includes("restoreReaderNotesSheet"),
       "Paragraph selection, immediate saving, or Reader saved markers no longer preserve passage identity."
     );
     assert(
       workspaceScript.text.includes("return openSavedItemInReader({...item,") &&
-        workspaceScript.text.includes('forceNewReader: !fromEvidence && currentColumnWorkflowView() !== \'notebook\''),
+        workspaceScript.text.includes('forceNewReader: forceNewReader || (!fromEvidence && currentColumnWorkflowView() !== \'notebook\')'),
       "Saved Evidence must reuse its own Reader in Research and the shared Reader in Notebook."
     );
     assert(
@@ -6427,10 +6432,10 @@ async function main() {
     );
 
     const internalConsole = await request("/internal");
-    assert(internalConsole.response.ok && internalConsole.text.includes("per codes Console"), "Local owner console did not load.");
+    assert(internalConsole.response.ok && internalConsole.text.includes("Per Codes Console"), "Local owner console did not load.");
     const adminConsole = await request("/admin/");
     assert(
-      adminConsole.response.ok && adminConsole.text.includes("per codes Console"),
+      adminConsole.response.ok && adminConsole.text.includes("Per Codes Console"),
       "The canonical owner console route did not load."
     );
     const unauthorizedInternalData = await request("/internal/evaluations/data", {
@@ -8944,7 +8949,7 @@ async function main() {
     assert(
       accountLimitResults.filter((result) => result.response.status === 422).length === 30 &&
         accountLimitResults.filter((result) => result.response.status === 429).length === 1,
-      "Verified account rate limiting did not aggregate concurrent requests across forwarded client addresses."
+      `Verified account rate limiting returned these statuses: ${JSON.stringify(accountLimitResults.map(result => result.response.status).sort())}.`
     );
 
     const adminLimitResults = await Promise.all(

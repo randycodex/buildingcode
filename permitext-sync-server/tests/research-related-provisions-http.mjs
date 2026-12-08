@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {assistantFixtureResponse,enableAssistantFixture} from './assistant-passage-provider-fixture.mjs';
 import {createServer} from 'node:http';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -8,11 +9,21 @@ Object.assign(process.env,{NODE_ENV:'test',VERCEL:'',VERCEL_ENV:'',PERMITEXT_TES
  PERMITEXT_SYNC_DATA_PATH:join(temporary,'sync.json'),PERMITEXT_LOCAL_PRIVATE_ASSET_PATH:join(temporary,'assets'),
  PERMITEXT_SYNC_GRANT_ADMIN_TOKEN:'synthetic-related-grant'});
 for(const name of ['OPENAI_API_KEY','DATABASE_URL','PERMITEXT_SYNC_DATABASE_URL','POSTGRES_URL','NEON_DATABASE_URL','BLOB_READ_WRITE_TOKEN','VERCEL_OIDC_TOKEN','PERMITEXT_RESEARCH_SEMANTIC_SEARCH'])delete process.env[name];
+enableAssistantFixture(temporary);
 const {handleRequest,publicSearchCatalogs,createFileStoreAdapter}=await import('../app.mjs');
 const server=createServer(handleRequest);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base=`http://127.0.0.1:${server.address().port}`;
-const realFetch=globalThis.fetch;let external=0,token;
-globalThis.fetch=(input,options)=>{const url=new URL(typeof input==='string'?input:input.url);if(url.origin!==base){external++;throw Error('External calls forbidden.');}return realFetch(input,options);};
+const realFetch=globalThis.fetch;let providerFixtures=0,token;
+globalThis.fetch=(input,options)=>{
+ const url=new URL(typeof input==='string'?input:input.url);
+ if(url.origin===base)return realFetch(input,options);
+ return assistantFixtureResponse(url,options,packet=>{
+   providerFixtures++;
+   assert.equal(packet.question,'Explain this selected passage.');
+   assert.equal(packet.attachedPassages.length,1);
+   return 'This selected provision refers to the applicable code. [S1]';
+ });
+};
 const userID='apple:related-owner';
 async function post(path,body,status=200,bearer=token){const response=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json',...(bearer?{authorization:`Bearer ${bearer}`}:{})},body:JSON.stringify({auth:{accountUserID:userID},...body})});const payload=await response.json();assert.equal(response.status,status,JSON.stringify(payload));return payload;}
 const context=conversation=>({conversationID:conversation.id,expectedRevision:conversation.revision,expectedEvidenceSetVersion:Number(conversation.evidenceSetVersion||1)});
@@ -25,7 +36,8 @@ try{
  const preview=(await post('/research/selections/review',{sectionID:String(source.id),codeVersion,reviewMode:'whole_section'})).selection;
  let conversation=(await post('/research/conversations/create',{analysisMode:'conversation_only',selections:[{sectionID:preview.sectionID,selectedText:preview.selectedText}]},201)).conversation;
  const adapter=createFileStoreAdapter();
- conversation=(await post('/research/conversations/message',{conversationID:conversation.id,question:'Explain this selected passage.',requestID:'related-original-answer'})).conversation;
+ conversation=(await post('/research/conversations/message',{...context(conversation),question:'Explain this selected passage.',requestID:'related-original-answer'})).conversation;
+ assert.equal(providerFixtures,1);
  const storedBefore=await adapter.read();
  const savedAnswers=structuredClone(storedBefore.researchAnswersByUserID[userID]);
  const before=structuredClone(storedBefore.researchConversationsByUserID[userID].find(item=>item.id===conversation.id));
@@ -76,6 +88,6 @@ try{
  assert(historicFound.candidates.length);assert(historicFound.candidates.every(item=>item.codeVersion===historicVersion),'A 2014 passage must not discover replacement 2022 provisions.');
  const enhancedHistoric=await post('/research/conversations/related',{...context(historicConversation),researchEngine:'v2',question:'Find related ramp landing requirements.'});
  assert(enhancedHistoric.candidates.length);assert(enhancedHistoric.candidates.every(item=>item.codeVersion===historicVersion));
- assert.equal(external,0);
- console.log('Related provisions: real parent/topic discovery, edition identity, unresolved references, read-only search, exact reviewed inclusion and stale revision guards passed. No provider calls.');
+ assert.equal(providerFixtures,1,'Related discovery, review and inclusion do not call a provider.');
+ console.log('Related provisions: parent/topic discovery, edition identity, unresolved references, read-only search, exact reviewed inclusion and stale revisions passed. Only the original answer used a local provider double.');
 }finally{globalThis.fetch=realFetch;await new Promise(resolve=>server.close(resolve));await rm(temporary,{recursive:true,force:true});}

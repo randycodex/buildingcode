@@ -21,7 +21,7 @@ Object.assign(button,{disabled:false,title:'Old private title',closest:()=>conta
 const body=new Element('body');
 const layoutControl=new Element('button');layoutControl.textContent='Reset layout';
 const state={get columnGroups(){privateReads++;return [{name:'Private group'}];}};
-const context=vm.createContext({renderProjectUpdateBadge(){},switchWorkflowView:view=>opened.push(view),toggleUtilityPane:key=>opened.push(key),workspaceActionsButton:button,detachedProjectWindow:false,workspacePrivatePresentationAllowed:()=>allowed,
+const context=vm.createContext({columnGroupingEnabled:false, workspaceMenu:null, syncProjectWorkspaceURL(){},renderProjectUpdateBadge(){},switchWorkflowView:view=>opened.push(view),toggleUtilityPane:key=>opened.push(key),workspaceActionsButton:button,detachedProjectWindow:false,workspacePrivatePresentationAllowed:()=>allowed,
  captureAccountRequest:()=>({userID:account?.userID}),isCurrentAccountRequest:()=>current,activeAccount:()=>account,isProAccount:()=>true,
  ensureSyncedContentForRender:async()=>({userID:account?.userID,workspacePresentationAccess:authority}),
  loadSyncedContent:async()=>({userID:account?.userID,workspacePresentationAccess:authority}),showWebNotice:async()=>{},
@@ -50,8 +50,9 @@ assert.ok(labels().includes('Sign in for Projects'));assert.ok(!labels().include
 account={userID:'owner'};authority='verified';allowed=true;
 context.renderWorkspaceTabs();assert.equal(label.textContent,'Private Project');assert.equal(button.disabled,false);
 await context.openWorkspaceContextMenu('project',button);
-assert.ok(labels().includes('Private Project'));assert.ok(labels().includes('Saved groups…'));assert.ok(!labels().includes('Manage Projects…'));
-assert.ok(!labels().includes('Context'),'Context has its own toolbar button');
+assert.ok(labels().includes('Private Project'));assert.ok(!labels().includes('Saved groups…'));
+context.columnGroupingEnabled=true;await context.openWorkspaceContextMenu('project',button);assert.ok(labels().includes('Saved groups…'));assert.ok(!labels().includes('Manage Projects…'));
+assert.ok(!labels().includes('Context'),'Workspace chooser contains workspace actions');
 assert.ok(!labels().includes('Settings'),'Settings has its own toolbar button');
 const readsBefore=privateReads;body.children=[];current=false;
 await context.openWorkspaceContextMenu('project',button);

@@ -12,15 +12,15 @@ function actual(name) {
 }
 const tools = shell.match(/<nav class="workflow-toolbar"[\s\S]*?<\/nav>/)[0];
 assert.match(tools,/data-workflow-tools="research"[\s\S]*id="toggle-notebook"[\s\S]*id="toggle-report"/);
-assert.match(shell, /id="toggle-context"[^>]*data-pro-only[^>]*aria-label="Context"[^>]*data-workspace-icon="book-a"><\/button>\s*<button[^>]*id="toggle-settings"/,
-  "The icon-only Context control sits immediately before Settings");
+assert.match(shell, /id="workspace-actions"[^>]*aria-controls="workspace-menu-panel"/);
+assert.match(actual("openWorkspaceMenu"), /\["project", "Project"\]/);
 assert.match(shell,/data-workflow-tools="research"[\s\S]*id="add-reader"[\s\S]*id="toggle-search"[\s\S]*id="toggle-analysis"/);
 assert.doesNotMatch(actual("renderSavedFolderContext"), /project-notebook-button|project-report-draft-button/);
 
 function button() {
   return { attributes: {}, disabled: false, setAttribute(key, value) { this.attributes[key] = value; } };
 }
-let reportOpen = false, contextOpen = false;
+let reportOpen = false;
 let reducedMotion = false, pinnedColumn = null;
 let project = { id: "a", name: "Alpha" };
 let allowed = true, privateAllowed = true, discard = true, heldOpen = null, requiresProject = false;
@@ -38,10 +38,10 @@ const track = {
   getBoundingClientRect: () => ({left: 0, right: 1400, width: 1400}),
   scrollTo: options => scrollRequests.push({...options})
 };
-const contextButton = button(), factsButton = button(), notebookButton = button(), reportButton = button();
+const factsButton = button(), notebookButton = button(), reportButton = button();
 const state = { notebooks: [], reportDrafts: [], paneOrder: [], paneWeights: {} };
 const c = vm.createContext({
-  state, toggleContextButton: contextButton, toggleFactsButton: factsButton, toggleNotebookButton: notebookButton, toggleReportButton: reportButton,
+  state, toggleFactsButton: factsButton, toggleNotebookButton: notebookButton, toggleReportButton: reportButton,
   toggleNotesListButton: button(),
   workspaceProject: () => project,
   workspacePrivatePresentationAllowed: () => privateAllowed,
@@ -53,7 +53,6 @@ const c = vm.createContext({
   projectHasOpenNotebook: value => state.notebooks.some(item => item.id === value.id),
   projectHasOpenReportDraft: () => reportOpen,
   reportScreen: {element: reportColumn,get projectID(){return project?.id;},isOpen:()=>reportOpen,close(){reportOpen=false;}},
-  projectDetailsScreen: {isOpen:()=>contextOpen},
   syncNotebookNoteTabs() {}, syncResearchNoteControls() {}, syncNotebookListControls() {},
   currentColumnWorkflowView: () => "research",
   paneIDForProjectNotebook: value => `notebook:${value.id}`,
@@ -82,15 +81,6 @@ vm.runInContext("let projectToolTogglePending = false, workspaceColumnNavigation
     "revealReportColumn", "scrollWorkspaceColumnIntoView"].map(actual).join("\n"), c);
 
 c.syncTopbarProjectToolStates();
-assert.equal(contextButton.disabled, false);
-assert.equal(contextButton.attributes["aria-expanded"], "false");
-contextOpen = true;
-c.syncTopbarProjectToolStates();
-assert.equal(contextButton.attributes["aria-expanded"], "true");
-assert.equal(contextButton.title, "Close Context · Alpha");
-contextOpen = false;
-c.syncTopbarProjectToolStates();
-assert.equal(contextButton.attributes["aria-expanded"], "false");
 assert.equal(factsButton.disabled, false);
 assert.equal(factsButton.attributes["aria-pressed"], "false");
 state.projectFactsOpen = true;
@@ -155,7 +145,7 @@ c.scrollWorkspaceColumnIntoView({
 });
 assert.deepEqual(scrollRequests.at(-1), {left:198,behavior:"smooth"}, "Reveal the full Assistant including its open sidebar.");
 const followingColumn=(left,right,collapsed=true)=>({
-  matches:()=>collapsed,
+  dataset:{},matches:()=>collapsed,
   getBoundingClientRect:()=>({left,right,width:right-left})
 });
 const reopened=followingColumn(650,1450,false);
@@ -194,15 +184,12 @@ const opening = c.openOrRevealProjectTool("notebook");
 assert.equal(notebookButton.disabled, true);
 assert.equal(reportButton.disabled, true);
 assert.equal(factsButton.disabled, true);
-assert.equal(contextButton.disabled, true);
 assert.equal(await c.openOrRevealProjectTool("notebook"), false, "Repeated clicks cannot create duplicate columns.");
 release(); await opening; heldOpen = null;
 assert.equal(state.notebooks.length, 1);
 assert.equal(notebookButton.disabled, false);
 
 project = null; c.syncTopbarProjectToolStates();
-assert.equal(contextButton.disabled, true);
-assert.equal(contextButton.attributes["aria-expanded"], "false");
 assert.equal(factsButton.disabled, true);
 assert.equal(factsButton.attributes["aria-pressed"], "false");
 assert.equal(notebookButton.disabled, true);
@@ -212,7 +199,6 @@ const before = calls.length;
 assert.equal(await c.openOrRevealProjectTool("report"), false);
 assert.equal(calls.length, before);
 requiresProject = true; c.syncTopbarProjectToolStates();
-assert.equal(contextButton.disabled, true, "Context requires a selected workspace");
 for (const [control, label] of [[factsButton, "Facts"], [notebookButton, "Notes"], [reportButton, "Report"]]) {
   assert.equal(control.disabled, false, `${label} remains clickable to explain the Project requirement`);
   assert.equal(control.attributes["aria-pressed"], "false");
@@ -234,7 +220,6 @@ c.syncTopbarProjectToolStates();
 assert.equal(notebookButton.disabled, false);
 assert.equal(reportButton.disabled, true);
 assert.equal(factsButton.disabled, false, "Shared Projects can open their read-only Facts.");
-assert.equal(contextButton.disabled, false, "Shared Projects can open their read-only Context.");
 assert.equal(await c.openOrRevealProjectTool("report"), false);
 
 // Closing the Saved host only removes that column in a Project workspace.

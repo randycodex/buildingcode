@@ -13,7 +13,7 @@ import { Menu } from "@mantine/core";
 import "@blocknote/mantine/style.css";
 import "./notebook.css";
 import { notebookReferenceBlocks } from "../public/notebook-passage-blocks.js";
-import { normalizeNotebookDocumentStyles, notebookFontSize, notebookFontSizes, notebookLineSpacings, notebookTextColor, notebookTextColors } from "../public/notebook-styles.js";
+import { normalizeNotebookDocumentStyles, notebookFontSize, notebookFontSizes, notebookHighlightColor, notebookHighlightColors, notebookLineSpacings, notebookTextColor, notebookTextColors } from "../public/notebook-styles.js";
 import { TableHandlesExtension } from '@blocknote/core/extensions';
 import { TextSelection } from "@tiptap/pm/state";
 import { addColumnAfter, addRowAfter, deleteColumn, deleteRow, selectedRect } from "@tiptap/pm/tables";
@@ -126,7 +126,7 @@ const PermitextReference = createReactInlineContentSpec(
         values: [...notebookReferenceKinds]
       },
       referenceID: { default: "" },
-      label: { default: "Linked per codes item" }
+      label: { default: "Linked Per Codes item" }
     },
     content: "none"
   },
@@ -202,17 +202,31 @@ const notebookBlockSpecs = Object.fromEntries(
   })
 );
 
-// Keep the normal color parser and renderer, and recognize semantic highlights
-// from copied HTML as the same supported yellow highlight used by the toolbar.
-const backgroundColorSpec = defaultStyleSpecs.backgroundColor;
-const notebookBackgroundColor = {...backgroundColorSpec, implementation: {
-  ...backgroundColorSpec.implementation,
-  mark: backgroundColorSpec.implementation.mark.extend({
-    parseHTML() {
-      return [{tag: "mark", getAttrs: () => ({stringValue: "yellow"})}, ...(this.parent?.() || [])];
+const notebookBackgroundColor = createStyleSpec({type: "backgroundColor", propSchema: "string"}, {
+  render: value => {
+    const dom = document.createElement("span");
+    const color = notebookHighlightColors[notebookHighlightColor(value)];
+    if (color) {
+      dom.style.setProperty("--notebook-highlight-light", color.light);
+      dom.style.setProperty("--notebook-highlight-dark", color.dark);
     }
-  })
-}};
+    return {dom, contentDOM: dom};
+  },
+  toExternalHTML: value => {
+    const dom = document.createElement("mark");
+    const color = notebookHighlightColors[value];
+    if (color) {
+      dom.dataset.notebookHighlight = value;
+      dom.style.backgroundColor = color.light;
+      dom.style.color = "#171717";
+    }
+    return {dom, contentDOM: dom};
+  },
+  parse: element => {
+    if (element.tagName === "MARK") return notebookHighlightColor(element.dataset.notebookHighlight || "yellow");
+    if (element.style.backgroundColor) return notebookHighlightColor(element.style.backgroundColor);
+  }
+});
 const notebookSuperscript = createStyleSpec({type: "superscript", propSchema: "boolean"}, {
   render: () => {
     const dom = document.createElement("sup");
@@ -480,6 +494,17 @@ function PermitextFormattingToolbar({ editor, options }) {
     textColorChoices,
     value => value === "default" ? editor.removeStyles({textColor: ""}) : editor.addStyles({textColor: value}),
     !inlineSelection);
+  const highlightMenu = formatMenu("Highlight",
+    React.createElement("span", {className:"notebook-format-highlight", "aria-hidden":"true"},
+      icon(["M5 12l6-8 5 4-6 8-5-4Z", "M5 12l-2 5h6", "M2 19h15"])),
+    [{value:"default", label:"No highlight", selected:!state.styles.backgroundColor},
+      ...Object.entries(notebookHighlightColors).map(([value, color]) => ({value,
+        selected:state.styles.backgroundColor === value,
+        label:React.createElement("span", {className:"notebook-format-color-option"},
+          React.createElement("span", {className:"notebook-format-color-swatch", "aria-hidden":"true", style:{backgroundColor:color.light}}), color.label)
+      }))],
+    value => value === "default" ? editor.removeStyles({backgroundColor:""}) : editor.addStyles({backgroundColor:value}),
+    !inlineSelection);
   const spacing = first?.props?.lineSpacing || 'normal';
   const spacingMenu = formatMenu("Line spacing",
     icon(["M5 3v14M2 6l3-3 3 3M2 14l3 3 3-3", "M11 4h7m-7 6h7m-7 6h7"]),
@@ -529,18 +554,7 @@ function PermitextFormattingToolbar({ editor, options }) {
     styleButton("italic", "Italic", React.createElement("em", null, "I")),
     styleButton("underline", "Underline", React.createElement("u", null, "U")),
     styleButton("strike", "Strikethrough", React.createElement("s", null, "S")),
-    textColorMenu,
-    React.createElement("button", {
-      type: "button", className: "notebook-format-button notebook-format-highlight",
-      title: "Highlight", "aria-label": "Highlight", "aria-pressed": state.styles.backgroundColor === "yellow",
-      disabled: !state.editable || !inlineSelection,
-      onMouseDown: event => event.preventDefault(),
-      onClick: () => {
-        editor.focus();
-        if (state.styles.backgroundColor === "yellow") editor.removeStyles({backgroundColor: "yellow"});
-        else editor.addStyles({backgroundColor: "yellow"});
-      }
-    }, icon(["M5 12l6-8 5 4-6 8-5-4Z", "M5 12l-2 5h6", "M2 19h15"]))),
+    textColorMenu, highlightMenu),
     group('Paragraph',
     listButton("bulletListItem", "Bulleted list", icon(["M7 5h10M7 10h10M7 15h10", "M3 4.5h.5v.5H3zM3 9.5h.5v.5H3zM3 14.5h.5v.5H3z"])),
     listButton("numberedListItem", "Numbered list", icon(["M8 5h9M8 10h9M8 15h9", "M2 3h1v4M2 9c3-2 3 1 0 3h3M2 15h2l-1 1c3 0 2 3-1 2"])),

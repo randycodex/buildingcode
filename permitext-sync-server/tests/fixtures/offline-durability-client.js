@@ -2,7 +2,7 @@ import * as storage from "/offline-storage.js";
 const allowed = new Set(["saveNotebookDraft", "loadNotebookDraft", "beginNotebookDraftSave", "acknowledgeNotebookDraft",
   "pendingNotebookDrafts", "saveNotebookProjectSnapshot", "saveNotebookCardSnapshot", "loadNotebookProjectSnapshot", "stageNotebookImage",
   "resolveNotebookDraftCopiesAfterReview", "rebaseNotebookDraftAfterReview",
-  "markNotebookImageUploaded", "notebookImageRecord", "offlineAccountRecoverySnapshot", "deleteOfflineAccountData", "removeOfflineLibrary",
+  "markNotebookImageUploadError", "markNotebookImageUploaded", "notebookImageRecord", "offlineAccountRecoverySnapshot", "deleteOfflineAccountData", "removeOfflineLibrary",
   "disableOfflineFeature", "fixtureFailedPublicCleanup"]);
 
 // Fault injection exists only on this dedicated synthetic origin. The actual

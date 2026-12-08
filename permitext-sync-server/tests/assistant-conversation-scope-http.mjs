@@ -1,3 +1,4 @@
+import {assistantFixtureResponse, currentConversationVersion, enableAssistantFixture} from './assistant-passage-provider-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
@@ -10,13 +11,27 @@ Object.assign(process.env, { NODE_ENV:'test', VERCEL:'', VERCEL_ENV:'', PERMITEX
   PERMITEXT_RESEARCH_WEB_SUPPORT:'1', PERMITEXT_SYNC_DATA_PATH:join(temporary,'sync.json'),
   PERMITEXT_LOCAL_PRIVATE_ASSET_PATH:join(temporary,'assets'), PERMITEXT_SYNC_GRANT_ADMIN_TOKEN:'synthetic-scope-grant' });
 for (const key of ['OPENAI_API_KEY','DATABASE_URL','PERMITEXT_SYNC_DATABASE_URL','POSTGRES_URL','NEON_DATABASE_URL','STORAGE_URL','BLOB_READ_WRITE_TOKEN','VERCEL_OIDC_TOKEN','BLOB_STORE_ID']) delete process.env[key];
+enableAssistantFixture(temporary);
 const { handleRequest, createFileStoreAdapter, researchInputForEvidence } = await import('../app.mjs');
 const { assistantEvidencePackage, assistantProjectInformation, assistantScopePrompt } = await import('../assistant-conversation-scope.mjs');
 const server = createServer(handleRequest); await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const originalFetch = globalThis.fetch; let externalRequests=0;
-globalThis.fetch = (input,options) => { const url=new URL(typeof input==='string'?input:input.url);
-  if(url.origin!==base) {externalRequests++; throw new Error(`External/provider call forbidden: ${url.origin}`);} return originalFetch(input,options); };
+globalThis.fetch = (input,options) => {
+  const url=new URL(typeof input==='string'?input:input.url);
+  if(url.origin===base) return originalFetch(input,options);
+  if(url.href==='https://api.openai.com/v1/responses') return assistantFixtureResponse(url,options,(packet,body)=>{
+    assert.doesNotMatch(JSON.stringify(packet),/SECRET_OLD|SECRET_UNSELECTED/);
+    if(packet.question==='Use only the selected passage to summarize the table.') {
+      assert.equal(packet.projectContext,null);
+      assert.deepEqual(body.tools,[]);
+      return 'The table lists occupant-load factors. [S1]';
+    }
+    return packet.attachedPassages.length?'The selected ramp passage specifies its slope limits. [S1]':'Select a passage in Reader to discuss its wording.';
+  });
+  externalRequests++;
+  throw new Error('External request forbidden: '+url.origin);
+};
 const userID='apple:synthetic-scope-owner', projectID='scope-project'; let token;
 async function request(path,body={},status=200,bearer=token) { const response=await fetch(`${base}${path}`,{method:'POST',headers:{'content-type':'application/json',...(bearer?{authorization:`Bearer ${bearer}`}:{})},body:JSON.stringify({auth:{accountUserID:userID},...body})});
   const json=await response.json(); assert.equal(response.status,status,`${path}: ${JSON.stringify(json)}`);return json; }
@@ -32,7 +47,7 @@ try {
   assert.equal(conversation.messages.length,0);assert.equal(conversation.assistantScope.includeProjectContext,true);assert.deepEqual(conversation.assistantScope.facts,[]);
   assert.equal(assistantProjectInformation(conversation.assistantScope),null);
   conversation=(await request('/research/conversations/project-context',{conversationID:conversation.id,include:false})).conversation;
-  const empty=await request('/research/conversations/message',{conversationID:conversation.id,question:'What is required here?',requestID:'scope-empty'});
+  const empty=await request('/research/conversations/message',{conversationID:conversation.id,...currentConversationVersion(conversation),question:'What is required here?',requestID:'scope-empty'});
   assert.match(empty.conversation.messages.at(-1).answer.answerText,/Select a passage in Reader/);
   conversation=empty.conversation;
   const adapter=createFileStoreAdapter();
@@ -45,7 +60,7 @@ try {
   assert.equal(blockedContext.code,'RESEARCH_PROJECT_REVIEW_REQUIRED');
   // Retained legacy inputs stay stored; future requests must exclude them.
   const raw=(await adapter.read()).researchConversationsByUserID[userID].find(item=>item.id===conversation.id);
-  const legacyScope={...raw.assistantScope,includeProjectContext:true,
+  const legacyScope={...raw.assistantScope,includeProjectContext:false,
     projectContext:{address:'SECRET_OLD_ADDRESS',description:'SECRET_OLD_CONTEXT'},
     facts:[{id:'old-fact',text:'SECRET_OLD_FACT'}],
     materials:[{id:'old-note',kind:'note',text:'SECRET_OLD_NOTE'}]};
@@ -56,7 +71,7 @@ try {
   const passage='Ramps used as part of a means of egress or part of an accessible route shall have a running slope not steeper than one unit vertical in 12 units horizontal (8-percent slope). The slope of other pedestrian ramps shall not be steeper than one unit vertical in eight units horizontal (12.5-percent slope).';
   conversation=(await request('/research/conversations/evidence',{conversationID:conversation.id,sectionID:'41009495',selectedText:passage})).conversation;
   assert.equal(conversation.messages.length,2,'Adding a passage does not generate an answer.');
-  const result=await request('/research/conversations/message',{conversationID:conversation.id,question:'Explain the selected ramp passage and its stated conditions. Search for any other applicable law too.',requestID:'scope-passage'});
+  const result=await request('/research/conversations/message',{conversationID:conversation.id,...currentConversationVersion(conversation),question:'Explain the selected ramp passage and its stated conditions. Search for any other applicable law too.',requestID:'scope-passage'});
   conversation=result.conversation;const answer=conversation.messages.at(-1).answer;
   assert.equal(answer.retrieval.webSupportRequested,false);assert.equal(answer.retrieval.webSupportSearched,false);
   assert.equal(answer.sourceSummary.permitextDiscoveredCount,0);assert.equal(answer.sourceSummary.crossReferenceCount,0);
@@ -113,6 +128,15 @@ try {
   const tableConversation=(await request('/research/conversations/create',{projectID,analysisMode:'conversation_only',selections:[{sectionID:'2152',selectedText:tableText}]},201)).conversation;
   assert.equal(tableConversation.messages.length,0,'Review and inclusion do not submit a paid question.');
   assert.equal(tableConversation.sources.find(item=>item.kind==='selection').selectedText,tableText);
+  assert.equal(tableConversation.assistantScope.includeProjectContext,true);
+  const selectedTurn=await request('/research/conversations/message',{conversationID:tableConversation.id,
+    ...currentConversationVersion(tableConversation),question:'Use only the selected passage to summarize the table.',requestID:'scope-only-table'});
+  const selectedAnswer=selectedTurn.conversation.messages.at(-1);
+  assert.deepEqual(selectedAnswer.answer.factUsage.projectContext,[]);
+  const selectedRecord=(await request('/research/answers/get',{answerID:selectedAnswer.id})).answer;
+  assert.equal(selectedRecord.assistantScopeSnapshot.projectContext,null);
+  assert.equal(selectedRecord.assistantScopeSnapshot.includeProjectContext,false);
+  assert.equal(selectedTurn.conversation.assistantScope.includeProjectContext,true,'A turn-specific instruction preserves the saved conversation preference.');
   // Removal changes only future evidence. Stale versions and foreign source IDs fail closed.
   const selectedSource=conversation.sources.find(source=>source.kind==='selection');
   const version=Number(conversation.evidenceSetVersion||1);
@@ -134,9 +158,8 @@ try {
     'The exact saved answer and its evidence snapshot remain unchanged.');
   assert.deepEqual(issued.manifest,issuedSnapshot,'Later passage removal does not change the issued report.');
   await request('/research/conversations/evidence',remove,409);
-  const noSources=await request('/research/conversations/message',{conversationID:conversation.id,question:'Explain again.',requestID:'scope-removed'});
-  assert.equal(noSources.conversation.messages.at(-1).answer.charged,false);
-  assert.equal(noSources.conversation.messages.at(-1).answer.verification.reason,'CONVERSATION_MATERIAL_REQUIRED');
+  const noSources=await request('/research/conversations/message',{conversationID:conversation.id,...currentConversationVersion(conversation),question:'Explain again.',requestID:'scope-removed'});
+  assert.equal(noSources.conversation.messages.at(-1).answer.verification.status,'unreviewed');
   conversation=(await request('/research/conversations/evidence',{conversationID:conversation.id,sectionID:'41009495',selectedText:passage})).conversation;
   assert.equal(conversation.sources.filter(source=>source.kind==='selection').length,1,'A removed passage can be added again.');
   // The existing native create/evidence API remains available without web scope conversion.

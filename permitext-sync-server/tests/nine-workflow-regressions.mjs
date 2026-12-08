@@ -33,7 +33,7 @@ await notes.ensureNotebookTabCatalog({refresh:true});assert.equal(reads,1);asser
 
 // #4: Moving linked columns together never adds explicitly removed group members back.
 const groups=vm.createContext({state:{columnGroups:[{id:'g',paneIDs:['search'],columns:{}}]},normalizeColumnGroups:x=>x,
- savedEvidenceColumnGroup:()=>[],basePaneGroupForMove:()=>['search','detail'],newUtilityInstance(){throw Error('Unexpected legacy conversion');}});
+ sourceResultReaderOwner:()=>null,savedEvidenceColumnGroup:()=>[],basePaneGroupForMove:()=>['search','detail'],newUtilityInstance(){throw Error('Unexpected legacy conversion');}});
 vm.runInContext(extract('function reconcileColumnGroups(','function paneGroupForMove('),groups);
 groups.reconcileColumnGroups(['search','detail']);assert.deepEqual(Array.from(groups.state.columnGroups[0].paneIDs),['search']);
 
@@ -43,10 +43,12 @@ const draft={id:'report',blocks:[]};
 const queue=vm.createContext({structuredClone,disposed:false,isCurrentAccountRequest:()=>true,requestIdentity:{},requestWorkspaceID:'workspace',
  activeWorkspaceID:'workspace',activeDraft:draft,generatingReport:false,deletingReport:false,projectID:'project',
  accountContextChangedError:()=>Error('Changed'),saveDraft:async()=>{if(++saves===1)await saving;return true;},
- prepareReportNoteSources:async()=>{},appendUniqueReportSources:(d,s)=>{for(const source of s)if(!d.blocks.some(b=>b.id===source.id))d.blocks.push(source);},setDirty(){},renderWorkspaceContent(){}});
+ outlineController:null,reportInsertion:{capture:()=>({}),advance(){},selected:()=>null},
+ prepareReportNoteSources:async()=>{},appendUniqueReportSources:(d,s)=>{const added=s.filter(item=>!d.blocks.some(b=>b.id===item.id));d.blocks.push(...added);return added;},setDirty(){},renderWorkspaceContent(){}});
 const start=app.indexOf('    addSources(draftID, selectedSources) {');
 const method=app.slice(start,app.indexOf('    async confirmDiscardIfNeeded()',start));
-vm.runInContext('let sourceAddition=Promise.resolve(); const mount={'+method+'};globalThis.add=mount.addSources;',queue);
+const sourceQueue=extract('  let sourceMutation = Promise.resolve();','  const mountState = {');
+vm.runInContext(sourceQueue+'\nconst mount={'+method+'};globalThis.add=mount.addSources;',queue);
 const first=queue.add('report',[{id:'one'}]),second=queue.add('report',[{id:'two'}]);
 releaseSave();await Promise.all([first,second]);assert.deepEqual(draft.blocks.map(b=>b.id),['one','two']);
 queue.activeWorkspaceID='other';await assert.rejects(queue.add('report',[{id:'wrong'}]),/Changed/);

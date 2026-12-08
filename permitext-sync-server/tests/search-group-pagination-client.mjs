@@ -100,6 +100,9 @@ const make = () => {
   scroll();
   assert.equal(f.requests.length, 0, "Scrolling ignores a distant footer or a collapsed edition");
   footer(current).bounds = { top: 950, bottom: 1000 };
+  scroll();
+  assert.equal(f.requests.length, 0, "A footer just outside the viewport does not load while scrolling starts");
+  footer(current).bounds = { top: 880, bottom: 930 };
   f.results.dataset.restoringSearch = "true";
   scroll();
   assert.equal(f.requests.length, 0, "Restoring scroll position does not start another page");
@@ -112,14 +115,14 @@ const make = () => {
   f.respond(() => new Promise(done => { resolve = done; }));
   scroll();
   scroll();
-  assert.equal(f.requests.length, 1, "Scrolling starts one request for the nearby expanded edition");
+  assert.equal(f.requests.length, 1, "Scrolling starts one request once the expanded edition's footer is visible");
   assert.deepEqual(JSON.parse(f.requests[0].url.searchParams.get("resultSource")), { codePrefix: "BC", codeVersion: "2022" });
   resolve({ results: [{ id: 6, codePrefix: "BC", codeVersion: "2022" }], hasMore: true, nextOffset: 6, nextCandidateOffset: 10, cursorKind: "candidate" });
   await new Promise(setImmediate);
   assert.equal(current.loadedPages, 2);
   assert.equal(historical.loadedPages, 1);
   assert.equal(f.requests.length, 1, "Appending a batch does not schedule another fetch by itself");
-  footer(current).bounds = { top: 950, bottom: 1000 };
+  footer(current).bounds = { top: 880, bottom: 930 };
   f.respond(async () => { throw new Error("Offline"); });
   scroll();
   await new Promise(setImmediate);

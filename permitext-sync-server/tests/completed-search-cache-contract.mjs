@@ -6,20 +6,21 @@ import {join} from 'node:path';
 const base = new URL('../../NYC CC APP/permitext/', import.meta.url);
 const models = await readFile(new URL('Models/CodeModels.swift', base), 'utf8');
 const cache = await readFile(new URL('Data/CompletedSearchCache.swift', base), 'utf8');
-function declaration(name) {
- const start = models.indexOf(name);
+const searchPresentation = await readFile(new URL('Models/NativeSearchResultPresentation.swift', base), 'utf8');
+function declaration(name, source = models) {
+ const start = source.indexOf(name);
  assert.ok(start >= 0);
  let depth = 0, opened = false;
- for (let i = start; i < models.length; i++) {
-  if (models[i] === '{') { depth++; opened = true; }
-  if (models[i] === '}' && --depth === 0 && opened) return models.slice(start, i + 1);
-  if (models[i] !== '}') continue;
+ for (let i = start; i < source.length; i++) {
+  if (source[i] === '{') { depth++; opened = true; }
+  if (source[i] === '}' && --depth === 0 && opened) return source.slice(start, i + 1);
+  if (source[i] !== '}') continue;
  }
  throw new Error(`Unclosed ${name}`);
 }
 // These models contain no braces in string literals other than balanced interpolation.
 const result = declaration('struct CodeSearchResult:').replace(/    var displayTitle: String \{[\s\S]*?\n    \}/, '');
-const sourceModels = [declaration('enum CodeSectionKind:'), declaration('struct CodeSectionCategory:'), result].join('\n');
+const sourceModels = [declaration('enum CodeSectionKind:'), declaration('struct CodeSectionCategory:'), declaration('struct NativeFireCodeSubsection:', searchPresentation), result].join('\n');
 const dir = await mkdtemp(join(tmpdir(), 'permitext-search-cache-'));
 try {
  const path = join(dir, 'Verify.swift');

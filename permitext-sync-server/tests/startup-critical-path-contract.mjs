@@ -28,6 +28,7 @@ async function sample(start, { chapterMs = 120, trustMs = 200, failCatalogs = fa
   const sandbox = {
     console: { warn: noop }, Promise, Map, Set, Math, Number, JSON,
     publicCodeRevision: createPublicCodeRevisionController({fetchRevision: async () => ({corpusRevision: "a".repeat(64)}), onInvalidate: noop}),
+    URL, location: new URL("http://127.0.0.1/workspace"),
     detachedWorkboardRoute: false, detachedProjectWindow: false,
     pendingProjectWorkspaceLink:namedProject ? {slug:'synthetic-project'} : null, projectURLStartupReady:false,
     refreshProjectURLCatalog() {if(namedProject)events.push('project-url-catalog');},
@@ -115,7 +116,7 @@ const failedProfile = await sample(actualStart, { failProfile: true });
 assert.deepEqual(failedProfile.events, expectedEvents, "Profile setup failure must not prevent pending intents from resuming after the workspace renders.");
 for (const intent of [{upgradeReturn:true},{retainedUpgrade:true}]) {
   const upgrade = await sample(actualStart, intent);
-  assert.deepEqual(upgrade.events, expectedEvents.filter(event => event !== "profile"), "Authentication with a Pro intent proceeds to checkout review without a profile setup detour.");
+  assert.deepEqual(upgrade.events, expectedEvents, "Authentication with a Pro intent offers account setup before resuming checkout review.");
 }
 for (const savedColumns of [[],["saved-reader","saved-search"]]) {
   const pro = await sample(actualStart,{pro:true,savedColumns});

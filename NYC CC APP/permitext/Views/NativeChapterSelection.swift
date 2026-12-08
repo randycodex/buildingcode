@@ -103,7 +103,7 @@ struct NativeChapterSelectionTarget: Equatable {
 /// Tracks selection in document coordinates without publishing any drag state to SwiftUI.
 /// Only mounted text views draw a highlight, and only the final selection resolves citations.
 @MainActor
-final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDelegate, UIEditMenuInteractionDelegate,
+final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDelegate, @MainActor UIEditMenuInteractionDelegate,
     UIPopoverPresentationControllerDelegate {
     private struct MountedText {
         weak var view: RichTextView?
@@ -726,7 +726,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             nativeView.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.dismissMenu() }
             nativeView.selectedTextRange = nil
             nativeView.isSelectable = false
-            nativeView.resignFirstResponder()
+            _ = nativeView.resignFirstResponder()
         }
     }
 

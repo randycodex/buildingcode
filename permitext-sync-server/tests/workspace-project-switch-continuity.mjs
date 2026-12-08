@@ -13,7 +13,7 @@ function fixture() {
   const document={documentElement:{setAttribute:(key,value)=>attributes.set(key,value),removeAttribute:key=>attributes.delete(key)}};
   const presentation=createWorkspaceViewPresentation(document);
   const c=vm.createContext({activeWorkspaceID:'a',state:{workflowNavigationGeneration:0,trackScrollLeft:0},accountCurrent:true,
-    workspaceRegistry:{activeWorkspaceID:'a',workspaces:[{id:'a',projectID:'a',name:'A'},{id:'b',projectID:'b',name:'B'},{id:'c',projectID:'c',name:'C'}]},
+    workspacePaneViewportRestore:null,pendingProjectWorkspaceLink:null,closeWorkspaceContextMenu(){},workspaceRegistry:{activeWorkspaceID:'a',workspaces:[{id:'a',projectID:'a',name:'A'},{id:'b',projectID:'b',name:'B'},{id:'c',projectID:'c',name:'C'}]},
     captureAccountRequest:()=>1,isCurrentAccountRequest:()=>c.accountCurrent,
     confirmWorkspaceTransition:async()=>{events.push('preserve:'+c.activeWorkspaceID);return true;},
     loadWorkspaceSnapshot:id=>({id,trackScrollLeft:id==='b'?130:250}),

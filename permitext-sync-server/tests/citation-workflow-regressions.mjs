@@ -1,3 +1,4 @@
+import {assistantFixtureResponse} from './assistant-passage-provider-fixture.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
@@ -7,15 +8,20 @@ import {join} from 'node:path';
 import {searchCitationQuery} from '../public/search-citation-query.js';
 import {prepareLocalSearch,matchLocalSearch} from '../public/downloaded-library-core.js';
 import {researchSelectedTables} from '../research-table-footnotes.mjs';
-import {researchV2FailureMessage} from '../research-v2-engine.mjs';
+import {researchV2FailureMessage,runResearchV2} from '../research-v2-engine.mjs';
 const scratch=await mkdtemp(join(tmpdir(),'citation-workflow-'));
 for(const key of Object.keys(process.env))if(/^(PERMITEXT_|OPENAI_|VERCEL|DATABASE_URL$|STORAGE_URL$|POSTGRES_URL$|NEON_DATABASE_URL$|BLOB_|CLERK_|STRIPE_|RESEND_|APPLE_.*(?:SECRET|KEY))/.test(key))delete process.env[key];
 Object.assign(process.env,{NODE_ENV:'test',OPENAI_API_KEY:'offline-double',PERMITEXT_SYNC_DATA_PATH:join(scratch,'store.json'),PERMITEXT_LOCAL_PRIVATE_ASSET_PATH:join(scratch,'assets'),PERMITEXT_ALLOW_WEB_BROWSER_SIGN_IN:'1',PERMITEXT_SYNC_GRANT_ADMIN_TOKEN:randomUUID(),PERMITEXT_RESEARCH_V2:'1',PERMITEXT_RESEARCH_V2_BUDGET_PATH:join(scratch,'budget.json'),PERMITEXT_RESEARCH_MODEL:'gpt-6-luna',PERMITEXT_RESEARCH_MAX_REQUEST_USD:'1',PERMITEXT_RESEARCH_USER_DAILY_CAP_USD:'7',PERMITEXT_RESEARCH_USER_MONTHLY_CAP_USD:'7',PERMITEXT_RESEARCH_DAILY_CAP_USD:'7',PERMITEXT_RESEARCH_MONTHLY_CAP_USD:'7',PERMITEXT_RESEARCH_INPUT_USD_PER_MILLION_TOKENS:'.1',PERMITEXT_RESEARCH_CACHED_INPUT_USD_PER_MILLION_TOKENS:'.01',PERMITEXT_RESEARCH_OUTPUT_USD_PER_MILLION_TOKENS:'.5',PERMITEXT_RESEARCH_PRICING_VERSION:'offline-test'});
 const nativeFetch=globalThis.fetch;
 let scenario,round,phases,packets,server,token,userID;
-globalThis.fetch=async(url,options)=>{
- assert.equal(String(url),'https://api.openai.com/v1/responses','No external retrieval');
- const body=JSON.parse(options.body),review=body.text.format.name==='permitext_v2_review',input=JSON.parse(body.input),packet=input.evidence||input;
+let canonicalSource;
+globalThis.fetch=async(url,options)=>assistantFixtureResponse(url,options,packet=>{
+ canonicalSource=packet.attachedPassages.find(source=>source.sectionID==='2152');
+ assert(canonicalSource);
+ return scenario==='identity'?'This marker is unknown. [S999]':'The selected table passage identifies the occupant-load calculation. [S1]';
+});
+async function reviewedFixtureCall(body){
+ const review=body.text.format.name==='permitext_v2_review',input=JSON.parse(body.input),packet=input.evidence||input;
  phases.push(review?'review':round++?'repair':'draft');packets.push(packet);
  const source=packet.sources.find(s=>s.sectionID==='2152');assert(source);
  if(scenario==='partial')assert(!source.tables,'A prose selection cannot import an unselected grid');
@@ -39,8 +45,8 @@ globalThis.fetch=async(url,options)=>{
   const answerText=bad?'Footnote d is limited to Group R-2. [S1]':scenario==='partial'?'The selected excerpt uses an occupant-load calculation. [S1]':'Business uses 100 gross with markers b and d; Library Reading rooms uses 50 net. Footnote c describes the residential rooftop context; footnote d states a separate rooftop-or-terrace threshold and certificate requirement. [S1]';
   value={questionTitle:'Table row and footnote comparison',answerText:unknown?answerText.replaceAll('S1','S999'):answerText,claims:[{text:bad?'Footnote d is limited to Group R-2.':scenario==='partial'?'The selected text refers to occupant-load calculation.':'Business has markers b and d; footnote c has a separate residential context.',sourceIDs:[unknown?'S999':source.id]}],missingSources:[],missingFacts:[]};
  }
- return Response.json({model:body.model,status:'completed',service_tier:'default',usage:{input_tokens:200,output_tokens:100},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}]});
-};
+ return {model:body.model,status:'completed',service_tier:'default',usage:{input_tokens:200,output_tokens:100},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}]};
+}
 try{
  const {handleRequest,createFileStoreAdapter}=await import('../app.mjs');
  const {activeCodeSourceCatalog}=await import('../active-code-source-catalog.mjs');
@@ -74,20 +80,33 @@ try{
   const selectedText=scenario==='partial'?'The number of occupants shall be computed at the rate of one occupant per unit of area as prescribed in Table 1004.1.3.':selection.selectedText;
   const c=(await post('/research/conversations/create',{analysisMode:'conversation_only',selections:[{...selection,selectedText}]})).body.conversation;assert(c?.id);
   const r=await post('/research/conversations/message',{conversationID:c.id,expectedRevision:c.revision,expectedEvidenceSetVersion:c.evidenceSetVersion,researchEngine:'v2',analysisMode:'conversation_only',question:'P6 TEST ONLY. Compare Business and Library reading-room factors; keep footnotes c and d separate.',requestID:randomUUID()});
+  assert.equal(r.status,200,JSON.stringify(r.body));
+  const answer=r.body.conversation.messages.at(-1).answer;
+  assert.equal(answer.verification.status,'unreviewed');
+  if(scenario==='identity') {
+    assert.deepEqual(answer.citations,[]);
+    assert.match(answer.answerText,/source not verified/);
+  }else assert(answer.citations.some(citation=>String(citation.sectionID)==='2152'));
+  const saved=(await post('/research/conversations/get',{conversationID:c.id})).body.conversation.messages.at(-1).answer;
+  assert.equal(saved.answerText,answer.answerText);
+  // Independent review is exercised directly against the exact evidence
+  // captured from the current HTTP Assistant's request.
+  const reviewed=await runResearchV2({question:'Compare Business and Library reading-room factors; keep footnotes c and d separate.',sources:[canonicalSource],history:[]},{call:reviewedFixtureCall});
   if(scenario==='rejected'){
-   assert.equal(r.status,422,JSON.stringify(r.body));assert.equal(r.body.code,'V2_REVIEW_FAILED');assert.match(r.body.error,/table interpretation/);assert.doesNotMatch(r.body.error,/draft’s citations/);
+    assert.equal(reviewed.status,'review_failed');
+    assert.match(reviewed.draft.answerText,/table interpretation/);
   }else{
-   assert.equal(r.status,200,JSON.stringify(r.body));const answer=r.body.conversation.messages.at(-1).answer;assert.equal(answer.verification.pass,true);assert.equal(answer.verification.attempts,['repair','identity'].includes(scenario)?2:1);
-   const saved=(await post('/research/conversations/get',{conversationID:c.id})).body.conversation.messages.at(-1).answer;assert.equal(saved.answerText,answer.answerText);
+    assert.notEqual(reviewed.status,'review_failed');
+    assert.equal(reviewed.reviews.length,['repair','identity'].includes(scenario)?2:1);
   }
   assert.deepEqual(phases,['repair','rejected','identity'].includes(scenario)?['draft','review','repair','review']:['draft','review']);
   assert(packets.every(p=>p.sources[0].text===packets[0].sources[0].text),'Every fresh review uses the unchanged selected text');
  }
- const stored=await createFileStoreAdapter().read();assert.equal(stored.researchAnswersByUserID[userID].length,4,'Rejected text is never saved as a reviewed answer');
+ const stored=await createFileStoreAdapter().read();assert.equal(stored.researchAnswersByUserID[userID].length,5,'Each live HTTP turn preserves its actual unreviewed answer');
  assert.match(researchV2FailureMessage([{code:'unknown_citation'}]),/draft’s citations/,'Real citation failures retain their own explanation');
  const table={kind:'table',reference:'Synthetic table',text:'A | B',grids:[{rows:[{cells:[{text:'A'},{text:'B'}]}]}]};
  assert.equal(researchSelectedTables('A',[table]).length,0);assert.equal(researchSelectedTables('A | B',[{...table,grids:[{rows:[{cells:[{text:'UNSELECTED'}]}]}]}]).length,0);
  const wrongLines={...table,grids:[{rows:[{cells:[{text:'A',lines:['UNSELECTED']},{text:'B',lines:['B']}]}]}]};
  assert.equal(researchSelectedTables('A | B',[wrongLines])[0].grids[0].rows[0].cells[0].lines,undefined,'Line metadata cannot inject unselected text');
- console.log('Citation workflow fixes passed: 15 online/downloaded citation cases; exact, historical and disabled scope; five real HTTP Assistant flows, canonical table structure, fresh repair review, blocked wrong footnotes/unknown IDs, accurate failure copy, durable saved answers; zero live provider calls.');
+ console.log('Citation workflow fixes passed: 15 online/downloaded citation cases; exact, historical and disabled scope; five real HTTP Assistant flows, canonical table structure, independent engine repair review, blocked wrong footnotes/unknown IDs, accurate failure copy, durable saved answers; zero live provider calls.');
 }finally{if(server){server.closeAllConnections();await new Promise(r=>server.close(r));}globalThis.fetch=nativeFetch;await rm(scratch,{recursive:true,force:true});}

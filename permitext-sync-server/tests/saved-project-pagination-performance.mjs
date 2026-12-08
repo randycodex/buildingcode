@@ -65,7 +65,7 @@ const context = vm.createContext({
   renderSavedFilters(_panel, _instance, _items, onChange) { changed = onChange; },
   animateSavedRowRemoval() {}, refreshSavedPanelInPlace() {},
 });
-vm.runInContext(["compareSavedCodeOrder", "sortSavedItems", "mergeEquivalentSavedColumnRows", "resolveSavedSearchPage", "performSavedPanelHydration"].map(actual).join("\n"), context);
+vm.runInContext(["projectLinkCoversWholeSection", "compareSavedCodeOrder", "sortSavedItems", "mergeEquivalentSavedColumnRows", "resolveSavedSearchPage", "performSavedPanelHydration"].map(actual).join("\n"), context);
 await context.performSavedPanelHydration(panel, instance, "saved:project");
 assert.equal(rendered.length, 48);
 assert.equal(hydrated.length, 49, "Initial Project page loads only 48 rows plus a has-more sentinel");
@@ -77,7 +77,10 @@ const footer = panel.querySelector(".saved-content").children.at(-1);
 assert.equal(footer.children[1].textContent, "Show more");
 footer.children[1].focus();
 footer.children[1].events.click();
+panel.querySelector(".saved-column-scroll").scrollTop = 271;
 for (let i = 0; i < 25; i++) await Promise.resolve();
+assert.equal(panel.querySelector(".saved-column-scroll").scrollTop, 271,
+  "Showing more results preserves scrolling that occurred while rows were loading");
 assert.equal(rendered.length, 96);
 assert.equal(activeElement.sectionID, 49, "Expanding retains keyboard focus on the first newly exposed row");
 assert.equal(activeElement.focusOptions.preventScroll, true);

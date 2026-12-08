@@ -29,8 +29,10 @@ const context = vm.createContext({
       (!options.ids || options.ids.includes(answer.id))) : [];
     return options.summaryOnly ? selected.map(projectResearchAnswerForList) : selected;
   },
-  listStoredResearchFeedback: async userID => userID === owner
-    ? [{ answerID: "answer-0", message: "Retained feedback" }] : [],
+  listStoredResearchFeedback: async (userID, answerIDs) => {
+    assert.equal(answerIDs?.length, 1, "An individual answer must not load the account's entire feedback history");
+    return userID === owner && answerIDs.includes("answer-0") ? [{ answerID: "answer-0", message: "Retained feedback" }] : [];
+  },
   researchAnswerRecordForClient: answer => answer,
   researchFeedbackForClient: feedback => feedback,
   sendJSON: (response, status, body) => Object.assign(response, { status, body }),

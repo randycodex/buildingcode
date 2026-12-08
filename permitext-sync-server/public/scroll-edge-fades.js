@@ -55,16 +55,18 @@ export function installScrollEdgeFades() {
     if (root === document || root.childElementCount) for (const element of root.querySelectorAll(discoverable)) register(element);
   };
   const queueDiscovery = root => {
-    if (root.nodeType !== 1) return;
-    for (const existing of discoveryRoots) {
-      if (existing.contains(root)) return;
-      if (root.contains(existing)) discoveryRoots.delete(existing);
-    }
-    discoveryRoots.add(root);
+    if (root.nodeType === 1) discoveryRoots.add(root);
   };
   function update() {
     frame = 0;
-    for (const root of discoveryRoots) if (root === document || root.isConnected) discoverWithin(root);
+    // Appending a chapter can queue thousands of siblings in one mutation.
+    // Check ancestors once per root, after any DOM moves have settled.
+    for (const root of discoveryRoots) {
+      if (root !== document && !root.isConnected) continue;
+      let parent = root.parentNode;
+      while (parent && !discoveryRoots.has(parent)) parent = parent.parentNode;
+      if (!parent) discoverWithin(root);
+    }
     discoveryRoots.clear();
     for (const set of [headers, popups]) for (const element of set) if (!element.isConnected) set.delete(element);
     // Read layout before writing masks, including when a column is resized or

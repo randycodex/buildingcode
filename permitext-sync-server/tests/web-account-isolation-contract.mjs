@@ -220,7 +220,7 @@ function harness(overrides = {}) {
     reconcileSharedWorkspaceCatalog() { effects.catalogs.push(state.account?.userID); },
     async applyRemoteContinuityIfNewer() { effects.continuity += 1; },
     async saveOfflineSyncSnapshot(userID, content) { effects.saved.push({ userID, content: structuredClone(content) }); },
-    async loadOfflineSyncSnapshot(userID) { effects.offlineLoads.push(userID); return overrides.offline?.(userID) || null; },
+    async loadOfflineSyncSnapshot(userID, options) { if (options?.onlineBaseline) return null; effects.offlineLoads.push(userID); return overrides.offline?.(userID) || null; },
     broadcastForegroundSyncSignal(type, payload) { effects.broadcasts.push({ type, payload }); },
     storeAccountEntitlement(entitlement) { effects.entitlements.push({ userID: state.account?.userID, entitlement }); },
     isSessionAuthenticationError(error) { return error.status === 401; },
@@ -278,6 +278,7 @@ function assertNoStaleSideEffects(test, currentContent) {
 for (const completion of ["success", "401", "network-failure"]) {
   const test = harness();
   const oldLoad = test.api.load();
+  await reached(() => test.requests.length === 1, "first authenticated pull");
   const currentContent = test.api.switchAccount({ ...accountB });
   const currentLoad = test.api.load();
   const currentRequest = test.api.request();
@@ -305,6 +306,7 @@ for (const completion of ["success", "401", "network-failure"]) {
 // A deferred URL refresh must also respect an account switch after sync finished.
 {
   const test=harness(),load=test.api.load();
+  await reached(() => test.requests.length === 1, "authenticated pull");
   test.respond(0,payloadFor(accountA));await load;
   assert.equal(test.effects.urlFollowups.length,1);
   test.api.switchAccount({...accountB});
@@ -317,6 +319,7 @@ for (const completion of ["success", "401", "network-failure"]) {
   const test = harness();
   const body = deferred();
   const oldLoad = test.api.load();
+  await reached(() => test.requests.length === 1, "first authenticated pull");
   test.respond(0, null, 200, body);
   await reached(() => test.effects.connectionUpdates === 1, "response headers before JSON");
   const currentContent = test.api.switchAccount({ ...accountB });
@@ -331,6 +334,7 @@ for (const completion of ["success", "401", "network-failure"]) {
   const repair = deferred();
   const test = harness({ repair: () => repair.promise });
   const oldLoad = test.api.load();
+  await reached(() => test.requests.length === 1, "first authenticated pull");
   test.respond(0, payloadFor(accountA));
   await reached(() => test.effects.repairs.length === 1, "Apple account repair");
   const currentContent = test.api.switchAccount({ ...accountB });
@@ -342,6 +346,7 @@ for (const completion of ["success", "401", "network-failure"]) {
   const snapshot = deferred();
   const test = harness({ offline: () => snapshot.promise });
   const oldLoad = test.api.load();
+  await reached(() => test.requests.length === 1, "first authenticated pull");
   test.requests[0].reject(new Error("Synthetic offline fetch"));
   await reached(() => test.effects.offlineLoads.length === 1, "offline snapshot read");
   const currentContent = test.api.switchAccount({ ...accountB });
@@ -370,6 +375,7 @@ for (const completion of ["success", "401", "network-failure"]) {
   await assert.rejects(() => test.api.post("/synthetic", { auth: { accountUserID: accountB.userID } }, { token: accountB.sessionToken }), (error) => error.code === "ACCOUNT_CONTEXT_CHANGED");
   assert.equal(test.requests.length, 0, "A mismatched authenticated request must be rejected before sending.");
   const current = test.api.load();
+  await reached(() => test.requests.length === 1, "authenticated pull");
   test.respond(0, { error: "Synthetic expired current session" }, 401);
   await current;
   assert.equal(test.effects.expired, 1, "Current-account authentication failures must still expire the session.");

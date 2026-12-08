@@ -21,6 +21,10 @@ let revision = "a",
   finalDrift = false;
 const counts = new Map(),
   asset = Buffer.from("synthetic figure");
+let resumeFirstInstall;
+const firstChapterCheckpoint = new Promise((resolve) => {
+  resumeFirstInstall = resolve;
+});
 const sources = [
   defaultSyncCodeVersion,
   historicalConstructionSyncCodeVersion,
@@ -56,7 +60,9 @@ function chapters() {
     bodyContract: 2,
     corpusRevision: revision.repeat(64),
     assetRevision: revision.repeat(64),
-    sections: Array.from({ length: index ? 1 : 30 }, (_, n) => ({
+    // Cross the 250-candidate boundary so broad results materialize excerpts
+    // from stored documents on both the first page and subsequent pages.
+    sections: Array.from({ length: index ? 1 : 251 }, (_, n) => ({
       id: index ? 41000001 : n + 1,
       sectionNumber: `101.${n + 1}`,
       title: "Water supply",
@@ -199,6 +205,33 @@ async function browserRun() {
     interrupted.pending?.completed === 1,
     "checkpoint survives reload: " + JSON.stringify(interrupted),
   );
+  // Previous clients kept progress and the catalog together. Resume such a
+  // download without counting its chapters twice or using another generation.
+  const oldDB = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("permitext-downloaded-library-v1");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    const tx = oldDB.transaction("metadata", "readwrite");
+    const store = tx.objectStore("metadata");
+    const catalog = store.get("pending");
+    const checkpoint = store.get("pending-progress");
+    checkpoint.onsuccess = () => {
+      store.put({ ...catalog.result, ...checkpoint.result }, "pending");
+      store.put(
+        { ...checkpoint.result, generation: "older-install", chaptersDone: [] },
+        "pending-progress",
+      );
+    };
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    oldDB.close();
+  }
+  await control({ resumeFirstInstall: true });
   await library.downloadLocalLibrary();
   const afterResume = await control({});
   check(
@@ -237,10 +270,10 @@ async function browserRun() {
   }
   check(aborted, "aborted requests do not deliver stale results");
   const chapter = (
-    await api("/code/chapters/1?include=body&bodyLimit=25&bodyStart=25")
+    await api("/code/chapters/1?include=body&bodyLimit=25&bodyStart=246")
   ).payload.chapter;
   check(
-    chapter.sections.length === 5 && chapter.bodyRange.start === 25,
+    chapter.sections.length === 5 && chapter.bodyRange.start === 246,
     "bounded chapter window",
   );
   const historical = (
@@ -262,7 +295,7 @@ async function browserRun() {
     )
   ).payload;
   check(
-    search.totalResults === 31 && search.groups.length === 2,
+    search.totalResults === 252 && search.groups.length === 2,
     "canonical indexed grouped search",
   );
   const completePage = (
@@ -274,14 +307,19 @@ async function browserRun() {
     )
   ).payload;
   check(
-    JSON.stringify(cachedPage.results.map((r) => r.id)) ===
-      JSON.stringify(completePage.results.slice(2, 4).map((r) => r.id)),
+    JSON.stringify(cachedPage.results) === JSON.stringify(completePage.results.slice(2, 4)),
     "cached matching preserves independent page offsets",
   );
+  const tail = (await api("/code/search?q=water+supply&version=all&match=words&limit=250&offset=250")).payload;
+  const ordered = [...completePage.results, ...tail.results];
+  const expectedExcerpt = row => `a Water supply rules ${row.id === 41000001 ? 0 : row.id - 1}`;
+  check(tail.results.length === 2 && !tail.hasMore && new Set(ordered.map(row => row.id)).size === 252 &&
+    [...ordered, ...search.results].every(row => row.snippet === expectedExcerpt(row)),
+    "broad grouped and paginated rows retain their exact per-document excerpts");
   const defaultResults = (await api("/code/search?q=water+supply&match=words"))
     .payload;
   check(
-    defaultResults.totalResults === 30,
+    defaultResults.totalResults === 251,
     "default search excludes historical Construction",
   );
   const emptyScope = encodeURIComponent(
@@ -311,7 +349,7 @@ async function browserRun() {
   const find = (await api("/code/chapters/1?readerSearch=water")).payload
     .readerSearch;
   check(
-    find.total === 30 && find.results[0].blockID === "block-0",
+    find.total === 251 && find.results[0].blockID === "block-0",
     "Reader Find works across complete stored text",
   );
   results.push(
@@ -427,10 +465,15 @@ async function browserRun() {
   );
   await control({ revision: "d", hold: true });
   const pause = new AbortController();
-  const installing = library
-    .downloadLocalLibrary({ signal: pause.signal })
-    .catch(() => {});
-  await new Promise((resolve) => setTimeout(resolve, 250));
+  let acquired;
+  const lockAcquired = new Promise((resolve) => { acquired = resolve; });
+  const installing = library.downloadLocalLibrary({
+    signal: pause.signal,
+    onProgress: ({ phase }) => {
+      if (phase === "Checking library") acquired();
+    },
+  });
+  await Promise.race([lockAcquired, installing]);
   const other = new Worker("/web/downloaded-library-worker.js?v=9", {
     type: "module",
   });
@@ -443,9 +486,9 @@ async function browserRun() {
   check(busy.includes("another tab"), "concurrent writers excluded");
   other.terminate();
   pause.abort();
-  await installing;
+  await installing.catch(() => {});
   await control({ hold: false });
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await navigator.locks.request("permitext-library-download-v1", () => {});
   await checkRead("c");
   results.push(
     "concurrent worker exclusion and paused update preserve active readers",
@@ -496,8 +539,10 @@ async function browserRun() {
 }
 let finish;
 const result = new Promise((resolve) => (finish = resolve));
+let lastRequest = "waiting for Chrome";
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://fixture");
+  lastRequest = url.pathname;
   const send = (value, status = 200) =>
     res
       .writeHead(status, {
@@ -516,6 +561,7 @@ const server = createServer(async (req, res) => {
       let body = "";
       for await (const c of req) body += c;
       const value = JSON.parse(body);
+      if (value.resumeFirstInstall) resumeFirstInstall();
       if (value.revision) revision = value.revision;
       if ("badPart" in value) badPart = value.badPart;
       if ("failFigure" in value) failFigure = value.failFigure;
@@ -575,8 +621,7 @@ const server = createServer(async (req, res) => {
       const chapter = chapters().find((c) => c.id === Number(match[1]));
       const countKey = `${revision}:${match[1]}:${url.searchParams.has("include") ? "body" : "manifest"}`;
       counts.set(countKey, (counts.get(countKey) || 0) + 1);
-      if (revision === "a" && chapter.id === 2)
-        await new Promise((resolve) => setTimeout(resolve, 600));
+      if (revision === "a" && chapter.id === 2) await firstChapterCheckpoint;
       while (hold) await new Promise((resolve) => setTimeout(resolve, 20));
       if (!url.searchParams.has("include"))
         return send({
@@ -635,7 +680,7 @@ try {
     new Promise(
       (_, reject) =>
         (timer = setTimeout(
-          () => reject(Error("Library browser checks timed out")),
+          () => reject(Error(`Library browser checks timed out during revision ${revision} after ${lastRequest}`)),
           60000,
         )),
     ),

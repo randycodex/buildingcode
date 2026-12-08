@@ -814,6 +814,17 @@ final class AuthoredCodeStore: CodeReferenceLookup, @unchecked Sendable {
         return Self.snippet(in: searchOfficialText(for: indexed), query: query)
     }
 
+    func historyPassageText(sectionID: Int64) -> String? {
+        guard let indexed = sectionIndex[sectionID] else { return nil }
+        if bundleUsesExternalSectionText,
+           let text = preparedSectionData(sectionID: sectionID)?.officialText,
+           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
+        let text = indexed.section.officialText
+        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
+        // Some historical passages store their text only in the rendered blocks.
+        return sectionDetail(sectionID: sectionID)?.officialText
+    }
+
     /// Metadata only: no chapter body decoding for a visible Search row.
     func searchParentLabels(sectionID: Int64) -> [String] {
         guard let indexed = sectionIndex[sectionID] else { return [] }

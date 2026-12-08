@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import PDFKit
 
-private func removeTemporaryPDF(_ fileURL: URL) {
+func removeTemporaryPDF(_ fileURL: URL) {
     try? FileManager.default.removeItem(at: fileURL)
     let directory = fileURL.deletingLastPathComponent()
     if directory.lastPathComponent.hasPrefix("per-codes-report-"),
@@ -129,9 +129,12 @@ private struct NativeReportPDFView: UIViewRepresentable {
         view.document = preview.document
         preview.pdfView = view
         context.coordinator.observer = NotificationCenter.default.addObserver(forName: .PDFViewPageChanged, object: view, queue: .main) { [weak view, weak preview] _ in
-            guard let document = preview?.document, let page = view?.currentPage else { return }
-            let number = document.index(for: page) + 1
-            Task { @MainActor in preview?.currentPage = number }
+            Task { @MainActor [weak view, weak preview] in
+                guard let preview, let document = preview.document, let page = view?.currentPage else { return }
+                let index = document.index(for: page)
+                guard index != NSNotFound, preview.currentPage != index + 1 else { return }
+                preview.currentPage = index + 1
+            }
         }
         return view
     }

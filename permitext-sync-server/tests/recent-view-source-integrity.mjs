@@ -131,16 +131,16 @@ results.className='search-results';results.classList={add(){},remove(){}};result
 panel.append(results);
 const visitEntries=[{...entry,title:'Historical wall rule',sectionNumber:'101.1',previewText:'Historical enacted text',viewedAt:stamp(new Date())},{...old,viewedAt:undefined}];
 const original=JSON.stringify(visitEntries);
-Object.assign(c,{document,Date,Intl,activeWorkspaceID:'workspace',captureAccountRequest:()=> 'account',isCurrentAccountRequest:()=>true,
+Object.assign(c,{document,Date,Intl,crypto,activeWorkspaceID:'workspace',captureAccountRequest:()=> 'account',isCurrentAccountRequest:()=>true,
   searchRecentlyViewedEntries:()=>visitEntries,clear:node=>node.replaceChildren(),codeTheme:()=> 'administrative',
-  sectionDisplayTitle:(number,title)=>`${number} ${title}`,markResearchSelectable(){},
+  syncOpenSourceResultRows(){},paneIDForUtilityInstance:()=> 'search',sectionDisplayTitle:(number,title)=>`${number} ${title}`,markResearchSelectable(){},
   requestAnimationFrame:callback=>callback(),renderSearchRecentPopover(){},window:{getSelection:()=>''}});
-vm.runInContext(['recentViewTimestamp','recentViewHistoryGroups','recentViewTimePresentation','researchHistoryDayIndex','renderSearchHistory'].map(actual).join('\n'),c);
+vm.runInContext(['recentViewTimestamp','recentViewHistoryGroups','recentViewTimePresentation','researchHistoryDayIndex','resultOrdinal','renderSearchHistory'].map(actual).join('\n'),c);
 await c.renderSearchHistory(panel,{id:'history',query:''},{hydrate:false});
 const row=results.querySelector('.search-jump-open');
-assert.equal(row.children[0].textContent,'101.1 Historical wall rule');
-assert.equal(row.children[1].querySelector('.search-jump-code').textContent,'Administrative Code · 2014');
-assert.equal(row.children[2].textContent,'Historical enacted text');
+assert.equal(row.querySelector('strong').textContent,'101.1 Historical wall rule');
+assert.equal(row.querySelector('.search-jump-code').textContent,'Administrative Code · 2014');
+assert.equal(row.querySelector('.search-jump-preview').textContent,'Historical enacted text');
 assert.equal(results.querySelectorAll('.search-jump-open').length,2);
 assert.equal(results.querySelectorAll('button').length,2,'Each visit has one action and no extra Reader button');
 assert.equal(results.querySelectorAll('time').length,1,'An undated legacy visit has no fabricated time');

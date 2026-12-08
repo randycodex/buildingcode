@@ -48,7 +48,8 @@ const server = createServer(async (request, response) => {
   if (request.method === "GET" && path === "/fixture-requests") {
     return response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(JSON.stringify(requests));
   }
-  const file = routes.get(path);
+  const file = routes.get(path) ?? (/^\/[a-z][a-z0-9-]*\.js$/.test(path) && !["/review-ui.js", "/runner.js"].includes(path)
+    ? new URL("../public" + path, import.meta.url) : null);
   if (request.method !== "GET" || (!file && path !== "/runner.js")) return response.writeHead(404).end();
   try {
     const body = file ? await readFile(file) : functions + "\n" + await readFile(new URL("./fixtures/account-link-recovery.js", import.meta.url));

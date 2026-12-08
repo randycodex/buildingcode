@@ -51,7 +51,7 @@ function fixture() {
     requestIdentity: 1, isCurrentAccountRequest: identity => identity === 1,
     renderSequence: 1, editorRenderSequence: 1, activeCard: { id: "card-a" }, focusedCardID: "card-a",
     paneID: "notebook-a", notebookColumnMounts: new Map([["notebook-a", mountState]]), returnScrollContext: {},
-    rememberNotebookReturnScroll: (...args) => writes.push(args),
+    notebookCollapsedPassages: new Map(), notebookReturnScrollKey: () => "card-a", rememberNotebookReturnScroll: (...args) => writes.push(args),
     releaseNotebookReturnScroll() {}, captureNotebookReturnScroll: null,
     createNotebookPassageDisclosure: () => ({ destroy() {} }), notebookReferenceTheme: () => undefined,
     syncNotebookTableLayout() {}, focusedPassageDisclosure: null, passageDisclosure: null, draftDocument: {},

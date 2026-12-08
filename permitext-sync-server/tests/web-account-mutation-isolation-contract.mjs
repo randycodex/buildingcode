@@ -68,8 +68,8 @@ function harness(overrides = {}) {
     savedSectionRecord: () => null, isSectionSaved: () => false, isProAccount: () => true, hasCapability: () => true,
     folderIsProject: () => true, syncCodeVersion: (value) => value, defaultSyncCodeVersion: "synthetic-edition",
     setLocalSectionSaved() {}, normalizeAnnotationBlockID: (value) => value || "", syncReaderNoteBookmarkButtons() {}, syncSearchResultBookmarkButtons() {},
-    workspaceProject: () => project, activeWorkspaceID: "synthetic-workspace",
-    document: { activeElement: null }, primarySavedPaneID: () => "saved", showBookmarkUndo() {},
+    workspaceProjectUnavailable:()=>false,activeWorkspaceRecord:()=>({projectID:project.id}),googleAccountChoiceButton:()=>({}), requireAvailableProject:()=>{},workspaceProject: () => project, activeWorkspaceID: "synthetic-workspace",
+    document: { activeElement: null, createElement: () => ({setAttribute(){},append(){}}) }, primarySavedPaneID: () => "saved", showBookmarkUndo() {},
     currentContentSummary: () => ({ projects: [project], projectSections: [] }),
     transitionWorkspace: async () => {}, refreshProjectMembershipPanes: async () => {}, refreshOpenSavedPanes: async () => {},
     refreshProjectSourceConsumers: async () => {}, refreshVisibleSyncedDerivedState: () => calls.push("derived"),
@@ -258,7 +258,7 @@ for (const mode of ["signIn", "signUp"]) {
   }));
   const status = { textContent: "" };
   const panel = {
-    querySelector: selector => selector === ".account-welcome-status" ? status : { addEventListener() {} },
+    querySelector: selector => selector === ".account-welcome-status" ? status : { addEventListener() {}, after() {} },
     querySelectorAll: () => buttons
   };
   let closed = false;
@@ -417,7 +417,7 @@ for(const mode of ['signUp','signIn']) {
   const gate=deferred(),t=directEntry({mode,config:()=>gate.promise});
   const secondary={disabled:false,dataset:{accountMode:mode==='signUp'?'signIn':'signUp'},addEventListener(_event,callback){this.click=callback;}};
   const status={textContent:''};
-  const panel={querySelector:selector=>selector==='.account-welcome-status'?status:{addEventListener(){}},querySelectorAll:()=>[t.button,secondary]};
+  const panel={querySelector:selector=>selector==='.account-welcome-status'?status:{addEventListener(){},after(){}},querySelectorAll:()=>[t.button,secondary]};
   const document=t.c.document;
   t.c.document={createElement:()=>panel};
   t.c.signInCurrentBrowser=()=>assert.fail('Pro entry must navigate directly to Clerk, without the SDK handoff');

@@ -729,7 +729,11 @@ private struct Phase3EntitledResearchConfiguration {
         guard let defaults = UserDefaults(suiteName: defaultsSuiteName) else {
             fatalError("Unable to create the isolated Phase 3 Research defaults suite.")
         }
-        defaults.removePersistentDomain(forName: defaultsSuiteName)
+        // A second process in the guest launch test reopens the same isolated
+        // defaults and database, including the Reader continuity saved on first use.
+        let resumingGuest = ProcessInfo.processInfo.arguments.contains("--native-access-guest")
+            && ProcessInfo.processInfo.arguments.contains("--native-resume-guest-fixture")
+        if !resumingGuest { defaults.removePersistentDomain(forName: defaultsSuiteName) }
         let freeAccess = ProcessInfo.processInfo.arguments.contains("--native-access-free")
             || ProcessInfo.processInfo.arguments.contains("--native-access-guest")
             || ProcessInfo.processInfo.arguments.contains("--native-entitlement-delayed-fixture")
@@ -739,7 +743,7 @@ private struct Phase3EntitledResearchConfiguration {
         let testDirectory = fileManager.temporaryDirectory
             .appendingPathComponent(temporaryDirectoryName, isDirectory: true)
         do {
-            if fileManager.fileExists(atPath: testDirectory.path) {
+            if !resumingGuest && fileManager.fileExists(atPath: testDirectory.path) {
                 try fileManager.removeItem(at: testDirectory)
             }
             try fileManager.createDirectory(
@@ -1220,7 +1224,7 @@ private struct NativeDefinitionVisibleGlyphProbe: UIViewRepresentable {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled, let probe else { return }
                 guard let window = probe.window else { continue }
-                func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+                @MainActor func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
                 probe.accessibilityValue = "waiting"
                 for textView in descendants(window).compactMap({ $0 as? UITextView }) {
                     let text = (textView.text ?? "") as NSString
@@ -1262,7 +1266,7 @@ private struct NativeDefinitionScopeAlignmentProbe: UIViewRepresentable {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled, let probe else { return }
                 guard let window = probe.window else { continue }
-                func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+                @MainActor func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
                 guard let textView = descendants(window).compactMap({ $0 as? UITextView }).first(where: {
                     expression.firstMatch(in: $0.text ?? "", range: NSRange(location: 0, length: ($0.text as NSString?)?.length ?? 0)) != nil
                 }), let text = textView.text,
@@ -1485,6 +1489,10 @@ private struct NativeReaderPhysicalStressHarness: View {
                         }
                         if configuration.target == .housingMaintenanceScopedDefinition && ProcessInfo.processInfo.arguments.contains("--native-reader-housing-family") {
                             NativeDefinitionVisibleGlyphProbe(phrase: "b.No rooming unit shall be occupied by a family", term: "family")
+                                .frame(width: 1, height: 1)
+                        }
+                        if configuration.target == .housingMaintenanceScopedDefinition && ProcessInfo.processInfo.arguments.contains("--native-reader-housing-harassment") {
+                            NativeDefinitionVisibleGlyphProbe(phrase: "from engaging in harassment", term: "harassment")
                                 .frame(width: 1, height: 1)
                         }
                         if configuration.target == .housingMaintenanceScopedDefinition && ProcessInfo.processInfo.arguments.contains("--native-reader-large-text-check") {
@@ -1982,7 +1990,8 @@ private struct PermitextTabNavigation: View {
                 saved: Group {
                     if let project {
                         NavigationStack(path: $projectHomePath) {
-                            ProjectView(folderID: project.id)
+                            ProjectView(folderID: project.id, dashboardHorizontalInset: CodeScreenMetrics.bottomControlHorizontalPadding,
+                                        navigationPath: $projectHomePath)
                                 .toolbar(.visible, for: .navigationBar)
                                 .toolbar {
                                     ToolbarItem(placement: .topBarLeading) { closeProjectButton }
@@ -2594,7 +2603,11 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
         TabView(selection: selection) {
             if !isCodeLibrary {
                 Tab(value: AppTab.bookmarks.rawValue) {
-                    projectContent.codeFloatingTabNavigationViewport()
+                    if projectScoped {
+                        projectContent
+                    } else {
+                        projectContent.codeFloatingTabNavigationViewport()
+                    }
                 } label: {
                     Image(systemName: "folder")
                         .accessibilityLabel(projectScoped ? "Project" : "Saved")

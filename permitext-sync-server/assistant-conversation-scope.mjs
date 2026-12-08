@@ -18,8 +18,12 @@ export const assistantProjectContextEnabled = conversation => Boolean(conversati
 
 // Old reviewed snapshots and attached material remain stored. Each new turn
 // derives its own context from the current Project, unless explicitly excluded.
-export function assistantPassageScope(conversation, {projectInformation = null, capturedAt = new Date().toISOString()} = {}) {
-  const includeProjectContext = assistantProjectContextEnabled(conversation);
+export function asksForOnlySelectedPassages(question) {
+  return /\b(?:use|using|cite|citing|consider|considering|rely|relying|based)\s+(?:only|solely|exclusively)\s+(?:on\s+)?(?:(?:the|my|these)\s+)?(?:selected|attached|pinned)\s+(?:(?:building\s+)?code\s+)?(?:passages?|evidence|text|tables?)\b/i.test(question);
+}
+
+export function assistantPassageScope(conversation, {projectInformation = null, selectedPassagesOnly = false, capturedAt = new Date().toISOString()} = {}) {
+  const includeProjectContext = !selectedPassagesOnly && assistantProjectContextEnabled(conversation);
   const information = includeProjectContext && projectInformation?.projectID === conversation.primaryProjectID
     ? structuredClone(projectInformation) : null;
   return {...emptyAssistantScope(), includeProjectContext,

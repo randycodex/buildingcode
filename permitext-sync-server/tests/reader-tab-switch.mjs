@@ -30,7 +30,7 @@ function harness() {
   const reader={id:'one',activeTabID:'B'}, state={readers:[reader]}, pending=new Map(), signals=new Map(), notices=[], releases=[], restores=[];
   let wanted='B', generation=1, stopCount=0, sourceNavigation=null;
   const reveals=[];
-  const c=vm.createContext({notebookReferenceTransition:undefined,state,track,CSS:{escape:value=>value},workspacePaneHydrator:null,createWorkspacePaneHydrator,
+  const c=vm.createContext({workspacePaneViewportRestore:null,workspacePaneViewportObserver:null,notebookReferenceTransition:undefined,state,track,CSS:{escape:value=>value},workspacePaneHydrator:null,createWorkspacePaneHydrator,
     workspacePaneReadyWaiters:new Set(),activeWorkspaceID:'workspace',captureAccountRequest:()=>1,isCurrentAccountRequest:()=>true,
     workspacePaneContextIsCurrent:context=>context.generation===generation,pendingWorkspacePaneRevealID:'',
     workspacePaneDescriptors:()=>wanted?[{id:'reader:one',identity:wanted,publicContent:true,label:'Reader',sourceNavigation,scrollPosition:sourceNavigation?undefined:{top:425},

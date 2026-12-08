@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 
+// Exercise source-read recovery even in checkouts containing compiled catalogs.
+const originalSourceOnly = process.env.PERMITEXT_BUILD_SEARCH_CATALOGS;
+process.env.PERMITEXT_BUILD_SEARCH_CATALOGS = "1";
 const originalRead = fs.readFile;
 const counts = new Map();
 let failedPath = null;
@@ -66,6 +69,8 @@ try {
   }
   console.log("Public content singleflight passed: 16 concurrent callers share each real catalog/index, preserve source content, retry transient failures, and retain successful loads across all three editions.");
 } finally {
+  if (originalSourceOnly == null) delete process.env.PERMITEXT_BUILD_SEARCH_CATALOGS;
+  else process.env.PERMITEXT_BUILD_SEARCH_CATALOGS = originalSourceOnly;
   fs.readFile = originalRead;
   syncBuiltinESMExports();
 }

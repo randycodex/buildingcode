@@ -1398,7 +1398,9 @@ struct NativeChapterTextReaderView: View {
         }
         if let reference = NativeReaderLinkResolver.reference(for: url) {
             let sectionNumbers = reference.sectionNumberCandidates
-            if reference.codePrefix == nil, !sectionNumbers.isEmpty,
+            if (reference.codePrefix == nil || reference.codePrefix == "ZR" &&
+                NativeReaderCodeSectionResolver.codeSectionID(for: "ZR", in: library.codeSections) == chapter.codeSectionID),
+               !sectionNumbers.isEmpty,
                let target = sectionTargets.first(where: { target in
                    target.sectionNumber.map(sectionNumbers.contains) == true
                }) {
@@ -2115,11 +2117,13 @@ enum NativeReaderSearchIndex {
         var definitions: [NativeReaderSearchMatch] = []
         var ordinary: [NativeReaderSearchMatch] = []
         var firstTextByID: [String: String] = [:]
+        var fuzzyQuery = FuzzyQuery(normalizedQuery)
         for displayBlock in blocks {
             guard !Task.isCancelled else { return [] }
             let text = searchableText(for: displayBlock.block)
             if firstTextByID[displayBlock.id] == nil { firstTextByID[displayBlock.id] = text }
-            for range in ranges(of: normalizedQuery, in: text) {
+            let exact = exactRanges(of: normalizedQuery, in: text)
+            for range in exact.isEmpty ? fuzzyQuery.ranges(in: text) : exact {
                 let match = NativeReaderSearchMatch(
                     id: "\(displayBlock.id):\(range.location):\(range.length)",
                     blockID: displayBlock.id,
@@ -2148,7 +2152,9 @@ enum NativeReaderSearchIndex {
 
     static func ranges(of query: String, in text: String) -> [NSRange] {
         let ranges = exactRanges(of: query, in: text)
-        return ranges.isEmpty ? fuzzyRanges(of: query, in: text) : ranges
+        if !ranges.isEmpty { return ranges }
+        var fuzzyQuery = FuzzyQuery(query)
+        return fuzzyQuery.ranges(in: text)
     }
 
     static func exactRanges(of query: String, in text: String) -> [NSRange] {
@@ -2174,26 +2180,48 @@ enum NativeReaderSearchIndex {
         return ranges
     }
 
-    static func fuzzyRanges(of query: String, in text: String) -> [NSRange] {
-        let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let source = text as NSString
-        guard !normalizedQuery.isEmpty, source.length > 0 else { return [] }
-        // Fall back to consecutive words with at most two edits for words of eight letters,
-        // or one edit for shorter words. Never fuzz short words or numbers.
-        let expression = wordExpression
-        let queryWords = expression.matches(in: normalizedQuery, range: NSRange(location: 0, length: (normalizedQuery as NSString).length))
-            .map { (normalizedQuery as NSString).substring(with: $0.range).lowercased() }
-        let words = expression.matches(in: text, range: NSRange(location: 0, length: source.length))
-        guard !queryWords.isEmpty, words.count >= queryWords.count else { return [] }
-        var ranges: [NSRange] = []
-        for start in 0...(words.count - queryWords.count) {
-            guard !Task.isCancelled else { return [] }
-            let window = Array(words[start..<(start + queryWords.count)])
-            if zip(queryWords, window).allSatisfy({ wordMatches($0.0, source.substring(with: $0.1.range).lowercased()) }) {
-                ranges.append(NSRange(location: window[0].range.location, length: NSMaxRange(window.last!.range) - window[0].range.location))
-            }
+    struct FuzzyQuery {
+        private let terms: [String]
+        // Each term sees the same code vocabulary repeatedly across a chapter.
+        // Keep edit-distance results scoped to this one search.
+        private var matchesByTerm: [[String: Bool]]
+
+        init(_ query: String) {
+            let source = query as NSString
+            terms = wordExpression.matches(in: query, range: NSRange(location: 0, length: source.length))
+                .map { source.substring(with: $0.range).lowercased() }
+            matchesByTerm = Array(repeating: [:], count: terms.count)
         }
-        return ranges
+
+        mutating func ranges(in text: String) -> [NSRange] {
+            guard !terms.isEmpty, !text.isEmpty, !Task.isCancelled else { return [] }
+            let source = text as NSString
+            let matches = wordExpression.matches(in: text, range: NSRange(location: 0, length: source.length))
+            guard matches.count >= terms.count else { return [] }
+            var ranges: [NSRange] = []
+            for start in 0...(matches.count - terms.count) {
+                guard !Task.isCancelled else { return [] }
+                var offset = 0
+                while offset < terms.count {
+                    let word = source.substring(with: matches[start + offset].range).lowercased()
+                    guard matchesTerm(at: offset, word: word) else { break }
+                    offset += 1
+                }
+                if offset == terms.count {
+                    let first = matches[start].range.location
+                    let end = NSMaxRange(matches[start + offset - 1].range)
+                    ranges.append(NSRange(location: first, length: end - first))
+                }
+            }
+            return ranges
+        }
+
+        private mutating func matchesTerm(at index: Int, word: String) -> Bool {
+            if let cached = matchesByTerm[index][word] { return cached }
+            let matched = wordMatches(terms[index], word)
+            matchesByTerm[index][word] = matched
+            return matched
+        }
     }
 
     private static func wordMatches(_ query: String, _ word: String) -> Bool {
@@ -2353,6 +2381,11 @@ enum NativeReaderLinkResolver {
     static func reference(for url: URL) -> NativeReaderReference? {
         guard var fragment = url.fragment?.removingPercentEncoding,
               !fragment.isEmpty else { return nil }
+        if url.scheme?.lowercased() == "https", url.host?.lowercased() == "zr.planning.nyc.gov",
+           url.path.range(of: #"^/article-[ivxlcdm]+/chapter-\d+/?$"#, options: [.regularExpression, .caseInsensitive]) != nil,
+           fragment.range(of: #"^\d{2,3}-\d{2,5}$"#, options: .regularExpression) != nil {
+            return NativeReaderReference(kind: .section, codePrefix: "ZR", token: fragment)
+        }
         fragment = fragment.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         if fragment.uppercased().hasPrefix("JD_") {
             fragment.removeFirst(3)

@@ -3,7 +3,6 @@ import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import {
   searchWords,
   searchWordForms,
-  matchesSearchWords,
   searchWordsSnippet,
 } from "./search-words.js?v=20261025-workspace-chrome-v1379";
 import {
@@ -106,23 +105,31 @@ export function localSearchPermits(record, context) {
         record.codeVersion !== resultSource.codeVersion))
   );
 }
-export function matchLocalSearch(record, context) {
+export function localSearchSnippet(record, context) {
+  const text = record.plainText || record.title || "";
+  return context.mode === "words"
+    ? searchWordsSnippet(text, context.matchQuery)
+    : exactSnippet(text, context.matchQuery);
+}
+
+export function matchLocalSearch(record, context, { includeSnippet = true } = {}) {
   const { matchQuery: query, mode, prepared, phrase } = context;
   if (!localSearchPermits(record, context)) return null;
-  const text = [
-    record.sectionNumber,
-    record.title,
-    record.headingLine,
-    record.plainText,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  if (
-    mode === "words"
-      ? !matchesSearchWords(text, query)
-      : !phrase.test(text.replace(/\s+/g, " "))
-  )
-    return null;
+  const body = record.plainText || "";
+  let exact = phrase.test(body);
+  if (mode === "words" || !exact) {
+    // The compiled phrase already accepts runs of whitespace. A body match
+    // survives the space between fields, including at either end of the body.
+    const text = [record.sectionNumber, record.title, record.headingLine, body].filter(Boolean).join(" ");
+    if (mode === "words") {
+      if (!prepared.patterns.length || !prepared.patterns.every(pattern => pattern.test(text))) return null;
+    } else if (!phrase.test(text)) {
+      return null;
+    }
+    // Parent headings participate in discovery, but not in a result's exact
+    // passage badge. Keep phrases spanning the section number and title.
+    if (!exact) exact = phrase.test([record.sectionNumber, record.title, body].filter(Boolean).join(" "));
+  }
   const meta = context.sectionMetadata(record);
   const result = {
     ...meta,
@@ -130,19 +137,9 @@ export function matchLocalSearch(record, context) {
     navigationChapterID: record.navigationChapterID || record.chapterID,
     headerLine: record.headerLine || "",
     headingLine: record.headingLine || "",
-    matchKind: phrase.test(
-      [record.sectionNumber, record.title, record.plainText]
-        .filter(Boolean)
-        .join(" ")
-        .replace(/\s+/g, " "),
-    )
-      ? "exact"
-      : "words",
-    definitionTerm: matchingSearchDefinition(record, query) || undefined,
-    snippet: (mode === "words" ? searchWordsSnippet : exactSnippet)(
-      record.plainText || record.title || "",
-      query,
-    ),
+    matchKind: exact ? "exact" : "words",
+    definitionTerm: matchingSearchDefinition(record, query, body, prepared) || undefined,
+    snippet: includeSnippet ? localSearchSnippet(record, context) : undefined,
   };
   return {
     rank: searchRelevanceRank(record, query, mode, record.plainText, prepared),

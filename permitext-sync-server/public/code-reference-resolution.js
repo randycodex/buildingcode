@@ -18,7 +18,7 @@ export function codeReferenceRequest(params) {
     number: params.get("number").toUpperCase(), kind: params.get("kind")};
 }
 
-export function resolveCodeReference(records, {code, version, number, kind}) {
+export function indexCodeReferences(records, {code, version}) {
   const belongsToChapter = section => {
     const chapter = String(section.sourceChapterNumber || section.chapterNumber || "");
     if (!["BC", "PC", "MC", "FGC"].includes(code) || !/^\d+$/.test(chapter)) return true;
@@ -28,14 +28,38 @@ export function resolveCodeReference(records, {code, version, number, kind}) {
   };
   const entries = [...new Map([...records].filter(section => section.codePrefix === code && section.codeVersion === version && belongsToChapter(section))
     .map(section => [String(section.id), section])).values()];
-  const numberOf = section => referenceNumber(section.sectionNumber).replace(new RegExp(`^${code}\\s+`), "");
+  const byNumber = new Map();
+  const byChapter = new Map();
+  const numbers = new Map();
+  const prefix = new RegExp(`^${code}\\s+`);
+  function add(map, key, section) {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(section);
+  }
+  for (const section of entries) {
+    const number = referenceNumber(section.sectionNumber).replace(prefix, "");
+    numbers.set(section, number);
+    add(byNumber, number, section);
+    const chapters = new Set([section.sourceChapterNumber, section.chapterNumber, section.navigationChapterNumber]
+      .map(value => String(value || "").toUpperCase()));
+    for (const chapter of chapters) add(byChapter, chapter, section);
+  }
+  return {byNumber, byChapter, numbers};
+}
+
+export function resolveCodeReference(records, target) {
+  return resolveIndexedCodeReference(indexCodeReferences(records, target), target);
+}
+
+export function resolveIndexedCodeReference(index, target) {
+  const {code, number, kind} = target;
+  const numberOf = section => index.numbers.get(section);
   const requested = referenceNumber(number);
   const chapter = kind === "chapter" || kind === "appendix";
   const order = (a, b) => numberOf(a).localeCompare(numberOf(b), "en", {numeric: true, sensitivity: "base"});
   let matches = [], match = "exact";
   if (chapter) {
-    matches = entries.filter(section => [section.sourceChapterNumber, section.chapterNumber, section.navigationChapterNumber]
-      .some(value => String(value || "").toUpperCase() === requested));
+    matches = index.byChapter.get(requested) || [];
     // Catalogs also contain numbered list aliases (1.1, 2.1). Start a
     // chapter at its enacted section, rather than at one of those aliases.
     const stem = ["AC", "T28"].includes(code) ? /^28-/ : /^\d+$/.test(requested)
@@ -45,15 +69,19 @@ export function resolveCodeReference(records, {code, version, number, kind}) {
     if (numbered.length) matches = numbered;
     match = "chapter-start";
   } else {
-    matches = entries.filter(section => numberOf(section) === requested);
+    matches = index.byNumber.get(requested) || [];
     if (!matches.length) {
-      matches = entries.filter(section => numberOf(section).startsWith(`${requested}.`));
+      for (const [candidate, sections] of index.byNumber) {
+        if (candidate.startsWith(`${requested}.`)) matches.push(...sections);
+      }
       match = "first-subsection";
     }
     if (!matches.length) {
-      matches = entries.filter(section => requested.startsWith(`${numberOf(section)}.`));
-      const longest = Math.max(0, ...matches.map(section => numberOf(section).length));
-      matches = matches.filter(section => numberOf(section).length === longest);
+      let parent = requested;
+      while (!matches.length && parent.includes(".")) {
+        parent = parent.slice(0, parent.lastIndexOf("."));
+        matches = index.byNumber.get(parent) || [];
+      }
       match = "containing-section";
     }
   }
@@ -68,5 +96,27 @@ export function resolveCodeReference(records, {code, version, number, kind}) {
     error.statusCode = 409;
     throw error;
   }
-  return {section: matches.sort(order)[0], referenceTarget: {kind, number, match}};
+  return {section: matches.reduce((first, section) => order(section, first) < 0 ? section : first), referenceTarget: {kind, number, match}};
+}
+
+// Download generations are immutable. Keep only the last edition, including
+// its pending IndexedDB scan, while a Reader follows links in that edition.
+export function createInstalledCodeReferenceResolver() {
+  let current;
+  return async function resolveInstalled(installID, target, loadRecords) {
+    const key = JSON.stringify([installID, target.code, target.version]);
+    if (current?.key !== key) {
+      const pending = Promise.resolve().then(loadRecords).then(records => indexCodeReferences(records, target));
+      current = {key, pending};
+    }
+    const {pending} = current;
+    let index;
+    try {
+      index = await pending;
+    } catch (error) {
+      if (current?.pending === pending) current = undefined;
+      throw error;
+    }
+    return resolveIndexedCodeReference(index, target);
+  };
 }

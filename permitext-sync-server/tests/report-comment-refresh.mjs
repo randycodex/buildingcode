@@ -53,7 +53,7 @@ assert.deepEqual(draft,original,'Out-of-order refreshes preserve the unsaved Rep
 console.log('Report comment delete/Undo refreshes retain the newest response when requests finish out of order.');
 
 // A slower full Report refresh must also preserve a newer comment refresh.
-c.deletingReport=false;c.deletingVersionID=null;c.historyMutationGeneration=0;c.dirty=true;
+c.showSavedVersions=true;c.refreshReportList=()=>{};c.deletingReport=false;c.deletingVersionID=null;c.historyMutationGeneration=0;c.dirty=true;
 vm.runInContext(source.slice(source.indexOf('  refreshReportArtifacts = async'),source.indexOf('\n  try {',source.indexOf('  refreshReportArtifacts = async'))),c);
 const artifactResponses=[];
 c.reportRequest=()=>new Promise(resolve=>artifactResponses.push(resolve));
@@ -75,12 +75,13 @@ assert.equal(host.children[0].children[1].textContent,'Restored final comment');
 assert.deepEqual(draft,original);
 console.log('Full-refresh ordering and final-comment deletion/Undo retain current comments without changing the Report draft.');
 
-const activation=source.slice(source.indexOf('async function openProjectReportDraft('),source.indexOf('\nasync function closeProjectCoordination('));
+const activationStart=source.indexOf('async function openProjectReportDraft(');
+const activation=source.slice(activationStart,source.indexOf('\n}',activationStart)+2);
 const events=[];
 const activationContext=vm.createContext({projectIdentity:p=>p,hasCapability:()=>true,projectDetailMatches:()=>true,
  workspaceProject:()=>({}),closeSharedWorkspaceViews:()=>{},projectDetailKey:()=> 'p',
- reportScreen:{projectID:'p',isCurrent:()=>true,open:async()=>events.push('open')},pendingReportDraftByProject:new Map(),
- syncProjectToolButtonStates:()=>{},updateWorkspaceLayoutControls:()=>{},reportDraftMounts:new Map([['p',{refreshSources:async()=>events.push('refresh')}]] )});
+ reportScreen:{projectID:'p',isCurrent:()=>true,isOpen:()=>true,open:async()=>events.push('open')},pendingReportDraftByProject:new Map(),
+ appendPaneSequence(){},track:{querySelectorAll:()=>[]},revealReportColumn(){},syncProjectToolButtonStates:()=>{},updateWorkspaceLayoutControls:()=>{},reportDraftMounts:new Map([['p',{refreshSources:async()=>events.push('refresh')}]] )});
 vm.runInContext(activation,activationContext);
 assert.equal(await activationContext.openProjectReportDraft({}),true);
 assert.deepEqual(events,['open','refresh'],'Reopening a retained Report requests current source comments');

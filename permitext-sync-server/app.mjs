@@ -50,7 +50,7 @@ import { searchIndexedReaderChapter, ReaderSearchIndexError } from "./reader-sea
 import { chapterBodyContractResponse, publicCodeCorpusRevision } from "./chapter-body-contract.mjs";
 import { reportEvidenceEdition, reportResearchPlainText, reportEvidenceDisplayText } from "./report-presentation.mjs";
 import { researchFailureRecovery, researchRecoveryRequestDescription, researchRecoveryHumanContext } from "./public/research-failure-recovery.js";
-import { assistantScopeMode, assistantScopeVersion, emptyAssistantScope, isConversationOnly, assistantPassageScope, assistantProjectInformation, assistantEvidencePackage, assistantScopePrompt, assistantSuppliedText, assistantEmptyMaterialAnswer, assistantScopeInstruction, assistantUserMaterialInstruction } from "./assistant-conversation-scope.mjs";
+import { assistantScopeMode, assistantScopeVersion, emptyAssistantScope, isConversationOnly, asksForOnlySelectedPassages, assistantPassageScope, assistantProjectInformation, assistantEvidencePackage, assistantScopePrompt, assistantSuppliedText, assistantEmptyMaterialAnswer, assistantScopeInstruction, assistantUserMaterialInstruction } from "./assistant-conversation-scope.mjs";
 import { researchSuppliedText, researchSuppliedTextPrompt, researchQuotedContext, researchPriorSuppliedTextPrompt } from "./research-supplied-text.mjs";
 import { researchEvidenceBoundaryInterpretation, explicitlyMissingResearchDocument } from "./research-evidence-boundary.mjs";
 export { researchEvidenceBoundaryInterpretation } from "./research-evidence-boundary.mjs";
@@ -292,7 +292,7 @@ import {
 } from "./report-contract.mjs";
 import { codeMemoHTML, codeMemoStructuredJSON } from "./public/code-question-issue.js";
 import { inlineCodeReferencePhrases } from "./public/code-references.js";
-import { codeReferenceRequest, resolveCodeReference } from "./public/code-reference-resolution.js";
+import { codeReferenceRequest, indexCodeReferences, resolveIndexedCodeReference } from "./public/code-reference-resolution.js";
 import { syncProjectIdentity } from "./public/sync-identity.js";
 import { mergeProjectURLNames, projectURLSlug } from './public/project-urls.js';
 import { recordSurvivesBulkClear } from "./public/sync-state.js";
@@ -2492,9 +2492,13 @@ export function createFileStoreAdapter() {
         return true;
       }));
     },
-    async listResearchFeedback(userID) {
+    async listResearchFeedback(userID, answerIDs = null) {
+      if (answerIDs?.length === 0) return [];
       const store = await this.read();
-      return (store.researchFeedbackByUserID?.[userID] || []).slice();
+      const entries = store.researchFeedbackByUserID?.[userID] || [];
+      if (!answerIDs) return entries.slice();
+      const selected = new Set(answerIDs);
+      return entries.filter(item => selected.has(item.answerID));
     },
     async listAllResearchFeedback() {
       const store = await this.read();
@@ -6320,11 +6324,15 @@ async function createPostgresStoreAdapter() {
       `;
       return Boolean(rows.length);
     },
-    async listResearchFeedback(userID) {
+    async listResearchFeedback(userID, answerIDs = null) {
+      if (answerIDs?.length === 0) return [];
       await ensureSchema();
-      const rows = await sql`
-        SELECT feedback
-        FROM permitext_research_feedback
+      const rows = answerIDs ? await sql`
+        SELECT feedback FROM permitext_research_feedback
+        WHERE user_id = ${userID} AND answer_id = ANY(${answerIDs}::text[])
+        ORDER BY updated_at DESC
+      ` : await sql`
+        SELECT feedback FROM permitext_research_feedback
         WHERE user_id = ${userID}
         ORDER BY updated_at DESC
       `;
@@ -7546,10 +7554,10 @@ async function releaseResearchUsageReservation(userID, reservationID) {
   }
 }
 
-async function listStoredResearchFeedback(userID) {
+async function listStoredResearchFeedback(userID, answerIDs) {
   const adapter = await storeAdapter();
   return typeof adapter.listResearchFeedback === "function"
-    ? adapter.listResearchFeedback(userID)
+    ? adapter.listResearchFeedback(userID, answerIDs)
     : [];
 }
 
@@ -7734,13 +7742,13 @@ export function researchProgressResponder(request, response, enabled) {
   };
 }
 
-function sendHTML(response, html, { scriptNonce = null, extraHeaders = {}, clerkSignIn = false } = {}) {
+function sendHTML(response, html, { status = 200, scriptNonce = null, extraHeaders = {}, clerkSignIn = false } = {}) {
   const clerkChallengeSources = clerkSignIn ? " https://challenges.cloudflare.com https://*.protect.clerk.com" : "";
   const clerkScriptSources = "https://*.clerk.accounts.dev https://clerk.permitext.com https://clerk.per.codes";
   const scriptPolicy = scriptNonce
     ? `'self' 'nonce-${scriptNonce}' https://appleid.cdn-apple.com ${clerkScriptSources}${clerkChallengeSources}`
     : `'self' https://appleid.cdn-apple.com ${clerkScriptSources}${clerkChallengeSources}`;
-  response.writeHead(200, {
+  response.writeHead(status, {
     ...securityHeaders(),
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-store",
@@ -9643,7 +9651,7 @@ function mockResearchEvidenceAnalysis(evidence, projectFacts = [], retrievalLimi
     unresolvedProjectFacts: ["Confirm the project facts material to the cited conditions."],
     evidenceLimitations: retrievalLimitations.length
       ? retrievalLimitations.map((item) => item.text || String(item))
-      : ["per codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
+      : ["Per Codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
     highValueFollowUpQuestions: ["Which project fact controls whether the cited condition applies?"]
   };
 }
@@ -9683,7 +9691,7 @@ export function deterministicResearchEvidenceAnalysisForBoundedCitation(
     // Keep retrieval diagnostics in answer.retrieval.limitations, as in the
     // general-turn path. Copying them here injects unrelated claims into both
     // the initial answer and its revision before substantive verification.
-    evidenceLimitations: ["per codes limited this answer to the enacted section identified by the user's exact citation."],
+    evidenceLimitations: ["Per Codes limited this answer to the enacted section identified by the user's exact citation."],
     highValueFollowUpQuestions: []
   };
 }
@@ -9767,7 +9775,7 @@ export function deterministicResearchEvidenceAnalysisForTurn(
     // sibling cross-references are retained in answer.retrieval.limitations.
     // They are internal search-process metadata, not legal facts for the model
     // to repeat as user-facing evidence limitations.
-    evidenceLimitations: ["per codes limited this answer to the enacted evidence assembled for the current question."],
+    evidenceLimitations: ["Per Codes limited this answer to the enacted evidence assembled for the current question."],
     highValueFollowUpQuestions: []
   };
 }
@@ -9784,7 +9792,7 @@ export function canonicalResearchBoundedCitationInterpretation(
     ...interpretation,
     evidenceLimitations: evidenceLimitations.length
       ? evidenceLimitations
-      : ["per codes limited this answer to the enacted section identified by the user's exact citation."]
+      : ["Per Codes limited this answer to the enacted section identified by the user's exact citation."]
   };
 }
 
@@ -9979,7 +9987,7 @@ function mockResearchInterpretation(question, evidence, options = {}) {
   }, new Map()).values());
   const subject = answerEvidenceGroups.length === 1
     ? `the enacted provision, ${answerEvidenceGroups[0].section.sectionNumber || answerEvidenceGroups[0].section.title}`
-    : `the ${answerEvidenceGroups.length} enacted provisions per codes assembled`;
+    : `the ${answerEvidenceGroups.length} enacted provisions Per Codes assembled`;
   const conversational = options.responseStyle === "conversational";
   const governingAncestorScopes = evidence.filter((section) =>
     /Governing ancestor scope for pinned/i.test(String(section?.relationship || ""))
@@ -10065,7 +10073,7 @@ function mockResearchInterpretation(question, evidence, options = {}) {
         : "Confirm the project scope, occupancy, location, existing conditions, and any applicable agency determinations."
     ],
     followUpQuestions: ["What project fact would determine whether the cited conditions apply?"],
-    evidenceLimitations: ["per codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
+    evidenceLimitations: ["Per Codes searched the enacted sources currently available in its authorized library; this is not a universal legal-completeness claim."],
     additionalEvidenceNeeded: ["Confirm any referenced standard, agency rule, figure, or other authority outside the current enacted corpus before final reliance."],
     supportingSourceUses: [],
     citations: answerEvidenceGroups.slice(0, maximumResearchSupportedPoints).map(({ section, sourceIDs }) => ({
@@ -10351,7 +10359,7 @@ export function researchWebSupportRequestBody({
     include: ["web_search_call.action.sources"],
     instructions: [
       "Find concise supporting information from the allowed official websites for a building-code research answer.",
-      "The enacted per codes corpus remains the primary legal authority.",
+      "The enacted Per Codes corpus remains the primary legal authority.",
       "Do not make a project compliance determination and do not treat guidance as enacted law.",
       "Do not guess the identity of an unexplained acronym, agency, or program, and do not substitute a similarly named authority. Use a source only when it explicitly identifies the named authority and jurisdiction.",
       "Open each supplied candidate official page that corresponds to a named outside authority before broadening the search. If a candidate is only an official index or starting page and does not establish a substantive minimum, cite that page and state that limitation instead of inventing a rule.",
@@ -10504,11 +10512,11 @@ export async function openAIResearchWebSupport(question, userID, options = {}) {
   );
   const unattributedCandidateOfficialURLs = uncoveredCandidateURLs();
   const limitation = unattributedRequestedDocuments.length
-    ? `per codes could not retrieve a source-specific attributable passage for ${unattributedRequestedDocuments.join(", ")}; that document was not used in this answer.`
+    ? `Per Codes could not retrieve a source-specific attributable passage for ${unattributedRequestedDocuments.join(", ")}; that document was not used in this answer.`
     : unattributedCandidateOfficialURLs.length
-      ? `per codes could not retrieve an attributable passage from ${unattributedCandidateOfficialURLs.join(", ")}; the page remains only an official starting point and was not used as proof of a substantive requirement.`
+      ? `Per Codes could not retrieve an attributable passage from ${unattributedCandidateOfficialURLs.join(", ")}; the page remains only an official starting point and was not used as proof of a substantive requirement.`
     : sources.length === 0
-      ? "per codes searched the approved official supporting web sources but could not retrieve an attributable passage; web guidance was not used in this answer."
+      ? "Per Codes searched the approved official supporting web sources but could not retrieve an attributable passage; web guidance was not used in this answer."
       : "";
   return {
     summary,
@@ -11030,7 +11038,7 @@ export function researchOfficialGuidanceOnlyInterpretation(webSupport = {}) {
     bindings.map((binding) => binding.text)
   );
   if (!narrative.claims.length) {
-    const error = new Error("per codes could not bind the retrieved official guidance to attributable claims.");
+    const error = new Error("Per Codes could not bind the retrieved official guidance to attributable claims.");
     error.code = "RESEARCH_OFFICIAL_GUIDANCE_UNAVAILABLE";
     throw error;
   }
@@ -12023,7 +12031,7 @@ async function openAIResearchZoningRepair(
     deterministicContext: options.zoningDeterministicContext
   });
   if (!repairPacket.sources.length || repairPacket.incompleteAtomicSources.length) {
-    const error = new Error("per codes could not bind the Zoning repair to a controlling source passage.");
+    const error = new Error("Per Codes could not bind the Zoning repair to a controlling source passage.");
     error.code = "RESEARCH_VERIFICATION_FAILED";
     throw error;
   }
@@ -12541,9 +12549,9 @@ async function researchSourcesForSelection(sectionID, selectedText, options = {}
     requestedRichSources.every((source) => source.kind === "table");
   if (primary.visualSources.length && !visualSourceIDs.length && !automaticFigures && !diagnosticStructuredTextOnly) {
     const error = new Error(
-      "per codes detected official visual evidence elsewhere in this enacted section. " +
+      "Per Codes detected official visual evidence elsewhere in this enacted section. " +
       "Use Find Relevant Evidence to review and explicitly select any applicable visuals before analysis; " +
-      "per codes will not silently include unselected visual material."
+      "Per Codes will not silently include unselected visual material."
     );
     error.code = "RESEARCH_VISUAL_REVIEW_REQUIRED";
     throw error;
@@ -14838,7 +14846,7 @@ async function handleOrganizationInvitationAccept(request, response) {
   }
   if (invitation.invitedUserID && invitation.invitedUserID !== context.userID) {
     sendJSON(response, 403, {
-      error: "This invitation belongs to a different per codes account.",
+      error: "This invitation belongs to a different Per Codes account.",
       code: "ORGANIZATION_INVITATION_ACCOUNT_MISMATCH"
     });
     return;
@@ -15364,7 +15372,7 @@ async function handleOrganizationEvidenceReviewSave(request, response) {
   );
   if (!access) return;
   const answerID = String(context.body.answerID || "").trim();
-  const answer = (await listStoredResearchAnswers(access.storageOwnerUserID))
+  const answer = (await listStoredResearchAnswers(access.storageOwnerUserID, { ids: [answerID], projectID }))
     .find((candidate) =>
       candidate.id === answerID &&
       candidate.projectID === projectID
@@ -15511,7 +15519,7 @@ function collaborationActorDisplayName(context) {
   return String(
     context.authContext.account?.displayName ||
     context.authContext.account?.publicUsername ||
-    "per codes professional"
+    "Per Codes professional"
   ).trim();
 }
 
@@ -15559,9 +15567,10 @@ async function reviewTargetInProject(storageOwnerUserID, projectID, targetKind, 
   if (targetKind === "researchAnswer") {
     const answerLink = (await listStoredProjectLinks(storageOwnerUserID, {
       projectID,
-      targetKind: "researchAnswer"
+      targetKind: "researchAnswer",
+      targetIDs: [normalizedTargetID]
     })).find((link) => !link.deletedAt && link.targetID === normalizedTargetID);
-    const answer = (await listStoredResearchAnswers(storageOwnerUserID)).find((candidate) =>
+    const answer = (await listStoredResearchAnswers(storageOwnerUserID, { ids: [normalizedTargetID] })).find((candidate) =>
       candidate.id === normalizedTargetID &&
       (candidate.projectID === projectID || Boolean(answerLink))
     );
@@ -17324,21 +17333,36 @@ async function reportSourcesForProject(userID, projectID, options = {}) {
   const mutations = latestContentMutationsByID(await userContentMutations(userID));
   const currentProjectSections = await currentProjectSectionRecords(userID, projectID, mutations);
   const { prepareSavedEvidenceItems, reportSavedSourceID, reportSavedSelection } = await import("./report-evidence.mjs");
-  const notes = mutations.map(mutationKindAndRecord).filter(({ kind, record }) => kind === "annotation" && record?.noteBody !== undefined)
-    .map(({ record }) => ({ ...record, codeVersion: canonicalCodeVersion(record.codeVersion) }));
-  const savedItems = mutations.map(mutationKindAndRecord).filter(({ kind, record }) => kind === "savedItem" && record)
-    .map(({ record }) => ({ ...record, codeVersion: canonicalCodeVersion(record.codeVersion) }));
-  const clearRecords = mutations.map(mutationKindAndRecord).filter(({ kind, record }) => kind === "codeVersionClear" && record).map(({ record }) => record);
-  const currentNotes = notes.filter(record => recordSurvivesBulkClear(record, clearRecords, ["notes"]));
-  const currentSaved = savedItems.filter(record => recordSurvivesBulkClear(record, clearRecords, ["bookmarks"]))
-    .map(record => recordSurvivesBulkClear(record, clearRecords, ["notes"]) ? record : { ...record, noteBody: "" });
-  const resolveSource = currentProjectSections.length ? await reportSavedEvidenceResolver() : null;
   const selectedIDs = options.evidenceSourceIDs ? new Set(options.evidenceSourceIDs) : null;
-  const recordsBySource = new Map(currentProjectSections.map(record => [reportSavedSourceID(record), record]));
-  for (const [sourceID, record] of recordsBySource) {
+  const recordsBySource = new Map();
+  const notesBySection = new Map();
+  for (const record of currentProjectSections) {
+    const sourceID = reportSavedSourceID(record);
     if (selectedIDs && !selectedIDs.has(sourceID)) continue;
+    recordsBySource.set(sourceID, record);
+    notesBySection.set(String(record.sectionID), {annotations: [], savedItems: []});
+  }
+  if (recordsBySource.size) {
+    const clearRecords = mutations.flatMap(({codeVersionClear}) => codeVersionClear ? [codeVersionClear] : []);
+    for (const mutation of mutations) {
+      const {kind, record} = mutationKindAndRecord(mutation);
+      if (kind !== "savedItem" && !(kind === "annotation" && record?.noteBody !== undefined)) continue;
+      const target = notesBySection.get(String(record?.sectionID));
+      if (!target || !record) continue;
+      const note = {...record, codeVersion: canonicalCodeVersion(record.codeVersion)};
+      const survivesNotesClear = recordSurvivesBulkClear(note, clearRecords, ["notes"]);
+      if (kind === "annotation") {
+        if (survivesNotesClear) target.annotations.push(note);
+      } else if (recordSurvivesBulkClear(note, clearRecords, ["bookmarks"])) {
+        target.savedItems.push(survivesNotesClear ? note : {...note, noteBody: ""});
+      }
+    }
+  }
+  const resolveSource = recordsBySource.size ? await reportSavedEvidenceResolver() : null;
+  for (const [sourceID, record] of recordsBySource) {
     try {
-      const selection = reportSavedSelection({ ...record, codeVersion: canonicalCodeVersion(record.codeVersion) }, currentNotes, currentSaved);
+      const {annotations, savedItems} = notesBySection.get(String(record.sectionID));
+      const selection = reportSavedSelection({ ...record, codeVersion: canonicalCodeVersion(record.codeVersion) }, annotations, savedItems);
       const prepared = await prepareSavedEvidenceItems({ selections: [selection], resolveSource });
       const evidence = prepared.items.find(item => item.kind === "evidence");
       sources.push({
@@ -17548,7 +17572,7 @@ async function reportConfigurationForProject(userID, projectID) {
   const controls = access.organization
     ? normalizedOrganizationFirmControls(access.organization)
     : defaultFirmControls({
-        organizationName: "per codes",
+        organizationName: "Per Codes",
         ownerUserID: userID,
         createdAt: access.project?.updatedAt || new Date().toISOString()
       });
@@ -18079,7 +18103,7 @@ async function handleReportGenerate(request, response, {preview = false} = {}) {
         userID: context.userID,
         displayName: context.authContext.account?.displayName ||
           context.authContext.account?.publicUsername ||
-          "per codes user"
+          "Per Codes user"
       },
       codeEdition,
       items,
@@ -18752,7 +18776,7 @@ async function handleReportFileRead(request, response) {
     sendError(response, 409, "The stored Report PDF no longer matches its immutable content hash.");
     return;
   }
-  const safeTitle = String(artifact.payload.title || "per codes Project Report")
+  const safeTitle = String(artifact.payload.title || "Per Codes Project Report")
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80) || "per-codes-Project-Report";
@@ -18845,10 +18869,12 @@ async function handleResearchConversationGet(request, response) {
   const conversation = await requiredResearchConversation(response, context.userID, context.body.conversationID);
   if (!conversation) return;
   if (context.body.analysisMode === assistantScopeMode) await ensureAssistantConversationScope(context.userID, conversation);
-  const projectLink = await researchConversationProjectLink(context.userID, conversation);
-  const feedbackByAnswerID = new Map(
-    (await listStoredResearchFeedback(context.userID)).map((feedback) => [feedback.answerID, feedback])
-  );
+  const answerIDs = (conversation.messages || []).filter(message => message.role === "assistant").map(message => message.id);
+  const [projectLink, feedbackEntries] = await Promise.all([
+    researchConversationProjectLink(context.userID, conversation),
+    listStoredResearchFeedback(context.userID, answerIDs)
+  ]);
+  const feedbackByAnswerID = new Map(feedbackEntries.map(feedback => [feedback.answerID, feedback]));
   const clientConversation = await researchConversationForClient(conversation, {
     checkSources: true,
     userID: context.userID,
@@ -19078,7 +19104,7 @@ async function handleResearchAnswerGet(request, response) {
     sendError(response, 404, "Historical Research answer not found.");
     return;
   }
-  const feedback = (await listStoredResearchFeedback(context.userID))
+  const feedback = (await listStoredResearchFeedback(context.userID, [answerID]))
     .find((item) => item.answerID === answerID);
   sendJSON(response, 200, {
     answer: {
@@ -20180,7 +20206,7 @@ async function handleResearchFeedback(request, response) {
   }
   const immutableAnswerRecord = (await listStoredResearchAnswers(context.userID, { ids: [answerID] }))
     .find((item) => item.id === answerID);
-  const existing = (await listStoredResearchFeedback(context.userID)).find((item) => item.answerID === answerID);
+  const existing = (await listStoredResearchFeedback(context.userID, [answerID])).find((item) => item.answerID === answerID);
   const usefulness = context.body.usefulness ?? existing?.usefulness ?? "";
   const outsideChecking = context.body.outsideChecking ?? existing?.outsideChecking ?? "";
   if (!researchUsefulnessValues.has(usefulness) || !researchOutsideCheckingValues.has(outsideChecking)) {
@@ -20453,7 +20479,7 @@ async function handleInternalFeedbackTriage(request, response) {
   const feedbackID = String(context.body.feedbackID || "").trim();
   const triageStatus = String(context.body.triageStatus || "").trim();
   const notes = normalizedResearchText(context.body.notes, 4_000);
-  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "per codes owner";
+  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "Per Codes owner";
   if (!feedbackID || !researchFeedbackTriageStatuses.has(triageStatus)) {
     sendError(response, 400, "Provide a feedback record and valid triage status.");
     return;
@@ -20525,7 +20551,7 @@ async function handleInternalEvaluationReview(request, response) {
   const runID = String(context.body.runID || "").trim();
   const decision = String(context.body.decision || "").trim();
   const notes = normalizedResearchText(context.body.notes, 4_000);
-  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "per codes owner";
+  const reviewer = normalizedResearchText(context.body.reviewer, 120) || "Per Codes owner";
   const caseKinds = new Set(["case", "retrieval-case", "zoning-case"]);
   const allowedDecisions = kind === "run"
     ? new Set(["approved", "rejected"])
@@ -21089,7 +21115,6 @@ async function handleResearchConversationMessage(request, response) {
   const conversationalAssistant = conversationOnly;
 
 
-  let conversationScope = conversationOnly ? assistantPassageScope(conversation) : null;
   if (conversationOnly && conversation.primaryProjectID && !await projectAccessForUser(context.userID, conversation.primaryProjectID)) {
     sendJSON(response, 409, { error: "The conversation's Project is unavailable. Restore access before asking another question.", code: "RESEARCH_PROJECT_REVIEW_REQUIRED" }); return;
   }
@@ -21100,6 +21125,8 @@ async function handleResearchConversationMessage(request, response) {
     return;
   }
   const question = normalizedResearchText(context.body.question, 2_000);
+  const selectedPassagesOnly = conversationOnly && asksForOnlySelectedPassages(question);
+  let conversationScope = conversationOnly ? assistantPassageScope(conversation, {selectedPassagesOnly}) : null;
   if (question.length < 3) {
     sendError(response, 400, "Enter a research question.");
     return;
@@ -21437,7 +21464,7 @@ async function handleResearchConversationMessage(request, response) {
       progressResponse.json(422, {
         code: "RESEARCH_ZONING_SOURCE_UNAVAILABLE",
         charged: false,
-        error: "Zoning Research is not enabled for the available Zoning Resolution snapshot. per codes cannot determine whether zoning allows this work using Construction Code excerpts. You can read the zoning text in the Reader; this Research attempt used no model calls or Research turns."
+        error: "Zoning Research is not enabled for the available Zoning Resolution snapshot. Per Codes cannot determine whether zoning allows this work using Construction Code excerpts. You can read the zoning text in the Reader; this Research attempt used no model calls or Research turns."
       });
       return;
     }
@@ -21542,8 +21569,7 @@ async function handleResearchConversationMessage(request, response) {
       const fastGenerationStartedAt = performance.now();
       let firstTextMilliseconds = null, v2Result = null, assistantResult = null, providerPayloads;
       if (conversationalAssistant) {
-        const {catalog:assistantCatalog}=await researchCorpusResources(corpusPlan);
-        const activeAnswerIDs=activeMessages.filter(m=>m.role==='assistant').map(m=>m.id);
+        const activeAnswerIDs=selectedPassagesOnly ? [] : activeMessages.filter(m=>m.role==='assistant').map(m=>m.id);
         const priorRecords=activeAnswerIDs.length?await listStoredResearchAnswers(context.userID,{ids:activeAnswerIDs}):[];
         const priorEvidence=[],priorSnapshots=new Map(),priorKeys=new Set();
         for(const record of priorRecords.filter(r=>r.conversationID===conversation.id&&activeAnswerIDs.includes(r.id))){
@@ -21572,11 +21598,15 @@ async function handleResearchConversationMessage(request, response) {
             return true;
           })
         })), "high");
-        assistantResult=await runAssistant({question,history:activeMessages,priorEvidence,attachedImages,
+        // Navigation and recall append to sources while the Assistant is running.
+        // Only selections present before the turn belong to attachedPassages.
+        const attachedSources = sources.slice();
+        assistantResult=await runAssistant({question,history:selectedPassagesOnly ? [] : activeMessages,priorEvidence,attachedImages,selectedPassagesOnly,
           projectContext:conversationScope?.includeProjectContext?conversationScope.projectContext:null,
-          attachedSources:sources,privateIdentifiers:[projectInformation?.name,projectInformation?.address]}, {
+          attachedSources,privateIdentifiers:[projectInformation?.name,projectInformation?.address]}, {
           call:v2Call,signal:progressResponse.signal,
           readLibrary:async(ids,signal)=>{
+            const {catalog:assistantCatalog}=await researchCorpusResources(corpusPlan);
             const returned=[],unavailable=[];
             const directIDs=ids.map(id=>sources.find(s=>s.id===id)?.sectionID||id);
             const selectedContext=governingSectionContext(directIDs,assistantCatalog);
@@ -21628,7 +21658,26 @@ async function handleResearchConversationMessage(request, response) {
           }
         });
         providerPayloads=assistantResult.payloads;
-        web.sources=assistantResult.webSources;web.searched=web.sources.length>0;
+        web.sources=assistantResult.webSources;
+        const webLookups = assistantResult.trace.filter(entry => entry.tool === "search_web");
+        webDecision.useWeb = webLookups.length > 0;
+        web.searched = webLookups.some(entry => Array.isArray(entry.result?.sources));
+        if (!webDecision.useWeb && !assistantResult.trace.some(entry => entry.tool === "search_library")) {
+          const registry = cachedResearchCorpusRegistry || createResearchCorpusRegistry();
+          const usedPlan = selectedEvidenceCorpusPlan(pinnedEvidence, registry);
+          const additionalSections = evidence.slice(attachedSources.length);
+          if (additionalSections.length) {
+            usedPlan.routingMode = "direct-section-reads";
+            usedPlan.selected = selectedEvidenceCorpusPlan(additionalSections, registry).pinnedCorpora.map(corpus => ({
+              ...corpus, routeReason: "verified library section read during this answer"
+            }));
+          }
+          answerCodeBasis = researchCodeBasis(conversation.primaryProjectID, projectInformation, now, usedPlan);
+          if (additionalSections.length) {
+            answerCodeBasis.retrievalScope = "direct-section-reads";
+            answerCodeBasis.disclosure = "Used the listed library sections without a broad code search.";
+          }
+        }
         sources.push(...web.sources.map(source=>({...source,authority:'web_source'})));
       } else if (requestedV2) {
         const call = v2Call;
@@ -21901,7 +21950,7 @@ async function handleResearchConversationMessage(request, response) {
       researchOperation.failureCode = "RESEARCH_EVIDENCE_NOT_FOUND";
       progressResponse.progress("checking_citation_support", "active");
       progressResponse.json(422, {
-        error: "per codes could not locate the exact current enacted Building Code section requested.",
+        error: "Per Codes could not locate the exact current enacted Building Code section requested.",
         code: "RESEARCH_EVIDENCE_NOT_FOUND",
         codeBasis: answerCodeBasis,
         retrieval: {
@@ -23055,7 +23104,7 @@ async function handleResearchConversationMessage(request, response) {
           });
           if (applyEvidenceBoundaryFallback()) break;
           if (zoningPlan && !zoningPlan.callPolicy.allowFullAnswerRewrite) {
-            const error = new Error("The Zoning answer failed a deterministic gate; per codes did not perform a full-answer rewrite.");
+            const error = new Error("The Zoning answer failed a deterministic gate; Per Codes did not perform a full-answer rewrite.");
             error.code = "RESEARCH_VERIFICATION_FAILED";
             error.verificationAttempts = verificationAttempts;
             throw error;
@@ -23154,7 +23203,7 @@ async function handleResearchConversationMessage(request, response) {
         if (contextualVerification.pass) break;
         if (applyEvidenceBoundaryFallback()) break;
         if (zoningPlan && !zoningPlan.callPolicy.allowFullAnswerRewrite) {
-          const error = new Error("The Zoning answer did not pass bounded verification; per codes did not perform a full-answer rewrite.");
+          const error = new Error("The Zoning answer did not pass bounded verification; Per Codes did not perform a full-answer rewrite.");
           error.code = "RESEARCH_VERIFICATION_FAILED";
           error.verificationAttempts = verificationAttempts;
           throw error;
@@ -24797,16 +24846,44 @@ function normalizedMetadataSectionNumber(value) {
   return String(value || "").replace(/^Section\s+/i, "").replace(/\([^)]+\)/g, "").trim().toLowerCase();
 }
 
-export function exactSectionMetadataMatches(catalog, {code, version, sectionNumber}) {
-  const number = normalizedMetadataSectionNumber(sectionNumber);
-  const matches = new Map();
-  for (const section of catalog.values()) {
-    if (String(section.codePrefix || "").toUpperCase() !== code ||
-        (section.codeVersion || defaultSyncCodeVersion) !== version ||
-        normalizedMetadataSectionNumber(applyVisibleSectionNumber(section).sectionNumber) !== number) continue;
-    matches.set(String(section.id), section);
+// The bundled catalog is immutable and contains aliases for canonical section
+// IDs. Keep one set of references per edition and normalize an edition only
+// when a Reader link first uses it. Caller-supplied catalogs can be mutable.
+let bundledReferenceGroups;
+function referenceGroup(catalog, code, version) {
+  let groups = catalog === cachedAllSectionCatalogByID ? bundledReferenceGroups : null;
+  if (!groups) {
+    groups = new Map();
+    for (const section of catalog.values()) {
+      const key = JSON.stringify([String(section.codePrefix || "").toUpperCase(), section.codeVersion || defaultSyncCodeVersion]);
+      if (!groups.has(key)) groups.set(key, { sections: new Map() });
+      groups.get(key).sections.set(String(section.id), section);
+    }
+    if (catalog === cachedAllSectionCatalogByID) bundledReferenceGroups = groups;
   }
-  return [...matches.values()];
+  const group = groups.get(JSON.stringify([code, version]));
+  if (group && !group.records) {
+    group.records = [];
+    group.byNumber = new Map();
+    for (const section of group.sections.values()) {
+      const visible = applyVisibleSectionNumber(section);
+      const number = normalizedMetadataSectionNumber(visible.sectionNumber);
+      if (!group.byNumber.has(number)) group.byNumber.set(number, []);
+      group.byNumber.get(number).push(section);
+      group.records.push({
+        id: section.id, codePrefix: section.codePrefix, codeVersion: version, sectionNumber: visible.sectionNumber,
+        chapterID: section.chapterID, navigationChapterID: section.navigationChapterID,
+        chapterNumber: section.chapterNumber, sourceChapterNumber: section.sourceChapterNumber,
+        navigationChapterNumber: section.navigationChapterNumber
+      });
+    }
+    delete group.sections;
+  }
+  return group;
+}
+
+export function exactSectionMetadataMatches(catalog, {code, version, sectionNumber}) {
+  return referenceGroup(catalog, code, version)?.byNumber.get(normalizedMetadataSectionNumber(sectionNumber))?.slice() || [];
 }
 
 async function handleResolveCodeSectionMetadata(request, response) {
@@ -24836,10 +24913,9 @@ async function handleResolveCodeSectionMetadata(request, response) {
 async function handleResolveCodeReference(request, response) {
   try {
     const target = codeReferenceRequest(requestURL(request).searchParams);
-    const records = [...(await allSectionCatalogByID()).values()].map(section => ({
-      ...applyVisibleSectionNumber(section), codeVersion: section.codeVersion || defaultSyncCodeVersion
-    }));
-    const {section, referenceTarget} = resolveCodeReference(records, target);
+    const group = referenceGroup(await allSectionCatalogByID(), target.code, target.version);
+    const index = group ? (group.referenceIndex ??= indexCodeReferences(group.records, target)) : indexCodeReferences([], target);
+    const {section, referenceTarget} = resolveIndexedCodeReference(index, target);
     await handleCodeSection(request, `code/sections/${section.id}`, response, referenceTarget);
   } catch (error) {
     if (!error.statusCode) throw error;
@@ -25369,6 +25445,22 @@ async function groupedCodeSearchPage(hits, query, resultLimit, matchMode = "exac
     totalResults: hasMore ? null : results.length };
 }
 
+// A catalog is immutable once loaded. Its sections share a small number of
+// source identities, even when an edition has thousands of sections.
+const searchGroupsByCatalog = new WeakMap();
+function searchCatalogSourceGroups(catalog) {
+  if (searchGroupsByCatalog.has(catalog)) return searchGroupsByCatalog.get(catalog);
+  const groups = new Map();
+  for (const section of catalog) {
+    const key = JSON.stringify([section.codePrefix, section.codeSectionID, section.codeVersion]);
+    if (!groups.has(key)) groups.set(key, { sections: [] });
+    groups.get(key).sections.push(section);
+  }
+  const result = [...groups.values()];
+  searchGroupsByCatalog.set(catalog, result);
+  return result;
+}
+
 async function handleCodeSearch(request, response) {
   const url = requestURL(request);
   let activeScope = null;
@@ -25387,14 +25479,21 @@ async function handleCodeSearch(request, response) {
   }
   const familyEnabled = (family) => activeScope === null || installedSources.some(source =>
     source.family === family && activeScope.isEnabled(source));
-  const allowedIDs = (catalog, family) => activeScope === null ? null : new Set(catalog.filter(section => {
-    const source = installedSources.find(source => source.family === family &&
-      source.codePrefix === section.codePrefix &&
-      (section.codeSectionID == null || source.categoryID === section.codeSectionID) &&
-      (!section.codeVersion || source.canonicalEdition === canonicalCodeVersion(section.codeVersion)));
-    return source && activeScope.isEnabled(source) &&
-      (codeFilter.size === 0 || codeFilter.has(section.codePrefix));
-  }).map(section => section.id));
+  const allowedIDs = (catalog, family) => {
+    if (activeScope === null) return null;
+    const ids = new Set();
+    for (const {sections} of searchCatalogSourceGroups(catalog)) {
+      const section = sections[0];
+      if (codeFilter.size && !codeFilter.has(section.codePrefix)) continue;
+      const edition = section.codeVersion && canonicalCodeVersion(section.codeVersion);
+      const source = installedSources.find(source => source.family === family &&
+        source.codePrefix === section.codePrefix &&
+        (section.codeSectionID == null || source.categoryID === section.codeSectionID) &&
+        (!edition || source.canonicalEdition === edition));
+      if (source && activeScope.isEnabled(source)) for (const item of sections) ids.add(item.id);
+    }
+    return ids;
+  };
   const requestedQuery = url.searchParams.get("q")?.trim() || "";
   const citation = searchCitationQuery(requestedQuery), query = citation.query;
   let resultSource = null;
@@ -25484,13 +25583,8 @@ async function handleCodeSearch(request, response) {
   const includeEnacted = !historical2014Requested && (codeFilter.size === 0 ||
     [...codeFilter].some((prefix) => enactedCodePrefixes.has(prefix)));
   const candidates = [];
-  const spellingSections = [];
-  const rememberSpellingSections = (catalog, family) => {
-    const permitted = allowedIDs(catalog, family);
-    spellingSections.push(...catalog.filter(section => (!permitted || permitted.has(section.id)) &&
-      (codeFilter.size === 0 || codeFilter.has(section.codePrefix)) &&
-      (!resultSource || section.codePrefix === resultSource.codePrefix && codeSearchSectionVersion(section) === resultSource.codeVersion)));
-  };
+  const spellingCatalogs = [];
+  const rememberSpellingSections = (catalog, permitted) => spellingCatalogs.push({catalog, permitted});
   const familySearches = [];
   const loadSearchFamily = async (catalogLoader, indexLoader, family) => {
     const loadIndex = () => preparedSearchRuntime.index(family,
@@ -25513,7 +25607,7 @@ async function handleCodeSearch(request, response) {
     familySearches.push((async () => {
       const candidates = [];
       const [scopedCatalog, index, allowedSectionIDs] = await loadSearchFamily(sectionCatalog, shippedSearchIndex, "construction");
-      rememberSpellingSections(scopedCatalog, "construction");
+      rememberSpellingSections(scopedCatalog, allowedSectionIDs);
       const candidateIDs = timePublicCodePhase("candidate_match", () => candidateSectionIDs(index, queryTokens, normalizedQuery, query, allowedSectionIDs, matchMode));
       candidates.push(...(scopedCatalog ?? await timePublicCodePhase("catalog_load", () => sectionCatalog())).filter((section) =>
         candidateIDs.has(section.id) &&
@@ -25526,7 +25620,7 @@ async function handleCodeSearch(request, response) {
     familySearches.push((async () => {
       const candidates = [];
       const [scopedCatalog, index, allowedSectionIDs] = await loadSearchFamily(historicalConstructionSectionCatalog, historicalConstructionSearchIndex, "historical2014");
-      rememberSpellingSections(scopedCatalog, "historical2014");
+      rememberSpellingSections(scopedCatalog, allowedSectionIDs);
       const candidateIDs = timePublicCodePhase("candidate_match", () => candidateSectionIDs(index, queryTokens, normalizedQuery, query, allowedSectionIDs, matchMode));
       candidates.push(...(scopedCatalog ?? await timePublicCodePhase("catalog_load", () => historicalConstructionSectionCatalog())).filter((section) =>
         candidateIDs.has(section.id) &&
@@ -25539,7 +25633,7 @@ async function handleCodeSearch(request, response) {
     familySearches.push((async () => {
       const candidates = [];
       const [scopedCatalog, index, allowedSectionIDs] = await loadSearchFamily(zoningSectionCatalog, zoningSearchIndex, "zoning");
-      rememberSpellingSections(scopedCatalog, "zoning");
+      rememberSpellingSections(scopedCatalog, allowedSectionIDs);
       const candidateIDs = timePublicCodePhase("candidate_match", () => candidateSectionIDs(index, queryTokens, normalizedQuery, query, allowedSectionIDs, matchMode));
       candidates.push(...(scopedCatalog ?? await timePublicCodePhase("catalog_load", () => zoningSectionCatalog())).filter((section) => candidateIDs.has(section.id)));
       return candidates;
@@ -25549,7 +25643,7 @@ async function handleCodeSearch(request, response) {
     familySearches.push((async () => {
       const candidates = [];
       const [scopedCatalog, index, allowedSectionIDs] = await loadSearchFamily(existingBuildingSectionCatalog, existingBuildingSearchIndex, "existingBuilding");
-      rememberSpellingSections(scopedCatalog, "existingBuilding");
+      rememberSpellingSections(scopedCatalog, allowedSectionIDs);
       const candidateIDs = timePublicCodePhase("candidate_match", () => candidateSectionIDs(index, queryTokens, normalizedQuery, query, allowedSectionIDs, matchMode));
       candidates.push(
         ...(scopedCatalog ?? await timePublicCodePhase("catalog_load", () => existingBuildingSectionCatalog())).filter((section) =>
@@ -25563,7 +25657,7 @@ async function handleCodeSearch(request, response) {
     familySearches.push((async () => {
       const candidates = [];
       const [scopedCatalog, index, allowedSectionIDs] = await loadSearchFamily(enactedSectionCatalog, enactedSearchIndex, "enacted");
-      rememberSpellingSections(scopedCatalog, "enacted");
+      rememberSpellingSections(scopedCatalog, allowedSectionIDs);
       const candidateIDs = timePublicCodePhase("candidate_match", () => candidateSectionIDs(index, queryTokens, normalizedQuery, query, allowedSectionIDs, matchMode));
       candidates.push(
         ...(scopedCatalog ?? await timePublicCodePhase("catalog_load", () => enactedSectionCatalog())).filter((section) =>
@@ -25584,7 +25678,21 @@ async function handleCodeSearch(request, response) {
       if (body !== null) definitionBodies.set(section, body);
     }));
   }
-  const spellingSuggestions = () => searchSpellingSuggestions(query, searchVocabulary(spellingSections));
+  const spellingSuggestions = () => {
+    const vocabulary = new Set();
+    for (const {catalog, permitted} of spellingCatalogs) {
+      for (const group of searchCatalogSourceGroups(catalog)) {
+        const section = group.sections[0];
+        if ((permitted && !permitted.has(section.id)) ||
+            (codeFilter.size && !codeFilter.has(section.codePrefix)) ||
+            (resultSource && (section.codePrefix !== resultSource.codePrefix ||
+              codeSearchSectionVersion(section) !== resultSource.codeVersion))) continue;
+        group.vocabulary ??= searchVocabulary(group.sections);
+        for (const term of group.vocabulary) vocabulary.add(term);
+      }
+    }
+    return searchSpellingSuggestions(query, vocabulary);
+  };
   const hits = timePublicCodePhase("ranking", () => {
     const prepared = prepareSearchRelevance(query);
     const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
@@ -25684,7 +25792,7 @@ export function compatibilityAccountMergeAllowed(adapter) {
 }
 
 const accountEntitlementConflictMessage =
-  "Both accounts already have separate Pro entitlements. Nothing was changed. Contact support so per codes can preserve the lifetime grant and resolve the duplicate purchase safely.";
+  "Both accounts already have separate Pro entitlements. Nothing was changed. Contact support so Per Codes can preserve the lifetime grant and resolve the duplicate purchase safely.";
 
 function accountMergeHasConflict(mergedAccount) {
   return mergedAccount?.entitlementConflict === true;
@@ -26352,7 +26460,7 @@ export function stripeConfigurationStatus(options = {}) {
     return {
       ready: false,
       mode,
-      message: "Stripe checkout requested an unsupported per codes package."
+      message: "Stripe checkout requested an unsupported Per Codes package."
     };
   }
   if (!String(priceID || "").trim()) missing.push(stripePriceEnvironmentKey(packageID));
@@ -26640,17 +26748,17 @@ export function validateStripeRestoreOwnership({
   if (distinctOwners.length > 1) {
     throw new ClientAuthError(
       409,
-      "Stripe subscription ownership records conflict. Contact per codes support."
+      "Stripe subscription ownership records conflict. Contact Per Codes support."
     );
   }
   if (!distinctOwners.length) {
     throw new ClientAuthError(
       409,
-      "This Stripe subscription is not linked to a per codes account. Contact per codes support."
+      "This Stripe subscription is not linked to a Per Codes account. Contact Per Codes support."
     );
   }
   if (distinctOwners[0] !== requestedOwner) {
-    throw new ClientAuthError(403, "This Stripe subscription belongs to a different per codes account.");
+    throw new ClientAuthError(403, "This Stripe subscription belongs to a different Per Codes account.");
   }
 
   return requestedOwner;
@@ -26950,7 +27058,7 @@ export async function cancelStripeSubscriptionAfterFullRefund({
   const normalizedSubscriptionID = stripeSubscriptionID(subscriptionID);
   const normalizedOwnerUserID = normalizedStripeAccountUserID(ownerUserID);
   if (!normalizedSubscriptionID || !normalizedOwnerUserID) {
-    throw new Error("A Stripe subscription and per codes owner are required for refund cancellation.");
+    throw new Error("A Stripe subscription and Per Codes owner are required for refund cancellation.");
   }
   const subscription = await requestStripe(
     `/v1/subscriptions/${encodeURIComponent(normalizedSubscriptionID)}`
@@ -29013,7 +29121,7 @@ async function handleAccountDelete(request, response) {
     } catch (error) {
       console.error("Account deletion stopped because Stripe cancellation failed.", error);
       sendJSON(response, 502, {
-        error: "per codes could not confirm that Stripe billing was canceled. Your account and data were not deleted. Try again or manage the subscription from Settings.",
+        error: "Per Codes could not confirm that Stripe billing was canceled. Your account and data were not deleted. Try again or manage the subscription from Settings.",
         code: "STRIPE_CANCELLATION_FAILED",
         partial: false,
         stages: accountDeletionStages({ billingStatus: "failed" })
@@ -29030,8 +29138,8 @@ async function handleAccountDelete(request, response) {
       const ownershipUnresolved = ["PRIVATE_ASSET_OWNERSHIP_UNRESOLVED", "PRIVATE_ASSET_OWNER_CONFLICT"].includes(error?.code);
       sendJSON(response, 500, {
         error: ownershipUnresolved
-          ? "per codes handled applicable billing, but could not verify ownership of older private files. Your private files, account, and remaining data were not deleted. Contact support to resolve file ownership before retrying cleanup."
-          : "per codes handled applicable billing, but could not delete private images. Your per codes account and remaining data were not deleted. Retry cleanup or contact support.",
+          ? "Per Codes handled applicable billing, but could not verify ownership of older private files. Your private files, account, and remaining data were not deleted. Contact support to resolve file ownership before retrying cleanup."
+          : "Per Codes handled applicable billing, but could not delete private images. Your Per Codes account and remaining data were not deleted. Retry cleanup or contact support.",
         code: "PRIVATE_ASSET_DELETION_FAILED",
         ...(ownershipUnresolved ? { causeCode: error.code } : {}),
         partial: billingCancellation.canceledSubscriptions.length > 0,
@@ -29052,7 +29160,7 @@ async function handleAccountDelete(request, response) {
     }
     if (!accountDeleted) {
       sendJSON(response, 500, {
-        error: "per codes deleted private images but could not confirm deletion of the account and remaining data. Retry cleanup or contact support.",
+        error: "Per Codes deleted private images but could not confirm deletion of the account and remaining data. Retry cleanup or contact support.",
         code: "ACCOUNT_DATA_DELETION_FAILED",
         partial: privateAssets.length > 0 || billingCancellation.canceledSubscriptions.length > 0,
         stages: accountDeletionStages({
@@ -30005,12 +30113,12 @@ async function handleWebCheckout(request, response) {
   const body = await readJSON(request);
   const packageID = normalizedCommercialPackageID(body.packageID);
   if (!packageID) {
-    sendError(response, 400, "Choose a supported per codes package.");
+    sendError(response, 400, "Choose a supported Per Codes package.");
     return;
   }
   if (packageID !== entitlementPackageIDs.pro) {
     sendJSON(response, 410, {
-      error: "Research is included with per codes Pro and is no longer sold separately.",
+      error: "Research is included with Per Codes Pro and is no longer sold separately.",
       code: "PACKAGE_RETIRED"
     });
     return;
@@ -30080,7 +30188,7 @@ async function handleWebCheckout(request, response) {
   );
   const cancelURL = sameOriginAbsoluteURL(baseURL, body.cancelURL, "/?checkout=cancel");
   if (!successURL || !cancelURL) {
-    sendError(response, 400, "Checkout return URLs must use the per codes origin.");
+    sendError(response, 400, "Checkout return URLs must use the Per Codes origin.");
     return;
   }
   const taxParameters = stripeCheckoutTaxParameters();
@@ -30142,7 +30250,7 @@ async function handleResearchCreditCheckout(request, response) {
   if (!accountContext) return;
   if (!hasActiveProEntitlement(accountContext.entitlement)) {
     sendJSON(response, 403, {
-      error: "per codes Pro is required before buying additional Research turns.",
+      error: "Per Codes Pro is required before buying additional Research turns.",
       code: "PRO_REQUIRED_FOR_RESEARCH"
     });
     return;
@@ -30156,7 +30264,7 @@ async function handleResearchCreditCheckout(request, response) {
   );
   const cancelURL = sameOriginAbsoluteURL(baseURL, body.cancelURL, "/?checkout=cancel");
   if (!successURL || !cancelURL) {
-    sendError(response, 400, "Checkout return URLs must use the per codes origin.");
+    sendError(response, 400, "Checkout return URLs must use the Per Codes origin.");
     return;
   }
   const purchaseMetadata = {
@@ -30302,7 +30410,7 @@ async function handleStripeRestore(request, response) {
 
   const packageID = stripePackageIDFromObject(subscription);
   if (!packageID) {
-    sendError(response, 422, "Stripe subscription has unsupported per codes package metadata.");
+    sendError(response, 422, "Stripe subscription has unsupported Per Codes package metadata.");
     return;
   }
   if (
@@ -30683,7 +30791,7 @@ async function handleAppleTransactionVerify(request, response) {
     const acceptedAccountTokens = appleBillingAccountTokens(accountContext.account);
     const transactionAccountToken = String(payload.appAccountToken || "").toLowerCase();
     if (!transactionAccountToken || !acceptedAccountTokens.has(transactionAccountToken)) {
-      sendError(response, 403, "This Apple purchase is not linked to the signed-in per codes account.");
+      sendError(response, 403, "This Apple purchase is not linked to the signed-in Per Codes account.");
       return;
     }
     if (!transactionID || Number(payload.quantity || 1) !== 1 || payload.revocationDate) {
@@ -30711,7 +30819,7 @@ async function handleAppleTransactionVerify(request, response) {
     });
     if (!result.created && result.ownerUserID !== userID) {
       sendJSON(response, 409, {
-        error: "This Apple purchase is already linked to another per codes account.",
+        error: "This Apple purchase is already linked to another Per Codes account.",
         code: "RESEARCH_PURCHASE_ALREADY_LINKED"
       });
       return;
@@ -30730,7 +30838,7 @@ async function handleAppleTransactionVerify(request, response) {
     return;
   }
   if (!packageID) {
-    sendError(response, 422, "This Apple product is not a configured per codes package.");
+    sendError(response, 422, "This Apple product is not a configured Per Codes package.");
     return;
   }
   const provider = {
@@ -30753,7 +30861,7 @@ async function handleAppleTransactionVerify(request, response) {
       notificationState
     });
     if (authoritativeState.ownershipConflict) {
-      sendError(response, 409, "This Apple purchase is already linked to another per codes account.");
+      sendError(response, 409, "This Apple purchase is already linked to another Per Codes account.");
       return;
     }
     console.info("Apple transaction verification used newer notification state.", {
@@ -30833,7 +30941,7 @@ async function handleAppleTransactionVerify(request, response) {
         notificationState: currentNotificationState
       });
       if (authoritativeState.ownershipConflict) {
-        sendError(response, 409, "This Apple purchase is already linked to another per codes account.");
+        sendError(response, 409, "This Apple purchase is already linked to another Per Codes account.");
         return;
       }
       sendJSON(response, 200, {
@@ -30846,7 +30954,7 @@ async function handleAppleTransactionVerify(request, response) {
       });
       return;
     }
-    sendError(response, 409, "This Apple purchase is already linked to another per codes account.");
+    sendError(response, 409, "This Apple purchase is already linked to another Per Codes account.");
     return;
   }
   sendJSON(response, 200, {
@@ -31267,8 +31375,8 @@ async function handleInternalLifetimeGrantInvite(request, response) {
     }));
     sendJSON(response, 200, {
       message: status === "active"
-        ? "Lifetime Pro is active for this per codes account."
-        : "Invitation email sent. Lifetime Pro will activate when this exact verified email first signs in to per codes.",
+        ? "Lifetime Pro is active for this Per Codes account."
+        : "Invitation email sent. Lifetime Pro will activate when this exact verified email first signs in to Per Codes.",
       state: await lifetimeGrantConsoleState(email)
     });
   } catch (error) {
@@ -34085,7 +34193,7 @@ async function generateCodeQuestionAnalysis(context, binding, requestID) {
         { requestID, analysisID: replay.envelope.id }
       );
     }
-    const answer = (await listStoredResearchAnswers(storageUserID))
+    const answer = (await listStoredResearchAnswers(storageUserID, { ids: [replay.payload.researchAnswerID] }))
       .find((item) => item.id === replay.payload.researchAnswerID) || null;
     if (!answer) {
       throw new Error("Research answer missing after Code Question analysis commit.");
@@ -34797,7 +34905,7 @@ async function handleCodeQuestionMemoPrepare(request, response) {
     }
     const includeAnalysis = requestContext.body.includeAnalysis !== false;
     const researchAnswer = includeAnalysis && context.analysis
-      ? (await listStoredResearchAnswers(requestContext.storageOwnerUserID)).find((item) => item.id === context.analysis.payload.researchAnswerID) || null
+      ? (await listStoredResearchAnswers(requestContext.storageOwnerUserID, { ids: [context.analysis.payload.researchAnswerID] })).find((item) => item.id === context.analysis.payload.researchAnswerID) || null
       : null;
     if (includeAnalysis && context.analysis && !researchAnswer) {
       throw new CodeQuestionCommandError("The selected immutable Research answer is unavailable.", { status: 409 });
@@ -35170,13 +35278,13 @@ async function handleCodeQuestionIssueComplete(request, response) {
       author: {
         userID: context.actorUserID,
         displayName: context.authContext.account?.displayName ||
-          context.authContext.account?.publicUsername || "per codes professional"
+          context.authContext.account?.publicUsername || "Per Codes professional"
       },
       codeEdition: defaultResearchCodeEdition,
       items: codeMemoManifestItems(memoContext),
       disclaimers: [
         ...permitextRequiredReportDisclaimers,
-        "per codes Issued Record — professional work product; not agency approval or a compliance certificate."
+        "Per Codes Issued Record — professional work product; not agency approval or a compliance certificate."
       ],
       reportVersion: pending.issueVersion,
       sourceVersions: {
@@ -35434,7 +35542,7 @@ async function handleCodeQuestionIssuedFileRead(request, response) {
     return;
   }
   const extension = format === "structured" ? "json" : format;
-  const safeTitle = String(generated.payload.title || "per codes Code Memo")
+  const safeTitle = String(generated.payload.title || "Per Codes Code Memo")
     .replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "per-codes-Code-Memo";
   response.writeHead(200, {
     ...securityHeaders(),
@@ -35877,6 +35985,11 @@ async function handleRequestUnlocked(request, response) {
     }
     if (request.method === "GET" && path === ".well-known/apple-app-site-association") {
       handleAppleAppSiteAssociation(request, response);
+      return;
+    }
+    if (request.method === "GET" && !Object.hasOwn(handlers, path) &&
+        request.headers.accept?.includes("text/html")) {
+      sendHTML(response, await readFile(join(webPublicPath, "404.html"), "utf8"), { status: 404 });
       return;
     }
     const isAccountDelete = request.method === "DELETE" && path === "account/delete";

@@ -780,6 +780,7 @@ struct ChapterHTMLReaderView: View {
     private func loadAnchors() async {
         guard let chapterURL else {
             anchors = []
+            htmlChapterSearchEntries = []
             selectedAnchor = nil
             targetAnchorID = nil
             return
@@ -799,7 +800,7 @@ struct ChapterHTMLReaderView: View {
             },
             uniquingKeysWith: { first, _ in first }
         )
-        htmlChapterSearchEntries = await Task.detached(priority: .userInitiated) {
+        let loadedSearchEntries = await Task.detached(priority: .userInitiated) {
             Self.makeHTMLChapterSearchEntries(
                 chapterURL: chapterURL,
                 anchors: loadedAnchors,
@@ -810,6 +811,7 @@ struct ChapterHTMLReaderView: View {
         }.value
 
         guard !Task.isCancelled else { return }
+        htmlChapterSearchEntries = loadedSearchEntries
         didResolveOpeningAnchor = true
         if chapterSearchScrollRequestID == 0,
            targetAnchorID == nil || targetAnchorID == rememberedAnchorID.wrappedValue {

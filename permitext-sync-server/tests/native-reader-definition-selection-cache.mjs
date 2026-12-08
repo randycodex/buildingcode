@@ -15,7 +15,8 @@ const initStart = store.indexOf('    private init() {');
 const initEnd = store.indexOf('\n    func hasSectionScopes', initStart);
 assert.ok(initStart > 0 && initEnd > initStart);
 store = store.slice(0, initStart) + '    init(registry: ReaderDefinitionRegistry? = nil) { self.registry = registry }\n' + store.slice(initEnd);
-store = store.replaceAll('private ', '');
+store = store.replace('let registry = ReaderDefinitionRegistry.bundled', 'let registry: ReaderDefinitionRegistry?')
+  .replaceAll('private ', '');
 const registryPath = fileURLToPath(new URL('../../NYC CC APP/permitext/Resources/CodeContent/reader-definition-registry.json', import.meta.url));
 const harness = String.raw`
 var registryReads = 0

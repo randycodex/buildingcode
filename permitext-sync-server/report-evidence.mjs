@@ -37,16 +37,13 @@ function figureText(node) {
   if (!name) throw Error('This source figure is unavailable. Reopen the source before exporting.');
   return `[Figure: ${name}]`;
 }
-function selectedFigureNodes(body, blockID) {
-  const figures = [];
-  const visit = node => { if (node.tagName === 'img') figures.push(node); else (node.childNodes || []).forEach(visit); };
-  for (const block of body.blocks || []) {
-    if (!block.html) continue;
-    const root = parseFragment(block.html);
-    const node = blockID && String(block.id || block.imageID || block.tableID || '') !== blockID ? findNode(root,blockID) : root;
-    if (node) visit(node);
+function collectFigureReferences(node, figures) {
+  if (node.tagName === 'img') {
+    const {src, alt} = attributes(node);
+    figures.push({name: codeFigureName(src || ''), text: figureText(node), caption: alt || ''});
+    return;
   }
-  return figures;
+  for (const child of node.childNodes || []) collectFigureReferences(child, figures);
 }
 const inlineExportText = value => value.replace(/[ \t]+/g,' ').replace(/([a-zA-Z]) +(?=[⁰¹²³⁴⁵⁶⁷⁸⁹])/g,'$1').replace(/ +([),.;:!?])/g,'$1');
 function findNode(node, id) {
@@ -158,24 +155,14 @@ function tableHeaderRowCount(table, rows) {
   return count;
 }
 
-function selectedTables(body, blockID) {
-  const tables = [];
-  const visit = node => {
-    if (isRepeatedTableHeader(node)) return;
-    if (node.tagName === "table") {
-      const {rows,cellSpans,cellSuperscripts} = tableGrid(node,{withSpans:true});
-      tables.push({ text: rows.map(row => row.join(" | ")).join("\n"), rows, headerRowCount: tableHeaderRowCount(node, rows), ...(cellSpans.length?{cellSpans}:{}),...(cellSuperscripts.length?{cellSuperscripts}:{}) });
-      return;
-    }
-    (node.childNodes || []).forEach(visit);
-  };
-  for (const block of body.blocks || []) {
-    if (!block.html) continue;
-    const root = parseFragment(block.html);
-    const node = blockID && String(block.id || block.tableID || "") !== blockID ? findNode(root, blockID) : root;
-    if (node) visit(node);
+function collectTables(node, tables) {
+  if (isRepeatedTableHeader(node)) return;
+  if (node.tagName === "table") {
+    const {rows,cellSpans,cellSuperscripts} = tableGrid(node,{withSpans:true});
+    tables.push({ text: rows.map(row => row.join(" | ")).join("\n"), rows, headerRowCount: tableHeaderRowCount(node, rows), ...(cellSpans.length?{cellSpans}:{}),...(cellSuperscripts.length?{cellSuperscripts}:{}) });
+    return;
   }
-  return tables;
+  for (const child of node.childNodes || []) collectTables(child, tables);
 }
 
 // Retain row/cell boundaries in a text export instead of concatenating table
@@ -202,24 +189,13 @@ function nodeText(node) {
   return content;
 }
 
-function selectedSourceHasTables(body, blockID) {
-  const containsTable = node => node.tagName === "table" || (node.childNodes || []).some(containsTable);
-  return (body.blocks || []).some(block => {
-    if (!block.html) return false;
-    const root = parseFragment(block.html);
-    const node = blockID && String(block.id || block.tableID || "") !== blockID ? findNode(root, blockID) : root;
-    return Boolean(node && containsTable(node));
-  });
+function containsTable(node) {
+  return node.tagName === "table" || (node.childNodes || []).some(containsTable);
 }
 
-function exportBlockText(block, blockID = "") {
-  if (blockID && !block.html && String(block.id || block.tableID || block.imageID || "") !== blockID) return null;
+function exportBlockText(block, node) {
   if (block.kind === "image" && !block.html) throw new Error('This source figure is unavailable. Reopen the source before exporting.');
-  if (block.html) {
-    const root = parseFragment(block.html);
-    const node = blockID && String(block.id || block.tableID || "") !== blockID
-      ? findNode(root, blockID) : root;
-    if (!node) return null;
+  if (node) {
     return nodeText(node).replace(/[ \t]+/g, " ").replace(/ *\| *\n/g, "\n")
       .replace(/([a-zA-Z]) +(?=[⁰¹²³⁴⁵⁶⁷⁸⁹])/g,'$1').replace(/ +([),.;:!?])/g,'$1')
       .replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -227,18 +203,38 @@ function exportBlockText(block, blockID = "") {
   return String(block.plainText || block.text || "").trim();
 }
 
-export function savedExportSourceText(body, blockID = "") {
+// Parse each source block once and discard its tree before opening the next.
+// The same selected node supplies its text, tables and figure references.
+function selectedSourceContent(body, blockID, includeMedia) {
   const blocks = Array.isArray(body?.blocks) ? body.blocks : [];
-  if (blockID) {
-    for (const block of blocks) {
-      const result = exportBlockText(block, blockID);
-      if (result !== null && result) return result;
+  const texts = [], tables = [], figureReferences = [];
+  let hasTables = false;
+  for (const block of blocks) {
+    const root = block.html ? parseFragment(block.html) : null;
+    let node = root;
+    if (blockID && String(block.id || block.tableID || block.imageID || "") !== blockID) {
+      node = root && findNode(root, blockID);
+      if (!node) continue;
     }
-    throw new Error("The selected paragraph is no longer available. Reopen the source and select it again.");
+    if (!blockID || !texts.length) {
+      const value = exportBlockText(block, node);
+      if (value) texts.push(value);
+    }
+    if (node && includeMedia) {
+      hasTables ||= containsTable(node);
+      collectFigureReferences(node, figureReferences);
+      collectTables(node, tables);
+    }
+    if (blockID && texts.length && !includeMedia) break;
   }
-  const result = blocks.map(block => exportBlockText(block)).filter(Boolean).join("\n\n");
-  if (!result) throw new Error("The complete source text is unavailable. Reopen the source and try again.");
-  return result;
+  if (!texts.length) throw new Error(blockID
+    ? "The selected paragraph is no longer available. Reopen the source and select it again."
+    : "The complete source text is unavailable. Reopen the source and try again.");
+  return {passageText: texts.join("\n\n"), tables, figureReferences, hasTables};
+}
+
+export function savedExportSourceText(body, blockID = "") {
+  return selectedSourceContent(body, blockID, false).passageText;
 }
 
 function fullTextChunks(value, maximum = 45_000) {
@@ -263,10 +259,8 @@ export async function prepareSavedEvidenceItems({ selections, resolveSource }) {
     if (!section || !source || source.canonicalEdition !== selection.codeVersion) {
       throw new Error("The selected source does not match its saved code edition. Reopen the source and try again.");
     }
-    const passageText = savedExportSourceText(body, selection.blockID);
-    const hasTables = selectedSourceHasTables(body, selection.blockID);
-    const figureNodes = selectedFigureNodes(body,selection.blockID);
-    const selectionKind = !selection.blockID ? "section" : hasTables ? "table" : figureNodes.length ? "figure" : "passage";
+    const {passageText, hasTables, figureReferences, tables} = selectedSourceContent(body, selection.blockID, true);
+    const selectionKind = !selection.blockID ? "section" : hasTables ? "table" : figureReferences.length ? "figure" : "passage";
     const codeEdition = section.codePrefix === "FC" && source.family === "enacted"
       ? source.editionLabel.replace("NYC Enacted Administrative Code", "2022 NYC Fire Code") : source.editionLabel;
     characterCount += passageText.length + selection.notes.reduce((total, note) => total + note.body.length, 0);
@@ -281,13 +275,12 @@ export async function prepareSavedEvidenceItems({ selections, resolveSource }) {
       passageTextHash: createHash("sha256").update(passageText).digest("hex")
     });
     const chunks = fullTextChunks(passageText);
-    const tables = selectedTables(body, selection.blockID);
-    const assets = figureNodes.length ? await loadCodeAssetManifest() : null;
-    const figures = figureNodes.map(node => {
-      const name = codeFigureName(attributes(node).src || ''), entry = assets.assets[name];
+    const assets = figureReferences.length ? await loadCodeAssetManifest() : null;
+    const figures = figureReferences.map(({name, text, caption}) => {
+      const entry = assets.assets[name];
       if (!entry) throw Error('This code figure is unavailable in the published source assets.');
-      return {text:figureText(node),url:`https://per.codes/code/assets/${encodeURIComponent(name)}?assetRevision=${assets.assetRevision}`,
-        contentHash:entry.sha256,caption:attributes(node).alt || ''};
+      return {text,url:`https://per.codes/code/assets/${encodeURIComponent(name)}?assetRevision=${assets.assetRevision}`,
+        contentHash:entry.sha256,caption};
     });
     const sectionTitle = String(section.title || "Section");
     const titlePrefix = `${section.sectionNumber} `;

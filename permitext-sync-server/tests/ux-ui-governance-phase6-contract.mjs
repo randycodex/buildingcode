@@ -11,6 +11,8 @@ const [
   packageSource,
   permitextApp,
   chapterReader,
+  listControls,
+  browseView,
   sectionReader,
   settingsView,
   filterChips,
@@ -25,6 +27,8 @@ const [
   readFile(new URL("package.json", serverRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/PermitextApp.swift", repositoryRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/Views/ChapterReaderView.swift", repositoryRoot), "utf8"),
+  readFile(new URL("NYC CC APP/permitext/Views/ListControls.swift", repositoryRoot), "utf8"),
+  readFile(new URL("NYC CC APP/permitext/Views/BrowseView.swift", repositoryRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/Views/ReaderView.swift", repositoryRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/Views/SettingsView.swift", repositoryRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/Views/CodeSectionMultiFilterChips.swift", repositoryRoot), "utf8"),
@@ -115,7 +119,7 @@ assert.match(sectionReader, /ReaderCurrentSectionBookmarkButton\(sectionID: sect
 assert.match(settingsView, /Clear All Saved Passages/);
 assert.doesNotMatch(settingsView, /Clear All Bookmarks/);
 assert.match(organizationHub, /projectSection\(title: "Reports"/);
-assert.match(bookmarksView, /projectSectionScreen\(title: "Reports"/);
+assert.match(bookmarksView, /ProjectSectionScreen\(title: "Reports"/);
 assert.match(bookmarksView, /isProjectReportBuilding \? "Opening PDF…" : "Open PDF"/);
 
 const userFacingSources = [webClient, permitextApp, chapterReader, sectionReader];
@@ -131,7 +135,8 @@ assert.doesNotMatch(panelTitleRule, /display\s*:\s*none|visibility\s*:\s*hidden/
 
 const targetRegistry = [
   ["web Reader passage actions", webStyles, /\.inline-bookmark-toggle,[\s\S]*?min-width: 28px;[\s\S]*?min-height: 28px;/],
-  ["iPhone Reader save action", chapterReader, /\.frame\(width: 44, height: 44\)[\s\S]*?\.contentShape\(Rectangle\(\)\)/],
+  ["iPhone toolbar button size", browseView, /static let toolbarButtonSize: CGFloat = 44/],
+  ["iPhone Reader save action", listControls, /struct ToolbarActionIcon:[\s\S]*?\.frame\(width: CodeScreenMetrics\.toolbarButtonSize, height: CodeScreenMetrics\.toolbarButtonSize\)[\s\S]*?\.contentShape\(Rectangle\(\)\)/],
   ["iPhone filter chip", filterChips, /minimumHitHeight: CGFloat = 44[\s\S]*?accessibilityAddTraits\(isSelected \? \.isSelected : \[\]\)/]
 ];
 for (const [name, source, pattern] of targetRegistry) {

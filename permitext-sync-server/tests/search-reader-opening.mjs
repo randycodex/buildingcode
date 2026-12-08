@@ -138,19 +138,21 @@ console.log('Result publication passed: synchronous extent preparation, one exac
   assert.equal(section.style.contentVisibility,'auto','Bounded measurement restores chapter containment');
 }
 {
-  let resized,mutated,top=100,alignments=0,disconnected=0;
+  let frame,requests=0,resized,mutated,top=100,alignments=0,disconnected=0;
   const pane=Object.assign(new EventTarget(),{getBoundingClientRect:()=>({top:10})});
   const target={isConnected:true,getBoundingClientRect:()=>({top})};
   const content={isConnected:true,closest:()=>pane,querySelectorAll:()=>[{}]};
   const c=vm.createContext({AbortController,getComputedStyle:()=>({height:'90px'}),
+    requestAnimationFrame(fn){frame=fn;return ++requests;},cancelAnimationFrame(){frame=null;},
     ResizeObserver:class {constructor(callback){resized=callback;}observe(){}disconnect(){disconnected++;}},
     MutationObserver:class {constructor(callback){mutated=callback;}observe(){}disconnect(){disconnected++;}},
     positionReaderSourceBeforePaint(){alignments++;top=100;}});
   vm.runInContext(actual('watchReaderSourcePosition'),c);
   c.watchReaderSourcePosition(content,target);
-  top=130;resized();assert.equal(top,100,'Layout delivery preserves the exact source before paint');
+  top=130;resized();resized();assert.equal(requests,1);assert.equal(top,130,'Resize delivery does not trigger another synchronous layout.');
+  frame();assert.equal(top,100,'The queued frame restores the exact source.');
   top=150;mutated();assert.equal(top,100,'New neighboring section windows preserve the selected source');
-  pane.dispatchEvent(new Event('wheel'));assert.equal(disconnected,2);
+  resized();pane.dispatchEvent(new Event('wheel'));assert.equal(frame,null);assert.equal(disconnected,2);
   top=180;resized();assert.equal(top,180,'User scrolling wins over a queued layout delivery');
   assert.equal(content._readerSourcePosition,undefined);assert.equal(alignments,2);
 }

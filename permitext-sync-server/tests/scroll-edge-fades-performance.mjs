@@ -28,6 +28,20 @@ vm.runInContext((await readFile(new URL('../public/scroll-edge-fades.js',import.
 const flush=()=>{const fn=frame;frame=null;fn?.();};
 const cleanup=c.installScrollEdgeFades();flush();
 assert.equal(documentScans,1);assert.equal(observed.size,2);
+// Large chapter inserts should compare no sibling pairs. A queued ancestor
+// must still cover its descendants regardless of the order of notifications.
+const siblings = Array.from({length: 1000}, () => new Element('p'));
+const group = new Element('section', siblings);
+group.parentNode = body;
+let matches = 0, containsCalls = 0;
+for (const sibling of siblings) {
+  sibling.parentNode = group;
+  sibling.contains = () => { containsCalls++; return false; };
+  sibling.matches = () => { matches++; return false; };
+}
+mutate([{type:'childList', target:group, addedNodes:siblings}, {type:'childList', target:body, addedNodes:[group]}]);flush();
+assert.equal(containsCalls, 0, 'A queued sibling must never check containment against another sibling');
+assert.equal(matches, siblings.length, 'Each descendant is discovered only through its queued parent');
 assert.equal(visible.styles.get('--scroll-fade-header'),'32px');assert.equal(visible.styles.get('--scroll-fade-top-size'),'24px');assert.equal(hidden.attrs.has('data-scroll-fade'),false);
 const scans=subtreeScans;styleWrites=0;
 mutate([{type:'attributes',attributeName:'class',target:body}]);flush();

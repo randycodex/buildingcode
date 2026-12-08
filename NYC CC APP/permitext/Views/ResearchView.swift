@@ -88,7 +88,7 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
 
 enum ResearchTrustCopy {
     static let composerPrivacyDisclosure = "Assistant sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Private notes are not included. Do not include confidential, regulated, or sensitive personal information."
-    static let firstUseDisclosure = "per codes sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Private notes are not included."
+    static let firstUseDisclosure = "per codes sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Private notes are not included. Ordinary property information may be included when needed for the feature you request."
     static let visualEvidenceDisclosure = "Selected official images are sent to OpenAI for analysis."
     static let copyAnswerAction = "Copy answer"
     static let reportProblemAction = "Report a problem"
@@ -917,6 +917,7 @@ private struct ResearchSessionView: View {
                 .navigationBarBackButtonHidden()
                 .toolbar(.hidden, for: .navigationBar)
                 .background { DetailNavigationOpening() }
+                .background { DetailBackSwipe(usesSlideFade: true, onBack: closeConversation) }
             }
         }
     }
@@ -1108,18 +1109,20 @@ private struct ResearchSessionView: View {
     }
 
     private var researchHistoryBackButton: some View {
-        Button {
-            library.activeResearchConversationID = nil
-            conversation = nil
-            failedQuestionAttempt = nil
-            questionErrorMessage = nil
-        } label: {
+        Button(action: closeConversation) {
             ToolbarActionIcon(systemImage: "chevron.left")
         }
         .foregroundStyle(Color.appChrome)
         .buttonStyle(.plain)
         .codeLiquidGlassCircle()
         .accessibilityLabel("Assistant history")
+    }
+
+    private func closeConversation() {
+        library.activeResearchConversationID = nil
+        conversation = nil
+        failedQuestionAttempt = nil
+        questionErrorMessage = nil
     }
 
     private func researchConversationHeader(_ conversation: ResearchConversation) -> some View {

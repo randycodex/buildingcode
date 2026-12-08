@@ -126,9 +126,10 @@ struct NativeReaderChapterFindIndex: Sendable {
             }
         }
         if hits.isEmpty, words.contains(where: { $0.count >= 5 && $0.allSatisfy(\.isLetter) }) {
+            var fuzzyQuery = NativeReaderSearchIndex.FuzzyQuery(query)
             for block in blocks {
                 guard !Task.isCancelled else { return [] }
-                hits.append(contentsOf: NativeReaderSearchIndex.fuzzyRanges(of: query, in: block.text).map {
+                hits.append(contentsOf: fuzzyQuery.ranges(in: block.text).map {
                     block.hit($0, kind: .similar)
                 })
             }

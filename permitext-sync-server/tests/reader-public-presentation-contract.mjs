@@ -25,6 +25,7 @@ class Node {
   closest(selector) {return this.matches(selector)?this:this.parentNode?.closest(selector)||null;}
   setAttribute(name,value){this.attrs[name]=value;}
   getAttribute(name){return this.attrs[name];}
+  removeAttribute(name){delete this.attrs[name];}
   remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(n=>n!==this);}
   addEventListener(name,fn){this.events[name]=fn;}
   async click(){await this.events.click?.();}
@@ -91,6 +92,19 @@ assert.equal(noteCalls[0][2],body.textContent);
 assert.equal(body.textContent,"Complete public enacted text");
 const writesBefore=writes,readsBefore=reads;permitted=false;bookmark.disabled=false;addNote.disabled=false;
 await bookmark.click();await addNote.click();await sectionNote.click();assert.equal(noteCalls.length,1);assert.equal(writes,writesBefore,"Revoked gate blocks private mutations even if control is still enabled.");assert.equal(reads,readsBefore);
+
+// An already-visible control can receive a click as a fresh pull verifies.
+// A still-mounted bookmark should complete that click once access is settled.
+let finishPull;
+gate.phase = "pending";
+gate.ready = new Promise(resolve => { finishPull = resolve; });
+const pendingClick = bookmark.click();
+assert.equal(writes, writesBefore);
+permitted = true;
+gate.phase = "verified";
+finishPull();
+await pendingClick;
+assert.equal(writes, writesBefore + 1);
 
 // Null gate retains existing explicit bookmark behavior without a new saved read.
 const legacyReads=reads;const legacy=context.renderInlineCommentBox(section,reader,target,{showBookmark:true});

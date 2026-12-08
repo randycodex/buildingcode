@@ -116,7 +116,7 @@ assert.match(nativeResearchSource, /private struct ResearchFormattedNarrative: V
 assert.match(nativeResearchSource, /case table\(header: \[String\], rows: \[\[String\]\]\)/);
 assert.match(nativeResearchSource, /AttributedString\(markdown: value\)/);
 assert.match(nativeResearchSource, /ResearchFormattedNarrative\(text: primaryNarrative\)/);
-assert.match(nativeResearchSource, /codeVersion: citation\.codeVersion/);
+assert.match(nativeResearchSource, /SearchReaderRoute\(sectionID: (?:resolvedSectionID|summary\.id), sourceVersion: citation\.codeVersion\)/);
 assert.match(clientSource, /text\.split\(\/\\n\\s\*\\n\/\)/);
 assert.match(clientSource, /list\.className = "research-answer-list"/);
 assert.doesNotMatch(clientSource, /card\.append\(answer, explanation\)/);

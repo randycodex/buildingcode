@@ -1,4 +1,4 @@
-// Start a fresh disposable populated-workspace-performance-fixture.mjs server.
+// Start a fresh populated-workspace-performance-fixture.mjs with --research-workflow true.
 import assert from 'node:assert/strict';
 import {readFile, stat} from 'node:fs/promises';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');

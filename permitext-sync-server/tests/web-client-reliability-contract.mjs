@@ -55,7 +55,7 @@ assert.equal(clientValuesMatch(
 
 const workspaceApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 assert(
-  workspaceApp.includes("if (clientValuesMatch(JSON.parse(raw), account)) return false;") &&
+  workspaceApp.includes("if (clientValuesMatch(previousAccount, account)) return false;") &&
     workspaceApp.includes("if (clientValuesMatch(state.account.entitlement || null, nextEntitlement))") &&
     workspaceApp.includes("if (clientValuesMatch(state.account || null, nextAccount)) return;"),
   "No-op account and entitlement writes must not restart sync or rebuild the entire workspace."

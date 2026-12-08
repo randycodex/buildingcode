@@ -42,8 +42,8 @@ async function verifyKeyboardReturn(page, trigger, title, returnTarget = trigger
   await trigger.focus();
   await page.keyboard.press("Enter");
   const passage = page.locator(".reader-content [data-search-reader-focus]:focus");
-  await passage.waitFor();
-  assert.match(await passage.innerText(), title);
+  await passage.filter({ hasText: title }).waitFor();
+  assert.match(await passage.textContent(), title);
   if (await trigger.evaluate(node => node.classList.contains("search-open-new-reader"))) {
     const reader = page.locator(".reader-panel:visible");
     assert.equal(await reader.getAttribute("data-result-reader-owner"), null);
@@ -114,6 +114,7 @@ async function verifyEvidenceSaveHighlight(page, scheme) {
   const section = await evidenceDetailSection(detail, row);
   const wholeKey = await row.locator("..").getAttribute("data-saved-evidence-key");
   await row.click();
+  await row.and(page.locator('[aria-current="true"]')).waitFor();
   const heading = section.locator(".reader-section-title");
   const whole = section.locator(".reader-section-saved-marker");
   const block = section.locator(".annotated-code-block").filter({ has: page.locator(".section-block, .section-html") }).first();
@@ -130,8 +131,9 @@ async function verifyEvidenceSaveHighlight(page, scheme) {
     return painted === saved;
   }, { sectionID, part, saved });
   const toggle = async (button, saved) => {
+    await button.and(page.locator(saved ? ":not(.is-saved):not([aria-busy])" : ".is-saved:not([aria-busy])")).waitFor({ state: "attached" });
     await button.click();
-    await button.and(page.locator(saved ? ".is-saved:not([aria-busy])" : ":not(.is-saved):not([aria-busy])")).waitFor();
+    await button.and(page.locator(saved ? ".is-saved:not([aria-busy])" : ":not(.is-saved):not([aria-busy])")).waitFor({ state: "attached" });
     assert.equal(await detail.locator(".reader-save-confirmation").count(), 0);
     assert.equal(await detail.locator(".is-source-target").count(), 0);
   };
@@ -147,7 +149,7 @@ async function verifyEvidenceSaveHighlight(page, scheme) {
   await toggle(passage, true);
   await paint(headingPart, false);
   await paint(passagePart, true);
-  await section.locator(".reader-section-heading-row").hover();
+  await heading.locator("..").hover();
   await toggle(whole, true);
   await paint(headingPart, true);
   await paint(passagePart, true);
@@ -180,12 +182,17 @@ async function verifyEvidenceSaveHighlight(page, scheme) {
   await page.getByRole("group", { name: "Selected passage" }).getByRole("button", { name: "Save to Evidence", exact: true }).click();
   await paint(passagePart, true);
   assert.equal(await body.evaluate(node => [...CSS.highlights.get("reader-saved-evidence")]
-    .filter(range => node.contains(range.startContainer)).map(range => range.toString()).join("")), quote);
+    .filter(range => node.contains(range.startContainer)).map(mark => {
+      const text = document.createRange();
+      text.setStart(mark.startContainer, mark.startOffset);
+      text.setEnd(mark.endContainer, mark.endOffset);
+      return text.toString();
+    }).join("")), quote);
   await paint(headingPart, false);
   await toggle(whole, false);
   await paint(passagePart, false);
 
-  await section.locator(".reader-section-heading-row").hover();
+  await heading.locator("..").hover();
   await toggle(whole, true);
   await paint(headingPart, true);
 }
@@ -224,7 +231,7 @@ try {
     .filter({ has: desktop.locator(".result-number", { hasText: /^FC 201$/ }) });
   await definitionRow.waitFor();
   assert.equal(await fireDefinitions.locator(".search-chapter-title").count(), 1);
-  assert.equal(await definitionRow.locator(".result-heading").innerText(), "FC 201 General");
+  assert.match(await definitionRow.locator(".result-heading").innerText(), /^1\.\s*FC 201 General$/);
   assert.match(await definitionRow.locator("p").innerText(), /^201\.1 Scope\./);
   assert.equal(await definitionRow.locator(".result-chapter, .result-parent-scope").count(), 0);
 
@@ -232,11 +239,12 @@ try {
   const fireResult = definitionRow.locator(".result-row-main");
   await fireResult.click();
   await fireResult.and(desktop.locator('[aria-current="true"]')).waitFor();
+  const activePassage = searchDetail.locator(".is-source-target :is(.section-block, .section-html, p)").first();
+  await activePassage.waitFor();
   await runQuery(desktop, "");
-  const recentFire = desktop.getByRole("button", { name: /^FC 201.*General.*Fire Code/i });
+  const recentFire = desktop.getByRole("button", { name: /^\d+\.\s*FC 201.*General.*Fire Code/i });
   const currentRecentFire = recentFire.and(desktop.locator('[aria-current="true"]'));
   await currentRecentFire.waitFor();
-  const activePassage = searchDetail.locator(".is-source-target :is(.section-block, .section-html, p)").first();
   const color = node => getComputedStyle(node).color;
   assert.equal(await activePassage.evaluate(color), "rgb(145, 232, 239)");
   assert.equal(await recentFire.locator(".search-jump-preview").evaluate(color), "rgb(145, 232, 239)");
@@ -245,6 +253,7 @@ try {
   await currentRecentFire.waitFor({ state: "detached" });
   await recentFire.click();
   await currentRecentFire.waitFor();
+  await activePassage.waitFor();
   assert.equal(await recentFire.locator("strong").evaluate(color), await activePassage.evaluate(color));
   await closeDetail.click();
   await currentRecentFire.waitFor({ state: "detached" });

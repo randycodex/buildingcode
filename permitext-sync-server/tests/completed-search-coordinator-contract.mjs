@@ -56,7 +56,8 @@ final class AuthoredCodeStore: @unchecked Sendable {
  var searchCorpusRevision: String? { Self.missingRevisions.contains(edition) ? nil : "revision-" + edition }
  func codeSections() -> [CodeSectionCategory] { [.init(id: 10, codeID: 1, name: "BC")] }
  func validatesSearchResult(_ result: CodeSearchResult) -> Bool { result.id == (edition == "2022" ? 1 : 2) && result.codeSectionID == 10 }
- func search(query: String, includeSnippets: Bool, resultLimit: Int?, allowedCodeSectionIDs: Set<Int64>? = nil) -> [CodeSearchResult] {
+ func search(query: String, includeSnippets: Bool, resultLimit: Int?, allowedCodeSectionIDs: Set<Int64>? = nil, matchAllWords: Bool) -> [CodeSearchResult] {
+  precondition(matchAllWords, "Search uses all entered words")
   Self.lock.lock(); Self.searchCalls.append(edition); Self.lock.unlock()
   if Self.blockedEdition == edition { Self.started.signal(); Self.release.wait() }
   if Task.isCancelled { return [] }

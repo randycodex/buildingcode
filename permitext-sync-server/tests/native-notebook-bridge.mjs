@@ -124,6 +124,17 @@ const tappedText = { closest: selector => ({
   "a, button, [data-permitext-reference], td, th": cell,
   ".ProseMirror": instance.prosemirrorView.dom
 })[selector] ?? null };
+const tableHandle = { closest: selector => selector === ".notebook-resize-handle" ? tableHandle : null };
+for (const endEvent of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  const before = messages.length;
+  fireMountEvent("pointerdown", { target: tableHandle, isPrimary: true, pointerType: "touch", pointerId: 7, button: 0 });
+  events.get(endEvent)({ pointerId: 9 });
+  events.get(endEvent)({ pointerId: 7 });
+  events.get("lostpointercapture")({ pointerId: 7 });
+  assert.deepEqual(messages.slice(before).filter(message => message.type === "tableResize").map(message => message.active),
+    [true, false], `The native note resumes scrolling exactly once after ${endEvent}`);
+}
+
 const cellPoint = { clientX: 300, clientY: 834 };
 const tablePosition = 27;
 let firstTapSelection;

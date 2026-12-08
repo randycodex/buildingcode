@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WebKit
 
 @MainActor
 enum DetailOpeningMotion {
@@ -23,6 +24,17 @@ enum DetailOpeningMotion {
             view.transform = .identity
             view.alpha = 1
         } completion: { _ in completion() }
+    }
+
+    static func applyBackProgress(_ progress: CGFloat, to view: UIView, width: CGFloat, reduceMotion: Bool) {
+        view.transform = reduceMotion ? .identity : CGAffineTransform(translationX: width * progress, y: 0)
+        view.alpha = 1 - progress
+    }
+
+    static func roundSlidingView(_ view: UIView) {
+        view.clipsToBounds = true
+        view.layer.cornerCurve = .continuous
+        view.layer.cornerRadius = min(52, view.bounds.width * 0.13)
     }
 }
 
@@ -79,10 +91,367 @@ struct DetailNavigationOpening: UIViewControllerRepresentable {
     }
 }
 
+/// Adds the same swipe direction as the passage preview to a pushed detail.
+struct DetailBackSwipe: UIViewControllerRepresentable {
+    var isEnabled = true
+    var usesSlideFade = false
+    var prepareToClose: (() async -> Bool)? = nil
+    var onBack: (() -> Void)? = nil
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.isEnabled = isEnabled
+        controller.usesCustomBack = onBack != nil
+        controller.onBack = onBack ?? { dismiss() }
+        controller.configureSlideFade(usesSlideFade, reduceMotion: reduceMotion,
+                                      prepareToClose: prepareToClose, onClosed: onBack)
+    }
+
+    static func dismantleUIViewController(_ controller: Controller, coordinator: ()) {
+        controller.detach()
+    }
+
+    final class Controller: UIViewController {
+        var isEnabled = true
+        var usesCustomBack = false
+        var onBack: (() -> Void)?
+        private weak var destination: UIViewController?
+        private var reduceMotion = false
+        private var prepareToClose: (() async -> Bool)?
+        private var onClosed: (() -> Void)?
+        private var slidePop: DetailSlidePop?
+        private var hasAppeared = false
+        private var disabledNativeGestures: [UIGestureRecognizer] = []
+        private lazy var backSwipe = DetailBackPan(
+            canBegin: { [weak self] in self?.canGoBack == true },
+            onPan: { [weak self] in self?.handleSwipe($0) }
+        )
+
+        func configureSlideFade(_ enabled: Bool, reduceMotion: Bool, prepareToClose: (() async -> Bool)?,
+                                onClosed: (() -> Void)?) {
+            backSwipe.ownsNavigationGesture = enabled
+            self.reduceMotion = reduceMotion
+            self.prepareToClose = prepareToClose
+            self.onClosed = onClosed
+            updateNativeGestures()
+        }
+
+        private func handleSwipe(_ pan: DetailBackPan) {
+            guard backSwipe.ownsNavigationGesture else {
+                if pan.state == .ended, pan.shouldComplete, canGoBack { onBack?() }
+                return
+            }
+
+            switch pan.state {
+            case .began:
+                guard canGoBack, let navigationController else { return }
+                let pop = DetailSlidePop(reduceMotion: reduceMotion, onClosed: onClosed)
+                slidePop = pop
+                pop.begin(in: navigationController)
+                pop.update(pan.progress)
+            case .changed:
+                slidePop?.update(pan.progress)
+            case .ended:
+                guard let pop = slidePop else { return }
+                guard pan.shouldComplete else { pop.cancel(); return }
+                if let prepareToClose {
+                    Task { @MainActor in
+                        if await prepareToClose() { pop.finish() } else { pop.cancel() }
+                    }
+                } else {
+                    pop.finish()
+                }
+            case .cancelled, .failed:
+                slidePop?.cancel()
+            default:
+                break
+            }
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            attachIfReady()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            hasAppeared = true
+            attachIfReady()
+            updateNativeGestures()
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            hasAppeared = false
+            restoreNativeGestures()
+        }
+
+        private var canGoBack: Bool {
+            guard isEnabled, slidePop?.isActive != true, let navigationController, let destination,
+                  navigationController.topViewController === destination,
+                  navigationController.viewControllers.count > 1,
+                  navigationController.transitionCoordinator == nil,
+                  let content = destination.viewIfLoaded, content.window != nil,
+                  usesCustomBack || !destination.navigationItem.hidesBackButton else { return false }
+            if let selectedTab = navigationController.tabBarController?.selectedViewController {
+                return content.isDescendant(of: selectedTab.view)
+            }
+            return true
+        }
+
+        private func attachIfReady() {
+            guard let navigationController, let destination = navigationController.topViewController,
+                  let content = destination.viewIfLoaded, view.isDescendant(of: content) else { return }
+            let container = navigationController.tabBarController?.view ?? navigationController.view
+            guard backSwipe.view !== container else { return }
+            detach()
+            self.destination = destination
+            backSwipe.content = content
+            backSwipe.navigation = navigationController
+            container?.addGestureRecognizer(backSwipe)
+        }
+
+        func detach() {
+            restoreNativeGestures()
+            backSwipe.view?.removeGestureRecognizer(backSwipe)
+            backSwipe.content = nil
+            backSwipe.navigation = nil
+            destination = nil
+        }
+
+        private func updateNativeGestures() {
+            guard hasAppeared, backSwipe.ownsNavigationGesture else {
+                restoreNativeGestures()
+                return
+            }
+            guard let navigationController, navigationController.topViewController === destination else { return }
+            // The system's edge pan can begin before a standard pan reaches its
+            // threshold. Use one recognizer for both edge and in-content swipes.
+            disableNativeGesture(navigationController.interactivePopGestureRecognizer)
+            if #available(iOS 26.0, *) {
+                disableNativeGesture(navigationController.interactiveContentPopGestureRecognizer)
+            }
+        }
+
+        private func disableNativeGesture(_ gesture: UIGestureRecognizer?) {
+            guard let gesture, gesture.isEnabled else { return }
+            if !disabledNativeGestures.contains(where: { $0 === gesture }) {
+                disabledNativeGestures.append(gesture)
+            }
+            gesture.isEnabled = false
+        }
+
+        private func restoreNativeGestures() {
+            for gesture in disabledNativeGestures { gesture.isEnabled = true }
+            disabledNativeGestures.removeAll()
+        }
+    }
+}
+
+/// Drives the native pop so the previous screen stays visible and retains its state.
+private final class DetailSlidePop: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+    private weak var navigation: UINavigationController?
+    private var previousDelegate: UINavigationControllerDelegate?
+    private var outgoing: UIViewController?
+    private let progress = UIPercentDrivenInteractiveTransition()
+    private let reduceMotion: Bool
+    private let onClosed: (() -> Void)?
+    private(set) var isActive = false
+
+    init(reduceMotion: Bool, onClosed: (() -> Void)?) {
+        self.reduceMotion = reduceMotion
+        self.onClosed = onClosed
+        super.init()
+        progress.completionCurve = .easeOut
+    }
+
+    func begin(in navigation: UINavigationController) {
+        self.navigation = navigation
+        outgoing = navigation.topViewController
+        previousDelegate = navigation.delegate
+        navigation.delegate = self
+        isActive = true
+        if navigation.popViewController(animated: true) == nil { restoreDelegate() }
+    }
+
+    func update(_ fraction: CGFloat) {
+        if isActive { progress.update(fraction) }
+    }
+
+    func finish() { if isActive { progress.finish() } }
+    func cancel() { if isActive { progress.cancel() } }
+
+    private func restoreDelegate() {
+        if let navigation, navigation.delegate === self { navigation.delegate = previousDelegate }
+        previousDelegate = nil
+        outgoing = nil
+        isActive = false
+    }
+
+    override func responds(to selector: Selector!) -> Bool {
+        super.responds(to: selector) || previousDelegate?.responds(to: selector) == true
+    }
+
+    override func forwardingTarget(for selector: Selector!) -> Any? {
+        previousDelegate?.responds(to: selector) == true ? previousDelegate : super.forwardingTarget(for: selector)
+    }
+
+    func navigationController(_ navigationController: UINavigationController,
+                              animationControllerFor operation: UINavigationController.Operation,
+                              from fromVC: UIViewController, to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+        if operation == .pop, fromVC === outgoing { return self }
+        return previousDelegate?.navigationController?(navigationController, animationControllerFor: operation,
+                                                        from: fromVC, to: toVC)
+    }
+
+    func navigationController(_ navigationController: UINavigationController,
+                              interactionControllerFor animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? {
+        if animationController === self { return progress }
+        return previousDelegate?.navigationController?(navigationController, interactionControllerFor: animationController)
+    }
+
+    func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval {
+        DetailOpeningMotion.duration
+    }
+
+    func animateTransition(using context: UIViewControllerContextTransitioning) {
+        guard let from = context.view(forKey: .from), let to = context.view(forKey: .to),
+              let destination = context.viewController(forKey: .to) else {
+            context.completeTransition(false)
+            restoreDelegate()
+            return
+        }
+
+        let container = context.containerView
+        let originalAlpha = from.alpha
+        let preview = from.snapshotView(afterScreenUpdates: false)
+        to.frame = context.finalFrame(for: destination)
+        if from.superview === container {
+            container.insertSubview(to, belowSubview: from)
+        } else {
+            container.insertSubview(to, at: 0)
+        }
+        if let preview {
+            // Leave the hosting view's geometry in place so a cancelled swipe
+            // preserves the positions of its controls and accessibility elements.
+            preview.frame = container.convert(from.bounds, from: from)
+            preview.isAccessibilityElement = false
+            preview.isUserInteractionEnabled = false
+            if !reduceMotion { DetailOpeningMotion.roundSlidingView(preview) }
+            container.addSubview(preview)
+            from.alpha = 0
+        }
+        UIView.animate(withDuration: DetailOpeningMotion.duration, delay: 0, options: [.curveLinear]) {
+            DetailOpeningMotion.applyBackProgress(1, to: preview ?? from, width: container.bounds.width,
+                                                  reduceMotion: self.reduceMotion || preview == nil)
+        } completion: { _ in
+            let finished = !context.transitionWasCancelled
+            if finished { context.completeTransition(true) }
+            UIView.performWithoutAnimation {
+                from.alpha = originalAlpha
+                preview?.removeFromSuperview()
+            }
+            if !finished {
+                to.removeFromSuperview()
+                context.completeTransition(false)
+            }
+            DispatchQueue.main.async {
+                self.restoreDelegate()
+                if finished { self.onClosed?() }
+            }
+        }
+    }
+}
+
+private final class DetailBackPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+    weak var content: UIView?
+    weak var navigation: UINavigationController?
+    var ownsNavigationGesture = false
+    private let canBegin: () -> Bool
+    private let onPan: (DetailBackPan) -> Void
+
+    init(canBegin: @escaping () -> Bool, onPan: @escaping (DetailBackPan) -> Void) {
+        self.canBegin = canBegin
+        self.onPan = onPan
+        super.init(target: nil, action: nil)
+        maximumNumberOfTouches = 1
+        delegate = self
+        addTarget(self, action: #selector(handlePan))
+    }
+
+    var distance: CGFloat {
+        guard let content else { return 0 }
+        return min(content.bounds.width, max(0, translation(in: content).x))
+    }
+
+    var shouldComplete: Bool {
+        guard let content, content.bounds.width > 0 else { return false }
+        return distance > min(content.bounds.width * 0.3, 96) || (distance > 24 && velocity(in: content).x > 500)
+    }
+
+    var progress: CGFloat {
+        guard let content, content.bounds.width > 0 else { return 0 }
+        return distance / content.bounds.width
+    }
+
+    @objc private func handlePan() { onPan(self) }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let content, canBegin() else { return false }
+        let velocity = velocity(in: content)
+        return velocity.x > abs(velocity.y) * 1.25
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let content, canBegin() else { return false }
+        let location = touch.location(in: content)
+        guard content.bounds.insetBy(dx: -CodeScreenMetrics.floatingTabNavigationInset, dy: 0).contains(location) else { return false }
+
+        let isEdgeSwipe = location.x <= 24
+        var ancestor = touch.view
+        while let current = ancestor, current !== view {
+            if current is UITabBar { return false }
+            if !isEdgeSwipe {
+                // Leave sideways scrolling in tables and web content to the reader.
+                if current is WKWebView { return false }
+                if let scroll = current as? UIScrollView, scroll.isScrollEnabled,
+                   scroll.alwaysBounceHorizontal || scroll.contentSize.width > scroll.bounds.width + 1 {
+                    return false
+                }
+            }
+            ancestor = current.superview
+        }
+        return true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+        if let preview = other as? DetailBackPan, navigation != nil, preview.navigation == nil {
+            return true
+        }
+        return !ownsNavigationGesture && isNativeBackGesture(other)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        (ownsNavigationGesture && isNativeBackGesture(other)) || (other is UIPanGestureRecognizer && other.view is UIScrollView)
+    }
+
+    private func isNativeBackGesture(_ other: UIGestureRecognizer) -> Bool {
+        guard let navigation else { return false }
+        if other === navigation.interactivePopGestureRecognizer { return true }
+        if #available(iOS 26.0, *) { return other === navigation.interactiveContentPopGestureRecognizer }
+        return false
+    }
+}
+
 /// Mount the reader at its final viewport size while its passage is positioned.
 struct ReaderDetailPresentation<Content: View>: View {
     let opening: EvidenceReaderOpening?
-    var isObscured = false
+    var definitionCard: ReaderDefinitionCardState? = nil
     let onBack: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -101,7 +470,7 @@ struct ReaderDetailPresentation<Content: View>: View {
                 .ignoresSafeArea(.container)
                 .padding(.horizontal, -tabViewportInset)
                 .allowsHitTesting(opening.isReady)
-                .accessibilityHidden(!opening.isReady || isObscured)
+                .accessibilityHidden(!opening.isReady || definitionCard?.isPresented == true)
         }
     }
 }
@@ -206,7 +575,7 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
         controller.onBack = onBack
     }
 
-    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+    final class Controller: UIViewController {
         let host: UIHostingController<Content>
         var reduceMotion: Bool
         var onBack: () -> Void
@@ -242,9 +611,11 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
             view.addSubview(host.view)
             host.didMove(toParent: self)
 
-            let backSwipe = UIPanGestureRecognizer(target: self, action: #selector(swipedBack(_:)))
-            backSwipe.maximumNumberOfTouches = 1
-            backSwipe.delegate = self
+            let backSwipe = DetailBackPan(canBegin: { [weak self] in
+                guard let self else { return false }
+                return didFinishOpening && !isClosing && !hasPushedDestination(in: host)
+            }, onPan: { [weak self] in self?.swipedBack($0) })
+            backSwipe.content = view
             view.addGestureRecognizer(backSwipe)
         }
 
@@ -277,33 +648,6 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
             }
         }
 
-        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = gestureRecognizer as? UIPanGestureRecognizer,
-                  didFinishOpening, !isClosing, !hasPushedDestination(in: host) else { return false }
-            let velocity = pan.velocity(in: view)
-            return velocity.x > abs(velocity.y) * 1.25
-        }
-
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            // Keep the left-edge gesture available beside horizontally scrolling content.
-            guard touch.location(in: view).x > 24 else { return true }
-            var ancestor = touch.view
-            while let current = ancestor, current !== view {
-                if let scroll = current as? UIScrollView, scroll.isScrollEnabled,
-                   scroll.alwaysBounceHorizontal || scroll.contentSize.width > scroll.bounds.width + 1 {
-                    return false
-                }
-                ancestor = current.superview
-            }
-            return true
-        }
-
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-            // Let the detail reject vertical drags before the reader's scroll or selection pan takes over.
-            other is UIPanGestureRecognizer && other.view is UIScrollView
-        }
-
         private func hasPushedDestination(in controller: UIViewController) -> Bool {
             if let navigation = controller as? UINavigationController, navigation.viewControllers.count > 1 {
                 return true
@@ -311,15 +655,16 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
             return controller.children.contains(where: hasPushedDestination(in:))
         }
 
-        @objc private func swipedBack(_ gesture: UIPanGestureRecognizer) {
-            let width = view.bounds.width
-            guard width > 0, !isClosing else { return }
-            let distance = min(width, max(0, gesture.translation(in: view).x))
+        private func swipedBack(_ gesture: DetailBackPan) {
+            guard view.bounds.width > 0, !isClosing else { return }
             switch gesture.state {
-            case .began, .changed:
-                applyBackOffset(distance)
+            case .began:
+                if !reduceMotion { DetailOpeningMotion.roundSlidingView(host.view) }
+                applyBackOffset(gesture.distance)
+            case .changed:
+                applyBackOffset(gesture.distance)
             case .ended:
-                if distance > min(width * 0.3, 96) || (distance > 24 && gesture.velocity(in: view).x > 500) {
+                if gesture.shouldComplete {
                     close()
                 } else {
                     restoreAfterSwipe()
@@ -332,13 +677,14 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
         }
 
         private func applyBackOffset(_ distance: CGFloat) {
-            host.view.transform = reduceMotion ? .identity : CGAffineTransform(translationX: distance, y: 0)
-            host.view.alpha = 1 - distance / view.bounds.width
+            DetailOpeningMotion.applyBackProgress(distance / view.bounds.width, to: host.view,
+                                                  width: view.bounds.width, reduceMotion: reduceMotion)
         }
 
         private func restoreAfterSwipe() {
             UIView.animate(withDuration: DetailOpeningMotion.duration, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
                 self.applyBackOffset(0)
+                self.host.view.layer.cornerRadius = 0
             }
         }
 
@@ -349,6 +695,7 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
                 return
             }
             isClosing = true
+            if !reduceMotion { DetailOpeningMotion.roundSlidingView(host.view) }
             UIView.animate(withDuration: DetailOpeningMotion.duration, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
                 self.applyBackOffset(self.view.bounds.width)
             } completion: { [weak self] _ in self?.onBack() }

@@ -32,7 +32,7 @@ function harness({projects = [{id:'one'}, {id:'two'}], saved = [{}], links = [],
   links = links.map(item => ({folderClientID:'one', ...item}));
   annotations = annotations.map((item,index) => ({sectionID: index + 1, ...item}));
   const content = {projects, savedItems:saved, projectSections:links, annotations};
-  const context = vm.createContext({panel,...controls,settingsIdentity:'owner',upgrade:false,manageProjects,
+  const context = vm.createContext({panel,...controls,settingsIdentity:'owner',upgrade:false,manageProjects,workspaceMenu:null,
     document:{createElement:node,querySelectorAll:()=>[panel]},isCurrentAccountRequest:()=>current,
     workspacePrivatePresentationAllowed:()=>allowed,
     renderProjectManager:container=>{container.projectNames=content.projects.filter(project=>!project.deletedAt&&project.folderType!=='reference').map(project=>project.name || project.id);},

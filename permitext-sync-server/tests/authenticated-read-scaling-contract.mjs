@@ -68,7 +68,7 @@ const sandbox = vm.createContext({
   listStoredActivityEvents: async () => [], projectWorkboardPreviews: async () => [],
   workboardPreviewSummary: () => null, coordinationAssigneesForProject: async () => [],
   projectAccessForUser: async () => ({ project: {} }), projectFactProjection: () => ({}),
-  canonicalCodeVersion: value => value, recordSurvivesBulkClear: () => true,
+  canonicalCodeVersion: value => { counters.canonicalizations = (counters.canonicalizations || 0) + 1; return value; }, recordSurvivesBulkClear: () => true,
   syncProjectIdentity: value => value, researchConversationSummary: value => value
 });
 const constantStart = source.indexOf("const projectArtifactTargetTypes =");
@@ -114,7 +114,12 @@ await measure("projectFoundation", async () => {
 });
 await measure("reportSources", async () => {
   const result = await sandbox.reportSourcesForProject(owner, "empty-project");
-  assert.equal(result.sources.length, 0);
+  assert.equal(result.sources.filter(source => !source.hiddenFromPicker).length, 0);
+  if (!baseline) {
+    assert.equal(result.sources.length, 1);
+    assert.equal(result.sources[0].id, "empty-project:context");
+    assert.equal(result.sources[0].manifestItems.length, 0);
+  }
   assert.equal(result.warnings.length, 0);
 });
 
@@ -170,6 +175,7 @@ if (!baseline) {
   assert.equal(measurements.projectFoundation.migrationMutations.returnedRecords, 1);
   assert.equal(measurements.projectFoundation.projects.returnedRecords, 1);
   assert.equal(measurements.reportSources.mutations.calls, 1);
+  assert.equal(measurements.reportSources.canonicalizations || 0, 0, "An empty Report must not normalize unrelated Saved items");
 }
 console.log(JSON.stringify({ baseline, fixture: { artifacts: artifacts.length, mutations: mutations.length, links: links.length }, measurements }, null, 2));
 console.log("Authenticated read scaling passed: exact target reads, batched reference validation, owner/type/deletion/link isolation, and no cross-request cache.");

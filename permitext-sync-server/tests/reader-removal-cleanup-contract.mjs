@@ -58,12 +58,12 @@ assert.match(actual('renderReader'), /closeButton\.addEventListener\("click", \(
 const order=[];
 const owner='utility:search:list';
 const closed={id:'closed',sourceOwnerPaneID:owner},neighbor={id:'neighbor',referenceSourceReaderID:'closed'};
-const closing=vm.createContext({
+const closing=vm.createContext({syncOpenSourceResultRows(){},
  panel:{contains:()=>false,remove(){order.push('remove');}},
  state:{readers:[closed,neighbor],searchLinkedReaders:{search:'closed'},paneOrder:[owner,'reader:closed','reader:neighbor'],paneWeights:{[owner]:710,'reader:closed':630}},
  currentColumnWorkflowView:()=> 'research', activeWorkspaceID:'test', document:{activeElement:null},
  captureAccountRequest:()=>1,isCurrentAccountRequest:()=>true,
- track:{_researchColumnLayout:{},querySelector:()=>null},CSS:{escape:value=>value},capturePaneResizeWidths(){order.push('preserve-width');},
+ track:{_researchColumnLayout:{manual:true},querySelector:()=>null},CSS:{escape:value=>value},capturePaneResizeWidths(){order.push('preserve-width');},
  scrollPaneIntoView(id){assert.equal(id,owner);order.push('reveal-list');},
  cancelReaderPanelRequests(){order.push('cancel');},searchLinkedReadersBySearch(){return closing.state.searchLinkedReaders;},
  transitionWorkspace(mode,opts){assert.equal(mode,'utility');assert.equal(opts.deferStateSave,true);order.push('reconcile');}

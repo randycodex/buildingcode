@@ -11,7 +11,7 @@ function actual(name) {
   return source.slice(start, end + 2);
 }
 function node() {
-  return { children: [], dataset: {}, callbacks: {}, attributes: {}, classList: { remove() {} },
+  return { selectedOptions: [], children: [], dataset: {}, callbacks: {}, attributes: {}, classList: { remove() {} },
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; },
     setAttribute(name, value) { this.attributes[name] = value; },

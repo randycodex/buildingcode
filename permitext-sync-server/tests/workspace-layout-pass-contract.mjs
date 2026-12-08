@@ -46,4 +46,8 @@ vm.runInContext(actual, c);
 c.appendPaneSequence([pane]);
 assert.deepEqual(events, ['prepare', 'insert', 'insert', 'insert', 'groups', 'navigation', 'measure', 'pin', 'notify']);
 assert.equal(track.scrollLeft, 100);
+const publishStart = source.indexOf('const publish = () => {', source.indexOf('function getWorkspacePaneHydrator('));
+const publish = source.slice(publishStart, source.indexOf('notifyWorkspaceLayoutChange();', publishStart));
+assert.match(publish, /refreshColumnGroupPresentation\(\{ preparePanels: false, refreshDividers: false \}\)/);
+assert.equal(publish.match(/updateCollapsedPaneDividers\(\)/g)?.length, 1);
 console.log('Workspace layout passes: prepare once, mount/order all nodes, apply group visibility, size once, then measure dividers.');

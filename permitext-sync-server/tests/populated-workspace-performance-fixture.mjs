@@ -119,6 +119,11 @@ Object.assign(process.env, {
   NODE_ENV: "test", VERCEL: "", VERCEL_ENV: "", PERMITEXT_TEST_RESEARCH_MOCK: "1",
   PERMITEXT_SYNC_DATA_PATH: join(directory, "sync.json"),
   PERMITEXT_LOCAL_PRIVATE_ASSET_PATH: join(directory, "assets"),
+  ...(researchWorkflowEnabled ? {
+    PERMITEXT_RESEARCH_V2: "1",
+    PERMITEXT_RESEARCH_V2_DEFAULT: "v2",
+    PERMITEXT_RESEARCH_V2_BUDGET_PATH: join(directory, "local-research-budget.json")
+  } : {}),
   PERMITEXT_SYNC_GRANT_ADMIN_TOKEN: randomUUID()
 });
 const { handleRequest } = await import("../app.mjs");
@@ -261,7 +266,7 @@ const server = createServer(async (request, response) => {
         response.end = originalEnd;
         const html = String(body);
         const injection = `<script src="/fixture/audit.js?key=${encodeURIComponent(capability)}"></script>`;
-        return originalEnd(html.replace("<head>", `<head>${injection}`).replace(/(src="\/web\/app\.js\?[^"\s]*)"/, `$1&fixtureAudit=${encodeURIComponent(capability)}"`), ...args);
+        return originalEnd(html.replace("<head>", `<head>${injection}`).replace(/((?:src|href)="\/web\/app\.js\?[^"\s]*)"/g, `$1&fixtureAudit=${encodeURIComponent(capability)}"`), ...args);
       };
     }
     if (url.pathname === "/web/app.js" && url.searchParams.has("fixtureAudit")) {
@@ -282,7 +287,7 @@ const server = createServer(async (request, response) => {
         response.end = originalEnd;
         const html = String(body);
         const injection = `<script src="/fixture/benchmark.js?key=${encodeURIComponent(capability)}"></script>`;
-        return originalEnd(html.replace("<head>", `<head>${injection}`).replace(/(src="\/web\/app\.js\?[^"\s]*)"/, `$1&fixtureAttribution=${encodeURIComponent(capability)}"`), ...args);
+        return originalEnd(html.replace("<head>", `<head>${injection}`).replace(/((?:src|href)="\/web\/app\.js\?[^"\s]*)"/g, `$1&fixtureAttribution=${encodeURIComponent(capability)}"`), ...args);
       };
     }
     if (url.pathname === "/web/app.js" && url.searchParams.has("fixtureAttribution")) {
@@ -627,7 +632,7 @@ async function seedFixture() {
     assert.equal(benchmark.headers.get("content-security-policy"), regular.headers.get("content-security-policy"));
     for (const name of ["x-frame-options", "x-content-type-options", "cache-control"]) assert.equal(benchmark.headers.get(name), regular.headers.get(name));
     const injection = `<script src="/fixture/benchmark.js?key=${encodeURIComponent(capability)}"></script>`;
-    assert.equal(benchmarkHTML.replace(injection, "").replace(`&fixtureAttribution=${capability}`, ""), regularHTML);
+    assert.equal(benchmarkHTML.replace(injection, "").replaceAll(`&fixtureAttribution=${capability}`, ""), regularHTML);
     assert.ok(benchmarkHTML.indexOf(injection) < benchmarkHTML.indexOf('src="/web/app.js'));
     assert.equal((await fetch(base + "/workspace?fixtureBenchmark=wrong")).status, 403);
     assert.equal((await fetch(base + "/fixture/benchmark.js?key=wrong")).status, 403);

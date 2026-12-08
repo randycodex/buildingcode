@@ -30,7 +30,7 @@ const [
 assert.doesNotMatch(stylesSource, /\.panel-title\s*\{[^}]*display:\s*none/s);
 assert.match(stylesSource, /\.panel-title\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
 assert.match(clientSource, /function ensureWorkspacePanelAccessibleName\(panel\)[\s\S]*?aria-labelledby/);
-assert.match(clientSource, /orderedPanes\.forEach\(ensureWorkspacePanelAccessibleName\)/);
+assert.match(clientSource, /orderedPanes\.filter\(pane => pane !== report\)\.forEach\(ensureWorkspacePanelAccessibleName\)/);
 
 assert.match(clientSource, /select\.tabIndex = -1/);
 assert.match(clientSource, /select\.setAttribute\("aria-hidden", "true"\)/);
@@ -96,7 +96,7 @@ assert.doesNotMatch(`${htmlReaderSource}\n${nativeReaderSource}`, /theme\.fontSi
 assert.doesNotMatch(htmlReaderSource, /maximum-scale=1\.0|user-scalable=no/);
 assert.match(htmlReaderSource, /maximumZoomScale = 5/);
 assert.doesNotMatch(htmlReaderSource, /func viewForZooming[\s\S]*?\bnil\b/);
-assert.match(researchSource, /Tap the plus button to start a conversation\./);
+assert.match(researchSource, /Ask a question or attach a passage from Reader\./);
 assert.match(researchSource, /ToolbarActionIcon\(systemImage: "plus"\)[\s\S]*?\.accessibilityLabel\("New conversation"\)/);
 assert.doesNotMatch(researchSource, /tap the Astroid/i);
 

@@ -2,6 +2,20 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+const workerClient = await readFile(new URL('../public/downloaded-library.js', import.meta.url), 'utf8');
+const storage = await readFile(new URL('../public/offline-storage.js', import.meta.url), 'utf8');
+const install = workerClient.slice(workerClient.indexOf('export async function downloadLocalLibrary('),
+  workerClient.indexOf('export async function removeDownloadedLibrary(')).replaceAll('export ', '');
+let permissionRequests = 0;
+const installed = {available:true}, waitingForPermission = new Promise(() => {});
+const installation = vm.runInNewContext(install + '\ndownloadLocalLibrary()', {
+  call:async () => installed, useDownloadedLibrary() {},
+  navigator:{storage:{persist(){permissionRequests++;return waitingForPermission;}}}
+});
+assert.equal(await Promise.race([installation,new Promise(resolve => setImmediate(() => resolve('blocked')))]), installed,
+  'An unanswered storage permission prompt must not hold an already-installed library.');
+assert.equal(permissionRequests, 1, 'The browser still gets its persistent-storage request.');
+assert.match(storage, /void requestPersistentLibraryStorage\(\);\s+return offlineLibraryStatus\(\);/);
 const start = source.indexOf('  const paintLibraryDownloadProgress = () => {');
 const end = source.indexOf('  const renderOfflineState = async () => {', start);
 assert(start > 0 && end > start);

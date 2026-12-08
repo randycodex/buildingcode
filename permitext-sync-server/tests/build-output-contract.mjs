@@ -18,7 +18,7 @@ const packageManifest = JSON.parse(await readFile(new URL("../package.json", imp
 
 assert.match(
   appServer,
-  /"img-src 'self' blob: data:"/,
+  /img-src 'self' blob: data:/,
   "The web CSP must allow the private blob URLs used to preview Notebook images."
 );
 
@@ -64,7 +64,8 @@ assert(
     appServer.includes('"notebook/assets/read": handleNotebookAssetRead') &&
     appServer.includes('"notebook/assets/delete": handleNotebookAssetDelete') &&
     appServer.includes('type: "notebookImageAsset"') &&
-    appServer.includes("notebookImageStorage(asset?.payload?.storageProvider") &&
+    appServer.includes("readNotebookImageBytes(access.storageOwnerUserID, pathname, asset?.payload)") &&
+    appServer.includes("notebookImageStorage(storageProvider)") &&
     appServer.includes("notebookImageContentType(body)") &&
     appServer.includes("NOTEBOOK_IMAGE_ID_CONFLICT") &&
     appServer.includes('"cache-control": "private, no-store"'),

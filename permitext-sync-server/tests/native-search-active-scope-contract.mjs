@@ -28,8 +28,8 @@ extension String { ${title} }
 struct Section { let id: Int64; let sectionNumber: String; let title: String; let kind = "section"; let text: String }
 struct Chapter { let chapterNumber: String; let codeSectionID: Int64? }
 struct IndexedSection { let section: Section; let chapter: Chapter }
-struct SearchHit { let rank: Int; let indexed: IndexedSection }
-struct CodeSearchResult: Equatable { let id: Int64; let codeSectionID: Int64?; let chapterNumber: String; let sectionNumber: String; let title: String; let snippet: String; let kind: String }
+struct SearchHit { let rank: Int; let indexed: IndexedSection; var fireSubsection: NativeFireCodeSubsection? = nil }
+struct CodeSearchResult: Equatable { let id: Int64; let codeSectionID: Int64?; let chapterNumber: String; let sectionNumber: String; let title: String; let snippet: String; let kind: String; var fireSubsection: NativeFireCodeSubsection? = nil }
 final class Harness: @unchecked Sendable {
  let sectionIndex: [Int64: IndexedSection]
  let tokens: [String: Set<Int64>]

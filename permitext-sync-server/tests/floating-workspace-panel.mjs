@@ -7,7 +7,12 @@ class Element extends EventTarget {
   setAttribute(key, value) { this.attributes[key] = value; }
   focus() { document.activeElement = this; }
   contains(target) { return target === this || this.children.some(child => child.contains(target)); }
-  closest(selector) { return selector.includes('.custom-select-menu') && this.className === 'custom-select-menu' ? this : this.parent?.closest(selector); }
+  closest(selector) {
+    const choices = selector.split(',').map(part => part.trim());
+    if (this.className === 'custom-select-menu' && choices.includes('.custom-select-menu')) return this;
+    if (this.className === 'project-sheet-overlay project-refresh-overlay' && choices.includes('.project-sheet-overlay:not(.is-inline)')) return this;
+    return this.parent?.closest(selector);
+  }
   getBoundingClientRect() { return this.bounds || { bottom: 35, right: 1400 }; }
 }
 const previousDocument = globalThis.document, previousWindow = globalThis.window;
@@ -47,6 +52,10 @@ try {
   assert.equal(panel.style.top, '75.5px', 'The panel can align to the Reader toolbar instead of its header trigger.');
   dispatch(document, 'pointerdown', { target: input });
   assert.equal(dismissals, 0, 'Editing inside the floating panel keeps it open.');
+  const preview = new Element(); preview.className = 'project-sheet-overlay project-refresh-overlay';
+  const apply = new Element('button'); preview.append(apply);
+  dispatch(document, 'pointerdown', { target: apply });
+  assert.equal(dismissals, 0, 'Applying a ZoLa property refresh keeps the Project panel open.');
   const nested = new Element(); nested.className = 'custom-select-menu';
   dispatch(document, 'pointerdown', { target: nested });
   assert.equal(dismissals, 0, 'Controls rendered in a nested menu do not dismiss the panel.');

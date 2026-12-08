@@ -29,7 +29,7 @@ class Element {
 }
 let annotations = [], clears = [], summaryReads = 0;
 const state = { localAnnotations: [] };
-const context = vm.createContext({
+const context = vm.createContext({openSourceResultKey:()=>null, currentColumnWorkflowView:()=> "research",
   state, defaultSyncCodeVersion, syncCodeVersion, bulkClearTimestamp, indexBulkClears, evidenceCommentsText,
   currentContentSummary() { summaryReads++; return { annotations }; },
   currentBulkClearRecords: () => clears,
@@ -43,7 +43,7 @@ const context = vm.createContext({
 });
 vm.runInContext([
   "normalizeAnnotationBlockID", "normalizeAnnotationTags", "savedEvidenceKey", "annotationRecordsForTarget",
-  "annotationForTarget", "appendSavedEvidenceRow", "renderSavedItemsByCode"
+  "annotationForTarget", "resultOrdinal", "appendSavedEvidenceRow", "renderSavedItemsByCode"
 ].map(actual).join("\n"), context);
 const plain = value => JSON.parse(JSON.stringify(value));
 const base = { sectionID: 1, codeVersion: defaultSyncCodeVersion, updatedAt: "2026-09-01T00:00:00Z" };

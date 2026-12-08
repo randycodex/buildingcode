@@ -39,7 +39,7 @@ export function assistantRequestInput(input,readSources,attachedImages=[]){
   return entry;
  });
 }
-export async function runAssistant({question,history=[],projectContext=null,attachedSources=[],attachedImages=[],privateIdentifiers=[],priorEvidence=[]},{call,searchLibrary,recallEvidence=async()=>({sources:[]}),readLibrary,signal,onStage=()=>{}}){
+export async function runAssistant({question,history=[],projectContext=null,attachedSources=[],attachedImages=[],privateIdentifiers=[],priorEvidence=[],selectedPassagesOnly=false},{call,searchLibrary,recallEvidence=async()=>({sources:[]}),readLibrary,signal,onStage=()=>{}}){
  const started=Date.now(),payloads=[],webSources=[],trace=[];
  const knownLibraryIDs=new Set(attachedSources.map(s=>s.id)),readSources=new Map();
  const combined=signal?AbortSignal.any([signal,AbortSignal.timeout(180000)]):AbortSignal.timeout(180000);
@@ -62,9 +62,10 @@ export async function runAssistant({question,history=[],projectContext=null,atta
   combined.throwIfAborted();onStage('answering');
   const requestInput=assistantRequestInput(input,readSources,attachedImages);
   const instructions=attachedImages.length ? assistantInstructions+'\n'+visualInstructions : assistantInstructions;
-  const payload=await call({...base,instructions,input:requestInput,tools:round<6?[tool('search_library'),...(readLibrary?[readTool]:[]),...archiveTools,tool('search_web')]:[],include:['reasoning.encrypted_content']},{phase:'experimental',signal:combined});payloads.push(payload);
+  const payload=await call({...base,instructions,input:requestInput,tools:!selectedPassagesOnly && round<6?[tool('search_library'),...(readLibrary?[readTool]:[]),...archiveTools,tool('search_web')]:[],include:['reasoning.encrypted_content']},{phase:'experimental',signal:combined});payloads.push(payload);
   if(payload.status!=='completed')throw new Error('Experimental Assistant response did not complete.');
   const calls=(payload.output||[]).filter(i=>i.type==='function_call');
+  if(selectedPassagesOnly && calls.length)throw new Error('Only the selected passages are available for this question.');
   if(!calls.length){
    let text=outputText(payload).replace(/【((?:S\d+|W\d+)(?:\s*[,;]\s*(?:S\d+|W\d+))*)】/g,'[$1]');
    // Adapt a model's explicit local section link to the client's citation protocol.

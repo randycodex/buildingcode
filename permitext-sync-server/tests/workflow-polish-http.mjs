@@ -104,6 +104,7 @@ try {
   assert((pdf.toString('latin1').match(/\/URI \(https:\/\/www.nyc.gov\//g) || []).length >= 5,'Links must remain interactive');
   const parsedPDF = await getDocument({data:new Uint8Array(pdf),useSystemFonts:true}).promise;
   const textItems = [], links = [];
+  let continuationPages = 0;
   for (let pageNumber=1;pageNumber<=parsedPDF.numPages;pageNumber++) {
     const page = await parsedPDF.getPage(pageNumber);
     await page.getOperatorList();
@@ -112,18 +113,27 @@ try {
       textItems.push({...item,font:page.commonObjs.get(item.fontName).name});
       assert(item.transform[4] >= 53 && item.transform[4] + item.width <= 559,'Cell text stays within the PDF margins');
     }
-    links.push(...(await page.getAnnotations()).filter(annotation=>annotation.subtype === 'Link'));
+    const pageLinks = (await page.getAnnotations()).filter(annotation=>annotation.subtype === 'Link');
+    links.push(...pageLinks);
+    if (content.items.some(item => item.str?.includes('Continuation-row-'))) {
+      continuationPages++;
+      assert(pageLinks.some(link => (link.unsafeUrl || link.url) === 'https://www.nyc.gov/?qa=header-0'), 'The linked header repeats on every page of the continued table');
+    }
   }
+  const styledText = matchesStyle => textItems.map(item => matchesStyle(item) ? item.str : '|').join('');
+  const bold = item => /bold/i.test(item.font);
+  const italic = item => Math.abs(item.transform[2]) > .1;
+  const boldText = styledText(bold), italicText = styledText(italic), boldItalicText = styledText(item => bold(item) && italic(item));
   for (let index=0;index<5;index++) {
-    assert(textItems.some(item=>item.str.includes(`Bold-cell-${index}`) && /bold/i.test(item.font)),'Table cell bold is retained');
-    assert(textItems.some(item=>item.str.includes(`Italic-cell-${index}`) && Math.abs(item.transform[2]) > .1),'Table cell italics are retained');
-    assert(textItems.some(item=>item.str.includes(`Styled-cell-link-${index}`) && /bold/i.test(item.font) && Math.abs(item.transform[2]) > .1),'Links retain their text marks');
+    assert(boldText.includes(`Bold-cell-${index}`), 'Table cell bold is retained');
+    assert(italicText.includes(`Italic-cell-${index}`), 'Table cell italics are retained');
+    assert(boldItalicText.includes(`Styled-cell-link-${index}`), 'Wrapped links retain bold and italic on every printed segment');
     for (const marker of ['Underline-cell','Strike-cell','Highlight-cell']) assert(textItems.some(item=>item.str.includes(`${marker}-${index}`)));
     for (const target of [`https://www.nyc.gov/?qa=header-${index}`,`https://www.nyc.gov/site/buildings/index.page?qa=cell-${index}`,`mailto:qa-${index}@example.test`]) {
       assert(links.some(link=>(link.unsafeUrl || link.url) === target),`Clickable cell link retained: ${target}`);
     }
   }
-  assert(links.filter(link=>(link.unsafeUrl || link.url) === 'https://www.nyc.gov/?qa=header-0').length >= 4,'Styled merged headers and their links repeat on continuation pages');
+  assert(continuationPages >= 2, 'Exercise a table that spans multiple pages');
   for(let row=0;row<36;row++) assert.equal(textItems.filter(item=>item.str.includes(`Continuation-row-${String(row).padStart(2,'0')}`)).length,1,'Body rows are neither dropped nor repeated at page breaks');
   await parsedPDF.destroy();
   if (process.env.PERMITEXT_POLISH_QA_PDF) { await writeFile(process.env.PERMITEXT_POLISH_QA_PDF,pdf); await writeFile(`${process.env.PERMITEXT_POLISH_QA_PDF}.json`,JSON.stringify(issued.manifest,null,2)); }

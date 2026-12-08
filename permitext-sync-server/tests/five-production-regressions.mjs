@@ -65,12 +65,13 @@ assert(researchInlineRuns(markdown).some(run=>run.italic&&run.text==='Verify'));
 let cited;
 for(const reveal of [false,true]){
   const view=createResearchV2View({conversation:{sources:[source],messages:[{id:'answer',role:'assistant',answer:{answerText:markdown}}]},
-    ...(reveal?{revealAnswerID:'answer'}:{}),onDraft(){},onCitation:(_message,id)=>{cited=id;}});
+    ...(reveal?{revealAnswerID:'answer'}:{}),onDraft(){},onSnapshot:message=>{cited=message.id;return [source];}});
   const elements=all(view.element),answer=elements.find(node=>node.attributes['aria-label']==='Research answer');
   assert(answer.textContent.includes('100 gross square feet per occupant'));assert(!answer.textContent.includes('**'));
   assert(elements.some(node=>node.tagName==='strong'&&node.textContent==='100 gross square feet per occupant'));
   assert(!elements.some(node=>node.tagName==='script'),'Model HTML remains inert text');
-  elements.find(node=>node.attributes['aria-label']==='Open citation S1').handlers.click();assert.equal(cited,'S1');view.dispose();
+  elements.find(node=>node.attributes['aria-label']==='Open citation S1').handlers.click();await tick();
+  assert.equal(cited,'answer');assert.equal(all(view.element).find(row=>row.dataset.citationId==='S1')?.open,true);view.dispose();
 }
 assert.equal(researchInlineRuns('Keep 2*3 and snake_case literal').map(run=>run.text).join(''),'Keep 2*3 and snake_case literal');
 {

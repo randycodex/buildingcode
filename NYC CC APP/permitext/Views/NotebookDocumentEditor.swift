@@ -57,7 +57,7 @@ final class NotebookDocumentEditorController: ObservableObject {
     }
 
     enum FormatCommand: String {
-        case fontSize, textColor, lineSpacing, table
+        case fontSize, highlightColor, textColor, lineSpacing, table
     }
 
     func applyFormat(_ command: FormatCommand, value: String) async throws {
@@ -95,7 +95,7 @@ struct NotebookDocumentFormatting: Decodable, Equatable {
     var italic = false
     var underline = false
     var strike = false
-    var highlight = false
+    var highlightColor = "default"
     var textColor = "default"
     var blockType = "paragraph"
     var selectedText = ""
@@ -178,6 +178,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         var parent: NotebookDocumentEditor
         weak var webView: WKWebView?
+        private weak var suspendedTableScrollPan: UIPanGestureRecognizer?
         private var mountedSession: String
         private var documentURL: URL?
         private var ready = false
@@ -247,6 +248,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
             }
             if incoming.isReadOnly != appliedReadOnly {
                 appliedReadOnly = incoming.isReadOnly
+                if incoming.isReadOnly { setTableResizing(false) }
                 tasks["access"]?.cancel()
                 tasks["access"] = Task { [weak self] in
                     guard let self else { return }
@@ -305,6 +307,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
         }
 
         func detach() {
+            setTableResizing(false)
             detached = true
             ready = false
             for task in tasks.values { task.cancel() }
@@ -414,6 +417,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                     parent.controller.layoutDiagnostics = text
                 }
             case "caret": revealCaret(body)
+            case "tableResize": setTableResizing(body["active"] as? Bool == true)
             case "formatting": acceptFormatting(body["formatting"])
             case "reference":
                 if let object = body["reference"], JSONSerialization.isValidJSONObject(object),
@@ -517,18 +521,33 @@ struct NotebookDocumentEditor: UIViewRepresentable {
             return nil
         }
 
-        private func revealCaret(_ message: [String: Any]) {
-            guard let webView, let x = message["x"] as? Double, let y = message["y"] as? Double,
-                  let height = message["height"] as? Double, x.isFinite, y.isFinite, height.isFinite else { return }
-            var ancestor = webView.superview
+        private var noteScrollView: UIScrollView? {
+            var ancestor = webView?.superview
             while let view = ancestor {
-                if let scroll = view as? UIScrollView, scroll.isScrollEnabled {
-                    let caret = CGRect(x: x, y: y, width: 2, height: max(height, 22)).insetBy(dx: 0, dy: -24)
-                    scroll.scrollRectToVisible(webView.convert(caret, to: scroll), animated: false)
-                    return
-                }
+                if let scroll = view as? UIScrollView, scroll.isScrollEnabled { return scroll }
                 ancestor = view.superview
             }
+            return nil
+        }
+
+        private func setTableResizing(_ active: Bool) {
+            if active {
+                guard suspendedTableScrollPan == nil, let pan = noteScrollView?.panGestureRecognizer, pan.isEnabled else { return }
+                // WebKit reports touch coordinates relative to its moving frame. Give the handle the full drag.
+                suspendedTableScrollPan = pan
+                pan.isEnabled = false
+            } else {
+                suspendedTableScrollPan?.isEnabled = true
+                suspendedTableScrollPan = nil
+            }
+        }
+
+        private func revealCaret(_ message: [String: Any]) {
+            guard suspendedTableScrollPan == nil, let webView, let scroll = noteScrollView,
+                  let x = message["x"] as? Double, let y = message["y"] as? Double,
+                  let height = message["height"] as? Double, x.isFinite, y.isFinite, height.isFinite else { return }
+            let caret = CGRect(x: x, y: y, width: 2, height: max(height, 22)).insetBy(dx: 0, dy: -24)
+            scroll.scrollRectToVisible(webView.convert(caret, to: scroll), animated: false)
         }
 
         private func publishReadinessAfterViewUpdate() {
@@ -562,6 +581,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            setTableResizing(false)
             ready = false
             publishReadinessAfterViewUpdate()
             report("The note editor stopped. Your latest received changes are kept on this device. Reopen the note to continue.")

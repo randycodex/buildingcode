@@ -55,7 +55,18 @@ for (const source of [sw, storageManifest + storageFunctions]) {
   h.set({ failFetch: false, failWrite: true }); await assert.rejects(run(), /quota/); assert(!h.writes.includes('/workspace'));
   h.set({ failWrite: false }); h.fetches.length = 0; await run();
   assert.equal(new Set(h.fetches).size, h.fetches.length, 'Each shell URL is fetched once per preparation'); assert.equal(h.writes.at(-1), '/workspace');
-  assert.equal(await h.records.get('/workspace').text(), html());
+  assert.equal(await h.records.get('/workspace').clone().text(), html());
+  if (h.context.prepareOfflineShell) {
+    h.fetches.length = 0; h.writes.length = 0;
+    h.set({ networkDown: true });
+    await run();
+    assert.equal(h.fetches.length, 0, 'A complete active generation requires no asset refetch');
+    assert.equal(h.writes.length, 0, 'An intact offline shell is already installed');
+    h.records.delete('/favicon.ico');
+    h.set({ networkDown: false });
+    await run();
+    assert(h.fetches.includes('/favicon.ico'), 'Repair missing entries in the active generation');
+  }
   const streaming = harness(source, true);
   const streamingRun = streaming.context.prepareOfflineShell ? streaming.context.prepareOfflineShell() : streaming.context.cacheCoherentShell(streaming.cache);
   let timeout;

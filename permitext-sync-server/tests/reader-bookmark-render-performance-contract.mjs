@@ -53,7 +53,7 @@ const context = vm.createContext({
   loadSyncedContent: async () => context.syncedContent, reconcileProjectWorkspaces() {}, closeDeletedProjectDetails() {}, scopeSavedInstanceToWorkspace() {},
   enforceReaderPlanLimit() {}, renderProjectUpdateBadge() {}, renderUtilityWorkspace: async () => {},
   readerCommentCount: () => 0, updateReaderCommentIndicator() {},
-  document: { createElement: tag => new Node(tag) }, syncCodeVersion, defaultSyncCodeVersion, renderReaderBlockBatches,
+  document: { createElement: tag => new Node(tag), getSelection: () => null }, syncCodeVersion, defaultSyncCodeVersion, renderReaderBlockBatches,
   currentContentSummary() { reads++; return structuredClone({ projects: [project], projectSections: links }); },
   workspaceProject: projects => projects.find(item => item.id === selected) || null,
   readerAnnotatedBlocksForSection: section=>section.blocks, syncCodeVersionForPrefix: () => defaultSyncCodeVersion, markResearchSelectable() {},
@@ -67,8 +67,8 @@ const context = vm.createContext({
   noteAddIconSVG: () => "note",
 });
 const subscriptionLifecycle = source.slice(source.indexOf("const workspaceNodeAccessRecords"), source.indexOf("function readerPrivateContentAllowed"));
-vm.runInContext(subscriptionLifecycle + ["workspaceAccessGateForRender", "normalizeAnnotationBlockID", "savedEvidenceKey", "projectSectionBelongsToProject", "workspaceSavedEvidenceKeys", "isSectionSaved",
-  "readerPrivateContentAllowed", "renderReaderChapterSection", "buildReaderChapterSection", "renderAnnotatedCodeBlock", "renderInlineCommentBox", "setResearchNoteActionLabel"].map(actual).join("\n"), context);
+vm.runInContext(subscriptionLifecycle + ["workspaceAccessGateForRender", "normalizeAnnotationBlockID", "savedEvidenceKey", "projectSectionBelongsToProject", "projectLinkCoversWholeSection", "workspaceSavedEvidenceKeys", "isSectionSaved",
+  "readerHeadingLinkButton", "readerPrivateContentAllowed", "renderReaderChapterSection", "buildReaderChapterSection", "renderAnnotatedCodeBlock", "renderInlineCommentBox", "setResearchNoteActionLabel"].map(actual).join("\n"), context);
 const gate = context.workspaceAccessGateForRender();
 await gate.ready;
 panel.__workspaceAccessGate = gate;

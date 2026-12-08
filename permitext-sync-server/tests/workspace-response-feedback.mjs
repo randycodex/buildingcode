@@ -71,7 +71,8 @@ console.log('Workspace feedback: durable local save paints before network; scrol
   const first=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'one'},{lazyControls:true,panel});
   const second=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'two'},{lazyControls:true,panel});
   currentSavedKeys=new Set(['two']);
-  observeCallback([{target:first,isIntersecting:true},{target:second,isIntersecting:true}]);
+  // Several viewport transitions for one block can arrive in the same delivery.
+  observeCallback([{target:first,isIntersecting:true},{target:first,isIntersecting:true},{target:second,isIntersecting:true}]);
   assert.equal(snapshots,1,'One current saved-key index serves the whole visible batch');
   assert.equal(reads,2);
   assert.deepEqual(paintOptions.slice(-2).map(options=>options.showBookmark),[false,true]);

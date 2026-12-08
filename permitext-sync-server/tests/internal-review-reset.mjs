@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { mock } from "node:test";
 import { mkdtemp, rm, mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -14,6 +15,8 @@ for (const name of ["research-cases.json", "evidence-retrieval-cases.json", "zon
 Object.assign(process.env, { NODE_ENV: "test", PERMITEXT_SYNC_DATA_PATH: join(scratch, "store.json"),
   PERMITEXT_ALLOW_WEB_BROWSER_SIGN_IN: "1", PERMITEXT_EVALUATION_ROOT: evaluationRoot });
 const before = new Date(Date.parse(policy.resetAt) - 1000).toISOString(), after = new Date(Date.parse(policy.resetAt) + 1000).toISOString();
+// The reset and its pre-reset spending must fall in the same billing month for this fixture.
+mock.timers.enable({ apis: ["Date"], now: Date.parse(after) });
 const run = (runID, timestamp) => ({ schemaVersion: 3, status: "completed", completedAt: timestamp,
   configuration: { runID, createdAt: timestamp, caseIDs: [], suiteScope: "full", repeat: 1 }, results: [] });
 await writeFile(join(evaluationRoot, "results", "old.json"), JSON.stringify(run("old-synthetic-run", before)));
@@ -111,6 +114,7 @@ try {
     await new Promise(resolve => { process.once("SIGINT", resolve); process.once("SIGTERM", resolve); });
   }
 } finally {
+  mock.timers.reset();
   globalThis.fetch = nativeFetch;
   server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
   await rm(scratch, { recursive: true, force: true });

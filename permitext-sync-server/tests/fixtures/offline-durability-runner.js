@@ -133,6 +133,12 @@ async function run() {
       assert(snapshot.drafts.length >= 2, "Drafts missing after public cleanup");
       const image = snapshot.images.find((item) => item.localURL === record.localURL);
       assert(image && await image.blob.text() === "synthetic image bytes", "Queued image bytes missing after restart");
+      assert(image.blob.type === "image/png", "Recovery changed the image type");
+      assert(await fresh.call("notebookImageRecord", record.localURL, "other-owner") === null, "A different account could read the image");
+      const failed = await fresh.call("markNotebookImageUploadError", record.localURL, "Interrupted", owner);
+      assert(await failed.blob.text() === "synthetic image bytes", "Failed upload changed the retained bytes");
+      const uploaded = await fresh.call("markNotebookImageUploaded", record.localURL, {url: "/synthetic/image.png"}, owner);
+      assert(uploaded.uploadState === "uploaded" && uploaded.blob.type === "image/png", "Upload acknowledgement lost the image");
     });
     for (const kind of ["database", "cache"]) {
       await check(`Failed ${kind} cleanup preserves the exact pending save and image after restart and retry`, async () => {

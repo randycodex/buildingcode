@@ -1057,57 +1057,72 @@ final class UserDataStore: UserContentRepository {
     }
 
     private func migrateSyncColumns() throws {
-        try addColumnIfMissing(table: "bookmarks", column: "client_id", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "bookmarks", column: "owner_id", definition: "TEXT NOT NULL DEFAULT 'local'")
-        try addColumnIfMissing(table: "bookmarks", column: "visibility", definition: "TEXT NOT NULL DEFAULT 'personal'")
-        try addColumnIfMissing(table: "bookmarks", column: "sync_state", definition: "TEXT NOT NULL DEFAULT 'localOnly'")
-        try addColumnIfMissing(table: "bookmarks", column: "updated_at", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "bookmarks", column: "deleted_at", definition: "TEXT")
-        try addColumnIfMissing(table: "notes", column: "client_id", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "notes", column: "owner_id", definition: "TEXT NOT NULL DEFAULT 'local'")
-        try addColumnIfMissing(table: "notes", column: "visibility", definition: "TEXT NOT NULL DEFAULT 'personal'")
-        try addColumnIfMissing(table: "notes", column: "sync_state", definition: "TEXT NOT NULL DEFAULT 'localOnly'")
-        try addColumnIfMissing(table: "notes", column: "created_at", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "notes", column: "deleted_at", definition: "TEXT")
-        try addColumnIfMissing(table: "notes", column: "block_id", definition: "TEXT NOT NULL DEFAULT ''")
+        try addMissingColumns(to: "bookmarks", [
+            ("client_id", "TEXT NOT NULL DEFAULT ''"),
+            ("owner_id", "TEXT NOT NULL DEFAULT 'local'"),
+            ("visibility", "TEXT NOT NULL DEFAULT 'personal'"),
+            ("sync_state", "TEXT NOT NULL DEFAULT 'localOnly'"),
+            ("updated_at", "TEXT NOT NULL DEFAULT ''"),
+            ("deleted_at", "TEXT"),
+        ])
+        try addMissingColumns(to: "notes", [
+            ("client_id", "TEXT NOT NULL DEFAULT ''"),
+            ("owner_id", "TEXT NOT NULL DEFAULT 'local'"),
+            ("visibility", "TEXT NOT NULL DEFAULT 'personal'"),
+            ("sync_state", "TEXT NOT NULL DEFAULT 'localOnly'"),
+            ("created_at", "TEXT NOT NULL DEFAULT ''"),
+            ("deleted_at", "TEXT"),
+            ("block_id", "TEXT NOT NULL DEFAULT ''"),
+        ])
         try migrateNotesBlockIDConstraintIfNeeded()
-        try addColumnIfMissing(table: "bookmark_tags", column: "client_id", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "bookmark_tags", column: "owner_id", definition: "TEXT NOT NULL DEFAULT 'local'")
-        try addColumnIfMissing(table: "bookmark_tags", column: "visibility", definition: "TEXT NOT NULL DEFAULT 'personal'")
-        try addColumnIfMissing(table: "bookmark_tags", column: "sync_state", definition: "TEXT NOT NULL DEFAULT 'localOnly'")
-        try addColumnIfMissing(table: "bookmark_tags", column: "updated_at", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "bookmark_tags", column: "deleted_at", definition: "TEXT")
-        try addColumnIfMissing(table: "bookmark_tags", column: "block_id", definition: "TEXT NOT NULL DEFAULT ''")
+        try addMissingColumns(to: "bookmark_tags", [
+            ("client_id", "TEXT NOT NULL DEFAULT ''"),
+            ("owner_id", "TEXT NOT NULL DEFAULT 'local'"),
+            ("visibility", "TEXT NOT NULL DEFAULT 'personal'"),
+            ("sync_state", "TEXT NOT NULL DEFAULT 'localOnly'"),
+            ("updated_at", "TEXT NOT NULL DEFAULT ''"),
+            ("deleted_at", "TEXT"),
+            ("block_id", "TEXT NOT NULL DEFAULT ''"),
+        ])
         try migrateBookmarkTagsBlockIDConstraintIfNeeded()
-        try addColumnIfMissing(table: "folders", column: "address", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "folders", column: "client_id", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "folders", column: "owner_id", definition: "TEXT NOT NULL DEFAULT 'local'")
-        try addColumnIfMissing(table: "folders", column: "visibility", definition: "TEXT NOT NULL DEFAULT 'personal'")
-        try addColumnIfMissing(table: "folders", column: "sync_state", definition: "TEXT NOT NULL DEFAULT 'localOnly'")
-        try addColumnIfMissing(table: "folders", column: "updated_at", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "folders", column: "deleted_at", definition: "TEXT")
-        try addColumnIfMissing(table: "folders", column: "archived_at", definition: "TEXT")
-        try addColumnIfMissing(table: "folders", column: "folder_type", definition: "TEXT NOT NULL DEFAULT 'project'")
-        try addColumnIfMissing(table: "folders", column: "structured_facts_json", definition: "TEXT NOT NULL DEFAULT '[]'")
-        try addColumnIfMissing(table: "folders", column: "open_questions_json", definition: "TEXT")
-        try addColumnIfMissing(table: "folders", column: "records_checklist_json", definition: "TEXT")
-        try addColumnIfMissing(table: "folder_sections", column: "client_id", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "folder_sections", column: "owner_id", definition: "TEXT NOT NULL DEFAULT 'local'")
-        try addColumnIfMissing(table: "folder_sections", column: "visibility", definition: "TEXT NOT NULL DEFAULT 'personal'")
-        try addColumnIfMissing(table: "folder_sections", column: "sync_state", definition: "TEXT NOT NULL DEFAULT 'localOnly'")
-        try addColumnIfMissing(table: "folder_sections", column: "updated_at", definition: "TEXT NOT NULL DEFAULT ''")
-        try addColumnIfMissing(table: "folder_sections", column: "deleted_at", definition: "TEXT")
+        try addMissingColumns(to: "folders", [
+            ("address", "TEXT NOT NULL DEFAULT ''"),
+            ("client_id", "TEXT NOT NULL DEFAULT ''"),
+            ("owner_id", "TEXT NOT NULL DEFAULT 'local'"),
+            ("visibility", "TEXT NOT NULL DEFAULT 'personal'"),
+            ("sync_state", "TEXT NOT NULL DEFAULT 'localOnly'"),
+            ("updated_at", "TEXT NOT NULL DEFAULT ''"),
+            ("deleted_at", "TEXT"),
+            ("archived_at", "TEXT"),
+            ("folder_type", "TEXT NOT NULL DEFAULT 'project'"),
+            ("structured_facts_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("open_questions_json", "TEXT"),
+            ("records_checklist_json", "TEXT"),
+        ])
+        try addMissingColumns(to: "folder_sections", [
+            ("client_id", "TEXT NOT NULL DEFAULT ''"),
+            ("owner_id", "TEXT NOT NULL DEFAULT 'local'"),
+            ("visibility", "TEXT NOT NULL DEFAULT 'personal'"),
+            ("sync_state", "TEXT NOT NULL DEFAULT 'localOnly'"),
+            ("updated_at", "TEXT NOT NULL DEFAULT ''"),
+            ("deleted_at", "TEXT"),
+        ])
         try migrateFolderSectionsCodeVersionConstraintIfNeeded()
-        try addColumnIfMissing(table: "folder_sections", column: "selected_excerpts_json", definition: "TEXT")
-        try addColumnIfMissing(table: "folder_sections", column: "reader_excerpt_offsets", definition: "TEXT")
-        try addColumnIfMissing(table: "folder_sections", column: "selected_excerpt_occurrences", definition: "TEXT")
+        try addMissingColumns(to: "folder_sections", [
+            ("selected_excerpts_json", "TEXT"),
+            ("reader_excerpt_offsets", "TEXT"),
+            ("selected_excerpt_occurrences", "TEXT"),
+        ])
         try migrateWholeSectionEvidenceIfNeeded()
-        try addColumnIfMissing(table: "sync_queue", column: "mutation_updated_at", definition: "TEXT NOT NULL DEFAULT ''")
+        try addMissingColumns(to: "sync_queue", [
+            ("mutation_updated_at", "TEXT NOT NULL DEFAULT ''"),
+        ])
         try backfillSyncColumns()
     }
 
-    private func addColumnIfMissing(table: String, column: String, definition: String) throws {
-        if try !columnNames(in: table).contains(where: { $0.caseInsensitiveCompare(column) == .orderedSame }) {
+    private func addMissingColumns(to table: String, _ columns: [(String, String)]) throws {
+        let existing = Set(try columnNames(in: table).map { $0.lowercased() })
+        for (column, definition) in columns where !existing.contains(column) {
             try connection.execute("ALTER TABLE \(table) ADD COLUMN \(column) \(definition);")
         }
     }
@@ -2240,17 +2255,19 @@ final class UserDataStore: UserContentRepository {
 
     /// Send only intentional workflow edits that still await acknowledgement.
     /// A Context edit or reorder must not resend a stale copy of the web's lists.
-    private func pendingFolderWorkflowValues(id: Int64, codeVersion: String) throws -> [String: String] {
+    private func pendingFolderWorkflowValues(for folders: [Int64: String]) throws -> [Int64: [String: String]] {
+        guard !folders.isEmpty else { return [:] }
+        let versions = folders.mapValues(UserContentSyncCodeVersion.server)
         let statement = try connection.prepare("SELECT payload_json FROM sync_queue WHERE entity_type = 'folder' AND operation_type = 'upsert' AND state <> 'synced' ORDER BY id;")
         defer { connection.finalize(statement) }
-        var values: [String: String] = [:]
+        var values: [Int64: [String: String]] = [:]
         while try connection.step(statement) == SQLITE_ROW {
             let payload = try jsonDecoder.decode(SyncQueuePayload.self,
                 from: Data(connection.string(at: 0, in: statement).utf8))
-            guard payload.folderID == id,
-                  UserContentSyncCodeVersion.server(payload.codeVersion) == UserContentSyncCodeVersion.server(codeVersion) else { continue }
+            guard let id = payload.folderID, let version = versions[id],
+                  UserContentSyncCodeVersion.server(payload.codeVersion) == version else { continue }
             for key in ["openQuestions", "recordsChecklist"] {
-                if let value = payload.values[key] { values[key] = value }
+                if let value = payload.values[key] { values[id, default: [:]][key] = value }
             }
         }
         return values
@@ -2277,7 +2294,11 @@ final class UserDataStore: UserContentRepository {
         if let openQuestions { try ProjectOpenQuestion.validate(openQuestions) }
         if let recordsChecklist { try ProjectChecklistRecord.validate(recordsChecklist) }
         try performTransaction {
-            guard let record = try allFolders().first(where: { $0.id == id && $0.codeVersion == codeVersion }) else {
+            let matchingFolders = try folderRecords(filter: "AND id = ? AND code_version = ?") { statement in
+                sqlite3_bind_int64(statement, 1, id)
+                try connection.bind(text: codeVersion, index: 2, to: statement)
+            }
+            guard let record = matchingFolders.first else {
                 throw NSError(domain: "UserDataStore", code: 6,
                               userInfo: [NSLocalizedDescriptionKey: "This Project is no longer available."])
             }
@@ -2314,57 +2335,28 @@ final class UserDataStore: UserContentRepository {
 
     /// All folders for a code version, ordered by sort_order then name.
     func folders(codeVersion: String) throws -> [FolderRecord] {
-        let statement = try connection.prepare(
-            """
-            SELECT id, client_id, owner_id, visibility, sync_state, deleted_at, code_version, name, address, description, color_hex, folder_type, sort_order, created_at, updated_at, structured_facts_json, open_questions_json, records_checklist_json
-            FROM folders
-            WHERE code_version = ? AND archived_at IS NULL
-            ORDER BY sort_order ASC, name COLLATE NOCASE ASC;
-            """
-        )
-        defer { connection.finalize(statement) }
-        try connection.bind(text: codeVersion, index: 1, to: statement)
-
-        var results: [FolderRecord] = []
-        while try connection.step(statement) == SQLITE_ROW {
-            results.append(
-                FolderRecord(
-                    id: connection.int64(at: 0, in: statement),
-                    clientID: connection.string(at: 1, in: statement),
-                    ownerID: connection.string(at: 2, in: statement),
-                    visibility: connection.string(at: 3, in: statement),
-                    syncState: connection.string(at: 4, in: statement),
-                    deletedAt: connection.stringOrNil(at: 5, in: statement),
-                    codeVersion: connection.string(at: 6, in: statement),
-                    name: connection.string(at: 7, in: statement),
-                    address: connection.string(at: 8, in: statement),
-                    description: connection.string(at: 9, in: statement),
-                    colorHex: connection.string(at: 10, in: statement),
-                    folderType: connection.string(at: 11, in: statement),
-                    sortOrder: Int(connection.int64(at: 12, in: statement)),
-                    createdAt: connection.string(at: 13, in: statement),
-                    updatedAt: connection.string(at: 14, in: statement),
-                    structuredFacts: decodedProjectStructuredFacts(connection.string(at: 15, in: statement)),
-                    openQuestions: try decodedWorkflow(connection.stringOrNil(at: 16, in: statement)),
-                    recordsChecklist: try decodedWorkflow(connection.stringOrNil(at: 17, in: statement))
-                )
-            )
+        try folderRecords(filter: "AND code_version = ?") { statement in
+            try connection.bind(text: codeVersion, index: 1, to: statement)
         }
-        return results
     }
 
     /// Projects and reference folders are account-wide. Their evidence remains
     /// versioned independently in `folder_sections`.
     func allFolders() throws -> [FolderRecord] {
+        try folderRecords(filter: "") { _ in }
+    }
+
+    private func folderRecords(filter: String, bind: (OpaquePointer) throws -> Void) throws -> [FolderRecord] {
         let statement = try connection.prepare(
             """
             SELECT id, client_id, owner_id, visibility, sync_state, deleted_at, code_version, name, address, description, color_hex, folder_type, sort_order, created_at, updated_at, structured_facts_json, open_questions_json, records_checklist_json
             FROM folders
-            WHERE archived_at IS NULL
+            WHERE archived_at IS NULL \(filter)
             ORDER BY sort_order ASC, name COLLATE NOCASE ASC;
             """
         )
         defer { connection.finalize(statement) }
+        try bind(statement)
 
         var results: [FolderRecord] = []
         while try connection.step(statement) == SQLITE_ROW {
@@ -2596,7 +2588,7 @@ final class UserDataStore: UserContentRepository {
         let clientID = try folderClientID(id: id, codeVersion: codeVersion)
         let structuredFactsJSON = try encodedProjectStructuredFacts(structuredFacts)
         let sortOrder = try folderSortOrder(id: id, codeVersion: codeVersion)
-        let workflowValues = try pendingFolderWorkflowValues(id: id, codeVersion: codeVersion)
+        let workflowValues = (try pendingFolderWorkflowValues(for: [id: codeVersion])[id] ?? [:])
             .merging(workflowChanges) { _, new in new }
 
         let statement = try connection.prepare(
@@ -2651,13 +2643,22 @@ final class UserDataStore: UserContentRepository {
                     userInfo: [NSLocalizedDescriptionKey: "The Projects list changed. Try moving the Project again."])
             }
             let records = Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0) })
+            let moves = ids.enumerated().compactMap { order, id -> (order: Int, record: FolderRecord)? in
+                guard let record = records[id], record.sortOrder != order else { return nil }
+                return (order, record)
+            }
+            guard !moves.isEmpty else { return }
+            // Read the queue once, before any of this reorder's upserts are appended.
+            let workflow = try pendingFolderWorkflowValues(for: Dictionary(uniqueKeysWithValues:
+                moves.map { ($0.record.id, $0.record.codeVersion) }))
             let now = isoFormatter.string(from: Date())
-            for (order, id) in ids.enumerated() {
-                guard let record = records[id], record.sortOrder != order else { continue }
-                let statement = try connection.prepare(
-                    "UPDATE folders SET sort_order = ?, updated_at = ?, sync_state = ? WHERE id = ?;"
-                )
-                defer { connection.finalize(statement) }
+            let statement = try connection.prepare(
+                "UPDATE folders SET sort_order = ?, updated_at = ?, sync_state = ? WHERE id = ?;"
+            )
+            defer { connection.finalize(statement) }
+            for (order, record) in moves {
+                let id = record.id
+                sqlite3_reset(statement)
                 sqlite3_bind_int64(statement, 1, Int64(order))
                 try connection.bind(text: now, index: 2, to: statement)
                 try connection.bind(text: pendingSyncState, index: 3, to: statement)
@@ -2672,7 +2673,7 @@ final class UserDataStore: UserContentRepository {
                             "structuredFacts": try encodedProjectStructuredFacts(record.structuredFacts),
                             "colorHex": record.colorHex, "folderType": record.folderType,
                             "sortOrder": String(order)
-                        ].merging(try pendingFolderWorkflowValues(id: id, codeVersion: record.codeVersion)) { _, new in new }))
+                        ].merging(workflow[id] ?? [:]) { _, new in new }))
             }
         }
     }

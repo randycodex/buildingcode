@@ -7,6 +7,7 @@ assert.doesNotMatch(settings,/settings-active-sources|Choose sources for Search 
 assert.doesNotMatch(app,/function (?:openActiveCodeSourceSettings|wireSettingsActiveCodeSources)\(/);
 assert.doesNotMatch(app,/Manage code sources|Manage browsing library|Library & Offline/);
 assert.doesNotMatch(app,/{ id: "library", label: "Offline"/);
-assert.match(app,/data\?\.append\(\.\.\.\[projects, deleteContent, trash, offline\]/);
+assert.match(app, /column\("account", "Account", \[profile, plan, offline, activity, conflicts\]/);
+assert.match(app, /data\?\.append\(\.\.\.\[deleteContent, trash\]/);
 for(const control of ['settings-offline-download','settings-offline-pause','settings-offline-remove','settings-offline-use']) assert.ok(settings.includes(control),control);
-console.log('Settings passed: no source selector or management dialog; Offline download controls follow Trash within Data & Recovery.');
+console.log('Settings passed: no source selector or management dialog; Offline download controls are available within Account.');

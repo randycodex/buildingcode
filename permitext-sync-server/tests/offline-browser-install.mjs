@@ -11,7 +11,7 @@ const corpus = corpusArg >= 0 ? resolve(process.argv[corpusArg + 1]) : null;
 const portArg = process.argv.indexOf("--port");
 const port = portArg >= 0 ? Number(process.argv[portArg + 1]) : 0;
 let mode = "synthetic", fail = false;
-const chapter = (id, count) => ({ id, codePrefix: "BC", codeVersion: defaultSyncCodeVersion,
+const chapter = (id, count) => ({ id, codePrefix: "BC", codeSectionID: 1, codeVersion: defaultSyncCodeVersion,
   chapterNumber: String(id), sections: Array.from({ length: count }, (_, index) => ({
     id: id * 1000 + index, sectionNumber: `${id}.${index}`, title: `Synthetic section ${index}`,
     blocks: [{ plainText: `Complete synthetic body ${id}/${index}` }]
@@ -46,7 +46,10 @@ const server = createServer(async (request, response) => {
       json({ mode, fail }); return;
     }
     if (request.method !== "GET") { response.writeHead(405).end(); return; }
-    if (url.pathname === "/" || url.pathname === "/workspace") { response.writeHead(200, { ...headers, "Content-Type": "text/html" }).end(html); return; }
+    if (url.pathname === "/workspace") {
+      response.writeHead(200, { ...headers, "Content-Type": "text/html" }).end(await readFile(new URL("index.html", publicRoot))); return;
+    }
+    if (url.pathname === "/") { response.writeHead(200, { ...headers, "Content-Type": "text/html" }).end(html); return; }
     if (url.pathname === "/fixture/expected") {
       const values = [];
       let chapterCount = 0, sectionCount = 0;
@@ -75,7 +78,10 @@ const server = createServer(async (request, response) => {
       if (url.searchParams.get("expectedPublicCorpusRevision") !== "c".repeat(64)) { response.writeHead(409).end("Public revision required"); return; }
     }
     if (url.pathname === "/code/libraries") {
-      json(mode === "captured" ? await jsonFile("libraries.json") : { libraries: [
+      json(mode === "captured" ? await jsonFile("libraries.json") : {
+        codeSources: [defaultSyncCodeVersion, historicalConstructionSyncCodeVersion].map(canonicalEdition => ({
+          canonicalEdition, jurisdictionID: 1, codeID: 1, categoryID: 1, codePrefix: "BC"
+        })), libraries: [
         { id: "nyc-2022-construction-codes", syncCodeVersion: defaultSyncCodeVersion },
         { id: "nyc-2014-construction-codes", syncCodeVersion: historicalConstructionSyncCodeVersion }
       ] }); return;

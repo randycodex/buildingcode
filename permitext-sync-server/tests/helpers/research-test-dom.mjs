@@ -7,6 +7,7 @@ export class Element {
   setAttribute(key,value){this.attributes[key]=String(value);}removeAttribute(key){delete this.attributes[key];}
   addEventListener(name,fn){this.handlers[name]=fn;}removeEventListener(name){delete this.handlers[name];}
   focus(){this.focused=true;}scrollIntoView(){this.scrolled=true;}
+  getBoundingClientRect(){return {top:0};}scrollTo({top}){this.scrollTop=top;}
   remove(){if(this.parent)this.parent.children=this.parent.children.filter(child=>child!==this);}
   closest(selector){for(let node=this;node;node=node.parent)if(matches(node,selector))return node;return null;}
   querySelectorAll(selector){return all(this).filter(node=>node!==this&&matches(node,selector));}

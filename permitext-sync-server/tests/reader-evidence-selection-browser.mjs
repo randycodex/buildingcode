@@ -64,7 +64,11 @@ try {
     const firstWord=second.querySelector('a').firstChild, lastWords=firstWord.parentElement.nextSibling;
     const range=document.createRange();range.setStart(firstWord,0);range.setEnd(lastWords,lastWords.data.indexOf('line')+4);
     const [captured]=evidence.capture(range);
-    const show=()=>[...(CSS.highlights.get('reader-saved-evidence')||[])].map(r=>r.toString()).join(' ');
+    const show=()=>[...(CSS.highlights.get('reader-saved-evidence')||[])].map(mark=>{
+      const text=document.createRange();
+      text.setStart(mark.startContainer,mark.startOffset);text.setEnd(mark.endContainer,mark.endOffset);
+      return text.toString();
+    }).join(' ');
     evidence.update(captured); const exact=show();
     const first=block(blocks[0]);root.insertBefore(first,second);evidence.mount(first,1);
     const located=()=>[...(CSS.highlights.get('reader-saved-evidence')||[])].every(r=>second.contains(r.startContainer));
@@ -123,6 +127,12 @@ try {
     const body = block('<p>The <em>Fire Code</em> shall apply.</p>');
     root.append(body);
     saved.mount(body, 1);
+    // The production Reader builds chapters in fragments and can reorder an
+    // existing column. Both highlights must still cover the same mounted text.
+    const fragment = document.createDocumentFragment();
+    fragment.append(root);
+    document.body.append(fragment);
+    await new Promise(resolve => requestAnimationFrame(resolve));
     const wholeWithMountedBody = show();
     saved.update({includesWholeSection:true,selectedExcerpts:['Fire Code']});
     const wholeWithSavedQuote = show();

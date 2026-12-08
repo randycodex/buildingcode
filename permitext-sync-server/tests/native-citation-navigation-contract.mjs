@@ -50,6 +50,7 @@ struct NavigationContext: Equatable {
  var pendingDeepLinkedSectionID: Int64?
  var pendingDeepLinkedCodeVersion: String?
  var pendingDeepLinkedError: String?
+ var pendingCitationHeading: String?
  var pendingDeepLinkedContext: NavigationContext?
  var pendingDeepLinkedSessionID: UUID?
  var pendingDeepLinkedSourceRevision: UUID?
@@ -62,7 +63,7 @@ struct NavigationContext: Equatable {
   resolutionCalls += 1; duringResolution?(); return resolution
  }
  ${method("    func prepareResearchCitation(")}
- ${method("    private func citationEdition(")}
+ ${method("    func citationEdition(")}
  ${method("    private func queueExplicitCitation(").replace("private func", "func")}
  ${method("    func consumePendingDeepLinkedDestination(")}
 }
@@ -75,7 +76,7 @@ struct NavigationContext: Equatable {
   let inferred = try await h.prepareResearchCitation(SearchReaderRoute(sectionID: 50, sourceVersion: nil))
   precondition(inferred.route == SearchReaderRoute(sectionID: 50, sourceVersion: "2022"))
   precondition(h.selectedTab == .browse && h.pendingDeepLinkedSectionID == nil && h.resolutionCalls == 1)
-  h.queueExplicitCitation(sectionID: 50)
+  h.queueExplicitCitation(sectionID: 50, heading: nil)
   await h.citationNavigationTask?.value
   let explicit = h.consumePendingDeepLinkedDestination()
   precondition(explicit?.sectionID == 50 && explicit?.codeVersion == "2022" && explicit?.error == nil)
@@ -84,31 +85,31 @@ struct NavigationContext: Equatable {
   let target = ActiveCodeSourceNavigationTarget(sectionID: 50, source: .init(canonicalEdition: "2014", jurisdictionID: 1, codeID: 2, categoryID: 3))
   for access in [ActiveCodeSourceNavigationAccess.allowed(target), .requiresEnable(target)] {
    h.resolution = access
-   h.queueExplicitCitation(sectionID: 50)
+   h.queueExplicitCitation(sectionID: 50, heading: nil)
    await h.citationNavigationTask?.value
    let destination = h.consumePendingDeepLinkedDestination()
    precondition(destination?.codeVersion == "2014" && destination?.error == nil)
    precondition(h.selectedVersionFileName == "unchanged-reader")
   }
   h.resolution = .unavailable(.ambiguousSource)
-  h.queueExplicitCitation(sectionID: 50)
+  h.queueExplicitCitation(sectionID: 50, heading: nil)
   await h.citationNavigationTask?.value
   let missing = h.consumePendingDeepLinkedDestination()
   precondition(missing?.sectionID == 50 && missing?.codeVersion == nil && missing?.error != nil)
-  h.queueExplicitCitation(sectionID: 50)
+  h.queueExplicitCitation(sectionID: 50, heading: nil)
   h.citationNavigationTask?.cancel()
   await h.citationNavigationTask?.value
   precondition(h.consumePendingDeepLinkedDestination() == nil)
   h.resolution = .allowed(target)
   h.duringResolution = { h.context = NavigationContext() }
-  h.queueExplicitCitation(sectionID: 50)
+  h.queueExplicitCitation(sectionID: 50, heading: nil)
   await h.citationNavigationTask?.value
   precondition(h.consumePendingDeepLinkedDestination() == nil)
   h.duringResolution = nil
   var release: CheckedContinuation<Void, Never>?
   h.contentLoadTask = Task { await withCheckedContinuation { release = $0 } }
   await Task.yield()
-  h.queueExplicitCitation(sectionID: 50)
+  h.queueExplicitCitation(sectionID: 50, heading: nil)
   h.context = NavigationContext()
   release?.resume()
   await h.citationNavigationTask?.value
@@ -117,7 +118,7 @@ struct NavigationContext: Equatable {
   // wait for session restoration between them. Exercise the actual consumer.
   for mode in ["account", "source", "account-away-back", "source-away-back", "unavailable"] {
    let queued = Harness()
-   queued.queueExplicitCitation(sectionID: 99)
+   queued.queueExplicitCitation(sectionID: 99, heading: nil)
    await queued.citationNavigationTask?.value
    precondition(queued.pendingDeepLinkedSectionID == 99)
    switch mode {
@@ -137,23 +138,23 @@ struct NavigationContext: Equatable {
     queued.pendingDeepLinkedError == nil && queued.pendingDeepLinkedContext == nil && queued.pendingDeepLinkedSessionID == nil && queued.pendingDeepLinkedSourceRevision == nil)
    precondition(queued.consumePendingDeepLinkedDestination() == nil)
    queued.context = NavigationContext()
-   queued.queueExplicitCitation(sectionID: 100)
+   queued.queueExplicitCitation(sectionID: 100, heading: nil)
    await queued.citationNavigationTask?.value
    precondition(queued.consumePendingDeepLinkedDestination()?.sectionID == 100, "Fresh retry rejected")
   }
   let unavailable = Harness()
   unavailable.context = nil
-  unavailable.queueExplicitCitation(sectionID: 99)
+  unavailable.queueExplicitCitation(sectionID: 99, heading: nil)
   await unavailable.citationNavigationTask?.value
   let unavailableDestination = unavailable.consumePendingDeepLinkedDestination()
   precondition(unavailableDestination?.error?.contains("Source preferences are unavailable") == true,
    "Unavailable preferences need a visible failure, never passage navigation")
-  unavailable.queueExplicitCitation(sectionID: 99)
+  unavailable.queueExplicitCitation(sectionID: 99, heading: nil)
   await unavailable.citationNavigationTask?.value
   unavailable.privateSessionID = UUID()
   precondition(unavailable.consumePendingDeepLinkedDestination() == nil,
    "Nil contexts from different account sessions must not match")
-  unavailable.queueExplicitCitation(sectionID: 99)
+  unavailable.queueExplicitCitation(sectionID: 99, heading: nil)
   await unavailable.citationNavigationTask?.value
   unavailable.activeCodeSourceRevision = UUID()
   precondition(unavailable.consumePendingDeepLinkedDestination() == nil,
@@ -170,7 +171,7 @@ struct NavigationContext: Equatable {
    }
   }
   while releaseVersion == nil { await Task.yield() }
-  launch.queueExplicitCitation(sectionID: 77)
+  launch.queueExplicitCitation(sectionID: 77, heading: nil)
   await Task.yield()
   precondition(launch.pendingDeepLinkedSectionID == nil)
   releaseVersion?.resume()

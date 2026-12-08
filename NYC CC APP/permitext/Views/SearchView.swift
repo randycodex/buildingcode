@@ -323,6 +323,7 @@ struct SearchView: View {
     @State private var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
     @State private var preparedChapterReuseContext: SearchChapterReuseContext?
     @State private var passageDetail: (prepared: PreparedSearchReaderDestination, opening: EvidenceReaderOpening)?
+    @State private var definitionCard = ReaderDefinitionCardState()
     @State private var chapterPrewarmer = SearchChapterPrewarmer()
     @State private var pendingPassageDetail: PreparedSearchReaderDestination?
     @State private var openingRoute: SearchReaderRoute?
@@ -476,18 +477,22 @@ struct SearchView: View {
                 historySheet(collection)
             }
             .navigationDestination(for: SearchReaderRoute.self) { route in
-                if let prepared = preparedDestinations[route] {
-                    SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library)
-                        .toolbar(.visible, for: .navigationBar)
-                } else {
-                    ContentUnavailableView("Reader unavailable", systemImage: "text.page.slash",
-                        description: Text("Return to Search and open the section again."))
+                Group {
+                    if let prepared = preparedDestinations[route] {
+                        SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library)
+                            .environment(\.readerDefinitionCard, definitionCard)
+                            .toolbar(.visible, for: .navigationBar)
+                    } else {
+                        ContentUnavailableView("Reader unavailable", systemImage: "text.page.slash",
+                            description: Text("Return to Search and open the section again."))
+                    }
                 }
+                .background { DetailBackSwipe() }
             }
         }
-        .accessibilityHidden(passageDetail?.opening.isReady == true)
+        .accessibilityHidden(passageDetail?.opening.isReady == true || definitionCard.isPresented)
         .overlay {
-            ReaderDetailPresentation(opening: passageDetail?.opening, onBack: dismissPassage) {
+            ReaderDetailPresentation(opening: passageDetail?.opening, definitionCard: definitionCard, onBack: dismissPassage) {
                 if let passageDetail {
                     ReaderDetailScreen(backLabel: "Back to Search", backIdentifier: "search-passage-back",
                                        background: Color(uiColor: EvidenceReaderCardSurface.color(for: colorScheme)),
@@ -498,6 +503,7 @@ struct SearchView: View {
                         }
                         .environment(\.isEvidenceReaderCard, true)
                         .environment(\.evidenceReaderOpening, passageDetail.opening)
+                        .environment(\.readerDefinitionCard, definitionCard)
                         .environment(\.isBrowserTabActive, true)
                     } title: {
                         searchResultToolbarTitle(passageDetail.prepared)
@@ -516,6 +522,9 @@ struct SearchView: View {
                     }
                 }
             }
+        }
+        .overlay {
+            ReaderDefinitionCardOverlay(card: definitionCard)
         }
     }
 
@@ -831,7 +840,7 @@ struct SearchView: View {
         // Initial appearance may already have opened a pending deep link.
         // Only discard navigation when replacing an existing workspace.
         if restoredSessionScope != nil {
-            passageDetail = nil
+            dismissPassage()
             pendingPassageDetail = nil
             searchNavigationPath = NavigationPath()
             expandedSearchGroups.removeAll()
@@ -1107,6 +1116,10 @@ struct SearchView: View {
     }
 
     private func handleSearchTabRetap() {
+        if definitionCard.isPresented {
+            definitionCard.dismiss()
+            return
+        }
         if passageDetail != nil {
             dismissPassage()
             return
@@ -1510,12 +1523,14 @@ struct SearchView: View {
     }
 
     private func showPreparedChapter(_ prepared: PreparedSearchReaderDestination) {
+        definitionCard.dismiss()
         let opening = EvidenceReaderOpening(started: .searchCardOpeningStarted, settled: .searchCardOpeningSettled,
                                             revealsPositioningPreview: true)
         passageDetail = (prepared, opening)
     }
 
     private func dismissPassage() {
+        definitionCard.dismiss()
         passageDetail = nil
     }
 

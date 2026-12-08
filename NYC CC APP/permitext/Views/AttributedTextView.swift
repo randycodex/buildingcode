@@ -45,7 +45,7 @@ struct AttributedTextView: View {
     let supportsInlineImages: Bool
     var definitionsAlreadyApplied = false
     @Environment(\.readerDefinitionContext) private var definitionContext
-    @Environment(\.openReaderDefinitionCard) private var openReaderDefinitionCard
+    @Environment(\.readerDefinitionCard) private var readerDefinitionCard
     @Environment(\.openURL) private var openExternalURL
     @State private var definitionPresentation: ReaderDefinitionPresentation?
     @State private var textPreparation = ReaderAttributedTextPreparationCache()
@@ -59,8 +59,8 @@ struct AttributedTextView: View {
         if url.scheme == "permitext-definition", let definitionContext {
             let entries = ReaderDefinitionStore.shared.matcher(for: definitionContext).definitions(for: url)
             if !entries.isEmpty {
-                if let openReaderDefinitionCard {
-                    openReaderDefinitionCard(entries)
+                if let readerDefinitionCard {
+                    readerDefinitionCard.open(entries)
                 } else {
                     definitionPresentation = ReaderDefinitionPresentation(entries: entries)
                 }
@@ -795,29 +795,26 @@ final class RichTextView: UITextView {
 
     override init(frame: CGRect, textContainer: NSTextContainer?) {
         super.init(frame: frame, textContainer: textContainer)
-        selectionObserver = NotificationCenter.default.addObserver(
-            forName: .nycccClearRichTextSelection,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            guard let self, self.selectedRange.length > 0 else { return }
-            self.chapterSelectionTarget?.controller.clearNativeSelection(in: self)
-            self.selectedRange = NSRange(location: 0, length: 0)
-            self.selectionChangeHandler?(false)
-        }
+        observeSelectionReset()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
+        observeSelectionReset()
+    }
+
+    private func observeSelectionReset() {
         selectionObserver = NotificationCenter.default.addObserver(
             forName: .nycccClearRichTextSelection,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            guard let self, self.selectedRange.length > 0 else { return }
-            self.chapterSelectionTarget?.controller.clearNativeSelection(in: self)
-            self.selectedRange = NSRange(location: 0, length: 0)
-            self.selectionChangeHandler?(false)
+            MainActor.assumeIsolated {
+                guard let self, self.selectedRange.length > 0 else { return }
+                self.chapterSelectionTarget?.controller.clearNativeSelection(in: self)
+                self.selectedRange = NSRange(location: 0, length: 0)
+                self.selectionChangeHandler?(false)
+            }
         }
     }
 
@@ -1367,23 +1364,14 @@ private struct ReaderDefinitionPresentation: Identifiable {
     var id: String { entries.map(\.id).joined(separator: ",") }
 }
 
-private struct OpenReaderDefinitionCardKey: EnvironmentKey {
-    static let defaultValue: (([ReaderDefinitionEntry]) -> Void)? = nil
-}
-
-private struct DismissReaderDefinitionCardKey: EnvironmentKey {
-    static let defaultValue: (() -> Void)? = nil
+private struct ReaderDefinitionCardKey: EnvironmentKey {
+    static let defaultValue: ReaderDefinitionCardState? = nil
 }
 
 extension EnvironmentValues {
-    var openReaderDefinitionCard: (([ReaderDefinitionEntry]) -> Void)? {
-        get { self[OpenReaderDefinitionCardKey.self] }
-        set { self[OpenReaderDefinitionCardKey.self] = newValue }
-    }
-
-    var dismissReaderDefinitionCard: (() -> Void)? {
-        get { self[DismissReaderDefinitionCardKey.self] }
-        set { self[DismissReaderDefinitionCardKey.self] = newValue }
+    var readerDefinitionCard: ReaderDefinitionCardState? {
+        get { self[ReaderDefinitionCardKey.self] }
+        set { self[ReaderDefinitionCardKey.self] = newValue }
     }
 }
 
@@ -1391,9 +1379,10 @@ private struct ReaderDefinitionPopover: View {
     let entries: [ReaderDefinitionEntry]
     let onClose: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var textHeight: CGFloat = 162
 
     var body: some View {
-        ReaderDefinitionContent(entries: entries)
+        ReaderDefinitionContent(entries: entries, onHeightChange: { textHeight = $0 })
             .accessibilityIdentifier("reader-definition-card")
             .accessibilityAction(.escape, onClose)
             .padding(.top, 18)
@@ -1403,34 +1392,46 @@ private struct ReaderDefinitionPopover: View {
             // A compact popover anchored to a text block can be clipped if the block exceeds the viewport.
             .presentationCompactAdaptation(.sheet)
             .readerSheetSurface()
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.height(min(textHeight + 18, 560)), .large])
             .presentationDragIndicator(.visible)
     }
 }
 
 struct ReaderDefinitionContent: View {
     let entries: [ReaderDefinitionEntry]
+    var onHeightChange: ((CGFloat) -> Void)? = nil
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(entries) { entry in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(entry.source.term ?? entry.term).font(.headline)
-                        Text(entry.text).textSelection(.enabled)
-                        Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
-                        if entry.resolution == "multiple-definitions" {
-                            Text("This term refers to several definitions. Check each source for applicability.")
-                                .font(.caption).foregroundStyle(.secondary)
-                        } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
-                            Text("This entry refers to another section. Its definition still needs verification.")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+        ViewThatFits(in: .vertical) {
+            definitionText
+            ScrollView { definitionText }
+                .defaultScrollAnchor(.top)
+        }
+    }
+
+    private var definitionText: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(entries) { entry in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(entry.source.term ?? entry.term).font(.headline)
+                    Text(entry.text).textSelection(.enabled)
+                    Text(sourceLabel(entry)).font(.caption).foregroundStyle(.secondary)
+                    if entry.resolution == "multiple-definitions" {
+                        Text("This term refers to several definitions. Check each source for applicability.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if entry.resolution == "unresolved-reference" || entry.resolution == "ambiguous-reference" {
+                        Text("This entry refers to another section. Its definition still needs verification.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
+        }
+        .padding(.horizontal, 18)
+        .padding(.bottom, 18)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if height > 0 { onHeightChange?(height) }
         }
     }
 

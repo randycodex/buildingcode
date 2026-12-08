@@ -169,7 +169,7 @@ enum NativeNotebookRefreshDecision {
   print("PASS: Notebook release visibility, draft recovery, current-revision opening, offline fallback and revoked access")
  }
 }
-'''.replace(' METHODS', '\n'.join(method(name) for name in ['loadCard(', 'showUnavailableCoordinationCard()', 'loadCards(']))
+'''.replace(' METHODS', '\n'.join(method(name) for name in ['loadCard(', 'showUnavailableCoordinationCard()', 'refreshLocalDrafts(', 'loadCards(']))
 with tempfile.TemporaryDirectory(prefix='permitext-notebook-visibility-') as temporary:
     path = Path(temporary)
     swift = path / 'contract.swift'

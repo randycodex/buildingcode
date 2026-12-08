@@ -1,6 +1,7 @@
 // Exercise actual ramp routing plus recorded draft/revision responses with provider doubles.
 // This verifies bounded generation/recovery, not live legal correctness.
 import assert from "node:assert/strict";
+import { withSyntheticMaterialScopeProviderResponse } from "./research-applicability-response-double.mjs";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
@@ -46,10 +47,18 @@ let calls = 0;
 globalThis.fetch = async (url, options) => {
   assert.equal(String(url), "https://api.openai.com/v1/responses");
   const body = JSON.parse(options.body);
-  const record = run.providerCalls[calls++];
-  assert.equal(body.text.format.name, record.phase);
+  calls++;
   if (calls === 1) { providerStarted(); await released; }
-  return Response.json({ model: body.model, status: "completed", usage: { input_tokens: 100, output_tokens: 100 }, output: record.output });
+  // This fixture tests concurrent persistence. Replay the original draft and
+  // supply an explicit accepting verifier double in the current envelope.
+  const phase = body.text.format.name;
+  assert.ok(["permitext_code_interpretation", "permitext_research_verification"].includes(phase));
+  const output = phase === "permitext_code_interpretation"
+    ? run.providerCalls.find(call => call.phase === phase).output
+    : [{type: "message", role: "assistant", content: [{type: "output_text", text: JSON.stringify({pass: true, issues: []})}]}];
+  return Response.json(withSyntheticMaterialScopeProviderResponse(body, {
+    model: body.model, status: "completed", usage: { input_tokens: 100, output_tokens: 100 }, output
+  }));
 };
 let server;
 try {

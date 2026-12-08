@@ -52,7 +52,7 @@ function call(action, data = {}, { signal, onProgress } = {}) {
   signal?.throwIfAborted();
   clearTimeout(timer);
   if (!worker) {
-    worker = new Worker("/web/downloaded-library-worker.js?v=17", {
+    worker = new Worker("/web/downloaded-library-worker.js?v=19", {
       type: "module",
     });
     worker.onmessage = ({ data }) => {
@@ -108,10 +108,14 @@ export async function downloadedLibraryStatus() {
 export async function downloadLocalLibrary(options = {}) {
   const record = await call("install", {}, options);
   useDownloadedLibrary(true);
+  void requestPersistentLibraryStorage();
+  return record;
+}
+export async function requestPersistentLibraryStorage() {
+  // Firefox can leave this permission prompt open after the library is ready.
   try {
     await navigator.storage?.persist?.();
   } catch {}
-  return record;
 }
 export async function removeDownloadedLibrary() {
   if (downloadedLibrarySupported()) await call("remove");

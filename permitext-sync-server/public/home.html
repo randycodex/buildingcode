@@ -1,58 +1,1223 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png"><title>per codes — NYC codes, in context</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png"><title>Per Codes — NYC codes, in context</title>
 <style>
-:root{color-scheme:light;--bg:#f5f6f1;--ink:#1a2116;--muted:#5b6354;--line:#d4dacb;--panel:#e9eddf;--button:#293622;--onbutton:#f1f3ec;--focus:#5b7147}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:100px}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit}header{position:relative;max-width:1200px;margin:auto;height:94px;display:flex;align-items:center;justify-content:center;padding:0 32px}.brand{font-size:26px;font-weight:750;letter-spacing:-1.6px}.hero{text-align:center;padding:40px 24px 68px}.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:600;color:var(--muted)}h1{font-size:clamp(44px,5vw,68px);letter-spacing:-3.2px;line-height:1.06;font-weight:600;margin:24px 0}p{color:var(--muted);line-height:1.6;font-size:17px}.hero p{max-width:600px;margin:22px auto 27px}.button{display:inline-flex;align-items:center;justify-content:center;gap:32px;background:var(--button);color:var(--onbutton);border-radius:30px;padding:17px 25px;font-size:14px}.hero small{display:block;color:var(--muted);font-size:12px;margin-top:17px}.overview{max-width:1136px;margin:0 auto;background:var(--panel);padding:40px 40px 0;border-radius:28px;overflow:hidden;border:1px solid var(--line)}.overview img{width:100%;height:auto;display:block;border-radius:12px 12px 0 0;box-shadow:0 10px 50px #0002}.section{max-width:1136px;margin:0 auto;padding:125px 0}h2{font-size:42px;letter-spacing:-1.7px;line-height:1.1;margin:0 0 18px;font-weight:600}.intro{max-width:650px;margin-bottom:64px}.intro p{font-size:20px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.card{border:1px solid var(--line);border-radius:32px;overflow:hidden;display:flex;flex-direction:column}.copy{padding:32px 30px 28px;min-height:225px}.num{display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:29px;height:29px;font-size:13px;color:var(--muted);margin-bottom:22px}h3{font-size:24px;letter-spacing:-.7px;margin:0 0 12px}.copy p{font-size:16px;margin:0}.art{height:300px;background:var(--panel);border-top:1px solid var(--line);padding:28px 0 0 26px;overflow:hidden;display:flex;align-items:flex-start}.art img{width:440px;max-width:none;display:block;border-radius:12px 0 0 0;box-shadow:0 4px 25px #0002}.ios{background:var(--panel);border-radius:32px;padding:65px 75px 0;display:grid;grid-template-columns:1fr 1fr;gap:80px;overflow:hidden}.ios .text{align-self:center;padding-bottom:65px}.phone{width:270px;height:480px;overflow:hidden;border-radius:35px 35px 0 0;margin:auto}.phone img{width:104%;margin-left:-2%;margin-top:-12px}.faq{max-width:730px;margin:0 auto;padding:100px 0}details{border-bottom:1px solid var(--line);padding:24px 0}summary{font-size:18px;cursor:pointer}details p{font-size:16px}.footer{border-top:1px solid var(--line);padding:28px 32px;display:flex;justify-content:space-between;max-width:1200px;margin:auto}.footer nav{display:flex;gap:24px;font-size:12px;color:var(--muted)}.mobile{display:none}:focus-visible{outline:3px solid var(--focus);outline-offset:5px}@media(max-width:800px){header{height:76px;padding:0 22px}.hero{padding:32px 22px 52px}h1{letter-spacing:-2.5px}.overview{margin:0 20px;padding:20px 20px 0;border-radius:20px}.section{padding:80px 22px}.intro{margin-bottom:36px}h2{font-size:34px}.cards{grid-template-columns:1fr}.copy{min-height:0}.art{height:270px}.art img{width:100%}.ios{grid-template-columns:1fr;padding:40px 28px 0;gap:20px}.ios .text{padding-bottom:10px}.faq{padding:70px 22px}.footer{padding:24px 22px 95px;gap:25px;flex-wrap:wrap}.mobile{display:block;position:fixed;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px;width:100%;z-index:5}.mobile .button{width:100%}.desktop-cta{display:none}}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111410;--ink:#f1f3ec;--muted:#adb3a5;--line:#30362b;--panel:#1b2018;--button:#e5ecd9;--onbutton:#1a2116;--focus:#93ab70}}
+:root{color-scheme:light;--bg:#4B4B4B;--ink:#f4f4f1;--muted:#ddddda;--line:#858581;--panel:var(--bg);--button:#e5ecd9;--onbutton:#1a2116;--focus:#d7e5c7}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:100px}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit}header{position:relative;max-width:1200px;margin:auto;height:94px;display:flex;align-items:center;justify-content:center;padding:0 32px}.brand{font-size:26px;font-weight:750;letter-spacing:-1.6px}.hero{text-align:center;padding:0 24px var(--section-gap)}.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:600;color:var(--muted)}p{color:var(--muted);line-height:1.6;font-size:17px}.hero p{max-width:600px;margin:22px auto 27px}.button{display:inline-flex;align-items:center;justify-content:center;gap:32px;background:var(--button);color:var(--onbutton);border-radius:30px;padding:17px 25px;font-size:14px}.hero small{display:block;color:var(--muted);font-size:12px;margin-top:17px}.overview{max-width:1136px;margin:0 auto;background:var(--panel);padding:40px 40px 0;overflow:hidden;border:1px solid var(--line)}.overview img{width:100%;height:auto;display:block;box-shadow:0 10px 50px #0002}.section{max-width:1136px;margin:0 auto;padding:125px 0}h2{font-size:42px;letter-spacing:-1.7px;line-height:1.1;margin:0 0 18px;font-weight:600}.intro{max-width:650px;margin-bottom:64px}.intro p{font-size:20px}h3{font-size:24px;letter-spacing:-.7px;margin:0 0 12px}details{border-bottom:1px solid var(--line);padding:24px 0}summary{font-size:18px;cursor:pointer}details p{font-size:16px}:focus-visible{outline:3px solid var(--focus);outline-offset:5px}@media(max-width:800px){header{height:76px;padding:0 22px}.hero{padding-inline:22px}.overview{margin:0 20px;padding:20px 20px 0}.section{padding:80px 22px}.intro{margin-bottom:36px}h2{font-size:34px}.desktop-cta{display:none}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-.overview{max-width:1280px;padding:0;border:0}
-.overview img{border-radius:0;box-shadow:none}
-.hero p{max-width:760px;white-space:nowrap}
-#how.section{max-width:1280px;padding:110px 0}
-#ios.section{max-width:1280px}
-#how .intro{max-width:760px;margin:0 auto 58px;text-align:center}
-#how .intro h2{margin-bottom:0}
-#how .cards{gap:20px}
-#how .card{border:0;border-radius:0;overflow:visible}
-#how .art{position:relative;height:auto;aspect-ratio:4/3;padding:0;border:0;border-radius:18px}
-#how .art img{width:100%;height:100%;object-fit:cover;object-position:center top;border-radius:0;box-shadow:none}
-#how .card:nth-child(3) .art img{object-position:left top}
-#how .copy{min-height:0;padding:26px 0 0}
-#how .copy h3{font-size:25px}
-.ios{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:48px}
-.phone-gallery{height:500px;display:flex;align-items:flex-start;justify-content:center;gap:16px;overflow:hidden}
-.phone-gallery .phone{width:210px;height:463px;flex:0 0 auto;margin:0;border-radius:36px}
-.phone-gallery .phone img{width:100%;height:100%;object-fit:cover;margin:0}
-@media(max-width:800px){.overview{padding:0}.hero p{white-space:normal}#how.section{padding:80px 22px}#how .intro{margin-bottom:38px}#how .art{height:auto}#how .copy{padding-top:22px}.ios{grid-template-columns:1fr;gap:20px}.phone-gallery{height:420px;gap:12px}.phone-gallery .phone{width:min(180px,43vw);height:auto;aspect-ratio:416/916}}
+:root {
+  --accent: #CDFFC4;
+  --section-gap: 68px;
+  --section-top-gap: 120px;
+  --workspace-image-width: 1440px;
+  --workspace-image-ratio: 1853 / 866;
+  --workspace-image-gutter: 0px;
+  --workspace-preview-width: clamp(104px, 8vw, 144px);
+  --workspace-preview-gap: clamp(14px, 1.25vw, 24px);
+  --workspace-overview-width: min(calc(100% - 40px), calc(var(--workspace-image-width) + 2 * (var(--workspace-preview-width) + var(--workspace-preview-gap))));
+  --surface-shadow: 0 18px 40px -8px rgb(0 0 0 / .55), 0 4px 12px rgb(0 0 0 / .24);
+  --screenshot-shadow-compact: 0 12px 24px -8px rgb(0 0 0 / .52), 0 4px 10px -3px rgb(0 0 0 / .24);
+}
 
-.app-store-preview{display:inline-flex;flex-direction:column;align-items:flex-start;margin-top:18px;padding:12px 23px;border:1px solid var(--line);border-radius:14px;background:var(--button);color:var(--onbutton);font:inherit}.app-store-preview small{font-size:11px}.app-store-preview strong{font-size:23px;letter-spacing:-.5px}.closing{text-align:center;padding:15px 22px 100px}.closing p{margin:20px auto 28px;max-width:500px}.phone-action{display:none}@media(max-width:800px){.closing{padding-bottom:100px}.phone-action{display:inline-flex}}
-.faq-item{border-bottom:1px solid var(--line);padding:24px 0}.faq-item h3{font-size:18px;font-weight:400;letter-spacing:normal;line-height:1.4;margin:0 0 18px}.faq-item p{font-size:16px;margin:0}
-.plans{max-width:900px;margin:auto;padding:100px 22px 0}.plans-intro{text-align:center;margin-bottom:38px}.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.plan{border:1px solid var(--line);border-radius:28px;padding:34px;display:flex;flex-direction:column}.plan.pro{background:var(--panel);border-color:transparent}.plan h3{font-size:25px}.price{font-size:44px;letter-spacing:-2px;color:var(--ink);margin:18px 0}.price span{font-size:15px;letter-spacing:0;color:var(--muted)}.plan ul{list-style:none;padding:0;margin:5px 0 30px;color:var(--muted);line-height:1.7}.plan li{padding:7px 0}.plan li:before{content:'✓';margin-right:10px;color:var(--ink)}.plan .button{margin-top:auto;border:0;cursor:pointer}.plan small{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}.plan-note{text-align:center;font-size:13px;margin:22px 0 0}.plan-note a{text-decoration:underline}#pro-next{max-width:460px;width:calc(100% - 40px);border:1px solid var(--line);border-radius:25px;padding:32px;background:var(--bg);color:var(--ink)}#pro-next::backdrop{background:#0008}#pro-next h2{font-size:29px}#pro-next .dismiss{float:right;background:none;border:0;color:var(--ink);font-size:24px;cursor:pointer;margin:-15px -12px 8px 15px}@media(max-width:800px){.plan-grid{grid-template-columns:1fr}.plans{padding-top:70px}.plan{padding:28px}}
-.construction-notice{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;background:transparent;color:var(--ink)}
-.construction-notice[open]{display:grid;place-items:center}
-.construction-notice::backdrop{background:#0009}
-.construction-notice-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:pointer}
-.construction-notice-backdrop:focus-visible{outline-offset:-6px}
-.construction-notice-message{position:relative;width:min(100%,32rem);max-height:100%;overflow:auto;padding:28px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px #0004}
-.construction-notice-message p{margin:0;color:var(--ink);font-size:1rem;line-height:1.5}
-.construction-notice-message strong{display:block;margin-bottom:6px;font-size:1.2rem}
-</style><meta name="description" content="Read, search, and organize NYC building codes with per codes on the web and iOS."><link rel="canonical" href="https://per.codes/"><meta property="og:type" content="website"><meta property="og:site_name" content="per codes"><meta property="og:title" content="per codes — NYC codes, in context"><meta property="og:description" content="A considered space for NYC code research. Explore the per codes web workspace and iOS app."><meta property="og:url" content="https://per.codes/"><meta property="og:image" content="https://per.codes/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="per codes, an NYC building code research workspace"><meta name="twitter:card" content="summary_large_image"><script src="/marketing/home.js?v=20261204-centered-notice" defer></script></head><body>
-<dialog class="construction-notice" aria-labelledby="construction-notice-title" aria-describedby="construction-notice-description">
-  <button class="construction-notice-backdrop" type="button" aria-label="Dismiss construction notice"></button>
-  <div class="construction-notice-message" tabindex="-1" autofocus>
-    <strong id="construction-notice-title">This site is still under construction.</strong>
-    <p id="construction-notice-description">Some pages and features may be incomplete while we work on them.</p>
+body {
+  background-image: linear-gradient(180deg, #535553, var(--bg) 33%, #2b2e2c);
+}
+
+main :is(h1, h2) { color: var(--accent); }
+
+body > header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 8px;
+  width: var(--workspace-overview-width);
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+body > header a { pointer-events: auto; }
+
+body > header[data-scrolled] a:not(:focus-visible) { opacity: .72; }
+
+@media (hover: hover) {
+  body > header[data-scrolled] a:hover { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body > header a { transition: opacity 160ms ease-out; }
+}
+
+.header-pricing { justify-self: start; }
+
+header > .brand {
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -.6px;
+  white-space: nowrap;
+}
+
+header > .brand:not(:focus-visible) {
+  transform: translateY(var(--wordmark-scroll-offset, 0px));
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  max-width: 100%;
+}
+
+body > header .button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+@media (width > 800px) {
+  body > header a.button:not(:hover, :focus-visible) {
+    opacity: calc(1 - .7 * var(--header-button-fade-progress, 0));
+  }
+}
+
+@media (hover: hover) {
+  body > header .button:hover {
+    background: var(--accent);
+    color: var(--onbutton);
+  }
+}
+
+@media (max-width: 800px) {
+  body > header {
+    position: relative;
+    height: auto;
+    grid-template:
+      "wordmark wordmark" 52px
+      "pricing workspace" auto / max-content max-content;
+    justify-content: center;
+    column-gap: 12px;
+    padding-block-end: 12px;
+  }
+
+  header > .brand {
+    grid-area: wordmark;
+    justify-self: center;
+  }
+
+  header > .brand:not(:focus-visible) { transform: none; }
+  .header-pricing { grid-area: pricing; }
+  .header-actions { grid-area: workspace; }
+}
+
+@media (max-width: 420px) {
+  body > header .button {
+    padding-inline: 10px;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 340px) {
+  body > header .button { padding-inline: 7px; font-size: 12px; }
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  width: min(calc(100% - 44px), 1200px);
+  margin-inline: auto;
+  margin-block-start: var(--section-gap);
+  padding-block: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.footer > .brand {
+  justify-self: start;
+  color: var(--accent);
+  font-size: clamp(44px, 8.5vw, 120px);
+  line-height: .8;
+  opacity: .08;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+
+.footer > .brand:focus-visible { opacity: 1; }
+
+.footer-links {
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  /* Line up the visible icons with the wordmark while keeping 44px hit areas. */
+  margin-block-start: -12px;
+}
+
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 clamp(16px, 2.25vw, 32px);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.footer nav a:is(:hover, :focus-visible) { color: var(--accent); }
+
+.footer .footer-icons {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.footer-icons a {
+  justify-content: center;
+  width: 44px;
+}
+
+@media (max-width: 800px) {
+  .footer { padding-block: 24px; }
+}
+
+@media (max-width: 640px) {
+  .footer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .footer-links { margin-block-start: 0; }
+}
+
+.overview {
+  width: var(--workspace-overview-width);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  box-shadow: var(--surface-shadow);
+}
+
+.overview img {
+  aspect-ratio: 37 / 14;
+  object-fit: cover;
+  object-position: top;
+  box-shadow: none;
+}
+
+.hero h1 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2.7vw, 38px);
+  max-width: var(--workspace-image-width);
+  margin: 24px auto 0;
+  font-size: clamp(22px, 7.5vw, 108px);
+  font-weight: 400;
+  line-height: .96;
+  letter-spacing: -.055em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.hero-word,
+.hero-letter { display: inline-block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-home-intro="pending"] :is(header > .brand, .header-pricing, .header-actions, .hero h1, .hero p, .overview) {
+    opacity: 0;
+  }
+
+  html[data-home-intro="running"] {
+    --hero-wordmark-duration: 1000ms;
+    --hero-headline-start: var(--hero-wordmark-duration);
+    --hero-letter-duration: 720ms;
+    --hero-control-fade-duration: 180ms;
+    --hero-navigation-start: calc(var(--hero-headline-start) + var(--hero-last-letter-delay) + var(--hero-letter-duration) + 60ms);
+    --hero-text-start: calc(var(--hero-navigation-start) + var(--hero-control-fade-duration) + 40ms);
+    --hero-image-start: calc(var(--hero-text-start) + 260ms);
+  }
+
+  html[data-home-intro="running"] header > .brand {
+    animation: hero-content-reveal var(--hero-wordmark-duration) ease-out backwards;
+  }
+
+  html[data-home-intro="running"] .hero-letter {
+    animation: hero-letter-reveal var(--hero-letter-duration) cubic-bezier(.25, .55, .4, 1)
+      calc(var(--hero-headline-start) + var(--hero-letter-delay)) backwards;
+  }
+
+  html[data-home-intro="running"] :is(.header-pricing, .header-actions) {
+    animation: hero-content-reveal var(--hero-control-fade-duration) ease-out var(--hero-navigation-start) backwards;
+  }
+
+  html[data-home-intro="running"] .hero p {
+    animation: hero-content-reveal 220ms ease-out var(--hero-text-start) backwards;
+  }
+
+  html[data-home-intro="running"] .overview {
+    animation: hero-image-reveal 800ms ease-out var(--hero-image-start) backwards;
+  }
+}
+
+@keyframes hero-content-reveal {
+  from { opacity: 0; }
+}
+
+@keyframes hero-image-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes hero-letter-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--hero-letter-offset));
+    clip-path: inset(-.2em -.18em 45%);
+  }
+  /* Reveal the full glyph, including its overhang, before the movement settles. */
+  65% { clip-path: inset(-.2em -.18em); }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(-.2em -.18em);
+  }
+}
+
+.hero p {
+  max-width: 760px;
+  margin-bottom: 0;
+  text-wrap: pretty;
+}
+
+.workspace-showcase.section {
+  --gallery-image-width: var(--workspace-image-width);
+  --gallery-image-ratio: var(--workspace-image-ratio);
+  --gallery-edge-gutter: var(--workspace-image-gutter);
+  --gallery-gutter: max(var(--gallery-edge-gutter), calc((100% - var(--gallery-image-width)) / 2));
+  --gallery-top-padding: 8px;
+  max-width: none;
+  padding: var(--section-top-gap) 0 0;
+}
+
+#workspace-details {
+  --gallery-image-width: 528px;
+  --gallery-image-ratio: 1;
+  --gallery-edge-gutter: calc(10% + 0.8 * max(20px, var(--workspace-image-gutter)));
+  --gallery-gap: clamp(12.8px, 1.6vw, 22.4px);
+}
+
+.workspace-showcase .intro,
+#ios .intro {
+  max-width: 760px;
+  margin: 0 auto var(--section-gap);
+  text-align: center;
+}
+
+.workspace-showcase .intro {
+  margin-block-end: calc(var(--section-gap) - var(--gallery-top-padding));
+}
+
+.workspace-gallery {
+  display: flex;
+  gap: var(--gallery-gap, clamp(16px, 2vw, 28px));
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gallery-gutter);
+  list-style: none;
+  margin: 0;
+  padding: var(--gallery-top-padding) var(--gallery-gutter) 14px;
+}
+
+.workspace-gallery:focus-visible {
+  outline-offset: -4px;
+}
+
+.workspace-gallery[data-enhanced] {
+  scrollbar-width: none;
+}
+
+.workspace-gallery > li {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+}
+
+.workspace-overview-carousel {
+  --gallery-gutter: 0px;
+  display: grid;
+  grid-template:
+    "previous gallery next" auto
+    ". pagination ." auto / var(--workspace-preview-width) minmax(0, 1fr) var(--workspace-preview-width);
+  column-gap: var(--workspace-preview-gap);
+  width: var(--workspace-overview-width);
+  margin-inline: auto;
+}
+
+.workspace-overview-carousel::before {
+  /* Paint behind the image so the scrollport cannot clip the shadow. */
+  content: "";
+  grid-area: gallery;
+  align-self: start;
+  margin-block-start: var(--gallery-top-padding);
+  aspect-ratio: var(--gallery-image-ratio);
+  box-shadow: var(--surface-shadow);
+  pointer-events: none;
+}
+
+.workspace-overview-carousel .workspace-gallery { grid-area: gallery; }
+.workspace-overview-carousel .workspace-gallery-pagination { grid-area: pagination; }
+.workspace-gallery-preview[data-step="-1"] { grid-area: previous; }
+.workspace-gallery-preview[data-step="1"] { grid-area: next; }
+
+.workspace-gallery-preview:not([hidden]) {
+  display: grid;
+  align-self: start;
+  gap: 7px;
+  margin-top: var(--gallery-top-padding);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.workspace-gallery-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: top;
+  background: #111;
+}
+
+.workspace-gallery-preview-title {
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .workspace-overview-carousel {
+    grid-template:
+      "gallery gallery" auto
+      "previous next" auto
+      "pagination pagination" auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .workspace-gallery-preview:not([hidden]) {
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .workspace-gallery-preview img { width: 48px; }
+  .workspace-gallery-preview[data-step="1"] { justify-self: end; }
+}
+
+.workspace-gallery h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.workspace-gallery button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.workspace-gallery button:enabled {
+  cursor: pointer;
+}
+
+.workspace-gallery button:focus-visible {
+  outline-offset: -4px;
+}
+
+.workspace-gallery-pagination {
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 12px auto 0;
+  padding: 2px 5px;
+  border-radius: 999px;
+}
+
+.workspace-gallery-pagination:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+@media (max-width: 560px) {
+  .workspace-gallery-pagination {
+    max-width: min(262px, calc(100% - 24px));
+  }
+}
+
+.workspace-gallery-pagination button {
+  display: grid;
+  width: 36px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.workspace-gallery-pagination button::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: .65;
+}
+
+.workspace-gallery-pagination button[aria-current="true"]::before {
+  width: 22px;
+  background: var(--button);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-gallery-pagination button::before {
+    transition: width 200ms ease-out, background-color 200ms ease-out, opacity 200ms ease-out;
+  }
+}
+
+.workspace-gallery figure,
+.phone-gallery figure {
+  margin: 0;
+}
+
+.workspace-gallery img,
+.phone-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.workspace-gallery img {
+  aspect-ratio: var(--gallery-image-ratio);
+  object-fit: cover;
+  object-position: top;
+  background: #111;
+}
+
+#workspace-details-gallery img {
+  box-shadow: var(--surface-shadow);
+}
+
+.workspace-gallery-preview img,
+.phone-gallery img {
+  box-shadow: var(--screenshot-shadow-compact);
+}
+
+/* Keep the wide Report framing aligned to the workspace controls. */
+#showcase-report img {
+  object-position: left top;
+}
+
+.workspace-gallery figcaption {
+  margin-top: 14px;
+}
+
+.workspace-gallery figcaption p,
+.phone-gallery figcaption {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.workspace-gallery figcaption p {
+  font-size: 15px;
+}
+
+.workspace-description {
+  max-inline-size: 90ch;
+}
+
+.workspace-sample {
+  display: inline-block;
+  margin-top: 4px;
+  padding-block: 4px;
+  color: #a8ccff;
+  font-size: 15px;
+}
+
+.workspace-sample:hover { color: #c5dcff; }
+
+.phone-gallery figcaption {
+  margin-top: 12px;
+  font-size: 15px;
+  text-align: start;
+}
+
+.phone-gallery figcaption span {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.phone-gallery figcaption p {
+  margin: 4px 0 0;
+  font: inherit;
+}
+
+.app-store-preview {
+  margin-block-start: var(--section-gap);
+  text-align: center;
+}
+
+.app-store-preview img {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+}
+
+.app-store-preview small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#ios.section {
+  max-width: 2024px;
+  padding: 0 24px;
+}
+
+.ios {
+  padding: var(--section-top-gap) clamp(26px, 5vw, 64px) 0;
+}
+
+.phone-gallery {
+  --phone-gallery-gap: clamp(16px, 4vw, 48px);
+  --phone-gallery-inset: 14px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((min(100%, 900px) - var(--phone-gallery-gap)) / 2);
+  gap: var(--phone-gallery-gap);
+  max-width: var(--workspace-image-width);
+  margin-inline: calc(-1 * var(--phone-gallery-inset));
+  padding-inline: var(--phone-gallery-inset);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--phone-gallery-inset);
+}
+
+.phone-gallery::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .ios { padding-inline: 0; }
+
+  .phone-gallery {
+    --phone-gallery-gap: 32px;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-inline: auto;
+    padding-inline: 0;
+    overflow: visible;
+  }
+}
+
+.phone-gallery figure {
+  scroll-snap-align: start;
+}
+
+.phone-gallery img {
+  border-radius: clamp(12px, 2.5vw, 32px);
+}
+
+@media (max-width: 800px) {
+  :root {
+    --workspace-image-gutter: 20px;
+  }
+
+  .overview img {
+    aspect-ratio: 7 / 8;
+    object-position: right top;
+  }
+
+  .workspace-overview-carousel { --gallery-image-ratio: 21 / 20; }
+
+  #workspace-gallery figure > button { overflow: hidden; }
+
+  #workspace-gallery img {
+    object-position: var(--phone-shot-position, center top);
+    scale: var(--phone-shot-scale, 1);
+    transform-origin: var(--phone-shot-origin, center top);
+  }
+
+  [data-workspace-shot="reader"] { --phone-shot-position: 72% top; }
+
+  [data-workspace-shot="evidence"] {
+    --phone-shot-position: left top;
+    --phone-shot-scale: 1.08;
+    --phone-shot-origin: left top;
+  }
+
+  [data-workspace-shot="assistant"] {
+    --phone-shot-position: 46% center;
+    --phone-shot-scale: 1.15;
+    --phone-shot-origin: center;
+  }
+
+  [data-workspace-shot="calculator"] {
+    --phone-shot-position: 97% top;
+    --phone-shot-scale: 1.25;
+    --phone-shot-origin: left top;
+  }
+
+  [data-workspace-shot="notes"] {
+    --phone-shot-position: right top;
+    --phone-shot-scale: 1.3;
+    --phone-shot-origin: right top;
+  }
+
+  [data-workspace-shot="report"] {
+    --phone-shot-position: 58% top;
+    --phone-shot-scale: 1.18;
+  }
+}
+
+@media (max-width: 680px) {
+  #ios.section {
+    --ios-inline-padding: 16px;
+    padding-inline: var(--ios-inline-padding);
+  }
+
+  .ios { padding-inline: var(--ios-inline-padding); }
+
+  .phone-gallery {
+    /* Extend past both wrappers so screenshots can scroll to the viewport edge. */
+    --phone-gallery-inset: calc(2 * var(--ios-inline-padding));
+    /* Leave room for the caption and space above the screenshot. */
+    --phone-image-width: calc(max(140px, 100svh - 250px) * 1320 / 2868);
+    grid-auto-columns: min(100%, clamp(200px, var(--phone-image-width), 400px));
+  }
+
+  .phone-gallery:focus-visible { outline-offset: -4px; }
+
+  .phone-gallery img {
+    width: min(100%, var(--phone-image-width));
+    aspect-ratio: 1320 / 2868;
+  }
+}
+
+.phone-action{display:none}@media(max-width:800px){.phone-action{display:inline-flex}}
+.faq {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--section-top-gap) 24px 0;
+}
+
+.faq h2 {
+  margin-bottom: var(--section-gap);
+  text-align: center;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px clamp(24px, 6vw, 84px);
+}
+
+.faq-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--button);
+  color: var(--onbutton);
+}
+
+.faq-icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.faq-item h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+
+.faq-item p {
+  max-inline-size: 52ch;
+  margin: 0;
+  font-size: 16px;
+}
+
+@media (max-width: 620px) {
+  .faq-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+.plans{max-width:900px;margin:auto;padding:var(--section-top-gap) 22px 0}.plans-intro{text-align:center;margin-bottom:var(--section-gap)}.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.plan {
+  display: flex;
+  flex-direction: column;
+  padding: 34px;
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow: var(--surface-shadow);
+}
+.plan h3{font-size:25px}.price{font-size:44px;letter-spacing:-2px;color:var(--ink);margin:18px 0}.price span{font-size:15px;letter-spacing:0;color:var(--muted)}.plan ul{list-style:none;padding:0;margin:5px 0 30px;color:var(--muted);line-height:1.7}.plan li{padding:7px 0}.plan li:before{content:'✓';margin-right:10px;color:var(--ink)}
+.plan .button {
+  margin-top: auto;
+  border: 0;
+  cursor: pointer;
+}
+.plan small{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}#pro-next{max-width:460px;width:calc(100% - 40px);border:1px solid var(--line);border-radius:25px;padding:32px;background:var(--bg);color:var(--ink)}#pro-next::backdrop{background:#0008}#pro-next h2{font-size:29px}#pro-next .dismiss{float:right;background:none;border:0;color:var(--ink);font-size:24px;cursor:pointer;margin:-15px -12px 8px 15px}@media(max-width:800px){.plan-grid{grid-template-columns:1fr}.plan{padding:28px}}
+</style><meta name="description" content="Read, search, and organize NYC building codes with Per Codes on the web and iOS."><link rel="canonical" href="https://per.codes/"><meta property="og:type" content="website"><meta property="og:site_name" content="Per Codes"><meta property="og:title" content="Per Codes — NYC codes, in context"><meta property="og:description" content="A considered space for NYC code research. Explore the Per Codes web workspace and iOS app."><meta property="og:url" content="https://per.codes/"><meta property="og:image" content="https://per.codes/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Per Codes, an NYC building code research workspace"><meta name="twitter:card" content="summary_large_image"><script src="/marketing/home-intro.js"></script><script src="/marketing/home.js?v=20261208-gallery-loading" defer></script></head><body id="top">
+<header>
+  <a class="button header-pricing" href="#plans">Pricing</a>
+  <a class="brand" href="/">Per Codes</a>
+  <nav class="header-actions" aria-label="Workspace">
+    <a class="button desktop-cta" href="/workspace">Workspace</a>
+    <a class="button phone-action" href="#how" data-ios-app-link>Explore Per Codes</a>
+  </nav>
+</header>
+<main>
+<section class="hero">
+  <h1>
+    <span>Find your way</span>
+    <span>through NYC codes</span>
+  </h1>
+  <p>Find provisions by section number or keyword. Read them in context, follow cross-references, and compare editions side by side. With Pro, ask the AI Assistant questions about the code, review its cited sources, and save supporting passages for your project notes and reports.</p>
+</section>
+<div class="overview">
+  <picture>
+    <source media="(max-width: 800px)" srcset="/marketing/showcase-workspace-mobile.webp" type="image/webp">
+    <img src="/marketing/showcase-workspace.jpg" srcset="/marketing/showcase-workspace-desktop.webp 1776w, /marketing/showcase-workspace.jpg 3552w" sizes="(max-width: 1816px) calc(100vw - 40px), 1776px" alt="2022 Building Code means of egress provisions open in the Cedar Arts Center workspace" width="3552" height="1344" fetchpriority="high">
+  </picture>
+</div>
+<section class="section workspace-showcase" id="how" aria-labelledby="web-workspace-title">
+  <div class="intro">
+    <h2 id="web-workspace-title">Inside the workspace</h2>
   </div>
-</dialog>
-<header><a class="brand" href="/">per codes</a></header>
-<main><section class="hero"><h1>FIND YOUR WAY THROUGH NYC CODES</h1><p>Ask the code question. Find the governing evidence. Document the decision.</p><a class="button desktop-cta" href="/workspace">Open Workspace</a><a class="button phone-action" href="#how">Explore per codes ↓</a></section>
-<div class="overview"><img src="/marketing/workspace-per-codes.png" alt="per codes Reader and Search side by side" width="1680" height="822"></div>
-<section class="section" id="how"><div class="intro"><h2>From a question to the code</h2></div><div class="cards">
-<article class="card"><div class="art"><img src="/marketing/search-example.png" alt="Means of egress search results in per codes" loading="lazy"></div><div class="copy"><h3>Find a provision</h3><p>Search a term. Choose a result and start with the source.</p></div></article>
-<article class="card"><div class="art"><img src="/marketing/reference-example.png" alt="Chapter 10 and section 1001.1 in Reader" loading="lazy"></div><div class="copy"><h3>Read in context</h3><p>Open linked references and read related code side by side.</p></div></article>
-<article class="card"><div class="art"><img src="/marketing/saved-example.png" alt="A saved code reference in per codes" loading="lazy"></div><div class="copy"><h3>Keep useful passages</h3><p>Save references so you can pick up where you left off.</p></div></article>
-</div></section>
-<section class="section" style="padding-top:0;padding-bottom:0" id="ios"><div class="ios"><div class="text"><h2>Your references<br>Within reach</h2><p>App Store download link coming soon.</p></div><div class="phone-gallery"><div class="phone"><img src="/marketing/ios-search-build91.png" alt="per codes Search on iPhone showing results for means of egress" loading="lazy"></div><div class="phone"><img src="/marketing/ios-reader-build91.png" alt="per codes Reader on iPhone showing Chapter 10: Means of Egress" loading="lazy"></div></div></div></section>
-<section class="plans" id="plans"><div class="plans-intro"><h2>Start free. Go further with Pro</h2><p>Choose the access that fits your work.</p></div><div class="plan-grid"><article class="plan"><h3>Free</h3><p class="price">$0</p><ul><li>Browse the code library</li><li>Read enacted provisions</li><li>Search within the chapter you’re reading</li></ul><a class="button" href="/workspace">Open desktop or tablet workspace</a><small>No account needed to browse, read, and search.</small></article><article class="plan pro"><h3>Pro</h3><p class="price">$20 <span>/ month</span></p><ul><li>Everything in Free</li><li>Save and organize references</li><li>Use Research with cited sources</li></ul><button class="button" id="get-pro" type="button">Get Pro</button><small>Renews monthly until canceled. Research usage limits apply.</small></article></div><p class="plan-note">See <a href="/refunds">subscription and refund details</a>.</p></section>
-<section class="faq"><h2>A few details</h2><div class="faq-item"><h3>Who is per codes for?</h3><p>Architects, engineers, and people who need to read and research NYC codes.</p></div><div class="faq-item"><h3>Do I need an account?</h3><p>You can browse, read, and search without an account. Saving references and Research require Pro.</p></div><div class="faq-item"><h3>Which devices can I use?</h3><p>The web workspace is designed for desktop and tablet screens, with room to read references side by side. per codes also has a native iPhone app.</p></div><div class="faq-item"><h3>What should I check when using a provision?</h3><p>Check its code, edition, and source information. Official sources and applicable amendments govern. per codes is an independent research tool and does not provide an official determination.</p></div></section><section class="closing"><h2>Start with the source</h2><p>Open the workspace to browse codes, read provisions, and search without an account.</p><a class="button desktop-cta" href="/workspace">Open Workspace</a><a class="button phone-action" href="#how">Explore per codes ↓</a></section></main>
-<footer class="footer"><a class="brand" href="/" style="font-size:18px">per codes</a><nav aria-label="Footer"><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></nav></footer><div class="mobile"><a class="button" href="#how">Explore per codes ↓</a></div>
-<script src="/marketing/plans.js" defer></script><script src="/web/analytics.js?v=20260918-privacy-analytics-v1" type="module"></script></body></html>
+
+  <div class="workspace-overview-carousel">
+    <button type="button" class="workspace-gallery-preview" data-step="-1" aria-controls="workspace-gallery" hidden>
+      <img src="/marketing/showcase-report-preview.webp" alt="" width="144" height="144" loading="lazy">
+      <span class="workspace-gallery-preview-title">Report</span>
+    </button>
+    <ul class="workspace-gallery" id="workspace-gallery" tabindex="0" role="list" aria-label="Workspace screenshots">
+      <li id="showcase-reader" data-workspace-shot="reader">
+        <figure>
+          <button type="button" aria-label="Show Reader workspace" disabled>
+            <img data-preview="/marketing/showcase-reader-library-preview.webp" src="/marketing/showcase-reader-library.webp" alt="Construction code library open beside Plumbing Code Chapter 4, Fixtures, Faucets and Fixture Fittings" width="1992" height="1050" loading="lazy">
+          </button>
+          <figcaption>
+            <h3>Reader</h3>
+            <div class="workspace-description">
+              <p>Browse a code book and edition, select a chapter, and read the full chapter or jump to a specific section. Find text within the Reader, follow linked provisions, and inspect source and edition information. Open independent Readers to compare provisions or editions side by side. With Pro, save an entire section or a selected passage and send it to a Note.</p>
+              <a class="workspace-sample" href="/open/section/nyc-building-code-2022/chapter/10/means-of-egress?ref=2117#1001.1">Read a sample provision</a>
+            </div>
+          </figcaption>
+        </figure>
+      </li>
+      <li id="showcase-search">
+        <figure>
+          <button type="button" aria-label="Show Search workspace" disabled>
+            <picture>
+              <source media="(max-width: 800px)" srcset="/marketing/workflow-search-results.webp">
+              <img data-preview="/marketing/showcase-search-recent-workspace-preview.webp" src="/marketing/showcase-search-recent-workspace.webp" alt="Search for NYC code provisions in the Cedar Arts Center workspace" width="1869" height="866" loading="lazy">
+            </picture>
+          </button>
+          <figcaption>
+            <h3>Search</h3>
+            <div class="workspace-description">
+              <p>Find a term, phrase, or provision across enabled code sources. Filter by code book, scan highlighted matches, reopen recent or pinned searches, or return to a provision from Recently viewed. Open a result in a Reader beside the results or send it to a new Reader for comparison.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </li>
+      <li id="showcase-evidence" data-workspace-shot="evidence">
+        <figure>
+          <button type="button" aria-label="Show Evidence workspace" disabled>
+            <img data-preview="/marketing/showcase-evidence-preview.webp" src="/marketing/showcase-evidence.webp" alt="Two saved Cedar Arts Center provisions in Evidence beside the Building Code Reader" width="1869" height="866" loading="lazy">
+          </button>
+          <figcaption>
+            <h3>Evidence</h3>
+            <div class="workspace-description">
+              <p>Organize the Project’s saved code sections and selected passages by book and chapter. Review the exact edition and passage, add comments, and reuse the material in Assistant, Notes, or Report. Open the section or Evidence detail from a source result or saved item. It shows the selected provision or passage in context, including the full text, tables, and any saved comments. Inspect an item while keeping the originating list open.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </li>
+      <li id="showcase-assistant" data-workspace-shot="assistant">
+        <figure>
+          <button type="button" aria-label="Show Assistant workspace" disabled>
+            <img data-preview="/marketing/showcase-assistant-preview.webp" src="/marketing/showcase-assistant.webp" alt="Assistant with Chats on the left, a cited answer about egress capacity in the middle, and Sources on the right" width="1869" height="866" loading="lazy">
+          </button>
+          <figcaption>
+            <h3>Assistant</h3>
+            <div class="workspace-description">
+              <p>Ask a code question in the context of a Project and selected evidence. Read the AI-assisted answer, open its cited provisions, and review assumptions and missing facts. The History pane lets you return to earlier conversations. A useful answer can be added to a Note with its citations.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </li>
+      <li id="showcase-calculator" data-workspace-shot="calculator">
+        <figure>
+          <button type="button" aria-label="Show Calculator workspace" disabled>
+            <img data-preview="/marketing/showcase-calculator-preview.webp" src="/marketing/showcase-calculator.webp" alt="Cedar Arts Center gallery occupant-load calculation beside the Building Code table" width="1869" height="866" loading="lazy">
+          </button>
+          <figcaption>
+            <h3>Calculator</h3>
+            <div class="workspace-description">
+              <p>Calculate occupant load using the relevant 2022 NYC Building Code table. Enter the space function and floor area or seating information, inspect the applicable table row and footnotes, and save the calculation and its source to a Project Note.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </li>
+      <li id="showcase-notes" data-workspace-shot="notes">
+        <figure>
+          <button type="button" aria-label="Show Notes workspace" disabled>
+            <img data-preview="/marketing/showcase-notes-preview.webp" src="/marketing/showcase-notes.webp" alt="Building Code Reader beside a Notes list and the Cedar Arts Center review note, including a table, linked passages, and review comments" width="2010" height="1070" loading="lazy">
+          </button>
+          <figcaption>
+            <h3>Notes</h3>
+            <div class="workspace-description">
+              <p>Use the Notes list to browse the Project’s notes, switch between them, and create a new note. This is the navigation column inside Notebook. In the Note editor, write and revise a working note beside Reader. Insert saved Evidence, cited Assistant answers, images, or a Finding template. Keep linked passages, review comments, and tables together. Open referenced material while writing and add the completed Note to a Report.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </li>
+      <li id="showcase-report" data-workspace-shot="report">
+        <figure>
+          <button type="button" aria-label="Show Report workspace" disabled>
+            <img data-preview="/marketing/showcase-report-preview.webp" src="/marketing/showcase-report.webp" alt="Cedar Arts Center report with Sources, Outline, the document, and the Reports list expanded" width="1869" height="866" loading="lazy">
+          </button>
+          <figcaption>
+            <h3>Report</h3>
+            <div class="workspace-description">
+              <p>Build a report from your Project’s facts, saved code passages, notes, calculations, and cited Assistant answers. Organize the document with headings and use the outline to jump between sections. Export a PDF or save a copy to the Project.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </li>
+    </ul>
+    <button type="button" class="workspace-gallery-preview" data-step="1" aria-controls="workspace-gallery" hidden>
+      <img src="/marketing/showcase-search-recent-workspace-preview.webp" alt="" width="144" height="144" loading="lazy">
+      <span class="workspace-gallery-preview-title">Search</span>
+    </button>
+    <div class="workspace-gallery-pagination" role="group" aria-label="Choose a workspace slide" hidden></div>
+  </div>
+</section>
+<section class="section workspace-showcase" id="workspace-details" aria-labelledby="workspace-details-title">
+  <div class="intro">
+    <h2 id="workspace-details-title">A closer look</h2>
+  </div>
+
+  <ul class="workspace-gallery" id="workspace-details-gallery" tabindex="0" role="list" aria-label="Workspace workflow close-ups">
+    <li id="detail-reader">
+      <figure>
+        <button type="button" aria-label="Show Reader tabs and columns" disabled>
+          <img src="/marketing/workflow-reader-tabs-columns.jpg?v=20261206-reader-closeup" alt="One Reader showing the 2022 General Administrative Code with four code tabs" width="1054" height="1054" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Reader tabs and columns</h3>
+          <div class="workspace-description">
+            <p>Open several codes or editions as tabs within one Reader. Add another Reader column when you want to compare two provisions side by side, with a separate set of tabs in each column.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-definitions">
+      <figure>
+        <button type="button" aria-label="Show Definitions" disabled>
+          <img src="/marketing/workflow-definitions.jpg" alt="The linked term materials opens its definition with the source edition and section" width="660" height="660" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Definitions</h3>
+          <div class="workspace-description">
+            <p>Select a linked term to read its definition without leaving the provision. The popup includes the code, edition, and section where the definition comes from.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-evidence">
+      <figure>
+        <button type="button" aria-label="Show Section actions" disabled>
+          <img src="/marketing/workflow-section-actions.svg" alt="Close-up of the Copy link, Add to Note, and Save to Evidence icons in Reader" width="528" height="528" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Section actions</h3>
+          <div class="workspace-description">
+            <p>Use the icons beside a section heading to copy a direct link to the provision. With Pro, add the whole section to a Note or save it to the Project’s Evidence.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-selection">
+      <figure>
+        <button type="button" aria-label="Show Send a passage to Assistant" disabled>
+          <img src="/marketing/workflow-selection-to-assistant.jpg" alt="Two selected Building Code passages with the Add to Assistant action visible" width="850" height="850" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Send a passage to Assistant</h3>
+          <div class="workspace-description">
+            <p>Highlight a passage in Reader and choose Add to Assistant. The selected text goes with your question so you can ask about the specific language you’re reading.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-collapse">
+      <figure>
+        <button type="button" aria-label="Show Collapse columns" disabled>
+          <img src="/marketing/workflow-collapsed-columns.jpg" alt="Close-up of six collapsed columns with vertical labels and × buttons beside the open Calculator" width="640" height="640" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Collapse columns</h3>
+          <div class="workspace-description">
+            <p>Collapse columns to make room for the tool you’re using. Their labels stay visible so you can expand them again when you need them.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-workspaces">
+      <figure>
+        <button type="button" aria-label="Show Switch workspaces" disabled>
+          <img src="/marketing/workflow-workspace-switcher.jpg" alt="Cedar Arts Center and Marlowe Library Annex in the Workspaces menu over an open Building Code Reader" width="600" height="600" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Switch workspaces</h3>
+          <div class="workspace-description">
+            <p>Switch between Projects from the Workspaces menu. Each workspace keeps its own open columns and Reader tabs, so you can return to a different job without setting up the layout again.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-project-context">
+      <figure>
+        <button type="button" aria-label="Show Project context" disabled>
+          <img src="/marketing/workflow-project-context.jpg" alt="Cedar Arts Center project context with the scope and schematic review items" width="600" height="600" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Project context</h3>
+          <div class="workspace-description">
+            <p>Record the scope, existing conditions, and items to verify in the Project’s Context tab. Cedar Arts Center’s example records the gallery renovation, the existing stair, and what to check during schematic design.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-zoning-facts">
+      <figure>
+        <button type="button" aria-label="Show Zoning facts" disabled>
+          <img src="/marketing/workflow-zoning-facts.jpg" alt="Cedar Arts Center’s assumed zoning district and overlay alongside lot dimensions and frontage" width="600" height="600" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Zoning facts</h3>
+          <div class="workspace-description">
+            <p>Record the zoning district, overlay, lot area, and frontage in the Zoning tab. For Cedar Arts Center, the district and overlay are marked as assumptions for schematic review.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-search">
+      <figure>
+        <button type="button" aria-label="Show Search to Reader" disabled>
+          <img src="/marketing/workflow-search-results.webp" alt="Search for section 1005.3.2 with the matching Building Code result selected" width="719" height="719" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Search to Reader</h3>
+          <div class="workspace-description">
+            <p>Open a result in Reader while the search results stay visible beside it. Read the provision in context and return to the match list to open another result.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-assistant">
+      <figure>
+        <button type="button" aria-label="Show Check an Assistant citation" disabled>
+          <img src="/marketing/workflow-assistant-citation-closeup.webp" alt="An Assistant answer beside its expanded 2022 Building Code citation and Open in Reader button" width="1012" height="1012" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Check an Assistant citation</h3>
+          <div class="workspace-description">
+            <p>Select a citation in an Assistant answer to inspect the source excerpt and edition. Choose Open in Reader to review the provision in its chapter.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+    <li id="detail-report">
+      <figure>
+        <button type="button" aria-label="Show Save a report to the Project" disabled>
+          <img src="/marketing/workflow-saved-report-pdf.webp" alt="Save PDF to Project beside the Saved PDFs menu, which lists version 1 of the Cedar Arts Center Code Research Report" width="540" height="540" loading="lazy">
+        </button>
+        <figcaption>
+          <h3>Save a report to the Project</h3>
+          <div class="workspace-description">
+            <p>Save a PDF copy of your report to the Project. Open Saved PDFs to return to that version or copy its link.</p>
+          </div>
+        </figcaption>
+      </figure>
+    </li>
+  </ul>
+  <div class="workspace-gallery-pagination" role="group" aria-label="Choose a workspace detail slide" hidden></div>
+</section>
+<section class="section" id="ios" aria-labelledby="ios-showcase-title">
+  <div class="ios">
+    <div class="intro">
+      <h2 id="ios-showcase-title">Per Codes on iPhone</h2>
+    </div>
+    <div class="phone-gallery" role="region" aria-label="iPhone screenshots" tabindex="0">
+      <figure>
+        <img src="/marketing/showcase-iphone-projects.webp" alt="Six iPhone project cards with their New York City boroughs, including Cedar Arts Center in Queens" width="1320" height="2868" loading="lazy">
+        <figcaption>
+          <span>Projects</span>
+          <p>Open a project and pick up your code research.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="/marketing/showcase-iphone-project.webp" alt="The Project tab selected on iPhone, with Cedar Arts Center’s eight pinned facts above the project cards" width="1320" height="2868" loading="lazy">
+        <figcaption>
+          <span>Dashboard</span>
+          <p>See pinned facts and open the project’s notes, evidence, calculations, and reports.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="/marketing/showcase-iphone-reader.webp" alt="The Reader tab selected on iPhone, with a Building Code chapter open" width="1320" height="2868" loading="lazy">
+        <figcaption>
+          <span>Reader</span>
+          <p>Read a chapter, follow linked provisions, and switch between code tabs.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="/marketing/showcase-iphone-assistant.webp" alt="The Assistant tab selected on iPhone, with an answer citing Building Code section 1005.3.2" width="1320" height="2868" loading="lazy">
+        <figcaption>
+          <span>Assistant</span>
+          <p>Ask about a selected passage and see how it fits into the code.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="/marketing/showcase-iphone-search.webp" alt="The Search tab selected on iPhone, showing results for Building Code section 1005.3.2" width="1320" height="2868" loading="lazy">
+        <figcaption>
+          <span>Search</span>
+          <p>Find terms or section numbers across codes and open a match in Reader.</p>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="app-store-preview" id="app-store-preview" hidden>
+      <img src="/marketing/download-on-the-app-store.svg" alt="Download on the App Store" width="144" height="48" loading="lazy">
+      <small>Coming soon</small>
+    </div>
+  </div>
+</section>
+<section class="plans" id="plans"><div class="plans-intro"><h2>Start free. Go further with Pro</h2><p>Choose the access that fits your work.</p></div><div class="plan-grid"><article class="plan"><h3>Free</h3><p class="price">$0</p><ul><li>Browse the code library</li><li>Read enacted provisions</li><li>Search within the chapter you’re reading</li></ul><a class="button desktop-cta" href="/workspace">Workspace</a><a class="button phone-action" href="#how" data-ios-app-link>Explore Per Codes</a><small>No account needed to browse, read, and search.</small></article><article class="plan pro"><h3>Pro</h3><p class="price">$20 <span>/ month</span></p><ul><li>Everything in Free</li><li>Save and organize references</li><li>Use Research with cited sources</li></ul><a class="button" id="get-pro" href="/workspace?intent=pro-checkout">Get Pro</a><small>Renews monthly until canceled. Research usage limits apply.</small></article></div></section>
+<section class="faq" id="details" aria-labelledby="details-title">
+  <h2 id="details-title">Common questions</h2>
+  <div class="faq-grid">
+    <div class="faq-item">
+      <span class="faq-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M3.5 20.5h17m-15 0v-12l7-4v16m0-12H18v12M9 10.5v1m0 2v1m0 2v1m6.5-1v1m0-4v1"/>
+        </svg>
+      </span>
+      <h3>Who is Per Codes for?</h3>
+      <p>Architects, engineers, and people who need to read and research NYC codes.</p>
+    </div>
+    <div class="faq-item">
+      <span class="faq-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <circle cx="12" cy="7.5" r="3.2"/>
+          <path d="M5 19.5v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>
+        </svg>
+      </span>
+      <h3>Do I need an account?</h3>
+      <p>You can browse, read, and search without an account. Saving references and Research require Pro.</p>
+    </div>
+    <div class="faq-item">
+      <span class="faq-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M12.5 16.5H3.5v-12H20v3m-16 12h8.5"/>
+          <rect x="15" y="10" width="6" height="11" rx="1.3"/>
+          <path d="M17.5 18.5h1"/>
+        </svg>
+      </span>
+      <h3>Which devices can I use?</h3>
+      <p>The web workspace is designed for desktop and tablet screens, with room to read references side by side. Per Codes also has a native iPhone app.</p>
+    </div>
+    <div class="faq-item">
+      <span class="faq-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M6 3.5h8.5L18 7.2v13.3H6zm8.5 0v4H18m-9 4h6m-6 3.5h6"/>
+        </svg>
+      </span>
+      <h3>What should I check when using a provision?</h3>
+      <p>Check its code, edition, and source information. Official sources and applicable amendments govern. Per Codes is an independent research tool and does not provide an official determination.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer">
+  <a class="brand" href="#top" aria-label="Per Codes, back to top">Per Codes</a>
+  <div class="footer-links">
+    <nav aria-label="Footer">
+      <a href="/support">Support</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/refunds">Subscription and refund details</a>
+    </nav>
+    <nav class="footer-icons" aria-label="Per Codes app and social profiles">
+      <a href="https://www.instagram.com/per_codes" aria-label="Per Codes on Instagram">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="5"/>
+          <circle cx="12" cy="12" r="4"/>
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+      </a>
+      <a href="https://x.com/percodes" aria-label="Per Codes on X">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932zm-1.29 19.492h2.039L6.488 3.24H4.3z"/>
+        </svg>
+      </a>
+      <a href="#ios" aria-label="Per Codes on iPhone">
+        <svg aria-hidden="true" width="20" height="20" viewBox="7 8 24 24" fill="currentColor">
+          <path d="M24.76888,20.30068a4.94881,4.94881,0,0,1,2.35656-4.15206,5.06566,5.06566,0,0,0-3.99116-2.15768c-1.67924-.17626-3.30719,1.00483-4.1629,1.00483-.87227,0-2.18977-.98733-3.6085-.95814a5.31529,5.31529,0,0,0-4.47292,2.72787c-1.934,3.34842-.49141,8.26947,1.3612,10.97608.9269,1.32535,2.01018,2.8058,3.42763,2.7533,1.38706-.05753,1.9051-.88448,3.5794-.88448,1.65876,0,2.14479.88448,3.591.8511,1.48838-.02416,2.42613-1.33124,3.32051-2.66914a10.962,10.962,0,0,0,1.51842-3.09251A4.78205,4.78205,0,0,1,24.76888,20.30068Z"/>
+          <path d="M22.03725,12.21089a4.87248,4.87248,0,0,0,1.11452-3.49062,4.95746,4.95746,0,0,0-3.20758,1.65961,4.63634,4.63634,0,0,0-1.14371,3.36139A4.09905,4.09905,0,0,0,22.03725,12.21089Z"/>
+        </svg>
+      </a>
+    </nav>
+  </div>
+</footer>
+<script src="/web/analytics.js?v=20260918-privacy-analytics-v1" type="module"></script></body></html>

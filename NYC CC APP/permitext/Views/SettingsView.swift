@@ -1070,6 +1070,9 @@ struct SettingsView: View {
                     library.updateReaderTheme(theme)
                 }
             ), in: ReaderTheme.minimumFontSize...ReaderTheme.maximumFontSize, step: 1)
+            .accessibilityLabel("Reader font size")
+            .accessibilityValue("\(Int(library.readerTheme.fontSize)) points")
+            .accessibilityIdentifier("settings-reader-font-size")
         }
     }
 
@@ -1089,6 +1092,9 @@ struct SettingsView: View {
                     library.updateReaderTheme(theme)
                 }
             ), in: ReaderTheme.minimumLineSpacing...ReaderTheme.maximumLineSpacing, step: 1)
+            .accessibilityLabel("Reader line spacing")
+            .accessibilityValue("\(Int(library.readerTheme.lineSpacing)) points")
+            .accessibilityIdentifier("settings-reader-line-spacing")
         }
     }
 

@@ -16,7 +16,8 @@ let syncResult=null,forceResult=null,forcePulls=0,summaryReads=0;
 let savedKeys=new Set(["before mutation"]);
 const noop=()=>{};
 const showColumnLoadingStatus=(status,label)=>{status.textContent=label;};
-const sandbox=vm.createContext({notebookReferenceTransition:undefined,createWorkspaceAccessGate,createWorkspacePaneHydrator,showColumnLoadingStatus,Map,Set,JSON,Promise,console,
+const sandbox=vm.createContext({sourceResultReaderOwner:()=>null,notebookReferenceTransition:undefined,createWorkspaceAccessGate,createWorkspacePaneHydrator,showColumnLoadingStatus,Map,Set,JSON,Promise,console,
+ document:{getSelection:()=>null},
  track,activeWorkspaceID:"workspace",accountRuntimeGeneration:1,workspaceRenderGeneration:0,syncedContent:null,syncLoadPromise:null,detachedProjectWindow:false,
  state:{utilityInstances:[],utilities:{},readers:[]},suppressReaderScrollRestore:false,
  captureAccountRequest:()=>({account}),isCurrentAccountRequest:id=>id.account===account,activeAccount:()=>({userID:account}),
@@ -68,6 +69,33 @@ forceResult={userID:"A",workspacePresentationAccess:"verified"};
 sandbox.loadSyncedContent=async()=>{forcePulls++;syncResult=forceResult;sandbox.syncedContent=forceResult;return forceResult;};
 assert.equal(gate.retry(),true);await tick();assert.equal(forcePulls,1);assert.equal(gate.allowed,true);assert.equal(upgrades,2,"Persistent subscriptions upgrade retained controls after recovery.");
 assert.equal(track.children[0],reader);assert.equal(track.children[1],search);
+
+// A Reader can mount passage controls during the asynchronous post-pull work.
+// Their gate must follow an unrelated foreground pull without another render.
+{
+  const foreground = deferred();
+  let selectionRefreshes = 0;
+  sandbox.document.getSelection = () => ({isCollapsed:false,anchorNode:{parentElement:{closest:()=>({__workspaceAccessGate:gate})}}});
+  sandbox.refreshReaderSelectionResearchAction = () => { selectionRefreshes++; };
+  foreground.promise.accountIdentity = {account:"A"};
+  sandbox.syncLoadPromise = foreground.promise;
+  sandbox.syncedContent = {userID:"A",status:"connected"};
+  assert.equal(gate.allowed, false);
+  let restored = 0;
+  const stop = gate.subscribe(current => { if (current.allowed) restored++; });
+  assert.equal(gate.phase, "pending");
+  const ready = gate.ready;
+  await tick();
+  assert.equal(restored, 0, "Intermediate connected content cannot authorize a bookmark.");
+  sandbox.syncedContent = syncResult = {userID:"A",status:"connected",workspacePresentationAccess:"verified"};
+  sandbox.syncLoadPromise = null;
+  foreground.resolve(syncResult);
+  await ready;
+  assert.equal(restored, 1, "A bookmark mounted mid-pull becomes available on the same Reader.");
+  assert.equal(selectionRefreshes, 1, "A retained selection updates its actions when verification finishes.");
+  sandbox.document.getSelection = () => null;
+  stop();
+}
 
 // The production facade shares only the synchronous notification's current
 // snapshot. It must never reuse construction state or retain it across retries.

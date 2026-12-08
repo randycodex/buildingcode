@@ -55,7 +55,7 @@ const c = vm.createContext({
   activeAccount: () => ({ userID: "a" }), ensureSyncedContentForRender: async () => c.syncedContent,
   loadSyncedContent: async () => c.syncedContent, reconcileProjectWorkspaces() {}, closeDeletedProjectDetails() {}, scopeSavedInstanceToWorkspace() {},
   enforceReaderPlanLimit() {}, renderProjectUpdateBadge() {}, renderUtilityWorkspace: async () => {},
-  document: { createElement: tag => new Node(tag) }, crypto: { randomUUID }, CSS: { escape: value => value },
+  document: { createElement: tag => new Node(tag), getSelection: () => null }, crypto: { randomUUID }, CSS: { escape: value => value },
   syncCodeVersion, defaultSyncCodeVersion, syncCodeVersionForPrefix: () => defaultSyncCodeVersion,
   currentContentSummary() { reads++; return structuredClone({ projects: [project], projectSections: links }); },
   workspaceProject: projects => projects.find(item => item.id === selected) || null,
@@ -73,8 +73,8 @@ const c = vm.createContext({
   searchGroupCountText: count => String(count)
 });
 const subscriptionLifecycle = source.slice(source.indexOf("const workspaceNodeAccessRecords"), source.indexOf("function readerPrivateContentAllowed"));
-vm.runInContext(subscriptionLifecycle + ["workspaceAccessGateForRender", "normalizeAnnotationBlockID", "savedEvidenceKey", "projectSectionBelongsToProject", "workspaceSavedEvidenceKeys", "isSectionSaved",
-  "searchResultDetail", "searchResultPositionKey", "searchResultSourceKey", "searchResultChapter", "ensureSearchResultChapter", "searchGroupCountText", "createSearchResultSaveButton", "appendSearchResultGroups", "refreshSearchChapterCounts"].map(actual).join("\n"), c);
+vm.runInContext(subscriptionLifecycle + ["workspaceAccessGateForRender", "normalizeAnnotationBlockID", "savedEvidenceKey", "projectSectionBelongsToProject", "projectLinkCoversWholeSection", "workspaceSavedEvidenceKeys", "isSectionSaved",
+  "resultOrdinal", "searchResultDetail", "searchResultPositionKey", "searchResultSourceKey", "searchResultChapter", "ensureSearchResultChapter", "searchGroupCountText", "createSearchResultSaveButton", "appendSearchResultGroups", "refreshSearchChapterCounts"].map(actual).join("\n"), c);
 const gate = c.workspaceAccessGateForRender();
 await gate.ready;
 panel.__workspaceAccessGate = gate;

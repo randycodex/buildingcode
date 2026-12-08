@@ -108,7 +108,7 @@ c.activeWorkspaceID='workspace'; c.captureAccountRequest=()=>({}); c.isCurrentAc
 c.saveWorkspaceState=()=>{};
 c.workspacePaneDescriptors=()=>[noteID,'reader:open','reader:legacy'].map(id=>({id,close:async()=>{closed.push(id);}}));
 reportsOpen=true;
-vm.runInContext(['isProjectNotebookPaneID','isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','closeAllColumns'].map(actual).join('\n'),c);
+vm.runInContext(['isProjectNotebookPaneID','isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','restoreDefaultColumnOrder','closeAllColumns'].map(actual).join('\n'),c);
 c.defaultActivePaneIDs=()=>[];
 await c.closeAllColumns();
 assert.deepEqual(closed,['reader:open',noteID],'Close all respects visible tools and leaves hidden legacy slots alone.');
@@ -157,11 +157,11 @@ console.log('Report constraints passed: 600px document minimum, expanded Sources
 
 // Restore shared workspace and Report widths in the same action.
 let reportReady=true, reportResets=0, widthResets=0, saves=0;
-const fit = {}, actions = [{},{}];
+const fit = {dataset:{},setAttribute(key,value){this[key]=value;}}, actions = [{},{}];
 const reportPanel = {querySelector: () => reportReady ? {} : null};
 const layoutTrack = {scrollLeft:220,scrollWidth:1000,clientWidth:700,querySelector:()=>reportReady ? reportPanel : null,querySelectorAll:()=>[]};
 const layoutState = {paneWeights:{'reader:one':900},columnGroups:[]};
-const layoutContext=vm.createContext({
+const layoutContext=vm.createContext({columnWidthsRestoredContext:"",columnRestoreContext:()=>"test",
   columnGroupingEnabled:false,
   isProAccount:()=>true,currentColumnWorkflowView:()=> 'research',fitColumnsButton:fit,
   reportScreen:{resetWidth(){widthResets++;}},
@@ -171,7 +171,7 @@ const layoutContext=vm.createContext({
   syncReferenceReaderLayout(){},syncResearchColumnLayout(){},workspaceColumnExpansion:null,state:layoutState,track:layoutTrack,
   saveWorkspaceState:()=>saves++,appendPaneSequence(){},captureWorkspaceColumnMotion:()=>null,animateWorkspaceColumnMotion(){},
 });
-vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','updateWorkspaceLayoutControls','resetVisibleColumnWidths'].map(actual).join('\n'),layoutContext);
+vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','restoreDefaultColumnOrder','updateWorkspaceLayoutControls','resetVisibleColumnWidths'].map(actual).join('\n'),layoutContext);
 layoutContext.updateWorkspaceLayoutControls();
 assert.equal(fit.disabled,false);
 assert.ok(actions.every(button=>!button.disabled && !button.hidden));

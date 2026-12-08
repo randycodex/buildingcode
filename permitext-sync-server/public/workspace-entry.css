@@ -1,0 +1,107 @@
+/* The phone notice can render before the full desktop workspace is needed. */
+html[data-workspace-styles-pending] .workspace-shell {
+  visibility: hidden;
+}
+
+html[data-workspace-styles-pending] {
+  background: #f2f2f6;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-workspace-styles-pending] {
+    background: #0f0f0f;
+  }
+}
+
+@media (max-width: 767px) and (pointer: coarse) {
+  @font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 700;
+    src: url("/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0") format("woff2");
+  }
+
+  :root {
+    color-scheme: light;
+    --background: #f2f2f6;
+    --text-primary: #0d0d0f;
+    --text-secondary: #6b6b73;
+    --chrome-font-size: 11pt;
+    --ui-font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --background: #0f0f0f;
+      --text-primary: #f6f4f1;
+      --text-secondary: #a09fa7;
+    }
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text-primary);
+    font: 400 var(--chrome-font-size) var(--ui-font-family);
+  }
+
+  .mobile-web-message,
+  .mobile-web-message * {
+    box-sizing: border-box;
+  }
+
+  .mobile-web-message .topbar-brand-name {
+    font-size: calc(var(--chrome-font-size) * 1.08);
+    font-weight: 300;
+    letter-spacing: -0.03em;
+  }
+}
+
+.mobile-web-message {
+  display: none;
+}
+
+@media (max-width: 767px) and (pointer: coarse) {
+  body > .workspace-shell,
+  body > .web-warning-backdrop,
+  body > .web-prompt-backdrop {
+    display: none !important;
+  }
+
+  .mobile-web-message {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 32px;
+    background: var(--background);
+    color: var(--text-primary);
+    text-align: center;
+  }
+
+  .mobile-web-message > div {
+    width: min(100%, 28rem);
+  }
+
+  .mobile-web-message button,
+  .mobile-web-message a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 12px 6px;
+    color: inherit;
+    font: inherit;
+  }
+
+  .mobile-web-message h1 {
+    margin: 22px 0 10px;
+    font: 650 1.65rem/1.18 var(--ui-font-family);
+  }
+
+  .mobile-web-message p {
+    margin: 0;
+    color: var(--text-secondary);
+    font: 450 1rem/1.5 var(--ui-font-family);
+  }
+}

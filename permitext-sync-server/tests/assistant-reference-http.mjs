@@ -1,3 +1,4 @@
+import {assistantFixtureResponse} from './assistant-passage-provider-fixture.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {createHash, randomUUID} from 'node:crypto';
@@ -16,23 +17,30 @@ Object.assign(process.env,{NODE_ENV:'test',OPENAI_API_KEY:'offline-reference-dou
  PERMITEXT_RESEARCH_CACHED_INPUT_USD_PER_MILLION_TOKENS:'.01',PERMITEXT_RESEARCH_OUTPUT_USD_PER_MILLION_TOKENS:'.5',
  PERMITEXT_RESEARCH_PRICING_VERSION:'offline-reference-test'});
 const nativeFetch=globalThis.fetch, packets=[];let server;
-globalThis.fetch=async(input,options)=>{
- assert.equal(String(input),'https://api.openai.com/v1/responses','No web, discovery, or embedding calls');
- const body=JSON.parse(options.body),value=JSON.parse(body.input),packet=value.evidence || value;
- packets.push(packet);assert.equal(body.model,'gpt-6-luna');assert.equal(body.store,false);assert(!body.tools);
- const referenced=packet.sources.find(source=>source.id==='S2');
- const output=body.text.format.name==='permitext_v2_review'?{pass:true,issues:[]}:
-  {answerText:referenced?'The referenced table and its footnotes are supplied. [S2]':'The selected passage refers to a reduction table. [S1]',
-   questionTitle:'Appliance clearance rules',claims:[{text:'The source contains the stated text.',sourceIDs:[referenced?'S2':'S1']}],missingSources:[],missingFacts:[]};
- return Response.json({model:body.model,status:'completed',service_tier:'default',usage:{input_tokens:200,output_tokens:80},
-  output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(output)}]}]});
-};
+let tableID, fetchedTable;
+globalThis.fetch=async(input,options)=>assistantFixtureResponse(input,options,(packet,body)=>{
+ packets.push(packet);
+ if(packet.question.startsWith('Using only the selected passage')) {
+   assert.deepEqual(body.tools,[]);
+   assert.deepEqual(packet.readEvidence,[]);
+   assert.deepEqual(packet.priorSourceCandidates,[]);
+ }
+ if(packet.question!=='Explain these rules.') return 'I will use only the selected passage.';
+ const toolResult=body.input.find(item=>item.type==='function_call_output');
+ if(!toolResult) return {type:'function_call',name:'read_library',call_id:'read-table',arguments:JSON.stringify({sectionIDs:[tableID]})};
+ fetchedTable=packet.readEvidence.find(item=>item.sectionID===tableID);
+ assert(fetchedTable,JSON.stringify(toolResult));
+ return 'The referenced table and its footnotes are supplied. ['+fetchedTable.id+']';
+});
 try{
  const {handleRequest, researchCorpusResources, resolveResearchAssemblySection}=await import('../app.mjs');
  const {createResearchCorpusRegistry}=await import('../research-corpus-registry.mjs');
  const corpus=createResearchCorpusRegistry()[0],{catalog}=await researchCorpusResources({selected:[corpus],passageSearch:false});
  const source=await resolveResearchAssemblySection({codePrefix:'FGC',sectionNumber:'308.3.2',corpusID:corpus.id,
   codeVersion:corpus.codeVersion,codeEdition:corpus.codeEdition},catalog);
+ const tableRecord=await resolveResearchAssemblySection({codePrefix:'FGC',sectionNumber:'308.2',corpusID:corpus.id,
+  codeVersion:corpus.codeVersion,codeEdition:corpus.codeEdition},catalog);
+ tableID=String(tableRecord.sectionID);
  server=createServer((request,response)=>{
   if(serve && request.method==='GET' && request.url===loginPath){
    response.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer'});
@@ -59,21 +67,24 @@ try{
   expectedRevision:conversation.revision,expectedEvidenceSetVersion:conversation.evidenceSetVersion || 1};
  conversation=(await post('/research/conversations/message',input)).conversation;
  const message=conversation.messages.at(-1),answer=message.answer;
- assert.equal(packets.length,2,'Reference retrieval adds no model call beyond the writer/reviewer pair');
- assert.equal(JSON.stringify(conversation.sources),attached,'Automatic references do not become permanent attachments');
- assert.equal(answer.referenceLookup.added.length,1);assert.equal(answer.referenceLookup.added[0].label,'FGC Table 308.2');
- assert.equal(answer.sourceSummary.crossReferenceCount,1);assert.equal(answer.codeBasis.retrievalScope,'selected-passages-and-explicit-references');
- assert.match(answer.codeBasis.disclosure,/no broad or external search/);assert(!answer.retrieval.webSupportSearched);
- assert.equal(answer.additionalEvidenceNeeded.length,0);assert.equal(packets[0].sources[0].text,source.text);
- assert.deepEqual(packets[0].sources,packets[1].sources,'Writer and reviewer receive the identical expanded source packet');
- const table=packets[0].sources[1];assert.equal(table.edition,source.codeEdition);assert.equal(table.codeVersion,source.codeVersion);
+ assert.equal(packets.length,2,'The Assistant reads the explicitly referenced section and answers.');
+ assert.equal(JSON.stringify(conversation.sources),attached);
+ assert.equal(answer.assistant,true);
+ assert.equal(answer.verification.status,'unreviewed');
+ assert(!answer.retrieval.webSupportSearched);
+ assert.equal(answer.codeBasis.retrievalScope,'direct-section-reads');
+ assert.deepEqual(answer.codeBasis.searchedCorpora.map(corpus=>corpus.codeVersion),[source.codeVersion]);
+ assert.equal(packets[0].attachedPassages[0].text,source.text);
+ const table=fetchedTable;
+ assert.equal(table.edition,source.codeEdition);assert.equal(table.codeVersion,source.codeVersion);
  assert.equal(table.tables[0].grids.reduce((sum,grid)=>sum+grid.rows.length,0),18);
- for(const marker of 'abcdefghijk')assert(table.tableFootnotes.some(note=>note.marker===marker),`Note ${marker} reaches both model phases`);
+ for(const marker of 'abcdefghijk')assert(table.text.includes(marker+'. '),'Missing footnote '+marker);
  const record=(await post('/research/answers/get',{answerID:message.id})).answer,frozen=JSON.stringify(record);
- assert.equal(record.evidence[1].passageText,table.text);assert.equal(record.evidence[1].provenance.origin,'permitext_cross_reference');
- assert.equal(record.evidence[1].structuredSource.rowCount,18,'The full grid remains stored with the original answer');
- assert.equal(record.evidence[1].passageTextHash,createHash('sha256').update(table.text).digest('hex'));
- assert.equal(record.evidence[1].sourceLibraryVersion,source.codeVersion);
+ const snapshot=record.evidence.find(entry=>entry.sectionID===tableID);
+ assert(snapshot);assert.equal(snapshot.passageText,table.text);
+ assert.equal(snapshot.passageTextHash,createHash('sha256').update(table.text).digest('hex'));
+ assert.equal(snapshot.sourceLibraryVersion,source.codeVersion);
+ assert(answer.citations.some(citation=>String(citation.sectionID)===tableID));
  if(serve){
   await writeFile('/tmp/per-codes-reference-browser-test.json',JSON.stringify({url:base+loginPath,base,conversationID:conversation.id}));
   console.log('Reference QA browser server ready; synthetic account and offline provider only.');
@@ -82,15 +93,17 @@ try{
  await post('/research/conversations/message',input);assert.equal(packets.length,2,'Replay reuses the original immutable answer');
  conversation=(await post('/research/conversations/message',{...input,requestID:'reference-selected-only',
   expectedRevision:conversation.revision,question:'Using only the selected passage, explain the wording.'})).conversation;
- assert.equal(packets.length,4);assert.equal(packets[2].sources.length,1,'An explicit selected-only request suppresses expansion');
- assert.equal(conversation.messages.at(-1).answer.referenceLookup.added.length,0);
+ assert.equal(packets.length,3);assert.equal(packets[2].attachedPassages.length,1);
+ assert(!conversation.messages.at(-1).answer.retrieval.webSupportSearched);
  assert.equal(JSON.stringify((await post('/research/answers/get',{answerID:message.id})).answer),frozen);
  conversation=(await post('/research/conversations/evidence',{conversationID:conversation.id,action:'remove',sourceID:conversation.sources[0].id,
   expectedRevision:conversation.revision,expectedEvidenceSetVersion:conversation.evidenceSetVersion})).conversation;
- conversation=(await post('/research/conversations/message',{...input,requestID:'reference-removed',question:'Explain these rules.',
+ conversation=(await post('/research/conversations/message',{...input,requestID:'reference-removed',question:'Using only the selected passage, is any evidence still attached?',
   expectedRevision:conversation.revision,expectedEvidenceSetVersion:conversation.evidenceSetVersion})).conversation;
- assert.equal(packets.length,4,'Removing the attached passage stops reuse of its automatically retrieved references');
- assert.equal(conversation.messages.at(-1).answer.charged,false);
- console.log('PASS reference HTTP flow: complete real table/notes in writer + reviewer, unchanged attachments, source provenance + grid snapshot, correct citations, replay, selected-only opt-out, removal and immutable history; paid calls: 0.');
+ assert.equal(packets.length,4);
+ assert.equal(packets.at(-1).attachedPassages.length,0,'Removed passages are absent from current attachments.');
+ assert.equal(JSON.stringify((await post('/research/answers/get',{answerID:message.id})).answer),frozen);
+ console.log('Assistant reference HTTP passed: actual library read, correct edition and table grid, source hash, citations, replay, attachment removal and immutable history.');
+
  }
 }finally{globalThis.fetch=nativeFetch;server?.closeAllConnections();if(server)await new Promise(resolve=>server.close(resolve));await rm(scratch,{recursive:true,force:true});}

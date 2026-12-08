@@ -64,6 +64,15 @@ function sectionTarget(codePrefix, sectionNumber, anchor, targetKind = "section"
   };
 }
 
+export function officialZoningSectionReference(href) {
+  let url;
+  try { url = new URL(href); } catch { return null; }
+  if (url.origin !== "https://zr.planning.nyc.gov" || !/^\/article-[ivxlcdm]+\/chapter-\d+\/?$/i.test(url.pathname)) return null;
+  const number = url.hash.slice(1);
+  if (!/^\d{2,3}-\d{2,5}$/.test(number)) return null;
+  return sectionTarget("ZR", number, `ZR${number}`);
+}
+
 export function parseCodeJumpAnchor(value) {
   const anchor = normalizedAnchor(value);
   if (!anchor) return null;

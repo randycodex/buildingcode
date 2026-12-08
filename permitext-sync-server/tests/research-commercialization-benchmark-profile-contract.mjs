@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { applyResearchProjectFactCoverage } from "../research-project-fact-coverage.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -100,10 +101,13 @@ assert.match(
   /function evaluationProjectFacts[\s\S]*flatMap[\s\S]*Array\.isArray\(value\)[\s\S]*\.map\(\(item\) => `\$\{label\}: \$\{item\}`\)/,
   "Evaluation Project unknowns are still collapsed into one comma-separated fact."
 );
-assert.match(
-  appSource,
-  /Carry each one into missingFacts only when it can materially affect the requested conclusion[\s\S]*identify separately each unresolved input[\s\S]*approved-record basis[\s\S]*quantities, rates, capacities, dimensions[\s\S]*technical, agency or approval conditions[\s\S]*do not collapse them into full design, additional evidence, other requirements or applicable approvals/,
-  "The Research prompt does not preserve separately declared material unknowns."
+assert.deepEqual(
+  applyResearchProjectFactCoverage({missingFacts: []}, [
+    "Unknowns: approved occupancy record", "Unknowns: plumbing fixture quantities"
+  ]).missingFacts,
+  ["Approved occupancy record.", "Plumbing fixture quantities."]
 );
+assert.match(appSource, /interpretation: applyResearchProjectFactCoverage\(\s*candidate\.interpretation,\s*evidenceAnalysisResult\.analysis\.unresolvedProjectFacts/);
+assert.match(appSource, /Fail with missed_material_conclusion when the answer replaces material unresolved inputs with a generic phrase[^"]*approved-record bases, quantities, rates, capacities, dimensions[^"]*only when they can change or authorize the requested conclusion/);
 
 console.log("Permitext frozen commercialization benchmark profile contract passed; paid model calls: no.");

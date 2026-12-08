@@ -6243,19 +6243,25 @@ actor StoreKitTransactionFinishBarrier {
         transactionID: UInt64,
         operation: @escaping @Sendable () async -> Void
     ) async {
-        // Coalesce only overlapping calls. StoreKit can keep yielding a transaction
-        // briefly after finish(), so a later cleanup pass must be allowed to retry it.
+        await finishingTask(transactionID: transactionID, operation: operation).value
+    }
+
+    func finishingTask(
+        transactionID: UInt64,
+        operation: @escaping @Sendable () async -> Void
+    ) -> Task<Void, Never> {
         if let inFlightTask = inFlightTasks[transactionID] {
-            await inFlightTask.value
-            return
+            return inFlightTask
         }
 
         let task = Task {
             await operation()
+            // Clear the entry before any waiter returns, so a later StoreKit
+            // cleanup pass can retry a transaction that is still unfinished.
+            inFlightTasks[transactionID] = nil
         }
         inFlightTasks[transactionID] = task
-        await task.value
-        inFlightTasks[transactionID] = nil
+        return task
     }
 }
 

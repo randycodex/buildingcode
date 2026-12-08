@@ -686,7 +686,7 @@ assert.doesNotMatch(
 );
 assert.match(
   savedHydrationSource,
-  /const selectedFolderEvidenceKeys = selectedFolder[\s\S]*?projectSectionBelongsToProject\(link, selectedFolder\)[\s\S]*?const folderHydrationItems = selectedFolder && !savedInstance\.showAllSaved[\s\S]*?const savedCandidates = sortSavedItems\(folderHydrationItems/,
+  /const selectedFolderLinks = [\s\S]*?projectSectionBelongsToProject\(link, selectedFolder\)[\s\S]*?const selectedFolderEvidenceKeys = selectedFolder[\s\S]*?new Set\(selectedFolderLinks\.map[\s\S]*?const folderHydrationItems = selectedFolder && !savedInstance\.showAllSaved[\s\S]*?const savedCandidates = sortSavedItems\(folderHydrationItems/,
   "Selected Projects should hydrate only their linked evidence instead of the full Saved corpus."
 );
 assert.match(
@@ -862,7 +862,7 @@ assert.match(appSource, /const preserveProjectChrome = options\.preserveProjectC
 assert.match(appSource, /panel\.__refreshProjectMembership = \(\) => refreshSavedPanelInPlace\(paneID, \{[\s\S]*?preserveProjectChrome: true,[\s\S]*?animateContentUpdate: true/, "Project-chip changes do not use the non-blinking Saved Evidence refresh path.");
 assert.doesNotMatch(appSource, /appendSavedProjectResearchConversations|saved-project-research/);
 assert.doesNotMatch(stylesSource, /saved-project-research/);
-assert.match(appSource, /let savedSearchContentMinHeight = 0;[\s\S]*?const preservedScrollTop = scrollContainer\?\.scrollTop \|\| 0;[\s\S]*?content\.style\.minHeight = `\$\{savedSearchContentMinHeight\}px`;[\s\S]*?scrollContainer\.scrollTop = preservedScrollTop;/);
+assert.match(appSource, /content\.style\.minHeight = `\$\{savedSearchContentMinHeight\}px`;[\s\S]*?const preservedScrollTop = scrollContainer\?\.scrollTop \|\| 0;\s*clear\(content\);[\s\S]*?scrollContainer\.scrollTop = preservedScrollTop;/);
 assert.match(stylesSource, /\.saved-project-structured-group \{[\s\S]*?gap: 0;[\s\S]*?\.saved-project-structured-group\.project-section-motion\.is-open > \.saved-project-structured-group-body \{[\s\S]*?padding-top: 2px;/);
 assert.match(stylesSource, /\.saved-project-structured-facts-list \{[^}]*width: calc\(100% \+ \(2 \* var\(--space-3\)\)\);[^}]*margin-inline: calc\(-1 \* var\(--space-3\)\);/);
 assert.match(stylesSource, /\.saved-project-structured-fact \{[^}]*padding: var\(--space-2\) var\(--space-3\);/);

@@ -52,10 +52,6 @@ struct OrganizationProjectHubView: View {
         collaborationArtifacts(ofType: "reviewThread")
     }
 
-    private var reviewComments: [ProjectFoundationArtifact] {
-        collaborationArtifacts(ofType: "reviewComment")
-    }
-
     private var evidenceReviews: [ProjectFoundationArtifact] {
         (foundation?.artifacts ?? [])
             .filter {
@@ -443,9 +439,13 @@ struct OrganizationProjectHubView: View {
 
     @ViewBuilder
     private var reviewCoordinationSection: some View {
-        if !reviewThreads.isEmpty {
+        let threads = reviewThreads
+        if !threads.isEmpty {
+            let comments = collaborationArtifacts(ofType: "reviewComment")
+                .sorted { $0.envelope.createdAt < $1.envelope.createdAt }
+            let commentsByThread = Dictionary(grouping: comments, by: \.payload.threadID)
             projectSection(title: "Coordination", systemImage: "person.2.badge.gearshape") {
-                ForEach(reviewThreads) { thread in
+                ForEach(threads) { thread in
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(thread.payload.title ?? "Project review")
@@ -471,7 +471,7 @@ struct OrganizationProjectHubView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
-                        ForEach(comments(for: thread.id)) { comment in
+                        ForEach(commentsByThread[thread.id] ?? []) { comment in
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(comment.payload.body ?? "")
                                     .font(.footnote)
@@ -600,12 +600,6 @@ struct OrganizationProjectHubView: View {
             .sorted { $0.envelope.updatedAt > $1.envelope.updatedAt }
     }
 
-    private func comments(for threadID: String) -> [ProjectFoundationArtifact] {
-        reviewComments
-            .filter { $0.payload.threadID == threadID }
-            .sorted { $0.envelope.createdAt < $1.envelope.createdAt }
-    }
-
     private func collaborationActor(_ payload: ProjectFoundationArtifactPayload) -> String {
         if let displayName = payload.createdByDisplayName, !displayName.isEmpty {
             return displayName
@@ -635,7 +629,7 @@ struct OrganizationProjectHubView: View {
     }
 
     private func relativeDate(_ value: String) -> String {
-        guard let date = ISO8601DateFormatter().date(from: value) else {
+        guard let date = ListTimestamp.date(from: value) else {
             return "Recently"
         }
         return date.formatted(.relative(presentation: .named))
@@ -676,7 +670,10 @@ struct OrganizationProjectHubView: View {
                     projectName: project.name,
                     file: file
                 )
-                guard identity == library.privateRequestIdentity, !Task.isCancelled else { return }
+                guard identity == library.privateRequestIdentity, !Task.isCancelled else {
+                    removeTemporaryPDF(url)
+                    return
+                }
                 reportPreviewURL = url
             } catch {
                 guard identity == library.privateRequestIdentity, !Task.isCancelled else { return }

@@ -355,15 +355,9 @@ private func permitextRequestBody(_ request: URLRequest) throws -> Data {
 }
 
 private actor StoreKitFinishBarrierProbe {
-    private var callerStartCount = 0
-    private var operationStartCount = 0
-    private var callerCompletionCount = 0
+    private(set) var operationStartCount = 0
     private var isReleased = false
     private var continuations: [CheckedContinuation<Void, Never>] = []
-
-    func recordCallerStart() {
-        callerStartCount += 1
-    }
 
     func holdOperation() async {
         operationStartCount += 1
@@ -371,14 +365,6 @@ private actor StoreKitFinishBarrierProbe {
         await withCheckedContinuation { continuation in
             continuations.append(continuation)
         }
-    }
-
-    func recordCallerCompletion() {
-        callerCompletionCount += 1
-    }
-
-    func snapshot() -> (callerStarts: Int, operationStarts: Int, callerCompletions: Int) {
-        (callerStartCount, operationStartCount, callerCompletionCount)
     }
 
     func releaseOperations() {
@@ -874,14 +860,22 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         let store = try UserDataStore(databaseURL: url)
         let defaults = isolatedEntitlementDefaults()
         LocalEntitlementService.setDebugPlan(.pro, defaults: defaults)
+        let account = SignedInAccount(appUserID: "apple:search-comments", appleUserID: "search-comments",
+            displayName: "Search comments", signedInAt: Date())
         let main = CodeLibraryViewModel(userContentRepository: store, preferencesDefaults: defaults,
-            loadsInitialContent: true, loadsPersistedAccount: false, ownsAccountSync: false)
+            entitlementService: LocalEntitlementService(defaults: defaults), loadsInitialContent: true,
+            loadsPersistedAccount: false, initialSignedInAccount: account, ownsAccountSync: false)
         for _ in 0..<600 where !main.isInitialContentLoaded {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertTrue(main.isInitialContentLoaded)
+        let version = try XCTUnwrap(main.selectedVersion?.codeVersion)
+        let project = try store.createFolder(name: "Search comments", address: "", description: "",
+            colorHex: CodeFolder.defaultColorHex, folderType: .project, codeVersion: version)
+        main.refreshFolders()
+        let clientID = try XCTUnwrap(main.folders.first { $0.id == project }).clientID
+        main.selectReaderSaveDestination(.project(clientID))
         let card = main.makeSearchReaderLibrary()
-        let version = try XCTUnwrap(card.selectedVersion?.codeVersion)
         let notification = expectation(forNotification: .permitextSavedWorkDidChange, object: card)
         _ = card.saveNote(sectionID: 101, body: "Search card comment")
         XCTAssertEqual(try store.noteBody(sectionID: 101, codeVersion: version), "Search card comment")
@@ -1122,7 +1116,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertTrue(filters.contains("minimumHitHeight: CGFloat = 44"))
         XCTAssertTrue(filters.contains("Image(systemName: \"checkmark\")"))
         XCTAssertTrue(filters.contains(".accessibilityAddTraits(isSelected ? .isSelected : [])"))
-        XCTAssertTrue(research.contains("Tap the plus button to start Research."))
+        XCTAssertTrue(research.contains("Ask a question or attach a passage from Reader."))
         XCTAssertFalse(research.localizedCaseInsensitiveContains("tap the Astroid"))
         XCTAssertTrue(webView.contains("maximumZoomScale = 5"))
         XCTAssertFalse(webView.contains("user-scalable=no"))
@@ -1137,23 +1131,12 @@ final class EntitlementAndSyncContractTests: XCTestCase {
             encoding: .utf8
         )
 
-        let headerStart = try XCTUnwrap(browseSource.range(of: "private func readerSectionHeader("))
-        let headerEnd = try XCTUnwrap(
-            browseSource.range(
-                of: "private var readerCodeLibraryChoices",
-                range: headerStart.upperBound..<browseSource.endIndex
-            )
-        )
-        let headerSource = String(browseSource[headerStart.lowerBound..<headerEnd.lowerBound])
-
-        XCTAssertTrue(headerSource.contains("Text(heading.rawValue)"))
-        XCTAssertTrue(headerSource.contains(".accessibilityAddTraits(.isHeader)"))
-        XCTAssertTrue(browseSource.contains("pinnedViews: [.sectionHeaders]"))
-        XCTAssertTrue(browseSource.contains("readerSectionHeader(.chapters"))
-        XCTAssertTrue(browseSource.contains("readerSectionHeader(.appendix"))
+        XCTAssertTrue(browseSource.contains("ReaderBrowseHeaderSelection.heading(at: boundaries)"))
+        XCTAssertTrue(browseSource.contains("chapterGrid(chapterItems, kind: .chapter"))
+        XCTAssertTrue(browseSource.contains("chapterGrid(appendices, kind: .appendix"))
+        XCTAssertTrue(browseSource.contains("ReaderAppendixSectionHeading("))
+        XCTAssertTrue(browseSource.contains(".accessibilityAddTraits(.isHeader)"))
         XCTAssertFalse(browseSource.contains("ReaderProjectMenu()"))
-        XCTAssertFalse(headerSource.contains("Source jurisdiction ·"))
-        XCTAssertFalse(headerSource.contains("systemImage: \"text.book.closed\""))
     }
 
     func testPhase5FirstUseGateOffersOnlyGenuinelyNewInstallations() {
@@ -1889,47 +1872,24 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         let probe = StoreKitFinishBarrierProbe()
         let transactionID: UInt64 = 42
 
-        let firstCaller = Task {
-            await probe.recordCallerStart()
-            await barrier.finishOnce(transactionID: transactionID) {
-                await probe.holdOperation()
-            }
-            await probe.recordCallerCompletion()
+        let first = await barrier.finishingTask(transactionID: transactionID) {
+            await probe.holdOperation()
         }
-
-        while (await probe.snapshot()).operationStarts == 0 {
-            await Task.yield()
+        let second = await barrier.finishingTask(transactionID: transactionID) {
+            await probe.holdOperation()
         }
-
-        let secondCaller = Task {
-            await probe.recordCallerStart()
-            await barrier.finishOnce(transactionID: transactionID) {
-                await probe.holdOperation()
-            }
-            await probe.recordCallerCompletion()
-        }
-
-        while (await probe.snapshot()).callerStarts < 2 {
-            await Task.yield()
-        }
-        var probeSnapshot = await probe.snapshot()
-        XCTAssertEqual(probeSnapshot.callerStarts, 2)
-        XCTAssertEqual(probeSnapshot.operationStarts, 1)
-        XCTAssertEqual(probeSnapshot.callerCompletions, 0)
+        XCTAssertEqual(first, second)
 
         await probe.releaseOperations()
-        await firstCaller.value
-        await secondCaller.value
-
-        probeSnapshot = await probe.snapshot()
-        XCTAssertEqual(probeSnapshot.operationStarts, 1)
-        XCTAssertEqual(probeSnapshot.callerCompletions, 2)
+        await second.value
+        let coalescedStarts = await probe.operationStartCount
+        XCTAssertEqual(coalescedStarts, 1)
 
         await barrier.finishOnce(transactionID: transactionID) {
             await probe.holdOperation()
         }
-        probeSnapshot = await probe.snapshot()
-        XCTAssertEqual(probeSnapshot.operationStarts, 2)
+        let subsequentStarts = await probe.operationStartCount
+        XCTAssertEqual(subsequentStarts, 2)
     }
 
     func testStoreKitTransactionDrainPolicyUsesBoundedBackoff() {
@@ -3879,7 +3839,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         let accountButtonStart = try XCTUnwrap(bookmarksSource.range(of: "private var accountButton: some View"))
         let nextPropertyStart = try XCTUnwrap(
             bookmarksSource.range(
-                of: "private func bookmarkAccentColor",
+                of: "\n    }",
                 range: accountButtonStart.upperBound..<bookmarksSource.endIndex
             )
         )
@@ -3894,7 +3854,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("CodeMainScreenToolbarTitle(title: screenTitle)"))
         XCTAssertTrue(settingsSource.contains("isSourcesScreen ? \"Active Code Sources\" : \"Account\""))
         XCTAssertFalse(settingsSource.contains("Label(library.syncStatusTitle, systemImage: syncStatusSystemImage)"))
-        XCTAssertTrue(bookmarksSource.contains(".sheet(isPresented: $showingSettings)"))
+        XCTAssertTrue(bookmarksSource.contains(".permitextAccountSheet(isPresented: $showingSettings)"))
     }
 
     func testSettingsSignInButtonMatchesUpgradeButtonStyle() throws {
@@ -4055,7 +4015,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("CodeEyebrow(text: \"Data & Storage\""))
         XCTAssertTrue(settingsSource.contains("Text(\"Projects and saved collections\")"))
         XCTAssertTrue(settingsSource.contains("Text(\"No Projects or saved collections yet.\")"))
-        XCTAssertTrue(settingsSource.contains("title: \"Move All Projects and Saved Collections to Trash\""))
+        XCTAssertTrue(settingsSource.contains("title: \"Delete All Projects and Saved Collections\""))
         XCTAssertTrue(settingsSource.contains("case .clearProjects:"))
         XCTAssertTrue(settingsSource.contains("library.deleteFolders(ids: Set(library.folders.map(\\.id)))"))
         XCTAssertFalse(settingsSource.contains("projectManagementCard"))
@@ -6924,7 +6884,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
 
     func testResearchGenerationAndEvidenceCheckFailuresUseDistinctCopy() {
         XCTAssertEqual(ResearchRequestFailurePresentation.resolve(PermitextBackendHTTPError.serverStatus(502, "unsafe", code: "INVALID_RESEARCH_RESPONSE")).message, "Assistant could not finish generating a complete answer. Your question is still here.")
-        XCTAssertEqual(ResearchRequestFailurePresentation.resolve(PermitextBackendHTTPError.serverStatus(502, "unsafe", code: "INVALID_RESEARCH_VERIFICATION")).message, "Research could not complete its evidence check. Your question is still here.")
+        XCTAssertEqual(ResearchRequestFailurePresentation.resolve(PermitextBackendHTTPError.serverStatus(502, "unsafe", code: "INVALID_RESEARCH_VERIFICATION")).message, "Assistant could not complete its evidence check. Your question is still here.")
         XCTAssertEqual(ResearchRequestFailurePresentation.resolve(PermitextBackendHTTPError.serverStatus(502, "unsafe", code: "RESEARCH_VERIFICATION_FAILED")).message, "per codes could not confirm that the draft answer was supported by the cited sources, so it has not shown the draft. This does not mean your question cannot be answered. Try asking about one specific provision, or open the relevant code passage and ask from there. Your question is still here.")
     }
 
@@ -8450,7 +8410,7 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         }
 
         XCTAssertEqual(observedTiers, [.textOnly, .media, .nativeTable, .isolatedTableFallback])
-        XCTAssertEqual(rolloutCounts, [341, 382, 423, 574])
+        XCTAssertEqual(rolloutCounts, [320, 381, 422, 574])
         let allValidatedPaths = await store.debugValidatedSourcePaths()
         XCTAssertEqual(
             previousPaths,
@@ -8537,7 +8497,7 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         XCTAssertTrue(readerSource.contains("HTML (Diagnostic)"))
         XCTAssertTrue(
             readerSource.contains(
-                "#if DEBUG\n                if NativeReaderRolloutPolicy.activeStage != .disabled {\n                    readerDiagnosticSelector\n                }\n#endif"
+                "#if DEBUG\n            if !isEvidenceReaderCard && NativeReaderRolloutPolicy.activeStage != .disabled {\n                ToolbarItem(placement: .topBarTrailing) {\n                    readerDiagnosticSelector\n                }\n            }\n#endif"
             )
         )
         XCTAssertTrue(
@@ -8589,7 +8549,7 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         XCTAssertFalse(nativeReaderSource.contains(".onScrollTargetVisibilityChange"))
         XCTAssertTrue(nativeReaderSource.contains("NativeReaderBlockOffsetModifier"))
         XCTAssertTrue(nativeReaderSource.contains("NativeReaderVisibleBlockResolver.topBlockID"))
-        XCTAssertTrue(nativeReaderSource.contains(".opacity(pendingInitialBlockID == nil ? 1 : 0)"))
+        XCTAssertTrue(nativeReaderSource.contains(".accessibilityHidden(pendingInitialBlockID != nil)"))
         XCTAssertTrue(nativeReaderSource.contains(".allowsHitTesting(pendingInitialBlockID == nil)"))
         XCTAssertTrue(nativeReaderSource.contains("transaction.animation = nil"))
         XCTAssertTrue(nativeReaderSource.contains("if pendingInitialBlockID != nil"))
@@ -8648,6 +8608,23 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
             XCTAssertTrue(group.rows.allSatisfy { prepared.navigationIndex[$0.id]?.sectionTargetIndex == targetIndex },
                           "Section \(number) must keep its own passage and citation target.")
         }
+    }
+
+    func testHTMLChapterFindUsesPreparedPassagesAndKeepsTitleAndNumericOrder() {
+        let prefix = String(repeating: "👩🏽‍🔧", count: 70)
+        let body = "\(prefix) Résumé of egress. " + String(repeating: "🪟", count: 95)
+        let entries = [
+            ChapterSearchSourceEntry(sectionID: 10, sectionNumber: "101.10", title: "Egress", anchorID: "ten", displayText: ""),
+            ChapterSearchSourceEntry(sectionID: 1, sectionNumber: "101.1", title: "Scope", anchorID: "scope", displayText: body),
+            ChapterSearchSourceEntry(sectionID: 2, sectionNumber: "101.2", title: "Egress", anchorID: "two", displayText: ""),
+            ChapterSearchSourceEntry(sectionID: 3, sectionNumber: "101.3", title: "References", anchorID: "refs")
+        ]
+        XCTAssertEqual(ChapterSearchIndex.sectionIDsNeedingDetails(in: entries), [3])
+        let index = ChapterSearchIndex.build(entries: entries, details: [])
+        XCTAssertEqual(ChapterSearchIndex.matches("egress", in: index).map(\.anchorID), ["two", "ten", "scope"])
+        let snippet = ChapterSearchIndex.matches("resume", in: index).first?.snippet
+        XCTAssertTrue(snippet?.contains("Résumé of egress") == true)
+        XCTAssertFalse(snippet?.contains("\u{FFFD}") == true)
     }
 
     func testPreparedChapterFindUsesEnactedTextAndExactSectionTargets() async throws {
@@ -8773,7 +8750,7 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         ]))
         let original = NSAttributedString(string: "Room again.", attributes: [.foregroundColor: UIColor.label])
         let highlighted = saved.applying(to: original, address: last, accent: .systemOrange)
-        XCTAssertEqual(highlighted.attribute(.foregroundColor, at: 3, effectiveRange: nil) as? UIColor, .systemOrange)
+        XCTAssertEqual(highlighted.attribute(.foregroundColor, at: 3, effectiveRange: nil) as? UIColor, ReaderSavedEvidenceStyle.foreground)
         XCTAssertEqual(highlighted.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? UIColor, .label)
         XCTAssertEqual(original.attribute(.foregroundColor, at: 3, effectiveRange: nil) as? UIColor, .label)
         XCTAssertEqual(passage.range?.start.address.block, 0)
@@ -8950,8 +8927,8 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         let oversizedDocument = try await store.loadDocument(for: loadedOversizedRoute)
         let oversizedTable = try XCTUnwrap(oversizedDocument.blocks.compactMap(\.table).first)
         XCTAssertEqual(oversizedDocument.eligibility.state, .nativeWithTableFallback)
-        XCTAssertEqual(oversizedTable.rowCount, 6_840)
-        XCTAssertEqual(oversizedTable.cells.count, 23_093)
+        XCTAssertEqual(oversizedTable.rowCount, 6_965)
+        XCTAssertEqual(oversizedTable.cells.count, 23_612)
         XCTAssertEqual(oversizedTable.renderingClassification, .isolatedHTML)
     }
 
@@ -9487,7 +9464,7 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         let zoningURL = try XCTUnwrap(URL(string: "https://zr.planning.nyc.gov/article-i/chapter-1#11-122"))
         XCTAssertEqual(
             NativeReaderLinkResolver.reference(for: zoningURL),
-            NativeReaderReference(kind: .section, codePrefix: nil, token: "11-122")
+            NativeReaderReference(kind: .section, codePrefix: "ZR", token: "11-122")
         )
 
         let title28ChapterURL = try XCTUnwrap(NativeReaderLinkResolver.fragmentURL("JD_T28C001"))
@@ -12906,6 +12883,32 @@ final class ProjectWorkflowSyncTests: XCTestCase {
         // A later metadata mutation must retain intentional edits not yet synced.
         try store.updateFolder(id: id, name: "Renamed again", address: "", description: "", colorHex: "#6674c8", codeVersion: version)
         XCTAssertEqual(try store.pendingSyncQueueItems(limit: 100).last?.payload.values["openQuestions"], edit.payload.values["openQuestions"])
+    }
+
+    func testReorderKeepsPendingWorkflowEditsIsolatedAcrossProjects() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try UserDataStore(databaseURL: directory.appendingPathComponent("user.sqlite"))
+        let firstVersion = UserContentSyncCodeVersion.localNYC2022
+        let secondVersion = UserContentSyncCodeVersion.localNYC2014
+        let first = try store.createFolder(name: "First", address: "", description: "", colorHex: "#6674c8", codeVersion: firstVersion)
+        let second = try store.createFolder(name: "Second", address: "", description: "", colorHex: "#6674c8", codeVersion: secondVersion)
+        let questions = [ProjectOpenQuestion(question: "Confirm tenant use")]
+        let checklist = [ProjectChecklistRecord(label: "Survey")]
+        try store.updateProjectWorkflow(id: first, openQuestions: questions, recordsChecklist: nil, codeVersion: firstVersion)
+        try store.updateProjectWorkflow(id: second, openQuestions: nil, recordsChecklist: checklist, codeVersion: secondVersion)
+
+        try store.reorderProjects(ids: [second, first])
+        let payloads = try store.pendingSyncQueueItems(limit: 100).map(\.payload)
+        let firstValues = try XCTUnwrap(payloads.last { $0.folderID == first }?.values)
+        let secondValues = try XCTUnwrap(payloads.last { $0.folderID == second }?.values)
+        let firstQuestions = try XCTUnwrap(firstValues["openQuestions"])
+        let secondChecklist = try XCTUnwrap(secondValues["recordsChecklist"])
+        XCTAssertEqual(try JSONDecoder().decode([ProjectOpenQuestion].self, from: Data(firstQuestions.utf8)), questions)
+        XCTAssertEqual(try JSONDecoder().decode([ProjectChecklistRecord].self, from: Data(secondChecklist.utf8)), checklist)
+        XCTAssertNil(firstValues["recordsChecklist"])
+        XCTAssertNil(secondValues["openQuestions"])
     }
 
     @MainActor

@@ -36,7 +36,9 @@ let statementHook = null;
 neonConfig.fetchEndpoint = "http://127.0.0.1/permitext-readiness-neon";
 neonConfig.fetchFunction = async (url, options) => {
   assert.equal(url, neonConfig.fetchEndpoint);
-  assert.equal(options.headers["Neon-Connection-String"], connectionString);
+  const routedDatabase = new URL(options.headers["Neon-Connection-String"]);
+  routedDatabase.searchParams.delete("application_name");
+  assert.equal(routedDatabase.href, connectionString);
   const body = JSON.parse(options.body);
   const queries = body.queries || [body];
   const client = new pg.Client({ connectionString, application_name: "permitext-readiness-local",
@@ -95,6 +97,14 @@ adapter.read = async () => {
   for (const row of await sql`SELECT user_id, link FROM permitext_project_links`) (state.projectLinksByUserID[row.user_id] ||= []).push(row.link);
   for (const row of await sql`SELECT user_id, event FROM permitext_project_activity`) (state.activityEventsByUserID[row.user_id] ||= []).push(row.event);
   return state;
+};
+adapter.clearNotebookRevisionReceiptForTest = async (userID, cardID) => {
+  const updated = await sql`UPDATE permitext_foundation_artifacts
+    SET payload = payload #- '{_saveReceipt,revisionCommitted}'
+    WHERE user_id = ${userID} AND id = ${cardID} AND artifact_type = 'notebookCard'
+      AND payload->'_saveReceipt' ? 'revisionCommitted'
+    RETURNING id`;
+  assert.equal(updated.length, 1);
 };
 globalThis.__permitextLocalPostgresAdapter = adapter;
 try {

@@ -21,7 +21,7 @@ export function bindFloatingWorkspacePanel(panel, { anchor, dismiss, alignmentRe
     panel.style.top = `${bounds.top}px`;
     panel.style.maxHeight = `${bounds.maxHeight}px`;
   };
-  const nestedOverlay = target => target?.closest?.('dialog[open], .web-modal-backdrop, .custom-select-menu, .column-group-menu');
+  const nestedOverlay = target => target?.closest?.('dialog[open], .web-modal-backdrop, .project-sheet-overlay:not(.is-inline), .custom-select-menu, .column-group-menu');
   const close = () => {
     if (panel.contains(document.activeElement)) document.activeElement?.blur?.();
     dismiss();

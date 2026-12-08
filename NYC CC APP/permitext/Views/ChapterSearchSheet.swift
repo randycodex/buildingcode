@@ -26,7 +26,7 @@ struct ChapterSearchSourceEntry: Identifiable, Hashable, Sendable {
     }
 }
 
-private struct ChapterSearchIndexedEntry: Identifiable, Hashable, Sendable {
+struct ChapterSearchIndexedEntry: Identifiable, Hashable, Sendable {
     let sectionID: Int64
     let sectionNumber: String
     let title: String
@@ -39,7 +39,7 @@ private struct ChapterSearchIndexedEntry: Identifiable, Hashable, Sendable {
     }
 }
 
-private struct ChapterSearchResult: Identifiable, Hashable, Sendable {
+struct ChapterSearchResult: Identifiable, Hashable, Sendable {
     let sectionID: Int64
     let sectionNumber: String
     let title: String
@@ -48,6 +48,149 @@ private struct ChapterSearchResult: Identifiable, Hashable, Sendable {
 
     var id: String {
         "\(sectionID):\(anchorID ?? sectionNumber)"
+    }
+}
+
+enum ChapterSearchIndex {
+    static func sectionIDsNeedingDetails(in entries: [ChapterSearchSourceEntry]) -> [Int64] {
+        Set(entries.lazy.filter { $0.displayText == nil }.map(\.sectionID)).sorted()
+    }
+
+    static func build(entries: [ChapterSearchSourceEntry], details: [ReaderSectionDetail]) -> [ChapterSearchIndexedEntry] {
+        let detailByID = Dictionary(details.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var index: [ChapterSearchIndexedEntry] = []
+        index.reserveCapacity(entries.count)
+        for entry in entries {
+            guard !Task.isCancelled else { return [] }
+            let detail = detailByID[entry.sectionID]
+            let text = entry.displayText ?? detail.map(searchableText(for:)) ?? ""
+            let title = entry.displayText == nil ? detail?.title ?? entry.title : entry.title
+            index.append(ChapterSearchIndexedEntry(
+                sectionID: entry.sectionID, sectionNumber: entry.sectionNumber, title: title,
+                anchorID: entry.anchorID, displayText: text,
+                searchText: normalizedSearchText("\(entry.sectionNumber) \(title) \(text)")
+            ))
+        }
+        return index
+    }
+
+    static func matches(_ query: String, in entries: [ChapterSearchIndexedEntry]) -> [ChapterSearchResult] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tokens = normalizedSearchText(trimmed).split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !tokens.isEmpty else { return [] }
+
+        var fuzzy = NativeReaderSearchIndex.FuzzyQuery(trimmed)
+        func containsMatch(_ text: String) -> Bool {
+            let range = (text as NSString).range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive])
+            return (range.location != NSNotFound && range.length > 0) || !fuzzy.ranges(in: text).isEmpty
+        }
+
+        var matches: [(result: ChapterSearchResult, titleMatch: Bool)] = []
+        for entry in entries {
+            guard !Task.isCancelled else { return [] }
+            guard tokens.allSatisfy({ entry.searchText.contains($0) }) || containsMatch(entry.searchText) else { continue }
+            let result = ChapterSearchResult(sectionID: entry.sectionID, sectionNumber: entry.sectionNumber,
+                title: entry.title, anchorID: entry.anchorID, snippet: snippet(in: entry.displayText, query: trimmed))
+            matches.append((result, containsMatch(entry.title)))
+        }
+        guard !Task.isCancelled else { return [] }
+        return matches.sorted { lhs, rhs in
+            if lhs.titleMatch != rhs.titleMatch { return lhs.titleMatch }
+            return lhs.result.sectionNumber.compare(rhs.result.sectionNumber, options: [.numeric, .caseInsensitive]) == .orderedAscending
+        }.map { $0.result }
+    }
+
+    private static func searchableText(for detail: ReaderSectionDetail) -> String {
+        var parts = [
+            detail.title,
+            detail.officialText
+        ]
+
+        for block in detail.contentBlocks {
+            if let plainText = block.plainText {
+                parts.append(plainText)
+            }
+            if let html = block.html {
+                parts.append(plainText(fromHTML: html))
+            }
+            if let caption = block.caption {
+                parts.append(caption)
+            }
+            if let tableID = block.tableID,
+               let table = detail.tableBlocks.first(where: { $0.id == tableID }) {
+                parts.append(searchableText(for: table))
+            }
+        }
+
+        for table in detail.tableBlocks {
+            parts.append(searchableText(for: table))
+        }
+
+        for figure in detail.figures + detail.customDiagrams {
+            parts.append(figure.titleText)
+        }
+
+        return parts
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
+    }
+
+    private static func searchableText(for table: CodeTableBlock) -> String {
+        var parts: [String] = []
+        if let caption = table.caption {
+            parts.append(caption)
+        }
+        parts.append(contentsOf: table.cells.map { cell in
+            cell.plainText.isEmpty ? plainText(fromHTML: cell.html) : cell.plainText
+        })
+        parts.append(contentsOf: table.footnotes)
+        return parts
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    private static func plainText(fromHTML html: String) -> String {
+        html
+            .replacingOccurrences(of: #"<br\s*/?>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"</(p|div|li|tr|h[1-6])>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"<[^>]+>"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+    }
+
+    private static func normalizedSearchText(_ text: String) -> String {
+        text
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func snippet(in text: String, query: String) -> String {
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty else { return "" }
+
+        func range(of term: String) -> Range<String.Index>? {
+            trimmedText.range(of: term, options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        }
+        guard let range = range(of: query) ?? query.split(whereSeparator: \.isWhitespace).lazy.compactMap({ range(of: String($0)) }).first else {
+            return String(trimmedText.prefix { !$0.isNewline })
+        }
+
+        let nsText = trimmedText as NSString
+        let match = NSRange(range, in: trimmedText)
+        let start = max(0, match.location - 55)
+        let end = min(nsText.length, NSMaxRange(match) + 85)
+        let slice = nsText.rangeOfComposedCharacterSequences(for: NSRange(location: start, length: end - start))
+        var value = nsText.substring(with: slice)
+        if slice.location > 0 { value = "…" + value }
+        if NSMaxRange(slice) < nsText.length { value += "…" }
+        return value.replacingOccurrences(of: "\n", with: " ")
     }
 }
 
@@ -66,41 +209,32 @@ struct ChapterSearchSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var indexedEntries: [ChapterSearchIndexedEntry] = []
-    @State private var isLoading = false
+    @State private var isLoading = true
+    @State private var indexRevision = 0
+    @State private var matchedResults: [ChapterSearchResult] = []
+    @State private var appliedRequest: SearchRequest?
+    @State private var submittedQuery: String?
     @FocusState private var isSearchFocused: Bool
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private struct SearchRequest: Equatable {
+        let query: String
+        let indexRevision: Int
+    }
+
+    private var request: SearchRequest {
+        SearchRequest(query: trimmedQuery, indexRevision: indexRevision)
+    }
+
     private var results: [ChapterSearchResult] {
-        let trimmed = trimmedQuery
-        guard !trimmed.isEmpty else { return [] }
+        appliedRequest == request && !isLoading ? matchedResults : []
+    }
 
-        let normalizedQuery = normalizedSearchText(trimmed)
-        let tokens = normalizedQuery.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard !tokens.isEmpty else { return [] }
-
-        return indexedEntries.compactMap { entry in
-            let text = entry.searchText
-            guard !NativeReaderSearchIndex.ranges(of: trimmed, in: text).isEmpty || tokens.allSatisfy({ text.contains($0) }) else {
-                return nil
-            }
-
-            return ChapterSearchResult(
-                sectionID: entry.sectionID,
-                sectionNumber: entry.sectionNumber,
-                title: entry.title,
-                anchorID: entry.anchorID,
-                snippet: snippet(in: entry.displayText, query: trimmed)
-            )
-        }
-        .sorted { lhs, rhs in
-            let leftTitleMatch = !NativeReaderSearchIndex.ranges(of: trimmed, in: lhs.title).isEmpty
-            let rightTitleMatch = !NativeReaderSearchIndex.ranges(of: trimmed, in: rhs.title).isEmpty
-            if leftTitleMatch != rightTitleMatch { return leftTitleMatch }
-            return lhs.sectionNumber.compare(rhs.sectionNumber, options: [.numeric, .caseInsensitive]) == .orderedAscending
-        }
+    private var isSearching: Bool {
+        isLoading || (!trimmedQuery.isEmpty && appliedRequest != request)
     }
 
     var body: some View {
@@ -109,10 +243,13 @@ struct ChapterSearchSheet: View {
                 ChapterFindControls(
                     query: $query, matchCount: results.count,
                     activeIndex: results.firstIndex(where: { $0.id == activeResultID }),
-                    isSearching: isLoading,
+                    isSearching: isSearching,
                     onPrevious: { navigateResult(offset: -1) },
                     onNext: { navigateResult(offset: activeResultID == nil ? 0 : 1) },
-                    onSubmit: { navigateResult(offset: 0) },
+                    onSubmit: {
+                        if isSearching && !trimmedQuery.isEmpty { submittedQuery = trimmedQuery }
+                        else { navigateResult(offset: 0) }
+                    },
                     onClose: { query = ""; onClose?() },
                     usesReaderBottomBar: usesReaderBottomBar,
                     onShowMatches: { showsMatchList = true }
@@ -127,8 +264,12 @@ struct ChapterSearchSheet: View {
                 .onAppear { isSearchFocused = true }
             }
         }
-        .task(id: entries) { await loadIndexIfNeeded() }
-        .onChange(of: query) { _, _ in activeResultID = nil }
+        .task(id: entries) { await loadIndex() }
+        .task(id: request) { [request] in await match(request) }
+        .onChange(of: query) { _, _ in
+            activeResultID = nil
+            if submittedQuery != trimmedQuery { submittedQuery = nil }
+        }
         .sheet(isPresented: $showsMatchList, onDismiss: {
             if let result = selectedListResult {
                 selectedListResult = nil
@@ -181,7 +322,7 @@ struct ChapterSearchSheet: View {
 
     @ViewBuilder
     private var searchContent: some View {
-        if isLoading && indexedEntries.isEmpty {
+        if isSearching {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if trimmedQuery.isEmpty {
@@ -224,135 +365,48 @@ struct ChapterSearchSheet: View {
         }
     }
 
-    private func loadIndexIfNeeded() async {
-        guard indexedEntries.isEmpty, !isLoading else { return }
+    private func loadIndex() async {
+        guard !Task.isCancelled else { return }
         isLoading = true
-        let sectionIDs = Array(Set(entries.map(\.sectionID))).sorted()
-        let details = await library.loadSectionDetailsAsync(sectionIDs: sectionIDs)
-        let detailByID = Dictionary(details.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-
-        indexedEntries = entries.map { entry in
-            let detail = detailByID[entry.sectionID]
-            let fallbackText = detail.map(searchableText(for:)) ?? detail?.officialText ?? ""
-            let searchableDetailText = entry.displayText ?? fallbackText
-            let title = entry.displayText == nil ? detail?.title ?? entry.title : entry.title
-            return ChapterSearchIndexedEntry(
-                sectionID: entry.sectionID,
-                sectionNumber: entry.sectionNumber,
-                title: title,
-                anchorID: entry.anchorID,
-                displayText: searchableDetailText,
-                searchText: normalizedSearchText("\(entry.sectionNumber) \(title) \(searchableDetailText)")
-            )
+        appliedRequest = nil
+        indexRevision += 1
+        let entries = entries
+        let sectionIDs = ChapterSearchIndex.sectionIDsNeedingDetails(in: entries)
+        let details = sectionIDs.isEmpty ? [] : await library.loadSectionDetailsAsync(sectionIDs: sectionIDs)
+        guard !Task.isCancelled else { return }
+        let work = Task.detached(priority: .userInitiated) {
+            ChapterSearchIndex.build(entries: entries, details: details)
         }
+        let index = await withTaskCancellationHandler {
+            await work.value
+        } onCancel: { work.cancel() }
+        guard !Task.isCancelled else { return }
+        indexedEntries = index
         isLoading = false
+        indexRevision += 1
     }
 
-    private func searchableText(for detail: ReaderSectionDetail) -> String {
-        var parts = [
-            detail.title,
-            detail.officialText
-        ]
-
-        for block in detail.contentBlocks {
-            if let plainText = block.plainText {
-                parts.append(plainText)
+    private func match(_ search: SearchRequest) async {
+        guard !isLoading, !Task.isCancelled, request == search else { return }
+        let entries = indexedEntries
+        let matches: [ChapterSearchResult]
+        if search.query.isEmpty {
+            matches = []
+        } else {
+            let work = Task.detached(priority: .userInitiated) {
+                ChapterSearchIndex.matches(search.query, in: entries)
             }
-            if let html = block.html {
-                parts.append(plainText(fromHTML: html))
-            }
-            if let caption = block.caption {
-                parts.append(caption)
-            }
-            if let tableID = block.tableID,
-               let table = detail.tableBlocks.first(where: { $0.id == tableID }) {
-                parts.append(searchableText(for: table))
-            }
+            matches = await withTaskCancellationHandler {
+                await work.value
+            } onCancel: { work.cancel() }
         }
-
-        for table in detail.tableBlocks {
-            parts.append(searchableText(for: table))
+        guard !Task.isCancelled, !isLoading, request == search else { return }
+        matchedResults = matches
+        appliedRequest = search
+        if submittedQuery == search.query {
+            submittedQuery = nil
+            if let first = matches.first { selectResult(first) }
         }
-
-        for figure in detail.figures + detail.customDiagrams {
-            parts.append(figure.titleText)
-        }
-
-        return parts
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n\n")
-    }
-
-    private func searchableText(for table: CodeTableBlock) -> String {
-        var parts: [String] = []
-        if let caption = table.caption {
-            parts.append(caption)
-        }
-        parts.append(contentsOf: table.cells.map { cell in
-            cell.plainText.isEmpty ? plainText(fromHTML: cell.html) : cell.plainText
-        })
-        parts.append(contentsOf: table.footnotes)
-        return parts
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
-    }
-
-    private func plainText(fromHTML html: String) -> String {
-        html
-            .replacingOccurrences(of: #"<br\s*/?>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
-            .replacingOccurrences(of: #"</(p|div|li|tr|h[1-6])>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
-            .replacingOccurrences(of: #"<[^>]+>"#, with: " ", options: .regularExpression)
-            .replacingOccurrences(of: "&nbsp;", with: " ")
-            .replacingOccurrences(of: "&amp;", with: "&")
-            .replacingOccurrences(of: "&lt;", with: "<")
-            .replacingOccurrences(of: "&gt;", with: ">")
-            .replacingOccurrences(of: "&quot;", with: "\"")
-            .replacingOccurrences(of: "&#39;", with: "'")
-    }
-
-    private func normalizedSearchText(_ text: String) -> String {
-        text
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func foldedSearchText(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-    }
-
-    private func snippet(in text: String, query: String) -> String {
-        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedText.isEmpty else { return "" }
-
-        let lowercasedText = foldedSearchText(trimmedText)
-        let lowercasedQuery = foldedSearchText(query.trimmingCharacters(in: .whitespacesAndNewlines))
-        let nsText = trimmedText as NSString
-        let range = lowercasedText.range(of: lowercasedQuery)
-            ?? lowercasedQuery
-                .split(whereSeparator: \.isWhitespace)
-                .lazy
-                .compactMap { lowercasedText.range(of: String($0)) }
-                .first
-
-        guard let range else {
-            return trimmedText.components(separatedBy: .newlines).first ?? trimmedText
-        }
-
-        let location = trimmedText.distance(from: trimmedText.startIndex, to: range.lowerBound)
-        let matchLength = trimmedText.distance(from: range.lowerBound, to: range.upperBound)
-        let start = max(0, location - 55)
-        let end = min(nsText.length, location + matchLength + 85)
-        var value = nsText.substring(with: NSRange(location: start, length: end - start))
-        if start > 0 {
-            value = "…" + value
-        }
-        if end < nsText.length {
-            value += "…"
-        }
-        return value.replacingOccurrences(of: "\n", with: " ")
     }
 
     private func displayTitle(for result: ChapterSearchResult) -> String {

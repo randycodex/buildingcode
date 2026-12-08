@@ -19,7 +19,7 @@ struct NativeNotebookReferenceCandidate: Identifiable, Hashable, Sendable {
 }
 
 private extension EnvironmentValues {
-    @Entry var returnToResearch: (() -> Void)? = nil
+    @Entry var returnToResearch: DismissAction? = nil
 }
 
 struct ResearchNotebookHandoff: Identifiable {
@@ -130,7 +130,7 @@ struct NotebookSourceHandoffSheet: View {
                                 detail: "Linked Assistant answer")]
                         } ?? [], initialCardID: savedCardID
                     )
-                    .environment(\.returnToResearch, answer == nil ? nil : { dismiss() })
+                    .environment(\.returnToResearch, answer == nil ? nil : dismiss)
                 } else {
                     Form {
                         Section("Destination") {
@@ -1195,6 +1195,14 @@ private struct NotebookCardEditorView: View {
         .navigationTitle("Note")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
+        .background {
+            if returnToResearch == nil {
+                DetailBackSwipe(isEnabled: !isLeaving && !isUploadingImage && !isDeleting,
+                                usesSlideFade: true, prepareToClose: prepareToLeaveEditor) {
+                    Task { await finishLeavingEditor() }
+                }
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 backButton
@@ -1483,7 +1491,17 @@ private struct NotebookCardEditorView: View {
             styleButton("Italic", icon: "italic", style: "italic", isActive: formatting.italic)
             styleButton("Underline", icon: "underline", style: "underline", isActive: formatting.underline)
             styleButton("Strikethrough", icon: "strikethrough", style: "strike", isActive: formatting.strike)
-            styleButton("Highlight", icon: "highlighter", style: "highlight", isActive: formatting.highlight)
+            Menu {
+                formatButton("No highlight", command: .highlightColor, value: "default")
+                ForEach(["Yellow", "Orange", "Green", "Blue", "Purple", "Pink"], id: \.self) { color in
+                    formatButton(color, command: .highlightColor, value: color.lowercased())
+                }
+            } label: {
+                formattingItem(Image(systemName: "highlighter"))
+                    .foregroundStyle(formatting.highlightColor == "default" ? Color.primary : accentColor)
+            }
+            .accessibilityLabel("Highlight")
+            .accessibilityValue(formatting.highlightColor == "default" ? "No highlight" : formatting.highlightColor.capitalized)
             Menu {
                 formatButton("Default", command: .textColor, value: "default")
                 ForEach(["Gray", "Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Pink"], id: \.self) { color in
@@ -1606,15 +1624,26 @@ private struct NotebookCardEditorView: View {
 
     @MainActor
     private func leaveEditor() async {
-        guard !isLeaving else { return }
+        guard await prepareToLeaveEditor() else { return }
+        if let returnToResearch { returnToResearch() } else { dismiss() }
+        await finishLeavingEditor()
+    }
+
+    @MainActor
+    private func prepareToLeaveEditor() async -> Bool {
+        guard !isLeaving, !isUploadingImage, !isDeleting else { return false }
         isLeaving = true
-        guard await flushEditorDraft(finalizeEditing: true) else { isLeaving = false; return }
+        guard await flushEditorDraft(finalizeEditing: true) else { isLeaving = false; return false }
         autosaveDebounceTask?.cancel()
         if hasLocalDraft && !requiresConflictReview && (!library.isNetworkAvailable || isLoading) {
             retryAfterReconnect = true
-            guard cacheDraft() else { isLeaving = false; return }
+            guard cacheDraft() else { isLeaving = false; return false }
         }
-        if let returnToResearch { returnToResearch() } else { dismiss() }
+        return true
+    }
+
+    @MainActor
+    private func finishLeavingEditor() async {
         // An active write retains the editor's claim until its final acknowledgement.
         guard !isSaving else { return }
         if !retryAfterReconnect { await saveNow() }

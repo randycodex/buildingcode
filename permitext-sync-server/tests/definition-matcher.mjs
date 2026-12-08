@@ -1,6 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDefinitionMatcher} from '../public/definition-matcher.js';
+import {createChapterDefinitionLookup} from '../public/reader-definitions.js';
+
+test('chapter sections reuse identical vocabularies and retain scoped definitions and occurrence exceptions', () => {
+  const general = {term:'building'};
+  const limited = {term:'hall', applicableSections:['104'], excludedExactSections:['104.2']};
+  const constrained = {term:'road', applicableExactSections:['110']};
+  const lookup = createChapterDefinitionLookup([general, limited, constrained]);
+  assert.equal(lookup('101').entries, lookup('103').entries);
+  assert.equal(lookup('104').entries, lookup('104.1').entries);
+  assert.deepEqual(lookup('104.2').entries, [general]);
+  assert.deepEqual(lookup('110').entries, [general, constrained]);
+  assert.deepEqual(lookup(undefined).entries, [general]);
+  assert.equal(lookup('104').sectionNumber, '');
+
+  const entry = {id:'a', term:'unit', excludedOccurrences:[
+    {section:'203', phrases:[{text:'unit price', occurrence:0}]}
+  ]};
+  const withRules = createChapterDefinitionLookup([entry]);
+  for (const [section, count] of [['202', 2], ['203.1', 1]]) {
+    const selection = withRules(section);
+    assert.equal(createDefinitionMatcher(selection.entries, selection)('Unit price per unit').length, count);
+  }
+});
 
 test('inline definition headings stop links without suppressing preceding application prose',()=>{
  const match=createDefinitionMatcher([{id:'a',term:'LICENSE'}]);

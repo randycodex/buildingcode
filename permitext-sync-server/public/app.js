@@ -1,4 +1,4 @@
-import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=4";
+import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=5";
 import { normalizeNoteResearch } from "./note-research.js?v=1";
 import {buildProjectWorkspaceURL, createProjectURLCatalog, mergeProjectURLNames, parseProjectWorkspaceURL, projectURLSlug} from './project-urls.js?v=1';
 import { createReaderShortcuts, readerShortcutLabel } from "./reader-shortcuts.js?v=22";
@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261205-quiet-workspace-refresh-v2767";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-workspace-performance-v2776";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -27,10 +27,10 @@ import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-ed
 import {bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=1";
 import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComparison } from "./report-note-review.js?v=3";
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
-import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=17';
+import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=20';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=8";
-import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=3";
+import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=4";
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
@@ -54,10 +54,10 @@ import { createReportAutosave } from "./report-autosave.js?v=1";
 import { createReportSwitch, createReportSourcePreviews, retainReportChildren } from "./report-presentation.js?v=1";
 import { createWorkspaceViewPresentation } from "./workspace-view-presentation.js?v=5";
 import { createReportUndo, reportContentBlocks } from "./report-undo.js?v=8";
-import { installScrollEdgeFades } from "./scroll-edge-fades.js?v=20261116-assistant-fade-v12";
+import { installScrollEdgeFades } from "./scroll-edge-fades.js?v=13";
 import { normalizeWorkflowView, normalizeWorkflowMembership, paneBelongsToView, linkPaneToView, createWorkflowScrollStore, capturePaneScrollPositions, referenceColumnsWidth, reportColumnsLayout, researchColumnsLayout, notebookColumnsLayout, notebookReferenceVisibility } from "./workflow-views.js?v=28";
 import { createReportScreen } from "./report-screen.js?v=20261107-floating-panels-v7";
-import { floatingWorkspacePanelBounds, bindFloatingWorkspacePanel, createFloatingWorkspaceTabs } from "./floating-workspace-panel.js?v=5";
+import { floatingWorkspacePanelBounds, bindFloatingWorkspacePanel, createFloatingWorkspaceTabs } from "./floating-workspace-panel.js?v=6";
 import { createReportResizeDivider, createReportVersionsControls, reportWorkspaceMinimumWidth } from "./report-library.js?v=20261118-report-resize-v17";
 import { createReportComparison, reportComparisonLayout, reportOutlineRailWidth, preserveReportReadingPosition, resetReportColumnWidths } from "./report-comparison.js?v=20261202-pdf-memory-v33";
 import { readWorkspaceResume, writeWorkspaceResume, restoreWorkspaceResume, captureReportResume, applyReportResumeLayout, restoreReportResumeScroll } from "./workspace-resume.js?v=20261115-reports-rail-v6";
@@ -76,7 +76,7 @@ import { searchWords, searchWordPattern } from "./search-words.js?v=20261025-wor
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { buildReaderChapterContents, readerContentsLabel, readerContentsChapterKey, readerContentsNodeCanExpand } from "./reader-navigation-tree.js?v=20261112-label-case-v3";
 import { createReaderChapterExtent } from "./reader-chapter-extent.js?v=20261118-reader-chapter-start-v5";
-import { setReaderDefinitionContext, decorateReaderDefinitions } from './reader-definitions.js?v=20260917-definitions-v87';
+import { setReaderDefinitionContext, decorateReaderDefinitions } from './reader-definitions.js?v=20261208-definitions-v88';
 import { sharedGroup, mergeGroupCatalogs, applySharedGroups } from "./group-catalog.js?v=20260914-v1";
 import { isWorkspaceLayoutOnlyMutation, onlyWorkspaceLayoutsChanged, withoutWorkspaceLayoutSync, retireWorkspaceLayoutSyncEntries } from "./workspace-layout-sync.js?v=5";
 import { mergeWorkspaceCatalogs } from "./workspace-catalog.js?v=20260914-v1";
@@ -102,8 +102,9 @@ import {
   renumberedReaderException,
   parseCodeJumpAnchor,
   rewriteStructuredCodeLinks,
+  officialZoningSectionReference,
   readerCodeReferenceTarget
-} from "./code-references.js?v=20261124-code-reference-links-v20";
+} from "./code-references.js?v=20261206-zoning-reader-v21";
 import {
   settingsAccountSummary,
   settingsPlanCopy,
@@ -182,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261205-quiet-workspace-refresh-v2767";
+} from "./offline-storage.js?v=20261208-workspace-performance-v2776";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -391,7 +392,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261202-report-paragraph-flow-v14";
+const notebookClientVersion = "20261206-note-formatting-v15";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -437,6 +438,7 @@ const toggleAnalysisButton = document.querySelector("#toggle-analysis") || (() =
 })();
 const toggleWorkboardButton = null;
 const fitColumnsButton = document.querySelector("#fit-columns");
+let columnWidthsRestoredContext = "";
 const mobileMoreButton = document.querySelector("#mobile-more");
 const workspaceActionsButton = document.querySelector("#workspace-actions");
 const settingsButton = document.querySelector("#toggle-settings");
@@ -816,6 +818,7 @@ const notebookColumnRegistry = createNotebookMountRegistry(notebookMounts, {open
 const notebookColumnMounts = notebookColumnRegistry.mounts;
 // Numeric reading positions only; private document/selection data stays within its mount.
 const notebookReturnScrollPositions = new Map();
+const notebookCollapsedPassages = new Map();
 function notebookReturnScrollKey(context, cardID) {
   return JSON.stringify([context.generation, context.workspaceID, context.projectID, cardID]);
 }
@@ -2169,9 +2172,9 @@ async function prepareWebAppReload() {
   const identity = captureAccountRequest(), editingGeneration = projectUpdateEditingGeneration;
   const blocked = message => ({ message });
   if (workspaceRestoreError || workspaceMigrationError) {
-    return blocked("per codes could not restore this workspace. Keep this tab open and resolve its recovery notice before updating.");
+    return blocked("Per Codes could not restore this workspace. Keep this tab open and resolve its recovery notice before updating.");
   }
-  if (activeResearchProgress.size) return blocked("Wait for the Assistant to finish, then update per codes.");
+  if (activeResearchProgress.size) return blocked("Wait for the Assistant to finish, then update Per Codes.");
   try {
     await Promise.all([...notebookColumnMounts.values()].map(mount => mount.persistDraft?.()));
     flushSearchQueryPersistence(); flushResearchDraftPersistence(); saveWorkspaceState();
@@ -2195,13 +2198,13 @@ async function prepareWebAppReload() {
     if ([...document.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open]')]
       .some(node => node !== projectMenu && node !== projectDetailsScreen?.element &&
         node.getClientRects().length && !node.hidden)) {
-      return blocked("Close the open dialog, then update per codes.");
+      return blocked("Close the open dialog, then update Per Codes.");
     }
     if (track.classList.contains("is-resizing") || track.querySelector('.workspace-panel.is-dragging')) {
-      return blocked("Finish resizing or moving the column, then update per codes.");
+      return blocked("Finish resizing or moving the column, then update Per Codes.");
     }
     return true;
-  } catch { return blocked("per codes could not save your work on this device. Keep this tab open and try again before updating."); }
+  } catch { return blocked("Per Codes could not save your work on this device. Keep this tab open and try again before updating."); }
 }
 
 function workspaceTransitionPaneLabel(paneID) {
@@ -3075,6 +3078,10 @@ function updateWorkspaceLayoutControls() {
   const hasColumns = defaultActivePaneIDs().some(workflowPaneIsVisible);
   fitColumnsButton.hidden = false;
   fitColumnsButton.disabled = !hasColumns && !reportReady;
+  const restoreOrder = hasColumns && columnWidthsRestoredContext === columnRestoreContext();
+  const restoreLabel = restoreOrder ? "Restore column order" : "Restore column widths";
+  fitColumnsButton.setAttribute("aria-label", restoreLabel);
+  fitColumnsButton.dataset.description = restoreOrder ? "Restore the default column order" : "Restore default column widths";
   document.querySelectorAll("#collapse-all-columns, #expand-all-columns")
     .forEach(button => { button.hidden = false; button.disabled = !hasColumns && !reportReady; });
 }
@@ -4500,7 +4507,7 @@ function renderProjectWorkboard(project) {
   const isGeneric = projectDetailMatches(identity, genericWorkboardIdentity);
   const remoteRevision = isGeneric ? "" : syncedWorkboardForProject(projectID)?.updatedAt || "";
   const syncEnabled = !isGeneric && Boolean(activeAccount());
-  const projectName = isGeneric ? "per codes" : identity.name || identity.title || "Project";
+  const projectName = isGeneric ? "Per Codes" : identity.name || identity.title || "Project";
   let heading = mounted.panel.querySelector(":scope > .panel-title");
   if (!heading) {
     heading = document.createElement("h2");
@@ -4614,7 +4621,7 @@ async function detachProjectWorkboard(project) {
   if (!popup) {
     await showWebNotice(
       "Workboard window blocked",
-      "Allow pop-ups for per codes, then try opening the Workboard again."
+      "Allow pop-ups for Per Codes, then try opening the Workboard again."
     );
     return;
   }
@@ -5136,11 +5143,52 @@ async function transferReaderTab(reader, tabID, { duplicate = false, destination
     if (reader.activeTabID === tabID) retainReaderColumn(reader);
     const last = readerTabs(reader).length === 1;
     removeReaderTab(reader, tabID);
-    if (last) state.readers = state.readers.filter(item => item !== reader);
+    if (last) removeWorkspaceReader(reader);
   }
   saveWorkspaceState();
   await transitionWorkspace("utility", { refreshPaneIDs: [paneIDForReader(reader), paneIDForReader(destination)] });
   scrollPaneIntoView(paneIDForReader(destination));
+}
+
+const readerTabDragType = "application/x-permitext-reader-tab";
+let readerTabDrag;
+
+function clearReaderTabDrag() {
+  readerTabDrag = null;
+  track.querySelector(".reader-tab-drop-target")?.classList.remove("reader-tab-drop-target");
+}
+
+function bindReaderTabDrop(panel) {
+  if (panel._readerTabDropBound) return;
+  panel._readerTabDropBound = true;
+  const destinationFor = event => {
+    const drag = readerTabDrag;
+    if (!drag || !event.dataTransfer?.types.includes(readerTabDragType) ||
+        drag.workspaceID !== activeWorkspaceID || drag.view !== currentColumnWorkflowView() ||
+        !isCurrentAccountRequest(drag.identity) || !state.readers.includes(drag.reader) || !isProAccount()) return null;
+    const destination = state.readers.find(reader => reader.id === panel.dataset.readerId);
+    return destination && destination !== drag.reader && canAddReaderTab(destination) ? destination : null;
+  };
+  panel.addEventListener("dragover", event => {
+    if (!destinationFor(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    if (!panel.classList.contains("reader-tab-drop-target")) {
+      track.querySelector(".reader-tab-drop-target")?.classList.remove("reader-tab-drop-target");
+      panel.classList.add("reader-tab-drop-target");
+    }
+  });
+  panel.addEventListener("dragleave", event => {
+    if (!panel.contains(event.relatedTarget)) panel.classList.remove("reader-tab-drop-target");
+  });
+  panel.addEventListener("drop", event => {
+    const destination = destinationFor(event);
+    if (!destination || event.dataTransfer.getData(readerTabDragType) !== readerTabDrag.tabID) return;
+    event.preventDefault();
+    const { reader, tabID } = readerTabDrag;
+    clearReaderTabDrag();
+    void transferReaderTab(reader, tabID, { destination });
+  });
 }
 
 function openReaderTabMenu(reader, tabID, anchor) {
@@ -5167,6 +5215,8 @@ function openReaderTabMenu(reader, tabID, anchor) {
     const limit = atLimit ? ` (maximum ${maximumReaderColumns} Readers open)` : '';
     add(`Move to new column${limit}`, () => transferReaderTab(reader, tabID), atLimit || readerTabs(reader).length < 2);
     add(`Duplicate in new column${limit}`, () => transferReaderTab(reader, tabID, { duplicate: true }), atLimit);
+  }
+  if (isProAccount()) {
     for (const destination of state.readers.filter(item => item !== reader && workflowPaneIsVisible(paneIDForReader(item)))) {
       add(`Move to ${readerPositionLabel(destination)}${canAddReaderTab(destination) ? '' : ` (full · ${maximumReaderTabs} codes)`}`,
         () => transferReaderTab(reader, tabID, { destination }), !canAddReaderTab(destination));
@@ -5196,6 +5246,7 @@ function openReaderTabMenu(reader, tabID, anchor) {
 
 function renderReaderTabs(panel, reader) {
   initializeReaderTabs(reader);
+  bindReaderTabDrop(panel);
   let strip = panel.querySelector('.reader-column-tabs');
   if (!strip) {
     strip = document.createElement('div');
@@ -5223,6 +5274,15 @@ function renderReaderTabs(panel, reader) {
     button.tabIndex = tab.id === reader.activeTabID ? 0 : -1;
     button.title = [name, tab.sectionNumber ? `§ ${tab.sectionNumber}` : tab.title !== 'Reader' ? tab.title : ''].filter(Boolean).join(' · ');
     button.setAttribute('aria-label', button.title);
+    button.draggable = isProAccount();
+    button.addEventListener("dragstart", event => {
+      if (!event.dataTransfer || !state.readers.includes(reader) || !isProAccount()) { event.preventDefault(); return; }
+      clearReaderTabDrag();
+      readerTabDrag = { reader, tabID: tab.id, identity: captureAccountRequest(), workspaceID: activeWorkspaceID, view: currentColumnWorkflowView() };
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData(readerTabDragType, tab.id);
+    });
+    button.addEventListener("dragend", clearReaderTabDrag);
     button.addEventListener('click', () => void switchReaderTab(reader, tab.id));
     button.addEventListener('contextmenu', event => { event.preventDefault(); openReaderTabMenu(reader, tab.id, button); });
     button.addEventListener('keydown', event => {
@@ -7785,7 +7845,7 @@ function codeTrustProfile(prefix = "BC", codeVersion = "") {
       authority: "New York City Department of Buildings",
       sourceLabel: "official NYC 2014 Construction Codes",
       sourceURL: "https://www.nyc.gov/site/buildings/codes/2014-construction-codes.page",
-      boundary: "Applicability is project-specific and may depend on the application filing date. per codes uses the official DOB consolidated archive and flags unresolved extraction discrepancies for review.",
+      boundary: "Applicability is project-specific and may depend on the application filing date. Per Codes uses the official DOB consolidated archive and flags unresolved extraction discrepancies for review.",
       verificationLabel: "Official source package checked",
       verifiedOn: "2026-09-01"
     };
@@ -8416,13 +8476,13 @@ function loadReleaseIdentity() {
 
 function feedbackURL(releaseID = "unknown") {
   const parameters = new URLSearchParams({
-    subject: `per codes feedback — release ${releaseID}`,
+    subject: `Per Codes feedback — release ${releaseID}`,
     body: [
       "What happened?",
       "",
       "What did you expect?",
       "",
-      `per codes release: ${releaseID}`
+      `Per Codes release: ${releaseID}`
     ].join("\n")
   });
   return `mailto:support@per.codes?${parameters.toString()}`;
@@ -8939,16 +8999,16 @@ function showWebNotice(title, message, options = {}) {
 
 function accountDeletionBillingMessage({ appleManaged, stripeManaged, lifetimeGrant }) {
   if (appleManaged && stripeManaged) {
-    return "Your Stripe subscription will be canceled first. Deleting per codes does not cancel your App Store subscription; Apple may continue billing you.";
+    return "Your Stripe subscription will be canceled first. Deleting Per Codes does not cancel your App Store subscription; Apple may continue billing you.";
   }
   if (appleManaged) {
-    return "Deleting per codes does not cancel your App Store subscription. Apple may continue billing you.";
+    return "Deleting Per Codes does not cancel your App Store subscription. Apple may continue billing you.";
   }
   if (stripeManaged) {
     return "Your Stripe subscription will be canceled first. If cancellation cannot be confirmed, nothing will be deleted.";
   }
   if (lifetimeGrant) return "Your Lifetime Pro grant will be permanently removed.";
-  return "No recurring per codes subscription is linked to this account.";
+  return "No recurring Per Codes subscription is linked to this account.";
 }
 
 function accountDeletionList(title, items) {
@@ -8983,20 +9043,20 @@ function confirmAccountDeletion({ appleManaged, stripeManaged, lifetimeGrant }) 
   const heading = document.createElement("h2");
   heading.className = "web-warning-title";
   heading.id = titleID;
-  heading.textContent = "Delete per codes account?";
+  heading.textContent = "Delete Per Codes account?";
   const warning = document.createElement("p");
   warning.className = "account-deletion-permanent-warning";
   warning.id = descriptionID;
   warning.textContent = "This is permanent and cannot be undone.";
-  const deleteList = accountDeletionList("per codes will delete", [
-    "Your per codes account and sign-in sessions",
+  const deleteList = accountDeletionList("Per Codes will delete", [
+    "Your Per Codes account and sign-in sessions",
     "Saved passages and notes",
     "Projects and their stored content",
     "Research history and reports",
     "Private images and synchronized data",
     "Entitlements and organizations you own",
     "Unused additional Research turns (they are forfeited and are not automatically refunded)",
-    "per codes data stored on this device"
+    "Per Codes data stored on this device"
   ]);
   const billing = document.createElement("section");
   billing.className = "account-deletion-disclosure account-deletion-billing";
@@ -9019,11 +9079,11 @@ function confirmAccountDeletion({ appleManaged, stripeManaged, lifetimeGrant }) 
     appleAcknowledgment = document.createElement("input");
     appleAcknowledgment.type = "checkbox";
     const acknowledgmentCopy = document.createElement("span");
-    acknowledgmentCopy.textContent = "I understand that deleting per codes does not cancel App Store billing.";
+    acknowledgmentCopy.textContent = "I understand that deleting Per Codes does not cancel App Store billing.";
     acknowledgmentLabel.append(appleAcknowledgment, acknowledgmentCopy);
     billing.append(acknowledgmentLabel);
   }
-  const preserveList = accountDeletionList("per codes will not delete", [
+  const preserveList = accountDeletionList("Per Codes will not delete", [
     "Your Google/Gmail, Apple, or Microsoft account",
     "Records retained by Apple, Stripe, or Clerk for billing or legal purposes",
     "A minimal purchase-ownership record used to prevent fraud and restore qualifying purchases"
@@ -9101,7 +9161,7 @@ function openAccountDeletionProgress() {
   const heading = document.createElement("h2");
   heading.className = "web-warning-title";
   heading.id = titleID;
-  heading.textContent = "Deleting per codes account";
+  heading.textContent = "Deleting Per Codes account";
   const summary = document.createElement("p");
   summary.className = "web-warning-message account-deletion-result-summary";
   summary.textContent = "Keep this window open until every stage finishes.";
@@ -9110,9 +9170,9 @@ function openAccountDeletionProgress() {
   const stageRows = new Map();
   [
     ["billing", "Canceling Stripe billing"],
-    ["data", "Deleting per codes data"],
+    ["data", "Deleting Per Codes data"],
     ["device", "Clearing this device"],
-    ["identity", "Removing per codes sign-in identity"]
+    ["identity", "Removing Per Codes sign-in identity"]
   ].forEach(([key, label]) => {
     const row = document.createElement("li");
     row.dataset.status = "pending";
@@ -9293,7 +9353,7 @@ function openWebTextPrompt({
 
 function stripeRestoreIDError(value) {
   const restoreID = String(value || "").trim();
-  if (!restoreID) return "Enter the Stripe ID from your per codes receipt.";
+  if (!restoreID) return "Enter the Stripe ID from your Per Codes receipt.";
   if (!/^(?:cs_|sub_)[A-Za-z0-9_]+$/.test(restoreID)) {
     return "Use a Stripe checkout session ID beginning with cs_ or a subscription ID beginning with sub_.";
   }
@@ -9321,7 +9381,7 @@ function openStripeRestoreDialog(onSubmit) {
   const body = document.createElement("p");
   body.className = "web-warning-message";
   body.id = messageID;
-  body.textContent = "Copy the checkout session or subscription ID from your per codes Stripe receipt.";
+  body.textContent = "Copy the checkout session or subscription ID from your Per Codes Stripe receipt.";
   const label = document.createElement("label");
   label.className = "web-warning-field";
   label.htmlFor = inputID;
@@ -10803,6 +10863,7 @@ function replaceActiveAccount(nextAccount, options = {}) {
   workspaceViewPresentation?.cancel();
   cancelPendingProjectChoice?.();
   notebookReturnScrollPositions.clear();
+  notebookCollapsedPassages.clear();
   notebookReturnCardIDs.clear();
   workspaceRenderGeneration += 1;
   projectStudioTransitionGeneration += 1;
@@ -11725,7 +11786,7 @@ function syncWorkspaceDocumentTitle() {
   if (detachedProjectWindow) return;
   const project = !pendingProjectWorkspaceLink && workspacePrivatePresentationAllowed() ? workspaceProject() : null;
   const name = String(project?.name || project?.title || '').replace(/\s+/g, ' ').trim();
-  const title = name ? `${name} · per codes` : 'per codes workspace';
+  const title = name ? `${name} · Per Codes` : 'Per Codes workspace';
   if (document.title !== title) document.title = title;
 }
 
@@ -12627,12 +12688,13 @@ document.querySelector("#download-unavailable-project-work")?.addEventListener("
 
 const pendingProSaveKey = "permitext.pendingProSave.v1";
 const proUpgradeIntentKey = "permitext.proUpgradeIntent.v1";
-const incomingProUpgrade = new URLSearchParams(location.search).get("intent") === "upgrade-pro";
+const incomingProUpgrade = new URLSearchParams(location.search).get("intent");
 let proUpgradeCaptured = false;
 
-function rememberProUpgradeIntent() {
+function rememberProUpgradeIntent(name = "upgrade-pro") {
   try {
     sessionStorage.setItem(proUpgradeIntentKey, JSON.stringify({
+      name,
       accountID: activeAccount()?.userID || null,
       expiresAt: Date.now() + 30 * 60 * 1000
     }));
@@ -12651,22 +12713,23 @@ function readProUpgradeIntent() {
       clearProUpgradeIntent();
       return null;
     }
-    return intent;
+    return { ...intent, name: intent.name === "pro-checkout" ? "pro-checkout" : "upgrade-pro" };
   } catch { clearProUpgradeIntent(); return null; }
 }
 
 async function resumeProUpgradeIntent() {
   if (!proUpgradeCaptured) {
     proUpgradeCaptured = true;
-    if (incomingProUpgrade) {
-      rememberProUpgradeIntent();
+    if (incomingProUpgrade === "upgrade-pro" || incomingProUpgrade === "pro-checkout") {
+      rememberProUpgradeIntent(incomingProUpgrade);
       const url = new URL(location.href);
       url.searchParams.delete("intent");
       history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }
   }
-  if (!readProUpgradeIntent()) return;
-  if (activeAccount() && isProAccount()) {
+  const intent = readProUpgradeIntent();
+  if (!intent) return;
+  if (activeAccount() && isProAccount() && intent.name !== "pro-checkout") {
     clearProUpgradeIntent();
     return;
   }
@@ -12674,7 +12737,7 @@ async function resumeProUpgradeIntent() {
   if (existing?.open && existing.dataset?.proUpgrade === "true") return;
   existing?.close?.();
   existing?.remove?.();
-  toggleAccountDialog({ upgrade: true });
+  toggleAccountDialog({ upgrade: true, proIntent: intent.name });
 }
 
 let resumingProSave = false;
@@ -12916,18 +12979,18 @@ function loadClerkScript(config) {
   return clerkScriptPromise;
 }
 
-function googleAccountChoiceButton({ mode = "signIn", upgrade = false } = {}) {
+function googleAccountChoiceButton({ mode = "signIn", upgrade = false, proIntent = "upgrade-pro" } = {}) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "google-account-choice-button";
-  button.textContent = "Use another Google account";
+  button.textContent = "Choose a Google account";
   button.addEventListener("click", () => {
     if (activeAccount()) return;
-    if (upgrade) rememberProUpgradeIntent();
+    if (upgrade) rememberProUpgradeIntent(proIntent);
     else clearProUpgradeIntent();
     const returnURL = new URL(location.href);
     returnURL.searchParams.set("clerk_return", "1");
-    if (upgrade) returnURL.searchParams.set("intent", "upgrade-pro");
+    if (upgrade) returnURL.searchParams.set("intent", proIntent);
     const destination = new URL("/account/google", location.origin);
     destination.searchParams.set("mode", mode);
     destination.searchParams.set("return_to", returnURL.pathname + returnURL.search + returnURL.hash);
@@ -13042,7 +13105,7 @@ async function completeClerkPermitextSignIn(config) {
   const linkFrom = existingAccount && existingAccount.userID !== targetUserID
     ? { accountUserID: existingAccount.userID, sessionToken: existingAccount.sessionToken }
     : undefined;
-  const displayName = clerkUser.fullName || clerkUser.firstName || "per codes account";
+  const displayName = clerkUser.fullName || clerkUser.firstName || "Per Codes account";
   const completeSignIn = async () => {
     if (linkFrom) await requireAccountLinkWorkSaved(existingAccount, requestIdentity);
     requireCurrentAccountRequest(requestIdentity);
@@ -13546,7 +13609,7 @@ function showAccountRedirectLoading() {
   };
 }
 
-async function startDirectClerkAccountEntry(button, { mode = "signIn", upgrade = false } = {}) {
+async function startDirectClerkAccountEntry(button, { mode = "signIn", upgrade = false, proIntent = "upgrade-pro" } = {}) {
   if (button.disabled) return false;
   const identity = captureAccountRequest();
   const navigation = state.workflowNavigationGeneration || 0;
@@ -13581,9 +13644,9 @@ async function startDirectClerkAccountEntry(button, { mode = "signIn", upgrade =
     const returnURL = new URL(returnPath, hostedPreview ? "https://per.codes" : window.location.href);
     returnURL.searchParams.set('clerk_return', '1');
     if (upgrade) {
-      rememberProUpgradeIntent();
+      rememberProUpgradeIntent(proIntent);
       // Carry the intent across hosted authentication, including local previews.
-      returnURL.searchParams.set("intent", "upgrade-pro");
+      returnURL.searchParams.set("intent", proIntent);
     }
     destination.searchParams.set("redirect_url", returnURL.href);
     window.location.assign(destination.href);
@@ -19878,7 +19941,7 @@ function renderAnnotatedCodeBlock(block, section, reader, target, options = {}) 
       // One fresh index for this synchronous delivery; subsequent access
       // notifications and user actions still read current workspace state.
       const snapshot = { savedKeys: readerPrivateContentAllowed(panel) ? workspaceSavedEvidenceKeys() : null };
-      for (const entry of visible) entry.target._mountReaderActions(snapshot);
+      for (const entry of visible) entry.target._mountReaderActions?.(snapshot);
     }, { root: panel.querySelector(".reader-content"), rootMargin: "300px" });
     panel._readerActionsObserver.observe(wrapper);
   } else {
@@ -20552,6 +20615,10 @@ function renderInlineCommentBox(section, reader, target = annotationTargetForSec
   subscribingToAccess = false;
 
   bookmarkButton.addEventListener("click", async () => {
+    if (!bookmarkButton.disabled && !allowed() && gate?.phase === "pending") {
+      await gate.ready;
+      if (!bookmarkButton.isConnected) return;
+    }
     if (!allowed() || bookmarkButton.disabled) return;
     const removingSavedPassage = bookmarkButton.classList.contains("is-saved");
     bookmarkButton.disabled = true;
@@ -21393,6 +21460,18 @@ function markResearchSelectable(element, source = {}) {
 function linkInlineCodeReferences(root, panel, reader) {
   if (!root || root.dataset.inlineReferencesLinked === "true") return;
   root.dataset.inlineReferencesLinked = "true";
+
+  root.querySelectorAll('a[href^="https://zr.planning.nyc.gov/"]').forEach(link => {
+    const target = officialZoningSectionReference(link.href);
+    if (!target || link.dataset.codeJumpBound === "true") return;
+    link.dataset.codeJumpBound = "true";
+    link.addEventListener("click", event => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (link.getAttribute("aria-busy") === "true") return;
+      void openInlineCodeReference(reader, target.codePrefix, target.sectionNumber, link, {target, restoreFocus: event.detail === 0});
+    });
+  });
 
   root.querySelectorAll("[data-code-jump-anchor]").forEach((reference) => {
     if (reference.dataset.codeJumpBound === "true") return;
@@ -22638,6 +22717,13 @@ function refreshSearchChapterCounts(results) {
   });
 }
 
+function resultOrdinal(number = "") {
+  const ordinal = document.createElement("span");
+  ordinal.className = "result-ordinal";
+  ordinal.textContent = number ? `${number}.` : "";
+  return ordinal;
+}
+
 function updateSearchScopeSummary(panel, instance) {
   const button = panel._searchSourcesButton || panel.querySelector(".search-sources-button");
   if (!button) return;
@@ -22873,6 +22959,7 @@ async function renderSearchHistory(panel, instance, options = {}) {
     heading.textContent = 'Recently viewed';
     list.append(heading);
     const now = new Date();
+    let ordinal = 0;
     recentViewHistoryGroups(recentSections, now).forEach((group, index) => {
       const groupSection = document.createElement('section');
       groupSection.className = 'search-recent-group';
@@ -22899,12 +22986,13 @@ async function renderSearchHistory(panel, instance, options = {}) {
         title.textContent = entry.isNestedListParagraph
           ? String(entry.sectionNumber || "Paragraph").trim()
           : sectionDisplayTitle(entry.sectionNumber, entry.title, "Section");
+        const position = ++ordinal;
         const preview = document.createElement("span");
         preview.className = "search-jump-preview";
         preview.textContent = entry.previewText || "";
         if (entry.previewText) markResearchSelectable(preview, entry);
         preview.id = `recent-preview-${crypto.randomUUID()}`;
-        openButton.setAttribute("aria-label", `${title.textContent}, ${code.textContent}`);
+        openButton.setAttribute("aria-label", `${position}. ${title.textContent}, ${code.textContent}`);
         openButton.setAttribute("aria-describedby", preview.id);
         const metadata = document.createElement('span');
         metadata.className = 'search-jump-meta';
@@ -22918,6 +23006,7 @@ async function renderSearchHistory(panel, instance, options = {}) {
           time.textContent = viewed.label;
           metadata.append(time);
         }
+        title.prepend(resultOrdinal(position));
         openButton.append(title, metadata, preview);
         openButton.addEventListener("click", () => {
           if (window.getSelection && String(window.getSelection()).trim()) return;
@@ -23225,6 +23314,14 @@ async function renderSearch(instance, options = {}) {
   input.value = searchInstance.query || "";
   const resultsScroller = panel.querySelector(".search-results");
   let scrollSaveTimer;
+  let scrollLoadTimer;
+  const loadMoreAfterScroll = () => {
+    clearTimeout(scrollLoadTimer);
+    const pages = resultsScroller.searchGroupPages;
+    scrollLoadTimer = setTimeout(() => {
+      if (resultsScroller.isConnected && pages === resultsScroller.searchGroupPages) loadMoreSearchGroupNearEnd(resultsScroller);
+    }, 200);
+  };
   resultsScroller.addEventListener("scroll", (event) => {
     if (resultsScroller.dataset.restoringSearch === "true") return;
     if (event.target.matches?.(".search-jump-list")) {
@@ -23233,14 +23330,15 @@ async function renderSearch(instance, options = {}) {
       const position = searchPositionState(searchInstance);
       const scrollingDown = resultsScroller.scrollTop > position.scrollTop;
       position.scrollTop = resultsScroller.scrollTop;
-      if (scrollingDown) loadMoreSearchGroupNearEnd(resultsScroller);
+      if (scrollingDown) loadMoreAfterScroll();
+      else clearTimeout(scrollLoadTimer);
     } else return;
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => saveWorkspaceState(), 150);
   }, { passive: true, capture: true });
   resultsScroller.addEventListener("wheel", (event) => {
-    // The scroll position may not change, or a fast gesture can skip past a footer.
-    if (event.deltaY > 0 && !event.ctrlKey) loadMoreSearchGroupNearEnd(resultsScroller);
+    if (event.deltaY > 0 && !event.ctrlKey) loadMoreAfterScroll();
+    else if (event.deltaY < 0) clearTimeout(scrollLoadTimer);
   }, { passive: true });
   updateSearchDock(panel, searchInstance);
   renderSearchRecentPopover(panel, searchInstance);
@@ -23834,6 +23932,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       const presentation = searchResultPresentation(result, query, { workspaceSearch: true });
       const heading = document.createElement("strong");
       heading.className = "result-heading";
+      heading.append(resultOrdinal());
       const title = document.createElement("span");
       title.className = "result-title";
       appendHighlighted(title, presentation.heading, query);
@@ -23889,6 +23988,10 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       if (result === preferredResult) chapterBody.prepend(row);
       else chapterBody.append(row);
     });
+  });
+  results.querySelectorAll(".result-row-main .result-ordinal").forEach((ordinal, index) => {
+    const label = `${index + 1}.`;
+    if (ordinal.textContent !== label) ordinal.textContent = label;
   });
   refreshSearchChapterCounts(results);
 }
@@ -23977,7 +24080,7 @@ function appendSearchGroupLoadMore(results, page, options) {
     if (!options.isCurrent() || !group.classList.contains("is-open") || !status.hidden ||
         button.disabled || footer.contains(document.activeElement)) return false;
     const bounds = footer.getBoundingClientRect();
-    if (bounds.bottom <= viewport.top || bounds.top > viewport.bottom + 180) return false;
+    if (bounds.bottom <= viewport.top || bounds.top >= viewport.bottom) return false;
     void page.loadMore();
     return true;
   };
@@ -25896,7 +25999,7 @@ function renderResearchInterpretation(container, result, options = {}) {
     ? [
         `Based on ${enactedCount} enacted ${enactedCount === 1 ? "provision" : "provisions"}`,
         sourceSummary.userPinnedCount ? `${sourceSummary.userPinnedCount} pinned by you` : "",
-        sourceSummary.permitextDiscoveredCount ? `${sourceSummary.permitextDiscoveredCount} identified by per codes` : "",
+        sourceSummary.permitextDiscoveredCount ? `${sourceSummary.permitextDiscoveredCount} identified by Per Codes` : "",
         sourceSummary.crossReferenceCount ? `${sourceSummary.crossReferenceCount} cross-references reviewed` : ""
       ].filter(Boolean).join(" · ")
     : researchAnswerHasVerificationRecovery(result)
@@ -26310,7 +26413,7 @@ async function projectsWithOrganizationAccess(projects = []) {
   return mergeProjectsWithOrganizationAccess(projects, workspace);
 }
 
-async function readProjectReportFile(projectID, file, title = "per codes Project Report") {
+async function readProjectReportFile(projectID, file, title = "Per Codes Project Report") {
   const requestIdentity = captureAccountRequest();
   const account = activeAccount();
   if (!account) throw new Error("Sign in from Account to download private Project Reports.");
@@ -26332,12 +26435,12 @@ async function readProjectReportFile(projectID, file, title = "per codes Project
   }
   const blob = await response.blob();
   requireCurrentAccountRequest(requestIdentity);
-  const safeTitle = String(title || "per codes Project Report")
+  const safeTitle = String(title || "Per Codes Project Report")
     .replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "per-codes-Project-Report";
   return { pdfBlob: blob, filename: `${safeTitle}-v${file.reportVersion || 1}-${file.format || "report"}.pdf` };
 }
 
-async function downloadProjectReportFile(projectID, file, title = "per codes Project Report") {
+async function downloadProjectReportFile(projectID, file, title = "Per Codes Project Report") {
   const packet = await readProjectReportFile(projectID, file, title);
   const url = URL.createObjectURL(packet.pdfBlob);
   const anchor = document.createElement("a");
@@ -27338,7 +27441,7 @@ async function persistResearchCandidateDisposition(candidate, disposition, quest
     const conversation = await startLinkedResearchForCodeDecision(questionID, { open: false });
     conversationID = String(conversation?.id || "").trim();
   }
-  if (!conversationID) throw new Error("per codes could not open the linked Research conversation.");
+  if (!conversationID) throw new Error("Per Codes could not open the linked Research conversation.");
   state.researchConversationID = conversationID;
   const dispositionAccount = activeAccount();
   const dispositionContext = {
@@ -27661,7 +27764,7 @@ function renderEvidenceDiscovery(container) {
         const maximumSelections = Number(visualRequirement?.maximumSelections || 4);
         const selectedVisualSourceIDs = new Set(candidate.selectedVisualSourceIDs || []);
         const visualSourcesSummary = document.createElement("p");
-        visualSourcesSummary.textContent = `${candidate.visualSources.length}${visualRequirementCount ? ` of ${visualRequirementCount}` : ""} official assets verified by content hash. Select only the applicable image${maximumSelections === 1 ? "" : "s"} (up to ${maximumSelections}); per codes will preserve the selected bytes with the Research record.`;
+        visualSourcesSummary.textContent = `${candidate.visualSources.length}${visualRequirementCount ? ` of ${visualRequirementCount}` : ""} official assets verified by content hash. Select only the applicable image${maximumSelections === 1 ? "" : "s"} (up to ${maximumSelections}); Per Codes will preserve the selected bytes with the Research record.`;
         const visualSourcesDetails = document.createElement("details");
         visualSourcesDetails.open = candidate.visualReviewOpen === true;
         visualSourcesDetails.addEventListener("toggle", () => {
@@ -27894,7 +27997,7 @@ function renderEvidenceDiscovery(container) {
           if (!researchOpenContextIsCurrent(prepareContext)) return;
           targetConversationID = String(linkedConversation?.id || "").trim();
           if (!targetConversationID) {
-            throw new Error("per codes could not start the question’s linked Research conversation.");
+            throw new Error("Per Codes could not start the question’s linked Research conversation.");
           }
         }
         const selectedPassages = approved.map((candidate) => ({
@@ -29353,7 +29456,7 @@ async function renderLegacyResearch(paneID = "utility:analysis") {
     const heading = document.createElement("h3");
     heading.textContent = "Sign in to keep private research history";
     const copy = document.createElement("p");
-    copy.textContent = "Research conversations are stored with your per codes account and stay separate from official code content.";
+    copy.textContent = "Research conversations are stored with your Per Codes account and stay separate from official code content.";
     const button = document.createElement("button");
     button.className = "ghost-button";
     button.type = "button";
@@ -34260,10 +34363,17 @@ async function renderProjectNotebook(project, options = {}) {
         onOpenReference: null
       });
       const focusedEditor = editorMount;
+      const disclosureKey = notebookReturnScrollKey(returnScrollContext, focusedCardID);
       focusedPassageDisclosure = createNotebookPassageDisclosure(editorElement, {
         getDocument: () => focusedEditor.getDocument(),
         getEvidenceLinks: () => activeCard?.evidenceLinks || [],
-        getReferenceTheme: notebookReferenceTheme
+        getReferenceTheme: notebookReferenceTheme,
+        collapsedIDs: notebookCollapsedPassages.get(disclosureKey),
+        onChange: collapsedIDs => {
+          if (!focusedCardID || !isCurrentAccountRequest(requestIdentity)) return;
+          if (collapsedIDs.size) notebookCollapsedPassages.set(disclosureKey, collapsedIDs);
+          else notebookCollapsedPassages.delete(disclosureKey);
+        }
       });
       passageDisclosure = focusedPassageDisclosure;
       if (!notebookReadOnly && !activeCard.id) {
@@ -34467,7 +34577,7 @@ async function renderProjectNotebook(project, options = {}) {
   } catch (error) {
     if (disposed || !isCurrentAccountRequest(requestIdentity)) return panel;
     status.textContent = error.payload?.code === "PRO_REQUIRED_NOTEBOOK"
-      ? "The Project Notebook is included with per codes Pro."
+      ? "The Project Notebook is included with Per Codes Pro."
       : `Notebook unavailable: ${error.message}`;
     showDraftStatus(status.textContent);
     await appendNotebookDeviceRecovery(shell, projectID, requestIdentity);
@@ -34873,7 +34983,7 @@ async function renderProjectReportDraft(project, resume = null) {
   let reportOptions = {
     templates: [],
     defaultReportTemplateID: "permitext-standard",
-    branding: { displayName: "per codes", accentColorHex: "#a65318" }
+    branding: { displayName: "Per Codes", accentColorHex: "#a65318" }
   };
   let selectedReportTemplateID = "permitext-standard";
   let activeDraft = emptyProjectReportDraft(identity);
@@ -37046,7 +37156,7 @@ async function renderProjectReportDraft(project, resume = null) {
   } catch (error) {
     if (disposed || !isCurrentAccountRequest(requestIdentity) || activeWorkspaceID !== requestWorkspaceID) return panel;
     showStatusError(error.payload?.code === "PRO_REQUIRED_EXPORTS"
-      ? "Professional Project Reports are included with per codes Pro."
+      ? "Professional Project Reports are included with Per Codes Pro."
       : `Report unavailable: ${error.message}`);
     const retry = document.createElement("button");
     retry.type = "button";
@@ -37687,7 +37797,7 @@ function projectCollaborationArtifacts(foundation, type) {
 function projectCollaborationActor(item, prefix = "createdBy") {
   const displayName = String(item?.[`${prefix}DisplayName`] || "").trim();
   const userID = String(item?.[`${prefix}UserID`] || "").trim();
-  return displayName || (userID === activeAccount()?.userID ? "You" : userID) || "per codes professional";
+  return displayName || (userID === activeAccount()?.userID ? "You" : userID) || "Per Codes professional";
 }
 
 function projectCollaborationAccess(identity, permission) {
@@ -38120,7 +38230,7 @@ function coordinationActivityActor(event, foundation) {
     (foundation?.coordinationAssignees || [])
       .find((assignee) => assignee.userID === actorUserID)?.displayName ||
     (actorUserID === activeAccount()?.userID ? "You" : actorUserID) ||
-    "per codes professional";
+    "Per Codes professional";
 }
 
 function coordinationCommentsByThread(foundation) {
@@ -38905,7 +39015,7 @@ function appendProjectReportExports(content, identity, foundation) {
     row.className = "project-report-export";
     const copy = document.createElement("div");
     const name = document.createElement("strong");
-    name.textContent = artifact.payload.title || "per codes Project Report";
+    name.textContent = artifact.payload.title || "Per Codes Project Report";
     const meta = document.createElement("span");
     meta.textContent = [
       artifact.payload.reportVersion ? `Version ${artifact.payload.reportVersion}` : "",
@@ -40554,7 +40664,7 @@ async function renderProjectInformation(project, kind) {
   const editor = kind === "questions" ? appendProjectOpenQuestions(content, identity)
     : kind === "checklist" ? appendProjectRecordsChecklist(content, current, identity)
     : appendSavedProjectFactEditor(content, current, projectIdentity(current), { section: kind });
-  projectInformationMounts.set(paneID, { panel, flush: () => editor.flush(), refresh: editor.refresh });
+  projectInformationMounts.set(paneID, { panel, ...editor });
   panel.append(header, content);
   applyPaneWeight(panel, paneID);
   return panel;
@@ -40819,7 +40929,8 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
     refreshFacts.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
     refreshFacts.setAttribute("aria-label", "Refresh ZoLa data");
     refreshFacts.title = "Refresh ZoLa data";
-    structuredHeading.append(refreshFacts);
+    const refreshHeading = factsOnly ? structuredBody.querySelector(".saved-project-structured-group-heading") : structuredHeading;
+    refreshHeading.append(refreshFacts);
     const refreshedStatus = document.createElement("p");
     refreshedStatus.className = "project-refresh-status";
     refreshedStatus.setAttribute("role", "status");
@@ -41694,7 +41805,6 @@ async function performSavedPanelHydration(panel, savedInstance, paneID, options 
     const query = savedInstance.folderQuery.trim();
     const searchActive = Boolean(query);
     const scrollContainer = panel.querySelector(".saved-column-scroll");
-    const preservedScrollTop = scrollContainer?.scrollTop || 0;
     if (searchActive) {
       if (!savedSearchContentMinHeight) {
         savedSearchContentMinHeight = Math.ceil(content.getBoundingClientRect().height);
@@ -41744,6 +41854,9 @@ async function performSavedPanelHydration(panel, savedInstance, paneID, options 
       ? content.getBoundingClientRect().height
       : 0;
     const restoreExpansionFocus = viewOptions.focusOrigin && document.activeElement === viewOptions.focusOrigin;
+    // Hydration can take long enough for the user to scroll. Capture the
+    // current position immediately before replacing the rows.
+    const preservedScrollTop = scrollContainer?.scrollTop || 0;
     clear(content);
     content.setAttribute("aria-busy", "false");
     if (orderedItems.length > 0) {
@@ -41831,7 +41944,7 @@ async function performSavedPanelHydration(panel, savedInstance, paneID, options 
     if (options.animateContentUpdate) {
       animateSavedMembershipUpdate(content, previousContentHeight);
     }
-    if (scrollContainer) scrollContainer.scrollTop = preservedScrollTop;
+    if (preservedScrollTop) scrollContainer.scrollTop = preservedScrollTop;
     if (restoreExpansionFocus) {
       const nextRow = Array.from(content.querySelectorAll(".saved-section-row")).find((row) =>
         !viewOptions.previousEvidenceKeys.has(row.dataset.savedEvidenceKey) && !row.closest(".is-collapsed"));
@@ -43186,7 +43299,9 @@ function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnaps
   title.textContent = titleText;
   const metaLine = document.createElement("span");
   metaLine.className = "saved-section-meta-line";
-  metaLine.append(meta);
+  const ordinal = resultOrdinal();
+  ordinal.classList.add("saved-evidence-ordinal");
+  metaLine.append(ordinal, meta);
   heading.append(metaLine, title);
   openButton.append(heading);
   if (item.previewText) {
@@ -43353,6 +43468,15 @@ function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnaps
 }
 
 function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", options = {}) {
+  content.classList.add("saved-evidence-numbered");
+  const refreshOrdinals = () => {
+    let position = 0;
+    content.querySelectorAll(".saved-evidence-ordinal").forEach(ordinal => {
+      const collapsed = ordinal.closest(".saved-code-group")?.classList.contains("is-collapsed");
+      const label = collapsed ? "" : `${++position}.`;
+      if (ordinal.textContent !== label) ordinal.textContent = label;
+    });
+  };
   // Keep this snapshot local to this synchronous render; later renders must see new edits and clears.
   const annotationSnapshot = {
     annotations: currentContentSummary().annotations,
@@ -43362,6 +43486,7 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
   const openResultKey = openSourceResultKey(paneID);
   if (options.inbox) {
     savedItems.forEach(item => appendSavedEvidenceRow(content, item, paneID, options, annotationSnapshot, openResultKey));
+    refreshOrdinals();
     return;
   }
   const codeGroups = new Map();
@@ -43390,7 +43515,9 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
     codeLabel.className = "section-label saved-code-label saved-code-toggle";
     codeLabel.setAttribute("aria-controls", codeBody.id);
     const codeLabelText = document.createElement("span");
-    codeLabelText.textContent = codeDisplayLabel(prefix, items[0]?.codeVersion || "");
+    const codeLabelName = codeDisplayLabel(prefix, items[0]?.codeVersion || "");
+    const year = savedEvidenceEdition(items[0]).match(/\b(?:19|20)\d{2}\b/)?.[0];
+    codeLabelText.textContent = year && !codeLabelName.includes(year) ? `${codeLabelName} · ${year}` : codeLabelName;
     const chevron = document.createElement("span");
     chevron.className = "saved-code-toggle-chevron";
     chevron.setAttribute("aria-hidden", "true");
@@ -43402,12 +43529,13 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
       codeGroup,
       codeBody,
       [codeLabel],
-      codeDisplayLabel(prefix, items[0]?.codeVersion || ""),
+      codeLabelText.textContent,
       !initiallyCollapsed,
       {
         onChange: (expanded) => {
           const collapsed = !expanded;
           codeGroup.classList.toggle("is-collapsed", collapsed);
+          refreshOrdinals();
           if (typeof options.onCodeGroupToggle === "function") {
             options.onCodeGroupToggle(groupKey, collapsed);
           }
@@ -43470,6 +43598,7 @@ function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", o
 
     content.append(codeGroup);
   });
+  refreshOrdinals();
 }
 
 async function animateSavedRowRemoval(row) {
@@ -43749,7 +43878,16 @@ function watchReaderSourcePosition(content, target, position = null) {
       positionReaderSourceBeforePaint(content, target);
     }
   };
-  const resize = new ResizeObserver(align);
+  // Alignment can materialize nearby sections and change their measured size.
+  // Keep that work outside ResizeObserver delivery and coalesce repeated sizes.
+  let alignmentFrame = null;
+  const resize = new ResizeObserver(() => {
+    if (controller.signal.aborted || alignmentFrame !== null) return;
+    alignmentFrame = requestAnimationFrame(() => {
+      alignmentFrame = null;
+      align();
+    });
+  });
   const observe = () => {
     content.querySelectorAll(':scope > .chapter-section').forEach(section => resize.observe(section));
     align();
@@ -43757,11 +43895,11 @@ function watchReaderSourcePosition(content, target, position = null) {
   const mutation = new MutationObserver(observe);
   mutation.observe(content, {childList: true});
   controller.signal.addEventListener('abort', () => {
+    if (alignmentFrame !== null) cancelAnimationFrame(alignmentFrame);
     resize.disconnect(); mutation.disconnect();
     if (content._readerSourcePosition === controller) delete content._readerSourcePosition;
   }, {once: true});
-  // Browser layout observers run before paint. User input immediately gives
-  // scrolling back to the user; background text hydration keeps its anchor.
+  // User input releases the anchor even when a size correction is queued.
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
     (content.closest('.reader-panel') || content).addEventListener(event, () => controller.abort(), {signal: controller.signal, passive: true});
   }
@@ -44939,7 +45077,7 @@ function renderFirmStandardsEditor(organization, setFirmStatus) {
       : "Research usage will appear after this workspace refreshes.";
     const retentionNotice = document.createElement("p");
     retentionNotice.className = "settings-firm-muted";
-    retentionNotice.textContent = "Retention is policy metadata only. per codes will not automatically delete Project data.";
+    retentionNotice.textContent = "Retention is policy metadata only. Per Codes will not automatically delete Project data.";
     const billingNotice = document.createElement("p");
     billingNotice.className = "settings-firm-muted";
     billingNotice.textContent = `${organization.billingIdentity.status} billing state · ${organization.billingIdentity.seatLimit} seats. Billing identifiers and subscription operations remain server-only.`;
@@ -45270,7 +45408,7 @@ async function renderFirmWorkspaceSettings(panel, settingsProjects, setStatus) {
             }
           });
           invitationResult.append(link, copyButton);
-          setFirmStatus("Invitation created. per codes does not email it yet; send the private link directly.");
+          setFirmStatus("Invitation created. Per Codes does not email it yet; send the private link directly.");
         } catch (error) {
           setFirmStatus(error.message || "The invitation could not be created.", true);
           inviteButton.disabled = false;
@@ -45470,7 +45608,7 @@ function wireSettingsCardCollapsing(panel) {
 
 function profileNeedsName(account) {
   // Existing accounts may still carry the former generated placeholder.
-  return !String(account?.displayName || "").trim() || ["per codes account", "Permitext account", "Apple account", "Web browser"].includes(account.displayName);
+  return !String(account?.displayName || "").trim() || ["Per Codes account", "per codes account", "Permitext account", "Apple account", "Web browser"].includes(account.displayName);
 }
 
 function profileNeedsSetup(account) {
@@ -45535,7 +45673,7 @@ async function presentAccountProfile({ edit = false } = {}) {
     dialog.setAttribute("aria-label", edit ? "Edit profile" : "Set up your account");
     dialog.innerHTML = `<form class="profile-form">
       <h1>${edit ? "Edit profile" : "Set up your account"}</h1>
-      <p>How should your name appear in per codes?</p>
+      <p>How should your name appear in Per Codes?</p>
       <label>Name<input name="displayName" autocomplete="name" required maxlength="100"></label>
       <label>Email<input name="email" type="text" readonly></label>
       <label>Professional role (optional)<select name="professionalRole">
@@ -45637,9 +45775,10 @@ function showHostedAccountFallback(panel, dialog, mode, error) {
   const link = panel.querySelector(".account-welcome-live-sign-in");
   if (!link) return false;
   const upgrade = dialog.dataset.proUpgrade === "true";
-  const destination = upgrade ? new URL("https://per.codes/workspace?intent=upgrade-pro")
+  const destination = upgrade ? new URL("https://per.codes/workspace")
     : new URL(mode === "signUp" ? "https://accounts.per.codes/sign-up" : "https://accounts.per.codes/sign-in");
-  if (!upgrade) destination.searchParams.set("redirect_url", "https://per.codes/workspace?clerk_return=1");
+  if (upgrade) destination.searchParams.set("intent", dialog.dataset.proIntent || "upgrade-pro");
+  else destination.searchParams.set("redirect_url", "https://per.codes/workspace?clerk_return=1");
   link.href = destination.href;
   link.textContent = upgrade ? "Get Pro on per.codes" : mode === "signUp" ? "Create account on per.codes" : "Sign in on per.codes";
   link.hidden = false;
@@ -45652,7 +45791,7 @@ function renderAccountWelcome(dialog) {
   const panel = document.createElement("section");
   panel.className = "account-welcome";
   panel.innerHTML = `
-    <p class="account-welcome-brand">per codes</p>
+    <p class="account-welcome-brand">Per Codes</p>
     <h1>Your account, your workspace.</h1>
     <p>Read and search for free.<br>Saving, Projects, and Research require Pro.</p>
     <div class="account-welcome-actions">
@@ -45669,14 +45808,17 @@ function renderAccountWelcome(dialog) {
     const upgrade = dialog.dataset.proUpgrade === "true";
     panel.querySelector(".account-welcome-actions").after(googleAccountChoiceButton({
       mode: upgrade ? "signUp" : "signIn",
-      upgrade
+      upgrade,
+      proIntent: dialog.dataset.proIntent
     }));
   }
   const status = panel.querySelector(".account-welcome-status");
   buttons.forEach(button => button.addEventListener("click", async () => {
     if (buttons.some(item => item.disabled)) return;
     if (dialog.dataset.proUpgrade === "true" && !activeAccount()) {
-      return startDirectClerkAccountEntry(button, { mode: button.dataset.accountMode, upgrade: true });
+      return startDirectClerkAccountEntry(button, {
+        mode: button.dataset.accountMode, upgrade: true, proIntent: dialog.dataset.proIntent
+      });
     }
     buttons.forEach(item => { item.disabled = true; });
     showColumnLoadingStatus(status, "Loading");
@@ -45710,7 +45852,7 @@ function renderAccountWelcome(dialog) {
 function renderDirectSignInEntry(dialog) {
   const panel = renderAccountWelcome(dialog);
   panel.classList.add("direct-sign-in-entry");
-  panel.querySelector("h1").textContent = "Sign in to per codes";
+  panel.querySelector("h1").textContent = "Sign in to Per Codes";
   panel.querySelector("h1 + p").textContent = "Open your account and saved work.";
   panel.querySelector('[data-account-mode="signUp"]').remove();
   const retry = panel.querySelector('[data-account-mode="signIn"]');
@@ -45726,6 +45868,12 @@ function renderProAccountEntry(dialog) {
   const panel = renderAccountWelcome(dialog);
   panel.classList.add("pro-account-entry");
   panel.querySelector(".account-welcome-explore").remove();
+  if (!account && dialog.dataset.proIntent === "pro-checkout") {
+    panel.querySelector("h1").textContent = "Sign in to continue to checkout";
+    panel.querySelector("h1 + p").textContent = "Use the Per Codes account you want to upgrade, or create one.";
+    panel.querySelector(".account-welcome-existing").remove();
+    return panel;
+  }
   panel.querySelector("h1").textContent = "Your professional workspace.";
   panel.querySelector("h1 + p").textContent = "Save your work, organize Projects, and research with the code beside you.";
   const price = document.createElement("p");
@@ -45752,7 +45900,7 @@ function renderProAccountEntry(dialog) {
     upgrade.textContent = isProAccount() ? "Manage Pro" : "Continue to checkout";
     upgrade.addEventListener("click", () => showProAccountCheckout(dialog));
     actions.replaceChildren(upgrade);
-    const name = account.email || account.displayName || "your per codes account";
+    const name = account.email || account.displayName || "your Per Codes account";
     panel.querySelector(".account-welcome-existing").textContent = `Continue with ${name}.`;
   } else {
     panel.querySelector('[data-account-mode="signUp"]').textContent = "Continue with Pro";
@@ -45765,7 +45913,9 @@ function showProAccountCheckout(dialog) {
   const account = activeAccount();
   if (!dialog.isConnected || !account) return;
   const pro = isProAccount();
-  const panel = renderSettings({ upgrade: true });
+  const proIntent = dialog.dataset.proIntent || "upgrade-pro";
+  const directCheckout = proIntent === "pro-checkout";
+  const panel = renderSettings({ upgrade: true, proIntent });
   panel.classList.add("pro-checkout-panel");
   const scroll = panel.querySelector(".settings-scroll");
   const plan = panel.querySelector(".settings-plan-card");
@@ -45786,15 +45936,21 @@ function showProAccountCheckout(dialog) {
   const checkoutButton = plan.querySelector(".account-checkout");
   const restoreButton = plan.querySelector(".account-plan-secondary");
   const status = panel.querySelector(".settings-status-message");
-  const back = document.createElement("button");
-  back.type = "button";
+  const back = document.createElement(directCheckout ? "a" : "button");
   back.className = "settings-link-button";
-  back.textContent = "Back";
-  back.addEventListener("click", () => {
-    const entry = renderProAccountEntry(dialog);
-    mountAccountScreenContent(dialog, entry);
-    entry.querySelector(".primary")?.focus({ preventScroll: true });
-  });
+  if (directCheckout) {
+    back.textContent = "Back to plans";
+    back.href = "/#plans";
+    back.addEventListener("click", clearProUpgradeIntent);
+  } else {
+    back.type = "button";
+    back.textContent = "Back";
+    back.addEventListener("click", () => {
+      const entry = renderProAccountEntry(dialog);
+      mountAccountScreenContent(dialog, entry);
+      entry.querySelector(".primary")?.focus({ preventScroll: true });
+    });
+  }
   const secondaryActions = document.createElement("div");
   secondaryActions.className = "pro-checkout-secondary";
   secondaryActions.append(back, restoreButton);
@@ -45816,6 +45972,7 @@ function showProAccountCheckout(dialog) {
         <li>100 AI-assisted Research turns each month</li>
       </ul>`;
     const terms = plan.querySelector(".settings-plan-details");
+    if (directCheckout) summary.querySelector("ul").remove();
     terms.textContent = "No trial. Renews monthly until canceled. Cancel before your next renewal in Manage Subscription.";
     summary.append(terms);
 
@@ -46009,7 +46166,7 @@ function mountAccountScreenContent(dialog, panel) {
   dialog.replaceChildren(header, panel);
 }
 
-function toggleAccountDialog({ upgrade = false, signIn = false, mount = null } = {}) {
+function toggleAccountDialog({ upgrade = false, signIn = false, mount = null, proIntent = "upgrade-pro" } = {}) {
   const directSignIn = signIn && !activeAccount();
   const floating = !upgrade && !directSignIn;
   if (floating && !mount && !detachedProjectWindow && isProAccount() &&
@@ -46042,6 +46199,7 @@ function toggleAccountDialog({ upgrade = false, signIn = false, mount = null } =
   if (directSignIn) dialog.dataset.signIn = "true";
   if (upgrade) {
     dialog.dataset.proUpgrade = "true";
+    dialog.dataset.proIntent = proIntent;
     dialog.classList.add("pro-upgrade-screen");
   }
   let closedWithKeyboard = false;
@@ -46105,7 +46263,7 @@ function toggleAccountDialog({ upgrade = false, signIn = false, mount = null } =
   syncWorkflowNavigation();
   if (!mount) (dialog.querySelector('[role="tab"][aria-selected="true"]') || dialog).focus({ preventScroll: true });
   if (directSignIn) panel.querySelector('[data-account-mode="signIn"]')?.click();
-  else if (upgrade && activeAccount() && !isProAccount()) showProAccountCheckout(dialog);
+  else if (upgrade && activeAccount() && (!isProAccount() || proIntent === "pro-checkout")) showProAccountCheckout(dialog);
 }
 
 async function openSearchCodeSourceSettings(panel) {
@@ -46277,7 +46435,7 @@ async function refreshAfterResearchDeletion(result, identity) {
   await transitionWorkspace('utility', {refreshPaneIDs:[...new Set(refreshPaneIDs)]});
 }
 
-function renderSettings({ upgrade = false } = {}) {
+function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
   const settingsIdentity = captureAccountRequest();
   const panel = renderTemplate(settingsTemplate);
   applyPaneWeight(panel, "utility:settings");
@@ -46595,7 +46753,7 @@ function renderSettings({ upgrade = false } = {}) {
       : [];
     syncConflictsCard.hidden = conflicts.length === 0;
     syncConflictsSummary.textContent = conflicts.length
-      ? `per codes resolved every safe match automatically. ${conflicts.length} ${conflicts.length === 1 ? "change may" : "changes may"} contain unique edits and ${conflicts.length === 1 ? "needs" : "need"} your decision.`
+      ? `Per Codes resolved every safe match automatically. ${conflicts.length} ${conflicts.length === 1 ? "change may" : "changes may"} contain unique edits and ${conflicts.length === 1 ? "needs" : "need"} your decision.`
       : "";
     syncConflictsList.replaceChildren();
 
@@ -46958,7 +47116,7 @@ function renderSettings({ upgrade = false } = {}) {
     planSecondaryButton.textContent = "Restore Purchases";
     accountIdentity.hidden = !account;
     if (account) {
-      accountIdentityName.textContent = account.displayName || "per codes account";
+      accountIdentityName.textContent = account.displayName || "Per Codes account";
       accountIdentityEmail.textContent = account.email || "Email unavailable";
       const roleLabel = professionalRoleLabel(account.professionalRole, account.professionalRoleOther);
       accountIdentityRoleRow.hidden = false;
@@ -47208,14 +47366,14 @@ function renderSettings({ upgrade = false } = {}) {
         "data",
         "failed",
         assetDeleted
-          ? "Private images were deleted, but deletion of the remaining per codes data was not confirmed."
-          : error.payload?.error || error.message || "per codes data deletion was not confirmed."
+          ? "Private images were deleted, but deletion of the remaining Per Codes data was not confirmed."
+          : error.payload?.error || error.message || "Per Codes data deletion was not confirmed."
       );
       progress.setStage("device", "skipped", "Not started because server deletion did not finish.");
       progress.setStage("identity", "skipped", "Not started because server deletion did not finish.");
       progress.finish({
         title: error.payload?.partial ? "Deletion incomplete" : "Deletion stopped",
-        message: error.payload?.error || error.message || "per codes could not complete account deletion.",
+        message: error.payload?.error || error.message || "Per Codes could not complete account deletion.",
         retryLabel: isCurrentAccountRequest(deletionIdentity) ? "Retry deletion" : "",
         onRetry: () => {
           if (!isCurrentAccountRequest(deletionIdentity)) return;
@@ -47248,7 +47406,7 @@ function renderSettings({ upgrade = false } = {}) {
       progress.setStage(
         "data",
         "complete",
-        `per codes data and ${payload.deletedPrivateAssetCount || 0} private image${payload.deletedPrivateAssetCount === 1 ? "" : "s"} were deleted.`
+        `Per Codes data and ${payload.deletedPrivateAssetCount || 0} private image${payload.deletedPrivateAssetCount === 1 ? "" : "s"} were deleted.`
       );
 
       progress.setStage("device", "active");
@@ -47267,7 +47425,7 @@ function renderSettings({ upgrade = false } = {}) {
           "identity",
           identityResult === "deleted" ? "complete" : "skipped",
           identityResult === "deleted"
-            ? "The per codes Clerk sign-in identity was removed."
+            ? "The Per Codes Clerk sign-in identity was removed."
             : "No separate Clerk identity needed removal."
         );
       } catch (error) {
@@ -47285,7 +47443,7 @@ function renderSettings({ upgrade = false } = {}) {
       const finishCleanup = () => {
         const incomplete = deviceFailures.length > 0 || Boolean(identityError);
         progress.finish({
-          title: incomplete ? "per codes data deleted; cleanup incomplete" : "per codes account deleted",
+          title: incomplete ? "Per Codes data deleted; cleanup incomplete" : "Per Codes account deleted",
           message: incomplete
             ? "The stages marked Needs attention remain. Retry cleanup or contact support; the result above shows exactly what was completed."
             : "Your account and data were handled as shown above. Unattributed legacy browser data remains isolated for ownership review.",
@@ -47310,7 +47468,7 @@ function renderSettings({ upgrade = false } = {}) {
               try {
                 await removeClerkIdentity();
                 identityError = null;
-                progress.setStage("identity", "complete", "The per codes Clerk sign-in identity was removed.");
+                progress.setStage("identity", "complete", "The Per Codes Clerk sign-in identity was removed.");
               } catch (error) {
                 identityError = error;
                 progress.setStage("identity", "failed", error.message || "The Clerk sign-in identity was not removed.");
@@ -47382,7 +47540,7 @@ function renderSettings({ upgrade = false } = {}) {
         {
           auth: { accountUserID: account.userID },
           packageID: "pro",
-          ...(upgrade ? { cancelURL: new URL("/workspace?intent=upgrade-pro", location.origin).href } : {})
+          ...(upgrade ? { cancelURL: new URL(`/workspace?intent=${proIntent}`, location.origin).href } : {})
         },
         { token: account.sessionToken }
       );
@@ -48515,17 +48673,6 @@ function completeFirstUseWelcome() {
   }
 }
 
-document.querySelector("#copy-workspace-link")?.addEventListener("click", async () => {
-  const status = document.querySelector("#workspace-link-status");
-  const url = new URL("/workspace", location.origin).href;
-  try {
-    await navigator.clipboard.writeText(url);
-    status.textContent = "Workspace link copied.";
-  } catch {
-    status.textContent = url;
-  }
-});
-
 function renderFirstUseWelcome() {
   const welcome = document.createElement("section");
   welcome.className = "workspace-empty-state workspace-first-use";
@@ -48570,9 +48717,7 @@ function renderFirstUseWelcome() {
     });
     actions.append(signIn);
   }
-  content.append(heading, supporting, actions);
-  if (!activeAccount()) content.append(googleAccountChoiceButton());
-  content.append(reader);
+  content.append(heading, supporting, actions, reader);
   welcome.append(content);
   return welcome;
 }
@@ -50271,7 +50416,7 @@ async function linkLegacySourceToQuestion(project, source, questionID, options =
 async function createQuestionFromLegacySource(project, source) {
   const questionText = await openWebTextPrompt({
     title: "Create question from earlier work",
-    message: `${legacyGuidanceForSource(source.sourceKind)} Enter the precise question; per codes will not infer it from the source.`,
+    message: `${legacyGuidanceForSource(source.sourceKind)} Enter the precise question; Per Codes will not infer it from the source.`,
     label: "Precise question",
     required: true,
     multiline: true,
@@ -50694,7 +50839,7 @@ function renderCodeDecisionResearchBody(_project, questionID) {
   intro.className = "code-decision-research-intro";
   intro.innerHTML = `
     <p class="code-question-pane-status">Research workspace updated</p>
-    <p>This compatibility column has been replaced by per codes’s existing persisted Research workspace so conversations, evidence discovery, history, and Project assignment remain one system.</p>`;
+    <p>This compatibility column has been replaced by Per Codes’s existing persisted Research workspace so conversations, evidence discovery, history, and Project assignment remain one system.</p>`;
   wrap.appendChild(intro);
   const actions = document.createElement("div");
   actions.className = "code-decision-research-actions";
@@ -50975,7 +51120,7 @@ async function createLocalCodeQuestionDraft(project, options = {}) {
   if (!questionText) {
     questionText = await openWebTextPrompt({
       title: "Ask Assistant",
-        message: "Ask the professional question naturally. per codes will preserve your evidence and analysis alongside the investigation.",
+        message: "Ask the professional question naturally. Per Codes will preserve your evidence and analysis alongside the investigation.",
       label: "What do you need to decide?",
       required: true,
       multiline: true,
@@ -53274,10 +53419,17 @@ function workspaceAccessGateForRender(options = {}) {
   // never strands public controls with an obsolete gate captured in a closure.
   entry.gate = {
     get allowed() {
-      return current() && entry.currentGate.allowed && ["verified", "permitted-offline"].includes(authority());
+      if (!current() || !entry.currentGate.allowed) return false;
+      if (["verified", "permitted-offline"].includes(authority())) return true;
+      // A foreground pull publishes its connected snapshot before its post-pull
+      // work verifies it. A control mounted in that gap needs a fresh notification
+      // when verification finishes, even when the workspace itself never re-renders.
+      if (syncLoadPromise && syncedContent?.status === "connected" && !syncedContent.workspacePresentationAccess &&
+          isCurrentAccountRequest(syncLoadPromise.accountIdentity)) entry.startAttempt(false);
+      return false;
     },
     get phase() {
-      return entry.currentGate.phase !== "pending" && !entry.gate.allowed ? "unavailable" : entry.currentGate.phase;
+      return entry.gate.allowed || entry.currentGate.phase === "pending" ? entry.currentGate.phase : "unavailable";
     },
     get ready() { return entry.currentGate.ready; },
     subscribe(listener) {
@@ -53325,6 +53477,10 @@ function workspaceAccessGateForRender(options = {}) {
       if (entry.currentGate !== attempt || workspaceAccessState !== entry || !isCurrentAccountRequest(identity)) return;
       notifyAll();
       renderProjectUpdateBadge();
+      const selection = document.getSelection();
+      if (selection && !selection.isCollapsed && selection.anchorNode?.parentElement?.closest(".reader-panel")?.__workspaceAccessGate === entry.gate) {
+        refreshReaderSelectionResearchAction();
+      }
       if (entry.deferInitialPresentation) return;
       // Recompute desired private descriptors only after completed verification.
       void renderUtilityWorkspace({ skipDeletedProjectCleanup: true, persist: false }).catch((error) => {
@@ -53508,7 +53664,7 @@ function getWorkspacePaneHydrator() {
         shell.replaceWith(pane);
         if (shell.dataset.readerTabPending) disposeUnpublishedWorkspacePane(shell);
         // The new header is prepared above; retained editors and menus need no rebuild.
-        refreshColumnGroupPresentation({ preparePanels: false });
+        refreshColumnGroupPresentation({ preparePanels: false, refreshDividers: false });
         if (job.id === activePinnedPaneID() || pane.dataset.resultReaderOwner) refreshPinnedPaneDivider();
         updateCollapsedPaneDividers();
         // Only the newly mounted Reader gets restoration listeners and frames.
@@ -53985,28 +54141,12 @@ async function toggleUtilityPane(key) {
   }
 }
 
-async function resetVisibleColumnWidths() {
-  const before = captureWorkspaceColumnMotion();
-  const report = track.querySelector(":scope > .shared-report-column:not([hidden]) .report-draft-panel");
-  if (report?.querySelector(".report-workspace-columns")) {
-    reportScreen?.resetWidth?.();
-    resetReportColumnWidths(report, syncReferenceReaderLayout);
-  }
-  const paneIDs = new Set(activePaneIDs().filter(workflowPaneIsVisible));
-  if (!paneIDs.size) {
-    animateWorkspaceColumnMotion(before, {resize:true});
-    if (report) saveWorkspaceState();
-    return;
-  }
-  workspaceColumnExpansion?.restore();
-  if (columnGroupingEnabled) {
-    for (const group of state.columnGroups || []) {
-      for (const [id, column] of Object.entries(group.columns || {})) if (paneIDs.has(id)) column.width = defaultPaneWidthForID(id);
-    }
-  }
-  track.querySelectorAll(":scope > .workspace-panel:not(.is-workflow-hidden)").forEach(panel => {
-    panel._collapseAnimation?.cancel(); panel._restoreCollapseChildWidths?.();
-  });
+function columnRestoreContext() {
+  return JSON.stringify([accountRuntimeGeneration, activeWorkspaceID, currentColumnWorkflowView(),
+    activePaneIDs().filter(workflowPaneIsVisible).sort()]);
+}
+
+function restoreDefaultColumnOrder() {
   const order = orderedWorkspaceColumnIDs(defaultActivePaneIDs());
   const active = new Set(order);
   const readersByParent = new Map();
@@ -54023,12 +54163,41 @@ async function resetVisibleColumnWidths() {
   state.paneOrder = order.filter(id => !linkedReaders.has(id))
     .flatMap(id => [id, ...(readersByParent.get(id) || [])]);
   state.pinnedPaneID = "";
-  for (const id of paneIDs) if (!isProjectReportDraftPaneID(id)) state.paneWeights[id] = defaultPaneWidthForID(id);
-  if (currentColumnWorkflowView() === "research") state.researchColumnWidthsManual = false;
+}
+
+async function resetVisibleColumnWidths({ widths = true, order = true } = {}) {
+  const before = captureWorkspaceColumnMotion();
+  const report = track.querySelector(":scope > .shared-report-column:not([hidden]) .report-draft-panel");
+  if (widths && report?.querySelector(".report-workspace-columns")) {
+    reportScreen?.resetWidth?.();
+    resetReportColumnWidths(report, syncReferenceReaderLayout);
+  }
+  const paneIDs = new Set(activePaneIDs().filter(workflowPaneIsVisible));
+  if (!paneIDs.size) {
+    animateWorkspaceColumnMotion(before, {resize:true});
+    if (report) saveWorkspaceState();
+    return;
+  }
+  if (widths) {
+    workspaceColumnExpansion?.restore();
+    if (columnGroupingEnabled) {
+      for (const group of state.columnGroups || []) {
+        for (const [id, column] of Object.entries(group.columns || {})) if (paneIDs.has(id)) column.width = defaultPaneWidthForID(id);
+      }
+    }
+    track.querySelectorAll(":scope > .workspace-panel:not(.is-workflow-hidden)").forEach(panel => {
+      panel._collapseAnimation?.cancel(); panel._restoreCollapseChildWidths?.();
+    });
+    for (const id of paneIDs) if (!isProjectReportDraftPaneID(id)) state.paneWeights[id] = defaultPaneWidthForID(id);
+    if (currentColumnWorkflowView() === "research") state.researchColumnWidthsManual = false;
+  }
+  if (order) restoreDefaultColumnOrder();
+  columnWidthsRestoredContext = order ? "" : columnRestoreContext();
   saveWorkspaceState();
   appendPaneSequence([...track.querySelectorAll(':scope > .workspace-panel')]);
-  syncResearchColumnLayout({ reset: true });
-  animateWorkspaceColumnMotion(before, {resize:true});
+  syncResearchColumnLayout({ reset: widths });
+  animateWorkspaceColumnMotion(before, { resize: widths });
+  updateWorkspaceLayoutControls();
 }
 
 async function closeAllColumns() {
@@ -54709,7 +54878,8 @@ async function start() {
     if (!event.matches) closeMobileMoreSheet({ restoreFocus: false });
   });
   fitColumnsButton.addEventListener("click", () => {
-    resetVisibleColumnWidths();
+    const order = columnWidthsRestoredContext === columnRestoreContext();
+    void resetVisibleColumnWidths({ widths: !order, order });
   });
   document.querySelector("#collapse-all-columns").addEventListener("click", () => setAllColumnsCollapsed(true));
   document.querySelector("#expand-all-columns").addEventListener("click", () => setAllColumnsCollapsed(false));
@@ -54781,7 +54951,7 @@ function renderWorkspaceLoadError(error) {
   const message = document.createElement("p");
   message.textContent = detachedWorkboardRoute
     ? String(error?.message || "The Workboard could not be loaded.")
-    : `per codes could not load this workspace. ${String(error?.message || "Please try again.")}`;
+    : `Per Codes could not load this workspace. ${String(error?.message || "Please try again.")}`;
   const retry = document.createElement("button");
   retry.type = "button";
   retry.className = "toolbar-button";

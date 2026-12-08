@@ -1,18 +1,18 @@
-import {codeReferenceRequest, resolveCodeReference} from "./code-reference-resolution.js?v=2";
+import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=3";
 import { searchSpellingSuggestions } from "./search-relevance.js?v=20261110-general-provisions-v2";
 import { createPublicContentCache } from "./public-content-cache.js?v=1";
 import {
   searchWords,
   searchWordForms,
   intersect,
-  documentRecord,
   prepareLocalSearch,
   matchLocalSearch,
+  localSearchSnippet,
   localSearchPermits,
   finishLocalSearch,
   localSearchPage,
   offlineSectionMetadata,
-} from "./downloaded-library-core.js?v=15";
+} from "./downloaded-library-core.js?v=16";
 import {
   offlineAssetNamesForChapter,
   resolveOfflineSectionMetadata,
@@ -113,18 +113,50 @@ async function get(name, key) {
     db.close();
   }
 }
-async function put(name, values) {
+async function put(name, values, pending) {
   const db = await database();
   try {
-    const tx = db.transaction(name, "readwrite"),
+    const tx = db.transaction(pending ? [name, "metadata"] : name, "readwrite"),
       done = complete(tx),
       store = tx.objectStore(name);
     for (const [key, value] of values) store.put(value, key);
+    if (pending) saveProgress(tx, pending);
     await done;
   } finally {
     db.close();
   }
 }
+// The catalog and library descriptions are immutable for the generation.
+// Commit the small resume checkpoint in the same transaction as its data.
+function checkpoint({ generation, chaptersDone, partsDone, assets, figuresDone, sectionCount }) {
+  return { generation, chaptersDone, partsDone, assets, figuresDone, sectionCount };
+}
+function saveProgress(tx, pending) {
+  tx.objectStore("metadata").put(checkpoint(pending), "pending-progress");
+}
+async function readPending() {
+  const db = await database();
+  try {
+    const store = db.transaction("metadata").objectStore("metadata");
+    const [pending, progress] = await Promise.all([
+      request(store.get("pending")),
+      request(store.get("pending-progress")),
+    ]);
+    if (!pending || pending.generation !== progress?.generation) return pending;
+    return { ...pending, ...progress };
+  } finally {
+    db.close();
+  }
+}
+
+// Let all started writes settle before releasing the install lock on failure.
+async function readBatch(items, load) {
+  const results = await Promise.allSettled(items.map(load));
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
+  return results.map((result) => result.value);
+}
+
 const active = () => get("metadata", "active");
 const key = (generation, id) => [generation, id];
 const assetCache = (revision) =>
@@ -270,12 +302,13 @@ async function chapterDownload(summary, pin, signal, onPage) {
       "The chapter edition changed. Resume to check for a new package.",
     );
   const sections = chapter.sections.map((s) => ({ ...s }));
-  for (let start = 0; start < sections.length; start += 25) {
+  const pageSize = 25;
+  for (let start = 0; start < sections.length; start += pageSize) {
     const { chapter: page } = await json(
-      `${route}?bodyContract=2&include=body&bodyStart=${start}&bodyLimit=25&expectedCorpusRevision=${chapter.corpusRevision}&${pin}`,
+      `${route}?bodyContract=2&include=body&bodyStart=${start}&bodyLimit=${pageSize}&expectedCorpusRevision=${chapter.corpusRevision}&${pin}`,
       signal,
     );
-    const end = Math.min(start + 25, sections.length);
+    const end = Math.min(start + pageSize, sections.length);
     if (
       page?.corpusRevision !== chapter.corpusRevision ||
       page.codeVersion !== chapter.codeVersion ||
@@ -295,10 +328,11 @@ async function chapterDownload(summary, pin, signal, onPage) {
   }
   return { ...chapter, sections };
 }
-async function saveChapter(generation, chapter) {
+async function saveChapter(pending, chapter) {
+  const { generation } = pending;
   const db = await database();
   try {
-    const tx = db.transaction(["chapters", "sections"], "readwrite"),
+    const tx = db.transaction(["chapters", "sections", "metadata"], "readwrite"),
       done = complete(tx);
     const sections = chapter.sections.map(({ blocks, ...s }) => s);
     tx.objectStore("chapters").put(
@@ -307,7 +341,14 @@ async function saveChapter(generation, chapter) {
     );
     for (const section of chapter.sections) {
       // Rich text is stored once. Search uses the compact, canonical text index.
-      const value = { ...documentRecord(section, chapter) };
+      const value = {
+        ...section,
+        chapterID: chapter.id,
+        codePrefix: chapter.codePrefix,
+        codeVersion: chapter.codeVersion,
+        codeSectionID: chapter.codeSectionID,
+        chapterNumber: chapter.chapterNumber,
+      };
       delete value.plainText;
       tx.objectStore("sections").put(
         {
@@ -323,6 +364,7 @@ async function saveChapter(generation, chapter) {
         key(generation, section.id),
       );
     }
+    saveProgress(tx, pending);
     await done;
   } finally {
     db.close();
@@ -331,7 +373,7 @@ async function saveChapter(generation, chapter) {
 async function status() {
   const [record, pending] = await Promise.all([
     active(),
-    get("metadata", "pending"),
+    readPending(),
   ]);
   const { metadata, catalog, ...summary } = record || {};
   return {
@@ -372,13 +414,16 @@ async function install(id, signal) {
       )
         throw Error("The library was updated. Reload and resume the download.");
       const pin = `expectedPublicCorpusRevision=${manifest.corpusRevision}`;
-      let pending = await get("metadata", "pending");
+      let pending = await readPending();
       if (
         !pending &&
         (await active())?.indexRevision === manifest.indexRevision
       )
         return status();
       if (pending && pending.indexRevision !== manifest.indexRevision) {
+        // Invalidate the resume pointer before erasing its data. A network
+        // error or revision rollback must never resume a removed generation.
+        await put("metadata", [["pending", null], ["pending-progress", null]]);
         await eraseGeneration(pending.generation);
         pending = null;
         // Its figure cache is content-addressed; leave any revision still used by
@@ -427,6 +472,7 @@ async function install(id, signal) {
         await put("metadata", [["pending", pending]]);
       }
       const assets = new Set(pending.assets);
+      const chapterRevisions = new Map();
       for (const summary of pending.catalog) {
         signal.throwIfAborted();
         if (pending.chaptersDone.includes(String(summary.id))) continue;
@@ -446,11 +492,11 @@ async function install(id, signal) {
         offlineAssetNamesForChapter(chapter).forEach((name) =>
           assets.add(name),
         );
-        await saveChapter(pending.generation, chapter);
+        chapterRevisions.set(String(chapter.id), chapter.corpusRevision);
         pending.chaptersDone.push(String(summary.id));
         pending.sectionCount += chapter.sections.length;
         pending.assets = [...assets];
-        await put("metadata", [["pending", pending]]);
+        await saveChapter(pending, chapter);
         progress(
           id,
           "Downloading codes",
@@ -459,9 +505,9 @@ async function install(id, signal) {
           "chapters",
         );
       }
-      for (const part of manifest.parts) {
-        signal.throwIfAborted();
-        if (pending.partsDone.includes(part.sha256)) continue;
+      const completedParts = new Set(pending.partsDone);
+      const remainingParts = manifest.parts.filter((part) => !completedParts.has(part.sha256));
+      async function readPart(part) {
         const bytes = await fetchResponse(part.path, signal, (r) =>
           r.arrayBuffer(),
         );
@@ -473,22 +519,19 @@ async function install(id, signal) {
             "Search package validation failed. Resume to download this part again.",
           );
         if (part.kind === "reader-index") {
-          const chapter = (
-            await get("chapters", key(pending.generation, part.chapterID))
-          )?.value;
-          if (!chapter || chapter.corpusRevision !== part.corpusRevision)
+          const revision = chapterRevisions.get(String(part.chapterID)) ??
+            (await get("chapters", key(pending.generation, part.chapterID)))?.value?.corpusRevision;
+          if (!revision || revision !== part.corpusRevision)
             throw Error("Reader search revision differs from downloaded text.");
-          await put("reader-index", [
-            [
-              key(pending.generation, part.chapterID),
-              { generation: pending.generation, value: bytes },
-            ],
-          ]);
+          return [[
+            key(pending.generation, part.chapterID),
+            { generation: pending.generation, value: bytes },
+          ]];
         } else {
           const records = JSON.parse(new TextDecoder().decode(bytes));
           if (!Array.isArray(records) || records.length !== part.count)
             throw Error("Incomplete search package.");
-          const values = records.map((record) =>
+          return records.map((record) =>
             part.kind === "documents"
               ? [
                   key(pending.generation, record.id),
@@ -511,10 +554,23 @@ async function install(id, signal) {
                   },
                 ],
           );
-          await put(part.kind, values);
         }
-        pending.partsDone.push(part.sha256);
-        await put("metadata", [["pending", pending]]);
+      }
+      for (let offset = 0; offset < remainingParts.length;) {
+        signal.throwIfAborted();
+        const first = remainingParts[offset++];
+        const batch = [first];
+        // Compressed Reader indexes are independent. Keep large decoded
+        // document/posting parts to one at a time to bound worker memory.
+        while (
+          first.kind === "reader-index" &&
+          batch.length < 4 &&
+          remainingParts[offset]?.kind === first.kind
+        )
+          batch.push(remainingParts[offset++]);
+        const rows = (await readBatch(batch, readPart)).flat();
+        pending.partsDone.push(...batch.map((part) => part.sha256));
+        await put(first.kind, rows, pending);
         progress(
           id,
           "Preparing search",
@@ -524,8 +580,8 @@ async function install(id, signal) {
         );
       }
       const cache = await caches.open(assetCache(pending.assetRevision));
-      for (const name of pending.assets) {
-        signal.throwIfAborted();
+      const completedFigures = new Set(pending.figuresDone);
+      async function cacheFigure(name) {
         const path = `/code/assets/${encodeURIComponent(name)}?assetRevision=${pending.assetRevision}`;
         const cached = await cache.match(path);
         if (
@@ -551,9 +607,22 @@ async function install(id, signal) {
             );
           });
         }
-        if (!pending.figuresDone.includes(name)) pending.figuresDone.push(name);
-        if (pending.figuresDone.length % 20 === 0)
-          await put("metadata", [["pending", pending]]);
+      }
+      let savedFigures = completedFigures.size;
+      for (let index = 0; index < pending.assets.length; index += 4) {
+        signal.throwIfAborted();
+        const batch = pending.assets.slice(index, index + 4);
+        await readBatch(batch, cacheFigure);
+        for (const name of batch) {
+          if (!completedFigures.has(name)) {
+            completedFigures.add(name);
+            pending.figuresDone.push(name);
+          }
+        }
+        if (completedFigures.size - savedFigures >= 20) {
+          await put("metadata", [["pending-progress", checkpoint(pending)]]);
+          savedFigures = completedFigures.size;
+        }
         progress(
           id,
           "Downloading figures",
@@ -609,6 +678,7 @@ async function install(id, signal) {
               store = tx.objectStore("metadata");
             store.put(record, "active");
             store.delete("pending");
+            store.delete("pending-progress");
             await done;
           } finally {
             db.close();
@@ -673,6 +743,20 @@ async function posting(generation, word, numericPrefix) {
         values.add(id);
   return [...values].sort((a, b) => a - b);
 }
+async function addPageSnippets(page, context, generation, signal) {
+  if (!page.results.length || page.results[0].snippet !== undefined) return page;
+  signal.throwIfAborted();
+  const documents = await rows("documents", generation, page.results.map(result => result.id));
+  signal.throwIfAborted();
+  return {
+    ...page,
+    results: page.results.map((result, index) => ({
+      ...result,
+      snippet: localSearchSnippet(documents[index].value, context),
+    })),
+  };
+}
+
 async function search(url, m, signal) {
   const context = prepareLocalSearch(url, m.metadata);
   const pageParameters = new Set([
@@ -691,7 +775,7 @@ async function search(url, m, signal) {
   if (completedSearches.has(cacheKey)) {
     const matches = await completedSearches.get(cacheKey);
     signal.throwIfAborted();
-    return localSearchPage(matches, url, context);
+    return addPageSnippets(localSearchPage(matches, url, context), context, m.generation, signal);
   }
   const words = searchWords(context.matchQuery).filter((word) => word.length >= 2);
   if (context.query.length < 2 || !words.length)
@@ -756,6 +840,9 @@ async function search(url, m, signal) {
     ? candidateIDs.filter((id) => permittedIDs.has(id))
     : candidateIDs;
   const matches = [];
+  // The API returns at most 250 rows. Broad queries keep only the ranking
+  // data in the page cache and produce excerpts for the requested page.
+  const includeSnippet = ids.length <= 250;
   for (let start = 0; start < ids.length; start += 64) {
     signal.throwIfAborted();
     for (const row of await rows(
@@ -764,7 +851,7 @@ async function search(url, m, signal) {
       ids.slice(start, start + 64),
     )) {
       if (row) {
-        const match = matchLocalSearch(row.value, context);
+        const match = matchLocalSearch(row.value, context, { includeSnippet });
         if (match) matches.push(match);
       }
     }
@@ -790,7 +877,7 @@ async function search(url, m, signal) {
     }
     result.suggestions = searchSpellingSuggestions(context.query, terms);
   }
-  return result;
+  return addPageSnippets(result, context, m.generation, signal);
 }
 async function readerFind(chapter, url, m, signal) {
   const query = url.searchParams.get("readerSearch");
@@ -862,6 +949,8 @@ async function readerFind(chapter, url, m, signal) {
     },
   };
 }
+const resolveInstalledReference = createInstalledCodeReferenceResolver();
+
 async function referenceMetadataRecords(manifest, target) {
   const db = await database();
   try {
@@ -1007,7 +1096,7 @@ async function read(path, offline, signal) {
         };
       } else if (url.pathname === "/code/references/resolve") {
         const target = codeReferenceRequest(url.searchParams);
-        const {section, referenceTarget} = resolveCodeReference(await referenceMetadataRecords(m, target), target);
+        const {section, referenceTarget} = await resolveInstalledReference(m.generation, target, () => referenceMetadataRecords(m, target));
         payload = {section: {...offlineSectionMetadata(section, m.metadata, [target.version]),
           navigationChapterID: section.navigationChapterID || section.chapterID, referenceTarget}};
       } else if (url.pathname === "/code/sections/resolve") {

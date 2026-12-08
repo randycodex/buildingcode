@@ -1,3 +1,4 @@
+import {searchCitationQuery} from "../public/search-citation-query.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -53,7 +54,7 @@ assert.equal((await context.match("kept", { codeFilter: new Set(), normalizedQue
 assert.equal(closed, true);
 const searchStart = text.indexOf("async function offlineSearch(metadata, url)");
 const searchEnd = text.indexOf("\nexport async function offlineAPI", searchStart);
-const emptyContext = vm.createContext({ offlineSourceScope,
+const emptyContext = vm.createContext({ searchCitationQuery, offlineSourceScope,
   matchingOfflineSearchResults() { throw new Error("Empty scope opened cursor"); } });
 vm.runInContext(text.slice(searchStart, searchEnd) + "\nthis.search = offlineSearch;", emptyContext);
 assert.equal((await emptyContext.search(metadata, url([]))).results.length, 0);

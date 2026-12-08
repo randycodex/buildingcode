@@ -496,7 +496,7 @@ assert.deepEqual(boundedCitationAnalysis.controllingProvisions, [{
 }]);
 assert.deepEqual(boundedCitationAnalysis.unresolvedProjectFacts, []);
 assert.deepEqual(boundedCitationAnalysis.highValueFollowUpQuestions, []);
-assert.deepEqual(boundedCitationAnalysis.evidenceLimitations, ["per codes limited this answer to the enacted section identified by the user's exact citation."]);
+assert.deepEqual(boundedCitationAnalysis.evidenceLimitations, ["Per Codes limited this answer to the enacted section identified by the user's exact citation."]);
 // Replay the live failure's internal diagnostics through initial and revised
 // exact-citation formatting. Diagnostics must remain available to retrieval,
 // but cannot become claims in the user-facing answer.
@@ -572,7 +572,7 @@ assert.deepEqual(deterministicTurnAnalysis.unresolvedProjectFacts, [
 ]);
 assert.deepEqual(
   deterministicTurnAnalysis.evidenceLimitations,
-  ["per codes limited this answer to the enacted evidence assembled for the current question."],
+  ["Per Codes limited this answer to the enacted evidence assembled for the current question."],
   "Internal retrieval diagnostics must not become model-visible legal evidence limitations."
 );
 assert.doesNotThrow(
@@ -631,7 +631,7 @@ assert.deepEqual(
   }, boundedCitationAnalysis),
   {
     answerText: "Section 101.1 supplies the requested title.",
-    evidenceLimitations: ["per codes limited this answer to the enacted section identified by the user's exact citation."]
+    evidenceLimitations: ["Per Codes limited this answer to the enacted section identified by the user's exact citation."]
   },
   "An exact-citation answer must use the deterministic retrieval boundary instead of a model-invented limitation."
 );
@@ -669,7 +669,7 @@ assert.match(clientSource, /wireResearchDetailsMotion\(details, detailsBody\)/, 
 assert.match(clientSource, /wireResearchDetailsMotion\(details, list\)/, "The sources-used submenu does not use the shared disclosure motion.");
 assert.match(stylesSource, /\.research-details-motion > \.research-details-motion-body \{[\s\S]*?max-height 420ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/, "Research disclosures do not match the standard 420ms collapsible transition.");
 assert.match(clientSource, /renderResearchSource\(source, \{[\s\S]*?openInReader: true,[\s\S]*?anchorPaneID,[\s\S]*?projectID: conversation\.primaryProjectID \|\| ""/, "Answer source rows do not open directly in a Project-aware Reader.");
-assert.match(clientSource, /openSourceInReader\(source, options\.anchorPaneID, \{ projectID: options\.projectID \}\)/, "Answer source rows do not use the Project-aware search-free Reader path.");
+assert.match(clientSource, /openSourceInReader\(source, options\.anchorPaneID, \{ sourceSurface: "research", projectID: options\.projectID \}\)/, "Answer source rows do not use the Project-aware search-free Reader path.");
 assert.match(clientSource, /const exactSource = answerSources\.find[\s\S]*?openSourceInReader\(exactSource, options\.anchorPaneID \|\| "", \{[\s\S]*?projectID: options\.conversation\?\.primaryProjectID/, "Top citation chips do not open their exact Project-aware Reader source.");
 assert.match(clientSource, /openNotebookReference\(project, foundation, reference, selectCard, anchorPaneID, projectID\)[\s\S]*?openSourceInReader\([\s\S]*?anchorPaneID, \{ projectID/, "Notebook reference chips should open the Project-aware Reader without creating Search.");
 // Exercise the actual navigation flow instead of fixing its argument spelling
@@ -791,9 +791,10 @@ assert.match(stylesSource, /\.research-composer \.research-question-input \{[\s\
 assert.match(indexSource, /id="add-reader"[^>]*data-mobile-label="New reader"/, "The mobile Reader creation action lacks its distinct label.");
 assert.match(indexSource, /id="toggle-saved"[^>]*data-mobile-label="Evidence"/, "The mobile Saved action lacks its compact label.");
 assert.match(indexSource, /id="mobile-more"[\s\S]*?aria-haspopup="dialog"[\s\S]*?data-mobile-label="More"/, "The mobile dock lacks its More action.");
-assert.match(stylesSource, /@media \(max-width: 760px\) \{[\s\S]*?grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);[\s\S]*?#toggle-saved \{ order: 1; \}[\s\S]*?#mobile-more \{ order: 5; \}/, "The mobile dock is not a five-action layout.");
-assert.match(stylesSource, /\.topbar #fit-columns,[\s\S]*?\.topbar #collapse-readers,[\s\S]*?display: none !important;/, "Desktop column-layout controls remain visible in the mobile dock.");
-assert.match(functionSource(clientSource, "openMobileMoreSheet"), /workspace\.name[\s\S]*?"add workspace"[\s\S]*?"Context" : "Facts"[\s\S]*?"Notebook"[\s\S]*?"Report"[\s\S]*?"Settings"/, "The mobile More sheet must expose workspace switching, project tools and Settings.");
+assert.match(stylesSource, /@media \(max-width: 760px\) \{[\s\S]*?grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);[\s\S]*?#mobile-more \{ order: 5; \}/, "The mobile dock is not a five-action layout.");
+assert.match(indexSource, /class="workflow-layout-actions" role="group" aria-label="Column layout" hidden>[\s\S]*?id="fit-columns"/);
+assert.match(stylesSource, /@media \(max-width: 760px\) \{[\s\S]*?\.workspace-shell\.has-no-workspace \.topbar \.workflow-layout-actions:not\(:has\(button:not\(:disabled\)\)\) \{ display: none;/, "The narrow dock must hide inactive layout controls without an open workspace.");
+assert.match(functionSource(clientSource, "openMobileMoreSheet"), /workspace\.name[\s\S]*?"add workspace"[\s\S]*?"Context" : "Facts"[\s\S]*?"Notes"[\s\S]*?"Report"[\s\S]*?"Settings"/, "The mobile More sheet must expose workspace switching, project tools and Settings.");
 await import("./reader-navigation-menu-contract.mjs");
 assert.match(clientSource, /if \(!readerChapterMenu\) \{[\s\S]*?event\.key === "Escape"[\s\S]*?closeMenu\(\);[\s\S]*?trigger\.focus\(\{ preventScroll: true \}\)/, "Escape does not close an enhanced select and restore trigger focus.");
 

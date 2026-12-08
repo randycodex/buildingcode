@@ -341,7 +341,8 @@ const refreshedOccupancy = find(factsRoot,node=>node.attributes['aria-label']===
 refreshedOccupancy.value='R-3'; refreshedOccupancy.handlers.input();
 assert.equal(factsEditor.refresh({...alpha,address:'Do not overwrite'}),false,'A refresh preserves pending fact edits.');
 await factsEditor.flush();
-assert.equal(find(factsRoot, node => node.className === "saved-project-refresh-facts"), undefined);
+const propertyHeading = find(factsRoot, node => node.className === "saved-project-structured-group-heading");
+assert.ok(find(propertyHeading, node => node.className === "saved-project-refresh-facts"), "Zoning exposes the ZoLa refresh action alongside Property.");
 failWrite = true; narrative.value = "Retry context";
 await assert.rejects(contextEditor.flush(), /Write failed/);
 failWrite = false; await contextEditor.flush();

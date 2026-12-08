@@ -58,6 +58,7 @@ enum NativePrivateCachePolicy {
  static func requiresInvalidation(after e: Error) -> Bool { !permitsOfflineFallback(after: e) }
 }
 @MainActor final class Library {
+ var privateRequestIdentity: Account? = Account()
  var activeResearchConversationID: String? = "conversation"
  var researchHistoryProjectFilter = "all"; var researchHistoryIsPresented = false
  var reads: [CheckedContinuation<ResearchConversation, Error>] = []
@@ -84,6 +85,7 @@ enum NativePrivateCachePolicy {
  var selectedHistoryIDs: Set<String> = []; var isDeletingHistoryBatch = false
  var historyHasMore = false; var historyLegacySummaries: [ResearchConversationSummary]?
  var isLoadingMoreHistory = false; var historyLoadedFilterKey: String?
+ var historyLastNetworkLoad: (filterKey: String, completedAt: Date)?
  ${property('historyProjectID')}
  ${property('historyFilterKey')}
  var isLoadingHistory = false; var isLoadingConversation = false
@@ -101,6 +103,8 @@ enum NativePrivateCachePolicy {
  func publish(_ c: ResearchConversation) { conversation = c; cacheConversation(c) }
  ${method('loadHistory(forceNetwork:')}
  ${method('loadMoreHistory()')}
+ ${method('retainQuestionOnServer(_ attempt:')}
+ func publishLoadedConversation(_ loaded: ResearchConversation) { conversation = loaded }
  ${method('loadConversation(id:')}
  ${method('cacheConversation(_ conversation:')}
 }

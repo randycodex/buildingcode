@@ -318,6 +318,7 @@ extension View {
         let inset = CodeScreenMetrics.floatingTabNavigationInset
         return padding(.horizontal, inset)
             .environment(\.tabNavigationHorizontalInset, inset)
+            .background(CodeAppBackdrop.color.ignoresSafeArea())
     }
 
     func codeTabAlignedHorizontalPadding() -> some View {

@@ -13,7 +13,9 @@ const routes = new Map([
 ]);
 const server = http.createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
-  const file = routes.get(path);
+  const modulePath = path.replace(/^\/web\//, "/");
+  const file = routes.get(path) ?? (/^\/[a-z][a-z0-9-]*\.js$/.test(modulePath) && !["/review-ui.js", "/runner.js"].includes(path)
+    ? new URL("../public" + modulePath, import.meta.url) : null);
   if (request.method !== "GET" || (!file && path !== "/review-ui.js")) {
     response.writeHead(404).end();
     return;

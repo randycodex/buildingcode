@@ -120,10 +120,14 @@ try {
   // An older client may replay a save committed before revision notification was atomic.
   const revision = async () => (await request("/projects/artifacts/checkpoint", {projectIDs: ["project-b"]})).json.projects[0].revision;
   const beforeRepair = await revision();
-  await adapter.withMutation(store => {
-    const saved = store.foundationArtifactsByUserID[userID].find(item => item.envelope.id === recoveredID);
-    delete saved.payload._saveReceipt.revisionCommitted;
-  });
+  if (adapter.clearNotebookRevisionReceiptForTest) {
+    await adapter.clearNotebookRevisionReceiptForTest(userID, recoveredID);
+  } else {
+    await adapter.withMutation(store => {
+      const saved = store.foundationArtifactsByUserID[userID].find(item => item.envelope.id === recoveredID);
+      delete saved.payload._saveReceipt.revisionCommitted;
+    });
+  }
   const legacyRetries = await Promise.all([request("/notebook/cards/save", createDraft), request("/notebook/cards/save", createDraft)]);
   assert(legacyRetries.every(result => result.status === 200 && result.json.replayed));
   assert.equal(await revision(), beforeRepair + 1, "Concurrent replays must publish the legacy revision once");

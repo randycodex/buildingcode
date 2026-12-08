@@ -9,7 +9,7 @@ const showEvidence = () => { document.querySelector("#evidence").textContent = J
 async function check(name, action) {
   const row = document.createElement("li"); results.append(row); row.textContent = name;
   try { await action(); row.className = "pass"; row.textContent = `PASS — ${name}`; evidence.cases.push({ name, passed: true }); }
-  catch (error) { row.className = "fail"; row.textContent = `FAIL — ${name}: ${error.message}`; evidence.cases.push({ name, passed: false, message: error.message }); throw error; }
+  catch (error) { console.error(error.stack || error.message); row.className = "fail"; row.textContent = `FAIL — ${name}: ${error.message}`; evidence.cases.push({ name, passed: false, message: error.message }); throw error; }
   finally { showEvidence(); }
 }
 async function installedChapterIDs() {
@@ -31,17 +31,32 @@ async function verifyInstalledFigure(label) {
   evidence.figures.push({ label, url, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight });
 }
 async function requireFixtureWorker() {
-  await navigator.serviceWorker.register("/service-worker.js");
+  const registration = await navigator.serviceWorker.register("/service-worker.js");
+  const installing = registration.installing;
+  if (installing) {
+    await new Promise((resolve, reject) => {
+      const check = () => {
+        if (installing.state === "activated") resolve();
+        if (installing.state === "redundant") reject(new Error("Offline app installation failed"));
+      };
+      installing.addEventListener("statechange", check);
+      check();
+    });
+  }
   await navigator.serviceWorker.ready;
-  if (!navigator.serviceWorker.controller) await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Fixture service worker did not take control")), 10000);
-    navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(timeout); resolve(); }, { once: true });
-  });
+  if (navigator.serviceWorker.controller) return true;
+  // First installation controls the next navigation. The app keeps already-open tabs on their existing generation.
+  if (sessionStorage.getItem("resume-installer-checks")) throw new Error("Reloaded fixture is still uncontrolled");
+  sessionStorage.setItem("resume-installer-checks", "1");
+  location.reload();
+  return false;
 }
 document.querySelector("#checks").addEventListener("click", async event => {
   event.target.disabled = true;
   try {
-    await requireFixtureWorker();
+    status.textContent = "Preparing offline app…";
+    if (!await requireFixtureWorker()) return;
+    sessionStorage.removeItem("resume-installer-checks");
     await mode("synthetic");
     await check("Install complete current and historical chapter bodies", async () => {
       const installed = await storage.downloadOfflineLibrary({ onProgress: progress });
@@ -132,3 +147,5 @@ document.querySelector("#cleanup").addEventListener("click", async () => {
     status.textContent = "Test origin cleaned: public caches, synthetic drafts and service worker removed";
   } catch (error) { status.textContent = error.message; }
 });
+
+if (sessionStorage.getItem("resume-installer-checks")) document.querySelector("#checks").click();

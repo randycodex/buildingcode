@@ -30,16 +30,17 @@ let choice='new',offered,inserted=0,saved=0;
 const target={id:'hidden-current',title:'Hidden current Note'};
 const destination=vm.createContext({workspaceProject:()=>({id:'project'}),captureAccountRequest:()=>({userID:'owner'}),
  activeWorkspaceID:'workspace',state:{},isCurrentAccountRequest:()=>true,researchProjectID:p=>p.id,
- notebookMounts:new Map([['project',{insertionTarget:()=>target,insertLinkedReference:async()=>inserted++}]]),
+ selectedResearchNoteColumn:()=>null,loadInitialNotebookCardList:async()=>({cards:[target]}),
+ appendResearchReferenceToNote:async(_project,destination)=>{assert.equal(destination.card.id,target.id);inserted++;return target;},rememberWorkingResearchNote(){},
  openWebWarning:async options=>{offered=options;return choice;},evidenceComments:()=>[],detailNoteValueForTarget:()=>'',
  researchCodeEdition:()=> '2022',crypto:{randomUUID:()=> 'passage'},navigator:{onLine:true},emptyNotebookDocument:()=>({document:[]}),
  notebookReferenceBlocks:()=>[],generatedNoteTitle:x=>x,postResearch:async()=>{saved++;return {card:{id:'new'}};},
  requireCurrentAccountRequest(){},saveNotebookCardSnapshot:async()=>{},publishSavedNotebookCard:()=>{},showNotebookSavedLink(){}});
-vm.runInContext(extract('async function addPassageToNotebook(','function renderInlineCommentBox('),destination);
+vm.runInContext(app.slice(app.indexOf('async function chooseResearchNoteDestination('),app.indexOf('\n}',app.indexOf('async function chooseResearchNoteDestination('))+2)+'\n'+extract('async function addPassageToNotebook(','function renderInlineCommentBox('),destination);
 const anchor={isConnected:true,closest:()=>null};
 await destination.addPassageToNotebook(anchor,{sectionID:'1',title:'Occupant load',codePrefix:'BC'},'Exact passage');
 assert.equal(offered.choices.length,2);assert.match(offered.choices[0].label,/Hidden current Note/);assert.equal(saved,1);assert.equal(inserted,0);
-choice='current';await destination.addPassageToNotebook(anchor,{sectionID:'1'},'Exact passage');assert.equal(inserted,1);
+choice=target.id;await destination.addPassageToNotebook(anchor,{sectionID:'1'},'Exact passage');assert.equal(inserted,1);
 choice=false;await destination.addPassageToNotebook(anchor,{sectionID:'1'},'Exact passage');assert.equal(saved,1);assert.equal(inserted,1);
 
 const status={dataset:{},textContent:'',children:[],append(...children){this.children.push(...children);}};
@@ -61,7 +62,7 @@ let pendingList,flushed=false,openedNote,switchedWorkspace;
 const element=()=>({children:[],dataset:{},setAttribute(){},append(...nodes){this.children.push(...nodes);},addEventListener(name,fn){this[name]=fn;}});
 const pendingContext=vm.createContext({captureAccountRequest:()=>({userID:'owner'}),requireCurrentAccountRequest(){},isCurrentAccountRequest:()=>true,
  pendingSyncItems:async()=>['one','two'].map(id=>({kind:'draft',id,projectID:'canonical-project',title:id,project:'Project',reason:'Waiting'})),
- document:{createElement:element},showWebNotice:async(_title,_message,{content})=>{pendingList=content;},
+ window:{addEventListener(){},removeEventListener(){}},notebookPendingDraftCount:2,document:{createElement:element},showWebNotice:async(_title,_message,{content})=>{pendingList=content;},
  flushPendingNotebookDrafts:async()=>{flushed=true;},loadNotebookDraft:async()=>flushed?null:{},pendingNotebookDraftReason:()=> 'Waiting',
  activeWebWarningClose(){},currentContentSummary:()=>({projects:[{id:'raw-project',clientID:'canonical-project'}]}),researchProjectID:p=>p.clientID,
  projectRecordID:p=>p.id,visibleWorkspaceRecords:()=>[{id:'workspace',projectID:'raw-project'}],activeWorkspaceID:'other',

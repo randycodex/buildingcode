@@ -47,7 +47,7 @@ const track = { dataset: {}, clientWidth: 2403, inert: false, querySelector: () 
   querySelectorAll: selector => selector.includes('.pane-divider') ? Array.from({length: panels.filter(p=>!p.classList.contains('is-workflow-hidden')).length+1},()=>({getBoundingClientRect:()=>({width:1})})) : panels };
 const collapsed = new Set();
 const assistantRailExpansion = 228;
-const context = vm.createContext({notebookReferenceTransition:undefined, workspaceColumnExpansion: undefined, workspaceResumeReady:true, state, track, activeWorkspaceID: 'test', window: { innerWidth: 2403 }, researchColumnsLayout,
+const context = vm.createContext({columnWidthsRestoredContext:"",updateWorkspaceLayoutControls(){},notebookReferenceTransition:undefined, workspaceColumnExpansion: undefined, workspaceResumeReady:true, state, track, activeWorkspaceID: 'test', window: { innerWidth: 2403 }, researchColumnsLayout,
   currentColumnWorkflowView: () => workflow, assistantHistoryWidth: 400, assistantRailExpansion,
   activePaneIDs: () => panels.map(panel => panel.dataset.paneId),
   workflowPaneIsVisible: id => !panels.find(panel => panel.dataset.paneId === id)?.classList.contains('is-workflow-hidden'),
@@ -164,7 +164,7 @@ assert.equal(state.researchColumnWidthsManual, false, 'An explicit layout reset 
 
 // Reset layout must leave manual sizing and fill the desk again. Retain the
 // collapsed rails and widths saved in other views, including grouped columns.
-vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','resetVisibleColumnWidths'].map(actual).join('\n'), context);
+vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','restoreDefaultColumnOrder','resetVisibleColumnWidths'].map(actual).join('\n'), context);
 Object.assign(context, {
   reportScreen: null,
   columnGroupingEnabled: true,
@@ -230,7 +230,7 @@ console.log('Reset layout passed: clears manual widths, fills available space, r
     currentColumnWorkflowView:()=> 'research',workflowPaneIsVisible:()=>true,reportScreen:{close(){active.splice(active.indexOf(defaults.at(-1)),1);}},
     defaultActivePaneIDs:()=>[...active],saveWorkspaceState(){},
     workspacePaneDescriptors:()=>active.filter(id=>id!==defaults.at(-1)).map(id=>({id,close(){active.splice(active.indexOf(id),1);}}))});
-  vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','closeAllColumns','appendPaneIfMissing'].map(actual).join('\n'),closeContext);
+  vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','restoreDefaultColumnOrder','closeAllColumns','appendPaneIfMissing'].map(actual).join('\n'),closeContext);
   assert.equal(await closeContext.closeAllColumns(),true);
   assert.deepEqual(Array.from(workspace.paneOrder),[]);
   for (const id of [...defaults].reverse()) {active.push(id);closeContext.appendPaneIfMissing(id);}

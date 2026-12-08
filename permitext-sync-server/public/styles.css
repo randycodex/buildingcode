@@ -14978,8 +14978,7 @@ html body .saved-project-summary textarea.saved-project-fact-input.saved-project
   line-height: 1.2;
 }
 
-.notebook-reference-chip > :is(.notebook-passage-source, .notebook-passage-toggle):hover {
-  background: var(--menu-highlight);
+.notebook-reference-chip > .notebook-passage-toggle:is(:hover, :focus-visible) {
   color: var(--text-primary);
 }
 
@@ -15008,6 +15007,21 @@ html body .saved-project-summary textarea.saved-project-fact-input.saved-project
 
 .notebook-reference-chip[data-reference-code-theme] :is(.notebook-reference-meta, .notebook-reference-title) {
   color: var(--code-accent);
+}
+
+.notebook-reference-chip > .notebook-passage-source:is(:hover, :focus-visible) .notebook-reference-title {
+  color: color-mix(in srgb, var(--code-accent, var(--project-color, var(--text-primary))) 55%, var(--text-primary));
+}
+
+.workspace-panel.reader-tab-drop-target {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.result-ordinal {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: .45em;
 }
 
 .notebook-reference-chip:focus-visible,
@@ -17416,53 +17430,6 @@ body .panel-track > article.workspace-panel:not(.reader-panel):not(.section-deta
   .code-question-legacy-filters select { flex: 1 1 100%; }
   .code-question-legacy-migration dl { grid-template-columns: 1fr; }
 }
-.mobile-web-message {
-  display: none;
-}
-
-@media (max-width: 767px) and (pointer: coarse) {
-  body > .workspace-shell,
-  body > .web-warning-backdrop,
-  body > .web-prompt-backdrop {
-    display: none !important;
-  }
-
-  .mobile-web-message {
-    min-height: 100dvh;
-    display: grid;
-    place-items: center;
-    padding: 32px;
-    background: var(--background);
-    color: var(--text-primary);
-    text-align: center;
-  }
-
-  .mobile-web-message > div {
-    width: min(100%, 28rem);
-  }
-
-  .mobile-web-message button,
-  .mobile-web-message a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin: 12px 6px;
-    color: inherit;
-    font: inherit;
-  }
-
-  .mobile-web-message h1 {
-    margin: 22px 0 10px;
-    font: 650 1.65rem/1.18 var(--ui-font-family);
-  }
-
-  .mobile-web-message p {
-    margin: 0;
-    color: var(--text-secondary);
-    font: 450 1rem/1.5 var(--ui-font-family);
-  }
-}
-
 /* A collapsed Project section must also leave layout and keyboard navigation. */
 .project-section-motion-body[hidden] { display: none !important; }
 

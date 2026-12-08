@@ -333,14 +333,14 @@ orderContext.columnGroupingEnabled = true;
 
 // Reset updates the future expanded widths without changing visibility or group membership.
 const resetState = { paneWeights: { a: 950, b: 820 }, collapsedPaneIDs: ['a'], columnGroups: [{ id: 'g', paneIDs: ['b'], collapsed: true }] };
-const resetContext = vm.createContext({
+const resetContext = vm.createContext({columnWidthsRestoredContext:"",updateWorkspaceLayoutControls(){},
   columnGroupingEnabled: true,
   state: resetState, track: { scrollLeft: 0, scrollWidth: 1200, clientWidth: 1000, querySelector: () => null, querySelectorAll: () => [] },
   reportScreen: null, workflowPaneIsVisible:()=>true, currentColumnWorkflowView:()=> 'research', workspaceColumnExpansion: null, syncResearchColumnLayout() {},
   activePaneIDs: () => ['a', 'b'], defaultActivePaneIDs: () => ['a', 'b'], defaultPaneWidthForID: () => 600,
   saveWorkspaceState() {}, appendPaneSequence() {}, captureWorkspaceColumnMotion:()=>null, animateWorkspaceColumnMotion() {}
 });
-vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs'].map(actual).join('\n') + '\nasync ' + actual('resetVisibleColumnWidths'), resetContext);
+vm.runInContext(['isProjectReportDraftPaneID','workspaceColumnRank','orderedWorkspaceColumnIDs','restoreDefaultColumnOrder'].map(actual).join('\n') + '\nasync ' + actual('resetVisibleColumnWidths'), resetContext);
 await resetContext.resetVisibleColumnWidths();
 assert.deepEqual(JSON.parse(JSON.stringify(resetState.paneWeights)), { a: 600, b: 600 });
 assert.deepEqual(resetState.collapsedPaneIDs, ['a']);

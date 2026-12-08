@@ -1,4 +1,4 @@
-const baseURL = process.env.PERMITEXT_SYNC_PRODUCTION_URL || "https://permitext-sync.vercel.app";
+const baseURL = process.env.PERMITEXT_SYNC_PRODUCTION_URL || "https://per.codes";
 const expectedAppID = process.env.PERMITEXT_SYNC_EXPECTED_AASA_APP_ID || "";
 
 function assert(condition, message) {
@@ -10,12 +10,12 @@ function assert(condition, message) {
 async function main() {
   const normalizedBaseURL = baseURL.replace(/\/+$/, "");
   const response = await fetch(`${normalizedBaseURL}/.well-known/apple-app-site-association`);
+  assert(response.ok, `AASA check failed with HTTP ${response.status}.`);
   const text = await response.text();
   const json = text ? JSON.parse(text) : null;
   const apps = Array.isArray(json?.webcredentials?.apps) ? json.webcredentials.apps : [];
   const applinkDetails = Array.isArray(json?.applinks?.details) ? json.applinks.details : [];
 
-  assert(response.ok, `AASA check failed with HTTP ${response.status}.`);
   assert(apps.length > 0, "AASA webcredentials.apps is empty.");
   assert(
     applinkDetails.some((detail) => detail.paths?.includes("/open/section/*")),

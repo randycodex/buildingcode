@@ -56,7 +56,7 @@ assert(!webIndex.includes('data-profile-edit="publicUsername"'));
 assert(!webApp.includes('name="publicUsername"'));
 assert(!iosSettings.includes('TextField("Username'));
 assert(!iosSettings.includes('Text("@\\(username)")'));
-assert(webApp.includes('accountIdentityName.textContent = account.displayName || "per codes account"'));
+assert(webApp.includes('accountIdentityName.textContent = account.displayName || "Per Codes account"'));
 assert(webApp.includes('accountIdentityEmail.textContent = account.email || "Email unavailable"'));
 assert(webApp.includes('accountCopy.textContent = account ? "" : settingsAccountSummary(null)'));
 assert(webApp.includes('replaceActiveAccount(null);\n      panel.closest(".account-dialog")?.close();'));
@@ -66,7 +66,7 @@ assert(webApp.includes('panel.querySelector(".panel-header")?.remove()'));
 assert(webApp.includes('dialog.className = "account-dialog account-screen"'));
 assert.match(webApp, /dialog\.setAttribute\("aria-label", [^\n]*"Settings workspace"\)/);
 assert(!webApp.includes("account-welcome-close"));
-assert(webApp.includes('document.querySelector(".workspace-shell").append(dialog)'));
+assert(webApp.includes('(mount || document.querySelector(".workspace-shell")).append(dialog)'));
 
 const lifetimePro = settingsPlanCopy({ pro: true, source: "lifetimeGrant" });
 assert.equal(lifetimePro.title, "Lifetime Pro");

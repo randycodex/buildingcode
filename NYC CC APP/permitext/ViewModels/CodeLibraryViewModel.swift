@@ -1147,19 +1147,22 @@ final class CodeLibraryViewModel: ObservableObject {
         let contentRevision = searchContentRevision
         Task.detached(priority: .utility) { [weak self, weak owner] in
             let detail: ReaderSectionDetail?
+            let text: String?
             if let authoredStore {
-                detail = authoredStore.sectionDetail(sectionID: visit.sectionID)
+                detail = nil
+                text = authoredStore.historyPassageText(sectionID: visit.sectionID)
             } else if let sqliteLoader {
                 detail = try? await sqliteLoader.sectionDetail(sectionID: visit.sectionID)
+                text = detail?.officialText
             } else {
                 return
             }
-            guard let detail else { return }
-            let preview = Self.makeSectionPreviewSnippet(from: detail.officialText)
+            guard let text else { return }
+            let preview = Self.makeSectionPreviewSnippet(from: text)
             await MainActor.run { [weak self, weak owner] in
                 guard let self, let owner, self.privateSessionID == readerSession,
                       owner.privateSessionID == ownerSession, (self.sharedAccountLibrary ?? self) === owner else { return }
-                if self.searchContentRevision == contentRevision {
+                if let detail, self.searchContentRevision == contentRevision {
                     self.storeSectionDetailInCache(detail, sectionID: visit.sectionID)
                 }
                 owner.fillRecentlyViewedPreview(preview, for: visit, projectID: projectID)
@@ -4568,21 +4571,34 @@ final class CodeLibraryViewModel: ObservableObject {
         guard let signedInAccount else {
             throw ProjectHubLoadError.signInRequired
         }
+        let identity = privateRequestIdentity
         let data = try await accountBackendClient.projectReportFile(
             account: signedInAccount,
             projectID: projectID,
             generatedReportID: file.generatedReportID
         )
-        let digest = SHA256.hash(data: data)
-            .map { String(format: "%02x", $0) }
-            .joined()
-        guard digest == file.contentHash else {
-            throw URLError(.cannotDecodeContentData)
-        }
-        return try writeProjectReportPDF(data, title: projectName, version: file.reportVersion)
+        return try await prepareProjectReportPDF(data, title: projectName, version: file.reportVersion,
+                                                 expectedHash: file.contentHash, identity: identity)
     }
 
-    private func writeProjectReportPDF(_ data: Data, title: String, version: Int) throws -> URL {
+    private func prepareProjectReportPDF(_ data: Data, title: String, version: Int, expectedHash: String? = nil,
+                                         identity: NativePrivateRequestIdentity?) async throws -> URL {
+        guard identity == privateRequestIdentity, !Task.isCancelled else { throw CancellationError() }
+        let url = try await Task.detached(priority: .userInitiated) {
+            if let expectedHash {
+                let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+                guard digest == expectedHash else { throw URLError(.cannotDecodeContentData) }
+            }
+            return try Self.writeProjectReportPDF(data, title: title, version: version)
+        }.value
+        guard identity == privateRequestIdentity, !Task.isCancelled else {
+            removeTemporaryPDF(url)
+            throw CancellationError()
+        }
+        return url
+    }
+
+    private nonisolated static func writeProjectReportPDF(_ data: Data, title: String, version: Int) throws -> URL {
         let safeName = title
             .replacingOccurrences(
                 of: #"[^a-zA-Z0-9]+"#,
@@ -4597,7 +4613,12 @@ final class CodeLibraryViewModel: ObservableObject {
             .appendingPathComponent("per-codes-report-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("\(fileName)-v\(version).pdf")
-        try data.write(to: url, options: .atomic)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            throw error
+        }
         return url
     }
 
@@ -4623,12 +4644,16 @@ final class CodeLibraryViewModel: ObservableObject {
         if let file = storedPDFs.first(where: { $0.format == "web-pdf" }) ?? storedPDFs.first {
             let url = try await organizationProjectReportURL(
                 projectID: manifest.project.id, projectName: manifest.title, file: file)
-            guard identity == privateRequestIdentity, !Task.isCancelled else { throw CancellationError() }
+            guard identity == privateRequestIdentity, !Task.isCancelled else {
+                removeTemporaryPDF(url)
+                throw CancellationError()
+            }
             return url
         }
         let data = try await accountBackendClient.renderProjectReportPDF(account: signedInAccount, manifestID: manifest.id)
         guard identity == privateRequestIdentity, !Task.isCancelled else { throw CancellationError() }
-        return try writeProjectReportPDF(data, title: manifest.title, version: manifest.reportVersion)
+        return try await prepareProjectReportPDF(data, title: manifest.title, version: manifest.reportVersion,
+                                                 identity: identity)
     }
 
     private func denyIfNeeded(_ decision: EntitlementDecision) -> Bool {
@@ -7041,7 +7066,6 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    @discardableResult
     func dismissSavedRemovalUndo() {
         removedSavedPassages = []
         savedRemovalUndoFailed = false

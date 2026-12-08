@@ -40,10 +40,10 @@ assert(iosApp.includes('.accessibilityLabel(projectScoped ? "Project" : "Saved")
   "The main shell names the scoped Project and the unscoped Saved collection explicitly.");
 assert.doesNotMatch(iosApp, /\.accessibilityLabel\("Projects"\)/);
 assert.match(iosSaved, /private var screenTitle: String \{ onOpenProject == nil \? "Saved" : "Projects" \}/);
-assert.match(iosSaved, /CodeTopContentFade\(title: screenTitle/);
+assert.match(iosSaved, /\.codePinnedTopBar \{\s*pinnedSavedHeader/);
 assert.match(iosSaved, /private var pinnedSavedHeader[\s\S]*?CodeScreenTitleRow\(title: screenTitle/);
 assert.match(iosSaved, /CodeScreenTitleRow\(title: "Saved"/);
-assert.match(iosSaved, /private var projectTilesSection[\s\S]*?folderGrid\(projectFolders\)/);
+assert.match(iosSaved, /if showsProjectsSection \{ folderGrid\(projectFolders\)/);
 assert.match(iosSaved, /NavigationLink \{\s*ProjectView\(folderID: folder\.id\)\s*\.id\(library\.privateSessionID\)/);
 assert.match(iosSaved, /CodeScreenSectionEyebrow\(text: "References"/);
 assert.match(iosSaved, /private var savedBookmarkList[\s\S]*?NavigationLink \{[\s\S]*?bookmarkDestination\(for: bookmark\)/);
@@ -68,11 +68,11 @@ assert.match(iosResearch, /Confirm Current Project/);
 assert.match(iosResearchModels, /struct ResearchProjectContextReviewRequest/);
 assert.match(iosResearch, /researchSendIsBlocked/);
 assert.match(iosResearch, /Button \{[\s\S]*?onOpenCitation\(citation\)/);
-assert(iosResearch.includes('.accessibilityLabel("Open \\(citationAccessibilityLabel(citation)) in Reader")'));
+assert.match(iosResearch, /onOpenCitation\(citation\)[\s\S]*?\.accessibilityHint\("Opens in Reader"\)[\s\S]*?citationAccessibilityIdentifier\(citation\)/);
 for (const label of [
   "What the cited evidence establishes",
   "Assumptions used",
-  "Project details that may affect the answer",
+  "Project facts still needed",
   "Limits of this answer",
   "Questions that would materially advance this answer",
   "Related evidence to add",
@@ -80,16 +80,16 @@ for (const label of [
 ]) {
   assert(iosResearch.includes(label), `iPhone Research is missing ${label}.`);
 }
-assert.match(iosResearch, /answerSection\("Project details that may affect the answer", items: answer\.missingFacts\)/);
+assert.match(iosResearch, /if !answer\.missingFacts\.isEmpty[\s\S]*?Text\("Project facts still needed"\)[\s\S]*?ForEach\(Array\(answer\.missingFacts/);
 for (const field of ["sectionID", "sourceIDs", "relevance", "codeVersion", "codeEdition", "corpusLabel", "evidenceRole"]) {
   assert(iosResearchModels.includes(`var ${field}:`), `iPhone citation model is missing ${field}.`);
 }
-assert.match(iosViewModel, /func openResearchCitation\(sectionID: Int64, codeVersion: String\?\)/);
+assert.match(iosResearch, /func openCitation\(_ citation: ResearchCitation[\s\S]*?SearchReaderRoute\(sectionID: resolvedSectionID, sourceVersion: citation\.codeVersion\)/);
 assert.match(iosViewModel, /pendingDeepLinkedSectionID = sectionID[\s\S]*?selectedTab = \.search/);
 assert.match(iosViewModel, /func reviewResearchProjectContext\(/);
-assert.match(iosNotebook, /\.navigationTitle\(projectName\)/);
+assert.match(iosNotebook, /\.navigationTitle\("Notes"\)/);
 
-assert.match(iosSaved, /projectSectionScreen\(title: "Reports"/);
+assert.match(iosSaved, /ProjectSectionScreen\(title: "Reports"/);
 assert.match(iosSaved, /isProjectReportBuilding \? "Opening PDF…" : "Open PDF"/);
 assert.match(iosSaved, /library\.projectReportPDF\(manifestID: report\.id\)/);
 assert.doesNotMatch(iosSaved, /projectHubSection\(title: "Exports"|Create & Save iOS PDF/);

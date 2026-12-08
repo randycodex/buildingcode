@@ -5,6 +5,7 @@ import {parseFragment} from 'parse5';
 import {notebookBlocksFromSourceElement,notebookContentText} from '../public/notebook-content.js';
 import {validateNotebookDocument,renderNotebookDocumentHTML,notebookManifestItem} from '../notebook-contract.mjs';
 import {immutableReportManifest} from '../report-contract.mjs';
+import {createReportInsertion} from '../public/report-outline.js';
 import {renderReportPDF} from '../report-pdf.mjs';
 import {getDocument,OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 
@@ -14,20 +15,20 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function harness() {
   let release;
   const preparing=new Promise(resolve=>release=resolve);
-  const c=vm.createContext({structuredClone,disposed:false,requestIdentity:{},requestWorkspaceID:'w',activeWorkspaceID:'w',
+  const c=vm.createContext({structuredClone,createReportInsertion,pageEditor:{finish(){}},outlineController:null,disposed:false,requestIdentity:{},requestWorkspaceID:'w',activeWorkspaceID:'w',
     isCurrentAccountRequest:()=>true,accountContextChangedError:()=>Error('Context changed'),
     activeDraft:{id:'',version:0,introduction:'Synthetic report',blocks:[]},generatingReport:false,deletingReport:false,
     dirty:true,projectID:'project',selectedReportTemplateID:'permitext-standard',history:[],identity:{},calls:[],message:'',
     saveDraft:async()=>{c.activeDraft.id ||= 'assigned-on-first-save';c.activeDraft.version++;c.dirty=false;return true;},
     prepareReportNoteSources:async()=>{await preparing;if(c.fail)throw Error('Note unavailable');},
-    appendUniqueReportSources:(draft,sources)=>draft.blocks.push(...sources),setDirty:()=>{c.dirty=true;},
+    appendUniqueReportSources:(draft,sources)=>{draft.blocks.push(...sources);return sources;},setDirty:()=>{c.dirty=true;},
     renderWorkspaceContent(){},paintExportState(){},clearStatus(){c.message='';},showStatusError:m=>{c.message=m;},
     reportRequest:async(path,body)=>{c.calls.push({path,body:structuredClone(body),blocks:structuredClone(c.activeDraft.blocks)});
       return path==='/reports/generate'?{manifest:{},generatedReport:{file:{}}}:{reports:[]};},
-    reviewReport(){},transitionWorkspace:async()=>{},paneIDForProjectDetail:()=> 'report'});
+    savedPDFList:{matches:()=>false},reviewReport(){},transitionWorkspace:async()=>{},paneIDForProjectDetail:()=> 'report'});
   const method=extract('    addSources(draftID, selectedSources) {','    async confirmDiscardIfNeeded()');
-  vm.runInContext('let sourceAddition=Promise.resolve(); let sourceAdditionDraft=null; const mount={'+method+'}; globalThis.add=mount.addSources;'+
-    extract('  const generateReport = async () => {','  const deleteReport = async (trigger) => {')+'globalThis.generate=generateReport;',c);
+  vm.runInContext('let sourceMutation=Promise.resolve(); let sourceMutationDraft=null; const reportInsertion=createReportInsertion();'+extract('  function queueReportSourceMutation(', '  const mountState = {')+'const mount={'+method+'}; globalThis.add=mount.addSources;'+
+    extract('  const generateReport = async (destination = "export") => {','  const deleteReport = async (trigger) => {')+'globalThis.generate=()=>generateReport("save");',c);
   return {c,release};
 }
 for (let n=0;n<5;n++) {
@@ -40,7 +41,7 @@ for (let n=0;n<5;n++) {
   release();await Promise.all([adding,exporting]);
   assert.equal(c.calls[0].path,'/reports/generate');
   assert.equal(c.calls[0].blocks[0].id,'first','The first source survives the draft ID assignment');
-  assert.equal(c.generatingReport,false);
+  assert.equal(c.generatingReport,null);
 }
 {
   const {c,release}=harness();c.fail=true;
@@ -89,7 +90,11 @@ const pdf=await getDocument({data:new Uint8Array(await renderReportPDF(manifest)
 const superscripts=[],links=[];let highlight=false;
 for(let n=1;n<=pdf.numPages;n++){
   const page=await pdf.getPage(n),content=await page.getTextContent(),ops=await page.getOperatorList();
-  superscripts.push(...content.items.filter(x=>['2','3'].includes(x.str)&&x.transform[0]<7));
+  for (const [index, exponent] of content.items.entries()) {
+    const unit = content.items[index - 1];
+    if (['2','3'].includes(exponent.str) && unit?.str?.endsWith('m') &&
+        exponent.transform[0] < unit.transform[0] && exponent.transform[5] > unit.transform[5]) superscripts.push(exponent);
+  }
   links.push(...await page.getAnnotations());
   highlight ||= ops.argsArray.some(values=>values?.some?.(entry=>entry==='#f4d35e'));
 }

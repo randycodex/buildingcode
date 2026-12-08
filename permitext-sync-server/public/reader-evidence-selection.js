@@ -48,6 +48,16 @@ function clearPart(part) {
   delete part.dataset.evidencePainted;
 }
 
+function evidenceRange(startContainer, startOffset, endContainer, endOffset) {
+  // Chapter fragments and retained Readers move between parents. A live Range
+  // collapses into the old parent on removal, even if the text itself survives.
+  if (typeof StaticRange === 'function') return new StaticRange({startContainer, startOffset, endContainer, endOffset});
+  const range = startContainer.ownerDocument.createRange();
+  range.setStart(startContainer, startOffset);
+  range.setEnd(endContainer, endOffset);
+  return range;
+}
+
 function ensureHighlight(doc) {
   if (highlight) return;
   highlight = new Highlight();
@@ -159,9 +169,7 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
     let colored;
     if (wholePart) {
       // The mounted part contains the heading or enacted content without Reader controls.
-      const range = node.ownerDocument.createRange();
-      range.selectNodeContents(node);
-      colored = [range];
+      colored = [evidenceRange(node, 0, node, node.childNodes.length)];
     } else {
       colored = paintedRanges(node);
     }
@@ -186,10 +194,7 @@ export function createReaderEvidenceSection(root, title, blocks, renderBlock) {
       let first, last;
       const flush = () => {
         if (!first) return;
-        const range = node.ownerDocument.createRange();
-        range.setStart(first.node, first.offset);
-        range.setEnd(last.node, last.offset+1);
-        colored.push(range);
+        colored.push(evidenceRange(first.node, first.offset, last.node, last.offset + 1));
       };
       for (let pos=at; pos<end; pos++) {
         const point=points[pos];

@@ -1,3 +1,5 @@
+import { notebookHighlightColor } from "../public/notebook-styles.js";
+
 export const notebookSchemaName = "permitext-notebook-card";
 export const notebookSchemaVersion = 2;
 export const notebookDocumentFormat = "blocknote-json";
@@ -46,7 +48,9 @@ function tiptapMarksToBlockNoteStyles(marks) {
     if (["bold", "italic", "underline", "strike", "superscript"].includes(mark?.type)) {
       styles[mark.type] = true;
     }
-    if (mark?.type === "backgroundColor" && mark.attrs?.stringValue === "yellow") styles.backgroundColor = "yellow";
+    if (mark?.type === "backgroundColor" && mark.attrs?.stringValue && mark.attrs.stringValue !== "default") {
+      styles.backgroundColor = notebookHighlightColor(mark.attrs.stringValue);
+    }
   });
   return styles;
 }
@@ -65,7 +69,7 @@ function tiptapInlineToBlockNote(node) {
       props: {
         referenceKind: String(node.attrs?.referenceKind || ""),
         referenceID: String(node.attrs?.referenceID || ""),
-        label: String(node.attrs?.label || "Linked per codes item")
+        label: String(node.attrs?.label || "Linked Per Codes item")
       }
     };
   }
