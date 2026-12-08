@@ -244,8 +244,7 @@ body > header .button {
     --hero-letter-duration: 720ms;
     --hero-control-fade-duration: 180ms;
     --hero-navigation-start: calc(var(--hero-headline-start) + var(--hero-last-letter-delay) + var(--hero-letter-duration) + 60ms);
-    --hero-text-start: calc(var(--hero-navigation-start) + var(--hero-control-fade-duration) + 40ms);
-    --hero-image-start: calc(var(--hero-text-start) + 260ms);
+    --hero-detail-start: calc(var(--hero-navigation-start) + var(--hero-control-fade-duration) + 300ms);
   }
 
   html[data-home-intro="running"] header > .brand {
@@ -262,11 +261,11 @@ body > header .button {
   }
 
   html[data-home-intro="running"] .hero p {
-    animation: hero-content-reveal 220ms ease-out var(--hero-text-start) backwards;
+    animation: hero-content-reveal 220ms ease-out var(--hero-detail-start) backwards;
   }
 
   html[data-home-intro="running"] .overview {
-    animation: hero-image-reveal 800ms ease-out var(--hero-image-start) backwards;
+    animation: hero-image-reveal 800ms ease-out var(--hero-detail-start) backwards;
   }
 }
 
