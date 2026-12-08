@@ -1,4 +1,4 @@
-import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=3";
+import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=4";
 import { searchSpellingSuggestions } from "./search-relevance.js?v=20261110-general-provisions-v2";
 import { createPublicContentCache } from "./public-content-cache.js?v=1";
 import {

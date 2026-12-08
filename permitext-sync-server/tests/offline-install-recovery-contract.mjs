@@ -46,7 +46,7 @@ function harness(chapters, overrides = {}) {
     ...identity, defaultCodeVersion: identity.defaultSyncCodeVersion,
     indexedDB: {}, crypto: webcrypto, AbortController, Response, setTimeout, clearTimeout,
     offlineLibrarySchemaVersion: 3, offlineAssetVersion: "fixture",
-    navigator: { storage: { persist: async () => {} } },
+    requestPersistentLibraryStorage: async () => {},
     prepareOfflineShell: async () => {},
     fetch: async (path, options) => {
       const url = new URL(path, "http://offline.test");

@@ -95,15 +95,19 @@ body > header .button {
 
 @media (max-width: 800px) {
   body > header {
-    position: relative;
+    --wordmark-row-height: 52px;
+    --pinned-actions-top: 12px;
+    inset-block-start: calc(var(--pinned-actions-top) - var(--wordmark-row-height));
     height: auto;
     grid-template:
-      "wordmark wordmark" 52px
+      "wordmark wordmark" var(--wordmark-row-height)
       "pricing workspace" auto / max-content max-content;
     justify-content: center;
     column-gap: 12px;
     padding-block-end: 12px;
   }
+
+  body > header:has(> .brand:focus-visible) { inset-block-start: 0; }
 
   header > .brand {
     grid-area: wordmark;
@@ -130,9 +134,9 @@ body > header .button {
 }
 
 .footer {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 32px;
   width: min(calc(100% - 44px), 1200px);
   margin-inline: auto;
@@ -142,9 +146,8 @@ body > header .button {
 }
 
 .footer > .brand {
-  justify-self: start;
   color: var(--accent);
-  font-size: clamp(44px, 8.5vw, 120px);
+  font-size: clamp(32px, 10.25vw, 250px);
   line-height: .8;
   opacity: .08;
   text-box: trim-both cap alphabetic;
@@ -158,20 +161,18 @@ body > header .button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px 16px;
-  /* Line up the visible icons with the wordmark while keeping 44px hit areas. */
-  margin-block-start: -12px;
 }
 
 .footer nav {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 0 clamp(16px, 2.25vw, 32px);
   color: var(--muted);
   font-size: 12px;
-  text-align: right;
+  text-align: center;
 }
 
 .footer nav a {
@@ -197,12 +198,7 @@ body > header .button {
 }
 
 @media (max-width: 640px) {
-  .footer {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .footer-links { margin-block-start: 0; }
+  .footer { gap: 24px; }
 }
 
 .overview {

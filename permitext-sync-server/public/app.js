@@ -19,8 +19,8 @@ import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1"
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
 import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-workspace-performance-v2776";
-import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261119-update-notice-v4";
-import {createResearchHistoryManagement} from "./research-delete-controls.js?v=14";
+import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
+import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
 import { automaticContentUpdatesEnabled, projectUpdateApplyBlocker } from "./project-update-policy.js?v=2";
 import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-edits.js?v=1";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261205-pro-checkout-v9";
+} from "./settings-copy.js?v=20261208-workspace-performance-v2776";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -313,7 +313,7 @@ import {
   transferAnalysisCitations,
   updateConclusionDraft,
   useAnalysisAsStartingPoint
-} from "./code-question-analysis.js?v=20260817-adaptive-research-answer-v1";
+} from "./code-question-analysis.js?v=20261206-homepage-brand-v2770";
 import {
   adaptLegacyReviewThread,
   appendReviewComment,
@@ -324,13 +324,13 @@ import {
   normalizeReviewWorkspace,
   transitionReviewRequest,
   unresolvedBlockingRequests
-} from "./code-question-review.js?v=20260803-code-question-review-v1";
+} from "./code-question-review.js?v=20261206-homepage-brand-v2770";
 import {
   codeMemoReadiness,
   emptyIssueWorkspace,
   issuedRecordStatus,
   normalizeIssueWorkspace
-} from "./code-question-issue.js?v=20260803-code-question-issue-v1";
+} from "./code-question-issue.js?v=20261206-homepage-brand-v2770";
 import {
   emptyLegacyWorkspace,
   filterLegacyItems,
@@ -8691,7 +8691,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261121-account-dependencies-v6");
+  return import("/web/account-verification-assets/account-verification.js?v=20261206-homepage-brand-v2770");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {

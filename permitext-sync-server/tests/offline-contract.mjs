@@ -112,7 +112,7 @@ assert.equal(
   "Offline packages must identify complete paged bodies and the historical catalog."
 );
 const appShellURL = html.match(/<script src="([^\"]*\/app\.js\?v=[^\"]+)"/)?.[1];
-const styleShellURL = html.match(/<link rel="stylesheet" href="([^\"]*\/styles\.css\?v=[^\"]+)"/)?.[1];
+const styleShellURL = html.match(/<link\b[^>]*\bdata-workspace-style\s+href="([^"]*\/styles\.css\?v=[^"]+)"/)?.[1];
 assert(appShellURL && styleShellURL,"The served shell must identify its versioned app and styles.");
 const appShellVersion = new URL(appShellURL, "https://offline.test").searchParams.get("v");
 assert(
@@ -234,11 +234,11 @@ assert(shellPrecacheURLs.includes("/web/code-question-workspace.js?v=20261115-pr
 assert(shellPrecacheURLs.includes("/web/code-question-client-state.js?v=20261115-project-url-state-v5"));
 assert(shellPrecacheURLs.includes("/web/code-question-server.js?v=20260817-adaptive-research-answer-v1"));
 assert(shellPrecacheURLs.includes("/web/code-question-legacy.js?v=20260806-code-question-legacy-v1"));
-assert(shellPrecacheURLs.includes("/web/code-question-issue.js?v=20260803-code-question-issue-v1"));
+assert(shellPrecacheURLs.includes("/web/code-question-issue.js?v=20261206-homepage-brand-v2770"));
 assert(shellPrecacheURLs.includes("/web/code-question-define.js?v=20260803-code-question-analyze-v3"));
 assert(shellPrecacheURLs.includes("/web/code-question-evidence.js?v=20260807-code-question-phase5a-v1"));
-assert(shellPrecacheURLs.includes("/web/code-question-analysis.js?v=20260817-adaptive-research-answer-v1"));
-assert(shellPrecacheURLs.includes("/web/code-question-review.js?v=20260803-code-question-review-v1"));
+assert(shellPrecacheURLs.includes("/web/code-question-analysis.js?v=20261206-homepage-brand-v2770"));
+assert(shellPrecacheURLs.includes("/web/code-question-review.js?v=20261206-homepage-brand-v2770"));
 assert(shellPrecacheURLs.includes("/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0"));
 assert(shellPrecacheURLs.includes("/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0"));
 assert(shellPrecacheURLs.includes("/web/fonts/source-serif-4-latin-wght-normal.woff2"));
@@ -341,12 +341,13 @@ while (pendingWorkerImports.length) {
 }
 
 const preparationSource = offlineStorage.slice(offlineStorage.indexOf("export async function prepareOfflineShell()"), offlineStorage.indexOf("export async function downloadOfflineLibrary(")).replace("export ", "");
-function shellHarness({ state = "activated", neverRegisters = false, cacheFailure = false, discoverFailedUpdate = false } = {}) {
+function shellHarness({ state = "activated", neverRegisters = false, cacheFailure = false, discoverFailedUpdate = false, coherentCache = false } = {}) {
   const worker = new EventTarget(); worker.state = state;
   let writes = 0;
   const registration = { update: async () => { if (discoverFailedUpdate) { worker.state = "redundant"; registration.installing = worker; } }, installing: state === "activated" ? null : worker };
   const context = vm.createContext({
     navigator: { serviceWorker: { register: () => neverRegisters ? new Promise(() => {}) : Promise.resolve(registration), ready: Promise.resolve(registration) } },
+    hasCoherentCachedShell: async () => coherentCache,
     cacheCoherentShell: async (cache) => cache.addAll(["/workspace"]),
     window: { caches: {} }, caches: { open: async () => ({ addAll: async () => { if (cacheFailure) throw new Error("missing shell asset"); writes += 1; } }) },
     shellCacheName: "test", shellURLs: ["/workspace"],
@@ -356,6 +357,7 @@ function shellHarness({ state = "activated", neverRegisters = false, cacheFailur
   return { run: () => context.prepareOfflineShell(), worker, get writes() { return writes; } };
 }
 const successfulShell = shellHarness(); await successfulShell.run(); assert.equal(successfulShell.writes, 1);
+const existingShell = shellHarness({ coherentCache: true }); await existingShell.run(); assert.equal(existingShell.writes, 0);
 await assert.rejects(shellHarness({ state: "redundant" }).run(), /installation failed/);
 await assert.rejects(shellHarness({ discoverFailedUpdate: true }).run(), /installation failed/);
 await assert.rejects(shellHarness({ neverRegisters: true }).run(), /timed out/);
