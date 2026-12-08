@@ -239,8 +239,8 @@ body > header .button {
   }
 
   html[data-home-intro="running"] {
-    /* Fit the original 3,588ms sequence into two seconds. */
-    --hero-intro-scale: calc(2000 / 3588);
+    /* Fit the original 3,588ms sequence into one second. */
+    --hero-intro-scale: calc(1000 / 3588);
     --hero-wordmark-duration: calc(1000ms * var(--hero-intro-scale));
     --hero-headline-start: var(--hero-wordmark-duration);
     --hero-letter-duration: calc(720ms * var(--hero-intro-scale));
