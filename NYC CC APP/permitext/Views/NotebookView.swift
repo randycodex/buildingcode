@@ -217,6 +217,7 @@ struct NotebookSourceHandoffSheet: View {
                     if let last = UserDefaults.standard.string(forKey: preferenceKey),
                        destinations.contains(where: { $0.id == last }) { selectedNoteID = last }
                     readOnly = response.access?.readOnly == true
+                    if !readOnly { NotebookDocumentEditor.preload() }
                     loadedProject = target
                 } catch {
                     if !Task.isCancelled, isCurrentOwner { errorMessage = error.localizedDescription }
@@ -238,6 +239,9 @@ struct NotebookSourceHandoffSheet: View {
         guard isCurrentOwner, hasProject, !isSaving else { return }
         isSaving = true
         defer { if isCurrentOwner { isSaving = false } }
+        // The picker may have outlived the preloaded page. Start the editor
+        // shell alongside the save so opening the saved note can reuse it.
+        NotebookDocumentEditor.preload()
         do {
             let existing = selectedNoteID.isEmpty ? nil : try await library.notebookCard(projectID: projectID, cardID: selectedNoteID)
             guard isCurrentOwner, !Task.isCancelled else { return }

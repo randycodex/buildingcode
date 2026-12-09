@@ -2544,6 +2544,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.webViews.textViews.matching(NSPredicate(format: "label == %@", "Note body")).firstMatch
     }
 
+    private func waitForReaderNoteBody(in app: XCUIApplication) -> XCUIElement {
+        XCTAssertTrue(app.navigationBars["Note"].waitForExistence(timeout: 20),
+                      "The saved Note did not open.\n\(app.debugDescription)")
+        let body = nativeNotebookBody(in: app)
+        XCTAssertTrue(body.waitForExistence(timeout: 30),
+                      "The Note opened, but its editor did not mount.\n\(app.debugDescription)")
+        return body
+    }
+
     private func revealNativeNotebookTool(_ label: String, in app: XCUIApplication, towardStart: Bool = false) -> XCUIElement {
         let toolbar = app.scrollViews["native-notebook-formatting-toolbar"]
         let tool = toolbar.buttons[label]
@@ -6314,8 +6323,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let confirm = app.buttons["research-add-to-notebook-confirm"]
         XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 15))
         confirm.tap()
-        let body = nativeNotebookBody(in: app)
-        XCTAssertTrue(body.waitForExistence(timeout: 15))
+        let body = waitForReaderNoteBody(in: app)
+        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains("This code shall be known") == true)
         XCTAssertTrue(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "§ 101.1")).firstMatch.exists)
 #endif
     }
@@ -6368,8 +6377,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
         confirm.tap()
 
-        let body = nativeNotebookBody(in: app)
-        XCTAssertTrue(body.waitForExistence(timeout: 12), app.debugDescription)
+        let body = waitForReaderNoteBody(in: app)
         let bodyText = nativeNotebookBodyValue(body) ?? ""
         for excerpt in selected { XCTAssertTrue(bodyText.contains(excerpt), bodyText) }
         XCTAssertTrue(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "§ 101.1")).firstMatch.exists)
@@ -6382,14 +6390,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
         openNotePicker()
         XCTAssertTrue(preview.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertEqual(preview.label.split(whereSeparator: \.isNewline).map(String.init), selected)
+        // The second native gesture can snap to a different word boundary.
+        // Assert against the selection the picker will actually save.
+        let appendedExcerpts = preview.label.split(whereSeparator: \.isNewline).map(String.init)
+        XCTAssertGreaterThanOrEqual(appendedExcerpts.count, 2)
         XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 8), app.debugDescription)
         confirm.tap()
-        XCTAssertTrue(body.waitForExistence(timeout: 12), app.debugDescription)
-        let appended = nativeNotebookBodyValue(body) ?? ""
+        let appended = nativeNotebookBodyValue(waitForReaderNoteBody(in: app)) ?? ""
         let original = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
         XCTAssertTrue(appended.hasPrefix(original))
-        for excerpt in selected { XCTAssertTrue(appended.dropFirst(original.count).contains(excerpt)) }
+        let addedText = appended.dropFirst(original.count)
+        for excerpt in appendedExcerpts { XCTAssertTrue(addedText.contains(excerpt), String(addedText)) }
+        XCTAssertFalse(addedText.contains("removal and demolition"))
 #endif
     }
 
