@@ -10,7 +10,7 @@ function actual(name) {
   return source.slice(start, source.indexOf('\n}', start) + 2);
 }
 assert.doesNotMatch(html, /id="open-unassigned"/);
-for (const name of ['buildReaderChapterSection','renderInlineCommentBox','syncReaderNoteBookmarkButtons']) {
+for (const name of ['buildReaderChapterSection','syncReaderNoteBookmarkButtons']) {
   assert.doesNotMatch(actual(name), /savedSectionRecord\(/, 'Reader bookmark controls use current Project membership');
   assert.doesNotMatch(actual(name), /persistSectionBookmark\(/);
 }

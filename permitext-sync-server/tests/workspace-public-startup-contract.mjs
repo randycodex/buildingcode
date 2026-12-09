@@ -76,7 +76,7 @@ assert.equal(track.children[0],reader);assert.equal(track.children[1],search);
   const foreground = deferred();
   let selectionRefreshes = 0;
   sandbox.document.getSelection = () => ({isCollapsed:false,anchorNode:{parentElement:{closest:()=>({__workspaceAccessGate:gate})}}});
-  sandbox.refreshReaderSelectionResearchAction = () => { selectionRefreshes++; };
+  sandbox.refreshReaderSelectionActions = () => { selectionRefreshes++; };
   foreground.promise.accountIdentity = {account:"A"};
   sandbox.syncLoadPromise = foreground.promise;
   sandbox.syncedContent = {userID:"A",status:"connected"};

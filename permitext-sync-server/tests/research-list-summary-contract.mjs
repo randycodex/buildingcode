@@ -678,7 +678,7 @@ assert.match(clientSource, /function researchCodeEdition\(source = \{\}\)[\s\S]*
 assert.doesNotMatch(clientSource, /bindResearchTextSelection|showResearchSelectionMenu|research-selection-menu|Link to Note|notebookEvidenceLinksFromSelection/, "The retired Reader selection card or direct-to-Note workflow is still reachable.");
 assert.doesNotMatch(stylesSource, /\.research-selection-(?:menu|actions|project|note|relationship|evidence)/, "Retired Reader selection-card styling is still shipped.");
 assert.match(clientSource, /openResearchDestinationMenu\(readerSelectionResearchAction, intent\)/, "Reader text selection opens the Assistant destination menu.");
-assert.doesNotMatch(functionSource(clientSource, "renderInlineCommentBox"), /Link to Note|showResearchSelectionMenu/, "Reader passage actions must not restore the retired selection card.");
+assert.doesNotMatch(functionSource(clientSource, "addReaderSelectionToNotebook"), /Link to Note|showResearchSelectionMenu/, "Reader passage actions must not restore the retired selection card.");
 assert.match(clientSource, /function notebookEvidenceMatchIndex\(text, selector\)[\s\S]*?if \(scored\.length > 1 && scored\[0\]\.score === scored\[1\]\.score\) return -1;/, "Passage reopening does not fail closed when exact-text recovery is ambiguous.");
 assert.match(clientSource, /The linked passage could not be relocated safely\. The enacted section is shown without a passage highlight\./, "Passage reopening does not disclose when a safe exact match cannot be recovered.");
 assert.doesNotMatch(clientSource, /notebook-add-to-report/, "The Note title row does not repeat Report controls.");
@@ -726,15 +726,11 @@ assert.doesNotMatch(clientSource, /newResearchButton|inline-new-research-toggle|
 assert.doesNotMatch(clientSource, /Link passage to Note|openReaderPassageNoteLinker/, "The removed Reader passage-linking card is still exposed.");
 assert.doesNotMatch(functionSource(clientSource, "renderAnnotatedCodeBlock"), /wrapper\.addEventListener\(["'](?:click|keydown)["']/, "Reader paragraphs must not become activation targets.");
 assert.match(functionSource(clientSource, "renderAnnotatedCodeBlock"), /wrapper\.addEventListener\("focusin", mount, \{ once: true \}\)/, "Lazy Reader controls remain discoverable from keyboard focus.");
-assert.match(functionSource(clientSource, "renderAnnotatedCodeBlock"), /wrapper\.removeAttribute\("tabindex"\)/, "A lazy paragraph must stop being a temporary focus target after controls mount.");
 assert.doesNotMatch(clientSource, /Passage actions for|is-actions-active/, "Reader paragraph text is still exposed as a clickable action target.");
 assert.doesNotMatch(stylesSource, /\.annotated-code-block[^\{]*\{[^}]*cursor: pointer;|\.annotated-code-block\.is-actions-active/, "Reader paragraph styling still implies clickability.");
 assert.match(stylesSource, /\.annotated-code-block\.is-source-target,[\s\S]*?\.chapter-section\.is-source-target \{[\s\S]*?background: transparent;[\s\S]*?\.annotated-code-block\.is-source-target :where\([\s\S]*?color: var\(--reader-notes-active-text\) !important;/, "Linked Reader destinations must use text color instead of a section-wide highlight.");
-assert.match(stylesSource, /\.annotated-code-block \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto;[\s\S]*?align-items: end;/, "Reader action icons must reserve a bottom-aligned column beside their passage.");
-assert.match(stylesSource, /\.inline-comment \{[\s\S]*?grid-column: 2;[\s\S]*?grid-row: 1;[\s\S]*?margin-bottom: var\(--space-4\);/, "Reader action icons must align with the passage content instead of its trailing margin.");
-assert.match(stylesSource, /\.inline-comment \{[\s\S]*?display: flex;[\s\S]*?min-height: 30px;[\s\S]*?opacity: 0;[\s\S]*?pointer-events: none;/, "Reader passages must reserve a stable hidden action rail.");
-assert.match(stylesSource, /\.annotated-code-block:hover > \.inline-comment,[\s\S]*?\.annotated-code-block:focus-within > \.inline-comment \{[\s\S]*?opacity: 1;[\s\S]*?pointer-events: auto;/, "Reader passage icons must reveal on pointer hover and keyboard focus.");
-assert.match(stylesSource, /\.inline-note-toggle \{[\s\S]*?width: 28px;[\s\S]*?height: 28px;[\s\S]*?border-radius: 0;/, "The Reader Note action retains its compact icon-button style.");
+assert.doesNotMatch(stylesSource, /\.inline-note-toggle|\.reader-link-marker/, "Reader actions are available through text selection.");
+assert.match(stylesSource, /\.reader-selection-actions > button:focus-visible/, "Reader selection actions provide keyboard focus feedback.");
 assert.doesNotMatch(clientSource, /async function runSavedItemReaderAction/, "Saved Evidence Research must not bridge through a temporary Reader.");
 assert.doesNotMatch(clientSource, /heading\.textContent = showingArchived \? "Archived saved collections" : "Saved collections"/, "The Projects menu must not expose the retired saved-collections grouping.");
 assert.match(stylesSource, /\.saved-project-tile\.is-unassigned-saved \{[\s\S]*?grid-column: 1 \/ -1;/, "The Unassigned Saved card must span the full Projects grid width.");

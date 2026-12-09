@@ -31,14 +31,14 @@ class Node {
   async click(){await this.events.click?.();}
   get isConnected(){return Boolean(this.parentNode)||this.connected===true;}
 }
-const listeners=[], noteCalls=[]; let permitted=false, reads=0, writes=0;
+const listeners=[]; let permitted=false, reads=0, highlightReads=0;
 const gate={get allowed(){return permitted;},subscribe(fn){listeners.push(fn);return()=>{};}};
 const panel=new Node("article");panel.className="reader-panel workspace-panel";panel.__workspaceAccessGate=gate;panel.connected=true;
 const reader={id:"reader",codePrefix:"BC",codeVersion:"2022",chapterID:"chapter",sectionID:"section"};
 const section={id:"section",sectionNumber:"1",title:"Public heading",readerAliasSectionIDs:[],blocks:[{id:"paragraph",plainText:"Complete public enacted text"}]};
 const target={sectionID:"section",codeVersion:"2022",blockID:"paragraph"};
 const context=vm.createContext({
-  createReaderEvidenceSection, workspaceSavedEvidenceKeys: () => new Set(),
+  createReaderEvidenceSection, workspaceSavedEvidenceKeys: () => {highlightReads++; return new Set();},
   hasCapability:()=>true,
   document:{createElement:tag=>new Node(tag)}, window:{setTimeout:fn=>fn()},
   syncCodeVersion:value=>value, syncCodeVersionForPrefix:()=>"2022", markResearchSelectable(){}, savedEvidenceKey: item => item.sectionID,
@@ -47,51 +47,33 @@ const context=vm.createContext({
   renderCodeBlock(block){const node=new Node("p");node.textContent=block.plainText;return node;},
   renderOccupantLoadCalculation:()=>null,
   linkInlineCodeReferences(){},decorateReaderDefinitions(){},
-  savedSectionRecord(){reads++;return {saved:true};},
-  workingResearchNote(){reads++;return null;},
-  bookmarkIconSVG:saved=>saved?"saved":"save", bookmarkActionLabel:saved=>saved?"Remove passage":"Save passage",
-  checkActionIconSVG:()=>"check",
-  readerPassagePayload:(_section,_reader,source)=>source,persistSectionBookmark:async()=>{writes++;return true;},
-  captureCodeBlocksForNotebook(blocks){assert.equal(blocks,section.blocks);return {exact:blocks[0].plainText,blocks:[{type:"paragraph"}]};},
-  addPassageToNotebook(...args){noteCalls.push(args);},
-  saveReaderPassage:async()=>{writes++;return true;},syncReaderNoteBookmarkButtons(){},
+  readerPassagePayload:(_section,_reader,source)=>source,
   clear(host){host.children=[];}, readerSectionIdentityValues:()=>new Set(["section"]),
   readerProjectsForSection(){reads++;return [];},isSectionSaved(){reads++;return true;},readerSectionHasNote(){reads++;return false;}
 });
 const subscriptionLifecycle = source.slice(source.indexOf("const workspaceNodeAccessRecords"), source.indexOf("function readerPrivateContentAllowed"));
-vm.runInContext(subscriptionLifecycle + ["readerHeadingLinkButton","noteAddIconSVG","readerPrivateContentAllowed","renderReaderChapterSection", "buildReaderChapterSection","renderAnnotatedCodeBlock","renderInlineCommentBox","renderReaderSectionProjectContext","setResearchNoteActionLabel"].map(actual).join("\n"),context);
+vm.runInContext(subscriptionLifecycle + ["readerPrivateContentAllowed","renderReaderChapterSection","buildReaderChapterSection","renderAnnotatedCodeBlock","renderReaderSectionProjectContext"].map(actual).join("\n"),context);
 const rendered=context.renderReaderChapterSection(panel,reader,section,new Map());panel.append(rendered);
 const body=rendered.querySelector(".annotated-code-block").children[0];
-assert.equal(rendered.querySelector(".reader-link-marker").attrs["aria-label"], "Copy link to 1");
-const sectionNote=rendered.querySelector(".reader-section-note-marker");
-const inline=rendered.querySelector(".annotated-code-block").querySelector(".inline-comment");
-const addNote=inline.querySelector(".inline-note-toggle");
-assert.equal(addNote.hidden,true);
-assert.equal(reads,0,"Pending Reader construction must not read saved records or private Research labels.");
+assert.equal(rendered.querySelector(".reader-link-marker"),null);
+assert.equal(rendered.querySelector(".reader-section-note-marker"),null);
+assert.equal(rendered.querySelector(".inline-comment"),null);
+assert.equal(reads,0,"Pending Reader construction must not read private Project labels.");
+assert.equal(highlightReads,0,"Pending Reader construction does not read saved highlights.");
 assert.equal(body.textContent,"Complete public enacted text");
 assert.equal(rendered.querySelector(".reader-section-saved-marker"),null);
-assert.equal(sectionNote.parentNode,rendered.querySelector(".reader-section-heading-row"));
-assert.equal(sectionNote.hidden,true);
 const host=new Node("div");panel.append(host);context.renderReaderSectionProjectContext(host,section,reader,panel);
-assert.equal(reads,0,"Project context must not read Project membership, names or note presence while pending.");assert.equal(host.hidden,true);
-await addNote.click();await sectionNote.click();assert.equal(writes,0);assert.equal(noteCalls.length,0);
+assert.equal(reads,0,"Project context does not read private Project membership while pending.");assert.equal(host.hidden,true);
 
 permitted=true;listeners.forEach(fn=>fn());
 assert.equal(rendered.querySelector(".annotated-code-block").children[0],body,"Upgrade retains the exact enacted-text node.");
 assert.equal(host.hidden,false);
-assert.equal(addNote.hidden,false);assert.equal(addNote.attrs['aria-label'],'Add to note');
-assert.equal(sectionNote.hidden,false);assert.equal(sectionNote.attrs['aria-label'],'Add whole section to note');
-await sectionNote.click();
-assert.equal(noteCalls.length,1);
-assert.equal(noteCalls[0][1].scope,'section');
-assert.equal(noteCalls[0][1].blockID,'');
-assert.equal(noteCalls[0][2],body.textContent);
-assert.equal(body.textContent,"Complete public enacted text");
-const writesBefore=writes,readsBefore=reads;permitted=false;addNote.disabled=false;
-await addNote.click();await sectionNote.click();assert.equal(noteCalls.length,1);assert.equal(writes,writesBefore,"Revoked gate blocks private mutations even if control is still enabled.");assert.equal(reads,readsBefore);
+assert.equal(highlightReads,1,"Saved highlights hydrate in place.");
+permitted=false;listeners.forEach(fn=>fn());
+assert.equal(highlightReads,1,"Revoked readers stop reading saved highlights.");
 
 const readerSource=actual("renderReader");assert.ok(readerSource.indexOf("panel.__workspaceAccessGate = options.accessGate || null")<readerSource.indexOf("renderReaderTrust(panel, reader)"));
-console.log("Reader public presentation passed: no pending saved/research/project reads, complete public text, extracted Note control identity, in-place private upgrade, Note access and revoked mutation guard.");
+console.log("Reader public presentation passed: no pending saved/research/project reads, complete public text, selection-only actions, in-place highlights and revoked access.");
 
 // Run the actual linker after a suspended section is rebuilt in the SAME root.
 // The release step discards event-bearing children but retains root datasets.
@@ -109,8 +91,8 @@ for(let cycle=0;cycle<3;cycle++){
   rendered.dataset.inlineReferencesLinked='true';rendered.children=[];
   context.buildReaderChapterSection(panel,reader,section,groups,{host:rendered});
   const headings = rendered.children.filter(node => node.classList.contains("reader-section-heading-row"));
-  assert.deepEqual(headings.map(row => row.children[1].dataset.headingFragment), ["2", "201", "1"],
-    "Chapter, main-section, and subsection headings each put their own link next to the title in the shared row.");
+  assert.deepEqual(headings.map(row => row.children[0].textContent), ["Chapter 2: Definitions", "Section BC 201: General", "Public heading"]);
+  assert.ok(headings.every(row=>row.children.length===1), "Restored chapter headings contain text only.");
   assert.ok(headings.slice(0, 2).every(row => row.classList.contains("authored-section-label")));
   const link=rendered.querySelector('[data-code-jump-anchor]');
   assert.equal(link.dataset.codeJumpBound,'true','Fresh links are rebound on the retained section root');

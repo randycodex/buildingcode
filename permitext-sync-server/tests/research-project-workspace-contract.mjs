@@ -74,20 +74,12 @@ const panel = {dataset:{paneId:'reader:historical',sourceProjectId:'obsolete-pro
   contains:node=>node===passage,querySelectorAll:()=>[passage]};
 passage.closest = selector => selector === '.reader-panel' ? panel : null;
 passage.nodeType = 1;
-const clipped = {selectNodeContents(element){assert.equal(element,passage);}};
-const range = {startContainer:passage,endContainer:passage,intersectsNode:node=>node===passage,compareBoundaryPoints:()=>0};
 let readerAllowed = true;
 let isCollapsed = false;
-Object.assign(context, {
-  Node:{ELEMENT_NODE:1},Range:{START_TO_START:0,END_TO_END:2},
-  document:{createRange:()=>clipped},
-  window:{getSelection:()=>({isCollapsed,rangeCount:1,getRangeAt:()=>range})},
-  readerPrivateContentAllowed:()=>readerAllowed,
-  researchSelectionTextFromRange:(_text,selectionRange)=>{
-    assert.equal(selectionRange,clipped);
-    return passage.textContent;
-  }
-});
+context.readerPrivateContentAllowed=()=>readerAllowed;
+context.captureReaderSelection = () => isCollapsed ? null : {
+  panel, passages:[{researchSectionID:passage.dataset.researchSectionId, selectedText:passage.textContent, savedItemID:passage.dataset.researchSavedItemId}]
+};
 vm.runInContext(extract('selectedReaderResearchPassages'),context);
 const selection = context.selectedReaderResearchPassages();
 assert.equal(selection.projectID,'project-a');

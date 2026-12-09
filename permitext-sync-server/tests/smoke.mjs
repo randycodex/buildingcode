@@ -1227,13 +1227,13 @@ async function main() {
         startupCatalogSource.includes("codeTrustProfiles = payload.codeTrustProfiles || []") &&
         startupCatalogSource.includes('codeTrustProfilesStatus = codeTrustProfiles.length ? "ready" : "unavailable"') &&
         !workspaceScript.text.includes("function renderReaderSectionToolbar") &&
-        workspaceScript.text.includes("function renderInlineCommentBox") &&
-        workspaceScript.text.includes('noteButton.className = "inline-note-toggle"') &&
+        workspaceScript.text.includes("function addReaderSelectionToNotebook") &&
+        workspaceScript.text.includes('readerSelectionToolbar.className = "reader-selection-actions"') &&
         workspaceScript.text.includes("openResearchDestinationMenu(readerSelectionResearchAction, intent)") &&
         workspaceScript.text.includes("function readerProjectsForSection") &&
         workspaceScript.text.includes("links.some((link) => projectSectionBelongsToProject(link, project))") &&
         workspaceScript.text.includes('label.textContent = "Saved in"'),
-      "Reader trust, direct passage actions, or exact Project membership context is no longer wired."
+      "Reader trust, selection-based passage actions, or exact Project membership context is no longer wired."
     );
     assert(
       workspaceScript.text.includes("minWidth: minimumPaneWidthForID(pane.dataset.paneId)"),
@@ -1453,7 +1453,7 @@ async function main() {
         !workspaceScript.text.includes("const savedCount = settingsProjectSections") &&
         !workspaceScript.text.includes('swatch.className = "settings-project-swatch"') &&
         workspaceScript.text.includes("name.textContent = readableProjectName(project)") &&
-        workspaceScript.text.includes("function renderInlineCommentBox") &&
+        workspaceScript.text.includes("function addReaderSelectionToNotebook") &&
         workspaceScript.text.includes("function renderResearchProjectContext") &&
         workspaceScript.text.includes("function renderHistoricalResearchRecord") &&
         !researchConversationRendererSource.includes("renderHistoricalResearchControl") &&
@@ -1461,7 +1461,7 @@ async function main() {
         workspaceScript.text.includes("function wireCodeFilterMenu(filterRail, instance, options = {})") &&
         workspaceScript.text.includes('toggle.setAttribute("aria-expanded", String(open))') &&
         workspaceScript.text.includes('postResearch("/research/conversations/reuse-evidence"') &&
-        workspaceScript.text.includes('wrapper.dataset.researchSelectionExclude = "true"') &&
+        workspaceScript.text.includes("function researchSelectionTextFromRange") &&
         !workspaceScript.text.includes('focusedPanel?.querySelector(".utility-close")?.click();') &&
         !workspaceScript.text.includes("Open enacted section") &&
         workspaceScript.text.includes("conversation.assistantScope?.projectContextMode !== 'excluded'") &&
@@ -2152,7 +2152,7 @@ async function main() {
       "Project Research no longer owns a scoped Search entry point."
     );
     assert(
-      workspaceScript.text.includes("function renderInlineCommentBox") &&
+      workspaceScript.text.includes("function addReaderSelectionToNotebook") &&
         workspaceScript.text.includes("openResearchSelectionDestinations()") &&
         workspaceScript.text.includes("addResearchSelectionToCurrent(selection, conversationID)") &&
         workspaceScript.text.includes("async function addResearchSelectionToCurrent") &&
@@ -2161,8 +2161,7 @@ async function main() {
         !workspaceScript.text.includes("research-selection-menu") &&
         !workspaceScript.text.includes("Link to Note") &&
         workspaceScript.text.includes("selections: passages.map") &&
-        /row\.className = "reader-section-heading-row authored-section-label";\s*row\.dataset\.researchSelectionExclude = "true"/.test(workspaceScript.text) &&
-        workspaceScript.text.includes('sectionHeading.dataset.researchSelectionExclude = "true"') &&
+        workspaceScript.text.includes("function captureReaderSelection") &&
         workspaceScript.text.includes('postResearch("/research/conversations/rename"') &&
         workspaceScript.text.includes('renameButton.title = "Rename conversation"') &&
         workspaceScript.text.includes("String(right.createdAt || \"\").localeCompare(String(left.createdAt || \"\"))") &&
@@ -2174,7 +2173,7 @@ async function main() {
         researchConversationRendererSource.includes("dialoguePane.append(composer)") &&
         !workspaceScript.text.includes("opening this conversation has not called an AI model") &&
         !workspaceScript.text.includes("research-conversation-prompt"),
-      "Web Research no longer exposes direct Save and Research passage actions with persistent conversations and no eager model call."
+      "Reader selection must open Assistant destinations without starting an AI request."
     );
     {
       // Primary Research remains attached to History; supplemental conversations
@@ -2227,7 +2226,7 @@ async function main() {
     assert(
         !workspaceScript.text.includes('wrapper.classList.toggle("is-actions-active")') &&
         !workspaceScript.text.includes('wrapper.setAttribute("aria-label", `Passage actions for') &&
-        workspaceScript.text.includes('wrapper.removeAttribute("tabindex")') &&
+        workspaceScript.text.includes("function isReaderSelectionCurrent") &&
         !workspaceScript.text.includes('button.setAttribute("aria-label", "Link passage to Note")') &&
         workspaceScript.text.includes('function savedSectionRecord(section, codeVersion = "")') &&
         workspaceScript.text.includes('const blockID = normalizeAnnotationBlockID(record.blockID || record.anchorID || record.contentBlockID)') &&
@@ -2238,9 +2237,9 @@ async function main() {
         !workspaceScript.text.includes('if (saved && blockID && normalizeAnnotationBlockID(savedRecord?.blockID) !== blockID)') &&
         !workspaceScript.text.includes('className = "saved-section-status"') &&
         !workspaceScript.text.includes('if (!isSectionSaved(sectionPayload)) {\n              const saved = await persistSectionBookmark') &&
-        workspaceScript.text.includes('const wrapperBlockID = normalizeAnnotationBlockID(wrapper.dataset.commentBlockId)') &&
+        workspaceScript.text.includes("normalizeAnnotationBlockID(block.dataset.blockId)") &&
         workspaceScript.text.includes('sectionWrapper.dataset.codeVersion = syncCodeVersion') &&
-        workspaceScript.text.includes('wrapper.dataset.commentCodeVersion = syncCodeVersion(target.codeVersion)') &&
+        workspaceScript.text.includes("sourceLibraryVersion: source.codeVersion") &&
         !workspaceScript.text.includes('const bookmarkWrapper = wrappers.find') &&
         !workspaceScript.text.includes("restoreReaderNotesSheet"),
       "Paragraph selection, immediate saving, or Reader saved markers no longer preserve passage identity."
@@ -2475,14 +2474,14 @@ async function main() {
       "Project selection rows no longer use regular-weight project-colored names without a separate color dot."
     );
     assert(
-      workspaceStyles.text.includes(".annotated-code-block:hover > .inline-comment") &&
+      workspaceStyles.text.includes(".reader-selection-actions[hidden]") &&
         workspaceStyles.text.match(/--workspace-content-max-width: 800px;/) &&
         workspaceStyles.text.match(/\.reader-content > \*,[\s\S]*?\.section-detail-body > \* \{[\s\S]*?width: 100%;[\s\S]*?max-width: var\(--workspace-content-max-width\);/),
       "Reader passage actions or the responsive 800-pixel reading measure are missing."
     );
     assert(
-      workspaceStyles.text.match(/\.annotated-code-block \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto;/),
-      "Reader passage actions no longer use the compact inline Save and Note row."
+      workspaceStyles.text.match(/\.annotated-code-block \{[^}]*grid-template-columns: minmax\(0, 1fr\);/) && !workspaceStyles.text.includes(".inline-note-toggle"),
+      "Reader passages use the available width and show actions only for a selection."
     );
     assert(
       workspaceStyles.text.match(/\.section-detail-heading span \{[^}]*font-weight: 600;/) &&

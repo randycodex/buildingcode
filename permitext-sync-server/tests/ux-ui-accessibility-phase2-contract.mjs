@@ -52,8 +52,8 @@ assert.match(clientSource, /overlay\.setAttribute\("role", inline \? "region" : 
 assert.match(clientSource, /if \(!inline\) overlay\.setAttribute\("aria-modal", "true"\)/);
 
 assert.match(stylesSource, /--panel-title-row-height:\s*max\([^;]+, 28px\)/);
-assert.match(stylesSource, /\.inline-comment\s*\{[^}]*min-width:\s*0;[^}]*width:\s*max-content;/s);
-assert.match(stylesSource, /\.inline-note-toggle\s*\{\s*flex:\s*0 0 28px;/s);
+assert.match(stylesSource, /\.reader-selection-actions > button\s*\{[^}]*min-height:\s*40px;/);
+assert.match(stylesSource, /\.reader-selection-actions > button:focus-visible/);
 const globalKeyboardFocus = stylesSource.match(/html body :is\([^{}]+\):focus-visible\s*\{([^}]+)\}/);
 assert.ok(globalKeyboardFocus, "Supported controls must share the no-highlight product preference.");
 assert.match(globalKeyboardFocus[1], /outline:\s*none !important/);

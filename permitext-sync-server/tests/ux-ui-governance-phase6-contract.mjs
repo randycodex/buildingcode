@@ -118,7 +118,7 @@ const panelTitleRule = cssBlock(webStyles, /^\.panel-title\s*\{/m);
 assert.doesNotMatch(panelTitleRule, /display\s*:\s*none|visibility\s*:\s*hidden/);
 
 const targetRegistry = [
-  ["web Reader passage actions", webStyles, /\.inline-note-toggle\s*\{[^}]*min-width: 28px;[^}]*min-height: 28px;/],
+  ["web Reader passage actions", webStyles, /\.reader-selection-actions > button\s*\{[^}]*min-height: 40px;/],
   ["iPhone toolbar button size", browseView, /static let toolbarButtonSize: CGFloat = 44/],
   ["iPhone Reader Note action", listControls, /struct ToolbarActionIcon:[\s\S]*?\.frame\(width: CodeScreenMetrics\.toolbarButtonSize, height: CodeScreenMetrics\.toolbarButtonSize\)[\s\S]*?\.contentShape\(Rectangle\(\)\)/],
   ["iPhone filter chip", filterChips, /minimumHitHeight: CGFloat = 44[\s\S]*?accessibilityAddTraits\(isSelected \? \.isSelected : \[\]\)/]

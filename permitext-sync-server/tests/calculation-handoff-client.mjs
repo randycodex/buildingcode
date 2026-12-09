@@ -7,7 +7,7 @@ import {calculationDraftStore} from '../public/calculation-drafts.js';
 import {restoreNotebookPassageText} from '../public/notebook-passage-blocks.js';
 import {generatedNoteTitle} from '../public/notebook-titles.js';
 const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
-const a=app.indexOf('function renderOccupantLoadCalculation('),b=app.indexOf('\nasync function addPassageToNotebook',a);
+const a=app.indexOf('function renderOccupantLoadCalculation('),b=app.indexOf('\nasync function addReaderSelectionToNotebook',a);
 const source={sectionID:'2152',sectionNumber:'1004.1.3',codePrefix:'BC',codeVersion:'CodeContent/authored/new-york-city/2022-construction-codes/bundle.json#1'};
 const {blocks}=JSON.parse(await readFile(new URL('../../NYC CC APP/NYCCCApp/Resources/CodeContent/authored/new-york-city/2022-construction-codes/prepared/sections/2152.json',import.meta.url),'utf8'));
 const readTable=(blocks,identity)=>occupantLoadTable(blocks,identity,parseFragment);

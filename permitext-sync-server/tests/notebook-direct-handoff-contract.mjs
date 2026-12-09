@@ -5,36 +5,48 @@ import {readFile} from 'node:fs/promises';
 import {normalizeNotebookEvidenceLinks} from '../notebook-contract.mjs';
 import {notebookReferenceBlocks} from '../public/notebook-passage-blocks.js';
 const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
-const start=source.indexOf('async function addPassageToNotebook(');
-const code=source.slice(start,source.indexOf('\nfunction renderInlineCommentBox(',start));
+const start=source.indexOf('async function addReaderSelectionToNotebook(');
+const code=source.slice(start,source.indexOf('\nfunction sectionNoteKey(',start));
 const destinationsStart=source.indexOf('function selectedResearchNoteColumn(');
 const destinationCode=source.slice(destinationsStart,source.indexOf('\nfunction renderResearchNotebookHandoff(',destinationsStart));
 for(const mode of ['current','unsaved','new','cancel','changed','account','detached','other-project','include','omit','comment-cancel']) {
- const calls=[]; let complete;
+ const calls=[]; let complete,linkSequence=0;
  const pending=new Promise(resolve=>complete=resolve);
  const hasOpenNote=['current','unsaved','account','detached','include','omit','comment-cancel'].includes(mode);
  const target={id:mode==='unsaved'?'':'note',title:'Existing writing'};
  const mount={panel:{isConnected:true},insertionTarget:()=>target,insertLinkedReference:async(...args)=>calls.push(['insert',...args])};
  const context=vm.createContext({evidenceComments,detailNoteValueForTarget:()=>['include','omit','comment-cancel'].includes(mode)?serializeEvidenceComments(['First comment','Second comment']):'',window:{requestAnimationFrame:()=>{}},workspaceProject:()=>({id:'p'}),captureAccountRequest:()=>({userID:'u'}),
- isCurrentAccountRequest:()=>mode!=='account',requireCurrentAccountRequest(){},activeWorkspaceID:'w',state:{workflowNavigationGeneration:0},
+ isReaderSelectionCurrent:selection=>selection.workspaceID===context.activeWorkspaceID&&selection.panel.isConnected,
+ readerPrivateContentAllowed:()=>true,hasCapability:()=>true,isCurrentAccountRequest:()=>mode!=='account',requireCurrentAccountRequest(){},activeWorkspaceID:'w',state:{workflowNavigationGeneration:0},
  researchProjectID:p=>p.id,workspacePrivatePresentationAllowed:()=>true,
  selectedNotebookColumn:()=>hasOpenNote?{id:'editor',cardID:target.id,title:target.title}:null,
  notebookColumnPaneID:column=>column.id,notebookColumnMounts:new Map(hasOpenNote?[['editor',mount]]:mode==='other-project'?[['other',mount]]:[]),
  loadInitialNotebookCardList:async()=>({cards:[]}),publishSavedNotebookCard(){},saveWorkspaceState(){},
  openWebWarning:options=>{calls.push(['choose',options]);return pending;},
- crypto:{randomUUID:()=> 'link'},Date,researchCodeEdition:()=> '2014',navigator:{onLine:true},
+ crypto:{randomUUID:()=> `link-${++linkSequence}`},Date,researchCodeEdition:()=> '2014',navigator:{onLine:true},
  notebookReferenceBlocks,generatedNoteTitle:title=>title,emptyNotebookDocument:()=>({document:[]}),postResearch:async(path,payload)=>{calls.push(['save',payload]);return {card:{id:'created'}};},
  saveNotebookCardSnapshot:async()=>{},showNotebookSavedLink:(...args)=>calls.push(['saved',...args])});
  vm.runInContext(destinationCode+code,context);
- const action=context.addPassageToNotebook({isConnected:mode!=='detached',closest:()=>({dataset:{paneId:'reader'}})},
- {sectionID:'123',sectionNumber:'1020.4',title:'Dead ends',codePrefix:'BC',codeVersion:'historical/2014'},'Exact paragraph including its exception.');
+ const panel={isConnected:mode!=='detached',querySelector:()=>null};
+ const passages=[{source:{sectionID:'123',sectionNumber:'1020.4',title:'Dead ends',codePrefix:'BC',codeVersion:'historical/2014'},
+   selectedText:'Exact paragraph including its exception.'}];
+ if (['current','new'].includes(mode)) passages.push({source:{...passages[0].source,sectionID:'124',sectionNumber:'1020.5'}, selectedText:'The next selected excerpt.'});
+ const action=context.addReaderSelectionToNotebook({}, {panel,workspaceID:'w',passages});
  if(mode==='changed')context.activeWorkspaceID='different';
  complete(['cancel','comment-cancel'].includes(mode)?false:mode==='include'?'include':mode==='omit'?'omit':'new');await action;
  const mutations=calls.filter(call=>['insert','save','saved'].includes(call[0]));
  if(['cancel','comment-cancel','changed','account','detached'].includes(mode)){assert.equal(mutations.length,0);continue;}
- if(mode==='include')assert.deepEqual(Array.from(mutations[0][4]),['First comment','Second comment']);
- if(mode==='omit')assert.equal(mutations[0][4].length,0);
+ if(mode==='include')assert.match(JSON.stringify(mutations[0][5]),/First comment.*Second comment/);
+ if(mode==='omit')assert.doesNotMatch(JSON.stringify(mutations[0][5]),/First comment/);
  const link=hasOpenNote?mutations[0][3]:mutations[0][1].evidenceLinks[0];
+ if(mode==='current'){
+   assert.equal(mutations[0][6].additionalEvidenceLinks[0].source.sectionID,'124');
+   assert.match(JSON.stringify(mutations[0][5]),/The next selected excerpt/);
+ }
+ if(mode==='new'){
+   assert.equal(mutations[0][1].evidenceLinks[1].source.sectionID,'124');
+   assert.equal(mutations[0][1].document.document[3].content[0].text,'The next selected excerpt.');
+ }
  const normalized=normalizeNotebookEvidenceLinks([link])[0];
  assert.equal(normalized.passages[0].exact,'Exact paragraph including its exception.');
  assert.equal(normalized.source.codeVersion,'historical/2014');assert.equal(normalized.source.codeEdition,'2014');

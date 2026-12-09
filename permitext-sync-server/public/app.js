@@ -4,7 +4,7 @@ import {buildProjectWorkspaceURL, createProjectURLCatalog, mergeProjectURLNames,
 import { createReaderShortcuts, readerShortcutLabel } from "./reader-shortcuts.js?v=22";
 import { readerTabs, initializeReaderTabs, activateReaderTab, addReaderTab, openRecentReaderTab, removeReaderTab, retainedReaderTab, canAddReaderTab, maximumReaderTabs } from "./reader-tabs.js?v=5";
 import { generatedNoteTitle } from "./notebook-titles.js?v=1";
-import { notebookContentText, notebookBlocksFromSourceElement, tableDisplayCells } from "./notebook-content.js?v=9";
+import { notebookContentText, tableDisplayCells } from "./notebook-content.js?v=9";
 import { createResearchV2Rollout } from "./research-v2-rollout.js?v=2";
 import { createResearchV2View, researchV2RetryContext } from "./research-v2.js?v=65";
 import { attachResearchHistoryTitleScroll } from "./research-question-rail.js?v=9";
@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-shared-search-query-v2784";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-selection-actions-v2786";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-shared-search-query-v2784";
+} from "./settings-copy.js?v=20261209-reader-selection-actions-v2786";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-shared-search-query-v2784";
+} from "./offline-storage.js?v=20261209-reader-selection-actions-v2786";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -5218,41 +5218,19 @@ function updateBrowserSectionURL(sectionID) {
   window.history.replaceState({ ...currentState, [internalSectionHistoryStateKey]: true }, "", nextPath);
 }
 
-function readerHeadingLinkButton(reader, section, fragment, chapter) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "reader-link-marker";
-  button.dataset.headingFragment = fragment;
-  button.title = "Copy link";
-  button.setAttribute("aria-label", `Copy link to ${fragment}`);
-  button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m10 14 4-4m-5 2-2 2a3.5 3.5 0 0 0 5 5l3-3m0-4 2-2a3.5 3.5 0 0 0-5-5l-3 3"/></svg>';
-  button.onclick = async () => {
-    const slug = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const edition = codeOptionFor(reader.codePrefix, reader.codeVersion);
-    const year = edition.group?.match(/\d{4}/)?.[0];
-    const code = slug(year && !edition.label.includes(year) ? `${edition.label} ${year}` : edition.label);
-    const number = slug(chapter.number) || "chapter";
-    const title = slug(String(chapter.title || "").replace(/^(?:chapter|appendix)\s+[^:]+:\s*/i, "")) || number;
-    const url = new URL(`https://per.codes/open/section/nyc-${code}/chapter/${number}/${title}`);
-    url.searchParams.set("ref", section.id);
-    url.hash = fragment;
-    const copied = await copyTextToClipboard(url.href).catch(() => false);
-    clearTimeout(feedbackTimer);
-    feedback.textContent = copied ? "Link copied" : "Could not copy link";
-    button.title = feedback.textContent;
-    button.toggleAttribute("data-copied", copied);
-    feedbackTimer = setTimeout(() => {
-      button.title = "Copy link";
-      button.removeAttribute("data-copied");
-      feedback.textContent = "";
-    }, 1600);
-  };
-  const feedback = document.createElement("span");
-  feedback.className = "sr-only";
-  feedback.setAttribute("role", "status");
-  button.append(feedback);
-  let feedbackTimer;
-  return button;
+function readerPassageShareURL(panel, source) {
+  const chapter = panel._shareChapter;
+  if (!chapter?.number) return new URL(`/open/section/${encodeURIComponent(source.sectionID)}`, "https://per.codes");
+  const slug = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const edition = codeOptionFor(source.codePrefix, source.codeVersion);
+  const year = edition.group?.match(/\d{4}/)?.[0];
+  const code = slug(year && !edition.label.includes(year) ? `${edition.label} ${year}` : edition.label);
+  const number = slug(chapter.number) || "chapter";
+  const title = slug(String(chapter.title || "").replace(/^(?:chapter|appendix)\s+[^:]+:\s*/i, "")) || number;
+  const url = new URL(`https://per.codes/open/section/nyc-${code}/chapter/${number}/${title}`);
+  url.searchParams.set("ref", source.sectionID);
+  url.hash = source.sectionNumber;
+  return url;
 }
 
 function copyTextFallback(text) {
@@ -8373,7 +8351,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-shared-search-query-v2784");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-selection-actions-v2786");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -9277,7 +9255,7 @@ function appendHighlighted(container, text, query) {
 function shouldSkipSearchHighlightNode(node) {
   const parent = node?.parentElement;
   if (!parent) return true;
-  return Boolean(parent.closest("button, input, textarea, select, mark, .inline-comment"));
+  return Boolean(parent.closest("button, input, textarea, select, mark"));
 }
 
 function scrollReaderContentToNode(content, target, behavior = "auto") {
@@ -15265,13 +15243,6 @@ function refreshVisibleSyncedDerivedState() {
     targets.set(visibleSyncedTargetKey(sectionTarget), sectionTarget);
   };
 
-  track.querySelectorAll(".inline-comment[data-comment-section-id]").forEach((wrapper) => {
-    if (!readerPrivateContentAllowed(wrapper.closest(".reader-panel"))) return;
-    addTarget({
-      sectionID: wrapper.dataset.commentSectionId,
-      codeVersion: wrapper.dataset.commentCodeVersion
-    });
-  });
   track.querySelectorAll(".section-detail-panel").forEach((element) => {
     if (readerPrivateContentAllowed(element)) addTarget(element.__annotationTarget);
   });
@@ -18823,7 +18794,7 @@ function startReaderSectionVisibility(panel, reader, content) {
       root._readerBlockWindow?.dispose();
       delete root._readerBlockWindow;
       delete root._readerBlocksReady;
-      root.querySelectorAll('.annotated-code-block').forEach(node => panel._readerActionsObserver?.unobserve(node));
+      root.querySelectorAll('.annotated-code-block').forEach(node => panel._readerDecorationsObserver?.unobserve(node));
       disposeWorkspaceNodeAccess(root);
     },
     render: (root, data, position, highlightedBlocks) => buildReaderChapterSection(panel, reader, data.section, data.groupLabels, {
@@ -18862,31 +18833,27 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
 
   const groupLabel = groupLabelsByFirstSection.get(String(section.id));
   const shareChapter = panel._shareChapter || {};
-  const appendOutlineHeading = (label, fragment) => {
+  const appendOutlineHeading = label => {
     const row = document.createElement("div");
     row.className = "reader-section-heading-row authored-section-label";
-    row.dataset.researchSelectionExclude = "true";
     const title = document.createElement("span");
     title.textContent = label;
-    row.append(title, readerHeadingLinkButton(reader, section, fragment, shareChapter));
+    row.append(title);
     sectionWrapper.append(row);
   };
   if (shareChapter.firstID === String(section.id) && shareChapter.title) {
-    appendOutlineHeading(shareChapter.title, shareChapter.number);
+    appendOutlineHeading(shareChapter.title);
   }
   if (groupLabel) {
     sectionWrapper.classList.add("starts-group");
-    const groupNumber = groupLabel.match(/(?:^|\s)([A-Z]*\d+[A-Z.\d-]*)\b/i)?.[1] || groupLabel;
-    appendOutlineHeading(groupLabel, groupNumber);
+    appendOutlineHeading(groupLabel);
   }
 
   const sectionHeading = document.createElement("h3");
   sectionHeading.className = "reader-section-title";
-  sectionHeading.dataset.researchSelectionExclude = "true";
   sectionHeading.textContent = sectionDisplayTitle(section.sectionNumber, section.title);
   const headingRow = document.createElement("div");
   headingRow.className = "reader-section-heading-row";
-  headingRow.dataset.researchSelectionExclude = "true";
   const blocks = readerAnnotatedBlocksForSection(section);
   const windowed = blocks.length > 96 && typeof IntersectionObserver === "function" && typeof ResizeObserver === "function";
   // This render is synchronous. Share one fresh snapshot across its controls,
@@ -18915,13 +18882,12 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   };
   sectionWrapper._refreshReaderEvidence(savedKeys);
   evidence.mount(sectionHeading, 0);
-  const sectionControls = renderInlineCommentBox(section, reader, annotationTargetForSection(section, reader), {
-    panel, accessGate: panel.__workspaceAccessGate, sectionMarker: true,
-    updateExcerpts: sectionWrapper._refreshReaderEvidence
-  });
-  const noteMarker = sectionControls.querySelector(".inline-note-toggle");
-  noteMarker.classList.add("reader-section-note-marker");
-  headingRow.append(sectionHeading, readerHeadingLinkButton(reader, section, section.sectionNumber, shareChapter), noteMarker);
+  if (panel.__workspaceAccessGate) {
+    subscribeWorkspaceNodeAccess(sectionWrapper, panel.__workspaceAccessGate, () => {
+      sectionWrapper._refreshReaderEvidence(readerPrivateContentAllowed(panel) ? workspaceSavedEvidenceKeys() : null);
+    });
+  }
+  headingRow.append(sectionHeading);
   sectionWrapper.append(headingRow);
 
   if (privateContentAllowed) {
@@ -18931,8 +18897,8 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
 
   const createBlock = (block, index) => {
     const target = annotationTargetForBlock(section, block, reader, index);
-    const node = renderAnnotatedCodeBlock(block, section, reader, target, {
-      lazyControls: !windowed, lazyDecorations: blocks.length > 96 && !windowed, panel, accessGate: panel.__workspaceAccessGate
+    const node = renderAnnotatedCodeBlock(block, reader, target, {
+      lazyDecorations: blocks.length > 96 && !windowed, panel
     });
     const marker = options.highlightedBlocks?.find(item => item.id === target.blockID);
     if (marker) marker.classes.forEach(name => node.classList.add(name));
@@ -18949,7 +18915,7 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
       sectionWrapper._readerBlockWindow = createReaderBlockWindow({
         root: sectionWrapper, content, panel, blocks, render: createBlock,
         blockID: (block, index) => annotationTargetForBlock(section, block, reader, index).blockID,
-          release: node => { panel._readerActionsObserver?.unobserve(node); disposeWorkspaceNodeAccess(node); },
+          release: node => { panel._readerDecorationsObserver?.unobserve(node); disposeWorkspaceNodeAccess(node); },
         isCurrent: options.isCurrent || (() => true),
         initialBlockID: options.scrollPosition?.blockID || reader.pendingSearchHighlightBlockID || panel.dataset.pendingSearchHighlightBlockId || ""
       });
@@ -19035,8 +19001,8 @@ function stopReaderProgressiveHydration(content) {
 }
 
 function cancelReaderPanelRequests(panel) {
-  panel._readerActionsObserver?.disconnect();
-  delete panel._readerActionsObserver;
+  panel._readerDecorationsObserver?.disconnect();
+  delete panel._readerDecorationsObserver;
   panel._readerNavigationAbort?.abort();
   cancelReaderInternalSearch(panel);
   const token = crypto.randomUUID();
@@ -19224,8 +19190,8 @@ async function progressivelyRenderReaderChapter(
 }
 
 async function renderSectionContent(panel, reader, options = {}) {
-  panel._readerActionsObserver?.disconnect();
-  delete panel._readerActionsObserver;
+  panel._readerDecorationsObserver?.disconnect();
+  delete panel._readerDecorationsObserver;
   cancelReaderInternalSearch(panel);
   delete panel._readerSearchReturnPosition;
   panel.dataset.readerSearchToken = `reader:${crypto.randomUUID()}`;
@@ -19501,7 +19467,7 @@ async function navigateReaderToSection(panel, reader, behavior = "auto") {
   scrollReaderContentToSection(content, reader.sectionID, behavior, reader.sectionNumber);
 }
 
-function renderAnnotatedCodeBlock(block, section, reader, target, options = {}) {
+function renderAnnotatedCodeBlock(block, reader, target, options = {}) {
   const wrapper = document.createElement("div");
   wrapper.className = "annotated-code-block";
   wrapper.dataset.sectionId = String(target.sectionID || "");
@@ -19510,37 +19476,29 @@ function renderAnnotatedCodeBlock(block, section, reader, target, options = {}) 
   wrapper.dataset.blockId = target.blockID || "";
   wrapper.dataset.blockLabel = target.blockLabel || "";
   wrapper.append(renderCodeBlock(block));
-  const mount = () => {
-    if (wrapper.querySelector(":scope > .inline-comment")) return;
-    if (options.lazyDecorations) {
-      linkInlineCodeReferences(wrapper, options.panel, reader);
+  if (options.lazyDecorations && typeof IntersectionObserver === "function") {
+    const panel = options.panel;
+    const mount = () => {
+      if (!wrapper._mountReaderDecorations) return;
+      linkInlineCodeReferences(wrapper, panel, reader);
       decorateReaderDefinitions(wrapper, reader);
-    }
-    wrapper.append(renderInlineCommentBox(section, reader, target, options));
-    wrapper.removeEventListener("pointerenter", mount);
-    wrapper.removeEventListener("focusin", mount);
-    wrapper.removeAttribute("tabindex");
-    delete wrapper._mountReaderActions;
-    options.panel?._readerActionsObserver?.unobserve(wrapper);
-  };
-  if (options.lazyControls && typeof IntersectionObserver === "function") {
-    wrapper.tabIndex = 0;
-    wrapper._mountReaderActions = mount;
+      wrapper.removeEventListener("pointerenter", mount);
+      wrapper.removeEventListener("focusin", mount);
+      delete wrapper._mountReaderDecorations;
+      panel._readerDecorationsObserver?.unobserve(wrapper);
+    };
+    wrapper._mountReaderDecorations = mount;
     wrapper.addEventListener("pointerenter", mount, { once: true });
     wrapper.addEventListener("focusin", mount, { once: true });
-    const panel = options.panel;
-    panel._readerActionsObserver ||= new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting && entry.target._mountReaderActions);
-      if (!visible.length) return;
-      for (const entry of visible) entry.target._mountReaderActions?.();
+    panel._readerDecorationsObserver ||= new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) entry.target._mountReaderDecorations?.();
+      }
     }, { root: panel.querySelector(".reader-content"), rootMargin: "300px" });
-    panel._readerActionsObserver.observe(wrapper);
-  } else {
-    if (options.lazyDecorations) {
-      linkInlineCodeReferences(wrapper, options.panel, reader);
-      decorateReaderDefinitions(wrapper, reader);
-    }
-    wrapper.append(renderInlineCommentBox(section, reader, target, options));
+    panel._readerDecorationsObserver.observe(wrapper);
+  } else if (options.lazyDecorations) {
+    linkInlineCodeReferences(wrapper, options.panel, reader);
+    decorateReaderDefinitions(wrapper, reader);
   }
   return wrapper;
 }
@@ -19654,8 +19612,8 @@ async function openCalculationNotebook(project, card) {
   }
 }
 
-function showNotebookSavedLink(anchor, project, card, messageText = "Saved to Notebook") {
-  const container = anchor.closest(".inline-comment, .occupant-load-body") || anchor.parentElement;
+function showNotebookSavedLink(anchor, project, card, messageText = "Saved to Notebook",
+  container = anchor.closest(".occupant-load-body") || anchor.parentElement) {
   container.querySelector(".passage-notebook-saved")?.remove();
   const message = document.createElement("div"); message.className = "passage-notebook-saved";
   const status = document.createElement("span"); status.setAttribute("role", "status"); status.textContent = messageText;
@@ -19960,129 +19918,62 @@ function renderOccupantLoadCalculation(source, {anchor, conversationID = "", ans
   return card;
 }
 
-function captureCodeBlocksForNotebook(blocks) {
-  const capture = document.createElement("div");
-  blocks.forEach(block => capture.append(renderCodeBlock(block)));
-  return {
-    exact: notebookEvidenceTextMap(capture, { literalInline: true }).text,
-    blocks: notebookBlocksFromSourceElement(capture)
-  };
-}
-
-async function addPassageToNotebook(anchor, source, exact, sourceBlocks = null, {fromEvidence = false} = {}) {
+async function addReaderSelectionToNotebook(anchor, selection) {
   const project = workspaceProject();
   if (!project) throw new Error("Create a Project before adding a passage to a Note.");
-  if (!String(exact || "").trim()) throw new Error("The passage is still loading. Try again.");
-  if (source.scope === "section" && exact.length > 50_000) {
-    throw new Error("This section exceeds the Note’s text limit. Add individual passages instead.");
-  }
   const identity = captureAccountRequest();
-  const workspaceID = activeWorkspaceID;
-  const generation = state.workflowNavigationGeneration || 0;
-  const current = () => isCurrentAccountRequest(identity) && anchor.isConnected && activeWorkspaceID === workspaceID &&
-    generation === (state.workflowNavigationGeneration || 0);
   const projectID = researchProjectID(project);
-  const destination = await chooseResearchNoteDestination(project, anchor.closest('.workspace-panel'), current);
+  const current = () => isReaderSelectionCurrent(selection) && isCurrentAccountRequest(identity) &&
+    hasCapability("notebook") && readerPrivateContentAllowed(selection.panel) &&
+    researchProjectID(workspaceProject()) === projectID;
+  const destination = await chooseResearchNoteDestination(project, selection.panel, current);
   if (!destination || !current()) return;
-  const availableComments = evidenceComments(detailNoteValueForTarget(source)).filter(comment => comment.trim());
-  let comments = [];
-  if (availableComments.length) {
+  const sources = selection.passages.map(({source, selectedText}) => ({
+    source, selectedText, comments: evidenceComments(detailNoteValueForTarget(source)).filter(comment => comment.trim())
+  }));
+  let includeComments = false;
+  if (sources.some(({comments}) => comments.length)) {
     const choice = await openWebWarning({ title: "Include comments?", message: "Choose whether to copy the source comments into the Note.",
-      confirmLabel: "Add to note", choiceLabel: "Comments", container: anchor.closest(".workspace-panel"),
-      choices: [{ value: "include", label: "Include comments" }, { value: "omit", label: source.scope === "section" ? "Section only" : "Passage only" }] });
+      confirmLabel: "Add to note", choiceLabel: "Comments", container: selection.panel,
+      choices: [{ value: "include", label: "Include comments" }, { value: "omit", label: "Passages only" }] });
     if (!choice || !current()) return;
-    if (choice === "include") comments = availableComments;
+    includeComments = choice === "include";
   }
-  const label = `${source.codePrefix} · ${researchCodeEdition(source)} · § ${source.sectionNumber} · ${source.title}`;
-  const link = { id: crypto.randomUUID(), label, relationshipRole: "context", projectID, noteTextVersion: 1,
-    source: { ...source, sourceID: String(source.sectionID), sectionID: String(source.sectionID),
-      sectionTitle: source.title, codeEdition: researchCodeEdition(source), sourceLibraryVersion: source.codeVersion },
-    passages: [{ exact: String(exact).trim() }], createdAt: new Date().toISOString() };
-  const reference = { referenceKind: "selectedPassage", referenceID: link.id, label };
-  const resume = {kind:'reader', source:link.source, exact:String(exact).trim()};
-  if (destination.kind !== 'new') {
-    const result = {};
-    const card = await appendResearchReferenceToNote(project,destination,reference,`passage-note:${link.id}`,identity,current,
-      {evidenceLink:link,blocks:sourceBlocks,comments,deduplicate:fromEvidence,result});
-    if (card && current()) {
-      rememberWorkingResearchNote(projectID,card,resume);
-      if (fromEvidence) showNotebookSavedLink(anchor, project, card,
-        `${result.alreadyAdded ? "Already in" : "Added to"} ${card.title || "Untitled Note"}`);
-    }
-    return;
-  }
-  if (navigator.onLine === false) throw new Error("Reconnect to create a Note.");
-  const document = emptyNotebookDocument();
-  document.document = notebookReferenceBlocks(reference, link.passages, comments, sourceBlocks);
-  const payload = await postResearch("/notebook/cards/save", { projectID, clientMutationID: `passage-note:${link.id}`,
-    expectedVersion: 0, cardType: "finding", title: generatedNoteTitle(source.title), document, evidenceLinks: [link] });
-  requireCurrentAccountRequest(identity);
-  await saveNotebookCardSnapshot(identity.userID, projectID, payload.card);
-  requireCurrentAccountRequest(identity);
-  publishSavedNotebookCard(projectID, payload.card);
-  if (!current()) return;
-  rememberWorkingResearchNote(projectID, payload.card, resume);
-  showNotebookSavedLink(anchor, project, payload.card,
-    fromEvidence ? `Added to ${payload.card.title || "Untitled Note"}` : undefined);
-}
-
-function renderInlineCommentBox(section, reader, target = annotationTargetForSection(section, reader), options = {}) {
-  const gate = options.accessGate || options.panel?.__workspaceAccessGate || null;
-  const allowed = () => (!gate || gate.allowed) &&
-    (!options.panel || options.panel.__workspaceAccessGate === gate || (!gate && !options.panel.__workspaceAccessGate));
-  const wrapper = document.createElement("section");
-  wrapper.className = "inline-comment";
-  wrapper.dataset.commentSectionId = String(section.id);
-  wrapper.dataset.commentCodeVersion = syncCodeVersion(target.codeVersion);
-  wrapper.dataset.commentBlockId = target.blockID || "";
-  wrapper.dataset.researchSelectionExclude = "true";
-
-  // Section headings move the Note control out of the paragraph wrapper.
-  const noteButton = document.createElement("button");
-  noteButton.type = "button";
-  noteButton.className = "inline-note-toggle";
-  noteButton.innerHTML = noteAddIconSVG();
-  noteButton.dataset.noteDestination = options.sectionMarker ? "section" : "icon";
-  let addingToNote = false;
-  noteButton.addEventListener("click", async () => {
-    if (!allowed() || !hasCapability("notebook") || addingToNote) return;
-    addingToNote = true;
-    noteButton.disabled = true;
-    try {
-      const source = readerPassagePayload(section, reader, target);
-      if (options.sectionMarker) {
-        // The Reader may render only a window of this section's blocks.
-        const { exact, blocks } = captureCodeBlocksForNotebook(section.blocks || []);
-        if (!exact && !blocks.length) throw new Error("This section has no content to add to a Note.");
-        const sectionText = exact || sectionDisplayTitle(section.sectionNumber, section.title);
-        await addPassageToNotebook(noteButton, { ...source, scope: "section" }, sectionText, blocks.length ? blocks : null);
-        return;
-      }
-      const passage = noteButton.closest(".annotated-code-block");
-      const copy = passage?.cloneNode(true);
-      copy?.querySelectorAll("[data-research-selection-exclude], .inline-bookmark-toggle").forEach(node => node.remove());
-      await addPassageToNotebook(noteButton, source, copy?.textContent, copy ? notebookBlocksFromSourceElement(copy) : null);
-    } catch (error) {
-      if (allowed()) await showWebNotice(options.sectionMarker ? "Section not added" : "Passage not added", error.message);
-    } finally {
-      addingToNote = false;
-      noteButton.disabled = !allowed() || !hasCapability("notebook");
-    }
+  const entries = sources.map(({source, selectedText, comments}) => {
+    const label = `${source.codePrefix} · ${researchCodeEdition(source)} · § ${source.sectionNumber} · ${source.title}`;
+    const link = { id: crypto.randomUUID(), label, relationshipRole: "context", projectID, noteTextVersion: 1,
+      source: { ...source, sourceID: String(source.sectionID), sectionID: String(source.sectionID),
+        sectionTitle: source.title, codeEdition: researchCodeEdition(source), sourceLibraryVersion: source.codeVersion },
+      passages: [{ exact: selectedText }], createdAt: new Date().toISOString() };
+    const reference = { referenceKind: "selectedPassage", referenceID: link.id, label };
+    return {link, reference, blocks:notebookReferenceBlocks(reference, link.passages, includeComments ? comments : [])};
   });
-  const updatePrivateControls = () => {
-    const permitted = allowed();
-    const notebookAllowed = permitted && hasCapability("notebook");
-    noteButton.hidden = !notebookAllowed;
-    noteButton.disabled = !notebookAllowed || addingToNote;
-    setResearchNoteActionLabel(noteButton, notebookAllowed && gate ? workingResearchNote() : null);
-  };
-  updatePrivateControls();
-  if (gate) subscribeWorkspaceNodeAccess(noteButton, gate, () => {
-    updatePrivateControls();
-    options.updateExcerpts?.(allowed() ? workspaceSavedEvidenceKeys() : null);
-  }, options.panel || wrapper);
-  wrapper.append(noteButton);
-  return wrapper;
+  const [first, ...rest] = entries;
+  const resume = {kind:"reader", source:first.link.source, exact:first.link.passages[0].exact};
+  const mutationID = `passage-note:${first.link.id}`;
+  let card;
+  if (destination.kind === "new") {
+    if (navigator.onLine === false) throw new Error("Reconnect to create a Note.");
+    const document = emptyNotebookDocument();
+    document.document = entries.flatMap(entry => entry.blocks);
+    const payload = await postResearch("/notebook/cards/save", { projectID, clientMutationID: mutationID,
+      expectedVersion: 0, cardType: "finding", title: generatedNoteTitle(first.link.source.title), document,
+      evidenceLinks: entries.map(entry => entry.link) });
+    requireCurrentAccountRequest(identity);
+    await saveNotebookCardSnapshot(identity.userID, projectID, payload.card);
+    requireCurrentAccountRequest(identity);
+    publishSavedNotebookCard(projectID, payload.card);
+    card = payload.card;
+  } else {
+    card = await appendResearchReferenceToNote(project, destination, first.reference, mutationID, identity, current,
+      {evidenceLink:first.link, additionalEvidenceLinks:rest.map(entry => entry.link),
+        blocks:[...first.blocks.slice(1), ...rest.flatMap(entry => entry.blocks)]});
+  }
+  if (card && current()) {
+    rememberWorkingResearchNote(projectID, card, resume);
+    if (destination.kind === "new") showNotebookSavedLink(anchor, project, card, undefined, selection.panel.querySelector(".panel-header") || selection.panel);
+    return card;
+  }
 }
 
 function sectionNoteKey(sectionID) {
@@ -20110,22 +20001,6 @@ function syncReaderNoteBookmarkButtons(sectionID, saved, codeVersion = defaultSy
     }
     return savedKeys;
   };
-  const wrappers = Array.from(track.querySelectorAll(`.inline-comment[data-comment-section-id="${CSS.escape(sectionKey)}"]`))
-    .filter((wrapper) => wrapper.dataset.commentCodeVersion === exactCodeVersion);
-  wrappers.forEach((wrapper) => {
-    if (!readerPrivateContentAllowed(wrapper.closest(".reader-panel"))) return;
-    const wrapperBlockID = normalizeAnnotationBlockID(wrapper.dataset.commentBlockId);
-    const savedRecord = isSectionSaved({
-      sectionID,
-      codeVersion: exactCodeVersion,
-      blockID: wrapperBlockID
-    }, "", snapshot());
-    const button = wrapper.querySelector(".inline-bookmark-toggle");
-    const showBookmark = Boolean(savedRecord);
-    wrapper.classList.toggle("has-saved-section", showBookmark);
-    if (!button) return;
-    syncImmediateBookmarkButton(button, showBookmark, bookmarkActionLabel(showBookmark, project));
-  });
   track.querySelectorAll(`.reader-panel .chapter-section[data-section-aliases~="${CSS.escape(sectionKey)}"]`).forEach(section => {
     if (section.dataset.codeVersion === exactCodeVersion && readerPrivateContentAllowed(section.closest(".reader-panel"))) {
       section._refreshReaderEvidence?.(snapshot());
@@ -20147,13 +20022,9 @@ function syncReaderNoteBookmarkButtons(sectionID, saved, codeVersion = defaultSy
   });
 }
 
-function sectionElementForInlineComment(commentWrapper) {
-  return commentWrapper.closest(".chapter-section");
-}
-
 function beginReaderNavigation(panel, { clearContent = true } = {}) {
-  panel._readerActionsObserver?.disconnect();
-  delete panel._readerActionsObserver;
+  panel._readerDecorationsObserver?.disconnect();
+  delete panel._readerDecorationsObserver;
   panel._readerNavigationAbort?.abort();
   panel._readerNavigationAbort = new AbortController();
   cancelReaderInternalSearch(panel);
@@ -23450,9 +23321,6 @@ function selectionIndicatorIconSVG() {
   `;
 }
 
-function noteAddIconSVG() {
-  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M7 8h10M7 12h5M18 14v8M14 18h8"></path></svg>`;
-}
 
 function checkActionIconSVG() {
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>`;
@@ -29460,7 +29328,7 @@ function notebookContainsEvidenceCapture(document, links, capture) {
 }
 
 async function appendResearchReferenceToNote(project, destination, reference, mutationID, identity, current,
-  {evidenceLink = null, blocks = null, comments = [], deduplicate = false, result = null} = {}) {
+  {evidenceLink = null, additionalEvidenceLinks = [], blocks = null, comments = [], deduplicate = false, result = null} = {}) {
   const projectID = researchProjectID(project);
   const openMount = destination.kind === 'open' ? destination.mount
     : [...notebookColumnMounts.values()].find(mount => mount.panel.dataset.projectId === projectID && mount.activeCardID() === destination.card.id);
@@ -29475,7 +29343,7 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
       throw new Error('The destination Note changed or is unavailable. Try adding it again.');
     }
     if (!current()) return null;
-    const inserted = await openMount.insertLinkedReference(target.id, reference, evidenceLink, comments, blocks, {deduplicate});
+    const inserted = await openMount.insertLinkedReference(target.id, reference, evidenceLink, comments, blocks, {deduplicate, additionalEvidenceLinks});
     if (result) result.alreadyAdded = inserted === false;
     return {...target,title:target.title || 'Untitled Note'};
   }
@@ -29496,7 +29364,7 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
   const document = structuredClone(card.document);
   document.document.push(...notebookReferenceBlocks(reference, evidenceLink?.passages, comments, blocks));
   const payload = await postResearch('/notebook/cards/save', {...card,projectID,cardID:card.id, expectedVersion:card.version,
-    clientMutationID:mutationID, document, evidenceLinks:evidenceLink ? [...(card.evidenceLinks || []),evidenceLink] : card.evidenceLinks});
+    clientMutationID:mutationID, document, evidenceLinks:evidenceLink ? [...(card.evidenceLinks || []), evidenceLink, ...additionalEvidenceLinks] : card.evidenceLinks});
   requireCurrentAccountRequest(identity);
   await saveNotebookCardSnapshot(identity.userID,projectID,payload.card);
   requireCurrentAccountRequest(identity);
@@ -30220,19 +30088,23 @@ async function renderResearchConversation(conversationID, options = {}) {
   return panel;
 }
 
-function selectedReaderResearchPassages() {
+function captureReaderSelection() {
   const selection = window.getSelection();
-  if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
+  if (!selection?.rangeCount || selection.isCollapsed) return null;
   const range = selection.getRangeAt(0);
   const startElement = range.startContainer.nodeType === Node.ELEMENT_NODE
     ? range.startContainer : range.startContainer.parentElement;
   const panel = startElement?.closest(".reader-panel");
-  if (!panel || !panel.contains(range.endContainer) || !readerPrivateContentAllowed(panel)) return null;
+  const content = panel?.querySelector(".reader-content");
+  if (!content?.contains(range.startContainer) || !content.contains(range.endContainer)) return null;
+  const ancestor = range.commonAncestorContainer;
+  if ((ancestor.nodeType === Node.ELEMENT_NODE ? ancestor : ancestor.parentElement)
+    ?.closest('[data-research-selection-exclude="true"]')) return null;
+
   const passages = [];
-  panel.querySelectorAll("[data-research-section-id]").forEach((element) => {
-    if (!range.intersectsNode(element)) return;
-    // Nested selectable wrappers represent the same source; keep the outer one.
-    if (element.parentElement.closest("[data-research-section-id]")) return;
+  const selector = ".chapter-section[data-section-id], [data-research-section-id]";
+  panel.querySelectorAll(selector).forEach((element) => {
+    if (!range.intersectsNode(element) || element.parentElement.closest(selector)) return;
     const clipped = document.createRange();
     clipped.selectNodeContents(element);
     if (range.compareBoundaryPoints(Range.START_TO_START, clipped) > 0) {
@@ -30242,47 +30114,87 @@ function selectedReaderResearchPassages() {
       clipped.setEnd(range.endContainer, range.endOffset);
     }
     const selectedText = researchSelectionTextFromRange("", clipped);
-    if (selectedText) passages.push({
-      sectionID: element.dataset.researchSectionId,
-      selectedText,
-      savedItemID: element.dataset.researchSavedItemId || ""
+    if (!selectedText) return;
+    const data = element.dataset;
+    const source = element._readerEvidence?.payload || {
+      sectionID: data.researchSectionId || data.sectionId,
+      sectionNumber: data.researchSectionNumber || data.sectionNumber,
+      title: data.researchSectionTitle || "Section",
+      codeVersion: data.researchCodeVersion || data.codeVersion,
+      codePrefix: data.researchCodePrefix,
+      chapterID: data.researchChapterId
+    };
+    const common = clipped.commonAncestorContainer;
+    const block = (common.nodeType === Node.ELEMENT_NODE ? common : common.parentElement)?.closest(".annotated-code-block");
+    passages.push({
+      source: block && element.contains(block)
+        ? {...source, blockID: normalizeAnnotationBlockID(block.dataset.blockId), blockLabel: block.dataset.blockLabel || ""}
+        : source,
+      selectedText, researchSectionID: data.researchSectionId, savedItemID: data.researchSavedItemId || ""
     });
   });
+  return passages.length ? {
+    panel, passages, range: range.cloneRange(), workspaceID: activeWorkspaceID, identity: captureAccountRequest(),
+    renderToken: panel.dataset.readerRenderToken, workflowGeneration: state.workflowNavigationGeneration || 0
+  } : null;
+}
+
+function isReaderSelectionCurrent(selection) {
+  return Boolean(selection?.panel.isConnected && selection.panel.dataset.readerRenderToken === selection.renderToken &&
+    selection.workspaceID === activeWorkspaceID && isCurrentAccountRequest(selection.identity) &&
+    selection.workflowGeneration === (state.workflowNavigationGeneration || 0) &&
+    selection.panel.contains(selection.range.startContainer) && selection.panel.contains(selection.range.endContainer));
+}
+
+function selectedReaderResearchPassages(selection = captureReaderSelection()) {
+  if (!selection || !readerPrivateContentAllowed(selection.panel)) return null;
+  const passages = selection.passages.filter(item => item.researchSectionID)
+    .map(({researchSectionID:sectionID, selectedText, savedItemID}) => ({sectionID, selectedText, savedItemID}));
   if (!passages.length) return null;
-  return { passages, originSurface: "reader", originPaneID: panel.dataset.paneId || "",
-    projectID: researchCreationProjectID() };
+  return {passages, originSurface: "reader", originPaneID: selection.panel.dataset.paneId || "",
+    projectID: researchCreationProjectID()};
 }
 
 const readerSelectionResearchAction = document.createElement("button");
 readerSelectionResearchAction.type = "button";
-const readerSelectionToolbar = document.createElement("div");
-readerSelectionToolbar.className = "reader-selection-research-action";
-readerSelectionToolbar.setAttribute("role", "group");
-readerSelectionToolbar.setAttribute("aria-label", "Selected passage");
 readerSelectionResearchAction.textContent = "Add to Assistant";
 readerSelectionResearchAction.title = "Add selected text to a conversation";
+
+const readerSelectionNoteAction = document.createElement("button");
+readerSelectionNoteAction.type = "button";
+readerSelectionNoteAction.textContent = "Add to Note";
+
+const readerSelectionShareAction = document.createElement("button");
+readerSelectionShareAction.type = "button";
+readerSelectionShareAction.textContent = "Share";
+readerSelectionShareAction.title = "Share the excerpt and its code link";
+
+const readerSelectionStatus = document.createElement("span");
+readerSelectionStatus.className = "sr-only";
+readerSelectionStatus.setAttribute("role", "status");
+
+const readerSelectionToolbar = document.createElement("div");
+readerSelectionToolbar.className = "reader-selection-actions";
+readerSelectionToolbar.setAttribute("role", "group");
+readerSelectionToolbar.setAttribute("aria-label", "Selected passage");
 readerSelectionToolbar.hidden = true;
-readerSelectionToolbar.append(readerSelectionResearchAction);
-document.body.append(readerSelectionToolbar);
-let selectedReaderResearchIntent = null;
-let readerSelectionResearchPositionFrame = 0;
-let readerSelectionResearchPointerDown = false;
-function positionReaderSelectionResearchAction() {
-  readerSelectionResearchPositionFrame = 0;
+readerSelectionToolbar.append(readerSelectionNoteAction, readerSelectionResearchAction, readerSelectionShareAction);
+document.body.append(readerSelectionToolbar, readerSelectionStatus);
+
+let activeReaderSelection = null;
+let readerSelectionPositionFrame = 0;
+let readerSelectionPointerDown = false;
+
+function positionReaderSelectionActions() {
+  readerSelectionPositionFrame = 0;
   const selection = window.getSelection();
-  if (!selectedReaderResearchIntent || readerSelectionResearchPointerDown || !selection?.rangeCount || selection.isCollapsed) {
+  if (!isReaderSelectionCurrent(activeReaderSelection) || readerSelectionPointerDown || !selection?.rangeCount || selection.isCollapsed) {
     readerSelectionToolbar.hidden = true;
     return;
   }
+  const {panel} = activeReaderSelection;
   const range = selection.getRangeAt(0);
-  const node = range?.startContainer;
-  const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
-  const panel = element?.closest(".reader-panel");
-  if (!panel?.isConnected) {
-    readerSelectionToolbar.hidden = true;
-    return;
-  }
-  const bounds = (panel.querySelector('.reader-content') || panel).getBoundingClientRect();
+  const bounds = (panel.querySelector(".reader-content") || panel).getBoundingClientRect();
   const left = Math.max(8, bounds.left + 8), right = Math.min(window.innerWidth - 8, bounds.right - 8);
   const top = Math.max(8, bounds.top + 8), bottom = Math.min(window.innerHeight - 8, bounds.bottom - 8);
   const endpoint = range.cloneRange();
@@ -30300,6 +30212,11 @@ function positionReaderSelectionResearchAction() {
     readerSelectionToolbar.hidden = true;
     return;
   }
+  const privateActions = readerPrivateContentAllowed(panel) && researchWorkspaceProjectID();
+  readerSelectionNoteAction.hidden = !privateActions || !hasCapability("notebook");
+  readerSelectionResearchAction.hidden = !privateActions || !hasCapability("research") ||
+    !activeReaderSelection.passages.some(item => item.researchSectionID);
+  readerSelectionToolbar.style.maxWidth = `${right - left}px`;
   readerSelectionToolbar.hidden = false;
   const width = readerSelectionToolbar.offsetWidth, height = readerSelectionToolbar.offsetHeight;
   if (bottom - top < height) { readerSelectionToolbar.hidden = true; return; }
@@ -30311,46 +30228,88 @@ function positionReaderSelectionResearchAction() {
   readerSelectionToolbar.style.left = `${x}px`;
   readerSelectionToolbar.style.top = `${Math.max(top, Math.min(bottom - height, y))}px`;
 }
-function scheduleReaderSelectionResearchAction() {
-  if (!selectedReaderResearchIntent || readerSelectionResearchPointerDown || readerSelectionResearchPositionFrame) return;
-  readerSelectionResearchPositionFrame = requestAnimationFrame(positionReaderSelectionResearchAction);
+
+function scheduleReaderSelectionActions() {
+  if (!activeReaderSelection || readerSelectionPointerDown || readerSelectionPositionFrame) return;
+  readerSelectionPositionFrame = requestAnimationFrame(positionReaderSelectionActions);
 }
-readerSelectionToolbar.addEventListener("pointerdown", (event) => event.preventDefault());
+
+readerSelectionToolbar.addEventListener("pointerdown", event => event.preventDefault());
+
 readerSelectionResearchAction.addEventListener("click", () => {
-  const intent = selectedReaderResearchIntent;
-  if (!intent || readerSelectionResearchAction.disabled) return;
+  const selection = activeReaderSelection;
+  if (readerSelectionResearchAction.disabled || !isReaderSelectionCurrent(selection) ||
+      !readerPrivateContentAllowed(selection.panel) || !hasCapability("research") || !researchWorkspaceProjectID()) return;
+  const intent = selectedReaderResearchPassages(selection);
   openResearchDestinationMenu(readerSelectionResearchAction, intent);
 });
-function refreshReaderSelectionResearchAction() {
-  if (readerSelectionToolbar.contains(document.activeElement)) return;
-  if (readerSelectionResearchPointerDown) { readerSelectionToolbar.hidden = true; return; }
-  selectedReaderResearchIntent = researchWorkspaceProjectID() ? selectedReaderResearchPassages() : null;
-  readerSelectionResearchAction.hidden = !selectedReaderResearchIntent;
-  readerSelectionToolbar.hidden = !selectedReaderResearchIntent;
-  scheduleReaderSelectionResearchAction();
+
+readerSelectionNoteAction.addEventListener("click", async () => {
+  const selection = activeReaderSelection;
+  if (readerSelectionNoteAction.disabled || !isReaderSelectionCurrent(selection) ||
+      !readerPrivateContentAllowed(selection.panel) || !hasCapability("notebook") || !researchWorkspaceProjectID()) return;
+  readerSelectionNoteAction.disabled = true;
+  try {
+    if (await addReaderSelectionToNotebook(readerSelectionNoteAction, selection)) {
+      readerSelectionStatus.textContent = "Selected passage added to Note";
+      if (activeReaderSelection === selection) readerSelectionNoteAction.textContent = "Added";
+    }
+  } catch (error) {
+    if (isReaderSelectionCurrent(selection)) await showWebNotice("Passage not added", error.message);
+  } finally {
+    readerSelectionNoteAction.disabled = false;
+  }
+});
+
+readerSelectionShareAction.addEventListener("click", async () => {
+  const selection = activeReaderSelection;
+  if (!isReaderSelectionCurrent(selection)) return;
+  const shared = selection.passages.map(({source, selectedText}) => ({
+    title: source.title, text: selectedText, url: readerPassageShareURL(selection.panel, source).href
+  }));
+  if (navigator.share) {
+    const share = shared.length === 1 ? shared[0] : {text: shared.map(item => `${item.text}\n${item.url}`).join("\n\n")};
+    try {
+      await navigator.share(share);
+      return;
+    } catch (error) {
+      if (error.name === "AbortError" || !isReaderSelectionCurrent(selection)) return;
+    }
+  }
+  const copied = await copyTextToClipboard(shared.map(item => `${item.text}\n${item.url}`).join("\n\n")).catch(() => false);
+  readerSelectionStatus.textContent = copied ? "Passage and link copied" : "Could not copy passage and link";
+  if (activeReaderSelection === selection) readerSelectionShareAction.textContent = copied ? "Copied" : "Copy failed";
+});
+
+function refreshReaderSelectionActions() {
+  if (readerSelectionPointerDown) { readerSelectionToolbar.hidden = true; return; }
+  activeReaderSelection = captureReaderSelection();
+  readerSelectionShareAction.textContent = "Share";
+  readerSelectionNoteAction.textContent = "Add to Note";
+  if (!activeReaderSelection) readerSelectionToolbar.hidden = true;
+  scheduleReaderSelectionActions();
 }
-document.addEventListener("selectionchange", refreshReaderSelectionResearchAction);
-document.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || !event.target.closest?.('.reader-panel')) return;
-  readerSelectionResearchPointerDown = true;
+
+document.addEventListener("selectionchange", refreshReaderSelectionActions);
+document.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || !event.target.closest?.(".reader-panel")) return;
+  readerSelectionPointerDown = true;
   readerSelectionToolbar.hidden = true;
 }, {capture:true});
-window.addEventListener('pointerup', () => {
-  if (!readerSelectionResearchPointerDown) return;
-  readerSelectionResearchPointerDown = false;
-  refreshReaderSelectionResearchAction();
-});
-window.addEventListener('pointercancel', () => {
-  readerSelectionResearchPointerDown = false;
-  refreshReaderSelectionResearchAction();
-});
-document.addEventListener('scroll', scheduleReaderSelectionResearchAction, {capture:true,passive:true});
-window.addEventListener('resize', scheduleReaderSelectionResearchAction);
-track.addEventListener('permitext:workspace-layout-change', scheduleReaderSelectionResearchAction);
-document.addEventListener("keydown", (event) => {
+function finishReaderSelectionPointer() {
+  if (!readerSelectionPointerDown) return;
+  readerSelectionPointerDown = false;
+  refreshReaderSelectionActions();
+}
+window.addEventListener("pointerup", finishReaderSelectionPointer);
+window.addEventListener("pointercancel", finishReaderSelectionPointer);
+document.addEventListener("scroll", scheduleReaderSelectionActions, {capture:true, passive:true});
+window.addEventListener("resize", scheduleReaderSelectionActions);
+track.addEventListener("permitext:workspace-layout-change", scheduleReaderSelectionActions);
+document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     readerSelectionToolbar.hidden = true;
-    selectedReaderResearchIntent = null;
+    activeReaderSelection = null;
   }
 });
 
@@ -31950,14 +31909,14 @@ async function renderProjectNotebook(project, options = {}) {
     mountState.insertionTarget = () => !disposed && !notebookReadOnly && !saveConflict && activeCard && editorMount
       ? { id: activeCard.id, title: activeCard.title, identity: notebookCardIdentity(activeCard) } : null;
     mountState.insertLinkedReference = async (cardID, reference, evidenceLink = null, comments = [], sourceBlocks = null,
-      {deduplicate = false} = {}) => {
+      {deduplicate = false, additionalEvidenceLinks = []} = {}) => {
       requireCurrentAccountRequest(requestIdentity);
       if (disposed || notebookReadOnly || saveConflict || activeCard?.id !== cardID || !editorMount) {
         throw new Error("The destination Note changed or is unavailable. Choose it again.");
       }
       const previousLinks = activeCard.evidenceLinks || [];
       if (deduplicate && notebookContainsEvidenceCapture(editorMount.getDocument(), previousLinks, evidenceLink)) return false;
-      if (evidenceLink) activeCard.evidenceLinks = [...previousLinks, evidenceLink];
+      if (evidenceLink) activeCard.evidenceLinks = [...previousLinks, evidenceLink, ...additionalEvidenceLinks];
       try {
         if (editorMount.appendReference(reference, evidenceLink?.passages, comments, sourceBlocks) === false) throw new Error("The Note editor is still loading. Try again.");
       } catch (error) {
@@ -46975,7 +46934,7 @@ function workspaceAccessGateForRender(options = {}) {
       renderProjectUpdateBadge();
       const selection = document.getSelection();
       if (selection && !selection.isCollapsed && selection.anchorNode?.parentElement?.closest(".reader-panel")?.__workspaceAccessGate === entry.gate) {
-        refreshReaderSelectionResearchAction();
+        refreshReaderSelectionActions();
       }
       if (entry.deferInitialPresentation) return;
       // Recompute desired private descriptors only after completed verification.
@@ -46990,10 +46949,6 @@ function workspaceAccessGateForRender(options = {}) {
 }
 
 function maskUnverifiedWorkspacePane(panel) {
-  panel.querySelectorAll(".inline-note-toggle").forEach(control => {
-    control.hidden = true;
-    control.disabled = true;
-  });
   panel.querySelectorAll(".reader-section-project-context, .search-recent-popover").forEach((host) => {
     clear(host);
     host.hidden = true;

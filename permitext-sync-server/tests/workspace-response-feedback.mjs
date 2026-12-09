@@ -37,46 +37,29 @@ assert.equal(capturePaneScrollPositions(pane)[0].node,scroller);
 }
 console.log('Workspace feedback: durable local save paints before network; scroll capture avoids all-descendant layout reads.');
 
-// A long section retains its body while mounting actions only near the viewport.
+// Deferred definition and reference decoration never mounts passage actions.
 {
   const {documentFixture}=await import('./helpers/workflow-dom.mjs');
   const document=documentFixture();
-  const base=document.createElement;
-  document.createElement=tag=>{const node=base(tag);node.removeAttribute=key=>delete node.attributes[key];return node;};
   let observeCallback, observed=[];
-  const painted = [];
   let linkPasses=0, definitionPasses=0;
   const panel=document.createElement('article');
-  const accessGate={allowed:false};
   class Observer {constructor(callback){observeCallback=callback;}observe(node){observed.push(node);}unobserve(node){observed=observed.filter(n=>n!==node);}}
   const lazy=vm.createContext({document,IntersectionObserver:Observer,
     linkInlineCodeReferences(){linkPasses++;},decorateReaderDefinitions(){definitionPasses++;},
-    renderCodeBlock(){const n=document.createElement('p');n.textContent='Complete source passage';return n;},
-    renderInlineCommentBox(_section,_reader,target,options){
-      assert.equal(options.accessGate,accessGate);
-      painted.push(target.blockID);
-      const node=document.createElement('div');node.className='inline-comment';return node;
-    }});
+    renderCodeBlock(){const n=document.createElement('p');n.textContent='Complete source passage';return n;}});
   const begin=source.indexOf('function renderAnnotatedCodeBlock(');
   vm.runInContext(source.slice(begin,source.indexOf('\n}',begin)+2),lazy);
-  const wrapper=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'p'},{lazyControls:true,lazyDecorations:true,panel,accessGate});
-  assert.equal(linkPasses+definitionPasses,0,'Offscreen source text does not build interactive term/reference wrappers');
-  assert.equal(wrapper.textContent,'');assert.equal(wrapper.children[0].textContent,'Complete source passage');
-  assert.deepEqual(painted,[]);assert.equal(observed.length,1);
-  observeCallback([{target:wrapper,isIntersecting:true}]);
-  assert.equal(linkPasses,1);assert.equal(definitionPasses,1,'Visible text gains both reference and definition navigation');
-  assert.deepEqual(painted,['p']);
-  assert.equal(observed.length,0);
-  wrapper.dispatch('focusin');assert.deepEqual(painted,['p'],'Keyboard focus must not duplicate controls');
-  const first=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'one'},{lazyControls:true,panel,accessGate});
-  const second=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'two'},{lazyControls:true,panel,accessGate});
-  // Several viewport transitions for one block can arrive in the same delivery.
-  observeCallback([{target:first,isIntersecting:true},{target:first,isIntersecting:true},{target:second,isIntersecting:true}]);
-  assert.deepEqual(painted,['p','one','two']);
-  observeCallback([{target:first,isIntersecting:true},{target:second,isIntersecting:false}]);
-  assert.deepEqual(painted,['p','one','two'],'Already mounted or nonintersecting blocks do not remount actions');
-  const keyboard=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'three'},{lazyControls:true,panel,accessGate});
+  const wrapper=lazy.renderAnnotatedCodeBlock({}, {},{sectionID:'s',blockID:'p'},{lazyDecorations:true,panel});
+  assert.equal(linkPasses+definitionPasses,0);
+  assert.equal(wrapper.children[0].textContent,'Complete source passage');
+  assert.equal(observed.length,1);
+  observeCallback([{target:wrapper,isIntersecting:true},{target:wrapper,isIntersecting:true}]);
+  assert.equal(linkPasses,1);assert.equal(definitionPasses,1);
+  assert.equal(observed.length,0);assert.equal(wrapper.children.length,1);
+  const keyboard=lazy.renderAnnotatedCodeBlock({}, {},{sectionID:'s',blockID:'other'},{lazyDecorations:true,panel});
   keyboard.dispatch('focusin');
-  assert.deepEqual(painted,['p','one','two','three'],'Keyboard focus reveals the Note action without scrolling');
+  assert.equal(linkPasses,2);assert.equal(definitionPasses,2);
+  assert.equal(observed.length,0);
 }
-console.log('Large Reader: source text is immediate, offscreen actions are deferred, and keyboard focus reveals Note actions.');
+console.log('Large Reader: text renders immediately and references decorate on viewport entry or focus.');

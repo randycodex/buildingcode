@@ -33,15 +33,17 @@ const destination=vm.createContext({workspaceProject:()=>({id:'project'}),captur
  selectedResearchNoteColumn:()=>null,loadInitialNotebookCardList:async()=>({cards:[target]}),
  appendResearchReferenceToNote:async(_project,destination)=>{assert.equal(destination.card.id,target.id);inserted++;return target;},rememberWorkingResearchNote(){},
  openWebWarning:async options=>{offered=options;return choice;},evidenceComments:()=>[],detailNoteValueForTarget:()=>'',
+ isReaderSelectionCurrent:()=>true,hasCapability:()=>true,readerPrivateContentAllowed:()=>true,
  researchCodeEdition:()=> '2022',crypto:{randomUUID:()=> 'passage'},navigator:{onLine:true},emptyNotebookDocument:()=>({document:[]}),
  notebookReferenceBlocks:()=>[],generatedNoteTitle:x=>x,postResearch:async()=>{saved++;return {card:{id:'new'}};},
  requireCurrentAccountRequest(){},saveNotebookCardSnapshot:async()=>{},publishSavedNotebookCard:()=>{},showNotebookSavedLink(){}});
-vm.runInContext(app.slice(app.indexOf('async function chooseResearchNoteDestination('),app.indexOf('\n}',app.indexOf('async function chooseResearchNoteDestination('))+2)+'\n'+extract('async function addPassageToNotebook(','function renderInlineCommentBox('),destination);
+vm.runInContext(app.slice(app.indexOf('async function chooseResearchNoteDestination('),app.indexOf('\n}',app.indexOf('async function chooseResearchNoteDestination('))+2)+'\n'+extract('async function addReaderSelectionToNotebook(','function sectionNoteKey('),destination);
 const anchor={isConnected:true,closest:()=>null};
-await destination.addPassageToNotebook(anchor,{sectionID:'1',title:'Occupant load',codePrefix:'BC'},'Exact passage');
+const selection={panel:{querySelector:()=>null},passages:[{source:{sectionID:'1',title:'Occupant load',codePrefix:'BC'},selectedText:'Exact passage'}]};
+await destination.addReaderSelectionToNotebook(anchor,selection);
 assert.equal(offered.choices.length,2);assert.match(offered.choices[0].label,/Hidden current Note/);assert.equal(saved,1);assert.equal(inserted,0);
-choice=target.id;await destination.addPassageToNotebook(anchor,{sectionID:'1'},'Exact passage');assert.equal(inserted,1);
-choice=false;await destination.addPassageToNotebook(anchor,{sectionID:'1'},'Exact passage');assert.equal(saved,1);assert.equal(inserted,1);
+choice=target.id;await destination.addReaderSelectionToNotebook(anchor,selection);assert.equal(inserted,1);
+choice=false;await destination.addReaderSelectionToNotebook(anchor,selection);assert.equal(saved,1);assert.equal(inserted,1);
 
 const status={dataset:{},textContent:'',children:[],append(...children){this.children.push(...children);}};
 let lookups=0,autosaves=0;
