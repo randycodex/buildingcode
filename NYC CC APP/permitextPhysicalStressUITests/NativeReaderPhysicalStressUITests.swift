@@ -1120,8 +1120,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "saved-folder-", "Acceptance Project")).firstMatch
         project.tap()
 
+        XCTAssertFalse(app.buttons["project-section-overview"].exists)
         XCTAssertFalse(app.buttons["project-section-evidence"].exists)
-        for (section, title) in [("overview", "Overview"), ("context", "Context"), ("zoning", "Zoning"),
+        for (section, title) in [("context", "Context"), ("zoning", "Zoning"),
                                  ("notebook", "Notes"), ("calculator", "Calculator"), ("reports", "Reports")] {
             let card = app.buttons["project-section-\(section)"]
             XCTAssertTrue(card.waitForExistence(timeout: 10))
@@ -1130,7 +1131,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             card.tap()
             let destination = app.navigationBars[title]
             guard destination.waitForExistence(timeout: 10) else { return XCTFail("\(title) did not open.") }
-            if section == "overview" || section == "notebook" {
+            if section == "notebook" {
                 holdPartialBackSwipe(in: app)
                 XCTAssertTrue(destination.wait(for: \.isHittable, toEqual: true, timeout: 10),
                               "A partial swipe should leave \(title) open.")
@@ -1172,15 +1173,20 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertFalse(element(in: app, identifier: "project-summary-\(field)").exists)
         }
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-section-"))
-        XCTAssertEqual(cards.count, 6)
+        XCTAssertEqual(cards.count, 5)
+        XCTAssertFalse(app.buttons["project-section-overview"].exists)
         XCTAssertFalse(app.buttons["project-section-review"].exists)
         XCTAssertFalse(app.buttons["project-section-evidence"].exists)
-        for (section, title) in [("overview", "Overview"), ("context", "Context"), ("zoning", "Zoning"),
+        for (section, title) in [("context", "Context"), ("zoning", "Zoning"),
                                  ("notebook", "Notes"), ("calculator", "Calculator"), ("reports", "Reports")] {
             XCTAssertEqual(app.buttons["project-section-\(section)"].label, title)
         }
         let projectName = app.staticTexts["project-workspace-name"]
-        XCTAssertEqual(projectName.frame.minX, app.buttons["project-section-overview"].frame.minX, accuracy: 1)
+        let contextCard = app.buttons["project-section-context"]
+        let zoningCard = app.buttons["project-section-zoning"]
+        let notesCard = app.buttons["project-section-notebook"]
+        let calculatorCard = app.buttons["project-section-calculator"]
+        XCTAssertEqual(projectName.frame.minX, contextCard.frame.minX, accuracy: 1)
         let address = app.staticTexts["project-header-address"]
         let zoningDistrict = element(in: app, identifier: "project-summary-zoning-districts")
         let zoningMap = element(in: app, identifier: "project-summary-zoning-map")
@@ -1189,15 +1195,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThanOrEqual(projectName.frame.maxY, address.frame.minY)
         XCTAssertLessThan(address.frame.maxY, zoningDistrict.frame.minY)
         XCTAssertEqual(zoningDistrict.frame.minY, zoningMap.frame.minY, accuracy: 1)
-        for (left, right) in [("overview", "context"), ("zoning", "notebook"), ("calculator", "reports")] {
-            let leading = app.buttons["project-section-\(left)"]
-            let trailing = app.buttons["project-section-\(right)"]
+        for (leading, trailing) in [(contextCard, zoningCard), (calculatorCard, reportsCard)] {
             XCTAssertTrue(leading.isHittable && trailing.isHittable, "Both cards must be visible without scrolling.")
             XCTAssertEqual(leading.frame.minY, trailing.frame.minY, accuracy: 1)
             XCTAssertEqual(leading.frame.width, trailing.frame.width, accuracy: 1)
             XCTAssertEqual(leading.frame.height, trailing.frame.height, accuracy: 1)
             assertFloatingMenuWidth(leading.frame.union(trailing.frame), in: app)
         }
+        XCTAssertTrue(notesCard.isHittable)
+        XCTAssertEqual(notesCard.frame.minX, contextCard.frame.minX, accuracy: 1)
+        XCTAssertEqual(notesCard.frame.maxX, zoningCard.frame.maxX, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(notesCard.frame.minY, contextCard.frame.maxY)
+        XCTAssertGreaterThanOrEqual(calculatorCard.frame.minY, notesCard.frame.maxY)
+        assertFloatingMenuWidth(notesCard.frame, in: app)
         let tabBarY = app.tabBars.firstMatch.frame.minY
         XCTAssertLessThanOrEqual(reportsCard.frame.maxY, tabBarY,
                                  "The last row must clear the tab bar.")
@@ -1207,7 +1217,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         root.swipeUp()
         XCTAssertEqual(reportsCard.frame.minY, bottomRowY, accuracy: 1,
                        "The dashboard should fit without a scrollable area.")
-        keepScreenshot(named: "Six project cards fit above the tab bar", from: app)
+        keepScreenshot(named: "Five Project cards with full-width Notes", from: app)
 
         let editProject = app.buttons["project-edit"]
         XCTAssertTrue(editProject.isHittable)
@@ -1224,14 +1234,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         projectEditor.buttons["Cancel"].tap()
         XCTAssertTrue(root.waitForExistence(timeout: 5))
 
-        let overviewCard = app.buttons["project-section-overview"]
-        overviewCard.tap()
-        let overviewBar = app.navigationBars["Overview"]
-        XCTAssertTrue(overviewBar.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["project-workspace-name"].isHittable)
         XCTAssertFalse(app.staticTexts["project-context-text"].exists)
-        overviewBar.buttons.element(boundBy: 0).tap()
-        let contextCard = app.buttons["project-section-context"]
         contextCard.tap()
         let contextBar = app.navigationBars["Context"]
         XCTAssertTrue(contextBar.waitForExistence(timeout: 5))
@@ -1265,7 +1268,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(savedContext.label, savedContextText)
         keepScreenshot(named: "Project Context", from: app)
         contextBar.buttons.element(boundBy: 0).tap()
-        let zoningCard = app.buttons["project-section-zoning"]
         zoningCard.tap()
         let zoningBar = app.navigationBars["Zoning"]
         XCTAssertTrue(zoningBar.waitForExistence(timeout: 5))
@@ -1297,7 +1299,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "discard this")).firstMatch.exists)
         keepScreenshot(named: "Project Zoning", from: app)
         app.swipeUp()
-        keepScreenshot(named: "Overview Zoning scrolled below the header", from: app)
+        keepScreenshot(named: "Project Zoning scrolled below the header", from: app)
         zoningBar.buttons.element(boundBy: 0).tap()
         contextCard.tap()
         XCTAssertTrue(savedContext.waitForExistence(timeout: 5))
@@ -1511,14 +1513,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                         "saved-folder-", "Acceptance Project")).firstMatch.tap()
         XCTAssertTrue(element(in: app, identifier: "project-folder-root").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["project-section-overview"].isHittable)
-        keepScreenshot(named: "Project overview accessibility size top", from: app)
-        for section in ["notebook", "evidence", "reports"] {
+        XCTAssertFalse(app.buttons["project-section-overview"].exists)
+        keepScreenshot(named: "Project dashboard accessibility size top", from: app)
+        for section in ["context", "zoning", "notebook", "calculator", "reports"] {
             let card = app.buttons["project-section-\(section)"]
             reveal(card, in: app)
             XCTAssertTrue(card.isHittable)
         }
-        keepScreenshot(named: "Project overview accessibility size collections", from: app)
+        keepScreenshot(named: "Project dashboard accessibility size cards", from: app)
         app.buttons["project-section-reports"].tap()
         XCTAssertTrue(app.navigationBars["Reports"].waitForExistence(timeout: 10))
         app.navigationBars["Reports"].buttons.element(boundBy: 0).tap()
@@ -1702,7 +1704,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Project Hub")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Structured Facts (")).firstMatch.exists)
         for (identifier, title) in [
-            ("project-section-overview", "Overview"),
             ("project-section-context", "Context"),
             ("project-section-zoning", "Zoning"),
             ("project-section-notebook", "Notes")

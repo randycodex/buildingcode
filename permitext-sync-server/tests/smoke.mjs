@@ -995,9 +995,10 @@ async function main() {
         iosLibraryViewModelSource.includes("func bookmarks(inFolder folderID: Int64)") &&
         iosLibraryViewModelSource.includes("repository.evidenceReferences(inFolder: folder.id)") &&
         iosUserDataStoreSource.includes("func evidenceReferences(inFolder folderID: Int64)") &&
-        iosBookmarksSource.includes("let sections = ProjectOverviewSection.allCases") &&
+        iosBookmarksSource.includes("ProjectOverviewSection.allCases.map { [$0] }") &&
+        iosBookmarksSource.includes("[[.context, .zoning], [.notebook], [.calculator, .reports]]") &&
         iosBookmarksSource.includes("private func projectSectionLink(") &&
-        iosBookmarksSource.includes("case .overview:") &&
+        !iosBookmarksSource.includes('ProjectSectionScreen(title: "Overview"') &&
         iosBookmarksSource.includes('ProjectContextView(folderID: folderID, isEditing: isEditing)') &&
         iosBookmarksSource.includes('ProjectFactsView(folderID: folderID, isEditing: isEditing)') &&
         iosBookmarksSource.includes('case .notebook: ("Notes", "note.text")') &&

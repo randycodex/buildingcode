@@ -1170,11 +1170,10 @@ private struct BookmarkExportPreviewSheet: View {
 }
 
 enum ProjectOverviewSection: String, CaseIterable, Hashable {
-    case overview, context, zoning, notebook, calculator, reports
+    case context, zoning, notebook, calculator, reports
 
     fileprivate var cardLabel: (title: String, systemImage: String) {
         switch self {
-        case .overview: ("Overview", "list.bullet.rectangle")
         case .context: ("Context", "text.alignleft")
         case .zoning: ("Zoning", "map")
         case .notebook: ("Notes", "note.text")
@@ -2576,13 +2575,13 @@ struct ProjectView: View {
     }
 
     private func projectSectionCards(compact: Bool) -> some View {
-        let sections = ProjectOverviewSection.allCases
-        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 2
-        let rowStarts = Array(stride(from: 0, to: sections.count, by: columns))
+        let rows: [[ProjectOverviewSection]] = dynamicTypeSize.isAccessibilitySize
+            ? ProjectOverviewSection.allCases.map { [$0] }
+            : [[.context, .zoning], [.notebook], [.calculator, .reports]]
         return VStack(spacing: compact ? 8 : 10) {
-            ForEach(rowStarts, id: \.self) { start in
+            ForEach(rows, id: \.self) { row in
                 HStack(alignment: .top, spacing: 8) {
-                    ForEach(sections[start..<min(start + columns, sections.count)], id: \.self) { section in
+                    ForEach(row, id: \.self) { section in
                         projectSectionLink(section, compact: compact)
                     }
                 }
@@ -2628,16 +2627,6 @@ struct ProjectView: View {
     @ViewBuilder
     private func projectSectionDestination(_ section: ProjectOverviewSection) -> some View {
         switch section {
-        case .overview:
-            ProjectSectionScreen(title: "Overview", accentColor: accentColor) {
-                projectHeader
-                projectDeviceSyncIssue
-            }
-            .toolbar {
-                EditToolbarItem(label: "Edit project", identifier: "project-overview-edit") {
-                    if let folder { folderEditorTarget = .edit(folder) }
-                }
-            }
         case .context:
             ProjectEditableSection(title: "Context", accentColor: accentColor) { isEditing in
                 ProjectContextView(folderID: folderID, isEditing: isEditing)
