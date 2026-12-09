@@ -2,6 +2,8 @@ import SwiftUI
 import os.signpost
 import UIKit
 
+private let searchTypingDelay: Duration = .milliseconds(250)
+
 struct SearchSessionSnapshot: Codable, Equatable, Sendable {
     var query = ""
     var codeSectionIDs: Set<Int64> = []
@@ -564,11 +566,17 @@ struct SearchView: View {
                 .accessibilityIdentifier("search-domain")
             }
             if searchesProject, let projectID, library.hasProjectAccess, let project = library.activeProject {
-                NativeProjectSearchView(project: project, projectID: projectID)
+                NativeProjectSearchView(project: project, projectID: projectID, query: query,
+                                        dismissKeyboard: dismissKeyboard)
                     .id(sessionScope)
             } else {
                 searchResultsScroll
             }
+        }
+        .overlay(alignment: .bottom) {
+            searchField
+                .accessibilityIdentifier("bottom-search-bar")
+                .codePlacementAboveTabBar()
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -770,11 +778,6 @@ struct SearchView: View {
             dismissKeyboard()
         }
         .contentMargins(.bottom, CodeScreenMetrics.bottomSearchScrollClearance, for: .scrollContent)
-        .overlay(alignment: .bottom) {
-            searchField
-                .accessibilityIdentifier("bottom-search-bar")
-                .codePlacementAboveTabBar()
-        }
         .scrollDismissesKeyboard(.immediately)
         .scrollIndicators(.hidden)
         .codeNavigationTopScrollEdge()
@@ -861,7 +864,7 @@ struct SearchView: View {
         isSearchRequestPending = true
         guard library.isInitialContentLoaded else { return }
         searchDebounceTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.sleep(for: searchTypingDelay)
             guard !Task.isCancelled, searchTaskID == requestID else { return }
             library.searchAllEditions(query: requestedQuery)
             submittedSearchTaskID = requestID
@@ -1185,17 +1188,19 @@ struct SearchView: View {
     }
 
     private var searchField: some View {
-        CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear search", clear: {
+        let title = searchesProject ? "Search project" : "Search codes"
+        return CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear search", clear: {
             query = ""
             library.searchAllEditions(query: "")
         }, whiteForegroundInDarkMode: true) { foreground in
-            TextField("Search codes", text: $query, prompt: foreground.map {
-                Text("Search codes").foregroundColor($0)
+            TextField(title, text: $query, prompt: foreground.map {
+                Text(title).foregroundColor($0)
             })
                 .focused($isSearchFieldFocused)
-                .accessibilityLabel("Search codes")
+                .accessibilityLabel(title)
+                .accessibilityIdentifier(searchesProject ? "project-search-input" : "Search codes")
                 .onSubmit {
-                    library.recordRecentSearch(query)
+                    if !searchesProject { library.recordRecentSearch(query) }
                     isSearchFieldFocused = false
                 }
         }
@@ -1977,37 +1982,26 @@ struct PreparedPassagePreview: View {
 
 private struct NativeProjectSearchView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
-    @State private var query = ""
-    @State private var request: UUID?
     @State private var status = ""
     @State private var notes: [ProjectNotebookCardSummary] = []
     @State private var conversations: [ResearchConversationSummary] = []
     @State private var evidence: [BookmarkedSection] = []
     @State private var openedNote: ProjectNotebookCardSummary?
     @State private var openedEvidence: BookmarkedSection?
-    @FocusState private var focused: Bool
 
     let project: CodeFolder
     let projectID: String
+    let query: String
+    let dismissKeyboard: () -> Void
+
+    private var searchText: String {
+        ResearchNotebookHandoffPresentation.boundedText(
+            query.trimmingCharacters(in: .whitespacesAndNewlines), maximumUTF16Count: 200)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear project search", clear: {
-                        query = ""
-                    }, whiteForegroundInDarkMode: true) { foreground in
-                        TextField("Search project", text: $query, prompt: foreground.map {
-                            Text("Search project").foregroundColor($0)
-                        })
-                        .accessibilityIdentifier("project-search-input")
-                        .submitLabel(.search)
-                        .focused($focused)
-                        .onSubmit(submit)
-                    }
-                    Button("Search", action: submit)
-                        .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
-                }
                 if !status.isEmpty {
                     Text(status).font(.footnote).foregroundStyle(.secondary)
                         .accessibilityIdentifier("project-search-status")
@@ -2043,10 +2037,17 @@ private struct NativeProjectSearchView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
             .codeTabAlignedHorizontalPadding()
-            .padding(.vertical, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: dismissKeyboard)
+        .contentMargins(.bottom, CodeScreenMetrics.bottomSearchScrollClearance, for: .scrollContent)
+        .scrollDismissesKeyboard(.immediately)
+        .scrollIndicators(.hidden)
+        .codeNavigationTopScrollEdge()
         .background(CodeAppBackdrop(accent: Color(uiColor: library.accentColor())).ignoresSafeArea())
         .navigationDestination(item: $openedNote) { note in
             if library.activeBackendProjectID == projectID && library.hasProjectAccess {
@@ -2058,31 +2059,27 @@ private struct NativeProjectSearchView: View {
                 item.chapterReader(in: project.id, library: library)
             }
         }
-        .onChange(of: query) { _, _ in
-            request = nil
-            status = ""
-            notes = []
-            conversations = []
-            evidence = []
-        }
-        .task(id: request) {
-            if let request { await search(request) }
+        .task(id: searchText) {
+            await search(searchText)
         }
     }
 
-    private func submit() {
-        guard query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
-        focused = false
-        request = UUID()
-    }
-
-    private func search(_ attempt: UUID) async {
-        guard let owner = library.privateRequestIdentity, library.activeBackendProjectID == projectID,
-              library.hasProjectAccess else { return }
-        let text = ResearchNotebookHandoffPresentation.boundedText(
-            query.trimmingCharacters(in: .whitespacesAndNewlines), maximumUTF16Count: 200)
+    private func search(_ text: String) async {
+        guard !Task.isCancelled else { return }
+        status = ""
         notes = []
         conversations = []
+        evidence = []
+        guard text.count >= 2, let owner = library.privateRequestIdentity else { return }
+        func isCurrent() -> Bool {
+            !Task.isCancelled && library.privateRequestIdentity == owner &&
+                library.activeBackendProjectID == projectID && library.hasProjectAccess
+        }
+        guard isCurrent() else { return }
+        do {
+            try await Task.sleep(for: searchTypingDelay)
+        } catch { return }
+        guard isCurrent() else { return }
         evidence = Array(library.bookmarks(inFolder: project.id).lazy.filter {
             $0.sectionNumber.localizedCaseInsensitiveContains(text) ||
                 $0.displayTitle.localizedCaseInsensitiveContains(text) ||
@@ -2095,8 +2092,7 @@ private struct NativeProjectSearchView: View {
         async let assistant = searchAssistant ?
             try? library.searchProjectConversations(projectID: projectID, query: text) : nil
         let (notebookPage, assistantPage) = await (notebook, assistant)
-        guard !Task.isCancelled, request == attempt, library.privateRequestIdentity == owner,
-              library.activeBackendProjectID == projectID, library.hasProjectAccess else { return }
+        guard isCurrent() else { return }
         notes = Array(PermitextReleaseSurfaceVisibility.visibleNotebookCards(notebookPage?.cards ?? []).lazy.filter {
             $0.archivedAt == nil && ($0.title.localizedCaseInsensitiveContains(text) ||
                                     $0.plainText.localizedCaseInsensitiveContains(text))
@@ -2120,7 +2116,10 @@ private struct NativeProjectSearchView: View {
     }
 
     private func result(title: String, text: String, open: @escaping () -> Void) -> some View {
-        Button(action: open) {
+        Button {
+            dismissKeyboard()
+            open()
+        } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.body.weight(.medium)).foregroundStyle(.primary)
                 if !text.isEmpty { Text(preview(text)).font(.footnote).foregroundStyle(.secondary).lineLimit(3) }

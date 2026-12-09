@@ -40,4 +40,24 @@ assert.equal(searches,beforeEnter+1,'Enter starts the current query without wait
 advance(400);assert.equal(searches,beforeEnter+1,'The cleared debounce must not submit the query twice.');
 panel.__searchRequestController=new AbortController();panel.querySelector=()=>({dataset:{restoringSearch:'true'}});
 listeners.keydown({key:'Enter'});assert.equal(searches,beforeEnter+1,'Enter preserves an in-flight request instead of canceling and restarting it.');
+panel.__searchRequestController=null;
+let inProject=true;
+const projectQueries=[];
+const projectSearch={
+  isSelected:()=>inProject,
+  queryChanged:()=>projectQueries.push(instance.query),
+  search:()=>projectQueries.push(instance.query),
+  reset(){}
+};
+c.installSearchQueryInputHandlers(panel,instance,input,'search:2',projectSearch);
+input.value='101.2';
+listeners.input({});
+listeners.keydown({key:'Enter'});
+advance(400);
+assert.equal(instance.query,'101.2','Project typing saves the shared query.');
+assert.deepEqual(projectQueries,['101.2','101.2']);
+assert.equal(searches,beforeEnter+1,'Project typing and Enter do not search Codes.');
+inProject=false;
+listeners.keydown({key:'Enter'});
+assert.equal(searches,beforeEnter+2,'Codes can immediately use the shared query.');
 console.log('Search query persistence passed: real write counts, final snapshot, idle/blur/durable flush, account/workspace safety, IME and immediate Enter without duplicate submission or restarting in-flight searches.');

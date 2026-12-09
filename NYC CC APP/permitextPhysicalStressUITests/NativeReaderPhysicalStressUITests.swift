@@ -6224,14 +6224,29 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(codes.waitForExistence(timeout: 10))
         let scope = app.segmentedControls["search-domain"]
         XCTAssertTrue(scope.waitForExistence(timeout: 10))
+        let codesFrame = codes.frame
         scope.buttons["Project"].tap()
         let field = app.textFields["project-search-input"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.frame.minX, codesFrame.minX, accuracy: 1)
+        XCTAssertEqual(field.frame.minY, codesFrame.minY, accuracy: 1)
+        XCTAssertEqual(field.frame.width, codesFrame.width, accuracy: 1)
+        XCTAssertEqual(field.frame.height, codesFrame.height, accuracy: 1)
+        keepScreenshot(named: "Project search bar above the tab bar", from: app)
         field.tap()
-        field.typeText("101.1\n")
+        field.typeText("101.1")
         let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                                        "project-search-evidence-", "101.1")).firstMatch
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        XCTAssertTrue(evidence.waitForExistence(timeout: 15), "Project results should appear while typing.")
+        scope.buttons["Codes"].tap()
+        XCTAssertTrue(codes.waitForExistence(timeout: 10))
+        XCTAssertEqual(codes.value as? String, "101.1")
+        let codeResults = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-group-")).firstMatch
+        XCTAssertTrue(codeResults.waitForExistence(timeout: 30), "Codes should search the shared query.")
+        scope.buttons["Project"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, "101.1")
+        XCTAssertTrue(evidence.waitForExistence(timeout: 15))
         evidence.tap()
         XCTAssertTrue(passageHeading(for: "101.1", in: app).waitForExistence(timeout: 15))
         app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()

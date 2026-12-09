@@ -5011,9 +5011,10 @@ select option:checked {
 }
 
 .search-panel:has(> .search-domain:not([hidden])) { grid-template-rows: auto auto auto minmax(0, 1fr); }
-.search-panel.is-project-search > :is(.search-dock:not(.project-search-dock), .search-results-viewport) { display: none; }
+.search-panel.is-project-search > .search-results-viewport,
+.search-panel.is-project-search > .search-dock > :not(.search-box) { display: none; }
 .search-domain { display: flex; gap: 4px; padding: 0 var(--space-4) var(--space-2); }
-.search-domain[hidden], .project-search-dock[hidden], .project-search[hidden] { display: none; }
+.search-domain[hidden], .project-search[hidden] { display: none; }
 .search-domain button[aria-pressed="true"] { background: var(--menu-highlight); color: var(--text-primary); }
 .project-search { display: flex; flex-direction: column; min-height: 0; padding: 0 var(--space-4); }
 .project-search-status { font-size: 13px; color: var(--text-secondary); }
