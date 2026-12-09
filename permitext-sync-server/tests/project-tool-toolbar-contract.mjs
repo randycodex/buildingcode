@@ -67,17 +67,19 @@ const c = vm.createContext({
     assert.equal(collapsed, false);
     state.collapsedPaneIDs = [];
   },
-  confirmNotebookDiscard: async () => discard, confirmReportDraftDiscard: async () => discard,
+  notebookColumnMounts: { get: () => ({confirmDiscardIfNeeded: async () => discard}) },
+  captureAccountRequest: () => ({}), isCurrentAccountRequest: () => true, activeWorkspaceID: "workspace",
+  confirmReportDraftDiscard: async () => discard,
   syncProjectToolButtonStates: () => c.syncTopbarProjectToolStates(),
   async openProjectNotebook(value) { calls.push(["notebook", value.id]); state.notebooks.push(value); if (heldOpen) await heldOpen; return true; },
   async openProjectReportDraft(value) { calls.push(["report", value.id]); state.reportDrafts.push(value); reportOpen=true; return true; },
   track, window: {matchMedia: query => ({matches: query.includes('reduced-motion') ? reducedMotion : true})},
   getComputedStyle: () => ({marginInlineEnd:'228px'}),
-  saveWorkspaceState() {}, transitionWorkspace: async () => {},
+  saveWorkspaceState() {}, transitionWorkspace: async () => c.syncTopbarProjectToolStates(),
   presentWorkspaceIssue: message => calls.push(["error", message])
 });
 vm.runInContext("let projectToolTogglePending = false, workspaceColumnNavigationGeneration = 0, pendingWorkspacePaneRevealID = '';\n" +
-  ["syncTopbarProjectToolStates", "openOrRevealProjectTool", "closeProjectNotebook", "closeProjectReportDraft",
+  ["syncTopbarProjectToolStates", "openOrRevealProjectTool", "closeNotebookNoteColumn", "closeProjectReportDraft",
     "revealReportColumn", "scrollWorkspaceColumnIntoView"].map(actual).join("\n"), c);
 
 c.syncTopbarProjectToolStates();
@@ -165,9 +167,9 @@ pinnedColumn={getBoundingClientRect:()=>({width:100})};
 c.scrollWorkspaceColumnIntoView(reopened,"smooth",{includeCollapsedToRight:true});
 assert.deepEqual(scrollRequests.at(-1), {left:148,behavior:"smooth"}, "A pinned column's width limits which rails can fit.");
 pinnedColumn=null;
-assert.equal(await c.closeProjectNotebook(project), false);
+assert.equal(await c.closeNotebookNoteColumn(project, `notebook:${project.id}`), false);
 discard = true;
-await c.closeProjectNotebook(project);
+await c.closeNotebookNoteColumn(project, `notebook:${project.id}`);
 await c.closeProjectReportDraft(project);
 assert.equal(notebookButton.attributes["aria-pressed"], "false");
 assert.equal(reportButton.attributes["aria-pressed"], "false");
@@ -177,7 +179,7 @@ project = { id: "b", name: "Beta" };
 await c.openOrRevealProjectTool("notebook");
 assert.deepEqual(calls.at(-1), ["notebook", "b"]);
 assert.equal(notebookButton.title, "Show Notes · Beta");
-await c.closeProjectNotebook(project);
+await c.closeNotebookNoteColumn(project, `notebook:${project.id}`);
 let release;
 heldOpen = new Promise(resolve => { release = resolve; });
 const opening = c.openOrRevealProjectTool("notebook");

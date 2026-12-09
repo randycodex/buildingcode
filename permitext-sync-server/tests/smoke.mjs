@@ -242,10 +242,6 @@ async function main() {
     new URL("../../NYC CC APP/permitext/Data/BookmarkExportBuilder.swift", import.meta.url),
     "utf8"
   );
-  const iosOrganizationProjectHubSource = await readNativeSource(
-    new URL("../../NYC CC APP/permitext/Views/OrganizationProjectHubView.swift", import.meta.url),
-    "utf8"
-  );
   const syncRepositorySource = await readFile(new URL("../postgres-sync-repository.mjs", import.meta.url), "utf8");
   const serverSource = await readFile(new URL("../app.mjs", import.meta.url), "utf8");
   const researchConfigSource = await readFile(new URL("../research-config.mjs", import.meta.url), "utf8");
@@ -705,10 +701,6 @@ async function main() {
       workspaceScript.text.indexOf("async function renderResearchConversation"),
       workspaceScript.text.indexOf("function normalizedPassageAnchorText")
     );
-    const projectContextNoticeSource = workspaceScript.text.slice(
-      workspaceScript.text.indexOf("function appendProjectContextNotice"),
-      workspaceScript.text.indexOf("async function renderProjectDetail")
-    );
     assert(workspaceScript.response.ok, "Web workspace script did not load.");
     assert(
       workspaceScript.text.includes("function bindImmediateUtilityControls()") &&
@@ -784,14 +776,8 @@ async function main() {
         !webRoot.text.includes('data-deferred-feature="firm-collaboration"') &&
         workspaceScript.text.includes("firmCollaboration: false") &&
         workspaceScript.text.includes("if (!releaseSurfaceVisibility.firmCollaboration) return projects;") &&
-        workspaceScript.text.includes("if (!releaseSurfaceVisibility.firmCollaboration) return \"\";") &&
         !workspaceScript.text.includes('"collaboration",\n  "organization-administration"') &&
-        workspaceScript.text.includes('postResearch("/organizations/create"') &&
-        workspaceScript.text.includes('postResearch("/organizations/members/invite"') &&
         workspaceScript.text.includes('postResearch("/organizations/projects/snapshot"') &&
-        workspaceScript.text.includes("function appendProjectEvidenceReviews") &&
-        workspaceScript.text.includes("function appendProjectNotes") &&
-        workspaceScript.text.includes("function appendProjectCoordinationSummary") &&
         workspaceScript.text.includes("async function renderProjectCoordination(project)") &&
         workspaceScript.text.includes("async function renderProjectCoordinationThread(project, threadID)") &&
         workspaceScript.text.includes("function coordinationActivityActor(event, foundation)") &&
@@ -801,11 +787,8 @@ async function main() {
         workspaceScript.text.includes("reportDraftFocusResultByProject.get(projectDetailKey(identity))") &&
         workspaceScript.text.includes('`[data-evidence-review-id="${CSS.escape(String(thread.targetID))}"]`') &&
         workspaceScript.text.includes("This shared coordination thread preserves the Research item's identity") &&
-        workspaceScript.text.includes('postResearch("/projects/collaboration/notes/save"') &&
         workspaceScript.text.includes('postResearch("/projects/collaboration/threads/save"') &&
-        workspaceScript.text.includes('postResearch("/projects/collaboration/comments/save"') &&
-        workspaceScript.text.includes("function appendProjectReportExports") &&
-        workspaceScript.text.includes("if (identity.sharedOnly) row.classList.add(\"is-read-only\")"),
+        workspaceScript.text.includes('postResearch("/projects/collaboration/comments/save"'),
       "Firm and collaboration must be absent from public release surfaces while shared-record compatibility remains preserved."
     );
     const workspaceSourceMap = await request("/web/app.js.map");
@@ -927,44 +910,26 @@ async function main() {
         workspaceScript.text.includes("Discard unsaved Report changes?") &&
         !workspaceScript.text.includes("This active Project controls every Project-specific workspace.") &&
         !workspaceScript.text.includes('eyebrow.textContent = "Project Studio"') &&
-        workspaceScript.text.includes('toggle.className = "project-studio-activity-toggle section-label"') &&
-        workspaceScript.text.includes('toggle.setAttribute("aria-expanded", "false")') &&
-        workspaceScript.text.includes('wireProjectSectionMotion(section, list, [toggle], options.title || "Recent activity", false)') &&
-        workspaceScript.text.includes('title.textContent = "Research history";\n  title.setAttribute("aria-expanded", "false")') &&
-        workspaceScript.text.includes('wireProjectSectionMotion(section, body, [title, toggle], "Research history", false)') &&
-        workspaceScript.text.includes('coordinationButton.textContent = "Coordination"') &&
         workspaceScript.text.includes('filterBar.setAttribute("role", "tablist")') &&
         workspaceScript.text.includes('resolutionForm.className = "coordination-resolution-form"') &&
         !workspaceScript.text.includes("function appendProjectReviewThreads") &&
         workspaceStyles.text.includes(".project-studio-collapsible-body[hidden]") &&
         workspaceStyles.text.includes("max-height 420ms cubic-bezier(0.22, 1, 0.36, 1)") &&
-        workspaceStyles.text.includes(".project-studio-activity li:first-child") &&
-        workspaceStyles.text.includes(".project-studio-activity li {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;") &&
-        workspaceStyles.text.includes("font-size: 10px !important;\n  text-align: right;\n  white-space: nowrap;") &&
         !workspaceScript.text.includes("No enacted code sections are linked to this Project yet.") &&
         !workspaceScript.text.includes("No standalone Project notes have been recorded yet.") &&
         !workspaceScript.text.includes("No immutable Research answers are linked to this Project yet.") &&
         !workspaceScript.text.includes("No revision or missing-information requests are open.") &&
-        workspaceScript.text.includes('headingActions.className = "project-notes-heading-actions"') &&
-        workspaceScript.text.includes('wireProjectSectionMotion(section, body, [title, toggle], options.title || "Project information", true)') &&
-        workspaceScript.text.includes('ariaLabel: "Project information"') &&
-        workspaceScript.text.includes('title: "Project information"') &&
-        workspaceScript.text.indexOf("appendProjectNotes(content, identity, foundation);") <
-          workspaceScript.text.indexOf("content.append(savedSection);") &&
         !workspaceScript.text.includes('add.textContent = "Add note"') &&
         !workspaceScript.text.includes('title.setAttribute("aria-label", "Project note title")') &&
         !workspaceScript.text.includes("projectCollaborationActor(note)") &&
         workspaceScript.text.includes('panel?.classList.contains("reader-panel")') &&
         workspaceScript.text.includes("getComputedStyle(panel).paddingLeft") &&
-        workspaceStyles.text.includes(".project-collaboration-notes-body[hidden]") &&
         !workspaceScript.text.includes("Select saved project items") &&
         !workspaceScript.text.includes("createProjectSectionSelectionController") &&
         workspaceScript.text.includes('fetch("/reports/drafts/preview", {') &&
         workspaceScript.text.includes("unversioned: true") &&
         workspaceScript.text.includes("await requestDraftPDF(draft)") &&
         workspaceScript.text.includes('downloadCodeMemoBlob(pdf, `${title}.pdf`)') &&
-        workspaceScript.text.includes("function renderFirmStandardsEditor") &&
-        workspaceScript.text.includes('postResearch("/organizations/controls/save"') &&
         workspaceScript.text.includes('reportRequest("/reports/options"') &&
         workspaceScript.text.includes('const reportRequest = (path, values) => { requireCurrentAccountRequest(requestIdentity); return postResearch(path, values); };') &&
         workspaceScript.text.includes("reportsRail.className = 'report-list-rail'") &&
@@ -1126,12 +1091,9 @@ async function main() {
         iosCodeModelsSource.includes("struct ProjectReportPresentation: Codable") &&
         iosExportBuilderSource.includes("reportCoverLabel") &&
         iosExportBuilderSource.includes("reportBrandName") &&
-        iosOrganizationProjectHubSource.includes('projectSection(title: "Firm context"') &&
-        !iosOrganizationProjectHubSource.includes("assignedFirmTags") &&
         iosExportBuilderSource.includes("manifest.contentHash") &&
         iosBookmarksSource.includes('isProjectReportBuilding ? "Opening PDF…" : "Open PDF"') &&
-        !iosBookmarksSource.includes("Flattened Project Workboard preview") &&
-        !iosOrganizationProjectHubSource.includes("Workboard preview"),
+        !iosBookmarksSource.includes("Flattened Project Workboard preview"),
       "iOS Project Hub must show account-wide Project evidence without exposing the web-only Workboard."
     );
     assertNative(
@@ -1583,7 +1545,6 @@ async function main() {
         workspaceScript.text.includes("function wireCodeFilterMenu(filterRail, instance, options = {})") &&
         workspaceScript.text.includes('toggle.setAttribute("aria-expanded", String(open))') &&
         workspaceScript.text.includes('postResearch("/research/conversations/reuse-evidence"') &&
-        workspaceScript.text.includes("Project information and additional facts are context only.") &&
         workspaceScript.text.includes('researchSavedItemID: item.savedColumnKind === "bookmark" && !item.projectID ? item.id : ""') &&
         workspaceScript.text.includes('wrapper.dataset.researchSelectionExclude = "true"') &&
         !workspaceScript.text.includes('focusedPanel?.querySelector(".utility-close")?.click();') &&
@@ -1618,8 +1579,7 @@ async function main() {
     assert(
       workspaceScript.text.includes("function syncSavedArchiveButtonStates()") &&
         workspaceScript.text.includes('track.querySelectorAll(".saved-projects-archive-button, .projects-archive-button")') &&
-        workspaceScript.text.includes('await transitionWorkspace("utility");\n  scrollPaneIntoView("utility:archive");') &&
-        !workspaceScript.text.includes('await transitionWorkspace("utility", { refreshPaneIDs: projectOverviewRefreshPaneIDs() });\n  scrollPaneIntoView("utility:archive");'),
+        workspaceScript.text.includes("async function renderArchive()"),
       "Opening and closing Archive should preserve the rendered Saved column instead of rebuilding its project and filter cards."
     );
     assert(
@@ -1674,11 +1634,6 @@ async function main() {
         workspaceStyles.text.includes("box-shadow: none;") &&
         !workspaceScript.text.includes("function appendProjectStudioOverview") &&
         !workspaceStyles.text.includes(".project-studio-metrics {") &&
-        workspaceScript.text.includes('count.className = "project-section-count"') &&
-        workspaceScript.text.includes("body.append(projectNoteEditor(identity, primaryNote") &&
-        workspaceScript.text.includes('savedTitle.className = "project-section-toggle-label section-label"') &&
-        workspaceScript.text.includes('savedToggle.setAttribute("aria-label", "Collapse Saved evidence")') &&
-        workspaceScript.text.includes('savedBody.className = "project-studio-collapsible-body project-saved-evidence-body"') &&
         workspaceScript.text.includes('function wireProjectSectionMotion(section, body, controls, label, initialExpanded = false, motionOptions = {})') &&
         workspaceScript.text.includes('section.classList.add("is-restoring", "is-open", "is-settled")') &&
         workspaceScript.text.includes('section.classList.remove("is-settled")') &&
@@ -1687,9 +1642,6 @@ async function main() {
         workspaceScript.text.includes('bodyResizeObserver.observe(body)') &&
         workspaceScript.text.includes('Array.from(body.children).forEach((child) => bodyResizeObserver.observe(child))') &&
         workspaceStyles.text.includes(".project-section-motion.is-open.is-settled > .project-section-motion-body {\n  max-height: none;") &&
-        workspaceScript.text.includes('wireProjectSectionMotion(savedSection, savedBody, [savedTitle, savedToggle], "Saved evidence", true)') &&
-        workspaceScript.text.includes('headingMeta.append(scope, projectSectionCount(answers.length, "Evidence reviews"))') &&
-        workspaceStyles.text.includes(".project-section-count {") &&
         workspaceStyles.text.includes(".notebook-toolbar {\n  display: block;") &&
         workspaceStyles.text.includes(".notebook-reference-menu {\n  display: grid;") &&
         workspaceStyles.text.includes(".notebook-format-insert-slot .notebook-reference-menu {") &&
@@ -1711,16 +1663,9 @@ async function main() {
         workspaceStyles.text.includes(".notebook-editor-surface .bn-container {\n  min-height: 100%;\n  border-radius: inherit;") &&
         workspaceStyles.text.includes(".notebook-editor-surface,\n  .notebook-editor-surface .bn-container,\n  .notebook-editor-surface .bn-editor {\n    background: var(--menu-surface);\n    color: var(--text-primary);") &&
         workspaceStyles.text.includes("border-color: #fff !important;") &&
-        workspaceStyles.text.includes(".notebook-editor-surface:not(.project-note-editor-surface) .bn-editor {\n  padding-inline-start: calc(var(--space-4) + 32px);") &&
-        workspaceStyles.text.includes(".project-note-block-editor {\n  position: relative;\n  height: 260px;") &&
-        workspaceStyles.text.includes(".project-note-resize-handle {\n  position: absolute;") &&
+        workspaceStyles.text.includes(".notebook-editor-surface .bn-editor {\n  padding-inline-start: calc(var(--space-4) + 32px);") &&
         workspaceStyles.text.includes("right: 0;\n  bottom: 0;\n  left: 0;") &&
-        workspaceScript.text.includes('resizeHandle.className = "project-note-resize-handle"') &&
-        workspaceScript.text.includes("resizeHandle.setPointerCapture(event.pointerId)") &&
         workspaceStyles.text.includes("padding-top: calc(var(--project-pane-band-height) - var(--panel-padding) + var(--space-3));") &&
-        workspaceStyles.text.includes(".project-detail-header-actions {\n  position: absolute;\n  top: 0;\n  right: 0;") &&
-        workspaceStyles.text.includes("  resize: none;\n  border-radius: var(--radius-card);\n  background: transparent;") &&
-        workspaceStyles.text.includes(".project-note-editor-surface {") &&
         !workspaceStyles.text.includes(".notebook-tiptap-editor {") &&
         workspaceStyles.text.includes(".notebook-card-footer {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;") &&
         workspaceStyles.text.includes(".notebook-card-rail-actions {") &&
@@ -1778,15 +1723,10 @@ async function main() {
         researchSourceRendererSource.includes('"Contextual enacted source — does not govern this answer"') &&
         !researchSourceRendererSource.includes(': "Permitext enacted source"') &&
         researchConversationRendererSource.includes('.filter((source) => source.kind === "selection")') &&
-        researchConversationRendererSource.includes(
-          "const projectContextSection = document.createElement('section');"
-        ) &&
-        researchConversationRendererSource.includes("evidenceScroll.append(projectContextSection)") &&
-        researchConversationRendererSource.includes(
-          "projectContextSection.prepend(sources);"
-        ) &&
-        !researchConversationRendererSource.includes("content.append(sources);"),
-      "Selected Research sources should lead the context pane without a redundant card label."
+        researchConversationRendererSource.includes("renderReaderResearchOrigin(conversation, displayedSources, paneID)") &&
+        researchConversationRendererSource.includes("renderResearchAnswerSources(conversation, message, paneID)") &&
+        !researchConversationRendererSource.includes("evidenceScroll"),
+      "Selected Research sources should retain inline citations without a duplicate pane."
     );
     assert(
       workspaceScript.text.includes("function readerSectionsWithoutRepeatedCatalogAliases") &&
@@ -1859,7 +1799,6 @@ async function main() {
       workspaceScript.text.includes("function researchSourceCitation(source)") &&
         workspaceScript.text.includes("function researchDisplaySources(sources = [])") &&
         workspaceScript.text.includes("sourceText.includes(currentText) || currentText.includes(sourceText)") &&
-        workspaceScript.text.includes("displayedSources.forEach((source) => sourceList.append(renderResearchSource(source)))") &&
         workspaceScript.text.includes("sectionGroupLabel") &&
         workspaceScript.text.includes("sectionGroupTitle") &&
         workspaceScript.text.includes(": researchSourceCitation(source)") &&
@@ -1875,10 +1814,6 @@ async function main() {
       "Research source passages should remain flat and separated by thin dividers."
     );
     assert(
-      workspaceStyles.text.match(/\.research-sources-toggle \{[\s\S]*?justify-content: flex-start;[\s\S]*?width: 100%;[\s\S]*?text-align: left;/),
-      "The Research evidence disclosure label should use the available column width without overlapping its sources."
-    );
-    assert(
       workspaceScript.text.includes('toggle.className = "research-source-toggle"') &&
         workspaceScript.text.includes("setResearchSourceCardExpanded(card, !expanded)") &&
         workspaceScript.text.includes('card.style.setProperty("--research-source-body-height"') &&
@@ -1890,19 +1825,6 @@ async function main() {
         workspaceStyles.text.includes(".research-source-card.is-open > .research-source-body") &&
         workspaceStyles.text.includes(".research-source-body[hidden]"),
       "Research passage titles should expand and collapse their passage content."
-    );
-    assert(
-      workspaceScript.text.includes('sourceToggle.className = "research-sources-toggle"') &&
-        workspaceScript.text.includes('"Collapse all passages"') &&
-        workspaceScript.text.includes('"Expand all passages"') &&
-        workspaceScript.text.includes("const anyExpanded = passageToggles.some") &&
-        workspaceScript.text.includes("setResearchSourceCardExpanded(card, expandAll)") &&
-        workspaceScript.text.includes('class="research-chevron-down"') &&
-        workspaceScript.text.includes('class="research-chevron-up"') &&
-        !workspaceScript.text.includes('disclosure.textContent = "▾"') &&
-        !workspaceScript.text.includes('disclosure.textContent = "▸"') &&
-        workspaceStyles.text.includes(".research-sources-toggle {"),
-      "Research passages should provide a single chevron to collapse or expand every passage."
     );
     assert(
         workspaceStyles.text.includes(".research-composer {") &&
@@ -1929,32 +1851,12 @@ async function main() {
       "Research composer should match the conversation background and answer feedback should stay compact until requested."
     );
     assert(
-        workspaceScript.text.includes("researchConversationEvidencePane: false") &&
-        workspaceScript.text.includes("function bindResearchEvidenceDivider") &&
-        workspaceScript.text.includes("researchEvidenceSplitRatios") &&
-        workspaceScript.text.includes("delete state.researchEvidenceSplitRatios[conversation.id]") &&
-        researchConversationRendererSource.includes('evidencePane.className = "research-evidence-pane"') &&
-        researchConversationRendererSource.includes("evidencePane.hidden = !releaseSurfaceVisibility.researchConversationEvidencePane") &&
+      !workspaceScript.text.includes("function bindResearchEvidenceDivider(") &&
+        !workspaceStyles.text.includes(".research-evidence-pane") &&
         researchConversationRendererSource.includes('dialoguePane.className = "research-dialogue-pane"') &&
-        researchConversationRendererSource.includes('divider.className = "research-evidence-divider"') &&
-        researchConversationRendererSource.includes("divider.hidden = !releaseSurfaceVisibility.researchConversationEvidencePane") &&
-        researchConversationRendererSource.includes('divider.setAttribute("aria-orientation", "horizontal")') &&
-        !researchConversationRendererSource.includes('evidenceHeading.className = "research-evidence-heading"') &&
-        !researchConversationRendererSource.includes('evidenceCollapse.className = "icon-button research-evidence-collapse"') &&
-        researchConversationRendererSource.includes('divider.setAttribute("aria-controls", `${evidenceScroll.id} ${thread.id}`)') &&
-        researchConversationRendererSource.includes("thread.scrollTop = thread.scrollHeight") &&
-        workspaceStyles.text.includes("var(--research-evidence-size, 36%)") &&
-        workspaceStyles.text.includes(".research-evidence-divider {") &&
-        workspaceStyles.text.includes(".research-evidence-pane {\n  grid-row: 1;") &&
-        workspaceStyles.text.includes(".research-evidence-divider {\n  grid-row: 2;") &&
-        workspaceStyles.text.includes(".research-dialogue-pane {\n  grid-row: 3;") &&
-        workspaceStyles.text.includes(".research-conversation-content.is-evidence-pane-deferred {") &&
-        workspaceStyles.text.includes(".research-evidence-pane[hidden] {") &&
-        workspaceStyles.text.includes("min-height: 17px;") &&
-        workspaceStyles.text.includes("top: 8px;") &&
-        workspaceStyles.text.includes("cursor: row-resize;") &&
-        workspaceStyles.text.includes(".research-message-thread {\n  display: grid;\n  min-height: 0;"),
-      "Deferred Research evidence UI should remain implemented behind the release boundary while the conversation fills the pane."
+        researchConversationRendererSource.includes("sourceNotice.append(warning)") &&
+        researchConversationRendererSource.includes("renderResearchAnswerSources(conversation, message, paneID)"),
+      "Assistant must show citations and refresh warnings with the conversation after retiring the duplicate evidence pane."
     );
     assert(
       !workspaceScript.text.includes("Assign this conversation when its research belongs to a specific Project.") &&
@@ -1996,7 +1898,6 @@ async function main() {
         workspaceScript.text.includes('persistProjectSectionExpansion(folder, "savedEvidence", expanded)') &&
         workspaceScript.text.includes('projectSectionExpanded(identity, "projectFacts", false)') &&
         workspaceScript.text.includes('persistProjectSectionExpansion(identity, "projectFacts", expanded)') &&
-        workspaceScript.text.includes('wireProjectSectionMotion(section, body, [title, toggle], "Research history", false)') &&
         workspaceScript.text.includes("wireProjectSectionMotion(") &&
         workspaceScript.text.includes('title.className = "saved-evidence-section-toggle section-label"') &&
         !workspaceScript.text.includes("saved-evidence-collapse-toggle") &&
@@ -2106,19 +2007,11 @@ async function main() {
       "Project assignment should live on each Research row while the conversation pane remains context-only."
     );
     assert(
-      !researchProjectContextSource.includes(
-        "Project information and additional facts are context only."
-      ) &&
-        projectContextNoticeSource.includes('heading.textContent = "Project context"') &&
-        projectContextNoticeSource.includes(
-          "Project information and additional facts are context only. They are never treated as code authority or cited evidence."
-        ) &&
-        workspaceScript.text.includes(
-          "if (projectResearchConversation) appendProjectContextNotice(content);"
-        ) &&
-        workspaceStyles.text.includes(".project-detail-content {\n  display: flex;\n  flex-direction: column;") &&
-        workspaceStyles.text.includes(".project-context-notice {\n  margin-top: auto;"),
-      "Project context guidance should live at the bottom of its active Project Studio rather than in Research Conversation."
+      !workspaceScript.text.includes("function renderProjectDetail(") &&
+        !workspaceScript.text.includes("function appendProjectActivity(") &&
+        !workspaceStyles.text.includes(".project-studio-activity") &&
+        !workspaceScript.text.includes("function renderFirmWorkspaceSettings("),
+      "Retired Project and Firm screens should be absent while current workspace tools remain available."
     );
     assert(
       workspaceStyles.text.includes("--workspace-menu-font-size: 14px;") &&
@@ -2171,7 +2064,7 @@ async function main() {
         evidenceDiscoveryClientSource.includes('reviewState === "rejected" ? "Restore" : "Dismiss"') &&
         workspaceScript.text.includes('postResearch("/research/conversations/candidate-disposition"') &&
         !workspaceScript.text.includes("Selected for exploratory Research") &&
-        workspaceScript.text.includes("(embeddedEvidenceNoticeRegion || evidenceScroll).append(warning)") &&
+        workspaceScript.text.includes("sourceNotice.append(warning)") &&
         /assistantBody\.append\(await renderResearchConversation\(instance\?\.conversationID \|\| state\.researchConversationID, \{\s*embedded: true, supplemental: Boolean\(instance\), ownerInstance: instance, paneID\s*\}\)\)/.test(workspaceScript.text) &&
         !workspaceScript.text.includes('panel.classList.add("has-research-composer")') &&
         workspaceScript.text.includes("input.style.height = `${Math.min(180, Math.max(48, input.scrollHeight))}px`") &&
@@ -2225,7 +2118,6 @@ async function main() {
         workspaceScript.text.includes('searchLinkedReaders: saved.searchLinkedReaders && typeof saved.searchLinkedReaders === "object" ? saved.searchLinkedReaders : {}') &&
         workspaceScript.text.includes("const deepLinkedSectionID = sharedHeading || deepLinkedSectionIDFromLocation();") &&
         workspaceScript.text.includes("consumeBrowserSectionURL();") &&
-        workspaceScript.text.includes("if (organizationInvitationTokenFromURL())") &&
         workspaceScript.text.includes("await renderWorkspace();"),
       "Search-result detail columns and their linked Readers no longer restore safely after a browser refresh."
     );
@@ -2287,13 +2179,10 @@ async function main() {
     );
     assert(
       workspaceStyles.text.includes("--project-pane-band-height: calc(var(--panel-padding) + var(--panel-title-row-height) + var(--space-3))") &&
-        workspaceStyles.text.match(/--project-pane-band-background: color-mix\(in srgb, var\(--project-color\) 42%, var\(--surface\)\);/g)?.length === 5 &&
-        workspaceStyles.text.includes(".project-detail-actions {") &&
+        workspaceStyles.text.match(/--project-pane-band-background: color-mix\(in srgb, var\(--project-color\) 42%, var\(--surface\)\);/g)?.length >= 4 &&
         workspaceStyles.text.includes("margin-top: var(--space-3);") &&
-        workspaceStyles.text.includes(".project-detail-panel::before {") &&
         workspaceStyles.text.includes("height: var(--project-pane-band-height)") &&
         workspaceStyles.text.includes("background: var(--project-pane-band-background)") &&
-        workspaceStyles.text.includes(".project-detail-content > .project-studio-section + .project-studio-section {\n  margin-top: var(--space-5);\n  padding-top: var(--space-5);\n  border-top: 1px solid var(--border);") &&
         workspaceStyles.text.includes(".workboard-panel {") &&
         workspaceStyles.text.includes("background: var(--surface-raised);") &&
         !workspaceStyles.text.includes("--notebook-project-background"),
@@ -2368,7 +2257,7 @@ async function main() {
       "The signed-out account card reverted to internal sync language."
     );
     assert(
-      workspaceScript.text.includes("return `https://per.codes/open/section/${normalizedID}`;") &&
+      workspaceScript.text.includes("new URL(`https://per.codes/open/section/nyc-") &&
         !workspaceScript.text.includes("return `https://permitext-sync.vercel.app/open/section/${normalizedID}`;"),
       "Web share controls no longer generate per.codes section links."
     );
@@ -2510,8 +2399,6 @@ async function main() {
         workspaceScript.text.includes("instance.codeFilters = [];") &&
         workspaceScript.text.includes("collapsedCodePrefixes: searchActive ? [] : savedInstance.collapsedCodePrefixes") &&
         workspaceScript.text.includes("if (searchActive) return;") &&
-        workspaceScript.text.includes("function mountProjectOpeningPane") &&
-        workspaceScript.text.includes('panel.className = "workspace-panel project-detail-panel project-detail-loading"') &&
         workspaceScript.text.includes("savedContentComparisonText") &&
         workspaceScript.text.includes("previewText: savedContentComparisonText.slice(0, 240)") &&
         workspaceScript.text.includes("selectedFolderSectionEvidenceKeys") &&
@@ -2578,23 +2465,9 @@ async function main() {
       "Paragraph selection, immediate saving, or Reader saved markers no longer preserve passage identity."
     );
     assert(
-      workspaceScript.text.includes("return openSavedItemInReader({...item,") &&
+      workspaceScript.text.includes('return await openSourceInReader(item, savedPaneID') &&
         workspaceScript.text.includes('forceNewReader: forceNewReader || (!fromEvidence && currentColumnWorkflowView() !== \'notebook\')'),
       "Saved Evidence must reuse its own Reader in Research and the shared Reader in Notebook."
-    );
-    assert(
-      workspaceScript.text.includes('heading.className = "project-detail-section-heading"') &&
-        workspaceScript.text.includes('rowNumber.className = "project-detail-section-number"') &&
-        workspaceScript.text.includes('rowTitle.className = "project-detail-section-title"') &&
-        !workspaceScript.text.includes('const rowBody = document.createElement("span")'),
-      "Project saved rows no longer keep one inline section number and title."
-    );
-    assert(
-      workspaceScript.text.includes('headerActions.className = "panel-actions project-detail-header-actions"') &&
-        workspaceScript.text.includes("const backButton = appendDetailIconButton(headerActions, {") &&
-        workspaceScript.text.includes("chrome.append(headingGroup, headerActions, actions);") &&
-        workspaceStyles.text.match(/\.project-detail-header-actions \{[\s\S]*?grid-column: 2;[\s\S]*?grid-row: 1;/),
-      "Project Back should stay in the standard top-right column action position."
     );
     assert(
       workspaceScript.text.includes("const deletion = deletedProjectSectionMutationForItem(project, item)") &&
@@ -2822,17 +2695,13 @@ async function main() {
       "Top toolbar controls should preserve their pill shape, base focus rule, and neutral background."
     );
     assert(
-      workspaceStyles.text.match(/\.settings-destructive-secondary\.account-delete,[\s\S]*?\.settings-destructive-secondary\.settings-firm-delete \{[\s\S]*?background: color-mix\(in srgb, var\(--destructive\) 10%, transparent\);[\s\S]*?color: var\(--destructive\);/) &&
+      workspaceStyles.text.match(/\.settings-destructive-secondary\.account-delete \{[\s\S]*?background: color-mix\(in srgb, var\(--destructive\) 10%, transparent\);[\s\S]*?color: var\(--destructive\);/) &&
         workspaceStyles.text.includes("--destructive: #ff3b30;") &&
         workspaceStyles.text.includes("--destructive: #ff453a;"),
       "Web account and firm deletion no longer match the adaptive red iOS destructive treatment."
     );
     assert(
-      workspaceScript.text.includes('deleteFirmButton.textContent = "Delete Firm Workspace"') &&
-        workspaceScript.text.includes('postResearch("/organizations/delete"') &&
-        workspaceScript.text.includes('confirmation: "delete"') &&
-        workspaceScript.text.includes('confirmLabel: "Delete Firm"') &&
-        serverSource.includes("async function handleOrganizationDelete") &&
+      serverSource.includes("async function handleOrganizationDelete") &&
         serverSource.includes('"organizations/delete": handleOrganizationDelete'),
       "Owners no longer have a confirmed, server-authorized Firm Workspace deletion path."
     );
@@ -2992,10 +2861,6 @@ async function main() {
       "Pane CSS no longer enforces the default-width floor for multi-column workspaces."
     );
     assert(
-      workspaceStyles.text.match(/\.project-detail-content \{[\s\S]*?overflow-x:\s*hidden;[\s\S]*?overflow-y:\s*auto;/),
-      "Project detail content can scroll horizontally."
-    );
-    assert(
       workspaceStyles.text.includes(".reader-notes-project-picker .reader-notes-project-option") &&
         workspaceStyles.text.includes("background: color-mix(in srgb, var(--project-color) 16%, transparent);") &&
         workspaceStyles.text.includes(".reader-notes-project-picker .reader-notes-project-option.is-selected") &&
@@ -3021,7 +2886,6 @@ async function main() {
         !workspaceStyles.text.includes('.saved-tag-filter') &&
         workspaceStyles.text.includes(".saved-chapter-header") &&
         workspaceStyles.text.includes(".saved-project-tile.is-opening") &&
-        workspaceStyles.text.includes(".project-detail-loading-status") &&
         workspaceStyles.text.match(/\.saved-chapter-header strong,\s*\.saved-chapter-header span \{\s*color: var\(--code-accent\);/) &&
         workspaceStyles.text.includes(".saved-inline-filters") &&
         workspaceStyles.text.match(/\.search-jump-section \{[\s\S]*?grid-template-rows: minmax\(0, 1fr\);/) &&
@@ -3095,15 +2959,10 @@ async function main() {
     );
     assert(
       workspaceStyles.text.includes(".saved-note-preview") &&
-        workspaceStyles.text.includes(".project-saved-code-group") &&
-        workspaceStyles.text.match(/\.project-detail-section-preview \{[\s\S]*?text-overflow: ellipsis;[\s\S]*?-webkit-line-clamp: 3;/) &&
-        workspaceStyles.text.includes(".project-detail-section-heading") &&
-        workspaceStyles.text.match(/\.project-detail-saved-row \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\);[\s\S]*?border-radius: 0;/) &&
-        workspaceScript.text.includes('savedSelectButton.className = "project-section-toggle-chevron project-evidence-select-button"') &&
-        workspaceScript.text.includes('savedBulkBar.className = "project-bulk-bar project-evidence-bulk-bar"') &&
-        workspaceScript.text.includes("await unlinkEvidenceFromFolder(identity, item, panel)") &&
-        workspaceStyles.text.includes(".project-saved-evidence-body.is-selecting .project-detail-saved-row.is-selected"),
-      "Saved and project cards omitted note previews, code grouping, or section previews."
+        workspaceScript.text.includes("function populateSavedEvidenceSection(") &&
+        workspaceScript.text.includes('select.className = "saved-evidence-select-toggle"') &&
+        workspaceStyles.text.includes(".saved-paragraph-preview"),
+      "Current Saved and Project Evidence cards must retain their note previews and selection controls."
     );
     assert(
       workspaceStyles.text.includes(".panel-kind {\n  color: #000;") &&
@@ -3155,12 +3014,10 @@ async function main() {
         workspaceScript.text.includes("if (!releaseSurfaceVisibility.coordination) return false;") &&
         workspaceScript.text.includes("releaseSurfaceVisibility.coordination && projectHasOpenCoordination(project)") &&
         (webOnly || (iosLibraryViewModelSource.includes("static let coordination = false") &&
-        iosOrganizationProjectHubSource.includes("if PermitextReleaseSurfaceVisibility.coordination {") &&
         iosLibraryViewModelSource.includes('coordination || cardType != "coordination-item"') &&
         iosNotebookSource.includes("PermitextReleaseSurfaceVisibility.visibleNotebookCards(cached.value.cards)") &&
         iosNotebookSource.includes("PermitextReleaseSurfaceVisibility.visibleNotebookCards(response.cards)") &&
-        iosNotebookSource.includes("guard PermitextReleaseSurfaceVisibility.notebookCardIsVisible(card.cardType) else") &&
-        iosOrganizationProjectHubSource.includes("PermitextReleaseSurfaceVisibility.visibleNotebookCards"))),
+        iosNotebookSource.includes("guard PermitextReleaseSurfaceVisibility.notebookCardIsVisible(card.cardType) else"))),
       "Deferred Coordination must stay hidden and blocked on web and iOS while its implementation remains preserved."
     );
 

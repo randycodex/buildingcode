@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { createNotebookQuestionsEditor, normalizeNotebookQuestions } from "../public/notebook-questions.js";
+import { normalizeNotebookQuestions } from "../public/notebook-questions.js";
 import * as offline from "../public/offline-storage.js";
 
 // A deliberately small IndexedDB boundary double: asynchronous requests,

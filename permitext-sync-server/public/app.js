@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-project-search-v2779";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-retired-screens-v2780";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -35,7 +35,7 @@ import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSear
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
 import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occupantLoadAnswerSource, occupantLoadPrefill, occupantLoadTable, occupantLoadTableInput, occupantLoadFootnoteAssessment, occupantLoadFootnoteQuestion, calculationNoteBlocks } from "./occupant-load-calculation.js?v=46";
-import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=2";
+import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
 import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261109-notebook-desk-v1299";
@@ -54,7 +54,7 @@ import { createReportAutosave } from "./report-autosave.js?v=1";
 import { createReportSwitch, createReportSourcePreviews, retainReportChildren } from "./report-presentation.js?v=1";
 import { createWorkspaceViewPresentation } from "./workspace-view-presentation.js?v=5";
 import { createReportUndo, reportContentBlocks } from "./report-undo.js?v=8";
-import { installScrollEdgeFades } from "./scroll-edge-fades.js?v=13";
+import { installScrollEdgeFades } from "./scroll-edge-fades.js?v=14";
 import { normalizeWorkflowView, normalizeWorkflowMembership, paneBelongsToView, linkPaneToView, createWorkflowScrollStore, capturePaneScrollPositions, referenceColumnsWidth, reportColumnsLayout, researchColumnsLayout, notebookColumnsLayout, notebookReferenceVisibility } from "./workflow-views.js?v=28";
 import { createReportScreen } from "./report-screen.js?v=20261107-floating-panels-v7";
 import { floatingWorkspacePanelBounds, bindFloatingWorkspacePanel, createFloatingWorkspaceTabs } from "./floating-workspace-panel.js?v=6";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261208-project-search-v2779";
+} from "./settings-copy.js?v=20261208-retired-screens-v2780";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -161,7 +161,6 @@ import {
   deleteNotebookDraft,
   prepareOfflineShell,
   retireLegacyOfflineLibrary,
-  finalizeNotebookImagesForDocument,
   loadNotebookDraft,
   loadNotebookProjectSnapshot,
   loadOfflineSyncSnapshot,
@@ -183,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261208-project-search-v2779";
+} from "./offline-storage.js?v=20261208-retired-screens-v2780";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -355,7 +354,6 @@ const releaseSurfaceVisibility = Object.freeze({
   // docs/PERMITEXT_DEFERRED_FEATURES.md before changing this release boundary.
   workboard: false,
   researchHistoryManagement: false,
-  researchConversationEvidencePane: false,
   firmCollaboration: false,
   coordination: false
 });
@@ -588,7 +586,6 @@ const globalWorkspaceStateKeys = [
   "settingsColumnWidths",
   "researchHistoryGroupExpansion",
   "projectSectionExpansion",
-  "researchEvidenceSplitRatios",
   "detachedWorkboards"
 ];
 
@@ -1096,13 +1093,6 @@ function loadWorkspaceState(accountOverride) {
               .filter(([key, expanded]) => typeof key === "string" && typeof expanded === "boolean")
           )
         : {},
-      researchEvidenceSplitRatios: saved.researchEvidenceSplitRatios && typeof saved.researchEvidenceSplitRatios === "object"
-        ? Object.fromEntries(
-            Object.entries(saved.researchEvidenceSplitRatios)
-              .filter(([conversationID]) => typeof conversationID === "string" && conversationID)
-              .map(([conversationID, ratio]) => [conversationID, normalizeResearchEvidenceSplitRatio(ratio)])
-          )
-        : {},
       workboards: (releaseSurfaceVisibility.workboard || detachedProjectWindow) &&
         savedWorkboards.some((item) => projectDetailMatches(genericWorkboardIdentity, item))
         ? [genericWorkboardIdentity]
@@ -1207,7 +1197,6 @@ function loadWorkspaceState(accountOverride) {
       researchConversationID: "",
       researchHistoryGroupExpansion: {},
       projectSectionExpansion: {},
-      researchEvidenceSplitRatios: {},
       workboards: [],
       notebooks: [],
       notebookColumns: [],
@@ -3427,21 +3416,6 @@ async function openProjectCodeDecisions(project) {
   return true;
 }
 
-async function closeProjectNotebook(project) {
-  if (!(await confirmNotebookDiscard(project))) return false;
-  const notebookIDs = notebookPaneIDsForProject(project);
-  for (const id of notebookIDs) {
-    if (state.workflowMembership) delete state.workflowMembership[id];
-  }
-  notebookColumnsForProject(project).forEach(column => { column.open = false; });
-  state.notebooks = openNotebooks().filter((item) => !projectDetailMatches(project, item));
-  state.paneOrder = (state.paneOrder || []).filter((id) => !notebookIDs.includes(id));
-  syncProjectToolButtonStates(project);
-  saveWorkspaceState();
-  await transitionWorkspace("utility");
-  return true;
-}
-
 async function openProjectNotebook(project) {
   const identity = projectIdentity(project);
   const wasOpen = projectHasOpenNotebook(identity);
@@ -4726,10 +4700,6 @@ function normalizeSearchHistorySplitRatio(value) {
   return clampNumber(value, 0.2, 0.8, 0.56);
 }
 
-function normalizeResearchEvidenceSplitRatio(value) {
-  return clampNumber(value, 0.2, 0.7, 0.36);
-}
-
 function normalizeSearchHistory(value, limit = Number.POSITIVE_INFINITY) {
   if (!Array.isArray(value)) return [];
   const seen = new Set();
@@ -5344,12 +5314,6 @@ function updateBrowserSectionURL(sectionID) {
   const nextPath = `/open/section/${normalizedID}`;
   const currentState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
   window.history.replaceState({ ...currentState, [internalSectionHistoryStateKey]: true }, "", nextPath);
-}
-
-function sharedSectionURL(sectionID) {
-  const normalizedID = String(sectionID || "").trim();
-  if (!/^\d+$/.test(normalizedID)) return "";
-  return `https://per.codes/open/section/${normalizedID}`;
 }
 
 function readerHeadingLinkButton(reader, section, fragment, chapter) {
@@ -7303,22 +7267,8 @@ async function refreshVisibleProjectArtifactSummaries(projectID) {
       preserveProjectChrome: true
     }).catch(() => false)];
   });
-  if (savedRefreshes.length) {
-    await Promise.all(savedRefreshes);
-    return true;
-  }
-  const project = visibleProjectRecords(currentContentSummary().projects || [])
-    .find((item) => projectDetailKey(projectIdentity(item)) === projectID);
-  if (!project) return false;
-  const paneID = paneIDForProjectDetail(projectIdentity(project));
-  const panel = track.querySelector(`.project-detail-panel[data-pane-id="${CSS.escape(paneID)}"]`);
-  if (!panel?.isConnected) return false;
-  if (workspacePaneHasFocusedEditor(paneID)) {
-    deferUntilEditorBlur(paneID, panel);
-    return false;
-  }
-  await transitionWorkspace("utility", { refreshPaneIDs: [paneID] });
-  return true;
+  await Promise.all(savedRefreshes);
+  return savedRefreshes.length > 0;
 }
 
 async function refreshResearchProjectAssignmentConsumers(projectIDs = []) {
@@ -7434,24 +7384,6 @@ function restoreProjectsStackOrder(sourcePaneID = "") {
     ordered.splice(insertIndex, 0, archiveID);
   }
   state.paneOrder = ordered;
-}
-
-async function openArchiveAfterProjectsStack() {
-  state.utilities.archive = true;
-  state.paneWeights["utility:archive"] = defaultPaneWidthForID("utility:archive");
-  placeArchiveAfterProjectsStack();
-  syncSavedArchiveButtonStates();
-  saveWorkspaceState();
-  await transitionWorkspace("utility");
-  scrollPaneIntoView("utility:archive");
-}
-
-async function toggleArchiveAfterProjectsStack() {
-  if (state.utilities.archive) {
-    await closeArchiveColumn();
-    return;
-  }
-  await openArchiveAfterProjectsStack();
 }
 
 async function closeArchiveColumn() {
@@ -8624,7 +8556,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261208-project-search-v2779");
+  return import("/web/account-verification-assets/account-verification.js?v=20261208-retired-screens-v2780");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -10945,7 +10877,7 @@ function updateConnectionStatus() {
 
 function pendingNotebookDraftReason(draft) {
   if (draft.recoveryConflict) return "Different device versions need review before this draft can sync.";
-  if (draft.scope === "collaboration-note") return "Automatic sync is skipping this Project information draft.";
+  if (draft.scope === "collaboration-note") return "Download this older Project information draft to keep a copy.";
   if (draft.scope && draft.scope !== "notebook-card") return "This older draft format needs recovery before it can sync.";
   const pending = draft.pendingSave || draft;
   if (!Number.isSafeInteger(pending.baseVersion) || pending.baseVersion < 0) return "The original saved version is missing.";
@@ -11040,6 +10972,24 @@ async function openPendingSyncDetails() {
           finally { if (isCurrentAccountRequest(identity)) retry.disabled = false; }
         });
         row.append(open, retry);
+      } else if (item.kind === "draft" && item.scope === "collaboration-note") {
+        const download = document.createElement("button");
+        download.type = "button";
+        download.textContent = "Download recovery file";
+        download.addEventListener("click", async () => {
+          download.disabled = true;
+          try {
+            const bundle = await notebookDeviceRecoveryBundle(item.projectID, identity);
+            requireCurrentAccountRequest(identity);
+            downloadCodeMemoBlob(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }),
+              "permitext-project-information-recovery.json");
+          } catch (error) {
+            if (isCurrentAccountRequest(identity)) reason.textContent = "Could not download the recovery file. Try again.";
+          } finally {
+            download.disabled = false;
+          }
+        });
+        row.append(download);
       }
       list.append(row);
     }
@@ -15651,8 +15601,6 @@ function refreshMountedProjectChrome(project) {
     if (reportEyebrow) reportEyebrow.textContent = projectName;
     const coordinationEyebrow = panel.querySelector(":scope > .coordination-header > div > span");
     if (coordinationEyebrow) coordinationEyebrow.textContent = projectName;
-    const detailTitle = panel.querySelector(":scope > .project-detail-chrome .project-detail-heading > h2");
-    if (detailTitle) detailTitle.textContent = projectName;
     panel.querySelectorAll(".coordination-thread-metadata dt").forEach((term) => {
       if (term.textContent === "Project" && term.nextElementSibling) {
         term.nextElementSibling.textContent = projectName;
@@ -22979,56 +22927,6 @@ function hydrateSearchPanelWhenConnected(panel, searchInstance, attempt = 0) {
   })();
 }
 
-function bindSearchHistoryDivider(results, divider, instance) {
-  const applyRatio = (value) => {
-    const ratio = normalizeSearchHistorySplitRatio(value);
-    instance.historySplitRatio = ratio;
-    results.style.setProperty("--search-history-upper-size", `${ratio * 100}%`);
-    divider.setAttribute("aria-valuemin", "20");
-    divider.setAttribute("aria-valuemax", "80");
-    divider.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
-  };
-  applyRatio(instance.historySplitRatio);
-
-  const resize = (event) => {
-    const bounds = results.getBoundingClientRect();
-    if (!bounds.height) return;
-    applyRatio((event.clientY - bounds.top) / bounds.height);
-  };
-  const endResize = (event) => {
-    divider.classList.remove("is-dragging");
-    document.body.classList.remove("is-resizing-search-history");
-    divider.releasePointerCapture?.(event.pointerId);
-    saveWorkspaceState();
-    window.removeEventListener("pointermove", resize);
-    window.removeEventListener("pointerup", endResize);
-    window.removeEventListener("pointercancel", endResize);
-  };
-
-  divider.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    divider.setPointerCapture?.(event.pointerId);
-    divider.classList.add("is-dragging");
-    document.body.classList.add("is-resizing-search-history");
-    resize(event);
-    window.addEventListener("pointermove", resize);
-    window.addEventListener("pointerup", endResize);
-    window.addEventListener("pointercancel", endResize);
-  });
-  divider.addEventListener("keydown", (event) => {
-    const direction = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-    if (!direction && event.key !== "Home" && event.key !== "End") return;
-    event.preventDefault();
-    const ratio = event.key === "Home"
-      ? 0.2
-      : event.key === "End"
-        ? 0.8
-        : normalizeSearchHistorySplitRatio(instance.historySplitRatio) + direction * 0.04;
-    applyRatio(ratio);
-    saveWorkspaceState();
-  });
-}
-
 function bindHorizontalWheelScroll(element, options = {}) {
   const eventTarget = options.eventTarget ?? element;
   if (!element || eventTarget.dataset.horizontalWheelBound === "true") return;
@@ -23245,6 +23143,7 @@ function installProjectSearch(panel, paneID) {
         if (payload.projectID !== projectID) throw accountContextChangedError();
         const needle = query.toLowerCase();
         return (payload.cards || []).filter(card => !card.archivedAt &&
+          (releaseSurfaceVisibility.coordination || card.cardType !== "coordination-item") &&
           [card.title, card.plainText].some(value => String(value || "").toLowerCase().includes(needle)));
       }), open: card => openNotebookNoteColumn(project, card), preview: card => card.plainText });
     }
@@ -23469,96 +23368,6 @@ async function renderSearch(instance, options = {}) {
   }
   requestAnimationFrame(() => hydrateSearchPanelWhenConnected(panel, searchInstance));
   return panel;
-}
-
-function renderSearchCodeFilter(filterRail, panel, instance) {
-  const searchInstance = normalizeSearchInstance(instance);
-  clear(filterRail);
-  const options = searchCodeFilterOptions();
-  const validPrefixes = new Set(options.map((option) => option.prefix));
-  const normalizedFilters = normalizeSearchCodeFilters(searchInstance.codeFilters);
-  searchInstance.codeFilters = normalizedFilters.filter((prefix) => validPrefixes.has(prefix));
-  if (searchInstance.codeFilters.length !== normalizedFilters.length) {
-    saveWorkspaceState();
-  }
-  const editionLabel = document.createElement("label");
-  editionLabel.textContent = "Search editions ";
-  const editionSelect = document.createElement("select");
-  editionSelect.setAttribute("aria-label", "Search editions");
-  for (const [value, label] of [["all", "All editions"], [historicalConstructionSyncCodeVersion, "2014 construction codes"]]) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    editionSelect.append(option);
-  }
-  editionSelect.value = searchInstance.searchEdition || "all";
-  editionSelect.addEventListener("change", () => {
-    searchInstance.searchEdition = editionSelect.value;
-    saveWorkspaceState();
-    void renderSearchResults(panel, searchInstance);
-  });
-  editionLabel.append(editionSelect);
-  filterRail.append(editionLabel);
-  const appendChip = (option, parent) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "search-filter-chip";
-    chip.title = [option.label, option.detail].filter(Boolean).join(" · ");
-    const chipTitle = document.createElement("span");
-    chipTitle.className = "search-filter-chip-title";
-    chipTitle.textContent = option.label;
-    chip.append(chipTitle);
-    if (option.detail) {
-      const chipDetail = document.createElement("small");
-      chipDetail.className = "search-filter-chip-detail";
-      chipDetail.textContent = option.detail;
-      chip.append(chipDetail);
-    }
-    chip.dataset.prefix = option.prefix;
-    if (option.prefix !== "ALL") {
-      chip.classList.add(`code-theme-${codeTheme(option.prefix)}`);
-    }
-    const isAll = option.prefix === "ALL";
-    const isSelected = isAll ? searchInstance.codeFilters.length === 0 : searchInstance.codeFilters.includes(option.prefix);
-    chip.setAttribute("aria-pressed", String(isSelected));
-    chip.addEventListener("click", () => {
-      if (isAll) {
-        searchInstance.codeFilters = [];
-      } else {
-        const selected = new Set(normalizeSearchCodeFilters(searchInstance.codeFilters));
-        if (selected.has(option.prefix)) {
-          selected.delete(option.prefix);
-        } else {
-          selected.add(option.prefix);
-        }
-        searchInstance.codeFilters = Array.from(selected);
-      }
-      saveWorkspaceState();
-      updateSearchCodeFilterStates(filterRail, searchInstance);
-      updateCodeFilterMenu(filterRail, searchInstance);
-      updateSearchDock(panel, searchInstance);
-      renderSearchResults(panel, searchInstance);
-    });
-    parent.append(chip);
-  };
-
-  appendChip(options[0], filterRail);
-  const groupedOptions = new Map();
-  options.slice(1).forEach((option) => {
-    const groupName = option.group || "Other Codes";
-    if (!groupedOptions.has(groupName)) groupedOptions.set(groupName, []);
-    groupedOptions.get(groupName).push(option);
-  });
-  groupedOptions.forEach((groupOptions, groupName) => {
-    const group = document.createElement("section");
-    group.className = "search-code-filter-group";
-    const heading = document.createElement("h3");
-    heading.className = "search-code-filter-group-title";
-    heading.textContent = groupName;
-    group.append(heading);
-    groupOptions.forEach((option) => appendChip(option, group));
-    filterRail.append(group);
-  });
 }
 
 function updateSearchCodeFilterStates(filterRail, instance) {
@@ -27284,9 +27093,6 @@ async function deleteResearchConversationFromList(conversation, button) {
       state.researchConversationID = "";
       activeResearchConversation = null;
     }
-    if (state.researchEvidenceSplitRatios) {
-      delete state.researchEvidenceSplitRatios[conversation.id];
-    }
     await refreshResearchConversationList();
     if (conversation.linkedCodeDecisionID && conversation.primaryProjectID) {
       await Promise.all([
@@ -27348,9 +27154,6 @@ async function clearResearchConversationHistory(button, selectedConversations = 
       researchOpenGeneration += 1;
       state.researchConversationID = "";
       activeResearchConversation = null;
-    }
-    if (state.researchEvidenceSplitRatios) {
-      clearedIDs.forEach((conversationID) => delete state.researchEvidenceSplitRatios[conversationID]);
     }
     await refreshResearchConversationList();
     saveWorkspaceState();
@@ -30878,10 +30681,6 @@ function renderResearchProjectContext(container, conversation, {onUpdated = null
   return section;
 }
 
-function researchEvidenceSplitRatio(conversationID) {
-  return normalizeResearchEvidenceSplitRatio(state.researchEvidenceSplitRatios?.[conversationID]);
-}
-
 function researchMessageCaptureBasis(conversationID, messageID) {
   return `Captured from Research ${conversationID} message ${messageID}`;
 }
@@ -31264,81 +31063,6 @@ function renderResearchMessageCapture(conversation, message) {
   return region;
 }
 
-function bindResearchEvidenceDivider(layout, divider, conversationID) {
-  const applyRatio = (value) => {
-    const desiredRatio = normalizeResearchEvidenceSplitRatio(value);
-    state.researchEvidenceSplitRatios ||= {};
-    state.researchEvidenceSplitRatios[conversationID] = desiredRatio;
-    const bounds = layout.getBoundingClientRect();
-    const dividerHeight = divider.offsetHeight || 17;
-    const availableHeight = Math.max(0, bounds.height - dividerHeight);
-    const composerHeight = layout.querySelector(".research-composer")?.offsetHeight || 0;
-    const minimumEvidenceHeight = Math.min(96, Math.max(56, availableHeight * 0.2));
-    const minimumDialogueHeight = Math.min(
-      Math.max(140, composerHeight + 40),
-      Math.max(100, availableHeight - minimumEvidenceHeight)
-    );
-    const minimumRatio = bounds.height
-      ? Math.min(0.45, Math.max(0.12, minimumEvidenceHeight / bounds.height))
-      : 0.2;
-    const maximumRatio = bounds.height
-      ? Math.min(0.7, Math.max(minimumRatio + 0.02, (availableHeight - minimumDialogueHeight) / bounds.height))
-      : 0.7;
-    const displayedRatio = clampNumber(desiredRatio, minimumRatio, maximumRatio, 0.36);
-    layout.style.setProperty("--research-evidence-size", `${displayedRatio * 100}%`);
-    divider.setAttribute("aria-valuemin", String(Math.round(minimumRatio * 100)));
-    divider.setAttribute("aria-valuemax", String(Math.round(maximumRatio * 100)));
-    divider.setAttribute("aria-valuenow", String(Math.round(displayedRatio * 100)));
-  };
-  applyRatio(researchEvidenceSplitRatio(conversationID));
-  requestAnimationFrame(() => applyRatio(researchEvidenceSplitRatio(conversationID)));
-
-  const resize = (event) => {
-    const bounds = layout.getBoundingClientRect();
-    if (!bounds.height) return;
-    applyRatio((event.clientY - bounds.top) / bounds.height);
-  };
-  const endResize = (event) => {
-    divider.classList.remove("is-dragging");
-    document.body.classList.remove("is-resizing-research-evidence");
-    if (divider.hasPointerCapture?.(event.pointerId)) {
-      divider.releasePointerCapture(event.pointerId);
-    }
-    saveWorkspaceState();
-    window.removeEventListener("pointermove", resize);
-    window.removeEventListener("pointerup", endResize);
-    window.removeEventListener("pointercancel", endResize);
-  };
-
-  divider.addEventListener("pointerdown", (event) => {
-    if (event.isPrimary === false || event.button !== 0) return;
-    event.preventDefault();
-    divider.setPointerCapture?.(event.pointerId);
-    divider.classList.add("is-dragging");
-    document.body.classList.add("is-resizing-research-evidence");
-    resize(event);
-    window.addEventListener("pointermove", resize);
-    window.addEventListener("pointerup", endResize);
-    window.addEventListener("pointercancel", endResize);
-  });
-  divider.addEventListener("dblclick", () => {
-    applyRatio(0.36);
-    saveWorkspaceState();
-  });
-  divider.addEventListener("keydown", (event) => {
-    const direction = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-    if (!direction && event.key !== "Home" && event.key !== "End") return;
-    event.preventDefault();
-    const ratio = event.key === "Home"
-      ? 0.2
-      : event.key === "End"
-        ? 0.7
-        : researchEvidenceSplitRatio(conversationID) + direction * 0.04;
-    applyRatio(ratio);
-    saveWorkspaceState();
-  });
-}
-
 async function renderResearchConversation(conversationID, options = {}) {
   if (!hasCapability("research")) return renderProLockedPane(`research:conversation:${conversationID}`, "Assistant");
   const ownerInstance = Object.hasOwn(options, "ownerInstance")
@@ -31384,10 +31108,6 @@ async function renderResearchConversation(conversationID, options = {}) {
   header.append(headingWrap, actions);
   const content = document.createElement("section");
   content.className = "research-conversation-content";
-  content.classList.toggle(
-    "is-evidence-pane-deferred",
-    !releaseSurfaceVisibility.researchConversationEvidencePane
-  );
   panel.append(...(embedded ? [content] : [header, content]));
 
   let conversation = null;
@@ -31513,78 +31233,18 @@ async function renderResearchConversation(conversationID, options = {}) {
   }
   const selectedSources = conversation.sources.filter((source) => source.kind === "selection");
   const displayedSources = researchDisplaySources(selectedSources);
-  const evidencePane = document.createElement("section");
-  evidencePane.className = "research-evidence-pane";
-  evidencePane.hidden = !releaseSurfaceVisibility.researchConversationEvidencePane;
-  const evidenceScroll = document.createElement("section");
-  evidenceScroll.className = "research-evidence-scroll";
-  evidenceScroll.id = `research-evidence-${conversation.id}`;
-  evidencePane.append(evidenceScroll);
-
-  const divider = document.createElement("div");
-  divider.className = "research-evidence-divider";
-  divider.hidden = !releaseSurfaceVisibility.researchConversationEvidencePane;
-  divider.setAttribute("role", "separator");
-  divider.setAttribute("aria-label", "Resize context and evidence above the conversation");
-  divider.setAttribute("aria-orientation", "horizontal");
-  divider.tabIndex = 0;
-
   const dialoguePane = document.createElement("section");
   dialoguePane.className = "research-dialogue-pane";
-  let embeddedEvidenceNoticeRegion = null;
+  const thread = document.createElement("section");
+  thread.className = "research-message-thread";
+  thread.id = `research-dialogue-${conversation.id}`;
+  let sourceNotice = thread;
   if (embedded) {
-    const selectedEvidenceNotices = document.createElement("section");
-    selectedEvidenceNotices.className = "research-selected-evidence-notices";
-    embeddedEvidenceNoticeRegion = selectedEvidenceNotices;
-    content.append(selectedEvidenceNotices, dialoguePane);
-  } else {
-    content.append(evidencePane, divider, dialoguePane);
+    sourceNotice = document.createElement("section");
+    sourceNotice.className = "research-selected-evidence-notices";
+    content.append(sourceNotice);
   }
-
-  const projectContextSection = document.createElement('section');
-  projectContextSection.className = 'research-project-context'; evidenceScroll.append(projectContextSection);
-  const sources = document.createElement("section");
-  sources.className = "research-sources";
-  const sourceToggle = document.createElement("button");
-  sourceToggle.type = "button";
-  sourceToggle.className = "research-sources-toggle";
-  sourceToggle.setAttribute("aria-expanded", "true");
-  const sourceDisclosure = document.createElement("span");
-  sourceDisclosure.className = "research-source-disclosure";
-  sourceDisclosure.setAttribute("aria-hidden", "true");
-  sourceDisclosure.innerHTML = researchChevronIconsSVG();
-  const sourceLabel = document.createElement("span");
-  sourceLabel.textContent = conversation.linkedCodeDecisionID
-    ? "Research evidence · not yet approved for analysis"
-    : "Research evidence";
-  sourceToggle.append(sourceDisclosure, sourceLabel);
-  const sourceList = document.createElement("section");
-  sourceList.className = "research-source-list";
-  displayedSources.forEach((source) => sourceList.append(renderResearchSource(source)));
-  sources.append(sourceToggle, sourceList);
-  sources.hidden = true;
-  projectContextSection.prepend(sources);
-  sourceList.querySelectorAll(".research-source-card").forEach((card) =>
-    setResearchSourceCardExpanded(card, true, { instant: true })
-  );
-  const updateSourceToggle = () => {
-    const passageToggles = Array.from(sourceList.querySelectorAll(".research-source-toggle"));
-    const anyExpanded = passageToggles.some((toggle) => toggle.getAttribute("aria-expanded") === "true");
-    sourceToggle.setAttribute("aria-expanded", String(anyExpanded));
-    sourceToggle.setAttribute("aria-label", anyExpanded ? "Collapse all passages" : "Expand all passages");
-    sourceToggle.title = anyExpanded ? "Collapse all passages" : "Expand all passages";
-  };
-  sourceToggle.addEventListener("click", () => {
-    const expandAll = sourceToggle.getAttribute("aria-expanded") !== "true";
-    sourceList.querySelectorAll(".research-source-card").forEach((card) =>
-      setResearchSourceCardExpanded(card, expandAll)
-    );
-    updateSourceToggle();
-  });
-  sourceList.addEventListener("click", (event) => {
-    if (event.target.closest(".research-source-toggle")) requestAnimationFrame(updateSourceToggle);
-  });
-  updateSourceToggle();
+  content.append(dialoguePane);
 
   if (conversation.sourceStatus === "changed") {
     const warning = document.createElement("aside");
@@ -31609,17 +31269,13 @@ async function renderResearchConversation(conversationID, options = {}) {
       }
     });
     warning.append(warningText, refreshButton);
-    (embeddedEvidenceNoticeRegion || evidenceScroll).append(warning);
+    sourceNotice.append(warning);
   }
 
-  const thread = document.createElement("section");
-  thread.className = "research-message-thread";
-  thread.id = `research-dialogue-${conversation.id}`;
   const scrollPositionKey = `${renderingAccount?.userID || ""}:${paneID}:${conversation.id}`;
   thread.addEventListener("scroll", () => {
     if (thread.isConnected) researchThreadScrollPositions.set(scrollPositionKey, thread.scrollTop);
   }, { passive: true });
-  divider.setAttribute("aria-controls", `${evidenceScroll.id} ${thread.id}`);
   const readerOrigin = renderReaderResearchOrigin(conversation, displayedSources, paneID);
   if (readerOrigin) thread.append(readerOrigin);
   const pendingProgress = reconciledResearchProgressSession(conversation);
@@ -31885,9 +31541,6 @@ async function renderResearchConversation(conversationID, options = {}) {
     onError: error => showWebNotice("Assistant action not completed", error.message)
   });
   dialoguePane.append(composer);
-  if (!embedded && releaseSurfaceVisibility.researchConversationEvidencePane) {
-    bindResearchEvidenceDivider(content, divider, conversation.id);
-  }
   requestAnimationFrame(() => {
     resizeComposerInput();
     thread.scrollTop = researchThreadScrollPositions.get(scrollPositionKey) ?? thread.scrollHeight;
@@ -32494,53 +32147,6 @@ function createProjectBulkSelectionController(panel, projects, mode) {
   return controller;
 }
 
-function appendWorkspaceColumnIntro(content, text) {
-  const intro = document.createElement("p");
-  intro.className = "workspace-column-intro";
-  intro.textContent = text;
-  content.append(intro);
-}
-
-async function renderProjects() {
-  const panel = renderTemplate(projectsTemplate);
-  applyPaneWeight(panel, "utility:projects");
-  const content = panel.querySelector(".projects-content");
-  const addButton = panel.querySelector(".projects-add-button");
-  const archiveButton = panel.querySelector(".projects-archive-button");
-  clear(content);
-  appendWorkspaceColumnIntro(content, "Projects organize saved sections and notes around a specific job or research topic.");
-  addButton?.addEventListener("click", () => showProjectCreateSheet(panel));
-  archiveButton?.setAttribute("aria-pressed", String(state.utilities.archive));
-  archiveButton?.addEventListener("click", toggleArchiveAfterProjectsStack);
-  const data = await loadSyncedContent();
-
-  if (data.status === "disconnected") {
-    const projects = activeProjectRecords([]);
-    if (projects.length === 0) {
-      appendProjectEmptyCard(content, "No Projects", "Use the add button to create a Project.");
-    } else {
-      const selectionController = createProjectBulkSelectionController(panel, projects, "projects");
-      renderProjectRows(content, projects, currentContentSummary().projectSections, { mode: "projects", selectionController });
-    }
-    return panel;
-  }
-  if (data.status === "error") {
-    appendProjectEmptyCard(content, "Sync error", data.error || "Could not load projects.");
-    return panel;
-  }
-
-  const { projects, projectSections } = currentContentSummary();
-  const visibleProjects = activeProjectRecords(projects);
-  if (visibleProjects.length === 0) {
-    appendProjectEmptyCard(content, "No Projects", "Use the add button to create a Project.");
-  } else {
-    const selectionController = createProjectBulkSelectionController(panel, visibleProjects, "projects");
-    renderProjectRows(content, visibleProjects, projectSections, { mode: "projects", selectionController });
-  }
-
-  return panel;
-}
-
 async function renderArchive() {
   const panel = renderTemplate(projectsTemplate);
   panel.classList.remove("projects-panel");
@@ -32618,47 +32224,6 @@ function projectSectionBelongsToProject(item, project) {
   return itemIDs.some((id) => projectIDs.includes(id));
 }
 
-function mountProjectOpeningPane(project, options = {}) {
-  const identity = projectIdentity(project);
-  const paneID = paneIDForProjectDetail(identity);
-  const panel = document.createElement("article");
-  panel.className = "workspace-panel project-detail-panel project-detail-loading";
-  panel.dataset.paneId = paneID;
-  panel.style.setProperty("--project-color", identity.color);
-  panel.setAttribute("aria-busy", "true");
-  applyPaneWeight(panel, paneID);
-
-  const chrome = document.createElement("header");
-  chrome.className = "project-detail-chrome";
-  const heading = document.createElement("div");
-  heading.className = "project-detail-heading";
-  const title = document.createElement("h2");
-  title.textContent = identity.name;
-  const status = document.createElement("p");
-  status.textContent = "Opening Project…";
-  heading.append(title, status);
-  chrome.append(heading);
-
-  const content = document.createElement("section");
-  content.className = "project-detail-content";
-  const loading = document.createElement("p");
-  loading.className = "project-detail-loading-status";
-  showColumnLoadingStatus(loading, "Loading saved evidence, notes, and research history…");
-  content.append(loading);
-  panel.append(chrome, content);
-
-  const replacingPane = options.replacingPaneID
-    ? track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(options.replacingPaneID)}"]`)
-    : null;
-  const sourcePane = options.sourcePaneID
-    ? track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(options.sourcePaneID)}"]`)
-    : null;
-  if (replacingPane) replacingPane.replaceWith(panel);
-  else if (sourcePane) sourcePane.after(panel);
-  else track.prepend(panel);
-  requestAnimationFrame(() => scrollPaneIntoView(paneID));
-}
-
 function selectProjectInSaved(project, preferredPaneID = "") {
   let savedInstance = (state.utilityInstances || []).find((instance) =>
     instance.key === "saved" && paneIDForUtilityInstance(instance) === preferredPaneID
@@ -32723,21 +32288,6 @@ function emptyNotebookDocument() {
     schemaVersion: 2,
     format: "blocknote-json",
     document: [{ type: "paragraph", content: [] }]
-  };
-}
-
-function notebookDocumentFromPlainText(value) {
-  const blocks = String(value || "")
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.replace(/\s*\n\s*/g, " ").trim())
-    .filter(Boolean)
-    .map((paragraph) => ({
-      type: "paragraph",
-      content: [{ type: "text", text: paragraph, styles: {} }]
-    }));
-  return {
-    ...emptyNotebookDocument(),
-    document: blocks.length ? blocks : emptyNotebookDocument().document
   };
 }
 
@@ -37638,226 +37188,6 @@ async function focusProjectResearch(project) {
   }
 }
 
-function projectSectionCount(value, label) {
-  const count = document.createElement("span");
-  count.className = "project-section-count";
-  count.textContent = String(value);
-  count.setAttribute("aria-label", `${value} ${label}`);
-  return count;
-}
-
-
-function appendProjectResearchHistory(content, identity, foundation) {
-  const conversations = [...(foundation?.researchConversations || [])]
-    .filter((conversation) => !conversation.historyHiddenAt && String(conversation.title || conversation.starterQuestion || "").trim())
-    .sort((left, right) => String(right.updatedAt).localeCompare(String(left.updatedAt)));
-  const section = document.createElement("section");
-  section.className = "project-studio-section project-studio-research";
-  const heading = document.createElement("div");
-  heading.className = "project-studio-section-heading project-collapsible-heading";
-  const title = document.createElement("button");
-  title.className = "project-section-toggle-label section-label";
-  title.type = "button";
-  title.textContent = "Research history";
-  title.setAttribute("aria-expanded", "false");
-  const headingActions = document.createElement("div");
-  headingActions.className = "project-section-heading-actions";
-  headingActions.append(projectSectionCount(
-    conversations.length,
-    "Research conversations"
-  ));
-  const toggle = document.createElement("button");
-  toggle.className = "project-section-toggle-chevron";
-  toggle.type = "button";
-  toggle.setAttribute("aria-label", "Expand Research history");
-  toggle.setAttribute("aria-expanded", "false");
-  toggle.innerHTML = researchChevronIconsSVG();
-  headingActions.append(toggle);
-  heading.append(title, headingActions);
-  const body = document.createElement("div");
-  body.className = "project-studio-collapsible-body project-research-history-body";
-  section.append(heading, body);
-
-  conversations.slice(0, 8).forEach((conversation) => {
-    const card = document.createElement(identity.sharedOnly ? "article" : "button");
-    card.className = "project-research-history-card";
-    card.dataset.researchConversationId = conversation.id;
-    if (!identity.sharedOnly) card.type = "button";
-    const question = document.createElement("strong");
-    question.textContent = researchConversationTitle(conversation);
-    card.append(question);
-    if (!identity.sharedOnly) {
-      card.addEventListener("click", () => {
-        researchConversationPaneOpened = true;
-        void openResearchConversation(conversation.id, {
-          anchorPaneID: card.closest(".workspace-panel")?.dataset.paneId
-        });
-      });
-    }
-    body.append(card);
-  });
-  wireProjectSectionMotion(section, body, [title, toggle], "Research history", false);
-  content.append(section);
-}
-
-function projectEvidenceReviews(foundation) {
-  return (foundation?.artifacts || [])
-    .filter((artifact) =>
-      artifact.envelope?.type === "evidenceReview" &&
-      !artifact.envelope?.deletedAt
-    )
-    .map((artifact) => ({
-      id: artifact.envelope.id,
-      version: artifact.envelope.version,
-      updatedAt: artifact.envelope.updatedAt,
-      ...artifact.payload
-    }))
-    .sort((left, right) =>
-      String(right.updatedAt || "").localeCompare(String(left.updatedAt || ""))
-    );
-}
-
-function evidenceReviewStatusLabel(status) {
-  return {
-    proposed: "Proposed",
-    approved: "Approved",
-    "changes-requested": "Changes requested"
-  }[status] || "Not reviewed";
-}
-
-function appendProjectEvidenceReviews(content, identity, foundation) {
-  if (!identity.sharedOrganizationID) return;
-  const answers = foundation?.researchAnswers || [];
-  const reviews = projectEvidenceReviews(foundation);
-  const canPropose = identity.sharedPermissions?.includes("evidence.propose");
-  const canReview = identity.sharedPermissions?.includes("evidence.review");
-  if (!answers.length && !reviews.length) return;
-
-  const reviewsByAnswerID = new Map(reviews.map((review) => [review.answerID, review]));
-  const section = document.createElement("section");
-  section.className = "project-studio-section project-evidence-reviews";
-  const heading = document.createElement("div");
-  heading.className = "project-studio-section-heading";
-  const title = document.createElement("p");
-  title.className = "section-label";
-  title.textContent = "Evidence review";
-  const scope = document.createElement("span");
-  scope.className = "project-review-scope";
-  scope.textContent = "Saved Research evidence";
-  const headingMeta = document.createElement("div");
-  headingMeta.className = "project-section-heading-actions";
-  headingMeta.append(scope, projectSectionCount(answers.length, "Evidence reviews"));
-  heading.append(title, headingMeta);
-  section.append(heading);
-
-  answers.slice(0, 8).forEach((answer) => {
-    const review = reviewsByAnswerID.get(answer.id);
-    const row = document.createElement("article");
-    row.className = "project-evidence-review";
-    if (review?.id) row.dataset.evidenceReviewId = review.id;
-    row.dataset.researchAnswerId = answer.id;
-    const copy = document.createElement("div");
-    const question = document.createElement("strong");
-    question.textContent = answer.question || "Research answer";
-    const meta = document.createElement("span");
-    meta.textContent = [
-      evidenceReviewStatusLabel(review?.status),
-      review?.updatedAt ? researchRelativeDate(review.updatedAt) : "",
-      `${answer.evidenceCount || 0} ${answer.evidenceCount === 1 ? "source" : "sources"}`
-    ].filter(Boolean).join(" · ");
-    copy.append(question, meta);
-    if (review?.note) {
-      const note = document.createElement("p");
-      note.textContent = review.note;
-      copy.append(note);
-    }
-    row.append(copy);
-
-    const actions = document.createElement("div");
-    actions.className = "project-evidence-review-actions";
-    const submit = async (status, note) => {
-      actions.querySelectorAll("button").forEach((button) => {
-        button.disabled = true;
-      });
-      try {
-        await postResearch("/organizations/evidence/reviews/save", {
-          projectID: projectDetailKey(identity),
-          answerID: answer.id,
-          reviewID: review?.id || undefined,
-          expectedVersion: review?.version || 0,
-          status,
-          note
-        });
-        await transitionWorkspace("utility", {
-          refreshPaneIDs: [paneIDForProjectDetail(identity)]
-        });
-      } catch (error) {
-        actions.querySelectorAll("button").forEach((button) => {
-          button.disabled = false;
-        });
-        await showWebNotice("Evidence review not saved", error.message);
-      }
-    };
-
-    if (canPropose && (!review || review.status === "changes-requested")) {
-      const propose = document.createElement("button");
-      propose.type = "button";
-      propose.textContent = review ? "Resubmit" : "Propose";
-      propose.addEventListener("click", () => {
-        void submit(
-          "proposed",
-          review ? "Evidence resubmitted after requested changes." : "Evidence submitted for professional review."
-        );
-      });
-      actions.append(propose);
-    }
-    if (releaseSurfaceVisibility.coordination && projectCollaborationAccess(identity, "project.review.request")) {
-      const coordinate = document.createElement("button");
-      coordinate.type = "button";
-      coordinate.textContent = "Coordinate";
-      coordinate.addEventListener("click", () => {
-        void openCoordinationComposer({
-          projectID: projectDetailKey(identity),
-          type: review?.status === "changes-requested" ? "revision-request" : "missing-project-fact",
-          targetKind: review ? "evidenceReview" : "researchAnswer",
-          targetID: review?.id || answer.id,
-          snapshot: { label: `Evidence review: ${answer.question || "Research answer"}` }
-        });
-      });
-      actions.append(coordinate);
-    }
-    if (canReview && review) {
-      if (review.status !== "approved") {
-        const approve = document.createElement("button");
-        approve.type = "button";
-        approve.textContent = "Approve";
-        approve.addEventListener("click", () => {
-          void submit("approved", "Evidence set approved for the Project record.");
-        });
-        actions.append(approve);
-      }
-      if (review.status !== "changes-requested") {
-        const requestChanges = document.createElement("button");
-        requestChanges.type = "button";
-        requestChanges.textContent = "Request changes";
-        requestChanges.addEventListener("click", async () => {
-          const confirmed = await confirmWebWarning(
-            "Request evidence changes?",
-            "This preserves the Research answer and evidence snapshots. It changes only the separate professional review record.",
-            { confirmLabel: "Request Changes" }
-          );
-          if (confirmed) {
-            await submit("changes-requested", "Reviewer requested changes to the selected evidence set.");
-          }
-        });
-        actions.append(requestChanges);
-      }
-    }
-    if (actions.childElementCount) row.append(actions);
-    section.append(row);
-  });
-  content.append(section);
-}
 
 function projectCollaborationArtifacts(foundation, type) {
   return (foundation?.artifacts || [])
@@ -37900,349 +37230,6 @@ async function projectCollaborationRefresh(identity) {
       ...(thread ? [paneIDForProjectCoordinationThread(identity, thread.threadID)] : [])
     ]
   });
-}
-
-function projectNoteEditor(identity, note, options = {}) {
-  const requestIdentity = captureAccountRequest();
-  const accountUserID = requestIdentity.userID;
-  let localRevision = 0;
-  let localDraftRecord = null;
-  let draftWriteQueue = Promise.resolve();
-  const editable = options.editable !== false;
-  const container = document.createElement("div");
-  container.className = "project-note-block-editor";
-  const editorElement = document.createElement("div");
-  editorElement.className = "notebook-editor-surface project-note-editor-surface";
-  const resizeHandle = document.createElement("div");
-  resizeHandle.className = "project-note-resize-handle";
-  resizeHandle.setAttribute("role", "separator");
-  resizeHandle.setAttribute("aria-label", "Resize Project information");
-  resizeHandle.setAttribute("aria-orientation", "horizontal");
-  resizeHandle.tabIndex = 0;
-  const resizeTo = (height) => {
-    const maximumHeight = Math.min(window.innerHeight * 0.7, 760);
-    container.style.height = `${Math.max(220, Math.min(maximumHeight, height))}px`;
-  };
-  resizeHandle.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    const startY = event.clientY;
-    const startHeight = container.getBoundingClientRect().height;
-    resizeHandle.setPointerCapture(event.pointerId);
-    container.classList.add("is-resizing");
-    const resize = (moveEvent) => resizeTo(startHeight + moveEvent.clientY - startY);
-    const finish = () => {
-      container.classList.remove("is-resizing");
-      resizeHandle.removeEventListener("pointermove", resize);
-      resizeHandle.removeEventListener("pointerup", finish);
-      resizeHandle.removeEventListener("pointercancel", finish);
-    };
-    resizeHandle.addEventListener("pointermove", resize);
-    resizeHandle.addEventListener("pointerup", finish);
-    resizeHandle.addEventListener("pointercancel", finish);
-  });
-  resizeHandle.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    event.preventDefault();
-    const direction = event.key === "ArrowDown" ? 1 : -1;
-    resizeTo(container.getBoundingClientRect().height + direction * (event.shiftKey ? 40 : 16));
-  });
-  container.append(editorElement, resizeHandle);
-
-  let currentNote = note || null;
-  let draftDocument = currentNote?.document || notebookDocumentFromPlainText(options.plainText || currentNote?.body || "");
-  let editorMount = null;
-  let editorReady = false;
-  let saveTimer = null;
-  let saveInFlight = false;
-  let saveQueued = false;
-  const projectID = projectDetailKey(identity);
-  const localScopeID = "project-information";
-  const objectURLs = new Set();
-  let saveConflict = false;
-  const draftStatus = document.createElement("p");
-  draftStatus.className = "notebook-status project-information-draft-status";
-  draftStatus.setAttribute("role", "status");
-  container.append(draftStatus);
-  const setDraftStatus = (message) => {
-    if (isCurrentAccountRequest(requestIdentity) && container.isConnected) draftStatus.textContent = message;
-  };
-  const showDeviceConflict = (draft) => {
-    if (!draft?.recoveryConflict) return false;
-    saveConflict = true;
-    if (!isCurrentAccountRequest(requestIdentity) || !container.isConnected) return true;
-    setDraftStatus("Project information conflict · device versions are preserved. Compare them before continuing. Automatic saving is paused.");
-    const download = document.createElement("button");
-    download.type = "button";
-    download.textContent = "Download recovery versions";
-    download.addEventListener("click", async () => {
-      if (!isCurrentAccountRequest(requestIdentity)) return;
-      try {
-        const deviceRecovery = await notebookDeviceRecoveryBundle(projectID, requestIdentity);
-        requireCurrentAccountRequest(requestIdentity);
-        const recovery = { format: "permitext-notebook-recovery", version: 1, projectID,
-          title: "Project information", document: structuredClone(draftDocument),
-          recoveryCopies: structuredClone(draft.recoveryCopies || []), deviceRecovery };
-        downloadCodeMemoBlob(new Blob([JSON.stringify(recovery, null, 2)], { type: "application/json" }), "permitext-project-information-recovery.json");
-      } catch (error) {
-        if (isCurrentAccountRequest(requestIdentity)) void showWebNotice("Recovery download failed", `${error.message}. Your device versions are still preserved.`);
-      }
-    });
-    draftStatus.append(download);
-    appendNotebookDraftCopyReview(draftStatus, draft, requestIdentity, async (expectedRevision) => {
-      const resolution = draftWriteQueue.then(async () => {
-        requireCurrentAccountRequest(requestIdentity);
-        const resolved = await resolveNotebookDraftCopiesAfterReview(accountUserID, projectID, localScopeID, expectedRevision);
-        localDraftRecord = resolved;
-        return resolved;
-      });
-      draftWriteQueue = resolution.catch(() => {});
-      const resolved = await resolution;
-      requireCurrentAccountRequest(requestIdentity);
-      saveConflict = Boolean(resolved.recoveryConflict);
-      if (!showDeviceConflict(resolved)) {
-        setDraftStatus("Reviewed device version · waiting to sync");
-        saveTimer = window.setTimeout(saveDraft, 0);
-      }
-    });
-    return true;
-  };
-
-  const imageUploaded = (event) => {
-    if (!container.isConnected) {
-      window.removeEventListener("permitext:notebook-image-uploaded", imageUploaded);
-      objectURLs.forEach((url) => URL.revokeObjectURL(url));
-      objectURLs.clear();
-      return;
-    }
-    if (!isCurrentAccountRequest(requestIdentity) || event.detail?.accountUserID !== accountUserID || event.detail?.generation !== requestIdentity.generation || event.detail?.projectID !== projectID) return;
-    editorMount?.replaceAssetURL?.(event.detail.localURL, event.detail.permanentURL);
-  };
-  window.addEventListener("permitext:notebook-image-uploaded", imageUploaded);
-
-  const saveDraft = async () => {
-    if (!editable || !editorMount || saveConflict || !isCurrentAccountRequest(requestIdentity)) return;
-    if (saveInFlight) {
-      saveQueued = true;
-      return;
-    }
-    saveInFlight = true;
-    const revisionToSave = localRevision;
-    try {
-      // Freeze the journal within the same queue as editor checkpoints. A
-      // later edit can advance the local draft but cannot change this request.
-      const preparation = draftWriteQueue.then(async () => {
-        let draft = await loadNotebookDraft(accountUserID, projectID, localScopeID);
-        requireCurrentAccountRequest(requestIdentity);
-        if (!draft) return null;
-        if (draft.recoveryConflict && draft.revision !== localDraftRecord?.revision) {
-          draft = await saveNotebookDraft({ accountUserID, projectID, cardID: localScopeID,
-            scope: "collaboration-note", baseVersion: currentNote?.version ?? 0, title: "Project information",
-            document: structuredClone(draftDocument), expectedRevision: localDraftRecord?.revision ?? null });
-          localDraftRecord = draft;
-        }
-        if (showDeviceConflict(draft)) return null;
-        const preparedDocument = await reconcileNotebookDocumentAssets(draft.pendingSave?.document || draft.document, projectID, requestIdentity);
-        requireCurrentAccountRequest(requestIdentity);
-        if (notebookDocumentAssetURLs(preparedDocument, "permitext-notebook-local:").length) {
-          setDraftStatus("Saved on this device · image upload pending");
-          return null;
-        }
-        return beginNotebookDraftSave(accountUserID, projectID, localScopeID, draft.revision,
-          { document: preparedDocument, noteID: currentNote?.id || "" });
-      });
-      draftWriteQueue = preparation.then(() => {});
-      void draftWriteQueue.catch(() => {});
-      const submittedDraft = await preparation;
-      if (!submittedDraft) return;
-      requireCurrentAccountRequest(requestIdentity);
-      setDraftStatus("Saved on this device · syncing Project information");
-      const payload = await postResearch("/projects/collaboration/notes/save", {
-        projectID,
-        noteID: submittedDraft.noteID || undefined,
-        expectedVersion: submittedDraft.baseVersion,
-        clientMutationID: submittedDraft.revision,
-        title: submittedDraft.title,
-        document: submittedDraft.document
-      });
-      requireCurrentAccountRequest(requestIdentity);
-      currentNote = payload.note;
-      let checkpointFailure = null;
-      const acknowledgement = draftWriteQueue.catch((error) => { checkpointFailure = error; }).then(async () => {
-        const result = await acknowledgeNotebookDraft(accountUserID, projectID, localScopeID, submittedDraft.revision,
-          { ...payload.note, id: localScopeID });
-        if (result.conflict && result.draft?.revision !== localDraftRecord?.revision) {
-          result.draft = await saveNotebookDraft({ accountUserID, projectID, cardID: localScopeID,
-            scope: "collaboration-note", baseVersion: currentNote?.version ?? 0, title: "Project information",
-            document: structuredClone(draftDocument), expectedRevision: localDraftRecord?.revision ?? null });
-        }
-        localDraftRecord = result.draft;
-        return result;
-      });
-      draftWriteQueue = acknowledgement.then(() => {});
-      void draftWriteQueue.catch(() => {});
-      const acknowledged = await acknowledgement;
-      await finalizeNotebookImagesForDocument(accountUserID, projectID, localScopeID,
-        notebookDocumentAssetURLs(submittedDraft.document, "permitext-notebook-asset:")).catch(() => {});
-      requireCurrentAccountRequest(requestIdentity);
-      await refreshNotebookPendingStatus(requestIdentity);
-      if (checkpointFailure) throw checkpointFailure;
-      if (showDeviceConflict(acknowledged.draft)) return;
-      setDraftStatus(acknowledged.draft ? "Saved on this device · newer Project information waiting to sync" : "Synced");
-      if (acknowledged.draft) saveQueued = true;
-    } catch (error) {
-      if (!isCurrentAccountRequest(requestIdentity)) return;
-      if (error.payload?.code === "PROJECT_NOTE_VERSION_CONFLICT") {
-        saveConflict = true;
-        setDraftStatus("Project information conflict · your device draft and its original version are preserved. Review the saved version before continuing.");
-        const latest = error.payload.note;
-        if (latest && container.isConnected) {
-          const review = document.createElement("button");
-          review.type = "button";
-          review.textContent = "Review Project information conflict";
-          review.addEventListener("click", async () => {
-            const confirmed = await confirmWebWarning("Review saved Project information",
-              `${latest.body || "(No plain text)"}\n\nYour device draft remains in the editor. Save it as the next version only after comparing the changes.`,
-              { confirmLabel: "Save my draft as next version" });
-            if (!confirmed || !container.isConnected || !isCurrentAccountRequest(requestIdentity)) return;
-            try {
-              const rebase = draftWriteQueue.then(async () => {
-                const draft = await loadNotebookDraft(accountUserID, projectID, localScopeID);
-                requireCurrentAccountRequest(requestIdentity);
-                if (!draft) throw new Error("The retained draft is no longer available.");
-                const rebased = await rebaseNotebookDraftAfterReview(accountUserID, projectID, localScopeID, draft.revision,
-                  { ...latest, id: localScopeID });
-                localDraftRecord = rebased;
-                return rebased;
-              });
-              draftWriteQueue = rebase.then(() => {});
-              void draftWriteQueue.catch(() => {});
-              await rebase;
-              requireCurrentAccountRequest(requestIdentity);
-              currentNote = latest;
-              saveConflict = false;
-              setDraftStatus("Reviewed device draft · waiting to sync");
-              saveTimer = window.setTimeout(saveDraft, 0);
-            } catch (error) {
-              setDraftStatus(`Conflict review could not be applied: ${error.message}. Your device draft is preserved.`);
-            }
-          });
-          draftStatus.append(" ", review);
-        }
-      } else {
-        setDraftStatus(error.code === "PROJECT_INFORMATION_DEVICE_SAVE_FAILED"
-          ? `Device save failed: ${error.message}. Keep Project information open and copy your work.`
-          : `Saved on this device · sync pending: ${error.message}`);
-      }
-    } finally {
-      saveInFlight = false;
-      if (isCurrentAccountRequest(requestIdentity) && !saveConflict && container.isConnected && (saveQueued || localRevision !== revisionToSave)) {
-        saveQueued = false;
-        saveTimer = window.setTimeout(saveDraft, 100);
-      }
-    }
-  };
-
-  void Promise.all([
-    loadNotebookModule(),
-    loadNotebookDraft(accountUserID, projectID, localScopeID).catch(() => null)
-  ])
-    .then(async ([module, localDraft]) => {
-      requireCurrentAccountRequest(requestIdentity);
-      if (localDraft) {
-        draftDocument = localDraft.document;
-        localDraftRecord = localDraft;
-        currentNote = { ...(currentNote || {}), version: localDraft.baseVersion };
-      }
-      draftDocument = await reconcileNotebookDocumentAssets(draftDocument, projectID, requestIdentity);
-      requireCurrentAccountRequest(requestIdentity);
-      editorMount = module.mountPermitextNotebookEditor(editorElement, {
-        document: draftDocument,
-        editable,
-        autofocus: false,
-        ariaLabel: "Project information",
-        uploadFile: (file) => uploadNotebookAsset(projectID, file, localScopeID, requestIdentity).catch((error) => {
-          void showWebNotice("Image not added", error.message);
-          throw error;
-        }),
-        async resolveFileUrl(url) {
-          const resolved = await resolveNotebookAsset(projectID, url, requestIdentity);
-          if (resolved.startsWith("blob:")) objectURLs.add(resolved);
-          return resolved;
-        },
-        onReady() {
-          editorReady = true;
-          if (localDraftRecord && !showDeviceConflict(localDraftRecord)) {
-            setDraftStatus("Recovered Project information on this device · waiting to sync");
-            if (editable) saveTimer = window.setTimeout(saveDraft, 0);
-          }
-        },
-        onChange(document) {
-          if (!editable || !editorReady || !isCurrentAccountRequest(requestIdentity)) return;
-          draftDocument = document;
-          localRevision += 1;
-          const snapshot = { accountUserID, projectID, cardID: localScopeID,
-            scope: "collaboration-note", baseVersion: currentNote?.version ?? 0,
-            title: "Project information", document: structuredClone(document) };
-          draftWriteQueue = draftWriteQueue.catch(() => {}).then(async () => {
-            try {
-              localDraftRecord = await saveNotebookDraft({ ...snapshot, expectedRevision: localDraftRecord?.revision ?? null });
-              showDeviceConflict(localDraftRecord);
-            }
-            catch (error) { error.code = "PROJECT_INFORMATION_DEVICE_SAVE_FAILED"; throw error; }
-            if (isCurrentAccountRequest(requestIdentity)) void refreshNotebookPendingStatus(requestIdentity).catch(() => {});
-          });
-          void draftWriteQueue.catch((error) => {
-            if (isCurrentAccountRequest(requestIdentity)) void showWebNotice("Device save failed", `${error.message}. Keep the Project information open and copy your work.`);
-          });
-          window.clearTimeout(saveTimer);
-          if (!saveConflict) saveTimer = window.setTimeout(saveDraft, 800);
-        }
-      });
-    })
-    .catch((error) => {
-      editorElement.textContent = `Project information unavailable: ${error.message}`;
-    });
-  return container;
-}
-
-function appendProjectNotes(content, identity, foundation, options = {}) {
-  const notes = projectCollaborationArtifacts(foundation, "projectNote");
-  const canEdit = projectCollaborationAccess(identity, "project.note.edit");
-  if (!notes.length && !canEdit) return;
-  const section = document.createElement("section");
-  section.className = "project-studio-section project-collaboration-notes";
-  const heading = document.createElement("div");
-  heading.className = "project-studio-section-heading project-notes-heading";
-  const title = document.createElement("button");
-  title.className = "project-notes-toggle-label section-label";
-  title.type = "button";
-  title.textContent = options.title || "Project information";
-  title.setAttribute("aria-expanded", "true");
-  heading.append(title);
-  const headingActions = document.createElement("div");
-  headingActions.className = "project-notes-heading-actions";
-  const toggle = document.createElement("button");
-  toggle.className = "project-notes-toggle-chevron";
-  toggle.type = "button";
-  toggle.setAttribute("aria-label", "Collapse Project information");
-  toggle.setAttribute("aria-expanded", "true");
-  toggle.innerHTML = researchChevronIconsSVG();
-  headingActions.append(toggle);
-  heading.append(headingActions);
-  const body = document.createElement("div");
-  body.className = "project-collaboration-notes-body";
-  const primaryNote = notes[0] || null;
-  const legacyPlainText = primaryNote?.document
-    ? ""
-    : notes.map((item) => String(item.body || "").trim()).filter(Boolean).join("\n\n");
-  body.append(projectNoteEditor(identity, primaryNote, {
-    editable: canEdit,
-    plainText: legacyPlainText
-  }));
-  if (options.className) section.classList.add(options.className);
-  section.append(heading, body);
-  wireProjectSectionMotion(section, body, [title, toggle], options.title || "Project information", true);
-  content.append(section);
 }
 
 function projectReviewStatusLabel(status) {
@@ -38500,34 +37487,6 @@ window.PermitextCoordination = Object.freeze({
     return openProjectCoordinationThread(project, threadID);
   }
 });
-
-function appendProjectCoordinationSummary(content, identity, foundation) {
-  if (!releaseSurfaceVisibility.coordination) return;
-  const threads = projectCollaborationArtifacts(foundation, "reviewThread");
-  const openCount = threads.filter((thread) => coordinationThreadStatus(thread) === "open").length;
-  const waitingCount = threads.filter((thread) => coordinationThreadStatus(thread) === "waiting").length;
-  const resolvedCount = threads.filter((thread) => coordinationThreadStatus(thread) === "resolved").length;
-  if (!threads.length) return;
-  const section = document.createElement("section");
-  section.className = "project-studio-section project-coordination-summary";
-  const copy = document.createElement("div");
-  const label = document.createElement("span");
-  label.className = "section-label";
-  label.textContent = "Coordination";
-  const counts = document.createElement("strong");
-  counts.textContent = [
-    `${openCount} open`,
-    waitingCount ? `${waitingCount} waiting` : "",
-    `${resolvedCount} resolved`
-  ].filter(Boolean).join(" · ");
-  copy.append(label, counts);
-  const open = document.createElement("button");
-  open.type = "button";
-  open.textContent = "Open";
-  open.addEventListener("click", () => void openProjectCoordination(identity));
-  section.append(copy, open);
-  content.append(section);
-}
 
 async function focusLinkedProjectRecord(identity, selector, options = {}) {
   const paneID = primarySavedPaneID();
@@ -39070,644 +38029,6 @@ async function renderProjectCoordinationThread(project, threadID) {
     content.append(history);
   }
   return panel;
-}
-
-function appendProjectReportExports(content, identity, foundation) {
-  const reports = (foundation?.artifacts || [])
-    .filter((artifact) =>
-      artifact.envelope?.type === "generatedReport" &&
-      !artifact.envelope?.deletedAt &&
-      artifact.payload?.file
-    )
-    .sort((left, right) =>
-      String(right.envelope.updatedAt || right.payload?.createdAt || "").localeCompare(
-        String(left.envelope.updatedAt || left.payload?.createdAt || "")
-      )
-    );
-  if (!reports.length) return;
-
-  const section = document.createElement("section");
-  section.className = "project-studio-section project-report-exports";
-  const heading = document.createElement("div");
-  heading.className = "project-studio-section-heading";
-  const title = document.createElement("p");
-  title.className = "section-label";
-  title.textContent = "Reports";
-  heading.append(title, projectSectionCount(reports.length, "Reports"));
-  section.append(heading);
-  reports.slice(0, 8).forEach((artifact) => {
-    const row = document.createElement("article");
-    row.className = "project-report-export";
-    const copy = document.createElement("div");
-    const name = document.createElement("strong");
-    name.textContent = artifact.payload.title || "Per Codes Project Report";
-    const meta = document.createElement("span");
-    meta.textContent = [
-      artifact.payload.reportVersion ? `Version ${artifact.payload.reportVersion}` : "",
-      String(artifact.payload.file.format || "PDF").replaceAll("-", " "),
-      researchRelativeDate(artifact.payload.createdAt || artifact.envelope.updatedAt)
-    ].filter(Boolean).join(" · ");
-    copy.append(name, meta);
-    const download = document.createElement("button");
-    download.type = "button";
-    download.textContent = "Download PDF";
-    download.addEventListener("click", async () => {
-      download.disabled = true;
-      try {
-        await downloadProjectReportFile(
-          projectDetailKey(identity),
-          {
-            ...artifact.payload.file,
-            generatedReportID: artifact.envelope.id
-          },
-          artifact.payload.title
-        );
-      } catch (error) {
-        await showWebNotice("Report could not be downloaded", error.message);
-      } finally {
-        download.disabled = false;
-      }
-    });
-    row.append(copy, download);
-    section.append(row);
-  });
-  content.append(section);
-}
-
-function appendProjectActivity(content, foundation, options = {}) {
-  const events = [...(foundation?.activity || [])]
-    .sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)));
-  if (!events.length && !options.showEmpty) return;
-  const section = document.createElement("section");
-  section.className = "project-studio-section project-studio-activity";
-  const toggle = document.createElement("button");
-  toggle.className = "project-studio-activity-toggle section-label";
-  toggle.type = "button";
-  toggle.setAttribute("aria-expanded", "false");
-  const title = document.createElement("span");
-  title.textContent = options.title || "Recent activity";
-  const actions = document.createElement("span");
-  actions.className = "project-activity-heading-actions";
-  actions.append(projectSectionCount(events.length, "Recent activity items"));
-  const chevron = document.createElement("span");
-  chevron.className = "project-studio-activity-chevron";
-  chevron.setAttribute("aria-hidden", "true");
-  chevron.innerHTML = researchChevronIconsSVG();
-  actions.append(chevron);
-  toggle.append(title, actions);
-  const list = document.createElement("ol");
-  events.slice(0, 10).forEach((event) => {
-    const row = document.createElement("li");
-    const label = document.createElement("strong");
-    label.textContent = projectActivityLabel(event);
-    const meta = document.createElement("span");
-    meta.textContent = [
-      event.objectKind,
-      researchRelativeDate(event.createdAt)
-    ].filter(Boolean).join(" · ");
-    row.append(label, meta);
-    list.append(row);
-  });
-  section.append(toggle, list);
-  wireProjectSectionMotion(section, list, [toggle], options.title || "Recent activity", false);
-  content.append(section);
-}
-
-function appendProjectContextNotice(content) {
-  const notice = document.createElement("aside");
-  notice.className = "project-context-notice";
-  notice.setAttribute("role", "note");
-  const heading = document.createElement("strong");
-  heading.textContent = "Project context";
-  const copy = document.createElement("p");
-  copy.textContent = "Project information and additional facts are context only. They are never treated as code authority or cited evidence.";
-  notice.append(heading, copy);
-  content.append(notice);
-}
-
-async function renderProjectDetail(detail) {
-  if (!hasCapability("projects")) return renderProLockedPane(paneIDForProjectDetail(detail), "Projects");
-  const data = await loadSyncedContent();
-  const projects = visibleProjectRecords(data.summary?.projects || []);
-  const project = projects.find((item) => projectDetailMatches(item, detail)) || detail;
-  const identity = projectIdentity(project);
-  const summary = currentContentSummary();
-  const projectSections = summary.projectSections || [];
-  const savedItems = summary.savedItems || [];
-  const sectionLinks = projectSections.filter((item) => projectSectionBelongsToProject(item, identity));
-  const savedByTarget = new Map(savedItems.map((item) => [savedEvidenceKey(item), item]));
-  const linkedSavedItems = sectionLinks
-    .map((link) => {
-      const savedItem = savedByTarget.get(savedEvidenceKey(link));
-      if (!savedItem) return null;
-      return {
-        ...link,
-        ...savedItem,
-        id: link.id,
-        projectSectionID: link.id,
-        folderClientID: link.folderClientID,
-        localFolderID: link.localFolderID
-      };
-    })
-    .filter(Boolean);
-  let previewItems = await Promise.all(linkedSavedItems.map(async (item) => {
-    const resolvedDetail = {
-      codePrefix: item.codePrefix || "BC",
-      chapterID: item.chapterID || "",
-      chapterNumber: item.chapterNumber || "",
-      sectionID: String(item.sectionID || item.savedSectionID || item.itemID || ""),
-      sectionNumber: item.sectionNumber || "",
-      title: item.title || "Section"
-    };
-    try {
-      const { chapter, section } = await resolveSectionDetail(resolvedDetail);
-      const blockID = normalizeAnnotationBlockID(item.blockID);
-      const block = blockID
-        ? annotatedBlocksForSection(section).find((candidate) =>
-            normalizeAnnotationBlockID(candidate?.id || candidate?.tableID || candidate?.imageID) === blockID
-          )
-        : null;
-      return {
-        ...item,
-        ...resolvedDetail,
-        blockID,
-        chapterID: resolvedDetail.chapterID || chapter?.id || "",
-        sectionNumber: section?.sectionNumber || resolvedDetail.sectionNumber,
-        title: section?.title || resolvedDetail.title,
-        previewText: (block?.plainText || block?.text || sectionPlainText(section))
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 260)
-      };
-    } catch {
-      return { ...item, ...resolvedDetail, previewText: "" };
-    }
-  }));
-  let foundation = null;
-  let foundationError = "";
-  if (activeAccount()) {
-    try {
-      if (identity.sharedOrganizationID) {
-        const payload = await postResearch("/organizations/projects/snapshot", {
-          projectID: projectDetailKey(identity)
-        });
-        foundation = payload.project;
-        identity.sharedRole = payload.access?.role || identity.sharedRole;
-        identity.sharedPermissions = payload.access?.permissions || identity.sharedPermissions;
-      } else {
-        foundation = await postResearch("/projects/foundation/state", {
-          projectID: projectDetailKey(identity)
-        });
-      }
-    } catch (error) {
-      foundationError = error.message || "Project history is temporarily unavailable.";
-    }
-  }
-  let projectResearchConversation = null;
-  const activeProjectConversation = (foundation?.researchConversations || [])
-    .find((conversation) => conversation.id === state.researchConversationID);
-  if (activeProjectConversation) {
-    if (activeResearchConversation?.id === activeProjectConversation.id) {
-      projectResearchConversation = activeResearchConversation;
-    } else {
-      try {
-        const payload = await postResearch("/research/conversations/get", {
-          conversationID: activeProjectConversation.id
-        });
-        projectResearchConversation = payload.conversation;
-      } catch {
-        projectResearchConversation = null;
-      }
-    }
-  }
-  if (identity.sharedOrganizationID && foundation) {
-    const existingSectionIDs = new Set(
-      previewItems.map((item) => String(item.sectionID || item.savedSectionID || item.itemID || ""))
-    );
-    const linkedSectionIDs = Array.from(new Set(
-      (foundation.links || [])
-        .filter((link) =>
-          !link.deletedAt &&
-          link.targetKind === "canonicalSection" &&
-          !existingSectionIDs.has(String(link.targetID || ""))
-        )
-        .map((link) => String(link.targetID || ""))
-        .filter(Boolean)
-    ));
-    const sharedItems = await Promise.all(linkedSectionIDs.map(async (sectionID) => {
-      try {
-        const { chapter, section } = await resolveSectionDetail({
-          codePrefix: "BC",
-          sectionID,
-          title: "Linked code section"
-        });
-        return {
-          id: `shared-section-${sectionID}`,
-          sectionID,
-          codePrefix: section?.codePrefix || chapter?.codePrefix || "BC",
-          chapterID: section?.chapterID || chapter?.id || "",
-          chapterNumber: section?.chapterNumber || chapter?.chapterNumber || "",
-          sectionNumber: section?.sectionNumber || sectionID,
-          title: section?.title || "Linked code section",
-          previewText: sectionPlainText(section).replace(/\s+/g, " ").trim().slice(0, 260)
-        };
-      } catch {
-        return null;
-      }
-    }));
-    previewItems = [...previewItems, ...sharedItems.filter(Boolean)];
-  }
-
-  const panel = document.createElement("article");
-  panel.className = "workspace-panel project-detail-panel";
-  panel.dataset.paneId = paneIDForProjectDetail(identity);
-  panel.style.setProperty("--project-color", identity.color);
-  applyPaneWeight(panel, paneIDForProjectDetail(identity));
-
-  const chrome = document.createElement("header");
-  chrome.className = "project-detail-chrome";
-  const headerActions = document.createElement("div");
-  headerActions.className = "panel-actions project-detail-header-actions";
-  const actions = document.createElement("div");
-  actions.className = "project-detail-actions";
-  const notebookButton = document.createElement("button");
-  notebookButton.className = "project-notebook-button";
-  notebookButton.type = "button";
-  notebookButton.textContent = "Notebook";
-  notebookButton.setAttribute("aria-pressed", String(projectHasOpenNotebook(identity)));
-  notebookButton.hidden = detachedProjectWindow;
-  notebookButton.addEventListener("pointerenter", () => {
-    void loadNotebookModule().catch(() => {});
-  }, { once: true });
-  notebookButton.addEventListener("focus", () => {
-    void loadNotebookModule().catch(() => {});
-  }, { once: true });
-  notebookButton.addEventListener("click", async () => {
-    if (projectHasOpenNotebook(identity)) {
-      const closed = await closeProjectNotebook(identity);
-      if (closed) notebookButton.setAttribute("aria-pressed", "false");
-    } else {
-      const opened = await openProjectNotebook(identity);
-      if (opened) notebookButton.setAttribute("aria-pressed", "true");
-    }
-  });
-  const reportDraftButton = document.createElement("button");
-  reportDraftButton.className = "project-report-draft-button";
-  reportDraftButton.type = "button";
-  reportDraftButton.textContent = "Report";
-  reportDraftButton.setAttribute("aria-pressed", String(projectHasOpenReportDraft(identity)));
-  reportDraftButton.title = projectHasOpenReportDraft(identity) ? "Close Report" : "Open Report";
-  reportDraftButton.hidden = detachedProjectWindow;
-  if (identity.sharedOnly) {
-    reportDraftButton.disabled = true;
-    reportDraftButton.title = "Shared Report editing will follow the collaboration foundation.";
-  }
-  reportDraftButton.addEventListener("click", async () => {
-    if (projectHasOpenReportDraft(identity)) {
-      const closed = await closeProjectReportDraft(identity);
-      if (closed) {
-        reportDraftButton.setAttribute("aria-pressed", "false");
-        reportDraftButton.title = "Open Report";
-      }
-    } else {
-      const opened = await openProjectReportDraft(identity);
-      if (opened) {
-        reportDraftButton.setAttribute("aria-pressed", "true");
-        reportDraftButton.title = "Close Report";
-      }
-    }
-  });
-  const coordinationButton = document.createElement("button");
-  coordinationButton.className = "project-coordination-button";
-  coordinationButton.type = "button";
-  coordinationButton.textContent = "Coordination";
-  coordinationButton.setAttribute("aria-pressed", String(projectHasOpenCoordination(identity)));
-  coordinationButton.hidden = detachedProjectWindow || !releaseSurfaceVisibility.coordination;
-  coordinationButton.addEventListener("click", async () => {
-    if (projectHasOpenCoordination(identity)) {
-      const closed = await closeProjectCoordination(identity);
-      if (closed) coordinationButton.setAttribute("aria-pressed", "false");
-    } else {
-      const opened = await openProjectCoordination(identity);
-      if (opened) coordinationButton.setAttribute("aria-pressed", "true");
-    }
-  });
-  const backButton = appendDetailIconButton(headerActions, {
-    title: "Back",
-    label: "Back to projects",
-    className: "project-detail-back",
-    svg: circleXIconSVG()
-  });
-  actions.prepend(notebookButton, reportDraftButton);
-  if (releaseSurfaceVisibility.coordination) actions.append(coordinationButton);
-  const headingGroup = document.createElement("div");
-  headingGroup.className = "project-detail-heading";
-  const title = document.createElement("h2");
-  title.textContent = identity.name;
-  headingGroup.append(title);
-  if (identity.sharedOrganizationID) {
-    const sharedBadge = document.createElement("span");
-    sharedBadge.className = "project-shared-role";
-    sharedBadge.textContent = `${identity.sharedOrganizationName || "Firm"} · ${identity.sharedRole || "viewer"}`;
-    headingGroup.append(sharedBadge);
-  }
-  const addressText = String(project.address || identity.address || "").trim();
-  if (addressText) {
-    const address = document.createElement("p");
-    address.textContent = addressText;
-    headingGroup.append(address);
-  }
-  const descriptionText = String(project.description || identity.description || "").trim();
-  if (descriptionText) {
-    const description = document.createElement("p");
-    description.textContent = descriptionText;
-    headingGroup.append(description);
-  }
-  chrome.append(headingGroup, headerActions, actions);
-
-  const content = document.createElement("section");
-  content.className = "project-detail-content";
-
-  if (detail.selectedSection) {
-    await renderProjectSectionText(content, identity, detail.selectedSection);
-    backButton.addEventListener("click", () => {
-      setOpenProjectDetails(openProjectDetails().map((item) =>
-        projectDetailMatches(identity, item) ? { ...item, selectedSection: null } : item
-      ));
-      state.paneOrder = state.paneOrder || [];
-      saveWorkspaceState();
-      void transitionWorkspace("utility", { refreshPaneIDs: [paneIDForProjectDetail(identity)] });
-    });
-    panel.append(chrome, content);
-    return panel;
-  }
-
-  const savedSection = document.createElement("section");
-  savedSection.className = "project-detail-section project-studio-section";
-  const savedHeading = document.createElement("div");
-  savedHeading.className = "project-studio-section-heading project-collapsible-heading";
-  const savedTitle = document.createElement("button");
-  savedTitle.className = "project-section-toggle-label section-label";
-  savedTitle.type = "button";
-  savedTitle.textContent = "Saved evidence";
-  savedTitle.setAttribute("aria-expanded", "true");
-  const savedHeadingActions = document.createElement("div");
-  savedHeadingActions.className = "project-section-heading-actions";
-  const savedSelectButton = document.createElement("button");
-  savedSelectButton.className = "project-section-toggle-chevron project-evidence-select-button";
-  savedSelectButton.type = "button";
-  savedSelectButton.title = "Select saved evidence";
-  savedSelectButton.setAttribute("aria-label", savedSelectButton.title);
-  savedSelectButton.setAttribute("aria-pressed", "false");
-  savedSelectButton.innerHTML = selectionModeIconSVG();
-  savedSelectButton.hidden = identity.sharedOnly || previewItems.length === 0;
-  savedHeadingActions.append(savedSelectButton);
-  const savedToggle = document.createElement("button");
-  savedToggle.className = "project-section-toggle-chevron";
-  savedToggle.type = "button";
-  savedToggle.setAttribute("aria-label", "Collapse Saved evidence");
-  savedToggle.setAttribute("aria-expanded", "true");
-  savedToggle.innerHTML = researchChevronIconsSVG();
-  savedHeadingActions.append(savedToggle);
-  savedHeading.append(savedTitle, savedHeadingActions);
-  const savedBody = document.createElement("div");
-  savedBody.className = "project-studio-collapsible-body project-saved-evidence-body";
-  const savedBulkBar = document.createElement("section");
-  savedBulkBar.className = "project-bulk-bar project-evidence-bulk-bar";
-  savedBulkBar.hidden = true;
-  const savedBulkCount = document.createElement("span");
-  savedBulkCount.className = "project-bulk-count";
-  const savedSelectAll = document.createElement("button");
-  savedSelectAll.className = "project-bulk-link";
-  savedSelectAll.type = "button";
-  const savedRemoveSelected = document.createElement("button");
-  savedRemoveSelected.className = "project-bulk-action is-delete";
-  savedRemoveSelected.type = "button";
-  const savedCancelSelection = document.createElement("button");
-  savedCancelSelection.className = "project-bulk-link";
-  savedCancelSelection.type = "button";
-  savedCancelSelection.textContent = "Cancel";
-  savedBulkBar.append(savedBulkCount, savedSelectAll, savedRemoveSelected, savedCancelSelection);
-  savedBody.append(savedBulkBar);
-  const savedEvidenceItemsByID = new Map();
-  const savedEvidenceRows = new Map();
-  const selectedSavedEvidenceIDs = new Set();
-  let selectingSavedEvidence = false;
-  let removingSavedEvidence = false;
-  const savedEvidenceItemID = (item) => String(
-    item.projectSectionID || item.id || `${item.sectionID || item.savedSectionID || item.itemID}:${item.blockID || ""}`
-  );
-  previewItems.forEach((item) => savedEvidenceItemsByID.set(savedEvidenceItemID(item), item));
-  const updateSavedEvidenceSelection = () => {
-    savedBody.classList.toggle("is-selecting", selectingSavedEvidence);
-    savedSelectButton.setAttribute("aria-pressed", String(selectingSavedEvidence));
-    savedBulkBar.hidden = !selectingSavedEvidence;
-    const selectedCount = selectedSavedEvidenceIDs.size;
-    savedBulkCount.textContent = `${selectedCount} selected`;
-    savedSelectAll.textContent = selectedCount === savedEvidenceItemsByID.size ? "Clear all" : "Select all";
-    savedRemoveSelected.textContent = selectedCount ? `Remove ${selectedCount}` : "Remove";
-    savedRemoveSelected.disabled = selectedCount === 0 || removingSavedEvidence;
-    savedSelectAll.disabled = removingSavedEvidence;
-    savedCancelSelection.disabled = removingSavedEvidence;
-    savedSelectButton.disabled = removingSavedEvidence;
-    savedEvidenceRows.forEach((row, id) => {
-      const selected = selectedSavedEvidenceIDs.has(id);
-      row.classList.toggle("is-selected", selected);
-      const rowButton = row.querySelector(".project-detail-section-open");
-      if (selectingSavedEvidence) rowButton?.setAttribute("aria-pressed", String(selected));
-      else rowButton?.removeAttribute("aria-pressed");
-    });
-  };
-  const setSavedEvidenceSelection = (active) => {
-    selectingSavedEvidence = Boolean(active);
-    selectedSavedEvidenceIDs.clear();
-    updateSavedEvidenceSelection();
-  };
-  const toggleSavedEvidenceItem = (item) => {
-    if (!selectingSavedEvidence || removingSavedEvidence) return;
-    const id = savedEvidenceItemID(item);
-    if (selectedSavedEvidenceIDs.has(id)) selectedSavedEvidenceIDs.delete(id);
-    else selectedSavedEvidenceIDs.add(id);
-    updateSavedEvidenceSelection();
-  };
-  savedSection.append(savedHeading, savedBody);
-  const codeGroups = new Map();
-  previewItems.forEach((item) => {
-    const prefix = item.codePrefix || "BC";
-    const groupKey = savedCodeGroupKey(item);
-    if (!codeGroups.has(groupKey)) codeGroups.set(groupKey, { prefix, items: [] });
-    codeGroups.get(groupKey).items.push(item);
-  });
-
-  codeGroups.forEach(({ prefix, items }) => {
-    const codeGroup = document.createElement("section");
-    codeGroup.className = `project-saved-code-group code-theme-${codeTheme(prefix)}`;
-    const codeLabel = document.createElement("p");
-    codeLabel.className = "section-label saved-code-label";
-    codeLabel.textContent = codeDisplayLabel(prefix, items[0]?.codeVersion || "");
-    codeGroup.append(codeLabel);
-    const orderedItems = [...items].sort((left, right) =>
-      String(left.sectionNumber || left.sectionID || "").localeCompare(
-        String(right.sectionNumber || right.sectionID || ""),
-        undefined,
-        { numeric: true, sensitivity: "base" }
-      )
-    );
-    orderedItems.forEach((item) => {
-      const row = document.createElement("article");
-      row.className = "saved-row project-detail-saved-row";
-      if (identity.sharedOnly) row.classList.add("is-read-only");
-      const selectionIndicator = document.createElement("span");
-      selectionIndicator.className = "project-evidence-selection-check";
-      selectionIndicator.setAttribute("aria-hidden", "true");
-      selectionIndicator.innerHTML = selectionIndicatorIconSVG();
-      const openButton = document.createElement("button");
-      openButton.className = "project-detail-section-open";
-      openButton.type = "button";
-      const sectionNumber = String(item.sectionNumber || item.sectionID || "").trim();
-      const heading = document.createElement("span");
-      heading.className = "project-detail-section-heading";
-      const rowNumber = document.createElement("span");
-      rowNumber.className = "project-detail-section-number";
-      rowNumber.textContent = [sectionNumber, savedEvidenceEdition(item)].join(" · ");
-      const rowTitle = document.createElement("strong");
-      rowTitle.className = "project-detail-section-title";
-      rowTitle.textContent = sectionTitleWithoutNumber({
-        sectionNumber,
-        title: item.title || "Saved section"
-      }) || "Saved section";
-      heading.append(rowNumber, rowTitle);
-      openButton.append(heading);
-      if (item.previewText) {
-        const preview = document.createElement("p");
-        preview.className = "project-detail-section-preview";
-        preview.textContent = item.previewText;
-        openButton.append(preview);
-      }
-      openButton.addEventListener("click", () => {
-        if (selectingSavedEvidence) {
-          toggleSavedEvidenceItem(item);
-          return;
-        }
-        void openProjectSavedSection(identity, item, openButton.closest(".workspace-panel")?.dataset.paneId);
-      });
-      row.append(openButton, selectionIndicator);
-      savedEvidenceRows.set(savedEvidenceItemID(item), row);
-      codeGroup.append(row);
-    });
-    savedBody.append(codeGroup);
-  });
-  savedSelectButton.addEventListener("click", () => setSavedEvidenceSelection(!selectingSavedEvidence));
-  savedSelectAll.addEventListener("click", () => {
-    if (selectedSavedEvidenceIDs.size === savedEvidenceItemsByID.size) selectedSavedEvidenceIDs.clear();
-    else savedEvidenceItemsByID.forEach((_item, id) => selectedSavedEvidenceIDs.add(id));
-    updateSavedEvidenceSelection();
-  });
-  savedCancelSelection.addEventListener("click", () => setSavedEvidenceSelection(false));
-  savedRemoveSelected.addEventListener("click", async () => {
-    const selectedItems = Array.from(selectedSavedEvidenceIDs, (id) => savedEvidenceItemsByID.get(id)).filter(Boolean);
-    if (!selectedItems.length) return;
-    const confirmed = await confirmWebWarning(
-      "Remove saved evidence",
-      `Remove ${selectedItems.length} selected ${selectedItems.length === 1 ? "item" : "items"} from ${identity.name}?`,
-      { confirmLabel: "Remove" }
-    );
-    if (!confirmed) return;
-    removingSavedEvidence = true;
-    updateSavedEvidenceSelection();
-    try {
-      for (const item of selectedItems) {
-        await unlinkEvidenceFromFolder(identity, item, panel);
-      }
-      await refreshProjectMembershipPanes(identity);
-    } catch (error) {
-      removingSavedEvidence = false;
-      updateSavedEvidenceSelection();
-      await showWebNotice("Could not remove saved evidence", error.message || "The selected items could not be removed.");
-    }
-  });
-  updateSavedEvidenceSelection();
-  backButton.addEventListener("click", async () => {
-    if (detachedProjectWindow) {
-      window.close();
-      return;
-    }
-    if (!(await confirmNotebookDiscard(identity))) return;
-    if (!(await confirmReportDraftDiscard(identity))) return;
-    closeProjectDetailForProject(identity);
-    saveWorkspaceState();
-    void transitionWorkspace("utility", { refreshPaneIDs: projectOverviewRefreshPaneIDs() });
-  });
-
-  if (foundationError) {
-    const warning = document.createElement("p");
-    warning.className = "project-studio-warning";
-    warning.textContent = foundationError;
-    content.append(warning);
-  }
-  appendProjectNotes(content, identity, foundation);
-  wireProjectSectionMotion(savedSection, savedBody, [savedTitle, savedToggle], "Saved evidence", true);
-  content.append(savedSection);
-  appendProjectResearchHistory(content, identity, foundation);
-  appendProjectEvidenceReviews(content, identity, foundation);
-  if (releaseSurfaceVisibility.coordination) {
-    appendProjectCoordinationSummary(content, identity, foundation);
-  }
-  appendProjectReportExports(content, identity, foundation);
-  appendProjectActivity(content, foundation);
-  if (projectResearchConversation) appendProjectContextNotice(content);
-  panel.append(chrome, content);
-  return panel;
-}
-
-async function renderProjectSectionText(content, project, item) {
-  const detail = {
-    codePrefix: item.codePrefix || "BC",
-    chapterID: item.chapterID || "",
-    chapterNumber: item.chapterNumber || "",
-    sectionID: String(item.sectionID || item.savedSectionID || item.itemID || ""),
-    sectionNumber: item.sectionNumber || "",
-    title: item.title || "Section",
-    headerLine: item.headerLine || "",
-    headingLine: item.headingLine || ""
-  };
-  const { section } = await resolveSectionDetail(detail);
-  const wrapper = document.createElement("section");
-  wrapper.className = "project-section-reader";
-  wrapper.classList.add(`code-theme-${codeTheme(detail.codePrefix)}`);
-
-  const codeLabel = document.createElement("p");
-  codeLabel.className = "section-label";
-  codeLabel.textContent = codeDisplayLabel(detail.codePrefix);
-
-  const chapterLabel = document.createElement("p");
-  chapterLabel.className = "project-section-chapter";
-  chapterLabel.textContent = detail.chapterNumber ? `Chapter ${detail.chapterNumber}` : "";
-
-  const title = document.createElement("h3");
-  title.textContent = sectionDisplayTitle(section?.sectionNumber || detail.sectionNumber, section?.title || detail.title);
-
-  const body = document.createElement("section");
-  body.className = "project-section-body";
-  markResearchSelectable(body, detail);
-  if (section?.blocks?.length) {
-    section.blocks.forEach((block) => body.append(renderCodeBlock(block)));
-  } else {
-    const paragraph = document.createElement("p");
-    paragraph.textContent = sectionPlainText(section) || detail.title;
-    body.append(paragraph);
-  }
-
-  wrapper.append(codeLabel);
-  if (chapterLabel.textContent) wrapper.append(chapterLabel);
-  wrapper.append(title, body);
-  content.append(wrapper);
-}
-
-async function openProjectSavedSection(project, item, anchorPaneID = primarySavedPaneID()) {
-  return openSavedItemInReader({...item,
-    sectionID: String(item.sectionID || item.savedSectionID || item.itemID || "")
-  }, anchorPaneID);
 }
 
 function openWorkspaceManager() {
@@ -44693,779 +43014,6 @@ async function performSettingsClearAction(action) {
   return 0;
 }
 
-function organizationInvitationTokenFromURL() {
-  if (!releaseSurfaceVisibility.firmCollaboration) return "";
-  return new URLSearchParams(window.location.search).get("organizationInvite") || "";
-}
-
-function clearOrganizationInvitationURL() {
-  const url = new URL(window.location.href);
-  url.searchParams.delete("organizationInvite");
-  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}` || "/");
-}
-
-function firmControlLabel(text, control) {
-  const label = document.createElement("label");
-  label.className = "settings-firm-field";
-  const caption = document.createElement("span");
-  caption.textContent = text;
-  label.append(caption, control);
-  return label;
-}
-
-async function refreshOrganizationWorkspaceUI() {
-  await loadOrganizationWorkspace({ force: true });
-  const refreshPaneIDs = activePaneIDs().filter((paneID) =>
-    paneID === "utility:settings" ||
-    paneID.startsWith("utility:saved:") ||
-    isProjectDetailPaneID(paneID) ||
-    isProjectNotebookPaneID(paneID)
-  );
-  await transitionWorkspace("utility", { refreshPaneIDs });
-}
-
-async function renderFirmMemberManager(container, organization, setFirmStatus) {
-  container.replaceChildren();
-  const loading = document.createElement("p");
-  loading.className = "settings-firm-muted";
-  loading.textContent = "Loading members…";
-  container.append(loading);
-  try {
-    const payload = await postResearch("/organizations/members/list", {
-      organizationID: organization.id
-    });
-    container.replaceChildren();
-    const members = [
-      ...(payload.members || []).map((membership) => ({ ...membership, scope: "Firm" })),
-      ...(payload.projectMembers || []).map((membership) => ({
-        ...membership,
-        scope: (organization.projects || []).find((project) => project.id === membership.projectID)?.name ||
-          "Project"
-      }))
-    ];
-    const unique = new Map();
-    members.forEach((membership) => {
-      const key = `${membership.projectID || "firm"}:${membership.userID}`;
-      unique.set(key, membership);
-    });
-    if (!unique.size) {
-      const empty = document.createElement("p");
-      empty.className = "settings-firm-muted";
-      empty.textContent = "No members yet.";
-      container.append(empty);
-    }
-    unique.forEach((membership) => {
-      const row = document.createElement("article");
-      row.className = "settings-firm-member";
-      const copy = document.createElement("div");
-      const name = document.createElement("strong");
-      name.textContent = membership.account?.displayName ||
-        membership.account?.email ||
-        membership.userID;
-      const meta = document.createElement("span");
-      meta.textContent = `${membership.scope} · ${membership.status}`;
-      copy.append(name, meta);
-      row.append(copy);
-      if (membership.role === "owner") {
-        const role = document.createElement("span");
-        role.className = "settings-firm-role";
-        role.textContent = "Owner";
-        row.append(role);
-      } else {
-        const roleSelect = document.createElement("select");
-        roleSelect.setAttribute("aria-label", `Role for ${name.textContent}`);
-        ["editor", "reviewer", "viewer"].forEach((role) => {
-          const option = document.createElement("option");
-          option.value = role;
-          option.textContent = role[0].toUpperCase() + role.slice(1);
-          roleSelect.append(option);
-        });
-        roleSelect.value = membership.role;
-        const statusButton = document.createElement("button");
-        statusButton.className = "settings-mini-button";
-        statusButton.type = "button";
-        statusButton.textContent = membership.status === "active" ? "Remove" : "Restore";
-        const updateMembership = async (values) => {
-          roleSelect.disabled = true;
-          statusButton.disabled = true;
-          try {
-            await postResearch("/organizations/members/update", {
-              organizationID: organization.id,
-              projectID: membership.projectID || undefined,
-              userID: membership.userID,
-              ...values
-            });
-            setFirmStatus("Member access updated.");
-            await refreshOrganizationWorkspaceUI();
-          } catch (error) {
-            setFirmStatus(error.message || "Member access could not be updated.", true);
-            roleSelect.disabled = false;
-            statusButton.disabled = false;
-          }
-        };
-        roleSelect.addEventListener("change", () => {
-          void updateMembership({ role: roleSelect.value });
-        });
-        statusButton.addEventListener("click", () => {
-          void updateMembership({
-            status: membership.status === "active" ? "deactivated" : "active"
-          });
-        });
-        const actions = document.createElement("div");
-        actions.className = "settings-firm-member-actions";
-        actions.append(roleSelect, statusButton);
-        row.append(actions);
-      }
-      container.append(row);
-    });
-    (payload.invitations || []).filter((invitation) => invitation.state === "pending")
-      .forEach((invitation) => {
-        const row = document.createElement("article");
-        row.className = "settings-firm-member is-pending";
-        const copy = document.createElement("div");
-        const name = document.createElement("strong");
-        name.textContent = invitation.invitedEmail || invitation.invitedUserID || "Pending invitation";
-        const meta = document.createElement("span");
-        const scope = invitation.projectID
-          ? (organization.projects || []).find((project) => project.id === invitation.projectID)?.name || "Project"
-          : "Firm";
-        meta.textContent = `${scope} · ${invitation.role} · pending`;
-        copy.append(name, meta);
-        const revoke = document.createElement("button");
-        revoke.className = "settings-mini-button";
-        revoke.type = "button";
-        revoke.textContent = "Revoke";
-        revoke.addEventListener("click", async () => {
-          revoke.disabled = true;
-          try {
-            await postResearch("/organizations/invitations/revoke", {
-              organizationID: organization.id,
-              invitationID: invitation.id
-            });
-            setFirmStatus("Invitation revoked.");
-            await refreshOrganizationWorkspaceUI();
-          } catch (error) {
-            setFirmStatus(error.message || "Invitation could not be revoked.", true);
-            revoke.disabled = false;
-          }
-        });
-        row.append(copy, revoke);
-        container.append(row);
-      });
-  } catch (error) {
-    loading.textContent = error.message || "Members could not be loaded.";
-  }
-}
-
-function renderFirmStandardsEditor(organization, setFirmStatus) {
-  const details = document.createElement("details");
-  details.className = "settings-firm-standards";
-  const summary = document.createElement("summary");
-  summary.textContent = "Firm standards & Report templates";
-  const editor = document.createElement("div");
-  details.append(summary, editor);
-  let controls = structuredClone(organization.firmControls || {});
-  const lines = (value) => String(value || "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  const render = () => {
-    editor.replaceChildren();
-    const intro = document.createElement("p");
-    intro.className = "settings-firm-muted";
-    intro.textContent = `Revision ${controls.version || 1}. New Reports snapshot these settings; older Reports never change.`;
-    editor.append(intro);
-
-    const branding = document.createElement("section");
-    branding.className = "settings-firm-standard-section";
-    const brandingTitle = document.createElement("strong");
-    brandingTitle.textContent = "Report branding";
-    const displayName = document.createElement("input");
-    displayName.value = controls.branding?.displayName || organization.name;
-    displayName.maxLength = 160;
-    displayName.addEventListener("input", () => {
-      controls.branding.displayName = displayName.value;
-    });
-    const accent = document.createElement("input");
-    accent.type = "color";
-    accent.value = controls.branding?.accentColorHex || "#a65318";
-    accent.addEventListener("input", () => {
-      controls.branding.accentColorHex = accent.value;
-    });
-    const website = document.createElement("input");
-    website.type = "url";
-    website.value = controls.branding?.website || "";
-    website.placeholder = "https://firm.example";
-    website.addEventListener("input", () => {
-      controls.branding.website = website.value;
-    });
-    const footer = document.createElement("input");
-    footer.value = controls.branding?.footerText || "";
-    footer.maxLength = 500;
-    footer.placeholder = "Optional PDF footer";
-    footer.addEventListener("input", () => {
-      controls.branding.footerText = footer.value;
-    });
-    const requiredDisclaimers = document.createElement("textarea");
-    requiredDisclaimers.value = (controls.requiredDisclaimers || []).join("\n");
-    requiredDisclaimers.placeholder = "One required firm disclaimer per line";
-    requiredDisclaimers.addEventListener("input", () => {
-      controls.requiredDisclaimers = lines(requiredDisclaimers.value);
-    });
-    branding.append(
-      brandingTitle,
-      firmControlLabel("Firm display name", displayName),
-      firmControlLabel("Accent color", accent),
-      firmControlLabel("Website", website),
-      firmControlLabel("PDF footer", footer),
-      firmControlLabel("Required disclaimers", requiredDisclaimers)
-    );
-    editor.append(branding);
-
-    const templatesSection = document.createElement("section");
-    templatesSection.className = "settings-firm-standard-section";
-    const templatesHeading = document.createElement("div");
-    templatesHeading.className = "settings-firm-standard-heading";
-    const templatesTitle = document.createElement("strong");
-    templatesTitle.textContent = "Report templates";
-    const addTemplate = document.createElement("button");
-    addTemplate.className = "settings-secondary-button";
-    addTemplate.type = "button";
-    addTemplate.textContent = "Add template";
-    addTemplate.addEventListener("click", () => {
-      const now = new Date().toISOString();
-      const templateID = crypto.randomUUID();
-      controls.reportTemplates ||= [];
-      controls.reportTemplates.push({
-        id: templateID,
-        name: "New template",
-        description: "",
-        coverLabel: "Project Code Report",
-        disclaimers: [],
-        status: "active",
-        createdAt: now,
-        updatedAt: now,
-        order: controls.reportTemplates.length
-      });
-      const currentDefaultIsActive = controls.reportTemplates.some((template) =>
-        template.id === controls.defaultReportTemplateID && template.status === "active"
-      );
-      if (!currentDefaultIsActive) controls.defaultReportTemplateID = templateID;
-      render();
-    });
-    templatesHeading.append(templatesTitle, addTemplate);
-    templatesSection.append(templatesHeading);
-    (controls.reportTemplates || []).forEach((template) => {
-      const card = document.createElement("article");
-      card.className = "settings-firm-template";
-      const name = document.createElement("input");
-      name.value = template.name || "";
-      name.maxLength = 120;
-      name.addEventListener("input", () => {
-        template.name = name.value;
-      });
-      const coverLabel = document.createElement("input");
-      coverLabel.value = template.coverLabel || "";
-      coverLabel.maxLength = 160;
-      coverLabel.addEventListener("input", () => {
-        template.coverLabel = coverLabel.value;
-      });
-      const description = document.createElement("textarea");
-      description.value = template.description || "";
-      description.placeholder = "Internal description";
-      description.addEventListener("input", () => {
-        template.description = description.value;
-      });
-      const disclaimers = document.createElement("textarea");
-      disclaimers.value = (template.disclaimers || []).join("\n");
-      disclaimers.placeholder = "One template disclaimer per line";
-      disclaimers.addEventListener("input", () => {
-        template.disclaimers = lines(disclaimers.value);
-      });
-      const status = document.createElement("select");
-      [["active", "Active"], ["archived", "Archived"]].forEach(([value, label]) => {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label;
-        status.append(option);
-      });
-      status.value = template.status || "active";
-      status.addEventListener("change", () => {
-        template.status = status.value;
-        if (
-          template.status === "archived" &&
-          controls.defaultReportTemplateID === template.id
-        ) {
-          controls.defaultReportTemplateID = controls.reportTemplates.find((candidate) =>
-            candidate.id !== template.id && candidate.status === "active"
-          )?.id || "";
-        }
-        render();
-      });
-      const defaultTemplate = document.createElement("input");
-      defaultTemplate.type = "radio";
-      defaultTemplate.name = `default-report-template-${organization.id}`;
-      defaultTemplate.checked = controls.defaultReportTemplateID === template.id;
-      defaultTemplate.disabled = template.status !== "active";
-      defaultTemplate.addEventListener("change", () => {
-        if (defaultTemplate.checked) controls.defaultReportTemplateID = template.id;
-      });
-      const defaultLabel = document.createElement("label");
-      defaultLabel.className = "settings-firm-default-template";
-      defaultLabel.append(defaultTemplate, document.createTextNode("Default for new Reports"));
-      card.append(
-        firmControlLabel("Template name", name),
-        firmControlLabel("Cover label", coverLabel),
-        firmControlLabel("Description", description),
-        firmControlLabel("Template disclaimers", disclaimers),
-        firmControlLabel("Status", status),
-        defaultLabel
-      );
-      templatesSection.append(card);
-    });
-    editor.append(templatesSection);
-
-    const policy = document.createElement("section");
-    policy.className = "settings-firm-standard-section";
-    const policyTitle = document.createElement("strong");
-    policyTitle.textContent = "Operating policies";
-    const allowanceMode = document.createElement("select");
-    [["pooled", "Pooled firm allowance"], ["per-seat", "Per-seat allowance"]]
-      .forEach(([value, label]) => {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label;
-        allowanceMode.append(option);
-      });
-    allowanceMode.value = controls.researchAllowance?.mode || "pooled";
-    allowanceMode.addEventListener("change", () => {
-      controls.researchAllowance.mode = allowanceMode.value;
-    });
-    const monthlyUnits = document.createElement("input");
-    monthlyUnits.type = "number";
-    monthlyUnits.min = "1";
-    monthlyUnits.max = "100000";
-    monthlyUnits.value = String(controls.researchAllowance?.monthlyUnits || 100);
-    monthlyUnits.addEventListener("input", () => {
-      controls.researchAllowance.monthlyUnits = Number(monthlyUnits.value);
-    });
-    const retentionDays = document.createElement("input");
-    retentionDays.type = "number";
-    retentionDays.min = "1";
-    retentionDays.max = "36500";
-    retentionDays.value = String(controls.retentionPolicy?.retentionDays || 2555);
-    retentionDays.addEventListener("input", () => {
-      controls.retentionPolicy.retentionDays = Number(retentionDays.value);
-    });
-    const usage = document.createElement("p");
-    usage.className = "settings-firm-muted";
-    usage.textContent = organization.researchUsage
-      ? `${organization.researchUsage.requestsUsed}/${organization.researchUsage.requestLimit} Research requests recorded this period · resets ${new Date(organization.researchUsage.resetDate).toLocaleDateString()}.`
-      : "Research usage will appear after this workspace refreshes.";
-    const retentionNotice = document.createElement("p");
-    retentionNotice.className = "settings-firm-muted";
-    retentionNotice.textContent = "Retention is policy metadata only. Per Codes will not automatically delete Project data.";
-    const billingNotice = document.createElement("p");
-    billingNotice.className = "settings-firm-muted";
-    billingNotice.textContent = `${organization.billingIdentity.status} billing state · ${organization.billingIdentity.seatLimit} seats. Billing identifiers and subscription operations remain server-only.`;
-    policy.append(
-      policyTitle,
-      firmControlLabel("Research allowance", allowanceMode),
-      firmControlLabel("Monthly request units", monthlyUnits),
-      usage,
-      firmControlLabel("Retention period (days)", retentionDays),
-      retentionNotice,
-      billingNotice
-    );
-    editor.append(policy);
-
-    const save = document.createElement("button");
-    save.className = "settings-primary-button";
-    save.type = "button";
-    save.textContent = "Save Firm Standards";
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      try {
-        const payload = await postResearch("/organizations/controls/save", {
-          organizationID: organization.id,
-          expectedVersion: controls.version,
-          controls
-        });
-        controls = structuredClone(payload.organization.firmControls);
-        setFirmStatus(`Firm standards saved as revision ${controls.version}.`);
-        await refreshOrganizationWorkspaceUI();
-      } catch (error) {
-        if (error.payload?.controls) controls = structuredClone(error.payload.controls);
-        setFirmStatus(error.message || "Firm standards could not be saved.", true);
-        save.disabled = false;
-      }
-    });
-    editor.append(save);
-  };
-  details.addEventListener("toggle", () => {
-    if (details.open && !editor.childElementCount) render();
-  });
-  return details;
-}
-
-async function renderFirmWorkspaceSettings(panel, settingsProjects, setStatus) {
-  const container = panel.querySelector(".settings-firm-content");
-  if (!container) return;
-  container.replaceChildren();
-  const setFirmStatus = (message, isError = false) => {
-    setStatus(message, isError);
-    const inline = container.querySelector(".settings-firm-status");
-    if (inline) {
-      inline.textContent = message || "";
-      inline.classList.toggle("has-error", isError);
-    }
-  };
-  const account = activeAccount();
-  if (!account) {
-    const message = document.createElement("p");
-    message.className = "settings-firm-muted";
-    message.textContent = organizationInvitationTokenFromURL()
-      ? "Sign in to review and accept this firm invitation."
-      : "Sign in to create a firm workspace or open Projects shared with you.";
-    container.append(message);
-    return;
-  }
-
-  const pendingInvitationToken = organizationInvitationTokenFromURL();
-  if (pendingInvitationToken) {
-    const invitation = document.createElement("section");
-    invitation.className = "settings-firm-invitation";
-    const copy = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = "Firm invitation";
-    const detail = document.createElement("span");
-    detail.textContent = "Accept only if you recognize the firm or Project that shared this link.";
-    copy.append(title, detail);
-    const accept = document.createElement("button");
-    accept.className = "settings-primary-button";
-    accept.type = "button";
-    accept.textContent = "Accept Invitation";
-    accept.addEventListener("click", async () => {
-      accept.disabled = true;
-      try {
-        const payload = await postResearch("/organizations/invitations/accept", {
-          invitationToken: pendingInvitationToken
-        });
-        clearOrganizationInvitationURL();
-        setFirmStatus(`Access added to ${payload.organization.name}.`);
-        await refreshOrganizationWorkspaceUI();
-      } catch (error) {
-        setFirmStatus(error.message || "The invitation could not be accepted.", true);
-        accept.disabled = false;
-      }
-    });
-    invitation.append(copy, accept);
-    container.append(invitation);
-  }
-
-  const workspace = await loadOrganizationWorkspace();
-  const organizations = workspace.organizations || [];
-  if (workspace.error) {
-    const error = document.createElement("p");
-    error.className = "settings-firm-muted has-error";
-    error.textContent = workspace.error;
-    container.append(error);
-  }
-
-  const creationForm = document.createElement("form");
-  creationForm.className = "settings-firm-create";
-  const nameInput = document.createElement("input");
-  nameInput.type = "text";
-  nameInput.maxLength = 160;
-  nameInput.placeholder = "Firm or team name";
-  nameInput.setAttribute("aria-label", "Firm or team name");
-  const createButton = document.createElement("button");
-  createButton.className = "settings-primary-button";
-  createButton.type = "submit";
-  createButton.textContent = "Create Firm Workspace";
-  createButton.disabled = !isProAccount();
-  creationForm.append(nameInput, createButton);
-  if (!isProAccount()) {
-    const note = document.createElement("p");
-    note.className = "settings-firm-muted";
-    note.textContent = "Pro is required to create a firm workspace. Invited members can participate without buying a separate personal plan.";
-    creationForm.append(note);
-  }
-  creationForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!nameInput.value.trim() || createButton.disabled) return;
-    createButton.disabled = true;
-    try {
-      const payload = await postResearch("/organizations/create", {
-        name: nameInput.value.trim()
-      });
-      setFirmStatus(`${payload.organization.name} created with five private-beta seats.`);
-      await refreshOrganizationWorkspaceUI();
-    } catch (error) {
-      setFirmStatus(error.message || "The firm workspace could not be created.", true);
-      createButton.disabled = false;
-    }
-  });
-  container.append(creationForm);
-
-  if (!organizations.length) {
-    const empty = document.createElement("p");
-    empty.className = "settings-firm-muted";
-    empty.textContent = "No firm workspaces yet.";
-    container.append(empty);
-  }
-
-  for (const organization of organizations) {
-    const card = document.createElement("article");
-    card.className = "settings-firm-workspace";
-    const heading = document.createElement("div");
-    heading.className = "settings-firm-workspace-heading";
-    const copy = document.createElement("div");
-    const name = document.createElement("strong");
-    name.textContent = organization.name;
-    const meta = document.createElement("span");
-    meta.textContent = [
-      organization.role,
-      organization.accessScope === "project" ? "Project access" : "Firm access",
-      organization.seats ? `${organization.seats.used}/${organization.billingIdentity.seatLimit} seats` : ""
-    ].filter(Boolean).join(" · ");
-    copy.append(name, meta);
-    const role = document.createElement("span");
-    role.className = "settings-firm-role";
-    role.textContent = organization.role || "member";
-    heading.append(copy, role);
-    card.append(heading);
-
-    const projectList = document.createElement("div");
-    projectList.className = "settings-firm-projects";
-    (organization.projects || []).forEach((project) => {
-      const button = document.createElement("button");
-      button.className = "settings-firm-project";
-      button.type = "button";
-      const projectName = document.createElement("strong");
-      projectName.textContent = project.name || "Untitled Project";
-      const projectMeta = document.createElement("span");
-      projectMeta.textContent = `${project.role || organization.role} · Open Project Studio`;
-      button.append(projectName, projectMeta);
-      button.addEventListener("click", () => {
-        void openProjectDetail({
-          ...project,
-          clientID: project.id,
-          sharedOrganizationID: organization.id,
-          sharedOrganizationName: organization.name,
-          sharedRole: project.role || organization.role,
-          sharedPermissions: project.permissions || organization.permissions || [],
-          sharedOnly: !settingsProjects.some((candidate) =>
-            projectDetailKey(candidate) === String(project.id)
-          )
-        }, { sourcePaneID: "utility:settings" });
-      });
-      projectList.append(button);
-    });
-    if (!organization.projects?.length) {
-      const empty = document.createElement("p");
-      empty.className = "settings-firm-muted";
-      empty.textContent = "No Projects are shared in this workspace yet.";
-      projectList.append(empty);
-    }
-    card.append(projectList);
-
-    if (organization.permissions?.includes("project.transfer")) {
-      const ownerTools = document.createElement("section");
-      ownerTools.className = "settings-firm-owner-tools";
-      const transferSelect = document.createElement("select");
-      transferSelect.setAttribute("aria-label", "Personal Project to transfer");
-      const transferPlaceholder = document.createElement("option");
-      transferPlaceholder.value = "";
-      transferPlaceholder.textContent = "Choose a personal Project…";
-      transferSelect.append(transferPlaceholder);
-      const organizationProjectIDs = new Set(
-        organizations.flatMap((entry) => entry.projects || []).map((project) => String(project.id))
-      );
-      settingsProjects.filter((project) =>
-        !organizationProjectIDs.has(projectDetailKey(project))
-      ).forEach((project) => {
-        const option = document.createElement("option");
-        option.value = projectDetailKey(project);
-        option.textContent = readableProjectName(project);
-        transferSelect.append(option);
-      });
-      const transferButton = document.createElement("button");
-      transferButton.className = "settings-secondary-button";
-      transferButton.type = "button";
-      transferButton.textContent = "Transfer to Firm";
-      transferButton.disabled = true;
-      transferSelect.addEventListener("change", () => {
-        transferButton.disabled = !transferSelect.value;
-      });
-      transferButton.addEventListener("click", async () => {
-        if (!transferSelect.value) return;
-        const confirmed = await confirmWebWarning(
-          "Transfer Project to firm?",
-          "The Project keeps its stable identity and original-owner attribution. Firm roles will control future shared access.",
-          { confirmLabel: "Transfer Project" }
-        );
-        if (!confirmed) return;
-        transferButton.disabled = true;
-        try {
-          await postResearch("/organizations/projects/transfer", {
-            organizationID: organization.id,
-            projectID: transferSelect.value
-          });
-          setFirmStatus("Project transferred. Existing files and history were preserved.");
-          await refreshOrganizationWorkspaceUI();
-        } catch (error) {
-          setFirmStatus(error.message || "The Project could not be transferred.", true);
-          transferButton.disabled = false;
-        }
-      });
-
-      const inviteForm = document.createElement("form");
-      inviteForm.className = "settings-firm-invite";
-      const email = document.createElement("input");
-      email.type = "email";
-      email.autocomplete = "email";
-      email.placeholder = "teammate@example.com";
-      email.required = true;
-      const inviteRole = document.createElement("select");
-      inviteRole.setAttribute("aria-label", "Invitation role");
-      [
-        ["viewer", "Viewer"],
-        ["editor", "Editor"],
-        ["reviewer", "Reviewer"]
-      ].forEach(([value, label]) => {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label;
-        inviteRole.append(option);
-      });
-      const inviteScope = document.createElement("select");
-      inviteScope.setAttribute("aria-label", "Invitation scope");
-      const allProjects = document.createElement("option");
-      allProjects.value = "";
-      allProjects.textContent = "Entire firm workspace";
-      inviteScope.append(allProjects);
-      (organization.projects || []).forEach((project) => {
-        const option = document.createElement("option");
-        option.value = project.id;
-        option.textContent = `Only ${project.name}`;
-        inviteScope.append(option);
-      });
-      const inviteButton = document.createElement("button");
-      inviteButton.className = "settings-primary-button";
-      inviteButton.type = "submit";
-      inviteButton.textContent = "Create Invitation Link";
-      const invitationResult = document.createElement("div");
-      invitationResult.className = "settings-firm-invite-result";
-      inviteForm.append(
-        firmControlLabel("Email", email),
-        firmControlLabel("Role", inviteRole),
-        firmControlLabel("Scope", inviteScope),
-        inviteButton,
-        invitationResult
-      );
-      inviteForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        inviteButton.disabled = true;
-        invitationResult.replaceChildren();
-        try {
-          const payload = await postResearch("/organizations/members/invite", {
-            organizationID: organization.id,
-            projectID: inviteScope.value || undefined,
-            email: email.value,
-            role: inviteRole.value
-          });
-          const invitationURL = `${window.location.origin}${payload.acceptPath}`;
-          const link = document.createElement("input");
-          link.readOnly = true;
-          link.value = invitationURL;
-          link.setAttribute("aria-label", "Invitation link");
-          const copyButton = document.createElement("button");
-          copyButton.className = "settings-secondary-button";
-          copyButton.type = "button";
-          copyButton.textContent = "Copy Link";
-          copyButton.addEventListener("click", async () => {
-            try {
-              await navigator.clipboard.writeText(invitationURL);
-              copyButton.textContent = "Copied";
-            } catch {
-              link.focus();
-              link.select();
-              setFirmStatus("Invitation link selected. Copy it with your browser or keyboard.");
-            }
-          });
-          invitationResult.append(link, copyButton);
-          setFirmStatus("Invitation created. Per Codes does not email it yet; send the private link directly.");
-        } catch (error) {
-          setFirmStatus(error.message || "The invitation could not be created.", true);
-          inviteButton.disabled = false;
-        }
-      });
-
-      const members = document.createElement("details");
-      members.className = "settings-firm-members";
-      const summary = document.createElement("summary");
-      summary.textContent = "Members & pending invitations";
-      const memberList = document.createElement("div");
-      members.append(summary, memberList);
-      members.addEventListener("toggle", () => {
-        if (members.open && !memberList.childElementCount) {
-          void renderFirmMemberManager(memberList, organization, setFirmStatus);
-        }
-      });
-      const deleteFirmButton = document.createElement("button");
-      deleteFirmButton.className =
-        "settings-secondary-button settings-destructive-secondary settings-firm-delete";
-      deleteFirmButton.type = "button";
-      deleteFirmButton.textContent = "Delete Firm Workspace";
-      deleteFirmButton.addEventListener("click", async () => {
-        const projectCount = organization.projects?.length || 0;
-        const projectMessage = projectCount
-          ? `${projectCount} firm ${projectCount === 1 ? "Project" : "Projects"} will return to their original owners. `
-          : "";
-        const confirmed = await confirmWebWarning(
-          `Delete ${organization.name}?`,
-          `${projectMessage}Members and pending invitations will lose access, and the firm's standards will be deleted. Personal accounts and Project content will remain. This cannot be undone.`,
-          { confirmLabel: "Delete Firm" }
-        );
-        if (!confirmed) return;
-        deleteFirmButton.disabled = true;
-        try {
-          const payload = await postResearch("/organizations/delete", {
-            organizationID: organization.id,
-            confirmation: "delete"
-          });
-          const restoredCount = payload.restoredProjectIDs?.length || 0;
-          setFirmStatus(
-            restoredCount
-              ? `${organization.name} deleted. ${restoredCount} ${restoredCount === 1 ? "Project was" : "Projects were"} returned to personal ownership.`
-              : `${organization.name} deleted.`
-          );
-          await refreshOrganizationWorkspaceUI();
-        } catch (error) {
-          setFirmStatus(error.message || "The firm workspace could not be deleted.", true);
-          deleteFirmButton.disabled = false;
-        }
-      });
-      ownerTools.append(
-        renderFirmStandardsEditor(organization, setFirmStatus),
-        firmControlLabel("Project ownership", transferSelect),
-        transferButton,
-        inviteForm,
-        members,
-        deleteFirmButton
-      );
-      card.append(ownerTools);
-    }
-    container.append(card);
-  }
-  const firmStatus = document.createElement("p");
-  firmStatus.className = "settings-firm-status";
-  firmStatus.setAttribute("role", "status");
-  container.append(firmStatus);
-}
-
 function settingsPanelScrollTop(panel) {
   return (panel.querySelector(".settings-scroll") || panel).scrollTop;
 }
@@ -46382,7 +43930,6 @@ async function refreshAfterResearchDeletion(result, identity) {
     researchNewChatDrafts.delete(`followup:${id}`);
     state.paneOrder = (state.paneOrder || []).filter(value => value !== paneID);
     delete state.paneWeights[paneID];
-    if (state.researchEvidenceSplitRatios) delete state.researchEvidenceSplitRatios[id];
   }
   supplementalResearchConversationIDs.splice(0, supplementalResearchConversationIDs.length,
     ...supplementalResearchConversationIDs.filter(id => !ids.has(id)));
@@ -54882,10 +52429,6 @@ async function start() {
   projectURLStartupReady = true;
   if (!pendingProjectWorkspaceLink) void refreshProjectURLCatalog();
   if (!sharedHeading) consumeBrowserSectionURL();
-  if (organizationInvitationTokenFromURL()) {
-    state.utilities.settings = true;
-    saveWorkspaceState();
-  }
   await renderWorkspace();
   void refreshNotebookPendingStatus().catch(() => {});
   if (workspaceRestoreError) {
@@ -54912,7 +52455,7 @@ async function start() {
     }
   }
   await restoreWorkspaceAfterRefresh(Boolean(deepLinkedSectionID || opensSavedPDFLink ||
-    pendingProjectWorkspaceLink || organizationInvitationTokenFromURL()));
+    pendingProjectWorkspaceLink));
   void flushPendingSyncAndRender().catch(() => {});
   void flushCodeQuestionOutbox().catch(() => {});
   startForegroundSyncLoop();

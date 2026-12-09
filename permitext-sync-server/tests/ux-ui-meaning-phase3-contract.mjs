@@ -15,7 +15,6 @@ const [
   iosResearchModels,
   iosViewModel,
   iosNotebook,
-  iosOrganizationHub,
   iosSettings
 ] = await Promise.all([
   readFile(new URL("public/app.js", serverRoot), "utf8"),
@@ -28,7 +27,6 @@ const [
   readFile(new URL("Models/ResearchNotebookModels.swift", iosRoot), "utf8"),
   readFile(new URL("ViewModels/CodeLibraryViewModel.swift", iosRoot), "utf8"),
   readFile(new URL("Views/NotebookView.swift", iosRoot), "utf8"),
-  readFile(new URL("Views/OrganizationProjectHubView.swift", iosRoot), "utf8"),
   readFile(new URL("Views/SettingsView.swift", iosRoot), "utf8")
 ]);
 
@@ -93,8 +91,6 @@ assert.match(iosSaved, /ProjectSectionScreen\(title: "Reports"/);
 assert.match(iosSaved, /isProjectReportBuilding \? "Opening PDF…" : "Open PDF"/);
 assert.match(iosSaved, /library\.projectReportPDF\(manifestID: report\.id\)/);
 assert.doesNotMatch(iosSaved, /projectHubSection\(title: "Exports"|Create & Save iOS PDF/);
-assert.match(iosOrganizationHub, /label: "Reports"/);
-assert.match(iosOrganizationHub, /projectSection\(title: "Reports"/);
 
 const readerCreationSource = webClient.slice(webClient.indexOf("async function startNewResearchFromSelection("),
   webClient.indexOf("async function addResearchSelectionToCurrent("));

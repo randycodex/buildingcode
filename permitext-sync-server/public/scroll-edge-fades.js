@@ -2,15 +2,15 @@
 // a painted color so tinted panels and both system appearances stay correct.
 const viewports = [
   '.reader-content', '.section-detail-content', '.saved-column-scroll', '.saved-content',
-  '.analysis-content', '.projects-content', '.project-detail-content',
+  '.analysis-content', '.projects-content',
   '.workspace-issue', '.mobile-more-sheet', '.reader-trust-details',
   '.section-save-project-sheet', '.reader-notes-project-options', '.section-detail-project-menu',
   '.search-results', '.search-jump-list', '.search-history-list', '.search-history-scroll-list',
-  '.search-recent-popover-list', '.research-message-thread', '.rv2-thread', '.research-evidence-scroll',
+  '.search-recent-popover-list', '.research-message-thread', '.rv2-thread',
   '.research-citation-passages blockquote', '.evidence-candidate-card blockquote',
   '.search-code-filter-menu.is-open .search-code-filter', '.saved-project-list',
   '.notebook-editor-surface', '.notebook-card-list', '.notebook-reference-list',
-  '.project-note-editor-surface', '.notebook-shell', '.saved-project-evidence-body',
+  '.notebook-shell', '.saved-project-evidence-body',
   '.coordination-content', '.coordination-thread-content', '.calculator-column-content',
   '.project-information-panel', '.project-information-content', '.project-details-column-body',
   '.settings-account-column', '.settings-scroll', '.account-welcome',

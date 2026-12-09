@@ -61,7 +61,6 @@
 		A10000000000000000000026 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* AppIcon.icon */; };
 		A10000000000000000000027 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* Assets.xcassets */; };
 		A10000000000000000000028 /* ChapterSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* ChapterSearchSheet.swift */; };
-		A1000000000000000000002B /* OrganizationProjectHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002B /* OrganizationProjectHubView.swift */; };
 		A1000000000000000000002C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002C /* PrivacyInfo.xcprivacy */; };
 		A1000000000000000000002D /* ProjectHubOfflineCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002D /* ProjectHubOfflineCache.swift */; };
 		A1000000000000000000002E /* CodeQuestionProjectHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002E /* CodeQuestionProjectHubView.swift */; };
@@ -162,7 +161,6 @@
 		A20000000000000000000028 /* ChapterSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterSearchSheet.swift; sourceTree = "<group>"; };
 		A20000000000000000000029 /* Permitext.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Permitext.storekit; sourceTree = "<group>"; };
 		A2000000000000000000002A /* permitext.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = permitext.entitlements; sourceTree = "<group>"; };
-		A2000000000000000000002B /* OrganizationProjectHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizationProjectHubView.swift; sourceTree = "<group>"; };
 		A2000000000000000000002C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A2000000000000000000002D /* ProjectHubOfflineCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectHubOfflineCache.swift; sourceTree = "<group>"; };
 		A2000000000000000000002E /* CodeQuestionProjectHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeQuestionProjectHubView.swift; sourceTree = "<group>"; };
@@ -318,7 +316,6 @@
 				AF1212000000000000000008 /* NotebookKeyboardToolbar.swift */,
 				AF1212000000000000000004 /* NativeNotebookReferenceDestination.swift */,
 				AF1212000000000000000002 /* NotebookDocumentEditor.swift */,
-				A2000000000000000000002B /* OrganizationProjectHubView.swift */,
 				A2000000000000000000002E /* CodeQuestionProjectHubView.swift */,
 				A2000000000000000000000E /* ReaderView.swift */,
 				A20000000000000000000015 /* ChapterReaderView.swift */,
@@ -583,7 +580,6 @@
 				A10000000000000000000033 /* NativeChapterTextReaderView.swift in Sources */,
 				A10000000000000000000176 /* NativeReaderChapterFindIndex.swift in Sources */,
 				B18D6182F44246B19CC82F20 /* NativeChapterSelection.swift in Sources */,
-				A1000000000000000000002B /* OrganizationProjectHubView.swift in Sources */,
 				A1000000000000000000002E /* CodeQuestionProjectHubView.swift in Sources */,
 				A1000000000000000000000E /* ReaderView.swift in Sources */,
 				A10000000000000000000015 /* ChapterReaderView.swift in Sources */,

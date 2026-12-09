@@ -2097,7 +2097,7 @@ private struct NativeProjectSearchView: View {
         let (notebookPage, assistantPage) = await (notebook, assistant)
         guard !Task.isCancelled, request == attempt, library.privateRequestIdentity == owner,
               library.activeBackendProjectID == projectID, library.hasProjectAccess else { return }
-        notes = Array((notebookPage?.cards ?? []).lazy.filter {
+        notes = Array(PermitextReleaseSurfaceVisibility.visibleNotebookCards(notebookPage?.cards ?? []).lazy.filter {
             $0.archivedAt == nil && ($0.title.localizedCaseInsensitiveContains(text) ||
                                     $0.plainText.localizedCaseInsensitiveContains(text))
         }.prefix(30))

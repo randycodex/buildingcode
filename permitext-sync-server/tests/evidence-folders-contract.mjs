@@ -224,12 +224,6 @@ assert.match(
   /savedTargets[\s\S]*?savedEvidenceKey\(item\)[\s\S]*?savedTargets\.has\(key\)/,
   "Project counts must ignore stale subsection links that have no exact saved target."
 );
-const projectDetailSource = functionSource(appSource, "renderProjectDetail");
-assert.match(
-  projectDetailSource,
-  /savedByTarget\.get\(savedEvidenceKey\(link\)\)[\s\S]*?if \(!savedItem\) return null/,
-  "Project detail must not revive a stale subsection link when only paragraph saves exist."
-);
 const openSavedItemSource = functionSource(appSource, "openSavedItemInReader");
 assert.match(
   openSavedItemSource,
@@ -397,7 +391,6 @@ assert.match(savedEvidenceSectionSource, /select\.addEventListener[\s\S]*?setExp
 assert.match(appSource, /instance\.collapsedEvidenceFolderIDs = Array\.from\(new Set/);
 [
   "openProjectNotebook",
-  "closeProjectNotebook",
   "openProjectReportDraft",
   "closeProjectReportDraft",
   "openProjectCoordination",
@@ -575,7 +568,6 @@ assert.match(functionSource(appSource, "selectedReaderResearchPassages"), /origi
   "closeUtilityInstance",
   "closeResearchWorkspace",
   "closeResearchConversation",
-  "closeProjectNotebook",
   "closeProjectReportDraft",
   "closeAllColumns"
 ].forEach((functionName) => {

@@ -16,7 +16,6 @@ const [
   sectionReader,
   settingsView,
   filterChips,
-  organizationHub,
   bookmarksView,
   alignmentPlan,
   governance
@@ -32,7 +31,6 @@ const [
   readFile(new URL("NYC CC APP/permitext/Views/ReaderView.swift", repositoryRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/Views/SettingsView.swift", repositoryRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/Views/CodeSectionMultiFilterChips.swift", repositoryRoot), "utf8"),
-  readFile(new URL("NYC CC APP/permitext/Views/OrganizationProjectHubView.swift", repositoryRoot), "utf8"),
   readFile(new URL("NYC CC APP/permitext/Views/BookmarksView.swift", repositoryRoot), "utf8"),
   readFile(new URL("PERMITEXT_UX_UI_ALIGNMENT_PLAN.md", repositoryRoot), "utf8"),
   readFile(new URL("docs/PERMITEXT_UX_UI_GOVERNANCE.md", repositoryRoot), "utf8")
@@ -91,7 +89,7 @@ await import("./bookmark-action-scope.mjs");
 assert.match(webClient, /bookmarkActionLabel\(saved\)/);
 assert.match(webClient, /message\.textContent = `\$\{savedScope\} saved to Evidence`/);
 assert.match(webClient, /projectButton\.textContent = "Add to Project"/);
-assert.match(webClient, /title\.textContent = "Reports"/);
+assert.match(webClient, /createReportRailTitle\(reportsTitle, 'Reports'\)/);
 assert.doesNotMatch(webClient, /title\.textContent = "Report exports"/);
 // Web bulk deletion is recoverable Trash; native labels remain a separate contract.
 assert.match(webIndex, /data-clear-action="bookmarks"[^>]*aria-label="Move this workspace’s saved passages to Trash"[^>]*>Move all to Trash/);
@@ -118,7 +116,6 @@ assert.match(sectionReader, /ReaderCurrentSectionBookmarkButton\(sectionID: sect
   "Search preview and Reader share the same explicit destination action.");
 assert.match(settingsView, /Clear All Saved Passages/);
 assert.doesNotMatch(settingsView, /Clear All Bookmarks/);
-assert.match(organizationHub, /projectSection\(title: "Reports"/);
 assert.match(bookmarksView, /ProjectSectionScreen\(title: "Reports"/);
 assert.match(bookmarksView, /isProjectReportBuilding \? "Opening PDF…" : "Open PDF"/);
 

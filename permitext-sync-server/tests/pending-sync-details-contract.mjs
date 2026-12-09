@@ -25,11 +25,13 @@ const state = { syncOutbox: [
 const before = structuredClone({ drafts, state });
 let notice;
 function element(tag) {
-  return { tag, dataset: {}, children: [], attributes: {},
+  return { tag, dataset: {}, children: [], attributes: {}, listeners: {},
     append(...children) { this.children.push(...children); },
+    addEventListener(name, callback) { this.listeners[name] = callback; },
     setAttribute(name, value) { this.attributes[name] = value; }
   };
 }
+let recoveryDownload;
 const context = vm.createContext({
   state, Number, String, notebookDraftSaveTitle, Event, window: new EventTarget(), notebookPendingDraftCount: 1,
   schedulePendingNotebookRetry() {},
@@ -44,6 +46,13 @@ const context = vm.createContext({
   researchProjectID: value => value.id,
   mutationKindAndRecord: mutation => ({ kind: Object.keys(mutation)[0], record: Object.values(mutation)[0] }),
   notebookDocumentAssetURLs: document => document?.localImage ? ["permitext-notebook-local:image"] : [],
+  Blob,
+  notebookDeviceRecoveryBundle: async (projectID, owner) => {
+    assert.equal(owner.userID, identity.userID);
+    assert.equal(projectID, "older-project");
+    return { drafts: drafts.filter(draft => draft.projectID === projectID && draft.accountUserID === owner.userID) };
+  },
+  downloadCodeMemoBlob: (blob, name) => { recoveryDownload = { blob, name }; },
   document: { createElement: element },
   showWebNotice: async (...args) => { notice = args; }
 });
@@ -52,13 +61,17 @@ const items = await context.pendingSyncItems();
 assert.equal(items.length, 2, "Only this account's pending records may appear.");
 assert.equal(items[0].reason, "Request timed out");
 assert.equal(items[1].project, "Older project", "Resolve a draft's Project even when it is not the open Project.");
-assert.match(items[1].reason, /skipping.*Project information/);
+assert.match(items[1].reason, /Download.*Project information/);
 assert.equal(items[1].id, "project-information");
 await context.openPendingSyncDetails();
 assert.equal(notice[0], "Pending changes");
 assert.equal(notice[2].content.children[1].dataset.pendingProjectId, "older-project");
 assert.equal(notice[2].content.children[1].dataset.pendingDraftScope, "collaboration-note");
 assert.equal(notice[2].content.children[1].children[0].textContent, "Project information");
+const download = notice[2].content.children[1].children.find(child => child.textContent === "Download recovery file");
+await download.listeners.click();
+assert.equal(recoveryDownload.name, "permitext-project-information-recovery.json");
+assert.deepEqual(JSON.parse(await recoveryDownload.blob.text()), { drafts: [drafts[0]] });
 assert.deepEqual({ drafts, state }, before, "Inspecting pending changes must not alter, delete, or replay saved work.");
 const reason = draft => context.pendingNotebookDraftReason({ scope: "notebook-card", title: "Named Note", baseVersion: 0, ...draft });
 assert.match(reason({ title: " " }), /title or content/);

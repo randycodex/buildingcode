@@ -31,12 +31,7 @@ const [
 
 assert.match(webClient, /firmCollaboration:\s*false/);
 assert.match(webClient, /if \(!releaseSurfaceVisibility\.firmCollaboration\) return projects;/);
-assert.match(webClient, /if \(!releaseSurfaceVisibility\.firmCollaboration\) return "";/);
-assert.equal(
-  (webClient.match(/renderFirmWorkspaceSettings\(/g) || []).length,
-  1,
-  "The dormant firm renderer must not be called from the Beta 1 web surface."
-);
+assert.doesNotMatch(webClient, /renderFirmWorkspaceSettings\(|organizationInvitationTokenFromURL\(/);
 assert.doesNotMatch(webIndex, /Firm|Organization|Collaboration/i);
 
 assert.match(iosLibrary, /static let firmCollaboration = false/);

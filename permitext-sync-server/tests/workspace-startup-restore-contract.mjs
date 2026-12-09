@@ -25,7 +25,7 @@ const functions = ["retireEvidenceDetailLayout", "retireUnassignedLayout", "load
   "normalizeProjectIdentities", "projectIdentity", "projectStructuredFacts", "normalizeProjectStructuredFact",
   "projectColor", "folderType", "projectDetailMatches", "workboardProjectID", "projectDetailKey",
   "clampNumber", "normalizeReaderSettings", "normalizeSearchCodeFilters", "normalizeSearchResultSources", "normalizeSearchHistorySplitRatio",
-  "normalizeResearchEvidenceSplitRatio", "normalizeSearchHistory", "normalizeRecentSearchHistory",
+  "normalizeSearchHistory", "normalizeRecentSearchHistory",
   "consumeSearchQueryPersistence", "consumeResearchDraftPersistence", "normalizeSavedSortMode", "saveWorkspaceState", "persistWorkspaceRegistry"].map((name) => declaration(name));
 const constants = ["projectColorOptions", "projectStructuredFactStatuses", "repeatableUtilityKeys", "savedSortModes",
   "sharedWorkspaceStateKeys", "globalWorkspaceStateKeys", "defaultReaderSettings", "recentSearchLimit", "recentViewLimit"]
