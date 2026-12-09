@@ -60,8 +60,6 @@ workspaceShell.className = 'workspace-shell'; workflowToolbar.className = 'workf
 body.append(workspaceShell); workspaceShell.append(workflowToolbar, track);
 track.inert = false; workflowToolbar.inert = false;
 const c = vm.createContext({ state, createColumnExpansion: () => ({dispose(){}}),
-  appendProjectOpenQuestions: container => mountEditor(container, 'questions', 'project-open-questions'),
-  appendProjectRecordsChecklist: container => mountEditor(container, 'checklist', 'project-records-checklist'),
   appendSavedProjectFactEditor: (container, _project, _identity, {section}) => mountEditor(container, section, section === 'context' ? 'project-overview-context' : 'saved-project-structured-facts'),
   createProjectToolDragHandle: () => element('button'),
   applyPaneWeight: panel => renderedInformation.push(panel),
@@ -102,8 +100,6 @@ vm.runInContext('let projectDetailsScreen=null, reportScreen=null;\n'+
 await c.toggleProjectInformation('context');
 const contextPanel = mounts.get('project:context:alpha').panel;
 const factsPanel = mounts.get('project:facts:alpha').panel;
-const questionsPanel = mounts.get('project:questions:alpha').panel;
-const checklistPanel = mounts.get('project:checklist:alpha').panel;
 const screenElement = find(workspaceShell, node => node.className.includes('project-details-screen'));
 assert.ok(screenElement, 'Project details mounts in the workspace screen wrapper');
 assert.equal(find(screenElement, node => node.className.includes('workspace-panel-pin')), undefined, 'Context has no pin icon.');
@@ -114,25 +110,20 @@ assert.equal(track.inert, false); assert.equal(workflowToolbar.inert, false);
 assert.equal(workspaceShell.inert, undefined, 'The floating panel leaves the current workspace interactive');
 assert.equal(contextPanel.hidden, false); assert.equal(factsPanel.hidden, true);
 const columns = find(screenElement, node => node.className === 'project-details-columns');
-assert.equal(columns.children.length, 4, 'All four tab editors remain mounted');
-for (const label of ['Context', 'Zoning', 'Questions', 'Checklist']) {
+assert.equal(columns.children.length, 2, 'Both tab editors remain mounted');
+for (const label of ['Context', 'Zoning']) {
   assert.ok(find(columns, node => node.tag === 'h2' && node.textContent === label));
 }
 assert.equal(find(screenElement, node => node.className === 'project-details-tabs'), undefined);
-for (const className of ['project-records-checklist', 'project-open-questions']) {
-  assert.equal(find(contextPanel, node => node.className === className), undefined, 'Context does not duplicate the dedicated sections');
+assert.deepEqual([...mounts.keys()], ['project:context:alpha', 'project:facts:alpha']);
+for (const removedSection of ['questions', 'checklist']) {
+  await c.openProjectDetailsScreen('facts');
+  await c.openProjectDetailsScreen(removedSection);
+  assert.equal(contextPanel.hidden, false, 'A removed tab falls back to Context.');
+  assert.equal(factsPanel.hidden, true);
 }
-assert.ok(find(questionsPanel, node => node.className === 'project-open-questions'));
-assert.ok(find(checklistPanel, node => node.className === 'project-records-checklist'));
-await c.openProjectDetailsScreen('questions');
-assert.equal(questionsPanel.hidden, false); assert.equal(checklistPanel.hidden, true);
-questionsPanel.draft = 'Unsaved question';
-await c.openProjectDetailsScreen('checklist');
-assert.equal(questionsPanel.hidden, true); assert.equal(checklistPanel.hidden, false);
-checklistPanel.draft = 'Unsaved record';
 assert.equal(await c.flushProjectInformationPanes(), true);
-assert.deepEqual(flushedEditors, ['identity', 'context', 'facts', 'questions', 'checklist'], 'Each mounted editor participates in guarded saves');
-await c.openProjectDetailsScreen('context');
+assert.deepEqual(flushedEditors, ['identity', 'context', 'facts'], 'Each mounted editor participates in guarded saves');
 const contextBody = contextPanel.querySelector('.project-details-column-body');
 const factsBody = factsPanel.querySelector('.project-details-column-body');
 const editButton = find(contextPanel, node => node.className === 'project-overview-edit');
@@ -163,20 +154,19 @@ assert.equal(identityEditorCount,1,'Reopening Context retains the same fields an
 contextPanel.draft='Retained edit'; contextBody.scrollTop=320;
 factsBody.scrollTop=210; columns.scrollLeft=80;
 const presentation = vm.runInContext('projectDetailsScreen.getPresentationState()',c);
-assert.deepEqual(copy(presentation.columnScrolls), {context:320,facts:210,questions:0,checklist:0});
+assert.deepEqual(copy(presentation.columnScrolls), {context:320,facts:210});
 contextBody.scrollTop=0; factsBody.scrollTop=0; columns.scrollLeft=0;
 c.presentation=presentation; vm.runInContext('projectDetailsScreen.restorePresentation(presentation)',c);
 assert.equal(contextBody.scrollTop,320); assert.equal(factsBody.scrollTop,210);
 vm.runInContext('projectDetailsScreen.close()',c);
 assert.equal(screenElement.hidden, true); assert.equal(screenElement.open, false);
 assert.equal(track.inert, false); assert.equal(workflowToolbar.inert, false);
-assert.equal(mounts.size, 4, 'Closing retains all mounted editors and their drafts');
+assert.equal(mounts.size, 2, 'Closing retains all mounted editors and their drafts');
 await c.toggleProjectInformation('facts');
 assert.equal(mounts.get('project:context:alpha').panel,contextPanel);
 assert.equal(contextPanel.draft,'Retained edit'); assert.equal(contextBody.scrollTop,320);
 assert.equal(contextPanel.hidden,true); assert.equal(factsPanel.hidden,false);
-assert.equal(renderedInformation.length, 4, 'Switching sections must reuse the original editors');
-assert.equal(questionsPanel.draft, 'Unsaved question'); assert.equal(checklistPanel.draft, 'Unsaved record');
+assert.equal(renderedInformation.length, 2, 'Switching sections must reuse the original editors');
 assert.equal(vm.runInContext('projectDetailsScreen.getPresentationState().section',c),'facts');
 vm.runInContext('projectDetailsScreen.close()',c);
 await c.openProjectDetailsScreen();
@@ -187,7 +177,6 @@ allowed=false; tickScreen(); assert.equal(mounts.size,0,'Revoked access releases
 assert.equal(disposedResizers,1,'Removing the screen disposes its floating event handlers');
 assert.equal(screenElement.isConnected, false, 'Revoking access removes the whole private screen');
 assert.equal(contextPanel.isConnected, false); assert.equal(factsPanel.isConnected, false);
-assert.equal(questionsPanel.isConnected, false); assert.equal(checklistPanel.isConnected, false);
 assert.equal(track.inert, false); assert.equal(workflowToolbar.inert, false);
 assert.equal(await c.toggleProjectInformation('facts'),false);
 allowed=true; privateAllowed=false; assert.equal(await c.toggleProjectInformation('facts'),false);

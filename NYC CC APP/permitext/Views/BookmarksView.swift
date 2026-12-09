@@ -1171,12 +1171,11 @@ private struct BookmarkExportPreviewSheet: View {
 }
 
 enum ProjectOverviewSection: String, CaseIterable, Hashable {
-    case overview, review, notebook, evidence, calculator, reports
+    case overview, notebook, evidence, calculator, reports
 
     fileprivate var cardLabel: (title: String, systemImage: String) {
         switch self {
         case .overview: ("Overview", "list.bullet.rectangle")
-        case .review: ("Review", "checklist")
         case .notebook: ("Notes", "note.text")
         case .evidence: ("Evidence", "bookmark")
         case .calculator: ("Calculator", "plus.forwardslash.minus")
@@ -2820,8 +2819,6 @@ struct ProjectView: View {
     @ViewBuilder
     private func projectSectionDestination(_ section: ProjectOverviewSection) -> some View {
         switch section {
-        case .review:
-            ProjectWorkflowView(folderID: folderID, initialTab: library.projectReviewTab(for: folderID))
         case .overview:
             ProjectOverviewView(folderID: folderID, accentColor: accentColor, library: library)
         case .notebook:

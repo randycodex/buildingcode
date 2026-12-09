@@ -70,7 +70,7 @@ The web app is a working desk, not a phone screen stretched wider. It should fee
 - Evidence is the active Project's saved collection, grouped by code book and chapter, with saved passages and comments.
 - Keep Evidence detail beside its originating column, showing full source text, tables, and editable comments with Reader's design. It must not change an unrelated Reader's place.
 - Add evidence and notes to Report from their own columns. Show the named destination and persistent inclusion status.
-- Notebook supports Conclusion, Supporting evidence, Uncertainty, and Next action. Project details holds the records checklist.
+- Notebook supports Conclusion, Supporting evidence, Uncertainty, and Next action.
 - Distinguish whole-section and passage comments and retain their exact source identities.
 - Assistant handoff links to the exact saved answer with its citations and original Project snapshot; it must not silently rewrite or reassign that answer.
 - Reader, Evidence detail, and Assistant offer Add to note with the current Note or a new Note as the destination. Insert through the live editor, preserve existing writing, and reject stale destinations. Passage links retain their exact text and edition.

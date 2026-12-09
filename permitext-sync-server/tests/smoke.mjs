@@ -1109,16 +1109,16 @@ async function main() {
         iosLibraryViewModelSource.includes("repository.evidenceReferences(inFolder: folder.id)") &&
         iosUserDataStoreSource.includes("func evidenceReferences(inFolder folderID: Int64)") &&
         iosBookmarksSource.includes("let sections = ProjectOverviewSection.allCases") &&
-        iosBookmarksSource.includes("projectSectionLink(section, compact: compact)") &&
+        iosBookmarksSource.includes("private func projectSectionLink(") &&
         iosBookmarksSource.includes("case .overview:") &&
         iosBookmarksSource.includes('ProjectContextView(folderID: folderID, isEditing: $isEditing)') &&
         iosBookmarksSource.includes('ProjectFactsView(folderID: folderID, isEditing: $isEditing)') &&
         iosBookmarksSource.includes('case .notebook: ("Notes", "note.text")') &&
         iosBookmarksSource.includes("projectNotebookDestination(projectID: projectID)") &&
         iosBookmarksSource.includes('case .evidence: ("Evidence", "bookmark")') &&
-        iosBookmarksSource.includes(".navigationDestination(for: ProjectOverviewSection.self)") &&
+        /\.navigationDestination\(for: Project(?:OverviewSection|SectionRoute)\.self\)/.test(iosBookmarksSource) &&
         iosBookmarksSource.includes("case .evidence:\n            projectEvidenceDestination") &&
-        iosBookmarksSource.includes("ProjectWorkflowView(folderID: folderID, initialTab: library.projectReviewTab(for: folderID))") &&
+        !iosBookmarksSource.includes("ProjectWorkflowView(") &&
         !iosBookmarksSource.includes('projectHubSection(title: "Research History"') &&
         iosBookmarksSource.includes('ProjectSectionScreen(title: "Reports", accentColor: accentColor)') &&
         iosExportBuilderSource.includes("struct ProjectReportExportBuilder: Sendable") &&

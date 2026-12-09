@@ -12912,7 +12912,7 @@ final class ProjectWorkflowSyncTests: XCTestCase {
     }
 
     @MainActor
-    func testWorkflowSaveRejectsStaleDraftsAndSessionsButKeepsOtherEdits() async throws {
+    func testProjectContextEditPreservesLegacyWorkflowData() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("workflow-fences-\(UUID().uuidString).sqlite")
         let suite = "workflow-fences-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -12921,23 +12921,26 @@ final class ProjectWorkflowSyncTests: XCTestCase {
             for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
         }
         let store = try UserDataStore(databaseURL: url)
+        let version = UserContentSyncCodeVersion.localNYC2022
+        let folderID = try store.createFolder(name: "Project", address: "", description: "", colorHex: CodeFolder.defaultColorHex,
+                                             codeVersion: version)
+        let records = [ProjectChecklistRecord(label: "Survey", status: .requested)]
+        let questions = [ProjectOpenQuestion(question: "Is the survey current?", answer: "Requested")]
+        try store.updateProjectWorkflow(id: folderID, openQuestions: questions, recordsChecklist: records, codeVersion: version)
+
         LocalEntitlementService.setDebugPlan(.pro, defaults: defaults)
         let library = CodeLibraryViewModel(userContentRepository: store, preferencesDefaults: defaults,
             entitlementService: LocalEntitlementService(defaults: defaults),
             loadsInitialContent: true, loadsPersistedAccount: false, ownsAccountSync: false)
         for _ in 0..<600 where !library.isInitialContentLoaded { try await Task.sleep(for: .milliseconds(100)) }
-        let original = try XCTUnwrap(library.createFolder(name: "Project", address: "", description: "Keep context"))
-        let session = library.privateSessionID
-        let records = [ProjectChecklistRecord(label: "Survey", status: .requested)]
-        XCTAssertTrue(library.updateProjectWorkflow(expectedFolder: original, sessionID: session, recordsChecklist: records))
-        let questions = [ProjectOpenQuestion(question: "Is the survey current?", answer: "Requested")]
-        XCTAssertTrue(library.updateProjectWorkflow(expectedFolder: original, sessionID: session, openQuestions: questions), "A checklist change does not conflict with a question edit")
-        XCTAssertEqual(library.folder(id: original.id)?.recordsChecklist, records)
-        XCTAssertEqual(library.folder(id: original.id)?.description, "Keep context")
-        XCTAssertFalse(library.updateProjectWorkflow(expectedFolder: original, sessionID: session, openQuestions: []), "An older Questions snapshot cannot overwrite new answers")
-        let latest = try XCTUnwrap(library.folder(id: original.id))
-        XCTAssertFalse(library.updateProjectWorkflow(expectedFolder: latest, sessionID: UUID(), openQuestions: []))
-        XCTAssertEqual(library.folder(id: original.id)?.openQuestions, questions)
+        let original = try XCTUnwrap(library.folder(id: folderID))
+        XCTAssertTrue(library.updateFolder(original, name: original.name, address: "100 Acceptance Court",
+                                           description: "Updated context", colorHex: original.colorHex))
+
+        let updated = try XCTUnwrap(store.allFolders().first { $0.id == folderID })
+        XCTAssertEqual(updated.description, "Updated context")
+        XCTAssertEqual(updated.recordsChecklist, records)
+        XCTAssertEqual(updated.openQuestions, questions)
     }
 
     func testWorkflowUpgradeRequiresFreshServerCheckpoint() throws {

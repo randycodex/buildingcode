@@ -3722,40 +3722,6 @@ final class CodeLibraryViewModel: ObservableObject {
                             description: folder.description, structuredFacts: facts, colorHex: folder.colorHex)
     }
 
-    @discardableResult
-    func updateProjectWorkflow(expectedFolder: CodeFolder, sessionID: UUID,
-                               openQuestions: [ProjectOpenQuestion]? = nil,
-                               recordsChecklist: [ProjectChecklistRecord]? = nil) -> Bool {
-        guard privateSessionID == sessionID,
-              let current = folder(id: expectedFolder.id),
-              current.clientID == expectedFolder.clientID, current.folderType == .project,
-              requireProjectAccess(), let userContentRepository else {
-            statusMessage = "This Project is no longer available in this account."
-            return false
-        }
-        guard (openQuestions == nil || expectedFolder.openQuestions != nil),
-              (recordsChecklist == nil || expectedFolder.recordsChecklist != nil) else {
-            statusMessage = "Connect to load this Project’s records before editing."
-            return false
-        }
-        guard (openQuestions == nil || current.openQuestions == expectedFolder.openQuestions),
-              (recordsChecklist == nil || current.recordsChecklist == expectedFolder.recordsChecklist) else {
-            statusMessage = "These records changed while you were editing. Cancel to view the latest version before trying again."
-            return false
-        }
-        do {
-            try userContentRepository.updateProjectWorkflow(id: current.id, openQuestions: openQuestions,
-                recordsChecklist: recordsChecklist, codeVersion: current.codeVersion)
-            refreshFolders()
-            scheduleUserContentAutoSync()
-            NotificationCenter.default.post(name: .permitextSavedWorkDidChange, object: self)
-            return true
-        } catch {
-            statusMessage = error.localizedDescription
-            return false
-        }
-    }
-
     func projectPropertyContext(address: String) async throws -> BackendProjectPropertyContext {
         guard let signedInAccount else { throw ProjectHubLoadError.signInRequired }
         return try await accountBackendClient.projectPropertyContext(
@@ -3980,17 +3946,6 @@ final class CodeLibraryViewModel: ObservableObject {
 
     func setProjectOverviewTab(_ tab: ProjectOverviewTab, for folderID: Int64) {
         guard let key = projectPreferenceKey("ProjectOverview.selectedTab", for: folderID) else { return }
-        preferencesDefaults.set(tab.rawValue, forKey: key)
-    }
-
-    func projectReviewTab(for folderID: Int64) -> ProjectReviewTab {
-        guard let key = projectPreferenceKey("ProjectReview.selectedTab", for: folderID),
-              let value = preferencesDefaults.string(forKey: key) else { return .questions }
-        return ProjectReviewTab(rawValue: value) ?? .questions
-    }
-
-    func setProjectReviewTab(_ tab: ProjectReviewTab, for folderID: Int64) {
-        guard let key = projectPreferenceKey("ProjectReview.selectedTab", for: folderID) else { return }
         preferencesDefaults.set(tab.rawValue, forKey: key)
     }
 

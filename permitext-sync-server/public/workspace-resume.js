@@ -1,6 +1,7 @@
 import { normalizeProjectDetailsWidths } from './project-details-columns.js?v=20261019-project-workflow-v2';
 
 const views = ['research', 'notebook', 'report', 'project-details', 'account'];
+const projectDetailsSections = ['context', 'facts'];
 export const reportResumeFlags = ['libraryOpen', 'outlineHidden', 'reportsHidden', 'comparisonOpen', 'versionsCollapsed'];
 export const reportResumeWidths = ['libraryWidth', 'outlineWidth', 'versionsWidth', 'reportComparisonWidth', 'pdfComparisonWidth'];
 export const reportResumeScrolls = {
@@ -16,6 +17,8 @@ export function normalizeWorkspaceResume(value, context) {
   if (!value || !views.includes(value.view) || value.userID !== context.userID ||
       value.workspaceID !== context.workspaceID || value.projectID !== context.projectID) return null;
   const report = value.report || {};
+  const detailsSection = value.details?.section || 'context';
+  const hasDetailsSection = projectDetailsSections.includes(detailsSection);
   return {
     ...context, view: value.view, workflowView: value.workflowView === 'notebook' ? 'notebook' : 'research',
     report: {
@@ -29,12 +32,13 @@ export function normalizeWorkspaceResume(value, context) {
         .slice(0, 500).map(([key, expanded]) => [id(key), expanded])
     },
     details: {
-      section: ['context', 'facts', 'records'].includes(value.details?.section) ? value.details.section : 'context',
-      scroll: position(value.details?.scroll), contentScroll: position(value.details?.contentScroll),
+      section: hasDetailsSection ? detailsSection : 'context',
+      scroll: hasDetailsSection ? position(value.details?.scroll) : 0,
+      contentScroll: hasDetailsSection ? position(value.details?.contentScroll) : 0,
       scrollLeft: position(value.details?.scrollLeft),
       columnWidths: normalizeProjectDetailsWidths(value.details?.columnWidths),
       columnScrolls: value.details?.columnScrolls && typeof value.details.columnScrolls === 'object'
-        ? Object.fromEntries(['context', 'facts', 'records'].map(kind => [kind, position(value.details.columnScrolls[kind])]))
+        ? Object.fromEntries(projectDetailsSections.map(kind => [kind, position(value.details.columnScrolls[kind])]))
         : null
     },
     account: {

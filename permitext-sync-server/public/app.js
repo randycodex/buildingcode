@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-dependency-updates-v2777";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-project-details-v2778";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -60,8 +60,8 @@ import { createReportScreen } from "./report-screen.js?v=20261107-floating-panel
 import { floatingWorkspacePanelBounds, bindFloatingWorkspacePanel, createFloatingWorkspaceTabs } from "./floating-workspace-panel.js?v=6";
 import { createReportResizeDivider, createReportVersionsControls, reportWorkspaceMinimumWidth } from "./report-library.js?v=20261118-report-resize-v17";
 import { createReportComparison, reportComparisonLayout, reportOutlineRailWidth, preserveReportReadingPosition, resetReportColumnWidths } from "./report-comparison.js?v=20261202-pdf-memory-v33";
-import { readWorkspaceResume, writeWorkspaceResume, restoreWorkspaceResume, captureReportResume, applyReportResumeLayout, restoreReportResumeScroll } from "./workspace-resume.js?v=20261115-reports-rail-v6";
-import { appendFindingTemplate, normalizeProjectQuestions, normalizeRecordsChecklist, suggestedRecords, recordStatuses, reportCommentKey, reportBlockUsesSource, reportsContainingSource, reportEvidenceCoverage, reportCommentPresentation } from "./project-workflow.js?v=20261114-report-source-toggle-v9";
+import { readWorkspaceResume, writeWorkspaceResume, restoreWorkspaceResume, captureReportResume, applyReportResumeLayout, restoreReportResumeScroll } from "./workspace-resume.js?v=20261208-project-details-v2778";
+import { appendFindingTemplate, reportCommentKey, reportBlockUsesSource, reportsContainingSource, reportEvidenceCoverage, reportCommentPresentation } from "./project-workflow.js?v=20261114-report-source-toggle-v9";
 import { nycMappedFactFields, previewNYCPropertyRefresh, applyNYCPropertyRefresh } from "./nyc-property-facts.js?v=20261004-zola-facts-v1";
 import { createActiveCodeSourceNavigationGuard } from "./active-code-source-navigation.js";
 import { researchFailureRecovery, researchSystemRecoveryReasons, researchVerificationRecoveryTextForReason } from "./research-failure-recovery.js?v=20261005-natural-recovery-v4";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261208-dependency-updates-v2777";
+} from "./settings-copy.js?v=20261208-project-details-v2778";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261208-dependency-updates-v2777";
+} from "./offline-storage.js?v=20261208-project-details-v2778";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -5620,69 +5620,9 @@ async function toggleProjectInformation(kind) {
   return openProjectDetailsScreen(kind);
 }
 
-function appendProjectOpenQuestions(container, project) {
-  const requestIdentity = captureAccountRequest(), workspaceID = activeWorkspaceID;
-  const current = () => isCurrentAccountRequest(requestIdentity) && workspaceID === activeWorkspaceID && projectDetailMatches(workspaceProject(), project);
-  let items = normalizeProjectQuestions(workspaceProject()?.openQuestions || []);
-  let saved = JSON.stringify(items), pending = null;
-  const section = document.createElement("section");
-  section.className = "project-open-questions workflow-section";
-  section.dataset.projectEditingState = "true";
-  section._projectHasPendingEdits = () => Boolean(pending) || saved !== JSON.stringify(items);
-  const list = document.createElement("ol"); list.className = "project-open-question-list";
-  const status = document.createElement("p"); status.className = "workflow-help"; status.setAttribute("role", "status");
-  const retry = document.createElement("button"); retry.type = "button"; retry.className = "ghost-button";
-  retry.textContent = "Retry saving questions"; retry.hidden = true;
-  const save = () => {
-    if (pending) return pending;
-    if (!current() || project.sharedOnly || saved === JSON.stringify(items)) return Promise.resolve();
-    status.textContent = "Saving…";
-    pending = (async () => {
-      while (current() && saved !== JSON.stringify(items)) {
-        const snapshot = normalizeProjectQuestions(items);
-        if (await updateProjectFolder(project, { openQuestions: snapshot }) === false) throw new Error("Questions could not be saved.");
-        saved = JSON.stringify(snapshot);
-      }
-      if (current()) { status.textContent = ""; retry.hidden = true; }
-    })().catch(error => {
-      if (current()) { status.textContent = "Questions not saved. Your changes are still here."; retry.hidden = false; }
-      throw error;
-    }).finally(() => { pending = null; });
-    return pending;
-  };
-  const autosave = () => { void save().catch(() => {}); };
-  retry.addEventListener("click", autosave);
-  const render = () => {
-    list.replaceChildren();
-    items.forEach((item, index) => {
-      const row = document.createElement("li");
-      for (const [key, label] of [["question", "Question"], ["answer", "Answer"]]) {
-        const input = document.createElement("textarea"); input.rows = 1;
-        input.className = `project-open-${key}-input`;
-        input.value = item[key]; input.maxLength = key === "question" ? 2000 : 8000;
-        input.placeholder = key === "question" ? "What needs to be answered?" : "Add an answer";
-        input.setAttribute("aria-label", `${label} ${index + 1}`);
-        input.disabled = Boolean(project.sharedOnly);
-        input.addEventListener("input", () => { item[key] = input.value; });
-        input.addEventListener("blur", autosave);
-        row.append(input);
-      }
-      list.append(row);
-    });
-  };
-  const add = document.createElement("button"); add.type = "button"; add.className = "workflow-action workflow-action-secondary project-add-action";
-  add.textContent = "Add question"; add.disabled = Boolean(project.sharedOnly);
-  add.addEventListener("click", () => {
-    if (!current() || items.length >= 100) return;
-    items.push({ id: crypto.randomUUID(), question: "", answer: "" }); render(); autosave();
-    list.lastElementChild?.querySelector("textarea")?.focus();
-  });
-  section.append(list, add, status, retry); container.append(section); render();
-  return { flush: save };
-}
-
 async function openProjectDetailsScreen(section = null, options = {}) {
   if (notifyProjectRequiredForColumn() || !workspacePrivatePresentationAllowed() || !hasCapability("projects")) return false;
+  if (section && section !== "context" && section !== "facts") section = "context";
   if (!options.mount && !detachedProjectWindow) return openWorkspaceMenu("project", { ...options, section });
   document.querySelector('.workspace-manager-floating')?._close?.();
   const project = workspaceProject();
@@ -5713,7 +5653,7 @@ async function openProjectDetailsScreen(section = null, options = {}) {
   columns.setAttribute("aria-label", "Project details columns");
   const panels = new Map();
   const contentFlushes = new Map();
-  const sections = [["context", "Context"], ["facts", "Zoning"], ["questions", "Questions"], ["checklist", "Checklist"]];
+  const sections = [["context", "Context"], ["facts", "Zoning"]];
   let selectedSection = "context";
   let panelTabs = null;
   let floatingControls = null;
@@ -5799,7 +5739,6 @@ async function openProjectDetailsScreen(section = null, options = {}) {
         }
         panel.querySelectorAll(".saved-project-structured-fact-value").forEach(input => { input.placeholder = "Not recorded"; });
         const information = panel.querySelector(".project-information-content");
-        const footer = kind === "checklist" ? information?.querySelector(".project-checklist-help") : null;
         if (information) columnBody.append(information);
         const columnHeader = document.createElement("header");
         columnHeader.className = "panel-header project-details-column-header";
@@ -5810,7 +5749,7 @@ async function openProjectDetailsScreen(section = null, options = {}) {
         columnHeader.append(columnTitle);
         panel.setAttribute("aria-labelledby", columnTitle.id);
         panel.hidden = false;
-        panel.replaceChildren(columnHeader, columnBody, ...(footer ? [footer] : []));
+        panel.replaceChildren(columnHeader, columnBody);
         panels.set(kind, panel); columns.append(panel);
       }
       panelTabs = createFloatingWorkspaceTabs({
@@ -8691,7 +8630,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261208-dependency-updates-v2777");
+  return import("/web/account-verification-assets/account-verification.js?v=20261208-project-details-v2778");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -17352,10 +17291,6 @@ async function updateProjectFolder(project, details = {}) {
     address,
     description: String(hasDescription ? details.description : project.description || "").trim(),
     structuredFacts: factEditKeys ? mergeProjectFactEdits(currentFacts, submittedFacts, factEditKeys) : submittedFacts,
-    recordsChecklist: Object.prototype.hasOwnProperty.call(details, "recordsChecklist")
-      ? normalizeRecordsChecklist(details.recordsChecklist) : project.recordsChecklist || [],
-    openQuestions: Object.prototype.hasOwnProperty.call(details, "openQuestions")
-      ? normalizeProjectQuestions(details.openQuestions) : project.openQuestions || [],
     folderType: nextFolderType,
     color,
     colorHex: color,
@@ -17394,9 +17329,9 @@ async function updateProjectFolder(project, details = {}) {
       const queuedProject = (state.syncOutbox || []).find(entry =>
         entry.accountUserID === account.userID && entry.recordID === recordID)?.mutation?.project || {};
       // The outbox coalesces writes for this Project. Carry intentional pending
-      // edits forward and leave other workflow lists to the server.
+      // edits forward, including legacy lists queued by an older workspace.
       for (const key of ["recordsChecklist", "openQuestions", "structuredFacts"]) {
-        if (Object.hasOwn(details, key)) continue;
+        if (key === "structuredFacts" && hasStructuredFacts) continue;
         if (Object.hasOwn(queuedProject, key)) outgoing.project[key] = queuedProject[key];
         else delete outgoing.project[key];
       }
@@ -40534,108 +40469,10 @@ function populateSavedEvidenceSection(section, savedInstance, folder, ...childre
   }, { capture: true });
 }
 
-function appendProjectRecordsChecklist(container, project, identity) {
-  const requestIdentity = captureAccountRequest();
-  const workspaceID = activeWorkspaceID;
-  let items = normalizeRecordsChecklist(project.recordsChecklist || []);
-  let saved = JSON.stringify(items);
-  let pending = null;
-  const current = () => isCurrentAccountRequest(requestIdentity) && workspaceID === activeWorkspaceID;
-  const section = document.createElement("section");
-  section.className = "project-records-checklist workflow-section";
-  section.dataset.projectEditingState = "true";
-  section._projectHasPendingEdits = () => Boolean(pending) || saved !== JSON.stringify(items);
-  const copy = document.createElement("p");
-  copy.className = "workflow-help project-checklist-help";
-  copy.textContent = "Track records to obtain and review. A reviewed record does not automatically confirm a Project fact.";
-  const list = document.createElement("div");
-  const status = document.createElement("p");
-  status.className = "workflow-help";
-  status.setAttribute("role", "status");
-  const retry = document.createElement("button");
-  retry.type = "button";
-  retry.className = "workflow-action workflow-action-secondary";
-  retry.textContent = "Retry saving checklist";
-  retry.hidden = true;
-  const save = () => {
-    if (pending) return pending;
-    if (!current() || identity.sharedOnly || saved === JSON.stringify(items)) return Promise.resolve();
-    pending = (async () => {
-      while (current() && saved !== JSON.stringify(items)) {
-        const snapshot = normalizeRecordsChecklist(items);
-        const result = await updateProjectFolder(project, { recordsChecklist: snapshot });
-        if (result === false) throw new Error("Checklist could not be saved.");
-        saved = JSON.stringify(snapshot);
-      }
-      if (current()) { status.textContent = ""; retry.hidden = true; }
-    })().catch(error => {
-      if (current()) { status.textContent = "Checklist not saved. Your changes are still here."; retry.hidden = false; }
-      throw error;
-    }).finally(() => { pending = null; });
-    return pending;
-  };
-  const autosave = () => { void save().catch(() => {}); };
-  retry.addEventListener("click", autosave);
-  const render = () => {
-    list.replaceChildren();
-    for (const item of items) {
-      const row = document.createElement("article");
-      row.className = "project-records-row";
-      const label = document.createElement("input");
-      label.value = item.label; label.maxLength = 300;
-      label.setAttribute("aria-label", "Record name");
-      label.addEventListener("change", () => {
-        if (!label.value.trim()) { label.value = item.label; return; }
-        item.label = label.value.trim(); autosave();
-      });
-      const select = document.createElement("select");
-      select.setAttribute("aria-label", `Status for ${item.label}`);
-      for (const value of recordStatuses) {
-        const option = document.createElement("option"); option.value = value;
-        option.textContent = {needed:"Needed",requested:"Requested",received:"Received",reviewed:"Reviewed","not-applicable":"Not applicable"}[value];
-        select.append(option);
-      }
-      select.value = item.status;
-      select.addEventListener("change", () => { item.status = select.value; autosave(); });
-      const note = document.createElement("textarea");
-      note.rows = 2; note.maxLength = 2000; note.value = item.note;
-      note.placeholder = "Source, date, or follow-up";
-      note.setAttribute("aria-label", `Record notes for ${item.label}`);
-      note.addEventListener("input", () => { item.note = note.value; });
-      note.addEventListener("blur", autosave);
-      const remove = document.createElement("button");
-      remove.type = "button"; remove.className = "workflow-action workflow-action-secondary";
-      remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove record ${item.label}`);
-      remove.addEventListener("click", () => { items = items.filter(candidate => candidate.id !== item.id); render(); autosave(); });
-      for (const input of [label,select,note,remove]) input.disabled = Boolean(identity.sharedOnly);
-      row.append(label, select, note, remove); list.append(row);
-    }
-  };
-  const add = document.createElement("button");
-  add.type = "button"; add.className = "workflow-action workflow-action-secondary project-records-add-action project-add-action";
-  add.textContent = "Add record"; add.disabled = Boolean(identity.sharedOnly);
-  add.addEventListener("click", () => {
-    if (items.length >= 50) { status.textContent = "A checklist can contain up to 50 records."; return; }
-    items.push({id:crypto.randomUUID(),label:"New record",status:"needed",note:""});
-    render(); autosave(); list.lastElementChild?.querySelector("input")?.focus();
-  });
-  const suggested = document.createElement("button");
-  suggested.type = "button"; suggested.className = "workflow-action workflow-action-secondary project-records-add-action project-add-action";
-  suggested.textContent = "Add suggested records"; suggested.disabled = Boolean(identity.sharedOnly);
-  suggested.addEventListener("click", () => {
-    for (const label of suggestedRecords) if (items.length < 50 && !items.some(item => item.label === label)) {
-      items.push({id:crypto.randomUUID(),label,status:"needed",note:""});
-    }
-    render(); autosave();
-  });
-  section.append(list,add,suggested,status,retry,copy); container.append(section); render();
-  return { flush: save };
-}
-
 async function renderProjectInformation(project, kind) {
   const identity = projectIdentity(project);
   const paneID = paneIDForProjectInformation(identity, kind);
-  const label = { context: "Context", facts: "Facts", questions: "Questions", checklist: "Checklist" }[kind];
+  const label = kind === "context" ? "Context" : "Zoning";
   if (!hasCapability("projects")) return renderProLockedPane(paneID, label);
   const current = workspaceProject();
   if (!current || !projectDetailMatches(current, identity)) throw accountContextChangedError();
@@ -40661,9 +40498,7 @@ async function renderProjectInformation(project, kind) {
   header.append(title, actions);
   const content = document.createElement("section");
   content.className = "saved-project-summary project-information-content";
-  const editor = kind === "questions" ? appendProjectOpenQuestions(content, identity)
-    : kind === "checklist" ? appendProjectRecordsChecklist(content, current, identity)
-    : appendSavedProjectFactEditor(content, current, projectIdentity(current), { section: kind });
+  const editor = appendSavedProjectFactEditor(content, current, projectIdentity(current), { section: kind });
   projectInformationMounts.set(paneID, { panel, ...editor });
   panel.append(header, content);
   applyPaneWeight(panel, paneID);

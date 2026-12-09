@@ -102,11 +102,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertEqual(app.staticTexts["project-workspace-name"].label, name)
         }
         openProject("Acceptance Project")
-        for card in ["overview", "review", "notebook", "evidence", "calculator", "reports"] {
+        for card in ["overview", "notebook", "evidence", "calculator", "reports"] {
             XCTAssertTrue(app.buttons["project-section-\(card)"].isHittable)
         }
         XCTAssertFalse(app.buttons["project-section-research"].exists)
-        keepScreenshot(named: "Six project cards and four tabs", from: app)
+        keepScreenshot(named: "Five project cards and four tabs", from: app)
         let researchTab = app.buttons["main-tab-research"]
         researchTab.tap()
         XCTAssertFalse(app.staticTexts["Loading Assistant…"].exists)
@@ -1231,7 +1231,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "saved-folder-", "Acceptance Project")).firstMatch
         project.tap()
 
-        for (section, title) in [("overview", "Overview"), ("review", "Review"), ("notebook", "Notes"),
+        for (section, title) in [("overview", "Overview"), ("notebook", "Notes"),
                                  ("evidence", "Evidence"), ("calculator", "Calculator"), ("reports", "Reports")] {
             let card = app.buttons["project-section-\(section)"]
             XCTAssertTrue(card.waitForExistence(timeout: 10))
@@ -1282,8 +1282,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertFalse(element(in: app, identifier: "project-summary-\(field)").exists)
         }
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-section-"))
-        XCTAssertEqual(cards.count, 6)
-        for (section, title) in [("overview", "Overview"), ("review", "Review"), ("notebook", "Notes"),
+        XCTAssertEqual(cards.count, 5)
+        XCTAssertFalse(app.buttons["project-section-review"].exists)
+        for (section, title) in [("overview", "Overview"), ("notebook", "Notes"),
                                  ("evidence", "Evidence"), ("calculator", "Calculator"), ("reports", "Reports")] {
             XCTAssertEqual(app.buttons["project-section-\(section)"].label, title)
         }
@@ -1297,7 +1298,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThanOrEqual(projectName.frame.maxY, address.frame.minY)
         XCTAssertLessThan(address.frame.maxY, zoningDistrict.frame.minY)
         XCTAssertEqual(zoningDistrict.frame.minY, zoningMap.frame.minY, accuracy: 1)
-        for (left, right) in [("overview", "review"), ("notebook", "evidence"), ("calculator", "reports")] {
+        for (left, right) in [("overview", "notebook"), ("evidence", "calculator")] {
             let leading = app.buttons["project-section-\(left)"]
             let trailing = app.buttons["project-section-\(right)"]
             XCTAssertTrue(leading.isHittable && trailing.isHittable, "Both cards must be visible without scrolling.")
@@ -1315,7 +1316,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         root.swipeUp()
         XCTAssertEqual(reportsCard.frame.minY, bottomRowY, accuracy: 1,
                        "The dashboard should fit without a scrollable area.")
-        keepScreenshot(named: "Six project cards fit above the tab bar", from: app)
+        keepScreenshot(named: "Five project cards fit above the tab bar", from: app)
 
         let editProject = app.buttons["project-edit"]
         XCTAssertTrue(editProject.isHittable)
@@ -1449,96 +1450,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(element(in: app, identifier: "project-summary-zoning-lot-area").exists)
         XCTAssertFalse(element(in: app, identifier: "project-summary-zoning-districts").exists)
         keepScreenshot(named: "Project header with only recorded property facts", from: app)
-#endif
-    }
-
-    func testProjectQuestionsAndChecklistEditAndReturnToOverview() throws {
-#if !DEBUG
-        throw XCTSkip("Workflow acceptance uses the isolated Debug fixture.")
-#else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture", "--native-project-overview-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        let root = element(in: app, identifier: "project-folder-root")
-        XCTAssertTrue(root.waitForExistence(timeout: 10))
-        let reviewCard = app.buttons["project-section-review"]
-        reveal(reviewCard, in: app)
-        XCTAssertEqual(reviewCard.frame.minY, app.buttons["project-section-overview"].frame.minY, accuracy: 2)
-        keepScreenshot(named: "Project overview with six cards", from: app)
-        reviewCard.tap()
-        let review = app.navigationBars["Review"]
-        XCTAssertTrue(review.waitForExistence(timeout: 5))
-        let tabs = element(in: app, identifier: "project-review-tabs")
-        XCTAssertTrue(tabs.waitForExistence(timeout: 5))
-        tabs.buttons["Questions"].tap()
-        XCTAssertFalse(app.keyboards.firstMatch.exists)
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
-        XCTAssertFalse(app.staticTexts["No questions yet."].exists)
-        app.buttons["project-workflow-add"].tap()
-        let question = app.textFields["project-question-text-0"]
-        let questionText = question.exists ? question : app.textViews["project-question-text-0"]
-        XCTAssertTrue(questionText.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        app.typeText("Is the survey current?")
-        let answer = app.textFields["project-question-answer-0"]
-        let answerText = answer.exists ? answer : app.textViews["project-question-answer-0"]
-        answerText.tap()
-        answerText.typeText("Requested today.")
-        app.buttons["project-workflow-save"].tap()
-        XCTAssertTrue(app.staticTexts["Is the survey current?"].waitForExistence(timeout: 5))
-        keepScreenshot(named: "Project questions on iPhone", from: app)
-        let editWorkflow = app.buttons["project-workflow-edit"]
-        XCTAssertEqual(editWorkflow.frame.width, editWorkflow.frame.height, accuracy: 1)
-        editWorkflow.tap()
-        questionText.tap()
-        questionText.typeText(" Discard")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Cancel")).count, 1)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Save")).count, 1)
-        review.buttons["Cancel"].tap()
-        XCTAssertFalse(app.staticTexts["Is the survey current? Discard"].exists)
-        tabs.buttons["Checklist"].tap()
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
-        XCTAssertFalse(app.staticTexts["No records yet."].exists)
-        XCTAssertTrue(app.buttons["project-workflow-add"].isHittable)
-        app.buttons["project-checklist-suggested"].tap()
-        let status = app.buttons["project-record-status-0"]
-        XCTAssertTrue(status.waitForExistence(timeout: 5))
-        status.tap()
-        app.buttons["Reviewed"].tap()
-        app.buttons["project-workflow-save"].tap()
-        XCTAssertTrue(app.staticTexts["Reviewed"].waitForExistence(timeout: 5))
-        keepScreenshot(named: "Project record checklist on iPhone", from: app)
-        XCTAssertEqual(editWorkflow.frame.width, editWorkflow.frame.height, accuracy: 1)
-        editWorkflow.tap()
-        XCTAssertTrue(app.buttons["project-workflow-save"].waitForExistence(timeout: 5))
-        let recordNoteField = app.textFields["project-record-note-0"]
-        let recordNote = recordNoteField.exists ? recordNoteField : app.textViews["project-record-note-0"]
-        recordNote.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        recordNote.typeText("Discard this record note.")
-        review.buttons["Cancel"].tap()
-        XCTAssertFalse(app.staticTexts["Discard this record note."].exists)
-        XCTAssertTrue(app.staticTexts["Reviewed"].exists)
-        review.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(root.waitForExistence(timeout: 5))
-        XCTAssertEqual(reviewCard.label, "Review")
-        let notesCard = app.buttons["project-section-notebook"]
-        reveal(notesCard, in: app)
-        notesCard.tap()
-        let notesPage = app.navigationBars["Notes"]
-        XCTAssertTrue(notesPage.waitForExistence(timeout: 10))
-        notesPage.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(reviewCard.waitForExistence(timeout: 5))
-        reveal(reviewCard, in: app)
-        reviewCard.tap()
-        XCTAssertTrue(tabs.buttons["Checklist"].isSelected)
-        XCTAssertTrue(app.staticTexts["Reviewed"].exists)
-        tabs.buttons["Questions"].tap()
-        XCTAssertTrue(app.staticTexts["Is the survey current?"].exists)
-        app.buttons["main-tab-saved"].tap()
-        XCTAssertTrue(element(in: app, identifier: "projects-root").waitForExistence(timeout: 5))
 #endif
     }
 
