@@ -1247,13 +1247,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         editor.typeText("Phone edit. ")
         app.buttons["project-context-save"].tap()
         let savedContext = app.staticTexts["project-context-text"]
-        XCTAssertTrue(savedContext.waitForExistence(timeout: 5))
-        XCTAssertTrue(savedContext.label.hasPrefix("Phone edit."))
+        let contextWasSaved = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "Phone edit."), object: savedContext
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [contextWasSaved], timeout: 10), .completed)
+        let savedContextText = savedContext.label
         app.buttons["project-context-edit"].tap()
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.typeText("Discard this draft. ")
         contextBar.buttons["Cancel"].tap()
-        XCTAssertTrue(savedContext.label.hasPrefix("Phone edit."))
+        XCTAssertEqual(savedContext.label, savedContextText)
         keepScreenshot(named: "Project Context", from: app)
         contextBar.buttons.element(boundBy: 0).tap()
         let zoningCard = app.buttons["project-section-zoning"]
@@ -1292,7 +1295,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         zoningBar.buttons.element(boundBy: 0).tap()
         contextCard.tap()
         XCTAssertTrue(savedContext.waitForExistence(timeout: 5))
-        XCTAssertTrue(savedContext.label.hasPrefix("Phone edit."))
+        XCTAssertEqual(savedContext.label, savedContextText)
         contextBar.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(root.waitForExistence(timeout: 5))
         for (section, title) in [("notebook", "Notes"), ("reports", "Reports")] {
