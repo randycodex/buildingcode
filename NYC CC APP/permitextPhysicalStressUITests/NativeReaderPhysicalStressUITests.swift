@@ -1207,7 +1207,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         root.swipeUp()
         XCTAssertEqual(reportsCard.frame.minY, bottomRowY, accuracy: 1,
                        "The dashboard should fit without a scrollable area.")
-        keepScreenshot(named: "Five project cards fit above the tab bar", from: app)
+        keepScreenshot(named: "Six project cards fit above the tab bar", from: app)
 
         let editProject = app.buttons["project-edit"]
         XCTAssertTrue(editProject.isHittable)
@@ -1244,7 +1244,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let editor = app.textViews["project-context-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        editor.tap()
         editor.typeText("Phone edit. ")
+        guard (editor.value as? String)?.contains("Phone edit.") == true else {
+            XCTFail("The Context editor did not receive the simulated keyboard input.")
+            return
+        }
         app.buttons["project-context-save"].tap()
         let savedContext = app.staticTexts["project-context-text"]
         let contextWasSaved = XCTNSPredicateExpectation(
@@ -1254,6 +1259,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let savedContextText = savedContext.label
         app.buttons["project-context-edit"].tap()
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
         editor.typeText("Discard this draft. ")
         contextBar.buttons["Cancel"].tap()
         XCTAssertEqual(savedContext.label, savedContextText)
