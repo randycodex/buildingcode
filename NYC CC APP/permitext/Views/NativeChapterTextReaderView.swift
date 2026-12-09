@@ -341,14 +341,6 @@ struct NativeChapterTextReaderView: View {
                 ToolbarItem(placement: .principal) {
                     chapterTitle()
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NativeReaderTrackedSectionNoteButton(
-                        targets: sectionTargets, presentation: sectionPresentation,
-                        codeVersion: library.selectedVersion?.codeVersion,
-                        isRestoring: pendingInitialBlockID != nil,
-                        resolveSection: { sectionSummary(for: $0)?.id }
-                    )
-                }
             }
             ChapterReaderToolbarActions(canOpenSections: !sectionTargets.isEmpty) {
                 closeChapterSearch()
@@ -478,7 +470,6 @@ struct NativeChapterTextReaderView: View {
         let index = navigationIndex
         let codeSectionID = chapter.codeSectionID
         let library = library
-        let shareChapter = chapter
         let notebookHandoff = $notebookHandoff
         return ScrollView {
             Group {
@@ -534,28 +525,6 @@ struct NativeChapterTextReaderView: View {
                 scrollState.scrollView = scrollView
                 let selection = scrollState.chapterSelection
                 selection.attach(to: scrollView)
-                selection.headingLink = { [weak library] row in
-                    guard let library, blocks.indices.contains(row), blocks[row].block.kind == .heading,
-                          let target = index[blocks[row].id]?.sectionTargetIndex,
-                          let id = NativeReaderBookmarkTargetResolver.sectionID(at: target, targets: targets, resolve: {
-                              guard let number = $0.sectionNumber else { return nil }
-                              return library.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID)?.id
-                          }) else { return nil }
-                    func slug(_ text: String) -> String {
-                        text.lowercased().replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
-                            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
-                    }
-                    let year = library.selectedVersion?.authoredHTMLBundlePath?.split(separator: "/").last?.prefix(4) ?? ""
-                    let code = slug("nyc-\(library.codeSectionName(id: codeSectionID))-\(year)")
-                    let chapterNumber = slug(shareChapter.chapterNumber)
-                    var link = URLComponents()
-                    link.scheme = "https"
-                    link.host = "per.codes"
-                    link.path = "/open/section/\(code)/chapter/\(chapterNumber)/\(slug(shareChapter.title))"
-                    link.queryItems = [URLQueryItem(name: "ref", value: String(id))]
-                    link.fragment = targets[target].sectionNumber ?? shareChapter.chapterNumber
-                    return link.url
-                }
                 selection.resolveText = { [weak library] range in
                     NativeReaderChapterSelectionText.resolve(range, in: blocks) { blockID in
                         guard let targetIndex = index[blockID]?.sectionTargetIndex,
@@ -647,7 +616,6 @@ struct NativeChapterTextReaderView: View {
                                                 chapterNumber: chapter.chapterNumber, chapterID: chapter.id,
                                                 sectionNumber: sectionMetadata.sectionNumbersBySectionID[sectionID])
                     })
-                    .modifier(headingLinkAccessory(for: group.rows.first))
                     .id(group.id)
                     .modifier(NativeReaderBlockOffsetModifier(blockID: group.id, tracksOffset: true))
                 }
@@ -655,14 +623,6 @@ struct NativeChapterTextReaderView: View {
         } else {
             readerBlocks(displayBlocks, document: document, proxy: proxy, tracksOffsets: true, projectID: projectID, evidence: evidence)
         }
-    }
-
-    private func headingLinkAccessory(for block: NativeReaderDisplayBlock?) -> NativeReaderHeadingLinkAccessory {
-        let index = block.flatMap { block -> Int? in
-            guard block.block.kind == .heading else { return nil }
-            return navigationIndex[block.id]?.displayIndex
-        }
-        return NativeReaderHeadingLinkAccessory(blockIndex: index, selection: scrollState.chapterSelection)
     }
 
     private func savedText(for targetIndex: Int?, projectID: Int64?, evidence: [Int64: [Int64: ReaderEvidenceText]]) -> NativeReaderSavedText {
@@ -727,7 +687,6 @@ struct NativeChapterTextReaderView: View {
             .environment(\.readerDefinitionContext, sectionMetadata.definitionSectionIDs.contains(displayBlock.block.sectionID ?? "") ? nil : chapter.codeSectionID.map {
                 ReaderDefinitionContext(versionFileName: route.sourceURL.path, codeSectionID: $0, chapterNumber: chapter.chapterNumber, chapterID: chapter.id, sectionNumber: needsSectionScope ? sectionMetadata.sectionNumbersBySectionID[displayBlock.block.sectionID ?? ""] : nil)
             })
-            .modifier(headingLinkAccessory(for: tracksOffsets ? displayBlock : nil))
             .id(tracksOffsets ? displayBlock.id : "opening:\(displayBlock.id)")
             .modifier(NativeReaderBlockOffsetModifier(blockID: displayBlock.id, tracksOffset: tracksOffsets))
         }
@@ -1660,21 +1619,6 @@ private struct NativeReaderTrackedChapterTitle: View {
         )
         ReaderChapterTitle(title: title, currentSection: current?.menuLabel ?? "", accent: accent)
             .sourceProblemReporting(sectionID: sectionID)
-    }
-}
-
-private struct NativeReaderTrackedSectionNoteButton: View {
-    let targets: [NativeReaderSectionTarget]
-    let presentation: NativeReaderSectionPresentation
-    let codeVersion: String?
-    let isRestoring: Bool
-    let resolveSection: (NativeReaderSectionTarget) -> Int64?
-
-    var body: some View {
-        let sectionID = isRestoring ? nil : NativeReaderBookmarkTargetResolver.sectionID(
-            at: presentation.index ?? targets.indices.first, targets: targets, resolve: resolveSection
-        )
-        ReaderAddSectionToNoteButton(sectionID: sectionID, codeVersion: codeVersion)
     }
 }
 
@@ -4303,33 +4247,6 @@ private final class NativeReaderTextGroupStore: ObservableObject {
         let saved = passage(target)?.highlight(evidence) ?? .none
         savedByTarget[target] = (evidence, saved)
         return saved
-    }
-}
-
-private struct NativeReaderHeadingLinkAccessory: ViewModifier {
-    let blockIndex: Int?
-    let selection: NativeChapterSelectionController
-
-    func body(content: Content) -> some View {
-        if let blockIndex {
-            content.padding(.trailing, 38)
-                .overlay(alignment: .topTrailing) {
-                    Button {
-                        selection.openHeadingLinkMenu(block: blockIndex)
-                    } label: {
-                        Image(systemName: "link")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 38, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Share code link")
-                    .accessibilityIdentifier("reader-heading-link")
-                }
-        } else {
-            content
-        }
     }
 }
 

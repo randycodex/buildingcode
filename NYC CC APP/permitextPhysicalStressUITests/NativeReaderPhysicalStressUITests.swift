@@ -6172,40 +6172,28 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThan(heading.frame.minY, app.frame.midY)
     }
 
-    func testReaderHeadingOffersCitationSharing() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["--permitext-disable-clerk"]
-        app.open(try XCTUnwrap(URL(string: "percodes-reader://per.codes/open/section/nyc-building-code-2022/chapter/1/administration?ref=2#101.2")))
-        let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
-        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
-        let keep = app.buttons["Keep Reading"]
-        if keep.waitForExistence(timeout: 2) { keep.tap() }
-        let section = passageHeading(for: "101.2", in: app)
-        XCTAssertTrue(section.wait(for: \.isHittable, toEqual: true, timeout: 30))
-        // Grouped UITextViews begin with the provision heading; the body follows on the next line.
-        for _ in 0..<3 where section.frame.minY > app.frame.maxY * 0.75 { app.swipeUp() }
-        if section.frame.minY < app.frame.minY + 175 {
-            let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-            center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 0, dy: 155)), withVelocity: .slow, thenHoldForDuration: 0.2)
-        }
-        let links = app.buttons.matching(identifier: "reader-heading-link").allElementsBoundByIndex
-        let sectionLink = try XCTUnwrap(links.filter(\.isHittable).min {
-            abs($0.frame.minY - section.frame.minY) < abs($1.frame.minY - section.frame.minY)
-        })
-        XCTAssertLessThan(abs(sectionLink.frame.minY - section.frame.minY), 36)
-        sectionLink.tap()
-        let copy = app.buttons["reader-heading-copy-link"]
-        let share = app.buttons["reader-heading-share-link"]
-        XCTAssertTrue(copy.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
+    func testReaderSharesFromTextSelectionMenu() throws {
+#if !DEBUG
+        throw XCTSkip("Reader selection uses the isolated Project fixture.")
+#else
+        let app = launchFixtureProjectReader()
+        let first = passageHeading(for: "101.1", in: app)
+        let second = passageHeading(for: "101.2", in: app)
+        XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertTrue(second.isHittable)
+        XCTAssertFalse(app.buttons["reader-add-section-to-note"].exists)
+        XCTAssertFalse(app.buttons["reader-heading-link"].exists)
+        keepScreenshot(named: "Reader without toolbar or heading actions", from: app)
+
+        try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
+        XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        let share = revealReaderMenuItem("Share…", in: app)
         XCTAssertTrue(share.isHittable, app.debugDescription)
-        XCTAssertLessThan(copy.frame.width, app.frame.width * 0.8)
-        XCTAssertLessThan(abs(copy.frame.midY - section.frame.minY), 145)
-        XCTAssertFalse(app.menuItems["Copy"].exists)
-        keepScreenshot(named: "Reader subsection sharing popover", from: app)
+        keepScreenshot(named: "Share in the Reader text selection menu", from: app)
         share.tap()
-        XCTAssertTrue(waitForNonexistence(copy))
         let shareSheetCopy = app.cells.matching(NSPredicate(format: "label == %@", "Copy")).firstMatch
         XCTAssertTrue(shareSheetCopy.waitForExistence(timeout: 10), app.debugDescription)
+#endif
     }
 
     func testProjectSearchOpensSavedEvidenceAndReturnsToCodes() throws {
@@ -6256,32 +6244,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
-    func testBuildingCodeChapterOneReaderHeadingsOfferCitationSharing() throws {
-#if !DEBUG
-        throw XCTSkip("The direct Reader acceptance uses the isolated Project fixture.")
-#else
-        let app = launchFixtureProjectReader()
-        let headings = ["Chapter 1: Administration", "Section BC 101: General", "101.2 Scope."]
-        for title in headings {
-            let heading = app.textViews.matching(NSPredicate(
-                format: "label BEGINSWITH[c] %@ OR value BEGINSWITH[c] %@", title, title
-            )).firstMatch
-            XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 10), title)
-            heading.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
-            let copy = app.buttons["reader-heading-copy-link"]
-            let share = app.buttons["reader-heading-share-link"]
-            guard copy.wait(for: \.isHittable, toEqual: true, timeout: 5) else {
-                return XCTFail("Sharing popover missing for \(title). \(app.debugDescription)")
-            }
-            XCTAssertTrue(share.isHittable, title)
-            XCTAssertFalse(app.menuItems["Copy"].exists, title)
-            copy.tap()
-            XCTAssertTrue(waitForNonexistence(copy), title)
-        }
-#endif
-    }
-
     func testChapterSelectionCrossesSubsectionsAndReachesAssistant() throws {
 #if !DEBUG
         throw XCTSkip("Chapter selection uses the isolated Assistant fixture.")
@@ -6316,32 +6278,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         excerpts.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "101.2 Scope")).firstMatch.exists)
         keepScreenshot(named: "Two selected passages in Assistant", from: app)
-#endif
-    }
-
-    func testReaderAddsWholeSectionDirectlyToNote() throws {
-#if !DEBUG
-        throw XCTSkip("Reader Note insertion uses the isolated project fixture.")
-#else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-project-calculator-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                        "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        openFixtureBuildingChapterOne(in: app)
-
-        let addToNote = app.buttons["reader-add-section-to-note"]
-        XCTAssertTrue(addToNote.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        XCTAssertFalse(app.buttons["reader-current-section-bookmark"].exists)
-        addToNote.tap()
-        let confirm = app.buttons["research-add-to-notebook-confirm"]
-        XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 15))
-        confirm.tap()
-        let body = waitForReaderNoteBody(in: app)
-        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains("This code shall be known") == true)
-        XCTAssertTrue(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "§ 101.1")).firstMatch.exists)
 #endif
     }
 
