@@ -77,6 +77,15 @@ try {
   assert.deepEqual(ids(await list({ projectID: "project-a" })), ["a", "b"]);
   assert.deepEqual(ids(await list({ projectID: "" })), ["c", "e"], "Explicit empty Project means unassigned");
   assert.deepEqual(ids(await list({ projectID: "project-a", q: "ramp" })), ["a"]);
+  const projectSearch = (q, projectID = "project-a", owner = 0) => list({ q, projectID, searchMessages: true }, owner);
+  const followUp = await projectSearch("later confidential");
+  assert.deepEqual(ids(followUp), ["b"]);
+  assert.match(followUp.conversations[0].searchSnippet, /Later confidential question/);
+  assert.deepEqual(ids(await projectSearch("private answer sentinel")), ["b"]);
+  assert.deepEqual(ids(await projectSearch("private answer sentinel", "project-b")), []);
+  assert.deepEqual(ids(await projectSearch("private answer sentinel", "project-a", 1)), []);
+  assert.deepEqual(ids(await projectSearch("source text must not")), []);
+  assert.equal((await list({ q: "ramp", searchMessages: true }, 0, 400)).code, "INVALID_RESEARCH_HISTORY_QUERY");
   assert.deepEqual(ids(await list({ projectID: "foreign-project" })), []);
   assert.deepEqual(ids(await list({ limit: 2 }, 1)), ["foreign"], "History is isolated to authenticated account");
   for (const body of [{ cursor: "garbage" }, { cursor: first.nextCursor, q: "ramp" }, { cursor: first.nextCursor, projectID: "" }]) {
@@ -147,7 +156,7 @@ try {
   assert.match(source, /permitext_research_conversations_visible_project_history_idx/);
   const malformedDate = Buffer.from(JSON.stringify({ v: 2, p: false, s: options.scope, id: "a", d: "2026-02-30T12:00:00.000Z" })).toString("base64url");
   assert.throws(() => researchHistoryOptions({ limit: 2, q: options.q, projectID: options.projectID, cursor: malformedDate }, owners[0]), { code: "INVALID_RESEARCH_HISTORY_CURSOR" });
-  console.log("Research history pagination passed: real HTTP legacy/page/filter/owner/cursor behavior, tied dates, concurrent insert/deletion, original-question-only search, compact summaries and bounded parameterized PostgreSQL/page-link queries. Zero external calls; no live DB claim.");
+  console.log("Research history pagination passed: legacy and project-message search, account and project isolation, cursor behavior, compact summaries, and parameterized PostgreSQL queries.");
 } finally {
   globalThis.fetch = fetchOriginal;
   await new Promise(resolve => server.close(resolve));

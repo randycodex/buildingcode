@@ -6582,7 +6582,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
             center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: 0, dy: 155)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        section.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 48, dy: 10)).press(forDuration: 0.8)
+        let links = app.buttons.matching(identifier: "reader-heading-link").allElementsBoundByIndex
+        let sectionLink = try XCTUnwrap(links.filter(\.isHittable).min {
+            abs($0.frame.minY - section.frame.minY) < abs($1.frame.minY - section.frame.minY)
+        })
+        XCTAssertLessThan(abs(sectionLink.frame.minY - section.frame.minY), 36)
+        sectionLink.tap()
         let copy = app.buttons["reader-heading-copy-link"]
         let share = app.buttons["reader-heading-share-link"]
         XCTAssertTrue(copy.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
@@ -6595,6 +6600,39 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(waitForNonexistence(copy))
         let shareSheetCopy = app.cells.matching(NSPredicate(format: "label == %@", "Copy")).firstMatch
         XCTAssertTrue(shareSheetCopy.waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    func testProjectSearchOpensSavedEvidenceAndReturnsToCodes() throws {
+#if !DEBUG
+        throw XCTSkip("Project Search uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-overview-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                        "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["main-tab-search"].tap()
+        let codes = app.textFields["Search codes"]
+        XCTAssertTrue(codes.waitForExistence(timeout: 10))
+        let scope = app.segmentedControls["search-domain"]
+        XCTAssertTrue(scope.waitForExistence(timeout: 10))
+        scope.buttons["Project"].tap()
+        let field = app.textFields["project-search-input"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("101.1\n")
+        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                                       "project-search-evidence-", "101.1")).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
+        evidence.tap()
+        XCTAssertTrue(passageHeading(for: "101.1", in: app).waitForExistence(timeout: 15))
+        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(scope.waitForExistence(timeout: 10))
+        scope.buttons["Codes"].tap()
+        XCTAssertTrue(codes.waitForExistence(timeout: 10))
+#endif
     }
 
     func testBuildingCodeChapterOneReaderHeadingsOfferCitationSharing() throws {

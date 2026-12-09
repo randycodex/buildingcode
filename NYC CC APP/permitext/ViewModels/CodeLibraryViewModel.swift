@@ -4063,6 +4063,12 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
+    func searchProjectConversations(projectID: String, query: String) async throws -> ResearchConversationListResponse {
+        try await performPrivateAccountRequest { account in
+            try await accountBackendClient.searchProjectConversations(account: account, projectID: projectID, query: query)
+        }
+    }
+
     func retainInterruptedResearch(conversationID: String, attempt: ResearchQuestionAttempt, contextRevision: Int) async throws -> ResearchConversation {
         try await performPrivateAccountRequest { account in
             try await accountBackendClient.retainInterruptedResearch(account: account, conversationID: conversationID, attempt: attempt, contextRevision: contextRevision)

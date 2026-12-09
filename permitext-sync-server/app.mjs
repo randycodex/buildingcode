@@ -18818,7 +18818,10 @@ async function handleResearchConversationList(request, response) {
       .filter(link => !link.deletedAt && link.targetKind === "researchConversation")
       .map(link => [link.targetID, link]));
     sendJSON(response, 200, {
-      conversations: page.map(row => researchConversationSummary(row.conversation, linkByConversationID.get(row.conversation.id))),
+      conversations: page.map(({conversation}) => ({
+        ...researchConversationSummary(conversation, linkByConversationID.get(conversation.id)),
+        ...(pageOptions.searchMessages && conversation.searchSnippet ? { searchSnippet: conversation.searchSnippet } : {})
+      })),
       nextCursor: hasMore ? researchHistoryCursor(pageOptions, page.at(-1)) : null,
       hasMore
     });

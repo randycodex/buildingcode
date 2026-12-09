@@ -307,6 +307,7 @@ struct SearchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var historyCollection: HistoryCollection?
     @State private var isHistorySheetPresented = false
+    @State private var searchesProject = false
     private enum HistoryCollection: String, Identifiable {
         case recent = "Recent searches", pinned = "Pinned searches", viewed = "Last opened"
         var id: String { rawValue }
@@ -551,12 +552,43 @@ struct SearchView: View {
     }
 
     private var searchWorkspace: some View {
-        searchResultsScroll
+        VStack(spacing: 0) {
+            let projectID = library.openProjectID.flatMap(library.backendProjectID(for:))
+            if projectID != nil && library.hasProjectAccess {
+                Picker("Search in", selection: $searchesProject) {
+                    Text("Codes").tag(false)
+                    Text("Project").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .codeTabAlignedHorizontalPadding()
+                .accessibilityIdentifier("search-domain")
+            }
+            if searchesProject, let projectID, library.hasProjectAccess, let project = library.activeProject {
+                NativeProjectSearchView(project: project, projectID: projectID)
+                    .id(sessionScope)
+            } else {
+                searchResultsScroll
+            }
+        }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar { searchToolbar }
+        .onChange(of: sessionScope) { _, _ in searchesProject = false }
+        .onChange(of: library.privateSessionID) { _, _ in searchesProject = false }
+        .onChange(of: library.hasProjectAccess) { _, allowed in
+            if !allowed { searchesProject = false }
+        }
+        .onChange(of: searchesProject) { _, projectSearch in
+            if projectSearch {
+                isSearchFieldFocused = false
+                cancelReaderOpening()
+                searchDebounceTask?.cancel()
+            } else {
+                scheduleSearch()
+            }
+        }
         .onAppear {
             rebuildJumpBackInCache()
             scheduleSearch()
@@ -752,26 +784,28 @@ struct SearchView: View {
     @ToolbarContentBuilder
     private var searchToolbar: some ToolbarContent {
         CodeMainScreenToolbarTitle(title: "Search", alignment: .center)
-        IconToolbarGroup {
-            Menu {
-                if isHistoryVisible && !cachedRecentEntries.isEmpty {
-                    Menu("Sort", systemImage: "arrow.up.arrow.down") {
-                        Picker("Sort recently opened passages", selection: $recentlyOpenedOrder) {
-                            ForEach(RecentlyOpenedOrder.allCases) { order in
-                                Label(order.label, systemImage: order.systemImage).tag(order)
+        if !searchesProject {
+            IconToolbarGroup {
+                Menu {
+                    if isHistoryVisible && !cachedRecentEntries.isEmpty {
+                        Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                            Picker("Sort recently opened passages", selection: $recentlyOpenedOrder) {
+                                ForEach(RecentlyOpenedOrder.allCases) { order in
+                                    Label(order.label, systemImage: order.systemImage).tag(order)
+                                }
                             }
+                            .pickerStyle(.inline)
                         }
-                        .pickerStyle(.inline)
                     }
+                    Button("Code sources", systemImage: "books.vertical") { showsCodeSources = true }
+                } label: {
+                    ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
                 }
-                Button("Code sources", systemImage: "books.vertical") { showsCodeSources = true }
-            } label: {
-                ToolbarActionIcon(systemImage: "line.3.horizontal.decrease")
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .accessibilityLabel("Search actions")
+                .accessibilityIdentifier("search-actions")
             }
-            .menuStyle(.button)
-            .menuIndicator(.hidden)
-            .accessibilityLabel("Search actions")
-            .accessibilityIdentifier("search-actions")
         }
     }
 
@@ -806,7 +840,7 @@ struct SearchView: View {
     }
 
     private func scheduleSearch() {
-        guard restoredSessionScope == sessionScope else { return }
+        guard !searchesProject, restoredSessionScope == sessionScope else { return }
         let requestID = searchTaskID
         guard submittedSearchTaskID != requestID else {
             isSearchRequestPending = false
@@ -1938,6 +1972,200 @@ struct PreparedPassagePreview: View {
         let route = SearchReaderRoute(sectionID: prepared.section.id, sourceVersion: source)
         onClose()
         NativeReaderHandoff.shared.open(route, in: destination, library: library)
+    }
+}
+
+private struct NativeProjectSearchView: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @State private var query = ""
+    @State private var request: UUID?
+    @State private var status = ""
+    @State private var notes: [ProjectNotebookCardSummary] = []
+    @State private var conversations: [ResearchConversationSummary] = []
+    @State private var evidence: [BookmarkedSection] = []
+    @State private var openedNote: ProjectNotebookCardSummary?
+    @State private var openedEvidence: BookmarkedSection?
+    @FocusState private var focused: Bool
+
+    let project: CodeFolder
+    let projectID: String
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear project search", clear: {
+                        query = ""
+                    }, whiteForegroundInDarkMode: true) { foreground in
+                        TextField("Search project", text: $query, prompt: foreground.map {
+                            Text("Search project").foregroundColor($0)
+                        })
+                        .accessibilityIdentifier("project-search-input")
+                        .submitLabel(.search)
+                        .focused($focused)
+                        .onSubmit(submit)
+                    }
+                    Button("Search", action: submit)
+                        .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+                }
+                if !status.isEmpty {
+                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("project-search-status")
+                }
+                if !notes.isEmpty {
+                    Text("Notes").font(.headline).accessibilityAddTraits(.isHeader)
+                    ForEach(notes) { note in
+                        result(title: note.title.isEmpty ? "Untitled note" : note.title, text: note.plainText) {
+                            openedNote = note
+                        }
+                        .accessibilityIdentifier("project-search-note-\(note.id)")
+                    }
+                }
+                if !conversations.isEmpty {
+                    Text("Assistant").font(.headline).accessibilityAddTraits(.isHeader)
+                    ForEach(conversations) { conversation in
+                        result(title: conversation.title, text: conversation.searchSnippet ?? conversation.starterQuestion ?? "") {
+                            guard library.hasResearchAccess, library.activeBackendProjectID == projectID else { return }
+                            library.activeResearchConversationID = conversation.id
+                            library.researchHistoryIsPresented = false
+                            library.selectedTab = .research
+                        }
+                        .accessibilityIdentifier("project-search-conversation-\(conversation.id)")
+                    }
+                }
+                if !evidence.isEmpty {
+                    Text("Evidence").font(.headline).accessibilityAddTraits(.isHeader)
+                    ForEach(evidence, id: \.self) { item in
+                        result(title: "§ \(item.sectionNumber) · \(item.displayTitle)", text: evidenceText(item)) {
+                            openedEvidence = item
+                        }
+                        .accessibilityIdentifier("project-search-evidence-\(item.id)")
+                    }
+                }
+            }
+            .codeTabAlignedHorizontalPadding()
+            .padding(.vertical, 12)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(CodeAppBackdrop(accent: Color(uiColor: library.accentColor())).ignoresSafeArea())
+        .navigationDestination(item: $openedNote) { note in
+            if library.activeBackendProjectID == projectID && library.hasProjectAccess {
+                ProjectSearchNotebookDestination(project: project, projectID: projectID, noteID: note.id)
+            }
+        }
+        .navigationDestination(item: $openedEvidence) { item in
+            if library.activeBackendProjectID == projectID && library.hasProjectAccess {
+                item.chapterReader(in: project.id, library: library)
+            }
+        }
+        .onChange(of: query) { _, _ in
+            request = nil
+            status = ""
+            notes = []
+            conversations = []
+            evidence = []
+        }
+        .task(id: request) {
+            if let request { await search(request) }
+        }
+    }
+
+    private func submit() {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
+        focused = false
+        request = UUID()
+    }
+
+    private func search(_ attempt: UUID) async {
+        guard let owner = library.privateRequestIdentity, library.activeBackendProjectID == projectID,
+              library.hasProjectAccess else { return }
+        let text = ResearchNotebookHandoffPresentation.boundedText(
+            query.trimmingCharacters(in: .whitespacesAndNewlines), maximumUTF16Count: 200)
+        notes = []
+        conversations = []
+        evidence = Array(library.bookmarks(inFolder: project.id).lazy.filter {
+            $0.sectionNumber.localizedCaseInsensitiveContains(text) ||
+                $0.displayTitle.localizedCaseInsensitiveContains(text) ||
+                evidenceText($0).localizedCaseInsensitiveContains(text)
+        }.prefix(30))
+        status = "Searching project…"
+        let searchAssistant = library.hasResearchAccess
+        let searchNotes = library.hasCapability(.notebook)
+        async let notebook = searchNotes ? try? library.notebookCards(projectID: projectID) : nil
+        async let assistant = searchAssistant ?
+            try? library.searchProjectConversations(projectID: projectID, query: text) : nil
+        let (notebookPage, assistantPage) = await (notebook, assistant)
+        guard !Task.isCancelled, request == attempt, library.privateRequestIdentity == owner,
+              library.activeBackendProjectID == projectID, library.hasProjectAccess else { return }
+        notes = Array((notebookPage?.cards ?? []).lazy.filter {
+            $0.archivedAt == nil && ($0.title.localizedCaseInsensitiveContains(text) ||
+                                    $0.plainText.localizedCaseInsensitiveContains(text))
+        }.prefix(30))
+        if library.hasResearchAccess {
+            conversations = Array((assistantPage?.conversations ?? []).lazy.filter {
+                $0.primaryProjectID == projectID && $0.historyHiddenAt == nil &&
+                    ($0.searchSnippet != nil || $0.title.localizedCaseInsensitiveContains(text) ||
+                     ($0.starterQuestion?.localizedCaseInsensitiveContains(text) ?? false))
+            }.prefix(30))
+        }
+        let unavailable = [searchNotes && notebookPage == nil ? "Notes" : nil,
+                           searchAssistant && assistantPage == nil ? "Assistant" : nil].compactMap { $0 }
+        status = unavailable.isEmpty
+            ? (notes.isEmpty && conversations.isEmpty && evidence.isEmpty ? "No matches in this project." : "")
+            : "\(unavailable.joined(separator: " and ")) could not be searched."
+    }
+
+    private func evidenceText(_ item: BookmarkedSection) -> String {
+        item.selectedExcerpts.isEmpty ? item.previewText : item.selectedExcerpts.joined(separator: " ")
+    }
+
+    private func result(title: String, text: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.body.weight(.medium)).foregroundStyle(.primary)
+                if !text.isEmpty { Text(preview(text)).font(.footnote).foregroundStyle(.secondary).lineLimit(3) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func preview(_ value: String) -> String {
+        let phrase = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let match = value.range(of: phrase, options: .caseInsensitive)?.lowerBound ?? value.startIndex
+        let start = value.index(match, offsetBy: -48, limitedBy: value.startIndex) ?? value.startIndex
+        let end = value.index(start, offsetBy: 200, limitedBy: value.endIndex) ?? value.endIndex
+        return (start == value.startIndex ? "" : "…") + String(value[start..<end]) + (end == value.endIndex ? "" : "…")
+    }
+}
+
+private struct ProjectSearchNotebookDestination: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @State private var research: [NativeNotebookReferenceCandidate] = []
+    let project: CodeFolder
+    let projectID: String
+    let noteID: String
+
+    var body: some View {
+        let evidence = library.bookmarks(inFolder: project.id).map { bookmark in
+            NativeNotebookReferenceCandidate(kind: "canonicalSection", referenceID: String(bookmark.id),
+                label: "\(bookmark.codeSectionName) · § \(bookmark.sectionNumber) · \(bookmark.displayTitle)",
+                detail: "Saved Evidence", sectionID: String(bookmark.id), codeVersion: bookmark.codeVersion)
+        }
+        ProjectNotebookView(projectID: projectID, projectName: project.name, accentColor: Color(uiColor: library.accentColor()),
+                            referenceCandidates: evidence + research, initialCardID: noteID)
+            .task {
+                let owner = library.privateRequestIdentity
+                guard let snapshot = try? await library.projectHubSnapshot(folderID: project.id),
+                      !Task.isCancelled, owner == library.privateRequestIdentity,
+                      library.activeBackendProjectID == projectID else { return }
+                research = snapshot.researchAnswers.map {
+                    NativeNotebookReferenceCandidate(kind: "researchAnswer", referenceID: $0.id,
+                        label: $0.question, detail: "per codes Assistant", conversationID: $0.conversationID)
+                }
+            }
     }
 }
 

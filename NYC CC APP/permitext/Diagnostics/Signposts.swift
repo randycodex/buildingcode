@@ -449,6 +449,12 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         )
     }
 
+    func searchProjectConversations(account: SignedInAccount, projectID: String, query: String) async throws -> ResearchConversationListResponse {
+        try await transport.researchConversationList(
+            ResearchConversationListRequest(auth: authContext(for: account), limit: 30, q: query, projectID: projectID, searchMessages: true)
+        )
+    }
+
     func retainInterruptedResearch(account: SignedInAccount, conversationID: String, attempt: ResearchQuestionAttempt, contextRevision: Int) async throws -> ResearchConversation {
         try await transport.researchRetainInterrupted(ResearchRetainInterruptedRequest(
             auth: authContext(for: account), conversationID: conversationID, requestID: attempt.id,

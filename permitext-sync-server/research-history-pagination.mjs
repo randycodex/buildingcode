@@ -5,7 +5,7 @@ function invalidHistory(message, code = "INVALID_RESEARCH_HISTORY_QUERY") {
 }
 
 export function researchHistoryOptions(body, userID) {
-  if (!["limit", "cursor", "q", "projectID", "includeHidden"].some(key => Object.hasOwn(body, key))) return null;
+  if (!["limit", "cursor", "q", "projectID", "includeHidden", "searchMessages"].some(key => Object.hasOwn(body, key))) return null;
   if (body.includeHidden !== undefined && typeof body.includeHidden !== 'boolean') throw invalidHistory('Choose whether to include hidden conversations.');
   const limit = body.limit === undefined ? 30 : body.limit;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
@@ -20,11 +20,19 @@ export function researchHistoryOptions(body, userID) {
   }
   const q = (body.q || "").trim().toLowerCase();
   const projectID = projectFiltered ? body.projectID.trim() : null;
+  if (body.searchMessages !== undefined && typeof body.searchMessages !== "boolean") {
+    throw invalidHistory("Choose whether to search conversation messages.");
+  }
+  const searchMessages = body.searchMessages === true;
+  if (searchMessages && (!projectID || q.length < 2 || body.includeHidden === true)) {
+    throw invalidHistory("Message search requires a Project and at least two characters.");
+  }
   // This cursor is a position, never an authorization token. Every query still
   // requires the authenticated owner. Hash the scope to avoid exposing its ID.
   const includeHidden = body.includeHidden === true;
-  const scope = createHash("sha256").update(JSON.stringify([2, userID, q, projectID, ...(includeHidden ? [true] : [])])).digest("base64url");
-  const options = { limit, q, projectID, scope, after: null, includeHidden };
+  const scope = createHash("sha256").update(JSON.stringify([2, userID, q, projectID, ...(includeHidden ? [true] : []),
+    ...(searchMessages ? ["messages"] : [])])).digest("base64url");
+  const options = { limit, q, projectID, scope, after: null, includeHidden, searchMessages };
   if (body.cursor !== undefined && body.cursor !== null && body.cursor !== "") {
     try {
       if (typeof body.cursor !== "string" || body.cursor.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(body.cursor)) throw Error();
@@ -49,19 +57,36 @@ function originalQuestion(conversation) {
     String((Array.isArray(conversation.messages) ? conversation.messages : []).find(message => message?.role === "user")?.question || "").trim();
 }
 
+function matchingMessageSnippet(conversation, query) {
+  for (const message of Array.isArray(conversation.messages) ? conversation.messages : []) {
+    const text = message?.role === "user" ? message.question : message?.role === "assistant"
+      ? [message.answer?.conclusion, message.answer?.answerText].filter(value => typeof value === "string").join(" ") : "";
+    if (typeof text !== "string") continue;
+    const index = text.toLowerCase().indexOf(query);
+    if (index >= 0) {
+      const start = Math.max(0, index - 48);
+      return text.slice(start, start + 280);
+    }
+  }
+  return null;
+}
+
 export function researchHistoryFileRows(conversations, options, projectSummary) {
   return conversations
     .filter(conversation => (options.includeHidden || !conversation.historyHiddenAt) &&
-      (options.projectID === null || String(conversation.primaryProjectID || "") === options.projectID) &&
-      (!options.q || [conversation.title || "", originalQuestion(conversation)].some(value => String(value).toLowerCase().includes(options.q))))
-    .map(conversation => ({ conversation, sortDate: new Date(Number.isFinite(Date.parse(conversation.createdAt)) ? conversation.createdAt : 0).toISOString() }))
+      (options.projectID === null || String(conversation.primaryProjectID || "") === options.projectID))
+    .map(conversation => ({ conversation, sortDate: new Date(Number.isFinite(Date.parse(conversation.createdAt)) ? conversation.createdAt : 0).toISOString(),
+      searchSnippet: options.searchMessages ? matchingMessageSnippet(conversation, options.q) : null }))
+    .filter(({conversation, searchSnippet}) => !options.q || searchSnippet ||
+      [conversation.title || "", originalQuestion(conversation)].some(value => String(value).toLowerCase().includes(options.q)))
     .filter(row => !options.after || Number(row.conversation.isPinned === true) < Number(options.after.isPinned) ||
       (row.conversation.isPinned === true) === options.after.isPinned && (Date.parse(row.sortDate) < Date.parse(options.after.date) ||
       (Date.parse(row.sortDate) === Date.parse(options.after.date) && row.conversation.id > options.after.id)))
     .sort((left, right) => Number(right.conversation.isPinned === true) - Number(left.conversation.isPinned === true) || Date.parse(right.sortDate) - Date.parse(left.sortDate) ||
       (left.conversation.id < right.conversation.id ? -1 : left.conversation.id > right.conversation.id ? 1 : 0))
     .slice(0, options.limit + 1)
-    .map(row => ({ ...row, conversation: projectSummary(row.conversation) }));
+    .map(row => ({ ...row, conversation: { ...projectSummary(row.conversation),
+      ...(row.searchSnippet ? { searchSnippet: row.searchSnippet } : {}) } }));
 }
 
 // Limit before projecting summaries: complete messages, source bodies and
@@ -77,9 +102,20 @@ export function researchHistoryPageQuery(userID, options) {
     ) WITH ORDINALITY AS original_message(message, position)
     WHERE message->>'role' = 'user' ORDER BY position LIMIT 1
   ), '')`;
+  let searchSnippetSQL = "";
   if (options.q) {
     const search = bind(options.q);
-    conditions.push(`(POSITION(${search} IN LOWER(COALESCE(conversation->>'title', ''))) > 0 OR POSITION(${search} IN LOWER(${questionSQL})) > 0)`);
+    const searchableMessages = `jsonb_array_elements(
+      CASE WHEN jsonb_typeof(conversation->'messages') = 'array' THEN conversation->'messages' ELSE '[]'::jsonb END
+    ) WITH ORDINALITY AS candidate(message, ordinal)
+    CROSS JOIN LATERAL (VALUES (CASE message->>'role' WHEN 'user' THEN message->>'question'
+      WHEN 'assistant' THEN CONCAT_WS(' ', message#>>'{answer,conclusion}', message#>>'{answer,answerText}') END)) AS content(value)
+    WHERE POSITION(${search} IN LOWER(content.value)) > 0`;
+    const messageMatch = options.searchMessages ? ` OR EXISTS (SELECT 1 FROM ${searchableMessages})` : "";
+    conditions.push(`(POSITION(${search} IN LOWER(COALESCE(conversation->>'title', ''))) > 0 OR POSITION(${search} IN LOWER(${questionSQL})) > 0${messageMatch})`);
+    if (options.searchMessages) searchSnippetSQL = `'searchSnippet', (
+      SELECT SUBSTRING(content.value FROM GREATEST(1, POSITION(${search} IN LOWER(content.value)) - 48) FOR 280)
+      FROM ${searchableMessages} ORDER BY ordinal LIMIT 1),`;
   }
   const pinSQL = "COALESCE(conversation->'isPinned' = 'true'::jsonb, false)";
   if (options.after) {
@@ -99,6 +135,7 @@ export function researchHistoryPageQuery(userID, options) {
     'historyHiddenAt', conversation->>'historyHiddenAt', 'isPinned', is_pinned,
     'primaryProjectID', conversation->>'primaryProjectID',
     'starterQuestion', ${questionSQL},
+    ${searchSnippetSQL}
     'projectContextReviewRequired', COALESCE((conversation->>'projectContextReviewRequired')::boolean, false),
     'codeBasis', conversation->'codeBasis',
     'sourceStatus', COALESCE(conversation->>'sourceStatus', 'current'),

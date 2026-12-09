@@ -8,6 +8,7 @@ struct ResearchConversationListRequest: Codable, Hashable, Sendable {
     var cursor: String? = nil
     var q: String? = nil
     var projectID: String? = nil
+    var searchMessages: Bool? = nil
 }
 
 struct ResearchRetainInterruptedRequest: Codable, Hashable, Sendable {
@@ -322,6 +323,7 @@ struct ResearchConversationSummary: Codable, Hashable, Identifiable, Sendable {
     var messageCount: Int = 0
     var primaryProjectID: String? = nil
     var starterQuestion: String? = nil
+    var searchSnippet: String? = nil
     var projectContextReviewRequired: Bool = false
     var sourceStatus: String = "current"
 }

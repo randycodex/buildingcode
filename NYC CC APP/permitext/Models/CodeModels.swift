@@ -1933,6 +1933,7 @@ struct ProjectNotebookCardSummary: Codable, Hashable, Identifiable, Sendable {
     let createdAt: String
     let updatedAt: String
     var openQuestions: [NotebookQuestion]? = nil
+    var archivedAt: String? = nil
 }
 
 struct BackendProjectNotebookCardsResponse: Codable, Hashable, Sendable {
@@ -5711,6 +5712,7 @@ protocol AccountBackendClient {
     func projectPropertyContext(account: SignedInAccount, address: String) async throws -> BackendProjectPropertyContext
     func researchConversations(account: SignedInAccount) async throws -> [ResearchConversationSummary]
     func researchConversationPage(account: SignedInAccount, limit: Int, cursor: String?, query: String, projectID: String?) async throws -> ResearchConversationListResponse
+    func searchProjectConversations(account: SignedInAccount, projectID: String, query: String) async throws -> ResearchConversationListResponse
     func researchConversation(account: SignedInAccount, conversationID: String) async throws -> ResearchConversation
     func retainInterruptedResearch(account: SignedInAccount, conversationID: String, attempt: ResearchQuestionAttempt, contextRevision: Int) async throws -> ResearchConversation
     func refreshResearchConversation(account: SignedInAccount, conversationID: String) async throws -> ResearchConversation
@@ -6990,6 +6992,10 @@ extension AccountBackendClient {
         // Local/demo clients retain the legacy full-list contract. The live
         // backend overrides this with a bounded server request.
         ResearchConversationListResponse(conversations: try await researchConversations(account: account))
+    }
+
+    func searchProjectConversations(account: SignedInAccount, projectID: String, query: String) async throws -> ResearchConversationListResponse {
+        try await researchConversationPage(account: account, limit: 30, cursor: nil, query: query, projectID: projectID)
     }
 
     func readProfile(account: SignedInAccount) async throws -> AccountProfile { throw URLError(.unsupportedURL) }

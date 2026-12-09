@@ -663,6 +663,16 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         }
     }
 
+    func openHeadingLinkMenu(block: Int) {
+        guard let url = headingLink?(block),
+              let view = mountedText[.init(block: block)]?.view,
+              let window = view.window else { return }
+        let line = view.caretRect(for: view.beginningOfDocument)
+        let anchor = CGRect(x: view.bounds.maxX, y: line.minY, width: 1, height: max(1, line.height))
+        clear()
+        presentHeadingPopover(for: url, from: view, anchor: anchor, in: window)
+    }
+
     private func presentHeadingPopover(for url: URL, from source: UIView, anchor: CGRect, in window: UIWindow) {
         guard headingPopover == nil, var presenter = window.rootViewController else { return }
         while let presented = presenter.presentedViewController { presenter = presented }

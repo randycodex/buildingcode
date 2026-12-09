@@ -666,6 +666,7 @@ struct NativeChapterTextReaderView: View {
                                                 chapterNumber: chapter.chapterNumber, chapterID: chapter.id,
                                                 sectionNumber: sectionMetadata.sectionNumbersBySectionID[sectionID])
                     })
+                    .modifier(headingLinkAccessory(for: group.rows.first))
                     .id(group.id)
                     .modifier(NativeReaderBlockOffsetModifier(blockID: group.id, tracksOffset: true))
                 }
@@ -673,6 +674,14 @@ struct NativeChapterTextReaderView: View {
         } else {
             readerBlocks(displayBlocks, document: document, proxy: proxy, tracksOffsets: true, projectID: projectID, evidence: evidence)
         }
+    }
+
+    private func headingLinkAccessory(for block: NativeReaderDisplayBlock?) -> NativeReaderHeadingLinkAccessory {
+        let index = block.flatMap { block -> Int? in
+            guard block.block.kind == .heading else { return nil }
+            return navigationIndex[block.id]?.displayIndex
+        }
+        return NativeReaderHeadingLinkAccessory(blockIndex: index, selection: scrollState.chapterSelection)
     }
 
     private func savedText(for targetIndex: Int?, projectID: Int64?, evidence: [Int64: [Int64: ReaderEvidenceText]]) -> NativeReaderSavedText {
@@ -737,6 +746,7 @@ struct NativeChapterTextReaderView: View {
             .environment(\.readerDefinitionContext, sectionMetadata.definitionSectionIDs.contains(displayBlock.block.sectionID ?? "") ? nil : chapter.codeSectionID.map {
                 ReaderDefinitionContext(versionFileName: route.sourceURL.path, codeSectionID: $0, chapterNumber: chapter.chapterNumber, chapterID: chapter.id, sectionNumber: needsSectionScope ? sectionMetadata.sectionNumbersBySectionID[displayBlock.block.sectionID ?? ""] : nil)
             })
+            .modifier(headingLinkAccessory(for: tracksOffsets ? displayBlock : nil))
             .id(tracksOffsets ? displayBlock.id : "opening:\(displayBlock.id)")
             .modifier(NativeReaderBlockOffsetModifier(blockID: displayBlock.id, tracksOffset: tracksOffsets))
         }
@@ -4297,6 +4307,33 @@ private final class NativeReaderTextGroupStore: ObservableObject {
         let saved = passage(target)?.highlight(evidence) ?? .none
         savedByTarget[target] = (evidence, saved)
         return saved
+    }
+}
+
+private struct NativeReaderHeadingLinkAccessory: ViewModifier {
+    let blockIndex: Int?
+    let selection: NativeChapterSelectionController
+
+    func body(content: Content) -> some View {
+        if let blockIndex {
+            content.padding(.trailing, 38)
+                .overlay(alignment: .topTrailing) {
+                    Button {
+                        selection.openHeadingLinkMenu(block: blockIndex)
+                    } label: {
+                        Image(systemName: "link")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 38, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Share code link")
+                    .accessibilityIdentifier("reader-heading-link")
+                }
+        } else {
+            content
+        }
     }
 }
 

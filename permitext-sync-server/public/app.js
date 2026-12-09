@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-project-details-v2778";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-project-search-v2779";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261208-project-details-v2778";
+} from "./settings-copy.js?v=20261208-project-search-v2779";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261208-project-details-v2778";
+} from "./offline-storage.js?v=20261208-project-search-v2779";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -5370,29 +5370,23 @@ function readerHeadingLinkButton(reader, section, fragment, chapter) {
     const url = new URL(`https://per.codes/open/section/nyc-${code}/chapter/${number}/${title}`);
     url.searchParams.set("ref", section.id);
     url.hash = fragment;
-    const copied = await copyTextToClipboard(url.href);
-    showShareButtonResult(button, copied ? "Link copied" : "Could not copy link");
-    if (copied) {
-      const icon = button.firstElementChild;
-      icon.style.visibility = "hidden";
-      button.dataset.copied = "true";
-      setTimeout(() => { icon.style.visibility = ""; delete button.dataset.copied; }, 1600);
-    }
+    const copied = await copyTextToClipboard(url.href).catch(() => false);
+    clearTimeout(feedbackTimer);
+    feedback.textContent = copied ? "Link copied" : "Could not copy link";
+    button.title = feedback.textContent;
+    button.toggleAttribute("data-copied", copied);
+    feedbackTimer = setTimeout(() => {
+      button.title = "Copy link";
+      button.removeAttribute("data-copied");
+      feedback.textContent = "";
+    }, 1600);
   };
+  const feedback = document.createElement("span");
+  feedback.className = "sr-only";
+  feedback.setAttribute("role", "status");
+  button.append(feedback);
+  let feedbackTimer;
   return button;
-}
-
-function showShareButtonResult(button, message) {
-  if (!button) return;
-  const originalTitle = button.dataset.defaultTitle || button.title || "Share section";
-  button.dataset.defaultTitle = originalTitle;
-  button.title = message;
-  button.setAttribute("aria-label", message);
-  window.setTimeout(() => {
-    if (!button.isConnected) return;
-    button.title = originalTitle;
-    button.setAttribute("aria-label", originalTitle);
-  }, 1600);
 }
 
 function copyTextFallback(text) {
@@ -8630,7 +8624,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261208-project-details-v2778");
+  return import("/web/account-verification-assets/account-verification.js?v=20261208-project-search-v2779");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -23185,6 +23179,161 @@ function installSearchQueryInputHandlers(panel, searchInstance, input, paneID) {
   });
 }
 
+function installProjectSearch(panel, paneID) {
+  const controls = panel.querySelector(".search-domain");
+  const projectPane = panel.querySelector(".project-search");
+  if (!controls || !projectPane) return;
+  const form = projectPane.querySelector("form");
+  const input = form.querySelector("input");
+  const status = projectPane.querySelector("[role=status]");
+  const results = projectPane.querySelector(".project-search-results");
+  const codes = controls.querySelector('[data-search-domain="codes"]');
+  const projectButton = controls.querySelector('[data-search-domain="project"]');
+  const identity = captureAccountRequest();
+  const workspaceID = activeWorkspaceID;
+  let generation = 0;
+  const projectAvailable = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID &&
+    Boolean(activeAccount() && workspaceProject()) && workspacePrivatePresentationAllowed() &&
+    (!panel.__workspaceAccessGate || panel.__workspaceAccessGate.allowed) &&
+    hasCapability("projects");
+  const reset = () => {
+    generation++;
+    status.textContent = "";
+    results.replaceChildren();
+  };
+  const select = (projectSelected) => {
+    reset();
+    projectPane.hidden = !projectSelected;
+    panel.classList.toggle("is-project-search", projectSelected);
+    projectButton.setAttribute("aria-pressed", String(projectSelected));
+    codes.setAttribute("aria-pressed", String(!projectSelected));
+  };
+  const syncAccess = () => {
+    controls.hidden = !projectAvailable();
+    if (controls.hidden) {
+      select(false);
+      input.value = "";
+    }
+  };
+  codes.addEventListener("click", () => {
+    select(false);
+    panel.querySelector(".search-input").focus();
+  });
+  projectButton.addEventListener("click", () => {
+    if (!projectAvailable()) return;
+    select(true);
+    input.focus();
+  });
+  input.addEventListener("input", reset);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!projectAvailable() || projectPane.hidden) return;
+    reset();
+    const query = input.value.trim();
+    if (query.length < 2) {
+      status.textContent = "Enter at least two characters.";
+      return;
+    }
+    const project = workspaceProject();
+    const projectID = projectDetailKey(project);
+    const attempt = generation;
+    const current = () => panel.isConnected && !projectPane.hidden && attempt === generation &&
+      projectAvailable() && projectDetailKey(workspaceProject()) === projectID;
+    const sources = [];
+    if (hasCapability("notebook")) {
+      sources.push({ title: "Notes", load: () => loadInitialNotebookCardList(project).then(payload => {
+        if (payload.projectID !== projectID) throw accountContextChangedError();
+        const needle = query.toLowerCase();
+        return (payload.cards || []).filter(card => !card.archivedAt &&
+          [card.title, card.plainText].some(value => String(value || "").toLowerCase().includes(needle)));
+      }), open: card => openNotebookNoteColumn(project, card), preview: card => card.plainText });
+    }
+    if (hasCapability("research")) {
+      sources.push({ title: "Assistant", load: () => postResearch("/research/conversations/list",
+        { projectID, q: query, limit: 30, searchMessages: true }).then(({conversations}) => (conversations || []).filter(
+          item => !item.historyHiddenAt && researchConversationInWorkspace(item, projectID))),
+        open: item => openResearchConversation(item.id), preview: item => item.searchSnippet || item.starterQuestion });
+    }
+    sources.push({ title: "Evidence", load: () => findProjectEvidence(project, query),
+      open: item => openSavedItemInReader(item, paneID), preview: projectSearchEvidenceText });
+    status.textContent = "Searching project…";
+    const responses = await Promise.allSettled(sources.map(async source => source.load()));
+    if (!current()) return;
+    const unavailable = [];
+    let count = 0;
+    responses.forEach((response, index) => {
+      const source = sources[index];
+      if (response.status === "rejected") {
+        unavailable.push(source.title);
+        return;
+      }
+      const items = response.value.slice(0, 30);
+      if (!items.length) return;
+      count += items.length;
+      const section = document.createElement("section");
+      const heading = document.createElement("h3");
+      heading.textContent = source.title;
+      section.append(heading);
+      for (const item of items) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "project-search-result";
+        const title = document.createElement("strong");
+        title.textContent = item.title || { Notes: "Untitled note", Assistant: "Assistant conversation",
+          Evidence: `Section ${item.sectionNumber || item.sectionID}` }[source.title];
+        const preview = document.createElement("span");
+        preview.textContent = projectSearchPreview(source.preview(item), query);
+        row.append(title);
+        if (preview.textContent) row.append(preview);
+        row.addEventListener("click", async () => {
+          if (!current() || row.disabled) return;
+          row.disabled = true;
+          try {
+            if (!await source.open(item) && current()) status.textContent = "Could not open this result.";
+          } catch {
+            if (current()) status.textContent = "Could not open this result.";
+          } finally {
+            row.disabled = false;
+          }
+        });
+        section.append(row);
+      }
+      results.append(section);
+    });
+    status.textContent = unavailable.length ? `${unavailable.join(" and ")} could not be searched.`
+      : count === 0 ? "No matches in this project." : "";
+  });
+  syncAccess();
+  if (panel.__workspaceAccessGate) subscribeWorkspaceNodeAccess(controls, panel.__workspaceAccessGate, syncAccess, panel);
+}
+
+function projectSearchEvidenceText(item) {
+  return (item.selectedExcerpts || []).join(" ") || item.previewText || "";
+}
+
+function findProjectEvidence(project, query) {
+  const summary = currentContentSummary();
+  const savedByKey = new Map((summary.savedItems || []).map(item => [savedEvidenceKey(item), item]));
+  const needle = query.toLowerCase();
+  return (summary.projectSections || [])
+    .filter(link => !link.deletedAt && projectSectionBelongsToProject(link, project))
+    .map(link => {
+      const saved = savedByKey.get(savedEvidenceKey(link));
+      return { ...link, title: link.title || saved?.title, sectionNumber: link.sectionNumber || saved?.sectionNumber,
+        chapterID: link.chapterID || saved?.chapterID, chapterNumber: link.chapterNumber || saved?.chapterNumber,
+        codePrefix: link.codePrefix || saved?.codePrefix };
+    })
+    .filter(item => [item.sectionNumber, item.title, projectSearchEvidenceText(item)]
+      .some(value => String(value || "").toLowerCase().includes(needle)));
+}
+
+function projectSearchPreview(value, query) {
+  const text = String(value || "").trim().replace(/\s+/g, " ");
+  const start = Math.max(0, text.toLowerCase().indexOf(query.toLowerCase()) - 48);
+  const end = Math.min(text.length, start + 200);
+  return `${start > 0 ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+}
+
 async function renderSearch(instance, options = {}) {
   const searchInstance = normalizeSearchInstance(instance);
   const hadRetiredFilters = normalizeSearchCodeFilters(searchInstance.codeFilters).length > 0 ||
@@ -23196,6 +23345,7 @@ async function renderSearch(instance, options = {}) {
   const paneID = paneIDForUtilityInstance(searchInstance);
   const panel = document.importNode(searchTemplate.content.firstElementChild, true);
   panel.__workspaceAccessGate = options.accessGate || null;
+  installProjectSearch(panel, paneID);
   const input = panel.querySelector(".search-input");
   const matchControl = panel.querySelector(".search-match-control");
   const matchLabel = panel.querySelector(".search-match-mode");
@@ -43528,7 +43678,10 @@ async function showPublicCitation(sectionID, sharedURL) {
       groupHeading ? [group.headerLine, group.headingLine].filter(Boolean).join(": ") :
       sectionDisplayTitle(section.sectionNumber, section.title);
     const edition = document.createElement("p");
-    edition.textContent = [codeDisplayLabel(section.codePrefix, section.codeVersion), chapter.displayTitle].filter(Boolean).join(" · ");
+    const code = codeDisplayLabel(section.codePrefix, section.codeVersion);
+    const year = researchCodeEdition(section);
+    const label = year === "Current" || code.includes(year) ? code : `${code} (${year})`;
+    edition.textContent = [label, chapter.displayTitle].filter(Boolean).join(" · ");
     article.replaceChildren(edition, title);
     function appendSection(item, showTitle) {
       if (showTitle) {
