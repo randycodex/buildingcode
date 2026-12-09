@@ -143,7 +143,6 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     var resolveText: ((NativeChapterSelectionRange) -> NativeChapterSelectedText)?
     var passageRange: ((NativeChapterSelectionRange) -> NativeChapterSelectionRange?)?
     var askAssistant: (([ResearchSelectionRequest]) -> Void)?
-    var saveToEvidence: (([ResearchSelectionRequest], NativeChapterSelectionRange) -> Bool)?
     var addToNote: ((NativeChapterSelectedText, NativeChapterSelectionRange) -> Bool)?
 
     private lazy var press: UILongPressGestureRecognizer = {
@@ -232,7 +231,6 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         let selection = resolveText?(range)
         let citations = selection?.citations ?? []
         var actions: [UIMenuElement] = []
-        if let save = evidenceAction(for: citations, range: range) { actions.append(save) }
         if let selection, let add = noteAction(for: selection, range: range) { actions.append(add) }
         if let expand = selectPassageAction(for: range, nativeView: view) { actions.append(expand) }
         return ReaderSelectionMenuBuilder.menu(selectedText: selectedText, suggestedActions: actions + suggestedActions) { [weak self] text in
@@ -293,35 +291,12 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         presentSelectionMenu()
     }
 
-    private func evidenceAction(for passages: [ResearchSelectionRequest], range: NativeChapterSelectionRange) -> UIAction? {
-        guard saveToEvidence != nil, !passages.isEmpty else { return nil }
-        return UIAction(title: "Save to Evidence", image: UIImage(systemName: "bookmark")) { [weak self] _ in
-            guard let self, self.saveToEvidence?(passages, range) == true else { return }
-            self.clear()
-        }
-    }
-
     private func noteAction(for text: NativeChapterSelectedText, range: NativeChapterSelectionRange) -> UIAction? {
         guard addToNote != nil, !text.citations.isEmpty,
               text.citations.map(\.selectedText).joined(separator: "\n") == text.text else { return nil }
         return UIAction(title: "Add to Note", image: UIImage(systemName: "note.text.badge.plus")) { [weak self] _ in
             guard let self, self.addToNote?(text, range) == true else { return }
             self.clear()
-        }
-    }
-
-    func showSavedEvidence(_ ranges: [NativeChapterSelectionAddress: [NSRange]]) {
-        guard !ranges.isEmpty else { return }
-        // Install the committed foreground in the mounted text views before
-        // the action clears the selection. SwiftUI reconciles on its next update.
-        for entry in Array(mountedText.values) {
-            guard let view = entry.view, let target = view.chapterSelectionTarget else { continue }
-            let spans = target.localSavedSpans(ranges)
-            guard !spans.isEmpty, let source = view.attributedText else { continue }
-            // Find backgrounds are already installed in the mounted text.
-            let saved = NativeReaderSavedText.applying(to: source, spans: spans,
-                                                       preserveForegroundWithBackground: false)
-            if !source.isEqual(to: saved) { view.attributedText = saved }
         }
     }
 
@@ -867,7 +842,6 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             actions.insert(copy, at: 0)
         }
         guard !finalText.citations.isEmpty else { return UIMenu(children: actions) }
-        if let selection, let save = evidenceAction(for: finalText.citations, range: selection) { actions.append(save) }
         if let selection, let add = noteAction(for: finalText, range: selection) { actions.append(add) }
         if let selection, let expand = selectPassageAction(for: selection) { actions.append(expand) }
         return ReaderSelectionMenuBuilder.menu(selectedText: finalText.text, suggestedActions: actions) { [weak self] _ in

@@ -12,7 +12,7 @@ function actual(name) {
 assert.doesNotMatch(html, /id="open-unassigned"/);
 for (const name of ['buildReaderChapterSection','renderInlineCommentBox','syncReaderNoteBookmarkButtons']) {
   assert.doesNotMatch(actual(name), /savedSectionRecord\(/, 'Reader bookmark controls use current Project membership');
-  assert.match(actual(name), /isSectionSaved\(/);
+  assert.doesNotMatch(actual(name), /persistSectionBookmark\(/);
 }
 
 // Exercise the real save entry point, including its pre-mutation Project gate.
@@ -86,27 +86,6 @@ assert.equal(context.state.localAnnotations[0].noteBody, 'same edition and block
 assert.equal(key(context.state.localAnnotations[0]), key(payload));
 assert.equal(events[0].projectSection.folderID, 'p1');
 assert.equal(events[1], 'annotation', 'Project membership is queued before the note');
-
-// Restored inbox columns retire with their descendants, leaving unrelated
-// Readers, Project panes, notes, and account outbox records intact.
-vm.runInContext(actual('retireUnassignedLayout'), context);
-const layout = {
-  readers: [{ id: 'independent', scrollTop: 357 }, { id: 'derived', savedSourcePaneID: 'utility:saved:inbox' }, { id: 'detailReader' }],
-  utilityInstances: [{ key: 'saved', id: 'inbox', unassignedInbox: true }, { key: 'saved', id: 'project' }, { key: 'sdc', id: 'detail' }],
-  sectionDetails: { detail: payload }, sectionDetailAnchors: { detail: 'utility:saved:inbox' }, searchLinkedReaders: { detail: 'detailReader' },
-  paneOrder: ['reader:independent', 'utility:saved:inbox', 'utility:sdc:detail', 'reader:derived', 'reader:detailReader', 'utility:saved:project'],
-  paneWeights: { 'reader:independent': 800, 'utility:saved:inbox': 600 },
-  utilities: { saved: true }, localAnnotations: [{ noteBody: 'untouched' }], syncOutbox: [{ id: 'untouched' }],
-};
-const original = structuredClone(layout), retired = context.retireUnassignedLayout(layout);
-assert.deepEqual(layout, original, 'Migration does not mutate its source snapshot');
-assert.equal(retired.readers.length, 1); assert.equal(retired.readers[0].scrollTop, 357);
-assert.equal(retired.utilityInstances.length, 1); assert.equal(retired.utilityInstances[0].id, 'project');
-assert.equal(retired.localAnnotations, layout.localAnnotations); assert.equal(retired.syncOutbox, layout.syncOutbox);
-assert.equal(retired.paneOrder.length, 2);
-assert.equal(context.retireUnassignedLayout(retired), retired, 'Migration is idempotent');
-const onlyInbox = context.retireUnassignedLayout({ ...layout, utilityInstances: [layout.utilityInstances[0]] });
-assert.equal(onlyInbox.utilities.saved, false, 'Retired inbox does not recreate a blank Saved pane');
 
 // The real choice dialog prevents duplicate creation and fences late callbacks.
 class Element {

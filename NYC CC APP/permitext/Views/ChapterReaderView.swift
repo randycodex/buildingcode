@@ -155,9 +155,8 @@ struct ChapterReaderView: View {
                         .sourceProblemReporting(sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    ReaderCurrentSectionBookmarkButton(
-                        sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id,
-                        accentColor: accentColor)
+                    ReaderAddSectionToNoteButton(
+                        sectionID: pendingFocusedSectionID ?? selectedJumpSectionID ?? blocks.first?.id)
                 }
             }
 
@@ -560,168 +559,32 @@ struct ChapterReaderView: View {
     }
 }
 
-struct ReaderCurrentSectionBookmarkButton: View {
+struct ReaderAddSectionToNoteButton: View {
     let sectionID: Int64?
-    let accentColor: Color
-    var accessibilityID: String = "reader-current-section-bookmark"
+    var codeVersion: String? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
-    @State private var displayedIsBookmarked = false
-    @State private var bookmarkConfirmation: String?
-    @State private var bookmarkConfirmationTask: Task<Void, Never>?
-    @State private var isFolderPickerOpen = false
-    @State private var pendingFolderIDs: Set<Int64> = []
-    @State private var folderCreationRequest: ReaderBookmarkFolderCreation?
     @State private var notebookHandoff: ReaderNotebookHandoff?
 
     var body: some View {
-        Button {
-            guard let sectionID else { return }
-            let desiredBookmarkState = !displayedIsBookmarked
-            displayedIsBookmarked = desiredBookmarkState
-            displayedIsBookmarked = library.toggleReaderDestinationSave(sectionID: sectionID)
-            if displayedIsBookmarked == desiredBookmarkState {
-                if displayedIsBookmarked {
-                    showBookmarkConfirmation("Saved to \(library.readerSaveDestinationName)")
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
-                } else {
-                    showBookmarkConfirmation(library.readerSaveDestinationProject == nil
-                        ? "Removed from Saved" : "Removed from Project")
-                }
+        if let sectionID, let version = codeVersion ?? library.selectedVersion?.codeVersion, library.hasProjectAccess {
+            Button {
+                let destination = library.notebookDestinationLibrary
+                notebookHandoff = ReaderNotebookHandoff(sectionID: sectionID, codeVersion: version,
+                    projectID: destination.activeProjectID.flatMap { destination.backendProjectID(for: $0) })
+            } label: {
+                ToolbarActionIcon(systemImage: "note.text.badge.plus")
             }
-        } label: {
-            ToolbarActionIcon(systemImage: displayedIsBookmarked ? "bookmark.fill" : "bookmark")
-                .foregroundStyle(displayedIsBookmarked ? accentColor : Color.secondary)
-        }
-        .buttonStyle(.plain)
-        .disabled(sectionID == nil)
-        .accessibilityIdentifier(accessibilityID)
-        .accessibilityLabel(sectionID.map { library.readerSaveActionLabel(sectionID: $0) } ?? "Save passage")
-        .accessibilityValue("\(displayedIsBookmarked ? "Saved" : "Not saved") · \(library.readerSaveDestinationName)")
-        .contextMenu {
-            ReaderSaveDestinationMenuContent()
-            if let sectionID, let version = library.selectedVersion?.codeVersion, library.hasProjectAccess {
-                Button("Add whole section to Note", systemImage: "note.text.badge.plus") {
-                    notebookHandoff = ReaderNotebookHandoff(sectionID: sectionID, codeVersion: version,
-                        projectID: library.activeProjectID.flatMap { library.backendProjectID(for: $0) })
-                }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("reader-add-section-to-note")
+            .accessibilityLabel("Add whole section to Note")
+            .sheet(item: $notebookHandoff) { handoff in
+                let destination = library.notebookDestinationLibrary
+                NotebookSourceHandoffSheet(section: handoff, owner: destination.privateRequestIdentity)
+                    .environmentObject(destination)
             }
-            if let sectionID, library.isBookmarked(sectionID: sectionID) {
-                Divider()
-                Button("Add to Projects") { openFolderPicker() }
-            }
-        }
-        .onAppear { synchronizeState() }
-        .onChange(of: sectionID) { _, _ in synchronizeState() }
-        .onChange(of: library.bookmarkRevision) { _, _ in synchronizeState() }
-        .onChange(of: sectionID.map { library.folderMembership[$0] ?? [] }) { _, _ in synchronizeState() }
-        .onChange(of: library.readerSaveDestination) { _, _ in synchronizeState() }
-        .sheet(item: $notebookHandoff) { handoff in
-            NotebookSourceHandoffSheet(section: handoff, owner: library.privateRequestIdentity)
-                .environmentObject(library)
-        }
-        .sheet(isPresented: $isFolderPickerOpen) {
-            if let sectionID {
-                FolderPickerSheet(
-                    folders: library.folders,
-                    memberFolderIDs: Set(library.folderMembership[sectionID] ?? []),
-                    selectedFolderIDs: $pendingFolderIDs,
-                    canUseProjects: library.hasProjectAccess,
-                    onSave: { folderIDs in
-                        if library.replaceFolderMembership(sectionID: sectionID, folderIDs: folderIDs) {
-                            UINotificationFeedbackGenerator().notificationOccurred(.success)
-                        }
-                    },
-                    onCreateNew: { folderType in
-                        isFolderPickerOpen = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                            folderCreationRequest = ReaderBookmarkFolderCreation(folderType: folderType)
-                        }
-                    },
-                    onRequireProjectAccess: {
-                        library.requireProjectAccess()
-                    }
-                )
-            }
-        }
-        .sheet(item: $folderCreationRequest) { request in
-            FolderEditorSheet(
-                existing: nil,
-                defaultFolderType: request.folderType,
-                onSave: { name, address, description, structuredFacts, colorHex, folderType in
-                    if let folder = library.createFolder(
-                        name: name,
-                        address: address,
-                        description: description,
-                        structuredFacts: structuredFacts,
-                        colorHex: colorHex,
-                        folderType: folderType
-                    ) {
-                        pendingFolderIDs.insert(folder.id)
-                        if let sectionID, library.replaceFolderMembership(sectionID: sectionID, folderIDs: pendingFolderIDs) {
-                            showBookmarkConfirmation("Saved to \(folder.name)")
-                        } else {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                                isFolderPickerOpen = true
-                            }
-                        }
-                    }
-                },
-                onDelete: { }
-            )
-        }
-        .overlay(alignment: .topTrailing) {
-            if let bookmarkConfirmation {
-                Text(bookmarkConfirmation)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.primary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(.regularMaterial, in: Capsule())
-                    .offset(y: -34)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
-        .onDisappear {
-            bookmarkConfirmationTask?.cancel()
-            bookmarkConfirmationTask = nil
-            bookmarkConfirmation = nil
         }
     }
-
-    private func synchronizeState() {
-        displayedIsBookmarked = sectionID.map { library.isSavedToReaderDestination(sectionID: $0) } ?? false
-    }
-
-    private func openFolderPicker() {
-        guard let sectionID else { return }
-        pendingFolderIDs = Set(library.folderMembership[sectionID] ?? [])
-        isFolderPickerOpen = true
-    }
-
-    private func showBookmarkConfirmation(_ message: String) {
-        bookmarkConfirmationTask?.cancel()
-        withAnimation(.easeOut(duration: 0.15)) {
-            bookmarkConfirmation = message
-        }
-        bookmarkConfirmationTask = Task {
-            try? await Task.sleep(for: .milliseconds(1_200))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.15)) {
-                bookmarkConfirmation = nil
-            }
-            bookmarkConfirmationTask = nil
-        }
-    }
-}
-
-private struct ReaderBookmarkFolderCreation: Identifiable {
-    let id = UUID()
-    let folderType: CodeFolderType
 }
 
 private struct ChapterBlockBodyView: View {
@@ -952,24 +815,6 @@ struct ReaderChapterTitle: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(currentSection)
             .accessibilityIdentifier("reader-chapter-title")
-    }
-}
-
-/// One Project selection is shared by Reader, Saved and Research on this device.
-struct ReaderSaveDestinationMenuContent: View {
-    @EnvironmentObject private var library: CodeLibraryViewModel
-
-    var body: some View {
-        ForEach(library.readerSaveDestinationProjects) { project in
-            Button {
-                library.selectReaderSaveDestination(.project(project.clientID))
-            } label: {
-                if library.readerSaveDestinationProject?.clientID == project.clientID {
-                    Label(project.name, systemImage: "checkmark")
-                } else { Text(project.name) }
-            }
-        }
-        Button("New Project…") { library.requestProjectSelection() }
     }
 }
 

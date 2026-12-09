@@ -289,31 +289,12 @@ assert(
   "Reader progressive hydration still downloads the entire chapter without user demand."
 );
 assert(
-  webAppSource.includes("let projectTransitionHubEntry = null;") &&
-    webAppSource.includes('postResearch("/projects/hub/bootstrap", { projectID })') &&
-    webAppSource.includes("entry.accountUserID === account.userID") &&
-    webAppSource.includes("entry.sessionToken === account.sessionToken") &&
-    webAppSource.includes("entry.workspaceID === activeWorkspaceID"),
-  "Project switching does not share one account-, session-, workspace-, and Project-scoped bootstrap."
+  webAppSource.includes('options.foundationScope ? options.foundationScope.read(identity) : loadInitialProjectFoundation(identity)') &&
+    webAppSource.includes('loadInitialNotebookCardList(identity)') &&
+    webAppSource.includes('const reportRequest = (path, values) => { requireCurrentAccountRequest(requestIdentity); return postResearch(path, values); };'),
+  "Notes and Report history must retain their scoped private readers."
 );
-assert(
-  webAppSource.includes("hubPayload?.foundation && hubPayload?.notebook") &&
-    webAppSource.includes('hubPayload?.reports || reportRequest("/reports/history/list", { projectID })') &&
-    webAppSource.includes('const reportRequest = (path, values) => { requireCurrentAccountRequest(requestIdentity); return postResearch(path, values); };') &&
-    webAppSource.includes("foundationPayload = hubPayload.foundation;") &&
-    webAppSource.includes("cardPayload = {\n          ...hubPayload.notebook,"),
-  "Notebook and Report history do not share the Project transition bootstrap payload."
-);
-// Saved now renders synced evidence directly; it no longer needs a foundation
-// request or a share of the Project hub payload to mount its folder context.
-const savedFolderContextSource = webAppSource.slice(
-  webAppSource.indexOf("async function renderSavedFolderContext("),
-  webAppSource.indexOf("\nfunction ", webAppSource.indexOf("async function renderSavedFolderContext("))
-);
-assert(
-  !/postResearch\(|loadInitialProjectFoundation\(|projectTransitionHubPayload\(/.test(savedFolderContextSource),
-  "Saved folder presentation unexpectedly requests Project foundation data."
-);
+await import("./project-foundation-flight-contract.mjs");
 // PERF-11 publishes each project tool independently: a batch Promise.all is
 // no longer sufficient because it can withhold a fast pane behind a slow peer.
 const paneMountSource = webAppSource.slice(
@@ -336,11 +317,6 @@ assert(
 // Execute actual application orchestration as well as the wiring assertion:
 // deferred project-tool completion must preserve ready peers and editor state.
 await import("./workspace-pane-orchestration-contract.mjs");
-assert(
-  webAppSource.includes("settleSavedPanelAfterProjectTransition(paneID, previousPanel)") &&
-    webAppSource.includes('panel.dataset.savedHydrated = "true"'),
-  "Project switching can queue a duplicate hydration for a newly rendered Saved panel."
-);
 assert(
   /async function handleProjectHubBootstrap[\s\S]*?access: \{[\s\S]*?organization: access\.organization[\s\S]*?organizationForClient/.test(appSource),
   "Project Hub bootstrap omits organization identity required by shared Project clients."

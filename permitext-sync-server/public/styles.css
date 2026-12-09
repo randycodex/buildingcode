@@ -3913,7 +3913,6 @@ select option:checked {
   pointer-events: auto;
 }
 
-.inline-bookmark-toggle,
 .inline-note-toggle {
   display: inline-flex;
   min-width: 28px;
@@ -3934,7 +3933,6 @@ select option:checked {
   box-shadow: none;
 }
 
-.inline-bookmark-toggle,
 .inline-note-toggle {
   flex: 0 0 28px;
 }
@@ -3943,15 +3941,11 @@ select option:checked {
   opacity: 0.64;
 }
 
-.inline-bookmark-toggle svg,
 .inline-note-toggle svg {
   width: 15px;
   height: 15px;
 }
 
-.inline-bookmark-toggle:hover,
-.inline-bookmark-toggle:focus-visible,
-.inline-bookmark-toggle.is-saved,
 .inline-note-toggle:hover,
 .inline-note-toggle:focus-visible {
   color: var(--text-primary);
@@ -4623,7 +4617,7 @@ select option:checked {
 .reader-section-heading-row {
   --reader-heading-action-size: 22px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(3, var(--reader-heading-action-size));
+  grid-template-columns: minmax(0, 1fr) repeat(2, var(--reader-heading-action-size));
   align-items: start;
   grid-column: 1 / -1;
   gap: var(--space-1);
@@ -4636,7 +4630,7 @@ select option:checked {
   align-items: center;
 }
 
-.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) {
+.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker) {
   grid-row: 1;
   display: grid;
   width: var(--reader-heading-action-size);
@@ -4651,13 +4645,12 @@ select option:checked {
 
 .reader-section-heading-row > .reader-link-marker { grid-column: 2; }
 .reader-section-heading-row > .reader-section-note-marker { grid-column: 3; }
-.reader-section-heading-row > .reader-section-saved-marker { grid-column: 4; }
 
-.reader-section-heading-row > :is(.reader-section-note-marker, .reader-section-saved-marker)[hidden] {
+.reader-section-heading-row > .reader-section-note-marker[hidden] {
   display: none;
 }
 
-.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker, .reader-section-saved-marker) > svg {
+.reader-section-heading-row > :is(.reader-link-marker, .reader-section-note-marker) > svg {
   width: 18px;
   height: 18px;
 }
@@ -17466,30 +17459,15 @@ body .panel-track > article.workspace-panel .column-group-menu-button.has-group 
 .column-group-choice:has(input:checked) { background: rgba(57,117,110,.22); }
 .column-group-choice:has(input:focus-visible) { outline: none; box-shadow: none; }
 
-.reader-section-heading-row :is(.reader-section-saved-marker, .reader-section-note-marker, .reader-link-marker) {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 140ms ease;
+.reader-section-heading-row > :is(.reader-section-note-marker, .reader-link-marker) {
+  opacity: 1;
+  pointer-events: auto;
   position: relative;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
   cursor: pointer;
-}
-
-.reader-section-heading-row > .reader-link-marker,
-.reader-section-heading-row > .reader-section-saved-marker.is-saved,
-.reader-section-heading-row:is(:hover, :focus-within) :is(.reader-section-saved-marker, .reader-section-note-marker, .reader-link-marker) {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .reader-section-heading-row :is(.reader-section-saved-marker, .reader-section-note-marker, .reader-link-marker) {
-    opacity: 1;
-    pointer-events: auto;
-  }
 }
 
 .bookmark-undo-tray { position: absolute; bottom: 16px; left: 16px; right: 16px; z-index: 20; display: grid; gap: 8px; max-height: 35vh; overflow: auto; }

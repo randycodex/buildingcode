@@ -130,7 +130,7 @@ test("Workspace tool buttons reflect plan access and open columns", () => {
   let pro = true;
   const context = vm.createContext({
     document: { querySelectorAll: () => [] }, syncReaderToolbarButton() {}, syncTopbarProjectToolStates() {},
-    toggleSearchButton: button(), toggleSavedButton: button(), toggleAnalysisButton: button(),
+    toggleSearchButton: button(), toggleAnalysisButton: button(),
     toggleCalculatorButton: button(), toggleArchiveButton: null, toggleWorkboardButton: null,
     state: { utilityInstances: [{ key: "analysis" }], utilities: { analysis: false } },
     isProAccount: () => pro, currentColumnWorkflowView: () => "research"
@@ -145,7 +145,7 @@ test("Workspace tool buttons reflect plan access and open columns", () => {
   context.setUtilityButtonStates();
   assert.equal(context.toggleAnalysisButton["aria-pressed"], "true");
 
-  const buttons = [context.toggleSearchButton, context.toggleSavedButton, context.toggleAnalysisButton, context.toggleCalculatorButton];
+  const buttons = [context.toggleSearchButton, context.toggleAnalysisButton, context.toggleCalculatorButton];
   for (const control of buttons) assert.equal(control.disabled, false);
   pro = false;
   context.setUtilityButtonStates();
@@ -268,4 +268,42 @@ test("New columns and saved layouts remain available from their menus", async ()
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /class="workflow-layout-actions"/);
   assert.match(actual("openWorkspaceContextMenu"), /label: "Saved groups…", run: \(\) => openSavedColumnGroupsMenu/);
+});
+
+test("Restoring an old workspace drops the Evidence column and keeps its Readers", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /id="(?:toggle-saved|saved-template)"/);
+  const context = vm.createContext({ isProAccount: () => true });
+  load(context, "retireEvidenceLayout", "focusUtility", "toggleUtilityPane");
+  assert.equal(await context.focusUtility("saved"), false);
+  assert.equal(await context.toggleUtilityPane("saved"), false);
+
+  const evidence = "utility:saved:old";
+  const readerID = "reader:source";
+  const position = { blockID: "exact-block" };
+  const reader = { id: "source", codeVersion: "2022", scrollPosition: position, sourceAnchorPaneID: evidence };
+  const notes = [{ id: "note-with-citation" }];
+  const restored = context.retireEvidenceLayout({
+    readers: [reader], notebooks: notes,
+    utilityInstances: [{ key: "saved", id: "old" }, { key: "search", id: "lookup" }],
+    utilities: { saved: true, calculator: true },
+    paneOrder: [evidence, readerID], paneWeights: { [evidence]: 300, [readerID]: 600 },
+    pinnedPaneID: evidence, projectHostPaneID: evidence,
+    columnGroups: [
+      { id: "evidence-only", paneIDs: [evidence] },
+      { id: "sources", paneIDs: [evidence, readerID], columns: { [readerID]: { kind: "reader", value: reader } } }
+    ]
+  });
+  assert.deepEqual(Array.from(restored.paneOrder), [readerID]);
+  assert.equal(restored.paneWeights[readerID], 600);
+  assert.equal(restored.pinnedPaneID, "");
+  assert.equal(restored.projectHostPaneID, "");
+  assert.equal(restored.utilities.saved, false);
+  assert.equal(restored.utilities.calculator, true);
+  assert.deepEqual(Array.from(restored.utilityInstances, pane => pane.key), ["search"]);
+  assert.equal(restored.readers[0].sourceAnchorPaneID, undefined);
+  assert.equal(restored.readers[0].scrollPosition, position);
+  assert.equal(restored.notebooks, notes);
+  assert.deepEqual(Array.from(restored.columnGroups, group => group.id), ["sources"]);
+  assert.equal(restored.columnGroups[0].columns[readerID].value.sourceAnchorPaneID, undefined);
 });

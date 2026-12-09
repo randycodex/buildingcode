@@ -139,17 +139,3 @@ console.log('Comment Undo passed: original position, newer edits, new comments, 
 
 // Retained recovery text is scoped to the current account, workspace and exact
 // passage; changing one scope cannot offer another scope's deleted comment.
-const scopedRuntime=vm.createContext({accountRuntimeGeneration:1,activeWorkspaceID:'workspace-a',userID:'account-a',
-  activeAccount:()=>({userID:scopedRuntime.userID}),visibleSyncedTargetKey:target=>[target.codeVersion,target.sectionID,target.blockID].join(':')});
-vm.runInContext('const evidenceCommentUndoStates=new Map();let evidenceCommentUndoScope="";\n'+actual('evidenceCommentUndoState'),scopedRuntime);
-const target={sectionID:'section',codeVersion:'2022',blockID:'paragraph'};
-const history=scopedRuntime.evidenceCommentUndoState(target);
-history.deletions=[{text:'Private recovery text',index:0}];
-assert.equal(scopedRuntime.evidenceCommentUndoState(target),history);
-assert.equal(scopedRuntime.evidenceCommentUndoState({...target,codeVersion:'2014'}).deletions,undefined);
-assert.equal(scopedRuntime.evidenceCommentUndoState({...target,blockID:'another'}).deletions,undefined);
-scopedRuntime.activeWorkspaceID='workspace-b';
-assert.equal(scopedRuntime.evidenceCommentUndoState(target).deletions,undefined);
-scopedRuntime.userID='account-b';
-assert.equal(scopedRuntime.evidenceCommentUndoState(target).deletions,undefined);
-console.log('Retained comment Undo: exact passage/edition, account and workspace isolation passed');

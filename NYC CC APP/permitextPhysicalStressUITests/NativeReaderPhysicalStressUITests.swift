@@ -466,11 +466,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        app.buttons["project-section-overview"].tap()
-        let overviewTabs = element(in: app, identifier: "project-overview-tabs")
-        XCTAssertTrue(overviewTabs.waitForExistence(timeout: 10))
-        let sectionSelectorHeight = overviewTabs.frame.height
-        keepScreenshot(named: "Overview selector height reference", from: app)
         app.buttons["main-tab-reader"].tap()
         let primary = app.buttons["reader-session-primary"]
         let secondary = app.buttons["reader-session-secondary"]
@@ -486,8 +481,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             }, object: nil)], timeout: 20), .completed)
         }
         XCTAssertTrue(browser.waitForExistence(timeout: 15))
-        XCTAssertEqual(primary.frame.height, sectionSelectorHeight, accuracy: 1)
-        XCTAssertEqual(secondary.frame.height, sectionSelectorHeight, accuracy: 1)
+        XCTAssertEqual(primary.frame.height, secondary.frame.height, accuracy: 1)
         XCTAssertFalse(app.buttons["reader-code-picker"].exists)
         keepScreenshot(named: "Compact Reader picker above the tab bar", from: app)
         let tabBar = app.tabBars.firstMatch
@@ -614,7 +608,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(browser.waitForExistence(timeout: 20))
         assertSource("Energy Conservation Code · 2025", in: primary)
         assertSource("Mechanical Code", in: secondary)
-        XCTAssertEqual(primary.frame.height, sectionSelectorHeight, accuracy: 1)
+        XCTAssertEqual(primary.frame.height, secondary.frame.height, accuracy: 1)
         keepScreenshot(named: "Long Reader code name uses its abbreviation and year", from: app)
 
 #endif
@@ -1049,109 +1043,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThan(account.frame.midY, plan.frame.midY)
     }
 
-    func testEvidenceActionsSortAndSelectWithoutExport() throws {
-#if !DEBUG
-        throw XCTSkip("Evidence toolbar uses the isolated Debug fixture.")
-#else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-project-overview-fixture", "--native-project-evidence-toolbar-fixture",
-                               "--native-reader-bookmark-alignment-fixture",
-                               "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                                       "saved-folder-", "Acceptance Project")).firstMatch
-        XCTAssertTrue(project.waitForExistence(timeout: 10))
-        project.tap()
-        let evidence = app.buttons["project-section-evidence"]
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
-        reveal(evidence, in: app)
-        evidence.tap()
-        XCTAssertTrue(app.navigationBars["Evidence"].waitForExistence(timeout: 10))
-        let actions = app.buttons["Sort evidence"]
-        let selectSections = app.buttons["Select sections"]
-        XCTAssertTrue(actions.isHittable)
-        XCTAssertTrue(selectSections.isHittable)
-        XCTAssertLessThan(selectSections.frame.midX, actions.frame.midX)
-        XCTAssertEqual(selectSections.frame.width, actions.frame.width, accuracy: 2)
-        XCTAssertEqual(selectSections.frame.height, actions.frame.height, accuracy: 2)
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-bookmark-"))
-        let title = rows.matching(NSPredicate(format: "label CONTAINS %@", "101.1")).firstMatch
-        let scope = rows.matching(NSPredicate(format: "label CONTAINS %@", "101.2")).firstMatch
-        let intent = rows.matching(NSPredicate(format: "label CONTAINS %@", "101.3")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertTrue(scope.waitForExistence(timeout: 10))
-        XCTAssertTrue(intent.waitForExistence(timeout: 10))
-        XCTAssertLessThan(title.frame.minY, scope.frame.minY)
-        XCTAssertFalse(app.staticTexts["Syncing"].exists)
-        XCTAssertFalse(app.staticTexts["Saved on this device · Waiting to sync"].exists)
-
-        actions.tap()
-        XCTAssertFalse(app.buttons["Export project (3)"].exists)
-        XCTAssertFalse(app.buttons["Code Book"].exists)
-        app.buttons["Title"].tap()
-        XCTAssertLessThan(scope.frame.minY, title.frame.minY)
-        keepScreenshot(named: "Evidence sorted by title with a visible selection button", from: app)
-
-        let dragStart = app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: app.frame.width * 0.8, dy: scope.frame.midY - app.frame.minY))
-        let dragEnd = dragStart.withOffset(CGVector(dx: -app.frame.width * 0.6, dy: 0))
-        dragStart.press(forDuration: 0.05, thenDragTo: dragEnd, withVelocity: .slow, thenHoldForDuration: 0)
-        XCTAssertFalse(app.buttons["Remove from project"].exists)
-        XCTAssertTrue(selectSections.isHittable)
-        selectSections.tap()
-        XCTAssertTrue(scope.isHittable)
-        scope.tap()
-        XCTAssertEqual(app.staticTexts["list-selection-count"].label, "1 selected")
-        XCTAssertFalse(actions.exists)
-        XCTAssertFalse(app.buttons["Export selected passages"].exists)
-        XCTAssertTrue(app.buttons["Remove from project"].isEnabled)
-        keepScreenshot(named: "Evidence selection with removal action", from: app)
-        app.buttons["Select All"].tap()
-        XCTAssertEqual(app.staticTexts["list-selection-count"].label, "3 selected")
-        app.buttons["Deselect All"].tap()
-        XCTAssertEqual(app.staticTexts["list-selection-count"].label, "0 selected")
-        app.buttons["Cancel"].tap()
-        XCTAssertTrue(selectSections.isHittable)
-
-        selectSections.tap()
-        scope.tap()
-        app.buttons["Remove from project"].tap()
-        let undo = app.buttons["Undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 5))
-        XCTAssertFalse(scope.exists)
-        XCTAssertTrue(intent.exists)
-        XCTAssertTrue(title.exists)
-
-        selectSections.tap()
-        title.tap()
-        app.buttons["Remove from project"].tap()
-        XCTAssertFalse(scope.exists)
-        XCTAssertFalse(title.exists)
-        XCTAssertTrue(intent.exists)
-        keepScreenshot(named: "Evidence Undo above the tab bar", from: app)
-
-        undo.tap()
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertTrue(intent.exists)
-        XCTAssertFalse(scope.exists)
-        XCTAssertFalse(undo.exists)
-
-        selectSections.tap()
-        app.buttons["Select All"].tap()
-        let removalStarted = ContinuousClock.now
-        app.buttons["Remove from project"].tap()
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts["No Saved Evidence yet."].exists)
-        XCTAssertFalse(app.staticTexts["Removed from this project."].exists)
-        XCTAssertFalse(app.buttons["Dismiss Undo"].exists)
-        XCTAssertTrue(undo.waitForNonExistence(timeout: 12))
-        XCTAssertGreaterThanOrEqual(removalStarted.duration(to: .now), .seconds(10))
-        XCTAssertEqual(rows.count, 0)
-#endif
-    }
-
     func testProjectFactPinsAreSavedPerProject() throws {
 #if !DEBUG
         throw XCTSkip("Project fact editing uses the isolated Debug fixture.")
@@ -1166,7 +1057,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let closeProject = app.buttons["project-close"]
         let address = app.staticTexts["project-header-address"]
         let occupancy = element(in: app, identifier: "project-summary-occupancy")
-        let overview = app.navigationBars["Overview"]
+        let overview = app.navigationBars["Zoning"]
         let occupancyPin = app.buttons["project-fact-pin-occupancy"]
         let addressPin = app.buttons["project-fact-pin-project-fact:address"]
         func openProject(_ name: String) {
@@ -1175,10 +1066,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(closeProject.waitForExistence(timeout: 10))
         }
         func editFacts() {
-            app.buttons["project-section-overview"].tap()
-            let zoning = element(in: app, identifier: "project-overview-tabs").buttons["Zoning"]
-            XCTAssertTrue(zoning.waitForExistence(timeout: 10))
-            if !zoning.isSelected { zoning.tap() }
+            app.buttons["project-section-zoning"].tap()
+            XCTAssertTrue(overview.waitForExistence(timeout: 10))
             overview.buttons["project-zoning-edit"].tap()
             XCTAssertTrue(addressPin.waitForExistence(timeout: 10))
         }
@@ -1231,8 +1120,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "saved-folder-", "Acceptance Project")).firstMatch
         project.tap()
 
-        for (section, title) in [("overview", "Overview"), ("notebook", "Notes"),
-                                 ("evidence", "Evidence"), ("calculator", "Calculator"), ("reports", "Reports")] {
+        XCTAssertFalse(app.buttons["project-section-evidence"].exists)
+        for (section, title) in [("overview", "Overview"), ("context", "Context"), ("zoning", "Zoning"),
+                                 ("notebook", "Notes"), ("calculator", "Calculator"), ("reports", "Reports")] {
             let card = app.buttons["project-section-\(section)"]
             XCTAssertTrue(card.waitForExistence(timeout: 10))
             reveal(card, in: app)
@@ -1282,10 +1172,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertFalse(element(in: app, identifier: "project-summary-\(field)").exists)
         }
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-section-"))
-        XCTAssertEqual(cards.count, 5)
+        XCTAssertEqual(cards.count, 6)
         XCTAssertFalse(app.buttons["project-section-review"].exists)
-        for (section, title) in [("overview", "Overview"), ("notebook", "Notes"),
-                                 ("evidence", "Evidence"), ("calculator", "Calculator"), ("reports", "Reports")] {
+        XCTAssertFalse(app.buttons["project-section-evidence"].exists)
+        for (section, title) in [("overview", "Overview"), ("context", "Context"), ("zoning", "Zoning"),
+                                 ("notebook", "Notes"), ("calculator", "Calculator"), ("reports", "Reports")] {
             XCTAssertEqual(app.buttons["project-section-\(section)"].label, title)
         }
         let projectName = app.staticTexts["project-workspace-name"]
@@ -1298,7 +1189,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThanOrEqual(projectName.frame.maxY, address.frame.minY)
         XCTAssertLessThan(address.frame.maxY, zoningDistrict.frame.minY)
         XCTAssertEqual(zoningDistrict.frame.minY, zoningMap.frame.minY, accuracy: 1)
-        for (left, right) in [("overview", "notebook"), ("evidence", "calculator")] {
+        for (left, right) in [("overview", "context"), ("zoning", "notebook"), ("calculator", "reports")] {
             let leading = app.buttons["project-section-\(left)"]
             let trailing = app.buttons["project-section-\(right)"]
             XCTAssertTrue(leading.isHittable && trailing.isHittable, "Both cards must be visible without scrolling.")
@@ -1337,23 +1228,22 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         overviewCard.tap()
         let overviewBar = app.navigationBars["Overview"]
         XCTAssertTrue(overviewBar.waitForExistence(timeout: 5))
-        let overviewTabs = element(in: app, identifier: "project-overview-tabs")
-        let contextTab = overviewTabs.buttons["Context"]
-        let factsTab = overviewTabs.buttons["Zoning"]
-        XCTAssertTrue(contextTab.isHittable)
-        XCTAssertTrue(contextTab.isSelected)
-        XCTAssertTrue(factsTab.isHittable)
-        let overviewTabsFrame = overviewTabs.frame
+        XCTAssertTrue(app.staticTexts["project-workspace-name"].isHittable)
+        XCTAssertFalse(app.staticTexts["project-context-text"].exists)
+        overviewBar.buttons.element(boundBy: 0).tap()
+        let contextCard = app.buttons["project-section-context"]
+        contextCard.tap()
+        let contextBar = app.navigationBars["Context"]
+        XCTAssertTrue(contextBar.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["project-context-text"].isHittable)
         XCTAssertEqual(app.tabBars.buttons.count, 4)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
-        let editContext = overviewBar.buttons["project-context-edit"]
+        let editContext = contextBar.buttons["project-context-edit"]
         XCTAssertEqual(editContext.frame.width, editContext.frame.height, accuracy: 1)
         editContext.tap()
         let editor = app.textViews["project-context-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(factsTab.isEnabled, "Save or cancel Context before switching tabs.")
         editor.typeText("Phone edit. ")
         app.buttons["project-context-save"].tap()
         let savedContext = app.staticTexts["project-context-text"]
@@ -1362,61 +1252,50 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.buttons["project-context-edit"].tap()
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.typeText("Discard this draft. ")
-        overviewBar.buttons["Cancel"].tap()
+        contextBar.buttons["Cancel"].tap()
         XCTAssertTrue(savedContext.label.hasPrefix("Phone edit."))
-        keepScreenshot(named: "Overview Context tab", from: app)
-        factsTab.tap()
+        keepScreenshot(named: "Project Context", from: app)
+        contextBar.buttons.element(boundBy: 0).tap()
+        let zoningCard = app.buttons["project-section-zoning"]
+        zoningCard.tap()
+        let zoningBar = app.navigationBars["Zoning"]
+        XCTAssertTrue(zoningBar.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Building"].waitForExistence(timeout: 5))
-        XCTAssertTrue(factsTab.isSelected)
-        XCTAssertEqual(overviewTabs.frame, overviewTabsFrame)
         XCTAssertFalse(savedContext.isHittable)
-        let editZoning = overviewBar.buttons["project-zoning-edit"]
+        let editZoning = zoningBar.buttons["project-zoning-edit"]
         XCTAssertEqual(editZoning.frame.width, editZoning.frame.height, accuracy: 1)
         editZoning.tap()
         let value = app.textFields["project-fact-value-occupancy"]
         reveal(value, in: app)
         XCTAssertTrue(value.waitForExistence(timeout: 5))
         XCTAssertLessThan(app.staticTexts["Occupancy"].frame.midX, value.frame.midX)
-        XCTAssertFalse(contextTab.isEnabled, "Save or cancel Facts before switching tabs.")
         value.tap()
         value.typeText(" phone edit")
-        XCTAssertTrue(overviewBar.buttons["Cancel"].isHittable)
-        overviewBar.buttons["Save"].tap()
+        XCTAssertTrue(zoningBar.buttons["Cancel"].isHittable)
+        zoningBar.buttons["Save"].tap()
         editZoning.tap()
         XCTAssertTrue(value.waitForExistence(timeout: 5))
         XCTAssertTrue((value.value as? String ?? "").contains("phone edit"))
         app.buttons["main-tab-research"].tap()
         XCTAssertTrue(app.buttons["New conversation"].waitForExistence(timeout: 15))
         app.buttons["main-tab-saved"].tap()
-        XCTAssertTrue(overviewBar.buttons["Cancel"].waitForExistence(timeout: 5),
+        XCTAssertTrue(zoningBar.buttons["Cancel"].waitForExistence(timeout: 5),
                       "Returning to Project should restore Facts and its edit mode.")
         value.tap()
         value.typeText(" discard this")
-        overviewBar.buttons["Cancel"].tap()
+        zoningBar.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["Building"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "discard this")).firstMatch.exists)
-        keepScreenshot(named: "Overview Zoning tab", from: app)
+        keepScreenshot(named: "Project Zoning", from: app)
         app.swipeUp()
         keepScreenshot(named: "Overview Zoning scrolled below the header", from: app)
-        overviewBar.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(overviewCard.waitForExistence(timeout: 5))
-        overviewCard.tap()
-        XCTAssertTrue(overviewBar.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Building"].waitForExistence(timeout: 5),
-                      "Reopening Overview should restore Zoning.")
-        contextTab.tap()
+        zoningBar.buttons.element(boundBy: 0).tap()
+        contextCard.tap()
         XCTAssertTrue(savedContext.waitForExistence(timeout: 5))
-        XCTAssertTrue(contextTab.isSelected)
         XCTAssertTrue(savedContext.label.hasPrefix("Phone edit."))
-        overviewBar.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(overviewCard.waitForExistence(timeout: 5))
-        XCTAssertEqual(overviewCard.label, "Overview")
-        overviewCard.tap()
-        XCTAssertTrue(savedContext.waitForExistence(timeout: 5),
-                      "Reopening Overview should restore Context after switching back.")
-        overviewBar.buttons.element(boundBy: 0).tap()
+        contextBar.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(root.waitForExistence(timeout: 5))
-        for (section, title) in [("notebook", "Notes"), ("evidence", "Evidence"), ("reports", "Reports")] {
+        for (section, title) in [("notebook", "Notes"), ("reports", "Reports")] {
             let card = app.buttons["project-section-\(section)"]
             reveal(card, in: app)
             card.tap()
@@ -1464,7 +1343,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                         "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        let contextCard = app.buttons["project-section-overview"]
+        let contextCard = app.buttons["project-section-context"]
         XCTAssertTrue(contextCard.waitForExistence(timeout: 10))
         contextCard.tap()
         app.buttons["project-context-edit"].tap()
@@ -1490,14 +1369,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
-    func testCalculatorAndSavedEvidenceOpenProjectAssistant() throws {
+    func testCalculatorOpensProjectAssistant() throws {
 #if !DEBUG
         throw XCTSkip("Project Assistant acceptance uses the isolated Debug fixture.")
 #else
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
             "--native-project-calculator-fixture", "--native-project-overview-fixture",
-            "--native-project-evidence-toolbar-fixture", "--permitext-disable-clerk"]
+            "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
@@ -1524,21 +1403,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 code reference"].exists)
         keepScreenshot(named: "Calculator Assistant with referenced source and editable question", from: app)
 
-        app.buttons["main-tab-saved"].tap()
-        let calculatorBar = app.navigationBars["Calculator"]
-        if calculatorBar.exists { calculatorBar.buttons.firstMatch.tap() }
-        let evidence = app.buttons["project-section-evidence"]
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
-        reveal(evidence, in: app)
-        evidence.tap()
-        let select = app.buttons["Select sections"]
-        XCTAssertTrue(select.waitForExistence(timeout: 10))
-        select.tap()
-        app.buttons["Select All"].tap()
-        app.buttons["Ask Assistant about selected evidence"].tap()
-        XCTAssertTrue(element(in: app, identifier: "research-selected-evidence").waitForExistence(timeout: 18), app.debugDescription)
-        XCTAssertTrue(app.staticTexts["2 code references"].waitForExistence(timeout: 15))
-        keepScreenshot(named: "Selected Evidence opens project Assistant", from: app)
 #endif
     }
 
@@ -1663,8 +1527,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
             "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        app.buttons["project-section-overview"].tap()
-        app.buttons["Zoning"].tap()
+        app.buttons["project-section-zoning"].tap()
         let sourceToggle = app.buttons["Source information"]
         let sourceDetails = app.staticTexts["Synthetic fixture"]
         let taxLotLabel = app.staticTexts["Tax Lot Area"]
@@ -1698,7 +1561,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "Zoning fact labels and values", from: app)
 
         let edit = app.buttons["project-zoning-edit"]
-        let overviewBar = app.navigationBars["Overview"]
+        let overviewBar = app.navigationBars["Zoning"]
         edit.tap()
         let taxLotEditor = app.textFields["project-fact-value-tax-lot-area"]
         let borough = app.textFields["project-fact-value-project-fact:borough"]
@@ -1831,8 +1694,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Structured Facts (")).firstMatch.exists)
         for (identifier, title) in [
             ("project-section-overview", "Overview"),
-            ("project-section-notebook", "Notes"),
-            ("project-section-research-history", "Research History")
+            ("project-section-context", "Context"),
+            ("project-section-zoning", "Zoning"),
+            ("project-section-notebook", "Notes")
         ] {
             let section = element(in: app, identifier: identifier)
             reveal(section, in: app)
@@ -1841,7 +1705,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10),
                           "\(title) should push a titled destination onto the navigation stack.")
             XCTAssertFalse(projectRoot.isHittable, "The Project page must be behind the destination.")
-            if title == "Overview" {
+            if title == "Context" {
                 let context = app.staticTexts["project-context-text"]
                 XCTAssertTrue(context.exists)
                 XCTAssertEqual(context.label, "Phase 3 entitled Research acceptance")
@@ -1864,14 +1728,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             app.navigationBars[title].buttons.element(boundBy: 0).tap()
             XCTAssertTrue(projectRoot.waitForExistence(timeout: 10))
         }
-        let contextLink = element(in: app, identifier: "project-section-overview")
+        let contextLink = element(in: app, identifier: "project-section-context")
         reveal(contextLink, in: app)
         contextLink.tap()
         let reopenedContext = app.staticTexts["project-context-text"]
         XCTAssertTrue(reopenedContext.waitForExistence(timeout: 5))
         XCTAssertTrue(reopenedContext.label.contains("Updated on iPhone."),
                       "Saved context must survive leaving and reopening the screen.")
-        app.navigationBars["Overview"].buttons.element(boundBy: 0).tap()
+        app.navigationBars["Context"].buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let allSaved = element(in: app, identifier: "all-saved-link")
         reveal(allSaved, in: app)
@@ -4094,190 +3958,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         dismissDefinitionCard(card, in: app)
     }
 
-    func testProjectEvidenceOpensSeparateChapterAndPreservesReaderPosition() throws {
-        let app = launchFixtureProjectReader()
-        XCTAssertTrue(app.buttons["chapter-sections-toolbar"].isHittable)
-        XCTAssertTrue(app.buttons["Search this chapter"].isHittable)
-        let passage = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "Refer to Chapter 1 of Title 28")).firstMatch
-        XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        let startY = passage.frame.minY
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.70))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.53)),
-                   withVelocity: .slow, thenHoldForDuration: 0)
-        let originalY = passage.frame.minY
-        XCTAssertTrue(passage.isHittable)
-        XCTAssertGreaterThan(startY - originalY, 30, "The main Reader must be scrolled before opening the preview.")
-
-        app.buttons["main-tab-saved"].tap()
-        let evidence = app.buttons["project-section-evidence"]
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10), app.debugDescription)
-        evidence.tap()
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                                   "project-bookmark-", "101.2")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
-        row.tap()
-        let openReader = app.buttons["evidence-open-in-reader"]
-        XCTAssertTrue(openReader.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        openReader.tap()
-        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 20), app.debugDescription)
-        let scope = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "The provisions of this code shall apply")).firstMatch
-        XCTAssertTrue(scope.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.buttons["Comments"].exists)
-        XCTAssertFalse(app.buttons["Passage options"].exists)
-        XCTAssertTrue(app.buttons["chapter-sections-toolbar"].isHittable)
-        let find = openEvidenceChapterFind(in: app)
-        find.typeText("fire")
-        XCTAssertTrue(app.buttons["Show chapter matches"].waitForExistence(timeout: 10))
-        app.buttons["Close chapter find"].tap()
-        XCTAssertTrue(waitForNonexistence(find))
-        app.buttons["main-tab-reader"].tap()
-        XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        XCTAssertEqual(passage.frame.minY, originalY, accuracy: 5)
-
-        let folderTab = app.buttons["main-tab-saved"]
-        folderTab.tap()
-        XCTAssertTrue(scope.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        folderTab.tap()
-        XCTAssertTrue(openReader.wait(for: \.isHittable, toEqual: true, timeout: 15))
-        XCTAssertFalse(element(in: app, identifier: "native-reader-ready").isHittable)
-        folderTab.tap()
-        XCTAssertTrue(waitForNonexistence(openReader))
-        XCTAssertTrue(app.navigationBars["Evidence"].waitForExistence(timeout: 10))
-        XCTAssertTrue(row.isHittable)
-        folderTab.tap()
-        XCTAssertTrue(evidence.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        folderTab.tap()
-        XCTAssertTrue(element(in: app, identifier: "projects-root").waitForExistence(timeout: 10))
-    }
-
-    func testProjectEvidenceOpensSavedPassageAndDismisses() {
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-            "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        app.buttons["project-section-evidence"].tap()
-        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-            "project-bookmark-", "101.4.6")).firstMatch
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
-        evidence.tap()
-
-        let back = app.buttons["project-evidence-back"]
-        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        // This fixture saved the whole provision, without an excerpt.
-        let heading = app.staticTexts["passage-section-title"]
-        XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 20), app.debugDescription)
-        XCTAssertTrue(heading.label.contains("101.4.6 Energy"))
-        XCTAssertGreaterThan(heading.frame.minY, back.frame.maxY, "The saved heading must start below the toolbar.")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(
-            format: "label CONTAINS %@", "Conservation Code shall apply")).firstMatch.exists)
-        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(
-            format: "label CONTAINS %@", "Section BC 102: Applicability")).firstMatch.exists)
-        XCTAssertFalse(element(in: app, identifier: "native-reader-ready").exists, "The preview must not open the chapter.")
-        assertReaderActionAtTopTrailingCorner(app.buttons["evidence-open-in-reader"], beside: back, in: app)
-        assertEvidenceReaderHasNoChapterTools(in: app)
-        XCTAssertTrue(app.buttons["main-tab-reader"].isHittable, "The bottom menu should stay accessible.")
-        keepScreenshot(named: "Full-screen saved Evidence", from: app)
-
-        let leftward = app.coordinate(withNormalizedOffset: CGVector(dx: 0.76, dy: 0.42))
-        leftward.press(forDuration: 0.05, thenDragTo: leftward.withOffset(CGVector(dx: -app.frame.width * 0.48, dy: 0)),
-                       withVelocity: .fast, thenHoldForDuration: 0)
-        XCTAssertTrue(back.isHittable, "A leftward swipe leaves Evidence open.")
-
-        swipeBackFromBody(in: app)
-        XCTAssertTrue(waitForNonexistence(back))
-        XCTAssertTrue(evidence.isHittable, "Closing should return to the same Evidence row.")
-        evidence.tap()
-        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        back.tap()
-        XCTAssertTrue(waitForNonexistence(back))
-        XCTAssertTrue(evidence.isHittable)
-    }
-
-    func testEvidencePreviewShowsOnlyTheSavedExcerptAndOpensItsChapter() throws {
-#if !DEBUG
-        throw XCTSkip("Requires the isolated Debug account fixture.")
-#else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-reader-evidence-excerpt-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                         "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        app.buttons["project-section-evidence"].tap()
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                                   "project-bookmark-", "101.1")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
-        let excerpt = app.staticTexts["evidence-passage-excerpt-0"]
-        XCTAssertTrue(excerpt.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        XCTAssertEqual(excerpt.label, "All section numbers in this code shall be deemed to be preceded by the designation \"BC\".")
-        XCTAssertFalse(element(in: app, identifier: "native-reader-ready").exists)
-        app.buttons["evidence-open-in-reader"].tap()
-        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 20))
-        let matched = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
-                                                       "designation \"BC\".", "Saved text")).firstMatch
-        XCTAssertTrue(matched.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-#endif
-    }
-
-    func testEvidenceShowsSavedChapterSevenPassageTitle() {
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-reader-evidence-compact-header-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-            "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        app.buttons["project-section-evidence"].tap()
-        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-            "project-bookmark-", "702.1")).firstMatch
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
-        evidence.tap()
-
-        let back = app.buttons["project-evidence-back"]
-        let title = app.staticTexts["passage-section-title"]
-        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        XCTAssertTrue(title.label.contains("702.1 Definitions"))
-        XCTAssertTrue(app.buttons["evidence-open-in-reader"].isHittable)
-        keepScreenshot(named: "Evidence Chapter 7 passage preview", from: app)
-        back.tap()
-        XCTAssertTrue(waitForNonexistence(back))
-        XCTAssertTrue(evidence.isHittable)
-    }
-
-    func testEvidenceCanOpenItsChapterInHTMLReader() throws {
-#if !DEBUG
-        throw XCTSkip("The HTML Reader test requires the isolated Debug fixture.")
-#else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-reader-evidence-context-fixture", "--permitext-disable-clerk",
-                               "--native-reader-rollout-stage", "disabled"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-            "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        app.buttons["project-section-evidence"].tap()
-        let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-            "project-bookmark-", "101.4.6")).firstMatch
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10))
-        evidence.tap()
-        let openReader = app.buttons["evidence-open-in-reader"]
-        XCTAssertTrue(openReader.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        XCTAssertFalse(app.webViews.firstMatch.exists)
-        openReader.tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
-        keepScreenshot(named: "HTML chapter opened from the Evidence preview", from: app)
-        let find = openEvidenceChapterFind(in: app)
-        find.typeText("101.4.6")
-        XCTAssertTrue(app.buttons["Show chapter matches"].wait(for: \.isEnabled, toEqual: true, timeout: 20))
-#endif
-    }
-
     private func openEvidenceChapterFind(in app: XCUIApplication) -> XCUIElement {
         app.buttons["Search this chapter"].tap()
         let field = app.textFields["Find in this chapter"]
@@ -4406,50 +4086,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             return (0.25...0.53).contains(position)
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: landsWithContext, object: nil)], timeout: 8), .completed)
-    }
-
-    func testReaderSavedColorAndSelectionOnlyActions() {
-        let app = launchFixtureProjectReader()
-        let passage = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "The other codes listed")).firstMatch
-        reveal(passage, in: app)
-        // A grouped heading can be hittable while its paragraph is under the
-        // floating tab bar. Bring the gesture coordinates into the reading area.
-        let visibleBottom = app.frame.maxY - app.frame.height * 0.23
-        for _ in 0..<4 where passage.frame.maxY > visibleBottom {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.71))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.42))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
-        }
-        XCTAssertTrue(passage.isHittable)
-        XCTAssertLessThan(passage.frame.maxY, visibleBottom)
-        XCTAssertGreaterThan(passage.frame.maxY, app.frame.minY + app.frame.height * 0.20)
-        XCTAssertTrue(passage.identifier.hasPrefix("native-reader-text-group-"), "Exercise selection in the grouped passage.")
-        let left = passage.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.70))
-        let right = passage.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.70))
-        right.press(forDuration: 0.05, thenDragTo: left)
-        XCTAssertFalse(app.buttons["Ask Assistant about this passage"].exists)
-        left.press(forDuration: 0.65)
-        let expand = app.menuItems["Select Passage"].firstMatch
-        XCTAssertTrue(expand.waitForExistence(timeout: 5), app.debugDescription)
-        expand.tap()
-        let save = app.menuItems["Save to Evidence"].firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 5), app.debugDescription)
-        save.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "Saved text"), object: passage)], timeout: 10), .completed)
-        // Observe the passage long enough for local persistence and the fixture's
-        // asynchronous refresh to finish. Either can invalidate a new highlight.
-        let deadline = ContinuousClock.now + .seconds(3)
-        repeat {
-            guard (passage.value as? String)?.contains("Saved text") == true else {
-                XCTFail("The saved highlight disappeared while this passage was still open.")
-                return
-            }
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
-        } while ContinuousClock.now < deadline
-        app.buttons["main-tab-saved"].tap()
-        app.buttons["main-tab-reader"].tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "Saved text"), object: passage)], timeout: 10), .completed)
-        keepScreenshot(named: "Evidence selection after returning to grouped Reader", from: app)
     }
 
     func testReaderBookmarkProjectCycle() {
@@ -6199,53 +5835,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(account.waitForExistence(timeout: 10))
     }
 
-    func testFirstSaveCreatesProjectAndReopensSavedSection() {
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        let bookmark = element(in: app, identifier: bookmarkIdentifier)
-        XCTAssertTrue(bookmark.waitForExistence(timeout: 15))
-        bookmark.tap()
-        let add = app.alerts.buttons["Add to Project"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
-        add.tap()
-        let newProject = app.buttons["New project"]
-        XCTAssertTrue(newProject.waitForExistence(timeout: 10))
-        keepScreenshot(named: "Optional project assignment", from: app)
-        newProject.tap()
-        let name = app.textFields["e.g. Bronx R-2 Passive House"]
-        XCTAssertTrue(name.waitForExistence(timeout: 10))
-        XCTAssertTrue(element(in: app, identifier: "project-editor-address").exists)
-        name.tap()
-        name.typeText("First saved section")
-        XCTAssertEqual(name.value as? String, "First saved section", "Keyboard input must reach the project name before saving.")
-        XCTAssertFalse(app.buttons["Save"].isEnabled, "A project name alone is insufficient.")
-        let address = element(in: app, identifier: "project-editor-address")
-        address.tap()
-        address.typeText("   ")
-        XCTAssertFalse(app.buttons["Save"].isEnabled, "Whitespace is not a project address.")
-        address.typeText("100 Synthetic Fixture Street")
-        XCTAssertTrue(app.buttons["Save"].isEnabled, "Description is optional.")
-        XCTAssertTrue(element(in: app, identifier: "project-editor-description").exists)
-        XCTAssertFalse(app.buttons["Details (optional)"].exists)
-        keepScreenshot(named: "Project required address and visible optional description", from: app)
-        app.buttons["Save"].tap()
-        XCTAssertTrue(waitForNonexistence(name))
-        XCTAssertTrue(bookmark.isHittable)
-        XCTAssertEqual(bookmark.value as? String, "Saved")
-        app.buttons["main-tab-saved"].tap()
-        let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "First saved section")).firstMatch
-        XCTAssertTrue(project.waitForExistence(timeout: 10))
-        project.tap()
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-bookmark-")).firstMatch
-        reveal(row, in: app)
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "New project must contain the section immediately.")
-        row.tap()
-        XCTAssertTrue(app.buttons["Remove from Saved"].waitForExistence(timeout: 15))
-        keepScreenshot(named: "First save reopened from new project", from: app)
-    }
-
     func testSignInFromAccountPresentsClerkAfterDismissingSettings() throws {
         let app = XCUIApplication()
         app.launch()
@@ -6386,11 +5975,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(passage.wait(for: \.isHittable, toEqual: true, timeout: 10))
         try selectReaderText(in: app, from: ("provisions", "The provisions of the"), through: ("manufacturing", "The manufacturing"))
         XCTAssertTrue(app.menuItems.firstMatch.waitForExistence(timeout: 8), app.debugDescription)
-        let save = revealReaderMenuItem("Save to Evidence", in: app)
-        XCTAssertTrue(save.isHittable, app.debugDescription)
-        save.tap()
-        XCTAssertTrue(app.alerts["Upgrade to Pro"].waitForExistence(timeout: 10))
-        app.alerts.buttons["Not Now"].tap()
+        XCTAssertFalse(app.menuItems["Save to Evidence"].exists)
+        XCTAssertFalse(app.menuItems["Add to Note"].exists)
+        passage.tap()
         let resumedReader = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: app.buttons["search-passage-back"])
         XCTAssertEqual(XCTWaiter.wait(for: [resumedReader], timeout: 5), .completed)
         app.buttons["search-passage-back"].tap()
@@ -6698,6 +6285,32 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testReaderAddsWholeSectionDirectlyToNote() throws {
+#if !DEBUG
+        throw XCTSkip("Reader Note insertion uses the isolated project fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-calculator-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                        "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        openFixtureBuildingChapterOne(in: app)
+
+        let addToNote = app.buttons["reader-add-section-to-note"]
+        XCTAssertTrue(addToNote.wait(for: \.isHittable, toEqual: true, timeout: 20))
+        XCTAssertFalse(app.buttons["reader-current-section-bookmark"].exists)
+        addToNote.tap()
+        let confirm = app.buttons["research-add-to-notebook-confirm"]
+        XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 15))
+        confirm.tap()
+        let body = nativeNotebookBody(in: app)
+        XCTAssertTrue(body.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "§ 101.1")).firstMatch.exists)
+#endif
+    }
+
     func testReaderSelectionAddsOnlySelectedExcerptsToNote() throws {
 #if !DEBUG
         throw XCTSkip("Reader Note insertion uses the isolated project fixture.")
@@ -6768,79 +6381,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let original = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
         XCTAssertTrue(appended.hasPrefix(original))
         for excerpt in selected { XCTAssertTrue(appended.dropFirst(original.count).contains(excerpt)) }
-#endif
-    }
-
-    func testChapterSelectionSavesBothCitedExcerptsToProjectEvidence() throws {
-#if !DEBUG
-        throw XCTSkip("Chapter selection uses the isolated project fixture.")
-#else
-        let app = XCUIApplication()
-        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture", "--permitext-disable-clerk"]
-        app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                                       "saved-folder-", "Acceptance Project")).firstMatch
-        XCTAssertTrue(project.waitForExistence(timeout: 10))
-        project.tap()
-        XCTAssertTrue(element(in: app, identifier: "project-folder-root").waitForExistence(timeout: 10))
-        openFixtureBuildingChapterOne(in: app)
-
-        func paragraph(containing text: String) -> XCUIElement {
-            app.textViews.matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", text, text)).firstMatch
-        }
-        let first = paragraph(containing: "This code shall be known")
-        let second = paragraph(containing: "The provisions of this code shall apply")
-        XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        if !second.isHittable {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.70))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.54)),
-                       withVelocity: .slow, thenHoldForDuration: 0)
-        }
-        XCTAssertTrue(first.isHittable && second.isHittable)
-        XCTAssertTrue([first, second].contains { $0.identifier.hasPrefix("native-reader-text-group-") },
-                      "Exercise cross-provision selection with grouped text.")
-        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.5))
-        let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
-        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
-
-        XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
-        let save = revealReaderMenuItem("Save to Evidence", in: app)
-        XCTAssertTrue(save.isHittable, app.debugDescription)
-        save.tap()
-
-        app.buttons["main-tab-saved"].tap()
-        let evidence = app.buttons["project-section-evidence"]
-        XCTAssertTrue(evidence.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertEqual(evidence.label, "Evidence")
-        reveal(evidence, in: app)
-        evidence.tap()
-        XCTAssertTrue(app.navigationBars["Evidence"].waitForExistence(timeout: 10))
-
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-bookmark-"))
-        let title = rows.matching(NSPredicate(format: "label CONTAINS %@", "101.1")).firstMatch
-        let scope = rows.matching(NSPredicate(format: "label CONTAINS %@", "101.2")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10) && scope.exists, app.debugDescription)
-        XCTAssertFalse(title.label.contains("This code shall be known"), title.label)
-        XCTAssertTrue(title.label.contains("designation \"BC\"."), title.label)
-        XCTAssertTrue(scope.label.contains("101.2 Scope.") && scope.label.contains("The provisions"), scope.label)
-        title.tap()
-        let excerpt = app.staticTexts["evidence-passage-excerpt-0"]
-        XCTAssertTrue(excerpt.wait(for: \.isHittable, toEqual: true, timeout: 20))
-        XCTAssertTrue(excerpt.label.contains("designation \"BC\"."))
-        XCTAssertFalse(excerpt.label.contains("This code shall be known"))
-        XCTAssertFalse(element(in: app, identifier: "native-reader-ready").exists)
-        app.buttons["evidence-open-in-reader"].tap()
-        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 20), app.debugDescription)
-        let savedParagraph = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
-                                                              "designation \"BC\".", "Saved text")).firstMatch
-        XCTAssertTrue(savedParagraph.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.buttons["Passage options"].exists)
-        XCTAssertFalse(app.buttons["Saved passage"].exists)
-        XCTAssertTrue(app.buttons["Search this chapter"].isHittable)
-        let neighboringProvision = paragraph(containing: "Refer to Chapter 1 of Title 28")
-        reveal(neighboringProvision, in: app)
-        XCTAssertTrue(neighboringProvision.isHittable, "The saved passage opens in the full chapter.")
 #endif
     }
 

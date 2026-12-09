@@ -37,7 +37,6 @@ vm.runInContext('reconcileProjectWorkspaces(); reconcileProjectWorkspaces();',co
 assert.equal(context.workspaceRegistry.workspaces.length,3,'migration must be idempotent');
 assert.equal(storage.size,2);
 context.activeWorkspaceID='project:a';
-assert.equal(vm.runInContext('scopeSavedInstanceToWorkspace({selectedFolderID:"b"}).selectedFolderID',context),'a');
 const alpha=JSON.parse(storage.get('project:a'));
 assert.equal(alpha.projectDetails[0].id,'a');
 assert.deepEqual(alpha.utilityInstances,[],'New Project workspaces do not seed Evidence or other default columns');
@@ -112,6 +111,4 @@ assert.ok(context.workspaceRegistry.workspaces.some(w=>w.id==='project:a'), 'ret
 // A retained legacy inbox can no longer override the selected Project.
 context.activeWorkspaceID = 'project:a';
 projects.push({id:'a',name:'Alpha',folderType:'project'});
-assert.equal(vm.runInContext('scopeSavedInstanceToWorkspace({unassignedInbox:true,selectedFolderID:"b"}).selectedFolderID',context),'a');
-assert.equal(vm.runInContext('scopeSavedInstanceToWorkspace({unassignedInbox:true}).organizeUnassigned',context),false);
 console.log('Project-only navigation and retired inbox preference normalization passed.');

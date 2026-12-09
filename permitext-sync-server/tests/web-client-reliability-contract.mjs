@@ -78,8 +78,6 @@ assert(
     syncReconciliation.includes("await renderUtilityWorkspace({") &&
     syncReconciliation.includes("skipDeletedProjectCleanup: true") &&
     syncReconciliation.includes("await refreshBlankSearchHistoryPanes()") &&
-    syncReconciliation.includes("workspacePaneHasFocusedEditor(paneID)") &&
-    /refreshSavedPanelInPlace\(paneID,\s*\{[\s\S]*?reconcileProjectStudio:\s*false[\s\S]*?preserveProjectChrome:\s*true[\s\S]*?reuseVerifiedSync:\s*true/.test(syncReconciliation) &&
     syncReconciliation.includes("refreshMountedProjectChrome(projectReconciliation.detail)") &&
     syncReconciliation.includes("updateOpenProjectSyncWarning(projectReconciliation)"),
   "Foreground sync must reconcile safe surfaces without replacing mounted Project editors."

@@ -1,5 +1,5 @@
 // Guidance appears after an explicit composer interaction, never automatic focus.
-export function bindAssistantComposerHint({ form, composerBox, input, hasReader, hasPassage = () => false, openReader, openSavedEvidence, onError }) {
+export function bindAssistantComposerHint({ form, composerBox, input, hasReader, hasPassage = () => false, openReader, onError }) {
   const doc = form.ownerDocument;
   const hint = doc.createElement('div');
   hint.className = 'assistant-composer-hint';
@@ -47,7 +47,6 @@ export function bindAssistantComposerHint({ form, composerBox, input, hasReader,
       : 'Choose a passage to begin.';
     actions.replaceChildren();
     if (!readerOpen) actions.append(action('Open Reader', openReader));
-    actions.append(action('Saved Evidence', openSavedEvidence));
     hint.hidden = false;
     describe(true);
     if (controller) return;

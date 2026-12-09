@@ -1890,15 +1890,9 @@ private struct PermitextTabNavigation: View {
     @Namespace private var projectTileNamespace
     @State private var showsCodeLibrary = false
     @State private var projectHomePath = NavigationPath()
-    @State private var evidenceChapterFindOwner: UUID?
     @State private var presentsLibraryAccount = false
     var researchCacheDirectoryURL: URL? = nil
     var filterDefaults: UserDefaults = .standard
-
-    private struct ProjectEvidenceDestination: Hashable {
-        let bookmark: BookmarkedSection
-        let folderID: Int64
-    }
 
     private struct ProjectDestination: Identifiable {
         let id: Int64
@@ -1996,13 +1990,6 @@ private struct PermitextTabNavigation: View {
                                 .toolbar {
                                     ToolbarItem(placement: .topBarLeading) { closeProjectButton }
                                 }
-                                .navigationDestination(for: ProjectEvidenceDestination.self) { destination in
-                                    destination.bookmark.chapterReader(in: destination.folderID, library: library)
-                                        .environment(\.readerChapterFindOwner, $evidenceChapterFindOwner)
-                                        .environment(\.readerControlsClearance, evidenceChapterFindOwner == nil ? 0 :
-                                            CodeScreenMetrics.bottomControlHeight + CodeScreenMetrics.readerControlsTopPadding +
-                                                CodeScreenMetrics.bottomControlTabBarGap)
-                                }
                         }
                         .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() }
                     }
@@ -2020,9 +2007,6 @@ private struct PermitextTabNavigation: View {
                     ProjectFolderNavigation(path: $projectHomePath,
                                             selectedIconColor: PlatformColor(hex: $0.colorHex),
                                             close: { library.closeProjectWorkspace() })
-                },
-                onOpenEvidenceInReader: { bookmark, folderID in
-                    projectHomePath.append(ProjectEvidenceDestination(bookmark: bookmark, folderID: folderID))
                 }
             )
         }
@@ -2377,7 +2361,6 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     var isCodeLibrary = false
     var waitsForSecondaryReader = false
     var projectNavigation: ProjectFolderNavigation? = nil
-    var onOpenEvidenceInReader: ((BookmarkedSection, Int64) -> Void)? = nil
 
     private var secondaryIsReady: Bool { !waitsForSecondaryReader || isSecondaryReaderReady }
 
@@ -2469,8 +2452,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     }
 
     private var projectContent: some View {
-        ReaderCardPresentation(projectNavigation: projectNavigation,
-                               onOpenEvidenceInReader: onOpenEvidenceInReader) { saved }
+        ReaderCardPresentation(projectNavigation: projectNavigation) { saved }
     }
 
     private var readerContent: some View {

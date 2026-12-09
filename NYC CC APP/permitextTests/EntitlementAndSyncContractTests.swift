@@ -5478,7 +5478,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertEqual(result.rowsByFolderID[folder.id]?.first?.title, "Fire resistance")
     }
 
-    func testPhaseSevenCurrentSectionBookmarkControlReplacesParagraphSwipeImplementations() throws {
+    func testReaderUsesNotesInsteadOfBookmarkControls() throws {
         let currentSectionControl = ReaderCurrentSectionBookmarkButton(
             sectionID: nil,
             accentColor: .orange
@@ -5515,17 +5515,12 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertFalse(htmlSource.contains("nyccc-swipe-bookmark"))
         XCTAssertFalse(htmlSource.contains("action: 'toggleBookmark'"))
         XCTAssertFalse(chapterSource.contains("ParagraphBookmarkSwipeModifier"))
-        XCTAssertTrue(chapterSource.contains("struct ReaderCurrentSectionBookmarkButton"))
-        XCTAssertTrue(chapterSource.contains("let desiredBookmarkState = !displayedIsBookmarked"))
-        XCTAssertTrue(chapterSource.contains("if displayedIsBookmarked == desiredBookmarkState"))
-        XCTAssertTrue(chapterSource.contains("showBookmarkConfirmation(\"Saved to \\(library.readerSaveDestinationName)\")"))
-        XCTAssertTrue(chapterSource.contains("\"Removed from Saved\" : \"Removed from Project\""))
-        XCTAssertTrue(chapterSource.contains("Task.sleep(for: .milliseconds(1_200))"))
-        XCTAssertTrue(chapterSource.contains(".overlay(alignment: .topTrailing)"))
-        XCTAssertNotNil(chapterSource.range(of: #"\.lineLimit\(1\)\s*\.fixedSize\(\)"#, options: .regularExpression))
-        XCTAssertTrue(chapterSource.contains(".accessibilityLabel(sectionID.map { library.readerSaveActionLabel(sectionID: $0) }"))
-        XCTAssertFalse(nativeSource.contains("ReaderCurrentSectionBookmarkButton"))
-        XCTAssertTrue(htmlReaderSource.contains("ReaderCurrentSectionBookmarkButton"))
+        XCTAssertTrue(chapterSource.contains("struct ReaderAddSectionToNoteButton"))
+        XCTAssertTrue(chapterSource.contains("NotebookSourceHandoffSheet(section: handoff"))
+        XCTAssertFalse(chapterSource.contains("toggleReaderDestinationSave"))
+        XCTAssertFalse(nativeSource.contains("selection.saveToEvidence"))
+        XCTAssertTrue(nativeSource.contains("selection.addToNote"))
+        XCTAssertTrue(htmlReaderSource.contains("ReaderAddSectionToNoteButton"))
     }
 
     func testQueuedBookmarkDeleteSurvivesPullUntilItUploads() throws {

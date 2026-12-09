@@ -42,38 +42,6 @@ context.preservePendingProSave({sectionID:548}); context.clearPendingProSave();
 assert.equal(await context.resumePendingProSave(),false,'Cancelled upgrade prompts must not replay.');
 console.log('Minimal Free client checks passed: stale capabilities, save continuation, redaction, account isolation, expiry, cancellation.');
 
-let savedPro = false;
-const restoredInstance = {id:'existing-saved',key:'saved'};
-const savedState = {utilityInstances:[restoredInstance],utilities:{},readers:[]};
-const foundationRegistrations = [], foundationReleases = [];
-const savedContext = vm.createContext({
-  isProAccount: () => savedPro,
-  hasCapability: () => savedPro,
-  state:savedState,
-  paneIDForUtilityInstance:instance=>`utility:${instance.key}:${instance.id}`,
-  renderProLockedPane:(paneID,title)=>({paneID,title}),
-  currentContentSummary:()=>{throw new Error('Free Saved must not read private saved content.');},
-  workspaceColumnsRequireProject:()=>false, restoreAssistantConversationOwners(){}, workspaceProject:()=>null,
-  createInitialProjectFoundationScope:()=>({register:id=>foundationRegistrations.push(id),release:id=>foundationReleases.push(id)}),
-  detachedProjectWindow:false,genericWorkboardIsOpen:()=>false,openProjectDetails:()=>[],
-  openCodeQuestionPaneIDs:()=>[],researchConversationPaneIsOpen:()=>false,supplementalResearchConversationIDs:[]
-});
-vm.runInContext(['focusUtility','toggleUtilityPane','renderSaved','workspacePaneDescriptors'].map(extract).join('\n'),savedContext);
-assert.equal(await savedContext.focusUtility('saved'),false,'The toolbar does not open Evidence on Free.');
-assert.equal(await savedContext.toggleUtilityPane('saved'),false,'Other Evidence entry points also require Pro.');
-const restoredSaved=await savedContext.renderSaved(restoredInstance,{foundationScope:{release:id=>foundationReleases.push(id)}});
-assert.equal(restoredSaved.title,'Evidence');
-assert.equal(foundationReleases.at(-1),'utility:saved:existing-saved','A downgrade releases any pending private foundation consumer.');
-const freeDescriptors=savedContext.workspacePaneDescriptors({accessGate:{allowed:true}});
-assert.equal(freeDescriptors.length,0,'Free workspace restore omits private Evidence columns.');
-assert.equal(foundationRegistrations.length,0);
-savedPro=true;
-const proDescriptors=savedContext.workspacePaneDescriptors({accessGate:{allowed:true}});
-assert.ok(proDescriptors[0].foundationScope,'Pro keeps normal Saved foundation loading.');
-assert.equal(proDescriptors[0].deferredFoundationRelease,true);
-assert.equal(foundationRegistrations.at(-1),proDescriptors[0].id);
-console.log('Evidence access passed: Free navigation and restore are blocked, and Pro retains foundation loading.');
-
 const redirects = [];
 let existingSession = null;
 const authContext = vm.createContext({

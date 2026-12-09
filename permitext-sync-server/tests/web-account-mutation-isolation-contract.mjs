@@ -20,7 +20,7 @@ function extract(name) {
 const names = [
   "activeAccount", "captureAccountRequest", "isCurrentAccountRequest", "requireCurrentAccountRequest",
   "mutationKindAndRecord", "enqueueSyncMutation", "pushMutation", "pushMutationBatch",
-  "persistProjectOrder", "persistSectionBookmark", "persistSectionInProject", "persistSectionFolderSelection",
+  "persistSectionBookmark", "persistSectionInProject", "persistSectionFolderSelection",
   "removeSectionFromAllProjects", "removeSectionFromProject", "scheduleAnnotationPush",
   "archiveProjects", "restoreArchivedProject", "deleteArchivedProjects", "deleteArchivedProjectData",
   "completeClerkPermitextSignIn", "signInCurrentBrowser", "showAccountRedirectLoading", "startDirectClerkAccountEntry", "showHostedAccountFallback", "renderAccountWelcome", "deleteCapturedAccount", "clearDeletedAccountBrowserData",
@@ -98,8 +98,6 @@ const isAbort = (error) => error?.name === "AbortError";
 // the obsolete operation cannot dispatch anything later or touch B's state.
 for (const roundTrip of [false, true]) {
   for (const [name, args, adapter, localField] of [
-    ["persistProjectOrder", [[project], "synthetic-pane"], "transitionWorkspace", "localProjects"],
-    ["persistSectionBookmark", [section, true], "refreshOpenSavedPanes", "localSavedItems"],
     ["persistSectionInProject", [project, section], "refreshProjectMembershipPanes", "localProjectSections"],
     ["persistSectionFolderSelection", [section, [project], [project]], "refreshProjectMembershipPanes", "localProjectSections"],
     ["removeSectionFromProject", [project, { ...section, folderClientID: project.id }], "refreshProjectMembershipPanes", "localProjectSections"]
@@ -125,20 +123,10 @@ for (const roundTrip of [false, true]) {
   }
 }
 
-// Current-account control: the exact source operation still syncs its owner.
-{
-  const h = harness();
-  h.c.pushMutation = async (mutation) => h.calls.push(mutation);
-  await h.c.persistProjectOrder([project], "synthetic-pane");
-  assert.equal(h.calls[0].project.userID, A.userID);
-  assert.equal(h.calls[0].project.description, project.description);
-  assert.equal(h.c.state.localProjects.length, 0);
-}
-
 // A successful or unauthorized old response must neither remove B overlays nor
 // continue a multi-record batch, nor invoke the global expired-session handler.
 for (const failure of [false, true]) {
-  for (const name of ["persistProjectOrder", "archiveProjects", "restoreArchivedProject", "persistSectionBookmark", "persistSectionInProject"]) {
+  for (const name of ["archiveProjects", "restoreArchivedProject", "persistSectionBookmark", "persistSectionInProject"]) {
     const gate = deferred(), started = deferred();
     const h = harness();
     h.c.pushMutation = async (mutation) => { h.calls.push(mutation); started.resolve(); return gate.promise; };
@@ -557,7 +545,6 @@ for (const mode of ["drafts", "images", "checkpoint-failure", "quota", "read-fai
   const pending = h.c.completeClerkPermitextSignIn({});
   await issued.promise;
   assert.equal(h.c.track.inert, true, "The browser must prevent editing during the merge request.");
-  await assert.rejects(h.c.persistProjectOrder([project], "pane"), (error) => error.code === "ACCOUNT_LINK_IN_PROGRESS");
   assert.throws(() => h.c.enqueueSyncMutation({ project }, A), (error) => error.code === "ACCOUNT_LINK_IN_PROGRESS");
   assert.equal(h.c.state.localProjects.length, 0);
   assert.equal(h.c.state.syncOutbox.length, 0);

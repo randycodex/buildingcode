@@ -20,8 +20,7 @@ function deferred() {
 }
 const copy = value => JSON.parse(JSON.stringify(value));
 const alpha = { id: "alpha", name: "Alpha", description: "Original context", address: "Original address", structuredFacts: [] };
-assert.match(shell, /id="toggle-saved"[^>]*aria-label="Evidence"/);
-assert.doesNotMatch(actual("renderSavedFolderContext"), /appendSavedProjectFactEditor|saved-project-summary/);
+assert.doesNotMatch(shell, /id="toggle-saved"/);
 assert.doesNotMatch(shell, /id="open-project-details"/);
 assert.doesNotMatch(actual("openWorkspaceContextMenu"), /label: "Project details"/,
   "The Project tab replaces the redundant Project details menu action");

@@ -21,13 +21,13 @@ function declaration(name, kind = "function") {
   assert.ok(end > index, marker);
   return { index, text: source.slice(index, end + (kind === "function" ? 2 : 1)) };
 }
-const functions = ["retireEvidenceDetailLayout", "retireUnassignedLayout", "loadWorkspaceState", "loadPersistedAccount", "normalizeUtilityInstances", "newUtilityInstance",
+const functions = ["retireEvidenceDetailLayout", "retireEvidenceLayout", "loadWorkspaceState", "loadPersistedAccount", "normalizeUtilityInstances", "newUtilityInstance",
   "normalizeProjectIdentities", "projectIdentity", "projectStructuredFacts", "normalizeProjectStructuredFact",
   "projectColor", "folderType", "projectDetailMatches", "workboardProjectID", "projectDetailKey",
   "clampNumber", "normalizeReaderSettings", "normalizeSearchCodeFilters", "normalizeSearchResultSources", "normalizeSearchHistorySplitRatio",
   "normalizeSearchHistory", "normalizeRecentSearchHistory",
-  "consumeSearchQueryPersistence", "consumeResearchDraftPersistence", "normalizeSavedSortMode", "saveWorkspaceState", "persistWorkspaceRegistry"].map((name) => declaration(name));
-const constants = ["projectColorOptions", "projectStructuredFactStatuses", "repeatableUtilityKeys", "savedSortModes",
+  "consumeSearchQueryPersistence", "consumeResearchDraftPersistence", "saveWorkspaceState", "persistWorkspaceRegistry"].map((name) => declaration(name));
+const constants = ["projectColorOptions", "projectStructuredFactStatuses", "repeatableUtilityKeys",
   "sharedWorkspaceStateKeys", "globalWorkspaceStateKeys", "defaultReaderSettings", "recentSearchLimit", "recentViewLimit"]
   .map((name) => declaration(name, "const"));
 const initialize = { index: source.indexOf("let state = loadWorkspaceState(initialPersistedAccount);"),
@@ -74,11 +74,11 @@ assert.equal(after.context.restoreFailure(), null);
 assert.equal(after.context.restored.workflowView,"notebook");
 assert.equal(after.context.restored.workflowScroll.notebook,123);
 assert.deepEqual(Array.from(after.context.restored.workflowMembership["reader:linked"]),["notebook"]);
-assert.deepEqual(Array.from(after.context.restored.utilityInstances, (item) => item.key), ["saved", "search"]);
+assert.deepEqual(Array.from(after.context.restored.utilityInstances, (item) => item.key), ["search"]);
 assert.equal(after.context.restored.notebooks.length, 1);
 assert.equal(after.context.restored.notebooks[0].color, "#6674c8");
 assert.equal(after.context.restored.notebooks[0].structuredFacts[0].status, "confirmed");
-assert.deepEqual(Array.from(after.context.restored.paneOrder), layout.paneOrder);
+assert.deepEqual(Array.from(after.context.restored.paneOrder), layout.paneOrder.filter(id => !id.startsWith("utility:saved:")));
 assert.equal(after.context.restored.syncOutbox.length, 1);
 assert.equal(after.logs.length, 0);
 const fresh = restore({ freshAccount: true });
@@ -97,7 +97,7 @@ corrupt.context.save();
 assert.equal(JSON.stringify([...corrupt.records]), corrupt.initialRecords);
 assert.equal(corrupt.logs.length, 1);
 assert.ok(!JSON.stringify(corrupt.logs).includes("privateSyntheticMarker"), "Console diagnostics must omit private JSON parser excerpts.");
-console.log("Workspace startup restore contract passed: actual declaration-order Project/Notebook/Saved/Search restore, legacy defaults, and failure preservation.");
+console.log("Workspace startup restore contract passed: actual declaration-order Project/Notebook/Search restore, legacy defaults, and failure preservation.");
 
 // A corrupt secondary layout cannot become the active empty workspace, be
 // copied as an empty layout, or destroy the current workspace during deletion.

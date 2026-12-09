@@ -43,7 +43,6 @@ struct ReaderView: View {
     let sectionID: Int64
     let codeVersion: String?
     let codeSectionID: Int64?
-    let returnsToProjectsAfterRemoval: Bool
     let usesCompactSourceHeader: Bool
     let showsSearchPassageHeading: Bool
     let selectedExcerpts: [String]
@@ -55,7 +54,6 @@ struct ReaderView: View {
         sectionID: Int64,
         codeVersion: String? = nil,
         codeSectionID: Int64? = nil,
-        returnsToProjectsAfterRemoval: Bool = false,
         usesCompactSourceHeader: Bool = false,
         showsSearchPassageHeading: Bool = false,
         selectedExcerpts: [String] = [],
@@ -66,7 +64,6 @@ struct ReaderView: View {
         self.sectionID = sectionID
         self.codeVersion = codeVersion
         self.codeSectionID = codeSectionID
-        self.returnsToProjectsAfterRemoval = returnsToProjectsAfterRemoval
         self.usesCompactSourceHeader = usesCompactSourceHeader
         self.showsSearchPassageHeading = showsSearchPassageHeading
         self.selectedExcerpts = selectedExcerpts
@@ -93,41 +90,7 @@ struct ReaderView: View {
     @State private var referenceLoadState = ReaderReferenceLoadState()
     @State private var loadedVersionFileName: String?
     @State private var hasRecordedOpening = false
-    @State private var isBookmarked = false
     @State private var expandedInlineImage: UIImage?
-    @State private var isFolderPickerOpen: Bool = false
-    @State private var pendingFolderIDs: Set<Int64> = []
-    @State private var pendingFinalFolderRemoval: CodeFolder?
-    @State private var folderEditorTarget: ReaderFolderEditorTarget?
-    @State private var showsSavedFollowUp = false
-    @State private var saveToastTask: Task<Void, Never>?
-
-
-    /// Same shape as BookmarksView.FolderEditorTarget but scoped to this view
-    /// so the two states don't share an `Identifiable` collision.
-    enum ReaderFolderEditorTarget: Identifiable {
-        case new(CodeFolderType)
-        case edit(CodeFolder)
-
-        var id: String {
-            switch self {
-            case .new(let folderType): return "new-\(folderType.rawValue)"
-            case .edit(let folder): return "edit-\(folder.id)"
-            }
-        }
-
-        var folder: CodeFolder? {
-            if case .edit(let f) = self { return f }
-            return nil
-        }
-
-        var folderType: CodeFolderType {
-            switch self {
-            case .new(let folderType): return folderType
-            case .edit(let folder): return folder.folderType
-            }
-        }
-    }
 
     private var accentColor: Color {
         Color(uiColor: library.accentColor(for: detail?.codeSectionID))
@@ -218,10 +181,7 @@ struct ReaderView: View {
                             FigureListSection(title: "Practice Diagrams", figures: detail.customDiagrams)
                         }
 
-                        if !isSavedEvidencePreview && isBookmarked && library.hasCapability(.projects) {
-                            CodeHairline().padding(.top, 2)
-                            projectsEditor
-                        }
+
                     }
                     .codeTabAlignedHorizontalPadding()
                     .padding(.top, CodeScreenMetrics.topTitlePadding + (isSavedEvidencePreview ? detailScrollPadding : 0))
@@ -251,7 +211,8 @@ struct ReaderView: View {
         .codeReaderNavigationBackground(standardVisibility: usesFloatingPassageSurface ? .hidden : nil)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                ReaderCurrentSectionBookmarkButton(sectionID: sectionID, accentColor: accentColor)
+                ReaderAddSectionToNoteButton(sectionID: detail?.id,
+                    codeVersion: library.availableVersions.first(where: { $0.fileName == loadedVersionFileName })?.codeVersion ?? codeVersion)
             }
         }
         .fullScreenCover(
@@ -282,127 +243,9 @@ struct ReaderView: View {
             // Do not cancel reference completion for an already-visible passage.
             if detail == nil { openingRetry += 1 }
         }
-        .onChange(of: library.bookmarkRevision) { _, _ in
-            syncUserContentState()
-        }
-        .onChange(of: library.readerSaveDestination) { _, _ in syncUserContentState() }
-        .sheet(isPresented: $isFolderPickerOpen) {
-            FolderPickerSheet(
-                folders: library.folders,
-                memberFolderIDs: Set(library.folderMembership[sectionID] ?? []),
-                selectedFolderIDs: $pendingFolderIDs,
-                canUseProjects: library.hasProjectAccess,
-                onSave: { folderIDs in
-                    if isBookmarked {
-                        if library.replaceFolderMembership(sectionID: sectionID, folderIDs: folderIDs) {
-                            UINotificationFeedbackGenerator().notificationOccurred(.success)
-                        }
-                    } else {
-                        // Compatibility fallback for a stale presentation: the
-                        // bookmark itself is still created immediately.
-                        isBookmarked = library.toggleBookmark(sectionID: sectionID)
-                        if isBookmarked,
-                           library.replaceFolderMembership(sectionID: sectionID, folderIDs: folderIDs) {
-                            UINotificationFeedbackGenerator().notificationOccurred(.success)
-                        }
-                    }
-                },
-                onCreateNew: { folderType in
-                    // Close the picker first, then open the editor for a
-                    // new folder. Presenting one sheet on top of another
-                    // is unreliable in SwiftUI; this two-step keeps the
-                    // animation clean.
-                    isFolderPickerOpen = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                        folderEditorTarget = .new(folderType)
-                    }
-                },
-                onRequireProjectAccess: {
-                    library.requireProjectAccess()
-                }
-            )
-        }
-        .sheet(item: $folderEditorTarget) { target in
-            FolderEditorSheet(
-                existing: target.folder,
-                defaultFolderType: target.folderType,
-                onSave: { name, address, description, structuredFacts, colorHex, folderType in
-                    if let existing = target.folder {
-                        library.updateFolder(existing, name: name, address: address, description: description, structuredFacts: structuredFacts, colorHex: colorHex)
-                    } else {
-                        // Creating a destination completes assignment of the saved section.
-                        if let newFolder = library.createFolder(
-                            name: name,
-                            address: address,
-                            description: description,
-                            structuredFacts: structuredFacts,
-                            colorHex: colorHex,
-                            folderType: folderType
-                        ) {
-                            pendingFolderIDs.insert(newFolder.id)
-                            if library.replaceFolderMembership(sectionID: sectionID, folderIDs: pendingFolderIDs) {
-                                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                            } else {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                                    isFolderPickerOpen = true
-                                }
-                            }
-                        }
-                    }
-                },
-                onDelete: {
-                    if let existing = target.folder {
-                        library.deleteFolder(id: existing.id)
-                    }
-                }
-            )
-        }
-        .confirmationDialog(
-            "Remove the last folder?",
-            isPresented: Binding(
-                get: { pendingFinalFolderRemoval != nil },
-                set: { if !$0 { pendingFinalFolderRemoval = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Remove from Saved", role: .destructive) {
-                removeBookmarkAndFolderLinks()
-                pendingFinalFolderRemoval = nil
-            }
-            Button("Choose another folder") {
-                pendingFinalFolderRemoval = nil
-                openFolderPicker()
-            }
-            Button("Cancel", role: .cancel) {
-                pendingFinalFolderRemoval = nil
-            }
-        } message: {
-            Text("Every saved section needs a folder. Removing this final destination will delete the saved record. You can choose another folder instead.")
-        }
-        .overlay(alignment: .bottom) {
-            if showsSavedFollowUp {
-                HStack(spacing: 16) {
-                    Label("Section saved", systemImage: "checkmark.circle.fill")
-                    Spacer(minLength: 8)
-                    Button("Add to Project") {
-                        showsSavedFollowUp = false
-                        saveToastTask?.cancel()
-                        openFolderPicker()
-                    }
-                }
-                .font(.subheadline)
-                .padding(16)
-                .codeLiquidGlassCapsule()
-                .codeTabAlignedHorizontalPadding()
-                .padding(.bottom, 12)
-                .accessibilityIdentifier("passage-saved-toast")
-            }
-        }
         .onDisappear {
             openingGeneration = UUID()
             referenceLoadState.invalidate()
-            saveToastTask?.cancel()
-            showsSavedFollowUp = false
         }
     }
 
@@ -503,27 +346,6 @@ struct ReaderView: View {
         guard usesCompactSourceHeader else { return "" }
         guard let detail else { return "Reader" }
         return detail.kind == .textBlock ? detail.displayTitle : detail.sectionNumber
-    }
-
-    private var projectsEditor: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Folders")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            FolderMembershipRow(
-                memberFolders: library.folders(containing: sectionID),
-                onRemove: { folder in
-                    let memberFolderIDs = Set(library.folderMembership[sectionID] ?? [])
-                    if memberFolderIDs.count <= 1 {
-                        pendingFinalFolderRemoval = folder
-                    } else {
-                        library.removeSection(sectionID, fromFolder: folder.id)
-                    }
-                },
-                onAdd: openFolderPicker
-            )
-        }
     }
 
     private func prepareNewDestination() async {
@@ -631,14 +453,12 @@ struct ReaderView: View {
         case .failed(let message):
             loadState = .failed(message)
         }
-        syncUserContentState()
     }
 
     private func recordOpeningIfNeeded(_ detail: ReaderSectionDetail) {
         guard !hasRecordedOpening else { return }
         hasRecordedOpening = true
         library.noteSectionOpened(detail)
-        syncUserContentState()
     }
 
     private func resumeReferences(for detail: ReaderSectionDetail, expectedVersionFileName: String) async {
@@ -654,42 +474,6 @@ struct ReaderView: View {
         #if PERMITEXT_LOCAL_PERFORMANCE
         LocalPerformanceRecorder.record(.passageReferencesReady)
         #endif
-    }
-
-    private func syncUserContentState() {
-        isBookmarked = library.isSavedToReaderDestination(sectionID: sectionID)
-        if !isFolderPickerOpen {
-            pendingFolderIDs = Set(library.folderMembership[sectionID] ?? [])
-        }
-    }
-
-    private func openFolderPicker() {
-        pendingFolderIDs = Set(library.folderMembership[sectionID] ?? [])
-        isFolderPickerOpen = true
-    }
-
-    private func saveBookmarkImmediately() {
-        guard !isBookmarked else { return }
-        isBookmarked = library.toggleBookmark(sectionID: sectionID)
-        guard isBookmarked else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        showsSavedFollowUp = true
-        saveToastTask?.cancel()
-        saveToastTask = Task { @MainActor in
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
-            showsSavedFollowUp = false
-        }
-    }
-
-    private func removeBookmarkAndFolderLinks() {
-        guard isBookmarked else { return }
-        isBookmarked = library.toggleBookmark(sectionID: sectionID)
-        if !isBookmarked {
-            pendingFolderIDs = []
-            if returnsToProjectsAfterRemoval {
-                dismiss()
-            }
-        }
     }
 
     @ViewBuilder

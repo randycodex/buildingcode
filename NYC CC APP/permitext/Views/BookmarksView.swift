@@ -970,8 +970,7 @@ private var filteredSavedEmptyState: some View {
         ReaderView(
             sectionID: bookmark.id,
             codeVersion: bookmark.codeVersion,
-            codeSectionID: bookmark.codeSectionID,
-            returnsToProjectsAfterRemoval: true
+            codeSectionID: bookmark.codeSectionID
         )
     }
 
@@ -1171,21 +1170,18 @@ private struct BookmarkExportPreviewSheet: View {
 }
 
 enum ProjectOverviewSection: String, CaseIterable, Hashable {
-    case overview, notebook, evidence, calculator, reports
+    case overview, context, zoning, notebook, calculator, reports
 
     fileprivate var cardLabel: (title: String, systemImage: String) {
         switch self {
         case .overview: ("Overview", "list.bullet.rectangle")
+        case .context: ("Context", "text.alignleft")
+        case .zoning: ("Zoning", "map")
         case .notebook: ("Notes", "note.text")
-        case .evidence: ("Evidence", "bookmark")
         case .calculator: ("Calculator", "plus.forwardslash.minus")
         case .reports: ("Reports", "doc.richtext")
         }
     }
-}
-
-enum ProjectOverviewTab: String, Hashable {
-    case context, zoning
 }
 
 private enum FactPresentation {
@@ -1401,17 +1397,6 @@ private struct ProjectSectionScreen<Content: View>: View {
     }
 }
 
-private struct OpenProjectEvidenceReaderKey: EnvironmentKey {
-    static let defaultValue: ((BookmarkedSection, Int64) -> Void)? = nil
-}
-
-extension EnvironmentValues {
-    var openProjectEvidenceReader: ((BookmarkedSection, Int64) -> Void)? {
-        get { self[OpenProjectEvidenceReaderKey.self] }
-        set { self[OpenProjectEvidenceReaderKey.self] = newValue }
-    }
-}
-
 /// A single presentation is revealed once its own passage or recovery screen is laid out.
 @MainActor @Observable final class EvidenceReaderOpening {
     let id = UUID()
@@ -1458,31 +1443,16 @@ struct ProjectFolderNavigation {
 
 struct ReaderCardPresentation<Content: View>: View {
     var projectNavigation: ProjectFolderNavigation? = nil
-    var onOpenEvidenceInReader: ((BookmarkedSection, Int64) -> Void)? = nil
     @ViewBuilder let content: () -> Content
-
     @EnvironmentObject private var library: CodeLibraryViewModel
-    @State private var selection: EvidenceSelection?
     @State private var definitionCard = ReaderDefinitionCardState()
 
-    @MainActor private struct EvidenceSelection {
-        let bookmark: BookmarkedSection
-        let folderID: Int64
-        let pathDepth: Int
-        let opening = EvidenceReaderOpening(started: .evidenceCardOpeningStarted, settled: .evidenceCardOpeningSettled)
-    }
-
     private var projectPathDepth: Int? { projectNavigation?.path.wrappedValue.count }
-    private var visibleEvidence: EvidenceSelection? {
-        guard let selection, selection.pathDepth == projectPathDepth else { return nil }
-        return selection
-    }
+
     var body: some View {
         content()
-        .environment(\.openProjectEvidenceReader, onOpenEvidenceInReader == nil ? nil : openEvidence)
         .environment(\.readerDefinitionCard, definitionCard)
-        .modifier(ReaderCardAccessibility(definitionCard: definitionCard,
-                                          isEvidencePresented: visibleEvidence?.opening.isReady == true))
+        .modifier(ReaderCardAccessibility(definitionCard: definitionCard))
         .background {
             if let projectNavigation {
                 ProjectReaderTabReselectListener(definitionCard: definitionCard,
@@ -1492,100 +1462,32 @@ struct ReaderCardPresentation<Content: View>: View {
             }
         }
         .overlay {
-            ReaderDetailPresentation(opening: visibleEvidence?.opening, definitionCard: definitionCard,
-                                     onBack: dismissReader) {
-                if let selection = visibleEvidence {
-                    ReaderDetailScreen(backLabel: "Back to Evidence", backIdentifier: "project-evidence-back",
-                                       opening: selection.opening, onBack: dismissReader) {
-                        ProjectEvidencePassagePreview(bookmark: selection.bookmark, library: library)
-                            .environment(\.evidenceReaderOpening, selection.opening)
-                    } title: {
-                        Spacer(minLength: 0)
-                    } actions: {
-                        Button {
-                            openChapter(for: selection)
-                        } label: {
-                            ToolbarActionIcon(systemImage: "book")
-                        }
-                        .buttonStyle(.plain)
-                        .codeLiquidGlassCircle()
-                        .accessibilityLabel(selection.bookmark.includesWholeSection ? "Open whole section in Reader" : "Open in Reader")
-                        .accessibilityIdentifier("evidence-open-in-reader")
-                    }
-                }
-            }
-        }
-        .overlay {
             ReaderDefinitionCardOverlay(card: definitionCard)
         }
-        .onChange(of: library.privateSessionID) { _, _ in
-            selection = nil
-            definitionCard.dismiss()
-        }
-        .onChange(of: library.selectedTab) { _, _ in
-            if visibleEvidence?.opening.isReady == false { selection = nil }
-        }
+        .onChange(of: library.privateSessionID) { _, _ in definitionCard.dismiss() }
         .onChange(of: library.selectedReaderContext) { _, _ in
             if projectPathDepth == nil { definitionCard.dismiss() }
         }
         .onChange(of: library.activeProjectID) { _, _ in
-            selection = nil
             if projectPathDepth != nil { definitionCard.dismiss() }
         }
-        .onChange(of: projectPathDepth) { _, depth in
-            if let depth, let selection, depth < selection.pathDepth { self.selection = nil }
-            definitionCard.dismiss()
-        }
-    }
-
-    private func openEvidence(_ bookmark: BookmarkedSection, _ folderID: Int64) {
-        guard let depth = projectPathDepth,
-              visibleEvidence?.bookmark != bookmark || visibleEvidence?.folderID != folderID else { return }
-        selection = EvidenceSelection(bookmark: bookmark, folderID: folderID, pathDepth: depth)
-    }
-
-    private func openChapter(for selection: EvidenceSelection) {
-        // Prepare the preview again when returning from the chapter.
-        self.selection = EvidenceSelection(bookmark: selection.bookmark, folderID: selection.folderID,
-                                           pathDepth: selection.pathDepth)
-        onOpenEvidenceInReader?(selection.bookmark, selection.folderID)
+        .onChange(of: projectPathDepth) { _, _ in definitionCard.dismiss() }
     }
 
     private func projectBackAction(for navigation: ProjectFolderNavigation, isDefinitionPresented: Bool) -> () -> Void {
         // UIKit can pop the stack during a repeated tab tap. Use the
         // presentation and path from the screen that received the touch.
         let path = navigation.path.wrappedValue
-        let evidence = selection
         if isDefinitionPresented {
             return {
                 navigation.path.wrappedValue = path
-                selection = evidence
                 definitionCard.dismiss()
-            }
-        }
-        if visibleEvidence != nil {
-            return {
-                navigation.path.wrappedValue = path
-                dismissReader()
             }
         }
         guard !path.isEmpty else { return navigation.close }
         var parent = path
         parent.removeLast()
-        return {
-            navigation.path.wrappedValue = parent
-            if let evidence, evidence.pathDepth == parent.count {
-                selection = evidence
-            }
-        }
-    }
-
-    private func dismissReader() {
-        guard selection != nil else { return }
-        LocalPerformanceRecorder.record(.evidenceCardDismissRequested)
-        selection = nil
-        definitionCard.dismiss()
-        LocalPerformanceRecorder.record(.evidenceCardDismissCompleted)
+        return { navigation.path.wrappedValue = parent }
     }
 }
 
@@ -1610,10 +1512,9 @@ struct ReaderCardPresentation<Content: View>: View {
 
 private struct ReaderCardAccessibility: ViewModifier {
     let definitionCard: ReaderDefinitionCardState
-    var isEvidencePresented = false
 
     func body(content: Content) -> some View {
-        content.accessibilityHidden(isEvidencePresented || definitionCard.isPresented)
+        content.accessibilityHidden(definitionCard.isPresented)
     }
 }
 
@@ -1811,66 +1712,6 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
     }
 }
 
-private struct ProjectEvidencePassagePreview: View {
-    let bookmark: BookmarkedSection
-    let library: CodeLibraryViewModel
-
-    @Environment(\.evidenceReaderOpening) private var opening
-    @Environment(\.evidenceDetailScrollPadding) private var detailScrollPadding
-    @State private var sourceLibrary: CodeLibraryViewModel?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !bookmark.selectedExcerpts.isEmpty {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(bookmark.evidenceDisplayTitle)
-                            .font(CodeTypography.codeSectionTitle)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("evidence-passage-title")
-                        Text([bookmark.codeSectionName, NativeReaderEditionLabel.label(for: bookmark.codeVersion)]
-                            .filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        if bookmark.includesWholeSection {
-                            Text("Saved passages")
-                                .font(.subheadline.weight(.semibold))
-                                .accessibilityAddTraits(.isHeader)
-                        }
-                        ForEach(bookmark.selectedExcerpts.indices, id: \.self) { index in
-                            Text(bookmark.selectedExcerpts[index])
-                                .textSelection(.enabled)
-                                .accessibilityIdentifier("evidence-passage-excerpt-\(index)")
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .codeTabAlignedHorizontalPadding()
-                    .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle + detailScrollPadding)
-                    .padding(.bottom, CodeScreenMetrics.tabBarClearance)
-                }
-                .onAppear { opening?.contentReady() }
-            } else if let sourceLibrary {
-                NavigationStack {
-                    ReaderView(sectionID: bookmark.id, codeVersion: bookmark.codeVersion,
-                               codeSectionID: bookmark.codeSectionID, usesCompactSourceHeader: true,
-                               showsSearchPassageHeading: true, isSavedEvidencePreview: true)
-                        .toolbar(.hidden, for: .navigationBar)
-                }
-                .environmentObject(sourceLibrary)
-                .environment(\.usesFloatingPassageSurface, true)
-            }
-        }
-        .ignoresSafeArea(.container, edges: .bottom)
-        .task {
-            // A whole-section save has no stored excerpt. Resolve that edition's
-            // section rather than presenting the truncated list preview.
-            if bookmark.selectedExcerpts.isEmpty, sourceLibrary == nil {
-                sourceLibrary = library.makeSearchReaderLibrary(sourceVersion: bookmark.codeVersion)
-            }
-        }
-    }
-}
-
 extension BookmarkedSection {
     func chapterReader(in folderID: Int64, library: CodeLibraryViewModel) -> LinkedChapterReaderDestination {
         LinkedChapterReaderDestination(sectionID: id, codeVersion: codeVersion,
@@ -1880,49 +1721,19 @@ extension BookmarkedSection {
     }
 }
 
-private struct ProjectOverviewView: View {
-    let folderID: Int64
+private struct ProjectEditableSection<Content: View>: View {
+    let title: String
     let accentColor: Color
-    private let library: CodeLibraryViewModel
-
-    @State private var tab: ProjectOverviewTab
+    @ViewBuilder let content: (Binding<Bool>) -> Content
     @State private var isEditing = false
 
-    init(folderID: Int64, accentColor: Color, library: CodeLibraryViewModel) {
-        self.folderID = folderID
-        self.accentColor = accentColor
-        self.library = library
-        _tab = State(initialValue: library.projectOverviewTab(for: folderID))
-    }
-
     var body: some View {
-        // Keep the pinned picker mounted across the two content views so its
-        // native selection animation can finish.
-        VStack(spacing: 0) {
-            switch tab {
-            case .context:
-                ProjectContextView(folderID: folderID, isEditing: $isEditing)
-            case .zoning:
-                ProjectFactsView(folderID: folderID, isEditing: $isEditing)
-            }
-        }
-        .codePinnedTopBar {
-            CodeGlassSectionPicker(title: "Overview section", identifier: "project-overview-tabs",
-                                  selection: $tab, leading: .context, trailing: .zoning) { tab in
-                tab == .context ? "Context" : "Zoning"
-            }
-            .disabled(isEditing)
-            .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
-            .padding(.top, 8)
-        }
-        .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
-        .navigationTitle("Overview")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(isEditing)
-        .tint(Color.appChrome)
-        .onChange(of: tab) { _, selection in
-            library.setProjectOverviewTab(selection, for: folderID)
-        }
+        content($isEditing)
+            .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(isEditing)
+            .tint(Color.appChrome)
     }
 }
 
@@ -2173,7 +1984,6 @@ struct ProjectView: View {
     @State private var openedSection: ProjectOverviewSection?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.openProjectEvidenceReader) private var openProjectEvidenceReader
     @Environment(\.scenePhase) private var scenePhase
     @State private var sortMode: BookmarkSortMode = .codeOrder
     @State private var removedProjectSections: [ProjectEvidenceRemoval] = []
@@ -2197,7 +2007,6 @@ struct ProjectView: View {
     @State private var collapsedEvidenceGroupIDs: Set<String> = []
     @State private var evidenceSearchQuery = ""
     @State private var isEvidenceSearchPresented = false
-    @State private var showsResearchSelectionLimit = false
 
     private let contentHorizontalInset: CGFloat = CodeScreenMetrics.screenHorizontalPadding
     private let automaticProjectHubRefreshInterval: TimeInterval = 30
@@ -2255,7 +2064,7 @@ struct ProjectView: View {
                 kind: "canonicalSection",
                 referenceID: String(bookmark.id),
                 label: "\(bookmark.codeSectionName) · \(NativeReaderEditionLabel.label(for: bookmark.codeVersion)) · § \(bookmark.sectionNumber) · \(bookmark.displayTitle)",
-                detail: "Saved Evidence",
+                detail: "Saved passage",
                 sectionID: String(bookmark.id),
                 codeVersion: bookmark.codeVersion
             )
@@ -2277,7 +2086,7 @@ struct ProjectView: View {
             if isProjectFolder {
                 projectDashboard
             } else {
-                projectEvidenceDestination
+                referenceDestination
             }
         }
         .accessibilityElement(children: .contain)
@@ -2820,7 +2629,23 @@ struct ProjectView: View {
     private func projectSectionDestination(_ section: ProjectOverviewSection) -> some View {
         switch section {
         case .overview:
-            ProjectOverviewView(folderID: folderID, accentColor: accentColor, library: library)
+            ProjectSectionScreen(title: "Overview", accentColor: accentColor) {
+                projectHeader
+                projectDeviceSyncIssue
+            }
+            .toolbar {
+                EditToolbarItem(label: "Edit project", identifier: "project-overview-edit") {
+                    if let folder { folderEditorTarget = .edit(folder) }
+                }
+            }
+        case .context:
+            ProjectEditableSection(title: "Context", accentColor: accentColor) { isEditing in
+                ProjectContextView(folderID: folderID, isEditing: isEditing)
+            }
+        case .zoning:
+            ProjectEditableSection(title: "Zoning", accentColor: accentColor) { isEditing in
+                ProjectFactsView(folderID: folderID, isEditing: isEditing)
+            }
         case .notebook:
             if let projectID = library.backendProjectID(for: folderID) {
                 projectNotebookDestination(projectID: projectID)
@@ -2831,8 +2656,6 @@ struct ProjectView: View {
                 }
                 .scrollIndicators(.hidden, axes: .vertical)
             }
-        case .evidence:
-            projectEvidenceDestination
         case .calculator:
             ProjectCalculatorView(folderID: folderID, accentColor: accentColor)
         case .reports:
@@ -2861,27 +2684,22 @@ struct ProjectView: View {
     }
 
     @ViewBuilder
-    private var projectEvidenceDestination: some View {
-        if isProjectFolder {
-            evidenceScreen
-        } else {
-            evidenceScreen
-                .sheet(item: $pendingExport) { request in
-                    BookmarkExportPreviewSheet(request: request) {
-                        pendingExport = nil
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                            library.startBookmarkExport(bookmarks: request.bookmarks, contextLabel: request.contextLabel)
-                        }
+    private var referenceDestination: some View {
+        evidenceScreen
+            .sheet(item: $pendingExport) { request in
+                BookmarkExportPreviewSheet(request: request) {
+                    pendingExport = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        library.startBookmarkExport(bookmarks: request.bookmarks, contextLabel: request.contextLabel)
                     }
                 }
-                .modifier(BookmarkExportModifier(library: library, progressSheet: { exportProgressSheet }))
-        }
+            }
+            .modifier(BookmarkExportModifier(library: library, progressSheet: { exportProgressSheet }))
     }
 
     private var evidenceScreen: some View {
-        ProjectSectionScreen(title: isProjectFolder ? "Evidence" : folder?.name ?? "Reference", accentColor: accentColor) {
-            if !isProjectFolder { projectHeader }
-            if isProjectFolder { projectDeviceSyncIssue }
+        ProjectSectionScreen(title: folder?.name ?? "Reference", accentColor: accentColor) {
+            projectHeader
             if !projectBookmarks.isEmpty && visibleProjectBookmarks.isEmpty {
                 ContentUnavailableView("No matching evidence", systemImage: "bookmark.slash",
                     description: Text("Change the search to see saved evidence."))
@@ -2907,11 +2725,6 @@ struct ProjectView: View {
                 }
             }
         }
-        .task(id: isProjectFolder && !projectBookmarks.isEmpty) {
-            guard isProjectFolder, !projectBookmarks.isEmpty else { return }
-            await Task.detached(priority: .utility) { _ = ReaderDefinitionRegistry.bundled }.value
-        }
-        .scrollIndicators(isProjectFolder ? .hidden : .automatic, axes: .vertical)
         .searchable(text: $evidenceSearchQuery, isPresented: $isEvidenceSearchPresented,
                     prompt: "Search saved evidence")
         .navigationBarBackButtonHidden(isSelecting)
@@ -2926,13 +2739,6 @@ struct ProjectView: View {
                 ) {
                     selectedEvidenceActions
                 }
-            } else if isProjectFolder {
-                IconToolbarGroup {
-                    if !visibleProjectBookmarks.isEmpty {
-                        ListSelectButton(title: "Select sections", action: startSelectingEvidence)
-                    }
-                    projectEvidenceSortMenu
-                }
             } else {
                 ToolbarItem(placement: .topBarTrailing) {
                     evidenceActionsMenu
@@ -2940,11 +2746,6 @@ struct ProjectView: View {
             }
         }
         .safeAreaInset(edge: .bottom) { projectEvidenceUndo }
-        .alert("Select fewer passages", isPresented: $showsResearchSelectionLimit) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Assistant can take up to 24 passages at once, with 12,000 characters per passage.")
-        }
         .refreshable { library.refreshBookmarks() }
     }
 
@@ -2988,22 +2789,9 @@ struct ProjectView: View {
         }
     }
 
-    private var projectEvidenceSortMenu: some View {
-        Menu {
-            evidenceSortPicker
-        } label: {
-            ToolbarActionIcon(systemImage: "arrow.up.arrow.down")
-                .foregroundStyle(Color.appChrome)
-        }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .accessibilityLabel("Sort evidence")
-        .disabled(projectBookmarks.isEmpty)
-    }
-
     private var evidenceSortPicker: some View {
         Picker("Sort evidence", selection: $sortMode) {
-            ForEach(BookmarkSortMode.allCases.filter { !isProjectFolder || $0 != .codeBook }) { mode in
+            ForEach(BookmarkSortMode.allCases) { mode in
                 Label(mode.label, systemImage: mode.systemImage).tag(mode)
             }
         }
@@ -3133,15 +2921,6 @@ struct ProjectView: View {
 
     @ViewBuilder
     private var selectedEvidenceActions: some View {
-        if isProjectFolder && library.hasResearchAccess {
-            Button {
-                if askAssistant(about: selectedBookmarks) { finishSelectingEvidence() }
-            } label: {
-                ToolbarActionIcon(systemImage: "sparkle")
-            }
-            .accessibilityLabel("Ask Assistant about selected evidence")
-            .disabled(selectedBookmarks.isEmpty)
-        }
         if !isProjectFolder {
             Button {
                 pendingExport = BookmarkExportRequest(
@@ -3163,28 +2942,6 @@ struct ProjectView: View {
         }
         .accessibilityLabel("Remove from project")
         .disabled(selectedBookmarks.isEmpty)
-    }
-
-    @discardableResult
-    private func askAssistant(about bookmarks: [BookmarkedSection]) -> Bool {
-        let selections = bookmarks.flatMap { bookmark -> [ResearchSelectionRequest] in
-            let excerpts = bookmark.selectedExcerpts.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            if excerpts.isEmpty {
-                return [.sectionReference(id: bookmark.id, codeVersion: bookmark.codeVersion)]
-            }
-            let edition = UserContentSyncCodeVersion.server(bookmark.codeVersion)
-            return excerpts.map {
-                ResearchSelectionRequest(sectionID: String(bookmark.id), selectedText: $0, codeVersion: edition)
-            }
-        }
-        guard !selections.isEmpty else { return false }
-        guard selections.count <= 24, selections.allSatisfy({ $0.selectedText.utf16.count <= 12_000 }),
-              selections.reduce(0, { $0 + $1.selectedText.utf16.count }) <= 48_000 else {
-            showsResearchSelectionLimit = true
-            return false
-        }
-        library.askAssistant(in: folderID, about: selections)
-        return true
     }
 
     private func removeProjectEvidence(_ sections: [BookmarkedSection]) {
@@ -3225,27 +2982,10 @@ struct ProjectView: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
-            } else if isProjectFolder, let openProjectEvidenceReader {
-                Button {
-                    if isEvidenceSearchPresented {
-                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                    }
-                    LocalPerformanceRecorder.record(.evidencePassageOpenRequested)
-                    openProjectEvidenceReader(bookmark, folderID)
-                } label: { label }
-                .contextMenu {
-                    if library.hasResearchAccess {
-                        Button("Ask Assistant", systemImage: "sparkle") { askAssistant(about: [bookmark]) }
-                    }
-                }
             } else {
                 NavigationLink {
-                    if isProjectFolder {
-                        bookmark.chapterReader(in: folderID, library: library)
-                    } else {
-                        ReaderView(sectionID: bookmark.id, codeVersion: bookmark.codeVersion, codeSectionID: bookmark.codeSectionID,
-                            returnsToProjectsAfterRemoval: true, selectedExcerpts: bookmark.selectedExcerpts)
-                    }
+                    ReaderView(sectionID: bookmark.id, codeVersion: bookmark.codeVersion, codeSectionID: bookmark.codeSectionID,
+                        selectedExcerpts: bookmark.selectedExcerpts)
                 } label: { label }
             }
         }

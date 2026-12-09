@@ -395,7 +395,7 @@ struct ChapterHTMLReaderView: View {
                     .sourceProblemReporting(sectionID: currentBookmarkSectionID)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    ReaderCurrentSectionBookmarkButton(sectionID: currentBookmarkSectionID, accentColor: accentColor)
+                    ReaderAddSectionToNoteButton(sectionID: currentBookmarkSectionID)
                 }
                 ChapterReaderToolbarActions(canOpenSections: !targets.isEmpty) {
                     chapterSearchQuery = ""

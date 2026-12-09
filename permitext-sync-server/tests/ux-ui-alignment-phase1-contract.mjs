@@ -70,9 +70,7 @@ assert.doesNotMatch(clientSource, /deleteLocalWorkboard\(projectID\)\.catch\(\(\
 assert.doesNotMatch(clientSource, /start\(\)\.catch\([\s\S]*?settingsTemplate[\s\S]*?\.settings-list/);
 assert.match(clientSource, /const replacesReader = !pro && state\.readers\.length >= 1;/);
 assert.match(clientSource, /Choose another code for this Reader/);
-assert.match(clientSource, /const visibleFolders = visibleRecords;[\s\S]*?visibleFolders\.forEach/);
 assert.doesNotMatch(clientSource, /const visibleProjects = visibleRecords\.filter\(folderIsProject\)/);
-assert.match(clientSource, /function unassignedSavedEvidenceKeys[\s\S]*?activeProjectRecords\(projects \|\| \[\]\)/);
 assert.match(clientSource, /typeLabel\.textContent = folderTypeLabel\(project\)/);
 assert.match(clientSource, /folderRecordCountLabel\(selectedCollections\)/);
 assert.match(indexSource, /id="add-reader"[^>]*aria-label="New reader"[^>]*title="New reader"[^>]*data-workspace-icon="plus"[\s\S]*?<span>New reader<\/span>/);

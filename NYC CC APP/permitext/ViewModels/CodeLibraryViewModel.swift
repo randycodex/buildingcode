@@ -3938,17 +3938,6 @@ final class CodeLibraryViewModel: ObservableObject {
         return folder(id: activeProjectID)
     }
 
-    func projectOverviewTab(for folderID: Int64) -> ProjectOverviewTab {
-        guard let key = projectPreferenceKey("ProjectOverview.selectedTab", for: folderID),
-              let value = preferencesDefaults.string(forKey: key) else { return .context }
-        return ProjectOverviewTab(rawValue: value) ?? .context
-    }
-
-    func setProjectOverviewTab(_ tab: ProjectOverviewTab, for folderID: Int64) {
-        guard let key = projectPreferenceKey("ProjectOverview.selectedTab", for: folderID) else { return }
-        preferencesDefaults.set(tab.rawValue, forKey: key)
-    }
-
     func projectHeaderPins(for folderID: Int64) -> Set<String>? {
         guard let key = projectPreferenceKey("ProjectHeader.pinnedFacts", for: folderID),
               let pins = preferencesDefaults.stringArray(forKey: key) else { return nil }

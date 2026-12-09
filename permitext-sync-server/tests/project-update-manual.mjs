@@ -83,10 +83,9 @@ for(const changed of [false,true]) {
 {
  const content = {status:'connected',userID:'u',latestEventID:7,contentMapVersion:9,entitlementFingerprint:'pro'};
  const project = {id:'p'};
- const saved = {hidden:false, dataset:{paneId:'saved'}, classList:{contains:name=>name==='saved-panel'}};
  const reader = {hidden:false, dataset:{paneId:'reader'}, classList:{contains:name=>name==='reader-panel'}};
  const evidence = {id:'link',projectID:'p',sectionID:101,selectedExcerpts:['Exact passage']};
- let checkpoint, focused = false, nextSummary, allowResponse;
+ let checkpoint, nextSummary, allowResponse;
  let summary = {projectSections:[evidence],savedItems:[],annotations:[]};
  const calls = [], timers = new Map();
  const c = vm.createContext({visibleEvidenceSyncScope:null,visibleEvidenceSyncTimer:null,
@@ -94,11 +93,11 @@ for(const changed of [false,true]) {
   workspaceProject:()=>project,projectDetailKey:item=>item.id,
   workspaceProjectUnavailable:()=>false, renderWorkspaceDeletionWarning(){},
   setWorkspaceProjectAvailability(id, available) { assert.equal(id,'p'); if (!available) calls.push('deleted'); },
-  track:{querySelectorAll:()=>[saved,reader]}, readerPrivateContentAllowed:()=>true,
+  track:{querySelectorAll:()=>[reader]}, readerPrivateContentAllowed:()=>true,
   workspacePrivatePresentationAllowed:()=>true,canRunForegroundSync:()=>true,hasCapability:()=>true,
   activeAccount:()=>({userID:'u',sessionToken:'token'}),
   captureAccountRequest:()=>c.accountGeneration,isCurrentAccountRequest:identity=>identity===c.accountGeneration,
-  document:{querySelector:()=>null}, workspacePaneHasFocusedEditor:()=>focused,
+  document:{querySelector:()=>null},
   window:{clearTimeout:id=>timers.delete(id),setTimeout(fn,delay){const id=Symbol();timers.set(id,{fn,delay});return id;}},
   currentContentSummary:()=>summary, projectSectionBelongsToProject:(item,target)=>item.projectID===target.id,
   visibleSyncedTargetKey:item=>String(item.sectionID),syncCheckpointRequiresFullPull,
@@ -128,18 +127,16 @@ for(const changed of [false,true]) {
  await fire(6000); assert.deepEqual(calls.splice(0),['checkpoint','pull'],'Unrelated changes do not repaint the visible list');
 
  checkpoint={...content,latestEventID:9,changed:true};
- nextSummary={...summary,projectSections:[]}; focused=true;
- await fire(6000); assert.deepEqual(calls.splice(0),['checkpoint','pull'],'A focused Evidence filter keeps its editor');
- focused=false; checkpoint={...checkpoint,changed:false};
- await fire(6000); assert.deepEqual(calls.splice(0),['checkpoint','evidence','reader'],'Removal updates both mounted consumers');
+ nextSummary={...summary,projectSections:[]};
+ await fire(6000); assert.deepEqual(calls.splice(0),['checkpoint','pull','reader'],'Removal refreshes the visible Reader');
 
- saved.hidden=true;reader.hidden=true;c.scheduleVisibleEvidenceSync();
+ reader.hidden=true;c.scheduleVisibleEvidenceSync();
  checkpoint={...content,projectAvailable:false,changed:true};
  await fire(6000);
  assert.deepEqual(calls.splice(0),['checkpoint','deleted'],'Deletion is reported in Notes without reloading any editor');
- saved.hidden=false;c.scheduleVisibleEvidenceSync();
+ reader.hidden=false;c.scheduleVisibleEvidenceSync();
  checkpoint={...content,latestEventID:10,projectAvailable:true,changed:true}; nextSummary={...summary,projectSections:[evidence]};
- await fire(0); assert.deepEqual(calls.splice(0),['checkpoint','pull','evidence','reader'],'Reopening checks immediately and publishes Undo');
+ await fire(0); assert.deepEqual(calls.splice(0),['checkpoint','pull','reader'],'Reopening checks immediately and publishes Undo');
 
  let release; allowResponse=new Promise(resolve=>{release=resolve;});
  const checking=fire(6000); await Promise.resolve(); c.accountGeneration++;

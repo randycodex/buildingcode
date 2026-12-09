@@ -57,37 +57,3 @@ for (const outcome of ['success','failure']) {
   assert.equal(c.addressInput.value,'Sample address','A closed or replaced account context cannot publish lookup data');
   assert.equal(c.propertyLookupStatus.textContent,before,'A stale completion cannot replace current status');
 }
-const noteStart=source.indexOf('  let noteRevision = 0;');
-const noteEnd=source.indexOf('\n  const addNote = document.createElement("button");',noteStart);
-assert(noteStart > 0 && noteEnd > noteStart);
-class Element {
-  constructor(){this.textContent='';this.children=[];this.events={};}
-  append(...items){this.children.push(...items);}
-  replaceChildren(){this.children=[];this.textContent='';}
-  addEventListener(name,fn){this.events[name]=fn;}
-}
-const saveState=new Element(), textarea=new Element(); textarea.value='Retained draft';
-const callbacks=[], timers=[];
-const c=vm.createContext({saveState,textarea,panel:{isConnected:true},sectionTarget:{sectionID:'sample'},
-  state:{syncConflicts:[]},pendingAnnotationNoteForTarget:()=>null,detailNoteValueForTarget:()=>textarea.value,
-  document:{createElement:()=>new Element()},clearTimeout:()=>{},window:{setTimeout:fn=>timers.push(fn)},
-  setAnnotationNoteValue:(_target,value,callback)=>{callbacks.push({value,callback});return true;},
-  noteValueForTarget:()=>'',syncReaderNoteControls:()=>{}});
-vm.runInContext(source.slice(noteStart,noteEnd),c);
-textarea.events.input(); callbacks[0].callback('error');
-assert.equal(textarea.value,'Retained draft');
-assert.equal(saveState.children[1].textContent,'Retry');
-saveState.children[1].events.click(); assert.equal(callbacks.length,2);
-callbacks[1].callback('synced'); assert.equal(saveState.textContent,'Synced');
-textarea.value='Newer draft'; textarea.events.input(); callbacks[0].callback('error');
-assert.equal(saveState.textContent,'Saving…','old failures must not overwrite current status');
-timers[0](); assert.equal(saveState.textContent,'Saving…','old success timers must not clear current status');
-c.panel.isConnected=false; callbacks[2].callback('error'); assert.equal(saveState.textContent,'Saving…');
-c.panel.isConnected=true;
-textarea.events.input(); callbacks.at(-1).callback('local');
-assert.equal(saveState.textContent,'Saved on this device','local persistence must not claim sync');
-c.setAnnotationNoteValue=()=>{throw new Error('Storage unavailable');};
-textarea.events.input();
-assert.equal(textarea.value,'Newer draft','local persistence failure must retain the editor text');
-assert.equal(saveState.textContent,'Couldn’t save on this device');
-console.log('Column failure recovery passed: partial lookup warning, stale response, failure/retry, Detail draft retention and status ordering.');

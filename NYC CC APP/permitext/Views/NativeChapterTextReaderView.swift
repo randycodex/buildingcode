@@ -341,6 +341,14 @@ struct NativeChapterTextReaderView: View {
                 ToolbarItem(placement: .principal) {
                     chapterTitle()
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NativeReaderTrackedSectionNoteButton(
+                        targets: sectionTargets, presentation: sectionPresentation,
+                        codeVersion: library.selectedVersion?.codeVersion,
+                        isRestoring: pendingInitialBlockID != nil,
+                        resolveSection: { sectionSummary(for: $0)?.id }
+                    )
+                }
             }
             ChapterReaderToolbarActions(canOpenSections: !sectionTargets.isEmpty) {
                 closeChapterSearch()
@@ -592,33 +600,6 @@ struct NativeChapterTextReaderView: View {
                                                         codeVersion: codeVersion, passages: passages)
                     return true
                 } : nil
-                selection.saveToEvidence = { [weak library, weak textLayout, weak selection] passages, range in
-                    guard let library, let textLayout else { return false }
-                    let projectID = library.readerSaveDestinationProject?.id
-                    var occurrences: [Int64: [String: [Int]]] = [:]
-                    var sectionsByTarget: [Int: Int64] = [:]
-                    for block in range.start.address.block...range.end.address.block where blocks.indices.contains(block) {
-                        guard let target = index[blocks[block].id]?.sectionTargetIndex, sectionsByTarget[target] == nil,
-                              let number = targets[target].sectionNumber,
-                              let id = library.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID)?.id,
-                              let passage = passages.first(where: { $0.sectionID == String(id) }),
-                              let location = textLayout.passage(target) else { continue }
-                        let quote = passage.selectedText
-                        occurrences[id, default: [:]][quote] = location.occurrences(for: range, quote: quote)
-                        sectionsByTarget[target] = id
-                    }
-                    guard library.saveReaderSelectionToEvidence(passages, occurrences: occurrences) else { return false }
-                    if let projectID {
-                        var savedRanges: [NativeChapterSelectionAddress: [NSRange]] = [:]
-                        for (target, id) in sectionsByTarget {
-                            guard let evidence = library.readerEvidence[id]?[projectID],
-                                  case let .ranges(ranges) = textLayout.savedText(evidence, target: target) else { continue }
-                            savedRanges.merge(ranges, uniquingKeysWith: +)
-                        }
-                        selection?.showSavedEvidence(savedRanges)
-                    }
-                    return true
-                }
             })
         }
         .codeNavigationTopScrollEdge()
@@ -1679,6 +1660,21 @@ private struct NativeReaderTrackedChapterTitle: View {
         )
         ReaderChapterTitle(title: title, currentSection: current?.menuLabel ?? "", accent: accent)
             .sourceProblemReporting(sectionID: sectionID)
+    }
+}
+
+private struct NativeReaderTrackedSectionNoteButton: View {
+    let targets: [NativeReaderSectionTarget]
+    let presentation: NativeReaderSectionPresentation
+    let codeVersion: String?
+    let isRestoring: Bool
+    let resolveSection: (NativeReaderSectionTarget) -> Int64?
+
+    var body: some View {
+        let sectionID = isRestoring ? nil : NativeReaderBookmarkTargetResolver.sectionID(
+            at: presentation.index ?? targets.indices.first, targets: targets, resolve: resolveSection
+        )
+        ReaderAddSectionToNoteButton(sectionID: sectionID, codeVersion: codeVersion)
     }
 }
 

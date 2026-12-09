@@ -13,8 +13,6 @@ const [appSource, stylesSource, indexSource, serverSource, entitlementSource, sw
   readFile(new URL("../../NYC CC APP/permitext/Data/UserDataStore.swift", import.meta.url), "utf8")
 ]);
 
-assert.match(appSource, /showProjectContext: !selectedFolder/, "Folder-scoped Saved Evidence must suppress redundant Project ownership labels.");
-assert.match(appSource, /if \(options\.showProjectContext !== false\) \{[\s\S]*?projectNamesForItem/, "Combined Saved Evidence must retain useful ownership labels.");
 
 function functionSource(source, name) {
   const asyncStart = source.indexOf(`async function ${name}(`);
@@ -158,47 +156,12 @@ assert.notEqual(
   "Two selected paragraphs in the same section must remain independent saved records."
 );
 
-const unassignedSavedEvidenceKeys = new Function(
-  "savedEvidenceKey", "activeProjectRecords", "projectSectionBelongsToProject",
-  `${functionSource(appSource, "unassignedSavedEvidenceKeys")}; return unassignedSavedEvidenceKeys;`
-)(savedEvidenceKey, (projects) => projects.filter((project) => !project.deletedAt && !project.archivedAt && project.folderType !== "reference"),
-  (link, project) => link.folderClientID === project.id);
-const wholeSectionSave = { codeVersion: "library-a", sectionID: 101 };
-const historicalSectionSave = { codeVersion: "library-b", sectionID: 101 };
-const paragraphSave = { ...wholeSectionSave, blockID: "paragraph-1" };
-const savedScopeFixture = [wholeSectionSave, historicalSectionSave, paragraphSave,
-  { codeVersion: "library-a", blockID: "orphan-block" }, null];
-assert.deepEqual(
-  [...unassignedSavedEvidenceKeys(savedScopeFixture, [])],
-  [wholeSectionSave, historicalSectionSave, paragraphSave].map(savedEvidenceKey),
-  "Unassigned Saved must retain whole-section Search saves and paragraph saves across editions, while rejecting records without a section."
-);
-assert.deepEqual(
-  [...unassignedSavedEvidenceKeys(savedScopeFixture,
-    [{ ...wholeSectionSave, folderClientID: "collection" }], [{ id: "collection" }])],
-  [historicalSectionSave, paragraphSave].map(savedEvidenceKey),
-  "Assigning a whole section must only remove that exact edition and scope from Unassigned Saved."
-);
-assert.deepEqual(
-  [...unassignedSavedEvidenceKeys(savedScopeFixture,
-    [{ ...wholeSectionSave, folderClientID: "collection" }], [{ id: "collection", deletedAt: "2026-09-05" }])],
-  [wholeSectionSave, historicalSectionSave, paragraphSave].map(savedEvidenceKey),
-  "A deleted collection must not hide its former whole-section saves."
-);
-
-assert.deepEqual(
-  [...unassignedSavedEvidenceKeys([wholeSectionSave],
-    [{ ...wholeSectionSave, folderClientID: "legacy" }], [{ id: "legacy", folderType: "reference" }])],
-  [savedEvidenceKey(wholeSectionSave)],
-  "A retained collection link must not hide an otherwise Unassigned passage."
-);
-
 assert.match(functionSource(appSource, 'renderReaderChapterSection'), /buildReaderChapterSection\(panel, reader, section, groupLabelsByFirstSection, options\)/, 'Reader rendering delegates to the section builder');
 const readerChapterSectionSource = functionSource(appSource, "buildReaderChapterSection");
 assert.match(
   readerChapterSectionSource,
-  /privateContentAllowed && isSectionSaved\(\{[\s\S]*?sectionID: target\.sectionID,[\s\S]*?codeVersion: target\.codeVersion,[\s\S]*?blockID: target\.blockID[\s\S]*?\}, "", savedKeys\)/,
-  "Each Reader block must resolve its bookmark state using its own block identity."
+  /annotationTargetForBlock\(section, block, reader, index\)/,
+  "Each Reader block keeps its exact source identity."
 );
 assert.doesNotMatch(
   readerChapterSectionSource,
@@ -206,18 +169,6 @@ assert.doesNotMatch(
   "A subsection-level bookmark must never be guessed to belong to the first paragraph."
 );
 
-const sectionDetailPayloadSource = functionSource(appSource, "makeSectionPayloadFromDetail");
-assert.match(
-  sectionDetailPayloadSource,
-  /blockID: normalizeAnnotationBlockID\(detail\.blockID \|\| detail\.annotationBlockID \|\| detail\.contentBlockID\)/,
-  "Source Detail must retain the saved paragraph identity."
-);
-const sectionDetailSource = functionSource(appSource, "renderSectionDetail");
-assert.match(
-  sectionDetailSource,
-  /sectionTarget\.blockID && detailBlocks\.length > 1[\s\S]*?data-annotation-block-id[\s\S]*?markNotebookEvidenceRange/,
-  "Source Detail must highlight the saved paragraph only when the subsection has multiple saveable blocks."
-);
 const projectEvidenceCountSource = functionSource(appSource, "projectEvidenceCount");
 assert.match(
   projectEvidenceCountSource,
@@ -228,17 +179,9 @@ const openSavedItemSource = functionSource(appSource, "openSavedItemInReader");
 assert.match(
   openSavedItemSource,
   /openSourceInReader\(item, savedPaneID, \{ sourceSurface: "saved", isCurrent,\s*forceNewReader: forceNewReader \|\| \(!fromEvidence && currentColumnWorkflowView\(\) !== 'notebook'\),[\s\S]*?evidenceAnchor: item\.evidenceAnchor/,
-  "A saved passage opens its exact source directly in Reader."
 );
 assert.doesNotMatch(openSavedItemSource, /openOrUpdateLinkedReaderForSearch/,
   "Opening a saved passage must not create a Reader until the user explicitly opens the enacted source.");
-assert.match(sectionDetailSource, /heading\.addEventListener\("click"[\s\S]*?openOrUpdateLinkedReaderForSearch\([\s\S]*?revealReaderSourceTarget/,
-  "Source Detail must provide an explicit path to its exact enacted source in Reader.");
-assert.match(
-  sectionDetailSource,
-  /const commentScope = sectionTarget\.blockID \? "Passage comment" : "Section comment";[\s\S]*?createEvidenceCommentsEditor\(noteBody, `\$\{commentScope\} for/,
-  "Evidence detail must distinguish passage comments from section comments."
-);
 const setAnnotationNoteValueSource = functionSource(appSource, "setAnnotationNoteValue");
 assert.match(
   setAnnotationNoteValueSource,
@@ -308,9 +251,6 @@ assert.deepEqual(
 );
 
 assert.match(appSource, /function persistSectionFolderSelection\([\s\S]*?if \(!selectedByID\.size \|\| !selectedFolders\.some\(folderIsProject\)\) return/);
-assert.match(appSource, /destinationList\.setAttribute\("aria-multiselectable", "true"\)/);
-assert.match(appSource, /confirmButton\.disabled = selected\.length === 0/);
-assert.match(appSource, /await persistSectionFolderSelection\(sectionPayload, selectedFolders, projects\)/);
 assert.match(appSource, /function unlinkEvidenceFromFolder\([\s\S]*?title: "Remove final destination\?"[\s\S]*?removeBookmark: true/);
 assert.match(appSource, /if \(options\.removeBookmark === true\)/);
 // Settings now clears the selected workspace through the recoverable batch API.
@@ -367,28 +307,8 @@ assert.match(
   /async function persistSectionFolderSelection\([\s\S]*?saveWorkspaceState\(\);[\s\S]*?await refreshProjectMembershipPanes\([\s\S]*?await pushMutationBatch\(mutations\)/,
   "Saving evidence to a Project must update open Project columns before the network round-trip."
 );
-assert.match(appSource, /function renderUnassignedEvidenceNotice\([\s\S]*?return selectedFolder \? new Set\(\) : unassignedIDs;/);
 assert.doesNotMatch(appSource, /These passages are saved safely without a Project|Return to All Saved/);
-assert.match(functionSource(appSource, "renderSavedFolderContext"), /is-unassigned-context[\s\S]*?savedSection\.className = "saved-inbox"[\s\S]*?title\.remove\(\)[\s\S]*?savedSection\.append\(heading, inlineFilters, planUsage, savedContent\)/);
-assert.doesNotMatch(functionSource(appSource, "renderSavedFolderContext"), /is-project is-unassigned-context|id: "unassigned-saved"/);
 assert(!appSource.includes("No archived folders."), "An empty archive should not render a redundant placeholder row.");
-const savedFolderContextSource = functionSource(appSource, "renderSavedFolderContext");
-assert.match(savedFolderContextSource, /projectsSection\.hidden = true/);
-assert.match(savedFolderContextSource, /if \(!folder\) \{[\s\S]*?return null;/);
-assert.doesNotMatch(savedFolderContextSource, /appendSavedProjectFactEditor|saved-project-summary/);
-assert.match(savedFolderContextSource, /releaseSurfaceVisibility\.coordination[\s\S]*?"Coordination"/);
-assert.doesNotMatch(savedFolderContextSource, /"Workboard"/);
-assert.match(savedFolderContextSource, /context\.dataset\.projectId = projectDetailKey\(identity\)/);
-assert.match(savedFolderContextSource, /releaseSurfaceVisibility\.coordination[\s\S]*?"Coordination"[\s\S]*?if \(controls\.childElementCount\) context\.append\(controls\)[\s\S]*?populateSavedEvidenceSection/);
-assert.doesNotMatch(savedFolderContextSource, /Blocknotes|appendProjectNotes|appendProjectResearchHistory|loadProjectCoordinationFoundation/);
-assert.doesNotMatch(savedFolderContextSource, /appendProjectActivity|Recent Activities/);
-const savedEvidenceHeadingSource = functionSource(appSource, "createSavedEvidenceHeading");
-const savedEvidenceSectionSource = functionSource(appSource, "populateSavedEvidenceSection");
-assert.match(savedEvidenceHeadingSource, /saved-evidence-section-toggle section-label/);
-assert.doesNotMatch(savedEvidenceHeadingSource, /saved-evidence-collapse-toggle|researchChevronIconsSVG/);
-assert.match(savedEvidenceSectionSource, /aria-controls[\s\S]*?collapsedEvidenceFolderIDs[\s\S]*?wireProjectSectionMotion[\s\S]*?\[title\][\s\S]*?onChange: recordExpandedState/);
-assert.match(savedEvidenceSectionSource, /select\.addEventListener[\s\S]*?setExpanded\(true\)[\s\S]*?recordExpandedState\(true\)/);
-assert.match(appSource, /instance\.collapsedEvidenceFolderIDs = Array\.from\(new Set/);
 [
   "openProjectNotebook",
   "openProjectReportDraft",
@@ -427,36 +347,6 @@ assert.ok(
     deactivateProjectStudioSource.indexOf("closeProjectDetailForProject"),
   "Project deactivation must confirm Report edits before changing workspace state."
 );
-assert.match(
-  functionSource(appSource, "transitionProjectSelection"),
-  /settleSavedPanelAfterProjectTransition/
-);
-assert.match(appSource, /const projectSelectionControllers = new Map\(\)/);
-const requestProjectSelectionSource = functionSource(appSource, "requestProjectSelection");
-assert.match(requestProjectSelectionSource, /controller\.pending = \{ \.\.\.intent, workspaceID, paneID, instanceID \}/);
-assert.match(requestProjectSelectionSource, /if \(!controller\.running\) controller\.promise = drainProjectSelectionController\(controller\)/);
-assert.match(functionSource(appSource, "syncProjectSelectionControllerUI"), /activeWorkspaceID !== controller\.workspaceID/);
-const confirmLatestProjectSelectionSource = functionSource(appSource, "confirmLatestProjectSelectionIntent");
-assert.ok(
-  confirmLatestProjectSelectionSource.indexOf("confirmNotebookDiscard(current)") <
-    confirmLatestProjectSelectionSource.indexOf("confirmReportDraftDiscard(current)"),
-  "Serialized Project selection must confirm Notebook before Report without mutating Project ownership."
-);
-assert.match(confirmLatestProjectSelectionSource, /takeLatestProjectSelectionIntent\(controller, intent\)[\s\S]*?confirmReportDraftDiscard\(current\)[\s\S]*?takeLatestProjectSelectionIntent\(controller, intent\)/);
-const applyProjectSelectionSource = functionSource(appSource, "applyProjectSelectionIntent");
-assert.match(applyProjectSelectionSource, /activateProjectStudio\(intent\.project,[\s\S]*?skipDiscardConfirmation: true/);
-assert.match(applyProjectSelectionSource, /deactivateProjectStudio\(openProjectDetails\(\)\[0\],[\s\S]*?skipDiscardConfirmation: true/);
-assert.match(applyProjectSelectionSource, /liveInstance\.selectedFolderID = intent\.kind === "project" \? intent\.folderID : "";[\s\S]*?liveInstance\.organizeUnassigned = intent\.kind === "unassigned"/);
-assert.match(applyProjectSelectionSource, /renderProjectSelectionImmediately\(controller, liveInstance, intent\)[\s\S]*?saveWorkspaceState\(\)/);
-const immediateProjectSelectionSource = functionSource(appSource, "renderProjectSelectionImmediately");
-assert.match(immediateProjectSelectionSource, /\.saved-project-tile[\s\S]*?classList\.toggle\("is-selected", selected\)/);
-assert.match(immediateProjectSelectionSource, /renderSavedFolderContext\(panel, savedInstance, controller\.paneID, folders\)/);
-assert.doesNotMatch(savedFolderContextSource, /appendSavedProjectResearchConversations|saved-project-research/, "Saved must not duplicate the Project's Research conversations.");
-assert.match(
-  functionSource(appSource, "settleSavedPanelAfterProjectTransition"),
-  /refreshSavedPanelInPlace/
-);
-assert.match(functionSource(appSource, "refreshSavedPanelInPlace"), /scrollTop[\s\S]*?hydrateSavedPanel[\s\S]*?scrollTop/);
 const syncedRefreshSource = functionSource(appSource, "refreshSyncedWorkspaceInPlace");
 assert.doesNotMatch(
   syncedRefreshSource,
@@ -472,11 +362,6 @@ assert.match(
   functionSource(appSource, "renderUtilityWorkspace"),
   /if \(!options\.skipDeletedProjectCleanup\) closeDeletedProjectDetails\(\)/,
   "Only the background-sync path may bypass deleted-Project cleanup."
-);
-assert.match(
-  syncedRefreshSource,
-  /refreshSavedPanelInPlace\(paneID,\s*\{[\s\S]*?reconcileProjectStudio:\s*false[\s\S]*?preserveProjectChrome:\s*true[\s\S]*?reuseVerifiedSync:\s*true/,
-  "Sync must hydrate Saved in place using the verified snapshot without steering or closing the active Project."
 );
 assert.match(
   functionSource(appSource, "refreshVisibleSyncedDerivedState"),
@@ -585,195 +470,16 @@ assert.match(projectToolControlOrderSource, /if \(ordered\.includes\(paneID\)\) 
 assert.match(functionSource(appSource, "openProjectNotebook"), /if \(!wasOpen\) placeProjectToolPaneInControlOrder\(identity\)/);
 assert.match(functionSource(appSource, "openProjectReportDraft"), /mount: track,\s*screenClass: "shared-report-column"/);
 assert.match(functionSource(appSource, "orderWithPaneMoved"), /pinCriticalWorkflowPanesToLeft\(order\)/);
-assert.match(functionSource(appSource, "reconcileProjectStudioWithSavedFolders"), /projectHostSavedInstance/);
-assert.match(savedFolderContextSource, /if \(!folder\)[\s\S]*?inlineFilters\.hidden = !savedInstance\.organizeUnassigned;[\s\S]*?savedContent\.hidden = !savedInstance\.organizeUnassigned;/);
-assert.match(savedFolderContextSource, /inlineFilters\.hidden = false;[\s\S]*?savedContent\.hidden = false;/);
-assert.match(functionSource(appSource, "performSavedPanelHydration"), /renderSavedProjects[\s\S]*?const showingUnassigned = !selectedFolder && savedInstance\.organizeUnassigned;[\s\S]*?if \(!selectedFolder && !showingUnassigned\) return;/);
-assert.match(functionSource(appSource, "reconcileProjectStudioWithSavedFolders"), /outcome\.value === "cancelled"[\s\S]*?expectedHostPaneID[\s\S]*?expectedSelectedFolderID/);
-assert.doesNotMatch(savedFolderContextSource, /loadProjectCoordinationFoundation/);
-assert.match(savedFolderContextSource, /previousContext\.replaceWith\(context\)/);
-assert.doesNotMatch(savedFolderContextSource, /previousContext\?\.remove\(\)[\s\S]*?const folder/);
-assert.match(functionSource(appSource, "renderSavedProjects"), /addButton\.onclick[\s\S]*?projectsMenuToggle\.onclick[\s\S]*?archiveButton\.onclick/);
-assert.match(indexSource, /saved-projects-add-button[\s\S]*?saved-projects-archive-button[\s\S]*?saved-projects-select-button/);
-assert.match(functionSource(appSource, "renderSavedProjects"), /selectButton\.onclick = \(\) => setSelecting\(!selecting\)/);
-const savedProjectsSource = functionSource(appSource, "renderSavedProjects");
-assert.doesNotMatch(savedProjectsSource, /folderTransition/);
-assert.match(savedProjectsSource, /void requestProjectSelection\(paneID, instance\.id, \{[\s\S]*?kind: nextFolderID \? "project" : "none"/);
-assert.match(savedProjectsSource, /workspaceProject\(workspaceProjects\)[\s\S]*?saved-projects-section[\s\S]*?hidden = true/, "Project workspaces use the main Project switcher rather than a duplicate in Evidence.");
-assert.match(savedProjectsSource, /archiveSelectedButton\.onclick[\s\S]*?archiveProjects\(selectedProjects, \{ preserveSavedPanes: true \}\)/);
-assert.match(savedProjectsSource, /selectionActions\.append\(cancelSelectionButton, archiveSelectedButton, deleteSelectedButton\)[\s\S]*?headingActions\.append\(selectionActions\)/);
-assert.doesNotMatch(savedProjectsSource, /saved-projects-bulk-bar|section\.insertBefore\(bulkBar, list\)/);
-assert.doesNotMatch(savedProjectsSource, /saved-projects-bulk-count|selectionCount/);
-assert.doesNotMatch(savedProjectsSource, /selectAllButton|"Select all"|"Clear all"/);
-assert.match(savedProjectsSource, /if \(showingArchived\) \{[\s\S]*?restoreArchivedProject\(project\)/);
-assert.match(savedProjectsSource, /saved-project-tile-edit[\s\S]*?event\.stopPropagation\(\)[\s\S]*?showProjectCreateSheet\(panel, project\)/);
-assert.doesNotMatch(savedProjectsSource, /editSelectedButton/);
-assert.match(savedProjectsSource, /deleteSelectedButton\.onclick[\s\S]*?deleteArchivedProjects\(selectedProjects, \{ preserveSavedPanes: true \}\)/);
-assert.match(savedProjectsSource, /const setSelecting = \(nextSelecting\) => \{[\s\S]*?selectedProjectIDs\.clear\(\);\n    updateSelectionControls\(\);\n  \};/);
-assert.match(savedProjectsSource, /addButton\.hidden = showingArchived \|\| selecting;[\s\S]*?archiveButton\.hidden = selecting;/);
-assert.match(stylesSource, /\.saved-projects-add-button\[hidden\],[\s\S]*?\.saved-projects-archive-button\[hidden\] \{[\s\S]*?visibility: hidden;[\s\S]*?pointer-events: none;/);
-assert.match(functionSource(appSource, "refreshProjectOverviewPreservingSavedPanes"), /savedPaneIDs\(\)[\s\S]*?refreshSavedPanelInPlace[\s\S]*?failedSavedIDs[\s\S]*?transitionWorkspace/);
-assert.match(functionSource(appSource, "renderSavedProjects"), /archiveSelectedButton\.innerHTML = showingArchived \? archiveRestoreIconSVG\(\) : archiveIconSVG\(\)/);
-assert.match(stylesSource, /\.saved-project-tile-edit \{[\s\S]*?width: 22px;[\s\S]*?background: transparent;/);
-assert.match(stylesSource, /\.saved-projects-selection-actions \{[\s\S]*?display: flex;[\s\S]*?gap: var\(--space-1\);/);
-assert.match(stylesSource, /\.saved-projects-selection-cancel \{[\s\S]*?width: auto;[\s\S]*?font-size:/);
-assert.match(stylesSource, /\.saved-projects-selection-action \{[\s\S]*?width: 24px;[\s\S]*?background: transparent;/);
-assert.match(functionSource(appSource, "renderSavedProjects"), /project\.sharedOnly[\s\S]*?return/);
-assert.match(savedFolderContextSource, /state\.projectHostPaneID = paneID[\s\S]*?await (?:closeTool|openTool)/);
-assert.match(functionSource(appSource, "closeUtilityInstance"), /successorFolder[\s\S]*?activateProjectStudio\(successorFolder/);
-for (const renderName of ["renderWorkspace", "renderUtilityWorkspace"]) {
-  assert.match(functionSource(appSource, renderName), /renderGeneration = \+\+workspaceRenderGeneration[\s\S]*?mountWorkspacePanesIndependently/);
-}
-assert.match(functionSource(appSource, "mountWorkspacePanesIndependently"), /if \(!workspacePaneContextIsCurrent\(context\)\) return false;[\s\S]*?appendPaneSequence[\s\S]*?hydrator\.reconcile/);
-assert.match(functionSource(appSource, "workspacePaneContextIsCurrent"), /context\.generation === workspaceRenderGeneration[\s\S]*?context\.workspaceID === activeWorkspaceID[\s\S]*?isCurrentAccountRequest/);
-assert.doesNotMatch(functionSource(appSource, "projectCollaborationRefresh"), /projectOverviewRefreshPaneIDs/);
-assert.doesNotMatch(functionSource(appSource, "focusLinkedProjectRecord"), /projectOverviewRefreshPaneIDs/);
-assert.doesNotMatch(functionSource(appSource, "refreshProjectMembershipPanes"), /transitionWorkspace/);
-assert.match(
-  functionSource(appSource, "refreshProjectMembershipPanes"),
-  /await Promise\.all[\s\S]*?panel\.__refreshProjectMembership\(project\)/,
-  "Project membership refreshes should await each narrow Saved-pane hydration."
-);
-assert.ok(
-  functionSource(appSource, "performSavedPanelHydration").indexOf("renderSavedFolderContext") <
-    functionSource(appSource, "performSavedPanelHydration").indexOf("renderSavedProjects"),
-  "Saved tiles and context must swap in the same render turn after the Project foundation is ready."
-);
-const renderSavedSource = functionSource(appSource, "renderSaved");
-assert.ok(
-  renderSavedSource.indexOf("renderSavedProjects(") >= 0 &&
-    renderSavedSource.indexOf("renderSavedProjects(") < renderSavedSource.indexOf("requestAnimationFrame("),
-  "Projects should render from the cached content summary before deferred Saved hydration."
-);
-assert.match(
-  functionSource(appSource, "renderSavedProjects"),
-  /headingActions\.querySelector\("\.saved-projects-selection-actions"\)\?\.remove\(\)/,
-  "Refreshing cached Projects should replace the existing bulk-selection controls instead of duplicating them."
-);
-[
-  "detachProjectWorkboard",
-  "reattachProjectWorkboard"
-].forEach((name) => {
-  const source = functionSource(appSource, name);
-  assert.doesNotMatch(source, /projectOverviewRefreshPaneIDs/);
-  assert.match(source, /syncProjectToolButtonStates/);
-});
-const savedHydrationSource = functionSource(appSource, "performSavedPanelHydration");
-const savedEvidenceMatchesQuery = new Function(
-  "codeDisplayLabel",
-  `${functionSource(appSource, "savedEvidenceMatchesQuery")}; return savedEvidenceMatchesQuery;`
-)((prefix) => prefix);
-const resolveSavedSearchPage = new Function(
-  `${functionSource(appSource, "resolveSavedSearchPage")}; return resolveSavedSearchPage;`
-)();
-assert.match(
-  savedHydrationSource,
-  /if \(options\.reconcileProjectStudio !== false\) \{[\s\S]*?reconcileProjectStudioWithSavedFolders/,
-  "Ordinary Saved hydration must keep Project reconciliation while background sync can explicitly bypass it."
-);
-assert.doesNotMatch(
-  savedHydrationSource,
-  /if \(!selectedFolder\) \{[\s\S]*?panel\.__applySavedView = null;[\s\S]*?return;/,
-  "All Saved must not become an empty column merely because no Project or Reference is selected."
-);
-assert.match(
-  savedHydrationSource,
-  /const selectedFolderLinks = [\s\S]*?projectSectionBelongsToProject\(link, selectedFolder\)[\s\S]*?const selectedFolderEvidenceKeys = selectedFolder[\s\S]*?new Set\(selectedFolderLinks\.map[\s\S]*?const folderHydrationItems = selectedFolder && !savedInstance\.showAllSaved[\s\S]*?const savedCandidates = sortSavedItems\(folderHydrationItems/,
-  "Selected Projects should hydrate only their linked evidence instead of the full Saved corpus."
-);
-assert.match(
-  savedHydrationSource,
-  /panel\.__refreshProjectMembership = \(\) => refreshSavedPanelInPlace\(paneID, \{[\s\S]*?reconcileProjectStudio: false/,
-  "Membership changes should rebuild the affected Saved pane so newly linked evidence is included."
-);
-assert.match(
-  savedHydrationSource,
-  /resolveSavedSearchPage\(\{[\s\S]*?candidates: savedCandidates\.filter[\s\S]*?limit: allSavedLimit[\s\S]*?batchSize: savedItemsPageSize/,
-  "Search must scan bounded hydrated batches while the non-search view remains lazily paginated."
-);
-assert.doesNotMatch(savedHydrationSource, /savedItems\.slice\(0, 48\)|annotatedItems\.slice\(0, 48\)/);
-assert.doesNotMatch(savedHydrationSource, /allowUnhydrated|savedEvidenceNeedsHydrationForSearch/);
-assert.match(savedHydrationSource, /button\.textContent = "Show more"[\s\S]*?allSavedLimit \+= savedItemsPageSize/);
-assert.match(appSource, /collapsedCodePrefixes: searchActive \? \[\] : savedInstance\.collapsedCodePrefixes/);
-assert.match(appSource, /collapsedCodePrefixes: pane\?\.collapsedCodePrefixes/);
-assert.equal(
-  savedEvidenceMatchesQuery({ savedContentComparisonText: "A remote cross-device clause" }, "cross-device"),
-  true,
-  "Saved search must match the full hydrated section comparison text."
-);
-assert.equal(
-  savedEvidenceMatchesQuery({ previewText: "Hydrated smoke-control language" }, "smoke-control"),
-  true,
-  "Saved search must match hydrated preview text."
-);
-const crossDeviceCandidates = Array.from({ length: 60 }, (_, index) => ({
-  id: `ios-bookmark-${index + 1}`,
-  sectionID: index + 1
-}));
-const hydratedBatchSizes = [];
-const crossDeviceSearchPage = await resolveSavedSearchPage({
-  candidates: crossDeviceCandidates,
-  limit: 48,
-  batchSize: 48,
-  hydrateItems: async (items) => {
-    hydratedBatchSizes.push(items.length);
-    return items.map((item) => item.sectionID === 60
-      ? { ...item, savedContentComparisonText: "The obscure remote-only requirement applies." }
-      : item);
-  },
-  matchesItem: (item) => savedEvidenceMatchesQuery(item, "remote-only"),
-  normalizeMatches: (items) => items
-});
-assert.deepEqual(
-  crossDeviceSearchPage.items.map((item) => item.sectionID),
-  [60],
-  "All Saved search stopped at the first 48 ID-only iOS bookmarks and missed a later match."
-);
-assert.deepEqual(hydratedBatchSizes, [48, 12], "Saved search hydration did not stay within bounded batches.");
-assert.equal(crossDeviceSearchPage.exhausted, true);
-assert.equal(crossDeviceSearchPage.hasMore, false);
-const commonMatchBatchSizes = [];
-const commonMatchSearchPage = await resolveSavedSearchPage({
-  candidates: Array.from({ length: 120 }, (_, index) => ({ sectionID: index + 1 })),
-  limit: 48,
-  batchSize: 48,
-  hydrateItems: async (items) => {
-    commonMatchBatchSizes.push(items.length);
-    return items.map((item) => ({ ...item, previewText: "common hydrated phrase" }));
-  },
-  matchesItem: (item) => savedEvidenceMatchesQuery(item, "common hydrated"),
-  normalizeMatches: (items) => items
-});
-assert.equal(commonMatchSearchPage.items.length, 48);
-assert.equal(commonMatchSearchPage.hasMore, true);
-assert.equal(commonMatchSearchPage.exhausted, false);
-assert.deepEqual(
-  commonMatchBatchSizes,
-  [48, 1],
-  "Saved search should stop scanning once it has a visible page plus a has-more sentinel."
-);
-assert.doesNotMatch(appSource, /bookmarkIcon\.setAttribute\("aria-label", "Bookmarked"\)/);
-assert.doesNotMatch(appSource, /className = "saved-section-status"/);
 assert.match(appSource, /function projectLinkForAnnotationTarget[\s\S]*?normalizeAnnotationBlockID\(item\.blockID \|\| item\.anchorID \|\| item\.contentBlockID\) === targetBlockID/);
 assert.match(appSource, /function projectSectionRecordForSection[\s\S]*?const blockID = normalizeAnnotationBlockID\(sectionPayload\.blockID\)/);
 assert.match(appSource, /function savedEvidenceKey[\s\S]*?return `\$\{version\}:\$\{sectionID\}:\$\{blockID\}`/);
 assert.doesNotMatch(appSource, /if \(saved && blockID && normalizeAnnotationBlockID\(savedRecord\?\.blockID\) !== blockID\)/);
-assert.match(appSource, /item\.savedColumnKind === "bookmark" &&[\s\S]*?!normalizeAnnotationBlockID\(item\.blockID\)[\s\S]*?projectSavedScope: "section"/);
-assert.match(appSource, /if \(searchActive\) return;[\s\S]*?savedInstance\.collapsedCodePrefixes/);
-assert.doesNotMatch(savedEvidenceHeadingSource, /saved-evidence-search-toggle/);
 assert.match(functionSource(appSource, "openColumnGroupMenu"), /_savedEvidenceSearch[\s\S]*?Search saved evidence/);
-assert.match(indexSource, /class="saved-evidence-search"[\s\S]*?class="saved-evidence-search-input"[\s\S]*?class="saved-evidence-search-close"/);
-assert.match(indexSource, /class="saved-projects-section[^>]*aria-label="Projects"/);
-assert.match(indexSource, /class="code-filter-menu-toggle saved-projects-menu-toggle"[^>]*aria-label="Expand Projects"/);
 assert.doesNotMatch(appSource, /heading\.textContent = showingArchived \? "Archived saved collections" : "Saved collections"/);
-assert.match(appSource, /const visibleFolders = visibleRecords;/);
-assert.match(appSource, /folderType\(visibleFolders\[sourceIndex\]\) !== folderType\(visibleFolders\[targetIndex\]\)/);
 assert.match(stylesSource, /\.saved-collections-section \{[\s\S]*?border-top: 1px solid var\(--border\);/);
 assert.doesNotMatch(indexSource, /class="code-filter-menu saved-code-filter-menu"/);
 assert.match(appSource, /control\.setAttribute\("aria-expanded", String\(nextExpanded\)\)/);
 assert.match(appSource, /if \(!expanded\) body\.hidden = true/);
-assert.match(appSource, /options\.onCodeGroupToggle\(groupKey, collapsed\)/);
-assert.match(appSource, /wireProjectSectionMotion\([\s\S]*?codeGroup,[\s\S]*?codeBody,[\s\S]*?onChange: \(expanded\)/);
 assert.match(stylesSource, /\.saved-code-group\.is-collapsed \.saved-code-toggle-chevron/);
 assert.match(stylesSource, /\.project-section-motion > \.project-section-motion-body[\s\S]*?max-height 420ms cubic-bezier/);
 const projectFactEditorSource = functionSource(appSource, "appendSavedProjectFactEditor");
@@ -821,7 +527,6 @@ assert.match(indexSource, /id="workspace-actions"[^>]*aria-label="Choose Workspa
 assert.doesNotMatch(indexSource, /id="add-workspace"/);
 assert.match(stylesSource, /\.workspace-add-button,[\s\S]*?\.workspace-actions-button \{[\s\S]*?display: inline-flex;[\s\S]*?padding: 0 11px;/);
 assert.match(stylesSource, /\.saved-folder-context\.is-project \.project-coordination-button \{[^}]*height: 40px;[^}]*min-height: 40px;/);
-assert.doesNotMatch(savedFolderContextSource, /project-notebook-button|project-report-draft-button/, "Notebook and Report belong in the Project's top menu.");
 assert.match(stylesSource, /\.report-draft-shell \{[^}]*display: flex;[^}]*flex-direction: column;/, "Report sections must use a vertical flow that can animate without overlapping.");
 assert.match(stylesSource, /\.report-draft-shell > \* \{[^}]*flex: 0 0 auto;/, "Expanded Report sources must scroll instead of collapsing earlier Report sections.");
 assert.match(stylesSource, /\.report-draft-primary-actions \{[^}]*position: static;/, "Save Report and Export Report must scroll with the Report content.");
@@ -838,7 +543,6 @@ assert.match(stylesSource, /\.saved-panel \.saved-content\[hidden\] \{[\s\S]*?di
 assert.match(stylesSource, /\.saved-project-fact-description \{[^}]*field-sizing: content;[^}]*height: auto;[^}]*min-height: 0;[^}]*max-height: none;[^}]*overflow: hidden;[^}]*resize: none;/);
 assert.doesNotMatch(appSource, /descriptionResizeHandle/);
 assert.doesNotMatch(stylesSource, /\.saved-project-fact-resize-handle/);
-assert.match(sectionDetailSource, /createEvidenceCommentsEditor\(noteBody,[\s\S]*?evidenceCommentUndoState\(sectionTarget\)\)/, 'Evidence detail uses the shared comment editor with target-specific undo history');
 assert.match(stylesSource, /\.section-detail-note-box textarea \{[\s\S]*?max-height: min\(70vh, 760px\);[\s\S]*?resize: none;/);
 assert.match(stylesSource, /\.section-detail-note-resize-handle::after \{[\s\S]*?left: 50%;[\s\S]*?width: 36px;[\s\S]*?height: 2px;[\s\S]*?transform: translateX\(-50%\);/);
 assert.doesNotMatch(functionSource(appSource, "renderReaderChapterSection"), /reader-section-project-context|renderReaderSectionProjectContext/);
@@ -849,12 +553,8 @@ assert.match(appSource, /showWebNotice\(factsOnly \? "Project facts not saved" :
 assert.match(stylesSource, /\.project-research-history-card strong \{[\s\S]*?font-weight: 400;/);
 assert.match(stylesSource, /\.project-research-history-card:hover,[\s\S]*?\.project-research-history-card:focus-visible \{[\s\S]*?background: transparent;[\s\S]*?color: var\(--project-color\);/, "Project Research history hover should color the text without filling the row.");
 assert.match(stylesSource, /\.project-research-history-card:hover :is\(strong, p, span\),[\s\S]*?color: inherit;/, "Project Research history child text does not follow the row hover color.");
-assert.match(appSource, /function animateSavedMembershipUpdate\(content, previousHeight\)[\s\S]*?duration: 420,[\s\S]*?cubic-bezier\(0\.22, 1, 0\.36, 1\)/, "Saved Evidence membership updates do not animate their height with the standard disclosure motion.");
-assert.match(appSource, /const preserveProjectChrome = options\.preserveProjectChrome === true;[\s\S]*?if \(preserveProjectChrome\) \{[\s\S]*?\.saved-project-count[\s\S]*?renderSavedProjects/, "Saved Evidence membership updates still rebuild the Project card instead of updating its count in place.");
-assert.match(appSource, /panel\.__refreshProjectMembership = \(\) => refreshSavedPanelInPlace\(paneID, \{[\s\S]*?preserveProjectChrome: true,[\s\S]*?animateContentUpdate: true/, "Project-chip changes do not use the non-blinking Saved Evidence refresh path.");
 assert.doesNotMatch(appSource, /appendSavedProjectResearchConversations|saved-project-research/);
 assert.doesNotMatch(stylesSource, /saved-project-research/);
-assert.match(appSource, /content\.style\.minHeight = `\$\{savedSearchContentMinHeight\}px`;[\s\S]*?const preservedScrollTop = scrollContainer\?\.scrollTop \|\| 0;\s*clear\(content\);[\s\S]*?scrollContainer\.scrollTop = preservedScrollTop;/);
 assert.match(stylesSource, /\.saved-project-structured-group \{[\s\S]*?gap: 0;[\s\S]*?\.saved-project-structured-group\.project-section-motion\.is-open > \.saved-project-structured-group-body \{[\s\S]*?padding-top: 2px;/);
 assert.match(stylesSource, /\.saved-project-structured-facts-list \{[^}]*width: calc\(100% \+ \(2 \* var\(--space-3\)\)\);[^}]*margin-inline: calc\(-1 \* var\(--space-3\)\);/);
 assert.match(stylesSource, /\.saved-project-structured-fact \{[^}]*padding: var\(--space-2\) var\(--space-3\);/);
@@ -920,8 +620,6 @@ assert.match(stylesSource, /\.project-sheet-field\[hidden\] \{[\s\S]*?display: n
 assert.match(stylesSource, /\.project-create-sheet\.is-reference-folder \.project-description-input \{[\s\S]*?min-height: calc\(126px \+ var\(--space-3\)\);[\s\S]*?max-height: 230px;/);
 assert.doesNotMatch(appSource, /typeLegend\.textContent = "Folder type"/);
 assert.match(appSource, /function activeProjectsIconSVG\(\)[\s\S]*?<rect x="3" y="3"[\s\S]*?<rect x="14" y="14"/);
-assert.match(appSource, /instance\.projectsMenuOpen = overrides\.projectsMenuOpen === undefined[\s\S]*?\? true[\s\S]*?: Boolean\(overrides\.projectsMenuOpen\);/);
-assert.match(appSource, /archiveButton\.innerHTML = showingArchived \? activeProjectsIconSVG\(\) : archiveIconSVG\(\)/);
 assert.match(appSource, /const defaultNonReaderPaneWidth = 400;/);
 assert.match(appSource, /const legacyCoordinationPaneWidth = 430;[\s\S]*?const defaultCoordinationPaneWidth = 600;/);
 assert.match(appSource, /const defaultReaderPaneWidth = 630;/);
@@ -944,12 +642,10 @@ for (const [stored, expected] of [[350,630], [400,630], [520,630], [600,630], [6
     "Restored Reader widths preserve manual choices above the 630px minimum and default invalid/strip widths to 630px.");
 }
 assert.match(appSource, /if \(isProjectCoordinationPaneID\(paneID\) && value === legacyCoordinationPaneWidth\) \{[\s\S]*?return defaultCoordinationPaneWidth;/);
-assert.match(appSource, /projectsMenuToggle\.onclick = \(\) => \{[\s\S]*?if \(instance\.projectsMenuOpen \|\| !showingArchived\) return;[\s\S]*?instance\.projectsArchiveMode = false;/);
 assert.match(functionSource(appSource, "defaultActivePaneIDs"), /projectHasOpenNotebook/);
 assert.doesNotMatch(functionSource(appSource, "defaultActivePaneIDs"), /paneIDForProjectDetail/);
 assert.doesNotMatch(functionSource(appSource, "renderWorkspace"), /renderProjectDetail/);
 assert.doesNotMatch(functionSource(appSource, "renderUtilityWorkspace"), /renderProjectDetail/);
-assert.match(appSource, /convert\.disabled = !hasCapability\("projects"\)/);
 assert.match(
   appSource,
   /if \(projectIsArchived\(project\)\) \{[\s\S]*?archivedLabel\.className = "settings-project-archive-label";[\s\S]*?archivedLabel\.textContent = "Archived";/,

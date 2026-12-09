@@ -27,14 +27,13 @@ const intent={passages:[{sectionID:'exact-section',selectedText:'Only the highli
 const context=vm.createContext({Node:{ELEMENT_NODE:1},
  document:{activeElement:null,createElement,body:{append(){}},addEventListener:(name,handler)=>{documentEvents[name]=handler;}},
  window:{innerWidth:1000,innerHeight:800,getSelection:()=>selection,addEventListener:(name,handler)=>{windowEvents[name]=handler;}},
- track:{addEventListener(){}},researchWorkspaceProjectID:()=>"p1",captureReaderEvidenceIntent:()=>selection.isCollapsed?null:intent,selectedReaderResearchPassages:()=>{selectionReads++;return selection.isCollapsed?null:intent;},
+ track:{addEventListener(){}},researchWorkspaceProjectID:()=>"p1",selectedReaderResearchPassages:()=>{selectionReads++;return selection.isCollapsed?null:intent;},
  openResearchDestinationMenu:(anchor,passages)=>menuCalls.push({anchor,passages}),
  requestAnimationFrame:handler=>{frames.set(++frameID,handler);return frameID;}});
 vm.runInContext(source.slice(start,end),context);
 const toolbar=elements.find(el=>el.tag==="div");
 const button=elements.find(el=>el.textContent==="Add to Assistant");
-const save=elements.find(el=>el.textContent==="Save to Evidence");
-assert.deepEqual(toolbar.children,[save,button]);
+assert.deepEqual(toolbar.children,[button]);
 const flush=()=>{const pending=[...frames.values()];frames.clear();pending.forEach(handler=>handler());};
 const refresh=()=>{documentEvents.selectionchange();flush();};
 refresh();

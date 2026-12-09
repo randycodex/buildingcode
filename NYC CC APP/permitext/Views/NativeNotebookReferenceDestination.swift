@@ -293,7 +293,7 @@ struct LinkedChapterReaderDestination: View {
             } else if let fallbackLibrary {
                 readerSession(fallbackLibrary) {
                     ReaderView(sectionID: sectionID, codeVersion: codeVersion, codeSectionID: codeSectionID,
-                        returnsToProjectsAfterRemoval: evidenceFolderID != nil, usesCompactSourceHeader: true,
+                        usesCompactSourceHeader: true,
                         selectedExcerpts: isWholeSection ? [] : passages.map(\.exact))
                 }
             } else {

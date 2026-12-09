@@ -47,6 +47,6 @@ searchPanel.isConnected=false;observerCallback();assert.equal(listeners.size,0);
 // update callback arguments. Callback storage is weakly keyed by the owner.
 assert.match(actual("subscribeWorkspaceNodeAccess"),/gate\.subscribe\(workspaceNodeAccessListener\(record\)\)/);
 assert.doesNotMatch(actual("workspaceNodeAccessListener"),/\bcallback\b|\broot\b/);
-assert.match(actual("renderInlineCommentBox"),/subscribeWorkspaceNodeAccess\(bookmarkButton, gate, updatePrivateControls, options\.panel \|\| wrapper\)/);
-assert.match(actual("createSearchResultSaveButton"),/subscribeWorkspaceNodeAccess\(saveButton, panel\.__workspaceAccessGate, initialize, panel\)/);
-console.log("Workspace access subscription lifecycle passed: detached construction, extracted bookmark, 4000 removed controls, single observer, explicit unpublished disposal and panel closure; no finalizer required.");
+assert.match(actual("renderInlineCommentBox"), /subscribeWorkspaceNodeAccess\(noteButton, gate,/);
+assert.doesNotMatch(source, /function createSearchResultSaveButton/);
+console.log("Workspace access subscription lifecycle passed, including Reader Note controls.");

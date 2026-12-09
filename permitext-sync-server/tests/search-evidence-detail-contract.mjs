@@ -32,7 +32,7 @@ function fixture() {
     workspaceSavedEvidenceKeys:()=>({})
   });
   vm.runInContext(['prepareReaderSourceTab','reusableSearchReader','openSourceInReader','openSearchResultDetail','openSavedItemInReader','searchPositionState',
-    'retireEvidenceDetailLayout','searchDetailPassageBlock','openProjectSavedSection','readerPositionLabel'].map(actual).join('\n'),c);
+    'retireEvidenceDetailLayout','searchDetailPassageBlock','readerPositionLabel'].map(actual).join('\n'),c);
   return {c,search,readers,reveals,details,anchors,changeAccount(){account++;}};
 }
 const item=(id,extra={})=>({sectionID:id,codePrefix:'BC',codeVersion:'2022',chapterID:'chapter',title:'Water',...extra});
@@ -164,13 +164,5 @@ console.log('Direct Reader navigation passed: Search and Evidence reuse, exact e
  assert.equal(await f.c.openSavedItemInReader(item('seventh'),'utility:saved:list'),reader);assert.equal(notices,0);
  assert.equal(readerTabs(reader).length,6);assert.equal(readerTabs(reader)[0].sectionID,'seventh');
  assert.deepEqual(readerTabs(reader).slice(1),priorTabs.slice(0,5));assert.equal(JSON.stringify(f.readers[1]),other);
-}
-{
- const f=fixture();f.c.currentColumnWorkflowView=()=> 'notebook';
- f.c.state.workflowMembership={'reader:first':['notebook'],'reader:active':['research']};
- initializeReaderTabs(f.readers[0]);
- const one=await f.c.openProjectSavedSection({id:'project'},item('project-evidence'),'utility:saved:list');const firstTab=one.activeTabID;
- const two=await f.c.openProjectSavedSection({id:'project'},item('next-project-evidence'),'utility:saved:list');
- assert.equal(one.id,two.id);assert.equal(f.readers.length,2);assert.equal(readerTabs(one).find(tab=>tab.id===firstTab).sectionID,'project-evidence');
 }
 console.log('Notebook Evidence passed: one Reader, new sources first, exact editions/positions preserved, and oldest-tab retirement at capacity.');

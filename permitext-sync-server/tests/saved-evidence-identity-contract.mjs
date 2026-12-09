@@ -95,13 +95,9 @@ const savedIdentity = new Function(
     "normalizeAnnotationTags",
     "annotationRecordsForTarget",
     "annotationForTarget",
-    "savedEvidenceKey",
-    "annotationEvidenceIsVisible",
-    "consolidatedSavedAnnotations",
-    "mergeSavedColumnItems",
-    "unassignedSavedEvidenceKeys"
+    "savedEvidenceKey"
   ].map((name) => functionSource(appSource, name)).join("\n") +
-  "\nreturn { annotationForTarget, savedEvidenceKey, consolidatedSavedAnnotations, mergeSavedColumnItems, unassignedSavedEvidenceKeys };"
+  "\nreturn { annotationForTarget, savedEvidenceKey };"
 )(
   syncCodeVersion,
   defaultSyncCodeVersion,
@@ -207,64 +203,6 @@ summaryAnnotations = [
 ];
 clearRecords = [];
 
-const annotated = savedIdentity.consolidatedSavedAnnotations(summaryAnnotations);
-const annotatedIDs = annotated.map((item) => item.id);
-assert.deepEqual(annotatedIDs.sort(), ["note-1968", "note-2014", "note-current", "passage-current", "tags-only"].sort());
-assert.equal(annotated.find((item) => item.id === "note-1968").codeVersion, enactedAdministrativeSyncCodeVersion);
-assert.equal(annotated.find((item) => item.id === "note-2014").noteBody, "2014 slope note");
-assert.equal(
-  savedIdentity.annotationForTarget(note1968).noteBody,
-  "1968 stair note",
-  "A historical note must resolve against its own edition."
-);
-assert.notEqual(
-  savedIdentity.annotationForTarget(sectionID, "").noteBody,
-  "1968 stair note",
-  "Looking up a section without its edition must not return another edition's note."
-);
-
-const merged = savedIdentity.mergeSavedColumnItems([currentBookmark], annotated);
-const mergedCurrent = merged.filter((item) => item.savedColumnKind === "bookmark");
-assert.equal(mergedCurrent.length, 1);
-assert.equal(mergedCurrent[0].noteBody, "Current section note");
-assert.equal(merged.filter((item) => item.id === "note-current").length, 0, "A same-edition section note folds into its bookmark.");
-for (const id of ["note-1968", "note-2014", "passage-current", "tags-only"]) {
-  assert.equal(merged.filter((item) => item.id === id).length, 1, `${id} stays an independent row.`);
-}
-assert.equal(merged.filter((item) => item.id === "note-deleted-older").length, 0);
-
-summaryAnnotations = [clearedNote];
-clearRecords = [{
-  codeVersion: historicalConstructionSyncCodeVersion,
-  updatedAt: "2024-07-01T00:00:00.000Z",
-  values: { scope: "notes" }
-}];
-assert.deepEqual(savedIdentity.consolidatedSavedAnnotations(summaryAnnotations), []);
-
-const visibleAnnotations = annotated.filter((item) => item.id !== "note-current");
-const unassigned = savedIdentity.unassignedSavedEvidenceKeys(
-  [currentBookmark],
-  [],
-  [],
-  visibleAnnotations
-);
-assert.equal(unassigned.has(savedIdentity.savedEvidenceKey(note1968)), true);
-assert.equal(unassigned.has(savedIdentity.savedEvidenceKey(note2014)), true);
-assert.equal(unassigned.has(savedIdentity.savedEvidenceKey(passageNote)), true);
-assert.equal(unassigned.has(savedIdentity.savedEvidenceKey(tagsOnly)), true);
-assert.equal(unassigned.has(savedIdentity.savedEvidenceKey(currentBookmark)), true);
-
-const assignedCurrent = savedIdentity.unassignedSavedEvidenceKeys(
-  [currentBookmark],
-  [{ ...currentBookmark, folderClientID: "project-1" }],
-  [{ id: "project-1" }],
-  visibleAnnotations
-);
-assert.equal(assignedCurrent.has(savedIdentity.savedEvidenceKey(currentBookmark)), false);
-assert.equal(assignedCurrent.has(savedIdentity.savedEvidenceKey(note1968)), true);
-assert.equal(assignedCurrent.has(savedIdentity.savedEvidenceKey(note2014)), true);
-assert.equal(assignedCurrent.has(savedIdentity.savedEvidenceKey(passageNote)), true);
-
 const requests = [];
 const resolveSectionDetail = new Function(
   "syncCodeVersion",
@@ -341,13 +279,4 @@ assert.equal(
 );
 assert.equal(requests.length, 2, "Search must not fall through to the current edition.");
 
-assert.match(
-  functionSource(appSource, "hydrateSavedColumnItems"),
-  /codeVersion: syncCodeVersion\(item\.codeVersion/,
-  "Saved hydration must request the row's edition."
-);
-assert.match(
-  functionSource(appSource, "consolidatedSavedAnnotations"),
-  /annotationForTarget\(annotation, "", "", \{/,
-  "Saved consolidation must pass the annotation's edition into note resolution."
-);
+console.log("Saved passage identity and exact-edition Reader resolution passed.");

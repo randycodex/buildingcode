@@ -15,7 +15,7 @@ assert.match(tools,/data-workflow-tools="research"[\s\S]*id="toggle-notebook"[\s
 assert.match(shell, /id="workspace-actions"[^>]*aria-controls="workspace-menu-panel"/);
 assert.match(actual("openWorkspaceMenu"), /\["project", "Project"\]/);
 assert.match(shell,/data-workflow-tools="research"[\s\S]*id="add-reader"[\s\S]*id="toggle-search"[\s\S]*id="toggle-analysis"/);
-assert.doesNotMatch(actual("renderSavedFolderContext"), /project-notebook-button|project-report-draft-button/);
+assert.doesNotMatch(shell, /id="toggle-saved"/);
 
 function button() {
   return { attributes: {}, disabled: false, setAttribute(key, value) { this.attributes[key] = value; } };

@@ -63,24 +63,21 @@ vm.runInContext(subscriptionLifecycle + ["readerHeadingLinkButton","noteAddIconS
 const rendered=context.renderReaderChapterSection(panel,reader,section,new Map());panel.append(rendered);
 const body=rendered.querySelector(".annotated-code-block").children[0];
 assert.equal(rendered.querySelector(".reader-link-marker").attrs["aria-label"], "Copy link to 1");
-const bookmark=rendered.querySelector(".reader-section-saved-marker");
 const sectionNote=rendered.querySelector(".reader-section-note-marker");
 const inline=rendered.querySelector(".annotated-code-block").querySelector(".inline-comment");
 const addNote=inline.querySelector(".inline-note-toggle");
 assert.equal(addNote.hidden,true);
 assert.equal(reads,0,"Pending Reader construction must not read saved records or private Research labels.");
-assert.equal(body.textContent,"Complete public enacted text");assert.equal(bookmark.hidden,true);
-assert.equal(bookmark.parentNode,rendered.querySelector(".reader-section-heading-row"),"Whole-section extraction retains a real stable bookmark node.");
-assert.equal(sectionNote.parentNode,bookmark.parentNode);
+assert.equal(body.textContent,"Complete public enacted text");
+assert.equal(rendered.querySelector(".reader-section-saved-marker"),null);
+assert.equal(sectionNote.parentNode,rendered.querySelector(".reader-section-heading-row"));
 assert.equal(sectionNote.hidden,true);
 const host=new Node("div");panel.append(host);context.renderReaderSectionProjectContext(host,section,reader,panel);
 assert.equal(reads,0,"Project context must not read Project membership, names or note presence while pending.");assert.equal(host.hidden,true);
-await bookmark.click();await addNote.click();await sectionNote.click();assert.equal(writes,0);assert.equal(noteCalls.length,0);
+await addNote.click();await sectionNote.click();assert.equal(writes,0);assert.equal(noteCalls.length,0);
 
 permitted=true;listeners.forEach(fn=>fn());
 assert.equal(rendered.querySelector(".annotated-code-block").children[0],body,"Upgrade retains the exact enacted-text node.");
-assert.equal(rendered.querySelector(".reader-section-saved-marker"),bookmark,"Upgrade retains the extracted bookmark node.");
-assert.equal(bookmark.hidden,false);assert.equal(bookmark.disabled,false);assert.equal(bookmark.attrs["aria-label"],"Remove section from Evidence");
 assert.equal(host.hidden,false);
 assert.equal(addNote.hidden,false);assert.equal(addNote.attrs['aria-label'],'Add to note');
 assert.equal(sectionNote.hidden,false);assert.equal(sectionNote.attrs['aria-label'],'Add whole section to note');
@@ -90,28 +87,11 @@ assert.equal(noteCalls[0][1].scope,'section');
 assert.equal(noteCalls[0][1].blockID,'');
 assert.equal(noteCalls[0][2],body.textContent);
 assert.equal(body.textContent,"Complete public enacted text");
-const writesBefore=writes,readsBefore=reads;permitted=false;bookmark.disabled=false;addNote.disabled=false;
-await bookmark.click();await addNote.click();await sectionNote.click();assert.equal(noteCalls.length,1);assert.equal(writes,writesBefore,"Revoked gate blocks private mutations even if control is still enabled.");assert.equal(reads,readsBefore);
+const writesBefore=writes,readsBefore=reads;permitted=false;addNote.disabled=false;
+await addNote.click();await sectionNote.click();assert.equal(noteCalls.length,1);assert.equal(writes,writesBefore,"Revoked gate blocks private mutations even if control is still enabled.");assert.equal(reads,readsBefore);
 
-// An already-visible control can receive a click as a fresh pull verifies.
-// A still-mounted bookmark should complete that click once access is settled.
-let finishPull;
-gate.phase = "pending";
-gate.ready = new Promise(resolve => { finishPull = resolve; });
-const pendingClick = bookmark.click();
-assert.equal(writes, writesBefore);
-permitted = true;
-gate.phase = "verified";
-finishPull();
-await pendingClick;
-assert.equal(writes, writesBefore + 1);
-
-// Null gate retains existing explicit bookmark behavior without a new saved read.
-const legacyReads=reads;const legacy=context.renderInlineCommentBox(section,reader,target,{showBookmark:true});
-assert.equal(legacy.querySelector(".inline-bookmark-toggle").hidden,false);assert.equal(legacy.querySelector(".inline-bookmark-toggle").classList.contains("is-saved"),true);
-assert.equal(reads,legacyReads,"An explicit bookmark needs no additional private reads.");
 const readerSource=actual("renderReader");assert.ok(readerSource.indexOf("panel.__workspaceAccessGate = options.accessGate || null")<readerSource.indexOf("renderReaderTrust(panel, reader)"));
-console.log("Reader public presentation passed: no pending saved/research/project reads, complete public text, extracted bookmark identity, in-place private upgrade, Note access and revoked mutation guard.");
+console.log("Reader public presentation passed: no pending saved/research/project reads, complete public text, extracted Note control identity, in-place private upgrade, Note access and revoked mutation guard.");
 
 // Run the actual linker after a suspended section is rebuilt in the SAME root.
 // The release step discards event-bearing children but retains root datasets.

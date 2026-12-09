@@ -17,8 +17,8 @@ import { calculationProjectSync } from "./calculation-project-sync.js?v=2";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
-import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=1";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261208-retired-screens-v2780";
+import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-evidence-retirement-v2781";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261208-retired-screens-v2780";
+} from "./settings-copy.js?v=20261209-evidence-retirement-v2781";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261208-retired-screens-v2780";
+} from "./offline-storage.js?v=20261209-evidence-retirement-v2781";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -411,7 +411,6 @@ let workspaceColumnNavigationGeneration = 0;
 const toggleArchiveButton = document.querySelector("#toggle-archive");
 const toggleSearchButton = document.querySelector("#toggle-search");
 const toggleCalculatorButton = document.querySelector("#toggle-calculator");
-const toggleSavedButton = document.querySelector("#toggle-saved");
 const toggleFactsButton = document.querySelector("#toggle-facts");
 const toggleNotebookButton = document.querySelector("#toggle-notebook");
 const notebookTabs = document.querySelector("#notebook-note-tabs");
@@ -453,7 +452,6 @@ const workspaceIssueDismiss = workspaceIssue?.querySelector(".workspace-issue-di
 const readerTemplate = document.querySelector("#reader-template");
 const projectsTemplate = document.querySelector("#projects-template");
 const searchTemplate = document.querySelector("#search-template");
-const savedTemplate = document.querySelector("#saved-template");
 const analysisTemplate = document.querySelector("#analysis-template");
 const settingsTemplate = document.querySelector("#settings-template");
 const workspaceThemeTemplate = document.querySelector("#workspace-theme-template");
@@ -546,7 +544,7 @@ const recentViewLimit = 50;
 const recentSearchLimit = 50;
 const recentSearchPopoverLimit = 15;
 const researchChatPlaceholder = "Ask a Research question…";
-const repeatableUtilityKeys = new Set(["search", "saved"]);
+const repeatableUtilityKeys = new Set(["search"]);
 const savedSortModes = new Set(["codeOrder", "recentlySaved", "codeBook", "title"]);
 // Retain saved definitions while custom column grouping is paused.
 const columnGroupingEnabled = false;
@@ -884,7 +882,6 @@ const coordinationComposerDraftByProject = new Map();
 let projectStudioFolderReconcilePromise = null;
 let projectStudioTransitionGeneration = 0;
 let workspaceRenderGeneration = 0;
-let projectTransitionHubEntry = null;
 const projectSelectionControllers = new Map();
 const pendingNotebookCardByProject = new Map();
 const pendingReportDraftByProject = new Map();
@@ -1004,7 +1001,7 @@ function loadWorkspaceState(accountOverride) {
       });
       sessionStorage.setItem(activeWorkspaceSessionKey, activeWorkspaceID);
     }
-    saved = restoreSearchQuerySession(sessionStorage, tabWorkspaceKey, activeWorkspaceID, retireEvidenceDetailLayout(retireUnassignedLayout(saved)));
+    saved = restoreSearchQuerySession(sessionStorage, tabWorkspaceKey, activeWorkspaceID, retireEvidenceDetailLayout(retireEvidenceLayout(saved)));
     const utilityInstances = normalizeUtilityInstances(saved);
     const projectDetails = (Array.isArray(saved.projectDetails)
       ? saved.projectDetails.filter((detail) => detail && typeof detail === "object")
@@ -1412,73 +1409,45 @@ function newUtilityInstance(key, overrides = {}) {
     instance.historySplitRatio = normalizeSearchHistorySplitRatio(overrides.historySplitRatio);
     instance.historyScrollTop = Number.isFinite(overrides.historyScrollTop) ? Math.max(0, overrides.historyScrollTop) : 0;
     instance.collapsedResultCodePrefixes = normalizeSearchCodeFilters(overrides.collapsedResultCodePrefixes);
-  } else if (key === "saved") {
-    instance.codeFilters = normalizeSearchCodeFilters(overrides.codeFilters);
-    instance.sortMode = normalizeSavedSortMode(overrides.sortMode);
-    instance.projectsMenuOpen = overrides.projectsMenuOpen === undefined
-      ? true
-      : Boolean(overrides.projectsMenuOpen);
-    instance.projectsArchiveMode = Boolean(overrides.projectsArchiveMode);
-    instance.collapsedEvidenceFolderIDs = Array.from(new Set(
-      (Array.isArray(overrides.collapsedEvidenceFolderIDs) ? overrides.collapsedEvidenceFolderIDs : [])
-        .map((folderID) => String(folderID || "").trim())
-        .filter(Boolean)
-    ));
-    instance.codeFilterMenuOpen = Boolean(overrides.codeFilterMenuOpen);
-    instance.selectedFolderID = String(overrides.selectedFolderID || "");
-    instance.organizeUnassigned = Boolean(overrides.organizeUnassigned);
-    instance.unassignedInbox = Boolean(overrides.unassignedInbox);
-    instance.folderQuery = String(overrides.folderQuery || "");
-    instance.evidenceSearchOpen = Boolean(overrides.evidenceSearchOpen || instance.folderQuery.trim());
-    instance.showAllSaved = Boolean(overrides.showAllSaved);
-    instance.collapsedCodePrefixes = Array.from(new Set(
-      (Array.isArray(overrides.collapsedCodePrefixes) ? overrides.collapsedCodePrefixes : [])
-        .map((prefix) => String(prefix || "").trim().toUpperCase())
-        .filter(Boolean)
-    ));
   }
   return instance;
 }
 
-function retireUnassignedLayout(layout = {}) {
+function retireEvidenceLayout(layout = {}) {
+  const retired = id => /^utility:saved(?::|$)/.test(String(id || ""));
   const panes = Array.isArray(layout.utilityInstances) ? layout.utilityInstances : [];
-  const inboxes = panes.filter(pane => pane.key === "saved" && pane.unassignedInbox);
-  if (!inboxes.length) return layout;
-  const removedPaneIDs = new Set(inboxes.map(pane => `utility:saved:${pane.id}`));
-  const removedIDs = new Set(inboxes.map(pane => pane.id));
-  const fallback = layout.projectHostPaneID || panes.filter(pane => pane.key === "saved").map(pane => `utility:saved:${pane.id}`)[0];
-  for (const pane of panes) {
-    if (pane.key === "sdc" && removedPaneIDs.has(layout.sectionDetailAnchors?.[pane.id] || fallback)) {
-      removedIDs.add(pane.id);
-      removedPaneIDs.add(`utility:sdc:${pane.id}`);
+  const retiredIDs = new Set(panes.filter(pane => pane.key === "saved").map(pane => pane.id));
+  const keep = value => Object.fromEntries(Object.entries(value || {}).filter(([id]) => !retired(id)));
+  const cleanReader = reader => {
+    if (!reader || (!retired(reader.savedSourcePaneID) && !retired(reader.sourceAnchorPaneID) &&
+        !retired(reader.sourceOwnerPaneID) && !retiredIDs.has(reader.pinnedDetailSourceID))) return reader;
+    // Keep the opened source, edition, position and tabs as an ordinary Reader.
+    const next = { ...reader };
+    for (const key of ["savedSourcePaneID", "sourceAnchorPaneID", "sourceOwnerPaneID", "pinnedDetailSourceID"]) {
+      if (retired(next[key]) || retiredIDs.has(next[key])) delete next[key];
     }
-  }
-  const linked = new Set(Object.entries(layout.searchLinkedReaders || {})
-    .filter(([sourceID]) => removedIDs.has(sourceID)).map(([, readerID]) => readerID));
-  const readers = (layout.readers || []).filter(reader => {
-    const remove = linked.has(reader.id) || removedPaneIDs.has(reader.savedSourcePaneID) ||
-      removedPaneIDs.has(reader.sourceAnchorPaneID) || removedIDs.has(reader.pinnedDetailSourceID) ||
-      removedPaneIDs.has(reader.pinnedSearchPaneID);
-    if (remove) removedPaneIDs.add(`reader:${reader.id}`);
-    return !remove;
+    return next;
+  };
+  const cleanGroup = group => ({
+    ...group,
+    paneIDs: (group.paneIDs || []).filter(id => !retired(id)),
+    columns: Object.fromEntries(Object.entries(keep(group.columns)).map(([id, column]) => [id,
+      column?.kind === "reader" ? { ...column, value: cleanReader(column.value) } : column]))
   });
-  const keepEntries = (value, predicate) => Object.fromEntries(Object.entries(value || {}).filter(predicate));
   return {
-    ...layout, readers,
-    utilityInstances: panes.filter(pane => !removedIDs.has(pane.id)),
-    utilities: { ...layout.utilities, saved: panes.some(pane => pane.key === "saved" && !removedIDs.has(pane.id)) },
-    sectionDetails: keepEntries(layout.sectionDetails, ([id]) => !removedIDs.has(id)),
-    sectionDetailAnchors: keepEntries(layout.sectionDetailAnchors, ([id]) => !removedIDs.has(id)),
-    searchLinkedReaders: keepEntries(layout.searchLinkedReaders, ([id, readerID]) => !removedIDs.has(id) && !removedPaneIDs.has(`reader:${readerID}`)),
-    paneOrder: (layout.paneOrder || []).filter(id => !removedPaneIDs.has(id)),
-    paneWeights: keepEntries(layout.paneWeights, ([id]) => !removedPaneIDs.has(id)),
-    collapsedPaneIDs: (layout.collapsedPaneIDs || []).filter(id => !removedPaneIDs.has(id)),
-    pinnedPaneID: removedPaneIDs.has(layout.pinnedPaneID) ? "" : layout.pinnedPaneID,
-    projectHostPaneID: removedPaneIDs.has(layout.projectHostPaneID) ? "" : layout.projectHostPaneID,
-    columnGroups: (layout.columnGroups || []).map(group => ({ ...group,
-      paneIDs: (group.paneIDs || []).filter(id => !removedPaneIDs.has(id)),
-      columns: keepEntries(group.columns, ([id]) => !removedPaneIDs.has(id))
-    })).filter(group => group.paneIDs.length)
+    ...layout,
+    readers: Array.isArray(layout.readers) ? layout.readers.map(cleanReader) : [],
+    utilityInstances: panes.filter(pane => pane.key !== "saved"),
+    utilities: { ...layout.utilities, saved: false },
+    projectHostPaneID: retired(layout.projectHostPaneID) ? "" : layout.projectHostPaneID,
+    paneOrder: (layout.paneOrder || []).filter(id => !retired(id)),
+    paneWeights: keep(layout.paneWeights),
+    searchLinkedReaders: Object.fromEntries(Object.entries(layout.searchLinkedReaders || {}).filter(([id]) => !retiredIDs.has(id))),
+    workflowMembership: keep(layout.workflowMembership),
+    workflowPaneWeights: Object.fromEntries(Object.entries(layout.workflowPaneWeights || {}).map(([view, weights]) => [view, keep(weights)])),
+    collapsedPaneIDs: (layout.collapsedPaneIDs || []).filter(id => !retired(id)),
+    pinnedPaneID: retired(layout.pinnedPaneID) ? "" : layout.pinnedPaneID,
+    columnGroups: (layout.columnGroups || []).map(cleanGroup).filter(group => group.paneIDs.length)
   };
 }
 
@@ -1525,19 +1494,7 @@ function normalizeUtilityInstances(saved = {}) {
       codeFilters: pane?.codeFilters,
       historySplitRatio: pane?.historySplitRatio,
       historyScrollTop: pane?.historyScrollTop,
-      collapsedResultCodePrefixes: pane?.collapsedResultCodePrefixes,
-      sortMode: pane?.sortMode,
-      projectsMenuOpen: pane?.projectsMenuOpen,
-      projectsArchiveMode: pane?.projectsArchiveMode,
-      collapsedEvidenceFolderIDs: pane?.collapsedEvidenceFolderIDs,
-      codeFilterMenuOpen: pane?.codeFilterMenuOpen,
-      selectedFolderID: pane?.selectedFolderID,
-      organizeUnassigned: pane?.organizeUnassigned,
-      unassignedInbox: pane?.unassignedInbox,
-      folderQuery: pane?.folderQuery,
-      evidenceSearchOpen: pane?.evidenceSearchOpen,
-      showAllSaved: pane?.showAllSaved,
-      collapsedCodePrefixes: pane?.collapsedCodePrefixes
+      collapsedResultCodePrefixes: pane?.collapsedResultCodePrefixes
     }))
     .filter((pane) => repeatableUtilityKeys.has(pane.key) || pane.key === "analysis");
 
@@ -1888,7 +1845,8 @@ function reconcileSharedGroups(now) {
   const merged = mergeGroupCatalogs(local, remote, edits);
   localStorage.setItem(key, JSON.stringify(merged));
   for (const [id, layout] of layouts) {
-    layout.columnGroups = applySharedGroups(layout.columnGroups || [], merged.filter(r => r.workspaceID === id));
+    const columnGroups = applySharedGroups(layout.columnGroups || [], merged.filter(r => r.workspaceID === id));
+    layout.columnGroups = retireEvidenceLayout({ columnGroups }).columnGroups;
     const snapshot = id === activeWorkspaceID ? captureWorkspaceLayout(state) : layout;
     localStorage.setItem(workspaceSnapshotKey(id), JSON.stringify(workspaceLayoutWithoutCodeQuestionData(snapshot)));
   }
@@ -2253,7 +2211,7 @@ function applyStoredWorkspaceLayout(layout, {preservePresentation = false} = {})
   projectStudioTransitionGeneration += 1;
   delete track._researchColumnLayout;
   applyWorkspaceLayout(state, restoreSearchQuerySession(sessionStorage, tabWorkspaceKey, activeWorkspaceID,
-    retireEvidenceDetailLayout(retireUnassignedLayout(workspaceLayoutWithoutCodeQuestionData(layout)))));
+    retireEvidenceDetailLayout(retireEvidenceLayout(workspaceLayoutWithoutCodeQuestionData(layout)))));
   loadCodeQuestionAccountStateIntoWorkspace(state.account?.userID || "");
   state.utilityInstances = normalizeUtilityInstances(state);
   setOpenProjectDetails(state.projectDetails);
@@ -2465,19 +2423,6 @@ function reconcileProjectWorkspaces() {
     }
   }
   if (changed) persistWorkspaceRegistry();
-}
-
-function scopeSavedInstanceToWorkspace(instance, options = {}) {
-  // Also used directly by forEach, whose second argument is a numeric index.
-  const projects = Array.isArray(options?.projects) ? options.projects : null;
-  const project = workspaceProject(projects);
-  instance.unassignedInbox = false;
-  if (project) instance.selectedFolderID = projectRecordID(project);
-  else if (!activeFolderRecords(projects ?? currentContentSummary().projects ?? []).some((folder) =>
-    !folderIsProject(folder) && projectRecordID(folder) === instance.selectedFolderID)) instance.selectedFolderID = "";
-  instance.organizeUnassigned = false;
-  instance.showAllSaved = false;
-  return instance;
 }
 
 function defaultReadingWorkspace() {
@@ -4718,49 +4663,6 @@ function normalizeRecentSearchHistory(value, limit = Number.POSITIVE_INFINITY) {
   return normalizeProjectSearchHistory(value, limit);
 }
 
-function normalizeSavedSortMode(value) {
-  return savedSortModes.has(value) ? value : "codeOrder";
-}
-
-function normalizeSavedInstance(instance) {
-  if (!instance || typeof instance !== "object") {
-    return {
-      codeFilters: [],
-      sortMode: "codeOrder",
-      projectsMenuOpen: false,
-      collapsedEvidenceFolderIDs: [],
-      codeFilterMenuOpen: false,
-      selectedFolderID: "",
-      organizeUnassigned: false,
-      folderQuery: "",
-      evidenceSearchOpen: false,
-      showAllSaved: false,
-      collapsedCodePrefixes: []
-    };
-  }
-  instance.codeFilters = normalizeSearchCodeFilters(instance.codeFilters);
-  instance.sortMode = normalizeSavedSortMode(instance.sortMode);
-  instance.projectsMenuOpen = Boolean(instance.projectsMenuOpen);
-  instance.collapsedEvidenceFolderIDs = Array.from(new Set(
-    (Array.isArray(instance.collapsedEvidenceFolderIDs) ? instance.collapsedEvidenceFolderIDs : [])
-      .map((folderID) => String(folderID || "").trim())
-      .filter(Boolean)
-  ));
-  instance.codeFilterMenuOpen = Boolean(instance.codeFilterMenuOpen);
-  instance.selectedFolderID = String(instance.selectedFolderID || "");
-  instance.organizeUnassigned = Boolean(instance.organizeUnassigned);
-  instance.unassignedInbox = Boolean(instance.unassignedInbox);
-  instance.folderQuery = String(instance.folderQuery || "");
-  instance.evidenceSearchOpen = Boolean(instance.evidenceSearchOpen || instance.folderQuery.trim());
-  instance.showAllSaved = Boolean(instance.showAllSaved);
-  instance.collapsedCodePrefixes = Array.from(new Set(
-    (Array.isArray(instance.collapsedCodePrefixes) ? instance.collapsedCodePrefixes : [])
-      .map((prefix) => String(prefix || "").trim().toUpperCase())
-      .filter(Boolean)
-  ));
-  return instance;
-}
-
 function searchPositionState(instance) {
   const key = JSON.stringify([String(instance.query || "").trim(), normalizeSearchCodeFilters(instance.codeFilters), instance.searchEdition || "all", instance.matchMode || "words"]);
   if (!instance.searchPosition || instance.searchPosition.key !== key) {
@@ -6479,8 +6381,6 @@ function syncWorkflowNavigation() {
   });
   syncReferenceReaderLayout();
   document.querySelectorAll('[data-open-reader]').forEach(syncReaderToolbarButton);
-  toggleSavedButton?.setAttribute('aria-pressed', String((state.utilityInstances || []).some(item => item.key === 'saved') &&
-    (view !== 'notebook' || !state.notebookEvidenceHidden)));
   updateWorkspaceLayoutControls();
   syncResearchColumnLayout();
   syncTopbarProjectToolStates();
@@ -6950,30 +6850,6 @@ function updateLinkedReaderForSearch(searchID, detail, overrides = {}) {
   return reader;
 }
 
-async function openOrUpdateLinkedReaderForSearch(searchID, detail, overrides = {}) {
-  const existing = updateLinkedReaderForSearch(searchID, detail, overrides);
-  if (existing) return existing;
-  if (!isProAccount() && state.readers.length >= 1) {
-    const reader = searchReaderReplacementCandidate(paneIDForSectionDetail(searchID));
-    const confirmed = await confirmSearchReaderReplacement(
-      reader,
-      detail,
-      paneIDForSectionDetail(searchID)
-    );
-    if (!confirmed) return null;
-    Object.assign(reader, readerFieldsForSectionDetail(detail, overrides));
-    searchLinkedReadersBySearch()[searchID] = reader.id;
-    placeLinkedReaderAfterSectionDetail(searchID, reader.id);
-    return reader;
-  }
-  if (notifyReaderColumnLimit()) return null;
-  const reader = newReaderState(readerFieldsForSectionDetail(detail, overrides));
-  state.readers.push(reader);
-  searchLinkedReadersBySearch()[searchID] = reader.id;
-  placeLinkedReaderAfterSectionDetail(searchID, reader.id);
-  return reader;
-}
-
 function closeLinkedReaderForSearch(searchID) {
   const source = (state.utilityInstances || []).find((item) => item.id === searchID);
   const sourcePaneID = source ? paneIDForUtilityInstance(source) : "";
@@ -7048,40 +6924,11 @@ function savedPaneIDs() {
     .map((instance) => paneIDForUtilityInstance(instance));
 }
 
-function savedInstanceForPaneID(paneID) {
-  return (state.utilityInstances || []).find((instance) =>
-    instance.key === "saved" && paneIDForUtilityInstance(instance) === paneID
-  ) || null;
-}
-
 function primarySavedPaneID() {
   const paneIDs = savedPaneIDs();
   return paneIDs.includes(state.projectHostPaneID)
     ? state.projectHostPaneID
     : paneIDs[0] || "";
-}
-
-function projectHostSavedInstance(folders = []) {
-  const savedInstances = (state.utilityInstances || []).filter((instance) => instance.key === "saved");
-  if (!savedInstances.length) {
-    state.projectHostPaneID = "";
-    return null;
-  }
-  let host = savedInstanceForPaneID(state.projectHostPaneID);
-  if (!host) {
-    const current = openProjectDetails()[0] || null;
-    host = current
-      ? savedInstances.find((instance) => {
-          const selected = activeFolderRecords(folders).find((folder) =>
-            projectRecordID(folder) === String(instance.selectedFolderID || "")
-          );
-          return selected && folderIsProject(selected) && projectDetailMatches(selected, current);
-        })
-      : null;
-    host ||= savedInstances[0];
-    state.projectHostPaneID = paneIDForUtilityInstance(host);
-  }
-  return host;
 }
 
 function projectOverviewRefreshPaneIDs(...additionalPaneIDs) {
@@ -7241,34 +7088,6 @@ async function refreshProjectSourceConsumers(projects = [], options = {}) {
 
 async function refreshVisibleProjectArtifactSummaries(projectID) {
   void refreshProjectReportMembership(projectID, true);
-  const deferUntilEditorBlur = (paneID, panel) => {
-    if (!panel || panel.dataset.projectArtifactRefreshPending === "true") return;
-    panel.dataset.projectArtifactRefreshPending = "true";
-    panel.addEventListener("focusout", () => {
-      window.setTimeout(() => {
-        if (!panel.isConnected) return;
-        delete panel.dataset.projectArtifactRefreshPending;
-        void refreshVisibleProjectArtifactSummaries(projectID);
-      }, 0);
-    }, { once: true });
-  };
-  const savedRefreshes = savedPaneIDs().flatMap((paneID) => {
-    const panel = track.querySelector(`.saved-panel[data-pane-id="${CSS.escape(paneID)}"]`);
-    const context = panel?.querySelector(
-      `.saved-folder-context.is-project[data-project-id="${CSS.escape(projectID)}"]`
-    );
-    if (!panel?.isConnected || !context) return [];
-    if (workspacePaneHasFocusedEditor(paneID)) {
-      deferUntilEditorBlur(paneID, panel);
-      return [];
-    }
-    return [refreshSavedPanelInPlace(paneID, {
-      reconcileProjectStudio: false,
-      preserveProjectChrome: true
-    }).catch(() => false)];
-  });
-  await Promise.all(savedRefreshes);
-  return savedRefreshes.length > 0;
 }
 
 async function refreshResearchProjectAssignmentConsumers(projectIDs = []) {
@@ -7667,14 +7486,12 @@ function syncResearchColumnLayout({ reset = false } = {}) {
 }
 
 function setUtilityButtonStates() {
-  [toggleArchiveButton, toggleSearchButton, toggleSavedButton, toggleAnalysisButton, toggleCalculatorButton, toggleWorkboardButton]
+  [toggleArchiveButton, toggleSearchButton, toggleAnalysisButton, toggleCalculatorButton, toggleWorkboardButton]
     .forEach((button) => { if (button) button.disabled = !isProAccount(); });
   const activeRepeatableKeys = new Set((state.utilityInstances || []).map((instance) => instance.key));
   document.querySelectorAll('[data-open-reader]').forEach(syncReaderToolbarButton);
   toggleArchiveButton?.setAttribute("aria-pressed", String(state.utilities.archive));
   toggleSearchButton.setAttribute("aria-pressed", String(activeRepeatableKeys.has("search")));
-  toggleSavedButton.setAttribute("aria-pressed", String(activeRepeatableKeys.has("saved") &&
-    (currentColumnWorkflowView() !== 'notebook' || !state.notebookEvidenceHidden)));
   toggleAnalysisButton?.setAttribute("aria-pressed", String(state.utilities.analysis || activeRepeatableKeys.has("analysis")));
   toggleCalculatorButton?.setAttribute("aria-pressed", String(Boolean(state.utilities.calculator)));
   toggleWorkboardButton?.setAttribute("aria-pressed", String(genericWorkboardIsOpen()));
@@ -8556,7 +8373,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261208-retired-screens-v2780");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-evidence-retirement-v2781");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -10772,7 +10589,6 @@ function replaceActiveAccount(nextAccount, options = {}) {
   organizationWorkspace = null;
   organizationLoadPromise = null;
   projectStudioFolderReconcilePromise = null;
-  projectTransitionHubEntry = null;
   projectArtifactCheckpointPromise = null;
   projectArtifactConsumerRefreshQueue = Promise.resolve();
   pendingResearchIntentResumePromise = null;
@@ -12478,21 +12294,8 @@ function renderPlanUsageRows(container) {
   container.setAttribute("aria-hidden", String(container.hidden));
 }
 
-function renderSavedPlanUsage(container) {
-  if (!container) return;
-  if (isProAccount()) {
-    container.hidden = true;
-    return;
-  }
-  const usage = webFreePlanUsage();
-  container.textContent =
-    "Saved work requires Pro. Existing saved work is preserved.";
-  container.hidden = false;
-}
-
 function refreshVisiblePlanUsage() {
   document.querySelectorAll(".settings-plan-usage").forEach(renderPlanUsageRows);
-  document.querySelectorAll(".saved-plan-usage").forEach(renderSavedPlanUsage);
 }
 
 function presentWorkspaceIssue(message, options = {}) {
@@ -15743,14 +15546,6 @@ async function refreshSyncedWorkspaceInPlace(options = {}) {
     return false;
   }
   await refreshBlankSearchHistoryPanes();
-  await Promise.all(savedPaneIDs().map(async (paneID) => {
-    if (workspacePaneHasFocusedEditor(paneID)) return false;
-    return refreshSavedPanelInPlace(paneID, {reconcileProjectStudio:false,preserveProjectChrome:true,reuseVerifiedSync:true,shouldApply:options.shouldApply}).catch(error => { if (options.shouldApply) throw error; return false; });
-  }));
-  if ((activeAccount()?.userID || "") !== expectedAccountUserID) {
-    await renderWorkspace();
-    return false;
-  }
   refreshVisibleSyncedDerivedState();
   refreshMountedProjectChrome(projectReconciliation.detail);
   updateOpenProjectSyncWarning(projectReconciliation);
@@ -15767,7 +15562,7 @@ function canRunForegroundSync() {
 }
 
 function visibleEvidenceSyncPanels() {
-  return Array.from(track.querySelectorAll(":scope > .saved-panel, :scope > .reader-panel"))
+  return Array.from(track.querySelectorAll(":scope > .reader-panel"))
     .filter(panel => !panel.hidden && !panel.classList.contains("is-collapsed") &&
       !panel.classList.contains("is-workflow-hidden") && readerPrivateContentAllowed(panel));
 }
@@ -15813,14 +15608,7 @@ async function checkVisibleEvidenceSync(scope, shouldApply) {
     return;
   }
 
-  const savedPanels = visibleEvidenceSyncPanels().filter(panel => panel.classList.contains("saved-panel"));
-  const canRefresh = () => shouldApply() && !document.querySelector(".saved-evidence-menu:not([hidden])") &&
-    savedPanels.every(panel => !workspacePaneHasFocusedEditor(panel.dataset.paneId));
-  if (!canRefresh()) return;
-  const refreshed = await Promise.all(savedPanels.map(panel => refreshSavedPanelInPlace(panel.dataset.paneId, {
-    reconcileProjectStudio: false, preserveProjectChrome: true, reuseVerifiedSync: true, shouldApply: canRefresh
-  })));
-  if (!canRefresh() || refreshed.some(result => !result)) return;
+  if (!shouldApply()) return;
   refreshVisibleSyncedDerivedState();
   scope.snapshot = snapshot;
   scope.content = verifiedContent;
@@ -16167,9 +15955,6 @@ async function refreshProjectArtifactConsumers(projectID, domains, options = {})
   if (options.shouldApply && !options.shouldApply()) return false;
   invalidateInitialProjectFoundation(projectID);
   const plan = projectArtifactRefreshPlan(domains);
-  if (projectTransitionHubMatches(projectTransitionHubEntry, projectID)) {
-    projectTransitionHubEntry = null;
-  }
   if (plan.notebookCards) {
     const refresh = notebookMounts.get(projectID)?.refreshCards?.(options);
     await (options.strict ? refresh : refresh?.catch(() => false));
@@ -16649,12 +16434,6 @@ function savedEvidenceKey(value, codeVersion = "") {
 function projectLinkCoversWholeSection(link) {
   return !normalizeAnnotationBlockID(link.blockID || link.anchorID || link.contentBlockID) &&
     (link.includesWholeSection === true || !link.selectedExcerpts?.length);
-}
-
-function savedCodeGroupKey(item) {
-  const prefix = String(item?.codePrefix || item?.code || "BC").toUpperCase();
-  const version = syncCodeVersion(item?.codeVersion || syncCodeVersionForPrefix(prefix));
-  return `${prefix}::${version}`;
 }
 
 function projectEvidenceCount(projectSections, project, savedItems = currentContentSummary().savedItems || []) {
@@ -17157,45 +16936,6 @@ async function createProjectFolder(details = {}) {
   return project;
 }
 
-async function persistProjectOrder(projects, paneID) {
-  if (!hasCapability("projects")) return;
-  requirePrivateWorkspaceWritable();
-  const requestIdentity = captureAccountRequest();
-  const account = activeAccount();
-  const now = Date.now();
-  const updates = projects.map((project, index) => ({
-    ...project,
-    sortOrder: index,
-    updatedAt: new Date(now + index).toISOString()
-  }));
-  const updateIDs = new Set(updates.map(projectRecordID));
-  state.localProjects = [
-    ...(state.localProjects || []).filter((project) => !updateIDs.has(projectRecordID(project))),
-    ...updates
-  ];
-  saveWorkspaceState();
-  await transitionWorkspace("utility", { refreshPaneIDs: [paneID] });
-  requireCurrentAccountRequest(requestIdentity);
-  if (!account) return;
-  const syncedIDs = new Set();
-  for (const project of updates) {
-    if (project.sharedOnly) continue;
-    try {
-      await pushMutation(projectMutationForRecord(project, account));
-      requireCurrentAccountRequest(requestIdentity);
-      syncedIDs.add(projectRecordID(project));
-    } catch (error) {
-      requireCurrentAccountRequest(requestIdentity);
-      if (isSessionAuthenticationError(error)) clearExpiredAccountSession();
-    }
-  }
-  if (!syncedIDs.size) return;
-  state.localProjects = (state.localProjects || []).filter(
-    (project) => !syncedIDs.has(projectRecordID(project))
-  );
-  saveWorkspaceState();
-}
-
 async function updateProjectFolder(project, details = {}) {
   if (!hasCapability("projects")) {
     void presentPlanLimitNotice("Projects require Pro", "Upgrade to Pro to edit Projects and saved collections. Existing work is preserved.");
@@ -17545,7 +17285,6 @@ function showBookmarkUndo(payload, projects, requestIdentity, workspaceID, paneI
       }
       await restoreBookmarkUndoNotes(notes, requestIdentity, workspaceID);
       syncReaderNoteBookmarkButtons(payload.sectionID, true, payload.codeVersion);
-      await refreshOpenSavedPanes();
       notice.remove();
     } catch {
       undo.title = "Could not restore. Try again.";
@@ -17640,7 +17379,6 @@ async function persistSectionBookmark(sectionPayload, saved, options = {}) {
   // Persist the outbox before any rendering/network await can interrupt this save.
   if (account) enqueueSyncMutation(mutation, account);
   if (saved && targetProject && !await persistSectionInProject(targetProject, sectionPayload)) return false;
-  if (options.refreshSavedPanes !== false) void refreshOpenSavedPanes().catch(() => {});
   requireCurrentAccountRequest(requestIdentity);
   if (!account) {
     if (!saved) offerUndo();
@@ -17809,7 +17547,6 @@ async function persistSectionFolderSelection(sectionPayload, selectedFolders, vi
     return { saved: false, changed: false, queued: true };
   }
   requireCurrentAccountRequest(requestIdentity);
-  await refreshOpenSavedPanes();
   requireCurrentAccountRequest(requestIdentity);
   await refreshProjectSourceConsumers(touchedProjects);
   requireCurrentAccountRequest(requestIdentity);
@@ -18180,7 +17917,6 @@ function scheduleAnnotationPush(record, onStatus = () => {}) {
       if (!isCurrentAccountRequest(requestIdentity)) return;
       annotationPushTimers.delete(timerKey);
       if ((record.syncFields || []).includes("noteBody")) {
-        await refreshOpenSavedPanes().catch(() => {});
         if (!isCurrentAccountRequest(requestIdentity)) return;
         refreshVisibleSyncedDerivedState();
       }
@@ -19155,13 +18891,8 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   const windowed = blocks.length > 96 && typeof IntersectionObserver === "function" && typeof ResizeObserver === "function";
   // This render is synchronous. Share one fresh snapshot across its controls,
   // without retaining private state for later access-gate or bookmark updates.
-  let privateContentAllowed = readerPrivateContentAllowed(panel);
-  let savedKeys = privateContentAllowed ? workspaceSavedEvidenceKeys() : null;
-  const savedWholeSectionRecord = privateContentAllowed && isSectionSaved({
-    sectionID: section.id,
-    codeVersion: reader.codeVersion,
-    blockID: ""
-  }, "", savedKeys);
+  const privateContentAllowed = readerPrivateContentAllowed(panel);
+  const savedKeys = privateContentAllowed ? workspaceSavedEvidenceKeys() : null;
   const evidenceKey = savedEvidenceKey({sectionID:section.id, codeVersion:sectionWrapper.dataset.codeVersion});
   const evidenceDetail = /^utility:saved(?::|$)/.test(reader.sourceOwnerPaneID || reader.savedSourcePaneID || "");
   sectionWrapper._readerEvidence = createReaderEvidenceSection(sectionWrapper, sectionHeading.textContent, blocks, block => {
@@ -19184,18 +18915,13 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   };
   sectionWrapper._refreshReaderEvidence(savedKeys);
   evidence.mount(sectionHeading, 0);
-  const savedSection = Boolean(savedWholeSectionRecord);
   const sectionControls = renderInlineCommentBox(section, reader, annotationTargetForSection(section, reader), {
-    showBookmark: savedSection, bookmarkStateResolved: true, panel, accessGate: panel.__workspaceAccessGate, sectionMarker: true,
+    panel, accessGate: panel.__workspaceAccessGate, sectionMarker: true,
     updateExcerpts: sectionWrapper._refreshReaderEvidence
   });
   const noteMarker = sectionControls.querySelector(".inline-note-toggle");
   noteMarker.classList.add("reader-section-note-marker");
-  const savedMarker = sectionControls.querySelector(".inline-bookmark-toggle");
-  savedMarker.classList.add('reader-section-saved-marker');
-  savedMarker.setAttribute('aria-label', savedSection ? 'Remove section from Evidence' : 'Save whole section to Evidence');
-  savedMarker.title = savedSection ? 'Remove section from Evidence' : 'Save whole section to Evidence';
-  headingRow.append(sectionHeading, readerHeadingLinkButton(reader, section, section.sectionNumber, shareChapter), noteMarker, savedMarker);
+  headingRow.append(sectionHeading, readerHeadingLinkButton(reader, section, section.sectionNumber, shareChapter), noteMarker);
   sectionWrapper.append(headingRow);
 
   if (privateContentAllowed) {
@@ -19205,13 +18931,8 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
 
   const createBlock = (block, index) => {
     const target = annotationTargetForBlock(section, block, reader, index);
-    const savedBlockRecord = privateContentAllowed && isSectionSaved({
-      sectionID: target.sectionID,
-      codeVersion: target.codeVersion,
-      blockID: target.blockID
-    }, "", savedKeys);
     const node = renderAnnotatedCodeBlock(block, section, reader, target, {
-      showBookmark: Boolean(savedBlockRecord), bookmarkStateResolved: true, lazyControls: !windowed, lazyDecorations: blocks.length > 96 && !windowed, panel, accessGate: panel.__workspaceAccessGate
+      lazyControls: !windowed, lazyDecorations: blocks.length > 96 && !windowed, panel, accessGate: panel.__workspaceAccessGate
     });
     const marker = options.highlightedBlocks?.find(item => item.id === target.blockID);
     if (marker) marker.classes.forEach(name => node.classList.add(name));
@@ -19228,8 +18949,7 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
       sectionWrapper._readerBlockWindow = createReaderBlockWindow({
         root: sectionWrapper, content, panel, blocks, render: createBlock,
         blockID: (block, index) => annotationTargetForBlock(section, block, reader, index).blockID,
-        beforeMount: () => { privateContentAllowed = readerPrivateContentAllowed(panel); savedKeys = privateContentAllowed ? workspaceSavedEvidenceKeys() : null; },
-        release: node => { panel._readerActionsObserver?.unobserve(node); disposeWorkspaceNodeAccess(node); },
+          release: node => { panel._readerActionsObserver?.unobserve(node); disposeWorkspaceNodeAccess(node); },
         isCurrent: options.isCurrent || (() => true),
         initialBlockID: options.scrollPosition?.blockID || reader.pendingSearchHighlightBlockID || panel.dataset.pendingSearchHighlightBlockId || ""
       });
@@ -19790,23 +19510,20 @@ function renderAnnotatedCodeBlock(block, section, reader, target, options = {}) 
   wrapper.dataset.blockId = target.blockID || "";
   wrapper.dataset.blockLabel = target.blockLabel || "";
   wrapper.append(renderCodeBlock(block));
-  const mount = (snapshot = null) => {
+  const mount = () => {
     if (wrapper.querySelector(":scope > .inline-comment")) return;
     if (options.lazyDecorations) {
       linkInlineCodeReferences(wrapper, options.panel, reader);
       decorateReaderDefinitions(wrapper, reader);
     }
-    wrapper.append(renderInlineCommentBox(section, reader, target, {
-      ...options, bookmarkStateResolved: true,
-      showBookmark: readerPrivateContentAllowed(options.panel) && Boolean(isSectionSaved({sectionID: target.sectionID, codeVersion: target.codeVersion, blockID: target.blockID}, "", snapshot?.savedKeys))
-    }));
+    wrapper.append(renderInlineCommentBox(section, reader, target, options));
     wrapper.removeEventListener("pointerenter", mount);
     wrapper.removeEventListener("focusin", mount);
     wrapper.removeAttribute("tabindex");
     delete wrapper._mountReaderActions;
     options.panel?._readerActionsObserver?.unobserve(wrapper);
   };
-  if (options.lazyControls && !options.showBookmark && typeof IntersectionObserver === "function") {
+  if (options.lazyControls && typeof IntersectionObserver === "function") {
     wrapper.tabIndex = 0;
     wrapper._mountReaderActions = mount;
     wrapper.addEventListener("pointerenter", mount, { once: true });
@@ -19815,10 +19532,7 @@ function renderAnnotatedCodeBlock(block, section, reader, target, options = {}) 
     panel._readerActionsObserver ||= new IntersectionObserver(entries => {
       const visible = entries.filter(entry => entry.isIntersecting && entry.target._mountReaderActions);
       if (!visible.length) return;
-      // One fresh index for this synchronous delivery; subsequent access
-      // notifications and user actions still read current workspace state.
-      const snapshot = { savedKeys: readerPrivateContentAllowed(panel) ? workspaceSavedEvidenceKeys() : null };
-      for (const entry of visible) entry.target._mountReaderActions?.(snapshot);
+      for (const entry of visible) entry.target._mountReaderActions?.();
     }, { root: panel.querySelector(".reader-content"), rootMargin: "300px" });
     panel._readerActionsObserver.observe(wrapper);
   } else {
@@ -19843,108 +19557,6 @@ function readerPassagePayload(section, reader, target) {
     blockID: normalizeAnnotationBlockID(target.blockID),
     blockLabel: target.blockLabel || ""
   };
-}
-
-function closeSectionSaveProjectSheet(panel, focusTarget = null) {
-  panel?.__sectionProjectMenu?._close?.();
-  panel?.querySelector(".section-save-project-sheet")?.remove();
-  if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });
-}
-
-function showSectionProjectAssignment(panel, sectionPayload, focusTarget = null, options = {}) {
-  if (!readerPrivateContentAllowed(panel)) return;
-  if (!hasCapability("projects")) {
-    void presentPlanLimitNotice("Projects require Pro", "Upgrade to Pro to organize saved work in Projects.");
-    return;
-  }
-  if (!panel || !sectionPayload?.sectionID) return;
-  if (!options.chooseDestination && workspaceProject()) {
-    void persistSectionInProject(workspaceProject(), sectionPayload);
-    return;
-  }
-  if (panel.classList.contains("section-detail-panel")) {
-    showSectionDetailProjectMenu(panel, sectionPayload, focusTarget);
-    return;
-  }
-  closeSectionSaveProjectSheet(panel);
-  const sheet = document.createElement("section");
-  sheet.className = "section-save-project-sheet";
-  sheet.setAttribute("role", "region");
-  sheet.setAttribute("aria-label", "Add saved evidence to a Project or saved collection");
-  sheet.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    closeSectionSaveProjectSheet(panel, focusTarget);
-  });
-  panel.append(sheet);
-  showReaderNotesProjectPicker(sheet, sectionPayload, {
-    onClose: () => {
-      if (panel.querySelector(".section-save-project-sheet") !== sheet) return;
-      closeSectionSaveProjectSheet(panel, focusTarget);
-    }
-  });
-}
-
-function showSearchSaveConfirmation(panel, sectionPayload, options = {}) {
-  if (!panel) return;
-  panel.querySelector(".reader-save-confirmation")?.remove();
-  const confirmation = document.createElement("div");
-  confirmation.className = "reader-save-confirmation";
-  const message = document.createElement("span");
-  message.setAttribute("role", "status");
-  message.setAttribute("aria-live", "polite");
-  const savedScope = `${sectionPayload.blockID ? "Passage" : "Whole section"} · ${sectionPayload.sectionNumber || sectionPayload.sectionID}`;
-  message.textContent = `${savedScope} saved to Evidence`;
-  const projectButton = document.createElement("button");
-  projectButton.type = "button";
-  projectButton.textContent = "Add to Project";
-  projectButton.title = `${sectionPayload.blockID ? 'Passage' : 'Section'} membership`;
-  const project = workspaceProject();
-  const savedInProject = project && (currentContentSummary().projectSections || []).some((link) =>
-    savedEvidenceKey(link) === savedEvidenceKey(sectionPayload) && projectSectionBelongsToProject(link, project));
-  if (savedInProject) {
-    message.textContent = `${savedScope} saved to Evidence · ${project.name || project.title || "Project"}`;
-    projectButton.textContent = "Manage Projects";
-  }
-  const queued = (state.syncOutbox || []).some(entry => {
-    const {kind, record} = mutationKindAndRecord(entry.mutation);
-    return ["savedItem", "projectSection"].includes(kind) && savedEvidenceKey(record) === savedEvidenceKey(sectionPayload);
-  });
-  if (queued) message.textContent = `${savedScope} saved on this device · waiting to sync`;
-  const view = document.createElement('button'); view.type = 'button'; view.textContent = 'View in Evidence';
-  view.addEventListener('click', async () => {
-    confirmation.remove();
-    await focusUtility('saved');
-  });
-  confirmation.append(message, view, projectButton);
-  panel.append(confirmation);
-  let removeTimer = null;
-  const dismissConfirmation = () => {
-    if (!confirmation.isConnected || confirmation.classList.contains("is-leaving")) return;
-    confirmation.classList.add("is-leaving");
-    removeTimer = window.setTimeout(() => confirmation.remove(), 180);
-  };
-  const dismissTimer = window.setTimeout(dismissConfirmation, 5020);
-  projectButton.addEventListener("click", () => {
-    window.clearTimeout(dismissTimer);
-    window.clearTimeout(removeTimer);
-    confirmation.remove();
-    showSectionProjectAssignment(panel, sectionPayload, options.focusTarget || null);
-  });
-}
-
-async function saveReaderPassage(panel, section, reader, target) {
-  if (!readerPrivateContentAllowed(panel)) return false;
-  const payload = readerPassagePayload(section, reader, target);
-  if (!hasCapability("saved-work")) return persistSectionBookmark(payload, true);
-  const alreadySaved = isSectionSaved(payload);
-  if (!alreadySaved) {
-    const saved = await persistSectionBookmark(payload, true, { refreshSavedPanes: false });
-    if (!saved) return false;
-    void refreshOpenSavedPanes().catch(() => {});
-    syncReaderNoteBookmarkButtons(section.id, true, target.codeVersion);
-  }
-  return true;
 }
 
 const calculationDraftViews = new Set();
@@ -20425,10 +20037,7 @@ function renderInlineCommentBox(section, reader, target = annotationTargetForSec
   wrapper.dataset.commentBlockId = target.blockID || "";
   wrapper.dataset.researchSelectionExclude = "true";
 
-  // Section headings move these same controls out of the paragraph wrapper.
-  const bookmarkButton = document.createElement("button");
-  bookmarkButton.type = "button";
-  bookmarkButton.className = "inline-bookmark-toggle";
+  // Section headings move the Note control out of the paragraph wrapper.
   const noteButton = document.createElement("button");
   noteButton.type = "button";
   noteButton.className = "inline-note-toggle";
@@ -20460,70 +20069,19 @@ function renderInlineCommentBox(section, reader, target = annotationTargetForSec
       noteButton.disabled = !allowed() || !hasCapability("notebook");
     }
   });
-  let subscribingToAccess = true;
-  const updatePrivateControls = (initialRender = false) => {
+  const updatePrivateControls = () => {
     const permitted = allowed();
     const notebookAllowed = permitted && hasCapability("notebook");
     noteButton.hidden = !notebookAllowed;
     noteButton.disabled = !notebookAllowed || addingToNote;
     setResearchNoteActionLabel(noteButton, notebookAllowed && gate ? workingResearchNote() : null);
-    bookmarkButton.hidden = !permitted;
-    bookmarkButton.disabled = !permitted;
-    if (!permitted) { options.updateExcerpts?.(null); return; }
-    const refresh = gate && !(options.bookmarkStateResolved && (initialRender === true || subscribingToAccess));
-    const keys = refresh ? (initialRender?.savedEvidenceKeys?.() || workspaceSavedEvidenceKeys()) : null;
-    if (refresh) options.updateExcerpts?.(keys);
-    const saved = refresh ? Boolean(isSectionSaved({
-      sectionID: target.sectionID || section.id,
-      codeVersion: target.codeVersion,
-      blockID: target.blockID || ""
-    }, "", keys)) : Boolean(options.showBookmark);
-    wrapper.classList.toggle("has-saved-section", saved);
-    bookmarkButton.classList.toggle("is-saved", saved);
-    bookmarkButton.innerHTML = bookmarkIconSVG(saved);
-    const bookmarkLabel = options.sectionMarker
-      ? (saved ? "Remove section from Evidence" : "Save whole section to Evidence")
-      : bookmarkActionLabel(saved);
-    bookmarkButton.setAttribute("aria-label", bookmarkLabel);
-    bookmarkButton.title = bookmarkLabel;
   };
-  updatePrivateControls(true);
-  if (gate) subscribeWorkspaceNodeAccess(bookmarkButton, gate, updatePrivateControls, options.panel || wrapper);
-  subscribingToAccess = false;
-
-  bookmarkButton.addEventListener("click", async () => {
-    if (!bookmarkButton.disabled && !allowed() && gate?.phase === "pending") {
-      await gate.ready;
-      if (!bookmarkButton.isConnected) return;
-    }
-    if (!allowed() || bookmarkButton.disabled) return;
-    const removingSavedPassage = bookmarkButton.classList.contains("is-saved");
-    bookmarkButton.disabled = true;
-    bookmarkButton.setAttribute("aria-busy", "true");
-    bookmarkButton.title = removingSavedPassage ? "Removing…" : "Saving…";
-    try {
-      if (removingSavedPassage) {
-        const payload = readerPassagePayload(section, reader, target);
-        await persistSectionBookmark(payload, false, { showUndo: false });
-        return;
-      }
-      const panel = options.panel || bookmarkButton.closest(".reader-panel");
-      const savedPassage = await saveReaderPassage(panel, section, reader, target);
-      if (!savedPassage || !allowed()) return;
-      bookmarkButton.classList.add("is-saved");
-      bookmarkButton.innerHTML = bookmarkIconSVG(true);
-      const label = options.sectionMarker ? "Remove section from Evidence" : bookmarkActionLabel(true);
-      bookmarkButton.setAttribute("aria-label", label);
-      bookmarkButton.title = label;
-    } catch (error) {
-      if (allowed()) presentWorkspaceIssue(error.message || "Could not save this passage. Try again.");
-    } finally {
-      bookmarkButton.removeAttribute("aria-busy");
-      bookmarkButton.disabled = !allowed();
-    }
-  });
-
-  wrapper.append(bookmarkButton, noteButton);
+  updatePrivateControls();
+  if (gate) subscribeWorkspaceNodeAccess(noteButton, gate, () => {
+    updatePrivateControls();
+    options.updateExcerpts?.(allowed() ? workspaceSavedEvidenceKeys() : null);
+  }, options.panel || wrapper);
+  wrapper.append(noteButton);
   return wrapper;
 }
 
@@ -20537,450 +20095,6 @@ function noteValueForSection(sectionID) {
 
 function setSectionNoteValue(sectionID, value) {
   return setAnnotationNoteValue({ sectionID, codeVersion: defaultSyncCodeVersion, blockID: "" }, value);
-}
-
-function syncReaderNoteControls(sectionID, blockID, value, options = {}) {
-  const sectionKey = sectionNoteKey(sectionID);
-  if (!sectionKey) return;
-  const bookmarkCodeVersion = options.codeVersion || options.target?.codeVersion || defaultSyncCodeVersion;
-  // Bookmark refresh derives its exact target after checking each panel gate.
-  syncReaderNoteBookmarkButtons(sectionID, false, bookmarkCodeVersion);
-}
-
-function removeReaderNotesProjectPicker(sheet) {
-  sheet?.querySelector(".reader-notes-project-picker")?.remove();
-}
-
-function showSectionDetailProjectMenu(panel, sectionPayload, anchor, options = {}) {
-  const wasOpen = Boolean(panel.__sectionProjectMenu);
-  closeSectionSaveProjectSheet(panel);
-  if (wasOpen || !anchor?.isConnected) return;
-  document.querySelector(".section-detail-project-menu")?._close?.();
-  closeWorkspaceContextMenu();
-  document.querySelector(".column-group-menu")?._close?.();
-  const workspaceID = activeWorkspaceID;
-  const identity = captureAccountRequest();
-  const menu = document.createElement("div");
-  menu.className = "workspace-context-menu section-detail-project-menu";
-  menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "Add to Project");
-  const controller = new AbortController();
-  const observer = new MutationObserver(() => {
-    if (!isCurrent()) close();
-  });
-  const isCurrent = () => panel.isConnected && menu.isConnected &&
-    workspaceID === activeWorkspaceID && isCurrentAccountRequest(identity) && readerPrivateContentAllowed(panel);
-  const close = (restoreFocus = false) => {
-    controller.abort();
-    observer.disconnect();
-    menu.remove();
-    if (panel.__sectionProjectMenu === menu) delete panel.__sectionProjectMenu;
-    anchor.setAttribute("aria-expanded", "false");
-    if (restoreFocus && anchor.isConnected) anchor.focus({ preventScroll: true });
-  };
-  menu._close = close;
-  const position = () => {
-    if (!isCurrent()) { close(); return; }
-    const rect = anchor.getBoundingClientRect();
-    const panelRect = panel.getBoundingClientRect();
-    const width = menu.offsetWidth;
-    const fitsColumn = panelRect.width >= width + 16;
-    const leftLimit = Math.max(8, fitsColumn ? panelRect.left + 8 : 8);
-    const rightLimit = Math.min(window.innerWidth - 8, fitsColumn ? panelRect.right - 8 : window.innerWidth - 8);
-    menu.style.left = `${Math.max(8, Math.min(Math.max(leftLimit, rect.right - width), rightLimit - width))}px`;
-    menu.style.top = `${Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - menu.offsetHeight - 8))}px`;
-  };
-  document.body.append(menu);
-  panel.__sectionProjectMenu = menu;
-  anchor.setAttribute("aria-expanded", "true");
-  showSectionDetailProjectPicker(menu, sectionPayload, {
-    ...options,
-    menu: true,
-    detailPanel: panel,
-    isCurrent,
-    onClose: () => close(true),
-    onLayoutChange: () => {
-      const editing = Boolean(menu.querySelector("form"));
-      menu.setAttribute("role", editing ? "dialog" : "menu");
-      menu.setAttribute("aria-label", editing ? "New Project" : "Add to Project");
-      position();
-    }
-  });
-  position();
-  menu.addEventListener("keydown", event => {
-    if (event.key === "Escape") { event.preventDefault(); close(true); return; }
-    if (menu.querySelector("form")) return;
-    const items = [...menu.querySelectorAll("button:not(:disabled)")];
-    if (items.length && ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-      event.preventDefault();
-      const index = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
-        : (items.indexOf(document.activeElement) + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
-      items[index]?.focus();
-    }
-    if (event.key === "Tab") close(true);
-  });
-  document.addEventListener("pointerdown", event => {
-    if (!menu.contains(event.target) && !anchor.contains(event.target)) close();
-  }, { signal: controller.signal });
-  window.addEventListener("resize", () => close(), { signal: controller.signal });
-  track.addEventListener("scroll", () => close(), { capture: true, signal: controller.signal });
-  observer.observe(track, { childList: true, subtree: true });
-}
-
-function showSectionDetailProjectPicker(sheet, sectionPayload, options = {}) {
-  removeReaderNotesProjectPicker(sheet);
-  const projects = activeFolderRecords(currentContentSummary().projects || []).filter(folderIsProject);
-  const picker = document.createElement("section");
-  picker.className = "reader-notes-project-picker section-detail-project-picker";
-  picker.setAttribute("aria-label", "Choose a Project");
-  const projectList = document.createElement("div");
-  projectList.className = "reader-notes-project-options";
-  projectList.setAttribute("role", "group");
-  projectList.setAttribute("aria-label", "Projects");
-  const status = document.createElement("p");
-  status.className = "reader-notes-project-status";
-  status.setAttribute("role", "status");
-  const detailPanel = options.detailPanel || sheet.closest(".section-detail-panel");
-  const bookmark = detailPanel?.querySelector(".section-detail-save");
-  const isCurrent = () => !options.isCurrent || options.isCurrent();
-  let busy = false;
-  const setBusy = (value) => {
-    busy = value;
-    picker.querySelectorAll("button, input").forEach((control) => { control.disabled = value; });
-    if (bookmark) bookmark.disabled = value || !readerPrivateContentAllowed(detailPanel);
-  };
-  const addToProject = async (project) => {
-    if (busy || !isCurrent()) return;
-    setBusy(true);
-    status.textContent = "Adding…";
-    try {
-      // Only the chosen Project is visible to this additive operation, so
-      // links to other Projects and existing collections remain intact.
-      const result = options.onAssign
-        ? await options.onAssign(project)
-        : await persistSectionFolderSelection(sectionPayload, [project], [project]);
-      if (!result.saved) {
-        status.textContent = "The passage could not be added. Please try again.";
-        return;
-      }
-      if (!isCurrent()) return;
-      syncReaderNoteBookmarkButtons(sectionPayload.sectionID, true, sectionPayload.codeVersion);
-      sheet.dispatchEvent(new CustomEvent("permitext-folder-save", {
-        detail: { saved: true, folders: [project] }
-      }));
-      refreshOpenAnnotationProjectEditors();
-      removeReaderNotesProjectPicker(sheet);
-      options.onClose?.({ saved: true, folders: [project] });
-    } catch (error) {
-      status.textContent = error.message || "The passage could not be added. Please try again.";
-    } finally {
-      setBusy(false);
-    }
-  };
-  const appendProject = (project) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    const included = (currentContentSummary().projectSections || []).some(link =>
-      savedEvidenceKey(link) === savedEvidenceKey(sectionPayload) && projectSectionBelongsToProject(link, project));
-    const scope = sectionPayload.blockID ? 'passage' : 'section';
-    if (options.menu) {
-      button.setAttribute("role", "menuitemcheckbox");
-      button.setAttribute("aria-checked", String(included));
-    }
-    button.className = "section-detail-project-option";
-    const name = project.name || project.title || "Untitled Project";
-    button.textContent = `${included ? '✓ ' : ''}${name}`;
-    button.setAttribute("aria-label", included ? `${scope === 'section' ? 'Section' : 'Passage'} already in ${name}` : `Add ${scope} to ${name}`);
-    button.title = included ? `This ${scope} is already included. Use its bookmark to remove it from the current Project.` : `Add this ${scope}`;
-    button.addEventListener("click", () => { if (!included) void addToProject(project); });
-    projectList.append(button);
-  };
-  projects.forEach(appendProject);
-  const createProject = document.createElement("button");
-  createProject.type = "button";
-  createProject.className = "reader-notes-new-project section-detail-project-create";
-  createProject.textContent = "New Project…";
-  if (options.menu) createProject.setAttribute("role", "menuitem");
-  createProject.addEventListener("click", () => {
-    if (busy || !isCurrent() || picker.querySelector("form")) return;
-    createProject.hidden = true;
-    const form = document.createElement("form");
-    form.className = "reader-notes-new-project-form section-detail-project-create";
-    const input = document.createElement("input");
-    input.type = "text";
-    input.placeholder = "Project name";
-    input.setAttribute("aria-label", "New Project name");
-    const createButton = document.createElement("button");
-    createButton.type = "submit";
-    createButton.textContent = "Create and add";
-    form.append(input, createButton);
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (busy || !isCurrent() || !input.value.trim()) return;
-      setBusy(true);
-      status.textContent = "Creating…";
-      let project;
-      try {
-        project = await createProjectFolder({ name: input.value.trim(), folderType: "project" });
-        if (!isCurrent()) return;
-        if (!project) {
-          status.textContent = "The Project could not be created. Please try again.";
-          return;
-        }
-        appendProject(project);
-        form.remove();
-        createProject.hidden = false;
-        options.onLayoutChange?.();
-      } catch (error) {
-        status.textContent = error.message || "The Project could not be created. Please try again.";
-      } finally {
-        setBusy(false);
-      }
-      if (project) await addToProject(project);
-    });
-    createProject.after(form);
-    options.onLayoutChange?.();
-    input.focus();
-  });
-  const actions = document.createElement("div");
-  actions.className = "reader-notes-project-picker-actions";
-  const cancelButton = document.createElement("button");
-  cancelButton.type = "button";
-  cancelButton.textContent = "Cancel";
-  cancelButton.addEventListener("click", () => {
-    if (busy) return;
-    removeReaderNotesProjectPicker(sheet);
-    options.onClose?.({ saved: false, folders: [] });
-  });
-  actions.append(cancelButton);
-  picker.append(projectList, createProject, status);
-  if (!options.menu) picker.append(actions);
-  sheet.prepend(picker);
-  requestAnimationFrame(() => {
-    if (!sheet.isConnected) return;
-    (projectList.querySelector("button") || createProject).focus({ preventScroll: true });
-  });
-}
-
-function showReaderNotesProjectPicker(sheet, sectionPayload, options = {}) {
-  removeReaderNotesProjectPicker(sheet);
-  if (sheet.getBoundingClientRect().height < 440) {
-    sheet.style.setProperty("--reader-notes-height", "440px");
-  }
-  const projects = activeProjectRecords(currentContentSummary().projects || []);
-  const existingLinks = (currentContentSummary().projectSections || []).filter((item) =>
-    savedEvidenceKey(item) === savedEvidenceKey(sectionPayload)
-  );
-  const selectedFolderIDs = new Set(projects
-    .filter((project) => existingLinks.some((link) => projectSectionBelongsToProject(link, project)))
-    .map(projectRecordID));
-  const picker = document.createElement("section");
-  picker.className = "reader-notes-project-picker";
-  picker.setAttribute("aria-label", "Choose save destinations");
-
-  if (!options.hideIntroduction) {
-    const pickerHeader = document.createElement("header");
-    pickerHeader.className = "reader-notes-project-picker-header";
-    const label = document.createElement("strong");
-    label.textContent = isSectionSaved(sectionPayload) ? "Organize saved evidence" : "Save evidence";
-    const instruction = document.createElement("p");
-    instruction.className = "reader-notes-project-instruction";
-    instruction.textContent = "Select Projects for this saved passage.";
-    pickerHeader.append(label);
-    picker.append(pickerHeader, instruction);
-  }
-
-  const status = document.createElement("p");
-  status.className = "reader-notes-project-status";
-  status.setAttribute("role", "status");
-
-  const destinationList = document.createElement("div");
-  destinationList.className = "reader-notes-project-options";
-  destinationList.setAttribute("role", "listbox");
-  destinationList.setAttribute("aria-label", "Save destinations");
-  destinationList.setAttribute("aria-multiselectable", "true");
-
-  const setProjectButtonState = (button, selected) => {
-    button.classList.toggle("is-selected", selected);
-    button.setAttribute("aria-pressed", String(selected));
-    button.setAttribute("aria-selected", String(selected));
-    const check = button.querySelector(".reader-notes-project-check");
-    if (check) check.textContent = selected ? "✓" : "";
-  };
-
-  const confirmButton = document.createElement("button");
-  confirmButton.type = "button";
-  confirmButton.className = "reader-notes-project-confirm";
-  const syncConfirmState = () => {
-    const selected = projects.filter((project) => selectedFolderIDs.has(projectRecordID(project)));
-    confirmButton.disabled = selected.length === 0;
-    confirmButton.textContent = isSectionSaved(sectionPayload)
-      ? `Update ${selected.length || ""} ${selected.length === 1 ? "destination" : "destinations"}`.replace("Update  destinations", "Choose a destination")
-      : `Save to ${selected.length || ""} ${selected.length === 1 ? "destination" : "destinations"}`.replace("Save to  destinations", "Choose a destination");
-  };
-
-  const appendFolderOption = (project) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "reader-notes-project-option";
-    button.setAttribute("role", "option");
-    button.dataset.folderId = projectRecordID(project);
-    if (folderIsProject(project)) button.style.setProperty("--project-color", projectColor(project));
-    const name = document.createElement("span");
-    name.textContent = project.name || project.title || "Project";
-    const type = document.createElement("small");
-    type.textContent = folderTypeLabel(project);
-    const check = document.createElement("span");
-    check.className = "reader-notes-project-check";
-    check.setAttribute("aria-hidden", "true");
-    button.append(name, type, check);
-    setProjectButtonState(button, selectedFolderIDs.has(projectRecordID(project)));
-    button.addEventListener("click", () => {
-      const folderID = projectRecordID(project);
-      if (selectedFolderIDs.has(folderID)) selectedFolderIDs.delete(folderID);
-      else selectedFolderIDs.add(folderID);
-      setProjectButtonState(button, selectedFolderIDs.has(folderID));
-      syncConfirmState();
-      status.textContent = selectedFolderIDs.size
-        ? `${selectedFolderIDs.size} ${selectedFolderIDs.size === 1 ? "destination" : "destinations"} selected.`
-        : "Choose at least one destination.";
-    });
-    destinationList.append(button);
-  };
-  destinationList.addEventListener("keydown", (event) => {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    const options = Array.from(destinationList.querySelectorAll('[role="option"]:not([disabled])'));
-    if (!options.length) return;
-    event.preventDefault();
-    const currentIndex = options.indexOf(document.activeElement);
-    const nextIndex = event.key === 'Home'
-      ? 0
-      : event.key === 'End'
-        ? options.length - 1
-        : event.key === 'ArrowDown'
-          ? Math.min(options.length - 1, Math.max(0, currentIndex + 1))
-          : Math.max(0, currentIndex <= 0 ? 0 : currentIndex - 1);
-    options[nextIndex]?.focus({ preventScroll: true });
-    options[nextIndex]?.scrollIntoView({ block: 'nearest' });
-  });
-
-  if (!projects.length) {
-    const empty = document.createElement("p");
-    empty.className = "reader-notes-project-empty";
-    empty.textContent = "No Projects yet. Create one below.";
-    destinationList.append(empty);
-  }
-  projects.forEach(appendFolderOption);
-  picker.append(destinationList);
-
-  const newFolderActions = document.createElement("div");
-  newFolderActions.className = "reader-notes-new-folder-actions";
-  const showNewFolderForm = (folderTypeValue) => {
-    newFolderActions.querySelectorAll("button").forEach((button) => { button.hidden = true; });
-    const form = document.createElement("form");
-    form.className = "reader-notes-new-project-form";
-    const input = document.createElement("input");
-    input.type = "text";
-    input.placeholder = folderTypeValue === "reference" ? "Saved collection name" : "Project name";
-    input.setAttribute("aria-label", folderTypeValue === "reference" ? "New saved collection name" : "New Project name");
-    const createButton = document.createElement("button");
-    createButton.type = "submit";
-    createButton.textContent = "Create and select";
-    form.append(input, createButton);
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!input.value.trim()) return;
-      createButton.disabled = true;
-      try {
-        const project = await createProjectFolder({ name: input.value.trim(), folderType: folderTypeValue });
-        if (!project) {
-          createButton.disabled = false;
-          return;
-        }
-        projects.push(project);
-        selectedFolderIDs.add(projectRecordID(project));
-        destinationList.querySelector(".reader-notes-project-empty")?.remove();
-        appendFolderOption(project);
-        form.remove();
-        newFolderActions.querySelectorAll("button").forEach((button) => { button.hidden = false; });
-        syncConfirmState();
-        status.textContent = `${project.name || project.title} created and selected. Confirm below to save.`;
-        refreshOpenAnnotationProjectEditors();
-      } catch (error) {
-        const message = error.message || "Could not create the project.";
-        createButton.disabled = false;
-        createButton.title = message;
-        presentWorkspaceIssue(message);
-      }
-    });
-    picker.append(form);
-    input.focus();
-  };
-  [["project", "New Project…"]].forEach(([type, text]) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "reader-notes-new-project";
-    button.textContent = text;
-    if (type === "project" && !hasCapability("projects")) {
-      button.disabled = true;
-      button.title = "Projects require Pro";
-    }
-    button.addEventListener("click", () => showNewFolderForm(type));
-    newFolderActions.append(button);
-  });
-
-  const actions = document.createElement("div");
-  actions.className = "reader-notes-project-picker-actions";
-  const cancelButton = document.createElement("button");
-  cancelButton.type = "button";
-  cancelButton.className = "reader-notes-project-cancel";
-  cancelButton.textContent = "Cancel";
-  cancelButton.addEventListener("click", () => {
-    removeReaderNotesProjectPicker(sheet);
-    options.onClose?.({ saved: false, folders: [] });
-  });
-  confirmButton.addEventListener("click", async () => {
-    const selectedFolders = projects.filter((project) => selectedFolderIDs.has(projectRecordID(project)));
-    if (!selectedFolders.length) return;
-    confirmButton.disabled = true;
-    cancelButton.disabled = true;
-    destinationList.querySelectorAll("button").forEach((button) => { button.disabled = true; });
-    try {
-      const result = await persistSectionFolderSelection(sectionPayload, selectedFolders, projects);
-      if (!result.saved) {
-        confirmButton.disabled = false;
-        cancelButton.disabled = false;
-        destinationList.querySelectorAll("button").forEach((button) => { button.disabled = false; });
-        return;
-      }
-      syncReaderNoteBookmarkButtons(sectionPayload.sectionID, true, sectionPayload.codeVersion);
-      const names = selectedFolders.map((folder) => folder.name || folder.title || folderTypeLabel(folder));
-      status.textContent = `${result.queued ? "Saved locally; sync pending" : "Saved"} to ${new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(names)}.`;
-      sheet.dispatchEvent(new CustomEvent("permitext-folder-save", {
-        detail: { saved: true, folders: selectedFolders }
-      }));
-      refreshOpenAnnotationProjectEditors();
-      window.setTimeout(() => {
-        removeReaderNotesProjectPicker(sheet);
-        options.onClose?.({ saved: true, folders: selectedFolders });
-      }, 900);
-    } catch (error) {
-      status.textContent = error.message || "The evidence could not be saved.";
-      presentWorkspaceIssue(status.textContent);
-      confirmButton.disabled = false;
-      cancelButton.disabled = false;
-      destinationList.querySelectorAll("button").forEach((button) => { button.disabled = false; });
-    }
-  });
-  actions.append(cancelButton, confirmButton);
-  picker.append(newFolderActions, status, actions);
-  syncConfirmState();
-
-  sheet.prepend(picker);
-  requestAnimationFrame(() => {
-    const firstOption = destinationList.querySelector('button[role="option"]');
-    (firstOption || cancelButton).focus({ preventScroll: true });
-  });
 }
 
 function syncReaderNoteBookmarkButtons(sectionID, saved, codeVersion = defaultSyncCodeVersion, savedState = null) {
@@ -22973,62 +22087,6 @@ function syncNotebookTableLayout(root) {
 }
 
 
-function createSearchResultSaveButton(panel, detail, options = {}) {
-  const saveButton = document.createElement("button");
-  saveButton.type = "button";
-  saveButton.className = "search-result-save";
-  saveButton.dataset.savedEvidenceKey = savedEvidenceKey(detail);
-  let initializing = true;
-  let initialized = false;
-  const initialize = (notification) => {
-    if (initializing && initialized) return;
-    if (panel.__workspaceAccessGate && !panel.__workspaceAccessGate.allowed) return;
-    saveButton.hidden = false;
-    saveButton.disabled = false;
-    const saved = initializing && options.bookmarkStateResolved ? options.showBookmark : isSectionSaved(detail, "", notification?.savedEvidenceKeys?.());
-    syncImmediateBookmarkButton(saveButton, Boolean(saved));
-    initialized = true;
-  };
-  saveButton.hidden = Boolean(panel.__workspaceAccessGate && !panel.__workspaceAccessGate.allowed);
-  saveButton.disabled = saveButton.hidden;
-  if (panel.__workspaceAccessGate) subscribeWorkspaceNodeAccess(saveButton, panel.__workspaceAccessGate, initialize, panel);
-  if (!saveButton.hidden) initialize();
-  initializing = false;
-  saveButton.addEventListener("click", async () => {
-    if (saveButton.disabled || (panel.__workspaceAccessGate && !panel.__workspaceAccessGate.allowed)) return;
-    const shouldRemove = saveButton.classList.contains("is-saved");
-    saveButton.disabled = true;
-    saveButton.classList.remove("has-error");
-    try {
-      const persisted = await persistSectionBookmark(detail, !shouldRemove, {
-        refreshSavedPanes: false
-      });
-      if (persisted === false) return;
-      void refreshOpenSavedPanes().catch(() => {});
-      syncReaderNoteBookmarkButtons(detail.sectionID, !shouldRemove, detail.codeVersion);
-      syncSearchResultBookmarkButtons(detail, !shouldRemove);
-      syncSectionDetailBookmarkState(detail, !shouldRemove);
-      if (!shouldRemove) {
-        showSearchSaveConfirmation(panel, detail, {
-          focusTarget: saveButton
-        });
-      }
-      refreshVisiblePlanUsage();
-      updateConnectionStatus();
-    } catch (error) {
-      saveButton.classList.add("has-error");
-      await showWebNotice(
-        shouldRemove ? "Saved passage not removed" : "Passage not saved",
-        error.message || "This saved passage could not be updated."
-      );
-    } finally {
-      if (saveButton.isConnected) saveButton.disabled = false;
-    }
-  });
-
-  return saveButton;
-}
-
 function installSearchQueryInputHandlers(panel, searchInstance, input, paneID) {
   const identity = captureAccountRequest();
   const workspaceID = activeWorkspaceID;
@@ -23153,7 +22211,7 @@ function installProjectSearch(panel, paneID) {
           item => !item.historyHiddenAt && researchConversationInWorkspace(item, projectID))),
         open: item => openResearchConversation(item.id), preview: item => item.searchSnippet || item.starterQuestion });
     }
-    sources.push({ title: "Evidence", load: () => findProjectEvidence(project, query),
+    sources.push({ title: "Saved passages", load: () => findProjectEvidence(project, query),
       open: item => openSavedItemInReader(item, paneID), preview: projectSearchEvidenceText });
     status.textContent = "Searching project…";
     const responses = await Promise.allSettled(sources.map(async source => source.load()));
@@ -23733,8 +22791,6 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
   const panel = results.closest(".search-panel");
   // This append is synchronous; use one fresh Project snapshot for its results.
   // Later pages and access notifications resolve their own current state.
-  const privateContentAllowed = !panel.__workspaceAccessGate || panel.__workspaceAccessGate.allowed;
-  const savedKeys = privateContentAllowed ? workspaceSavedEvidenceKeys() : null;
   const groups = new Map();
   const resultGroupsAreCollapsible = true;
   const preferredResult = results.preferredResult;
@@ -23854,11 +22910,6 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
         });
       });
 
-      const saveButton = createSearchResultSaveButton(panel, detail, {
-        bookmarkStateResolved: true,
-        showBookmark: privateContentAllowed && isSectionSaved(detail, "", savedKeys)
-      });
-
       const openNewButton = document.createElement("button");
       openNewButton.type = "button";
       openNewButton.className = "icon-button search-open-new-reader";
@@ -23873,7 +22924,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       });
       const actions = document.createElement("div");
       actions.className = "search-result-header-actions";
-      actions.append(openNewButton, saveButton);
+      actions.append(openNewButton);
       row.append(mainButton, actions);
       if (openResultKey === positionKey) setSourceResultRowOpen(mainButton, true);
       const chapter = ensureSearchResultChapter(groupBody, result, searchInstance, sourceKey,
@@ -24360,16 +23411,6 @@ function bookmarkIconSVG(saved) {
     : `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg>`;
 }
 
-function jumpIconSVG() {
-  return `
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M15 3h6v6"></path>
-      <path d="M10 14 21 3"></path>
-      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-    </svg>
-  `;
-}
-
 function archiveIconSVG() {
   return `
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -24423,23 +23464,6 @@ function pencilIconSVG() {
       <path d="m14 5 5 5"></path>
     </svg>
   `;
-}
-
-function makeSectionPayloadFromDetail(detail, section) {
-  const codePrefix = detail.codePrefix || section?.codePrefix || "BC";
-  return {
-    codeVersion: syncCodeVersion(
-      detail.codeVersion || section?.codeVersion || syncCodeVersionForPrefix(codePrefix)
-    ),
-    codePrefix,
-    chapterID: detail.chapterID || section?.chapterID || "",
-    chapterNumber: detail.chapterNumber || section?.chapterNumber || "",
-    sectionID: detail.sectionID,
-    sectionNumber: section?.sectionNumber || detail.sectionNumber || "",
-    title: section?.title || detail.title || "Section",
-    blockID: normalizeAnnotationBlockID(detail.blockID || detail.annotationBlockID || detail.contentBlockID),
-    blockLabel: detail.blockLabel || ""
-  };
 }
 
 function notebookEvidenceTextMap(root, {literalInline = false} = {}) {
@@ -24568,405 +23592,6 @@ function revealNotebookEvidencePassages(root, evidenceLink) {
 
 const evidenceCommentUndoStates = new Map();
 let evidenceCommentUndoScope = "";
-function evidenceCommentUndoState(target) {
-  const scope = `${activeAccount()?.userID || "local"}:${activeWorkspaceID}:${accountRuntimeGeneration}`;
-  if (scope !== evidenceCommentUndoScope) {
-    evidenceCommentUndoStates.clear();
-    evidenceCommentUndoScope = scope;
-  }
-  const key = visibleSyncedTargetKey(target);
-  if (!evidenceCommentUndoStates.has(key)) {
-    if (evidenceCommentUndoStates.size >= 50) evidenceCommentUndoStates.delete(evidenceCommentUndoStates.keys().next().value);
-    evidenceCommentUndoStates.set(key, {});
-  }
-  return evidenceCommentUndoStates.get(key);
-}
-
-async function renderSectionDetail(searchID, detail) {
-  const panel = document.createElement("article");
-  panel.className = "workspace-panel section-detail-panel";
-  panel.dataset.paneId = paneIDForSectionDetail(searchID);
-  panel.classList.add(`code-theme-${codeTheme(detail.codePrefix || "BC")}`);
-  const detailOwner = (state.utilityInstances || []).find((instance) => instance.id === searchID);
-  const isSavedEvidenceDetail = detailOwner?.key === "sdc";
-  const isSearchEvidenceDetail = detailOwner?.key === "search";
-  const searchTargetDetail = { ...detail, ...sectionDetailSearchContexts.get(detail) };
-  panel.classList.toggle("is-saved-evidence-detail", isSavedEvidenceDetail);
-  panel.classList.toggle("is-search-evidence-detail", isSearchEvidenceDetail);
-  panel.dataset.projectId = String(detailOwner?.projectID || "");
-  applyProjectDerivedPaneTheme(panel, detailOwner?.projectID);
-  applyPaneWeight(panel, paneIDForSectionDetail(searchID));
-
-  const { chapter, section } = await resolveSectionDetail(detail);
-  const sectionPayload = makeSectionPayloadFromDetail(detail, section);
-  sectionPayload.chapterID ||= chapter?.id || "";
-  sectionPayload.chapterNumber ||= chapter?.chapterNumber || "";
-  const sectionTarget = {
-    ...sectionPayload,
-    blockID: normalizeAnnotationBlockID(sectionPayload.blockID)
-  };
-  const saved = isSectionSaved(sectionTarget);
-  const noteBody = detailNoteValueForTarget(sectionTarget);
-  const bodyText = sectionPlainText(section);
-  const accessibleHeading = document.createElement("h2");
-  accessibleHeading.className = "panel-title";
-  accessibleHeading.textContent = sectionDisplayTitle(
-    section?.sectionNumber || detail.sectionNumber,
-    sectionTitleWithoutNumber(section) || detail.title,
-    "Section detail"
-  );
-  panel.append(accessibleHeading);
-
-  const chrome = document.createElement("header");
-  chrome.className = "panel-header section-detail-chrome";
-  const detailTitle = document.createElement("p");
-  detailTitle.className = "eyebrow panel-kind";
-  detailTitle.textContent = isSavedEvidenceDetail || isSearchEvidenceDetail ? "Evidence detail" : "Section detail";
-  const backButton = appendDetailIconButton(chrome, {
-    title: "Close",
-    label: isSearchEvidenceDetail ? "Close Evidence detail" : "Close saved item",
-    className: "section-detail-icon section-detail-close workflow-action-icon",
-    svg: circleXIconSVG()
-  });
-  const saveButton = appendDetailIconButton(chrome, {
-    title: bookmarkActionLabel(saved),
-    label: bookmarkActionLabel(saved),
-    className: `section-detail-icon section-detail-save workflow-action-icon${saved ? " is-saved" : ""}`,
-    svg: bookmarkIconSVG(saved)
-  });
-  syncImmediateBookmarkButton(saveButton, saved);
-  const actions = document.createElement("div");
-  actions.className = "panel-actions";
-  actions.append(saveButton, backButton);
-  chrome.append(detailTitle, actions);
-
-  const content = document.createElement("section");
-  content.className = "section-detail-content";
-
-  const codeLabelElement = document.createElement("p");
-  codeLabelElement.className = "section-detail-code-label";
-  codeLabelElement.textContent = readerCodeOptionLabel(codeOptionFor(
-    detail.codePrefix || "BC", sectionPayload.codeVersion || detail.codeVersion || ""
-  )).toUpperCase();
-
-  const chapterLabel = document.createElement("p");
-  chapterLabel.className = "section-detail-chapter";
-  chapterLabel.textContent = chapter?.fullTitle || chapter?.displayTitle || detail.headerLine ||
-    (sectionPayload.chapterNumber ? `Chapter ${sectionPayload.chapterNumber}` : "");
-  chapterLabel.hidden = !chapterLabel.textContent;
-
-  const heading = document.createElement("button");
-  heading.className = "section-detail-heading";
-  heading.type = "button";
-  const number = document.createElement("span");
-  number.className = "section-detail-number";
-  number.textContent = section?.sectionNumber || detail.sectionNumber || "";
-  const headingText = document.createElement("span");
-  headingText.textContent = sectionTitleWithoutNumber(section) || detail.title || "Section";
-  const jumpIcon = document.createElement("span");
-  jumpIcon.className = "section-detail-jump";
-  jumpIcon.innerHTML = jumpIconSVG();
-  heading.append(number, headingText, jumpIcon);
-  heading.title = "Open in Reader";
-  heading.setAttribute("aria-label", `Open ${number.textContent} ${headingText.textContent} in Reader`);
-
-  const chapterTitle = document.createElement("p");
-  chapterTitle.className = "section-detail-chapter";
-  chapterTitle.textContent = detail.headingLine || "";
-  chapterTitle.hidden = !chapterTitle.textContent;
-
-  const body = document.createElement("section");
-  body.className = "section-detail-body";
-  markResearchSelectable(body, {
-    sectionID: sectionPayload.sectionID,
-    sectionNumber: sectionPayload.sectionNumber,
-    title: sectionPayload.title,
-    codePrefix: sectionPayload.codePrefix,
-    chapterID: sectionPayload.chapterID,
-    codeVersion: sectionPayload.codeVersion,
-    sourceLibraryVersion: detail.evidenceAnchor?.source?.sourceLibraryVersion || ""
-  });
-  const detailBlocks = section?.blocks?.length ? annotatedBlocksForSection(section) : [];
-  if (detailBlocks.length) {
-    detailBlocks.forEach((block, index) => {
-      const blockTarget = annotationTargetForBlock(section, block, sectionPayload, index);
-      const renderedBlock = renderCodeBlock(block);
-      renderedBlock.dataset.annotationBlockId = blockTarget.blockID;
-      body.append(renderedBlock);
-    });
-  } else if (bodyText) {
-    const normalizedBodyText = bodyText.replace(/\s+/g, " ").trim().toLocaleLowerCase();
-    const normalizedTitles = [section?.title, detail.title]
-      .map((value) => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase())
-      .filter(Boolean);
-    if (!normalizedTitles.includes(normalizedBodyText)) {
-      const paragraph = document.createElement("p");
-      paragraph.textContent = bodyText;
-      body.append(paragraph);
-    }
-  }
-
-  if (detail.evidenceAnchor) {
-    requestAnimationFrame(() => revealNotebookEvidencePassages(body, detail.evidenceAnchor));
-  } else if (sectionTarget.blockID && detailBlocks.length > 1) {
-    requestAnimationFrame(() => {
-      const savedBlock = body.querySelector(
-        `[data-annotation-block-id="${CSS.escape(sectionTarget.blockID)}"]`
-      );
-      if (!savedBlock) {
-        revealNotebookEvidencePassages(body, { passages: [] });
-        return;
-      }
-      const exact = normalizedPassageAnchorText(savedBlock.textContent);
-      const marks = exact ? markNotebookEvidenceRange(savedBlock, { exact }) : [];
-      if (marks.length) marks[0].scrollIntoView({ block: "center", behavior: "smooth" });
-    });
-  }
-
-  const notes = document.createElement("section");
-  notes.className = "section-detail-notes";
-  notes.hidden = !hasCapability("notes");
-  const notesHeader = document.createElement("div");
-  notesHeader.className = "section-detail-notes-header";
-  const commentScope = sectionTarget.blockID ? "Passage comment" : "Section comment";
-  const notesTitle = document.createElement("h3");
-  notesTitle.textContent = `${commentScope}s`;
-  const saveState = document.createElement("span");
-  saveState.className = "section-detail-note-state";
-  saveState.setAttribute("role", "status");
-  notesHeader.append(notesTitle, saveState);
-  const textarea = createEvidenceCommentsEditor(noteBody, `${commentScope} for ${sectionDisplayTitle(sectionPayload.sectionNumber, sectionPayload.title)}`, evidenceCommentUndoState(sectionTarget));
-  notes.append(notesHeader, textarea.undoNotice, textarea);
-  panel.__annotationTarget = sectionTarget;
-  panel.__sectionPayload = sectionPayload;
-  const syncDetailBookmark = (event) => {
-    const nextSaved = event.detail?.saved === true;
-    syncImmediateBookmarkButton(saveButton, nextSaved);
-    syncSearchResultBookmarkButtons(sectionPayload, nextSaved);
-  };
-  notes.addEventListener("permitext-folder-save", syncDetailBookmark);
-
-  backButton.addEventListener("click", () => {
-    removeSectionDetail(searchID);
-    saveWorkspaceState();
-    void transitionWorkspace("utility");
-  });
-
-  saveButton.addEventListener("click", async () => {
-    const shouldRemove = saveButton.classList.contains("is-saved");
-    saveButton.disabled = true;
-    saveButton.classList.remove("has-error");
-    closeSectionSaveProjectSheet(panel);
-    try {
-      if (!shouldRemove) {
-        const persisted = await persistSectionBookmark(sectionPayload, true, {
-          refreshSavedPanes: false
-        });
-        if (persisted === false) return;
-        await refreshOpenSavedPanes();
-        syncImmediateBookmarkButton(saveButton, true);
-        syncReaderNoteBookmarkButtons(sectionPayload.sectionID, true, sectionPayload.codeVersion);
-        syncSearchResultBookmarkButtons(sectionPayload, true);
-        refreshVisibleSyncedDerivedState();
-        return;
-      }
-      const persisted = await persistSectionBookmark(sectionPayload, false, { undoPaneID: panel.dataset.paneId });
-      if (persisted === false) {
-        return;
-      }
-      syncImmediateBookmarkButton(saveButton, false);
-      syncSearchResultBookmarkButtons(sectionPayload, false);
-      refreshVisibleSyncedDerivedState();
-    } catch (error) {
-      saveButton.classList.add("has-error");
-      const message = error.message || "Could not update this saved section.";
-      saveButton.title = message;
-      saveButton.setAttribute("aria-label", message);
-      presentWorkspaceIssue(message);
-    } finally {
-      saveButton.disabled = false;
-    }
-  });
-
-  heading.addEventListener("click", async () => {
-    if (isSearchEvidenceDetail) {
-      const target = searchDetailPassageBlock(body, searchTargetDetail);
-      await openSourceInReader({ ...detail, blockID: detail.blockID || target?.dataset.annotationBlockId || "" },
-        paneIDForSectionDetail(searchID), {
-          sourceSurface: "search-detail", evidenceAnchor: detail.evidenceAnchor,
-          isCurrent: () => panel.isConnected && sectionDetailsBySearch()[searchID] === detail
-        });
-      return;
-    }
-    const reader = await openOrUpdateLinkedReaderForSearch(searchID, detail, {
-      chapterID: detail.chapterID || chapter?.id || "",
-      sectionNumber: sectionPayload.sectionNumber,
-      title: sectionPayload.title,
-      shouldSmoothScrollToSection: false
-    });
-    if (!reader) return;
-    saveWorkspaceState();
-    await transitionWorkspace("utility", { refreshPaneIDs: [paneIDForReader(reader)] });
-    if (!await whenWorkspacePaneReady(paneIDForReader(reader))) return;
-    revealReaderSourceTarget(reader, detail, detail.evidenceAnchor || null);
-    scrollPaneIntoView(paneIDForReader(reader), "auto");
-  });
-
-  let noteRevision = 0;
-  let statusTimer = null;
-  const renderNoteStatus = (status, revision = noteRevision) => {
-    saveState.replaceChildren();
-    const conflict = pendingAnnotationNoteForTarget(sectionTarget, state.syncConflicts);
-    if (conflict) {
-      textarea.value = detailNoteValueForTarget(sectionTarget);
-      textarea.readOnly = true;
-      saveState.append("Save conflict · ");
-      const review = document.createElement("button");
-      review.type = "button";
-      review.textContent = "Review conflict";
-      review.addEventListener("click", toggleAccountDialog);
-      saveState.append(review);
-      return;
-    }
-    if (status === "error" || status === "pending") {
-      saveState.append(status === "error" ? "Couldn’t sync · " : "Changes pending · ");
-      const retry = document.createElement("button");
-      retry.type = "button";
-      retry.textContent = "Retry";
-      retry.addEventListener("click", retryQueuedNote);
-      saveState.append(retry);
-    } else {
-      saveState.textContent = status === "synced" ? "Synced" : "Saved on this device";
-      if (status === "synced") statusTimer = window.setTimeout(() => {
-        if (revision === noteRevision && panel.isConnected) saveState.textContent = "";
-      }, 2000);
-    }
-  };
-  const retryQueuedNote = async () => {
-    if (pendingAnnotationNoteForTarget(sectionTarget, state.syncConflicts)) {
-      renderNoteStatus("conflict");
-      return;
-    }
-    const pending = pendingAnnotationNoteForTarget(sectionTarget);
-    // A user edit owns its newer draft; never replay an older body over it.
-    if (!pending || String(pending.mutation.annotation.noteBody || "") !== textarea.value) {
-      persistNote();
-      return;
-    }
-    const revision = ++noteRevision;
-    const identity = captureAccountRequest();
-    clearTimeout(statusTimer);
-    saveState.replaceChildren();
-    saveState.textContent = "Saving…";
-    try {
-      // Retry the durable entry itself, preserving its original record/body.
-      if (pending) await flushSyncOutbox({ refresh: true });
-      requireCurrentAccountRequest(identity);
-      if (revision !== noteRevision || !panel.isConnected) return;
-      if (pendingAnnotationNoteForTarget(sectionTarget) || (state.syncConflicts || []).some((entry) =>
-        entry.accountUserID === identity.userID && entry.recordID === pending.recordID)) {
-        renderNoteStatus("error", revision);
-        return;
-      }
-      if (pending) {
-        const annotation = pending.mutation.annotation;
-        state.localAnnotations = (state.localAnnotations || []).filter((item) =>
-          String(item.id || "") !== String(annotation.id) || String(item.updatedAt || "") !== String(annotation.updatedAt || ""));
-        saveWorkspaceState();
-      }
-      renderNoteStatus("synced", revision);
-    } catch {
-      if (revision === noteRevision && panel.isConnected && isCurrentAccountRequest(identity)) renderNoteStatus("error", revision);
-    }
-  };
-  const persistNote = () => {
-    if (pendingAnnotationNoteForTarget(sectionTarget, state.syncConflicts)) {
-      renderNoteStatus("conflict");
-      return;
-    }
-    const revision = ++noteRevision;
-    clearTimeout(statusTimer);
-    saveState.textContent = "Saving…";
-    const onStatus = (status) => {
-      if (revision !== noteRevision || !panel.isConnected) return;
-      renderNoteStatus(status, revision);
-    };
-    try {
-      if (!setAnnotationNoteValue(sectionTarget, textarea.value, onStatus)) {
-        textarea.value = noteValueForTarget(sectionTarget);
-        saveState.textContent = "";
-        return;
-      }
-      syncReaderNoteControls(sectionTarget.sectionID, "", textarea.value, { source: textarea, target: sectionTarget });
-    } catch (error) {
-      saveState.textContent = error.code === "PROJECT_DELETED"
-        ? "Project unavailable · Copy this text" : "Couldn’t save on this device";
-    }
-  };
-  textarea.addEventListener("focusin", () => {
-    if (!workspaceProject()) void chooseProjectForSaving();
-  });
-  textarea.addEventListener("input", persistNote);
-  const restoredPendingNote = pendingAnnotationNoteForTarget(sectionTarget);
-  if (pendingAnnotationNoteForTarget(sectionTarget, state.syncConflicts)) renderNoteStatus("conflict");
-  else if (restoredPendingNote) renderNoteStatus(restoredPendingNote.lastError ? "error" : "pending");
-
-  const addNote = document.createElement("button");
-  addNote.type = "button";
-  addNote.className = "workflow-action workflow-action-secondary";
-  addNote.textContent = "Add to note";
-  addNote.hidden = !hasCapability("notebook");
-  addNote.addEventListener("click", async () => {
-    if (!readerPrivateContentAllowed(panel)) return;
-    addNote.disabled = true;
-    try {
-      const passage = sectionTarget.blockID
-        ? body.querySelector(`[data-annotation-block-id="${CSS.escape(sectionTarget.blockID)}"]`) : body;
-      await addPassageToNotebook(addNote, sectionPayload, passage?.textContent, passage ? notebookBlocksFromSourceElement(passage) : null);
-    } catch (error) {
-      if (panel.isConnected && readerPrivateContentAllowed(panel)) await showWebNotice("Passage not added", error.message);
-    } finally { addNote.disabled = false; }
-  });
-  const addComment = document.createElement("button");
-  addComment.type = "button";
-  addComment.className = "workflow-action workflow-action-secondary section-detail-add-comment";
-  addComment.textContent = "Add comment";
-  addComment.hidden = notes.hidden;
-  addComment.addEventListener("click", () => {
-    if (readerPrivateContentAllowed(panel)) textarea.addComment();
-  });
-  const savedScope = document.createElement("section");
-  savedScope.className = "saved-passage-scope";
-  if (isSavedEvidenceDetail && sectionTarget.blockID) {
-    const exact = body.querySelector(`[data-annotation-block-id="${CSS.escape(sectionTarget.blockID)}"]`);
-    const label = document.createElement("strong"); label.textContent = "Saved passage · exact text";
-    const quote = document.createElement("blockquote");
-    quote.textContent = exact ? notebookEvidenceTextMap(exact, { literalInline: true }).text : "This saved passage could not be located in this edition. Review its source before using it.";
-    savedScope.append(label, quote);
-    const warning = researchPassageScopeWarning(quote.textContent);
-    if (warning) {
-      const notice = document.createElement("p"); notice.className = "research-passage-warning";
-      notice.textContent = warning; savedScope.append(notice);
-    }
-    const context = document.createElement("p");
-    context.textContent = "Containing section below · surrounding text is not part of this saved passage.";
-    savedScope.append(context);
-  } else savedScope.hidden = true;
-  content.append(codeLabelElement, chapterLabel, heading, chapterTitle, savedScope, body, addNote, addComment, notes);
-  panel.append(chrome, content);
-  if (isSearchEvidenceDetail && !detail.evidenceAnchor && !sectionTarget.blockID) {
-    requestAnimationFrame(() => {
-      if (!panel.isConnected) return;
-      const target = searchDetailPassageBlock(body, searchTargetDetail);
-      if (!target) return;
-      const exact = normalizedPassageAnchorText(target.textContent);
-      const marks = exact ? markNotebookEvidenceRange(target, { exact }) : [];
-      if (marks.length) marks[0].scrollIntoView({ block: "center", behavior: "auto" });
-    });
-  }
-  return panel;
-}
-
 function searchDetailPassageBlock(body, detail) {
   const blocks = Array.from(body.children);
   const blockID = normalizeAnnotationBlockID(detail.blockID);
@@ -26021,8 +24646,6 @@ async function renderUtilityInstance(instance, options = {}) {
   let panel = null;
   if (instance.key === "search") {
     panel = await renderSearch(instance, options);
-  } else if (instance.key === "saved") {
-    panel = await renderSaved(instance, options);
   } else if (instance.key === "analysis") {
     panel = await renderResearch(paneID, {conversation:options.researchConversation});
   }
@@ -28650,10 +27273,7 @@ async function reviewResearchContainingSection(conversation, source, paneID, cur
 function researchPassageEntryActions() {
   const actions = document.createElement("div");
   actions.className = "research-passage-actions";
-  actions.append(
-    researchWorkflowButton("Open Reader", button => openReaderFromToolbar(button)),
-    researchWorkflowButton("Choose Saved Evidence", () => focusUtility("saved"))
-  );
+  actions.append(researchWorkflowButton("Open Reader", button => openReaderFromToolbar(button)));
   return actions;
 }
 
@@ -28881,7 +27501,6 @@ function renderNewResearchComposer(container, researchEnabled, instance = null) 
     form, composerBox, input,
     hasReader: () => Boolean(track.querySelector(".reader-panel")),
     openReader: () => openReaderFromToolbar(document.querySelector("[data-open-reader]") || input),
-    openSavedEvidence: () => focusUtility("saved"),
     onError: error => showWebNotice("Assistant action not completed", error.message)
   });
   container.append(form);
@@ -31537,7 +30156,6 @@ async function renderResearchConversation(conversationID, options = {}) {
     hasReader: () => Boolean(track.querySelector(".reader-panel")),
     hasPassage: () => (conversation.sources || []).some(source => source.kind === "selection"),
     openReader: () => openReaderFromToolbar(document.querySelector("[data-open-reader]") || input),
-    openSavedEvidence: () => focusUtility("saved"),
     onError: error => showWebNotice("Assistant action not completed", error.message)
   });
   dialoguePane.append(composer);
@@ -31582,69 +30200,24 @@ function selectedReaderResearchPassages() {
     projectID: researchCreationProjectID() };
 }
 
-function captureReaderEvidenceIntent() {
-  const selection = window.getSelection();
-  if (!selection?.rangeCount || selection.isCollapsed) return null;
-  const range = selection.getRangeAt(0);
-  const start = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
-  const panel = start?.closest(".reader-panel");
-  if (!panel || !panel.contains(range.endContainer) || !readerPrivateContentAllowed(panel)) return null;
-  const sections = [...panel.querySelectorAll(".chapter-section")].filter(section =>
-    section._readerEvidence && range.intersectsNode(section) &&
-    [...section.querySelectorAll("[data-evidence-part]")].some(part => range.intersectsNode(part)));
-  if (!sections.length) return null;
-  const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
-  return {range:range.cloneRange(), sections, panel, isCurrent:() => workspaceID === activeWorkspaceID &&
-    isCurrentAccountRequest(identity) && panel.isConnected && readerPrivateContentAllowed(panel)};
-}
-
-async function saveReaderEvidenceIntent(intent) {
-  if (!intent.isCurrent()) return false;
-  const identity = captureAccountRequest();
-  const payloads = intent.sections.flatMap(section => {
-    const evidence = section._readerEvidence;
-    return section.isConnected && evidence ? evidence.capture(intent.range,evidence.payload) : [];
-  });
-  if (!payloads.length) throw new Error("Select passage text to save it to Evidence.");
-  if (!hasCapability("saved-work")) return persistSectionBookmark(payloads[0], true);
-  // Selecting a destination from the general Reader deliberately closes its panel.
-  // The captured payloads stay valid only in the project the user chose.
-  const originalProject = workspaceProject();
-  const project = originalProject || await chooseProjectForSaving();
-  if (!project) return false;
-  const destination = activeWorkspaceID;
-  const atDestination = () => isCurrentAccountRequest(identity) && activeWorkspaceID === destination &&
-    projectRecordID(workspaceProject()) === projectRecordID(project) && (!originalProject || intent.isCurrent());
-  for (const payload of payloads) {
-    if (!atDestination() || !await persistSectionBookmark(payload, true, {refreshSavedPanes:false})) return false;
-  }
-  if (!atDestination()) return false;
-  void refreshOpenSavedPanes().catch(() => {});
-  return true;
-}
-
 const readerSelectionResearchAction = document.createElement("button");
 readerSelectionResearchAction.type = "button";
 const readerSelectionToolbar = document.createElement("div");
 readerSelectionToolbar.className = "reader-selection-research-action";
 readerSelectionToolbar.setAttribute("role", "group");
 readerSelectionToolbar.setAttribute("aria-label", "Selected passage");
-const readerSelectionEvidenceAction = document.createElement("button");
-readerSelectionEvidenceAction.type = "button";
-readerSelectionEvidenceAction.textContent = "Save to Evidence";
 readerSelectionResearchAction.textContent = "Add to Assistant";
 readerSelectionResearchAction.title = "Add selected text to a conversation";
 readerSelectionToolbar.hidden = true;
-readerSelectionToolbar.append(readerSelectionEvidenceAction, readerSelectionResearchAction);
+readerSelectionToolbar.append(readerSelectionResearchAction);
 document.body.append(readerSelectionToolbar);
-let selectedReaderEvidenceIntent = null;
 let selectedReaderResearchIntent = null;
 let readerSelectionResearchPositionFrame = 0;
 let readerSelectionResearchPointerDown = false;
 function positionReaderSelectionResearchAction() {
   readerSelectionResearchPositionFrame = 0;
   const selection = window.getSelection();
-  if ((!selectedReaderResearchIntent && !selectedReaderEvidenceIntent) || readerSelectionResearchPointerDown || !selection?.rangeCount || selection.isCollapsed) {
+  if (!selectedReaderResearchIntent || readerSelectionResearchPointerDown || !selection?.rangeCount || selection.isCollapsed) {
     readerSelectionToolbar.hidden = true;
     return;
   }
@@ -31686,7 +30259,7 @@ function positionReaderSelectionResearchAction() {
   readerSelectionToolbar.style.top = `${Math.max(top, Math.min(bottom - height, y))}px`;
 }
 function scheduleReaderSelectionResearchAction() {
-  if ((!selectedReaderResearchIntent && !selectedReaderEvidenceIntent) || readerSelectionResearchPointerDown || readerSelectionResearchPositionFrame) return;
+  if (!selectedReaderResearchIntent || readerSelectionResearchPointerDown || readerSelectionResearchPositionFrame) return;
   readerSelectionResearchPositionFrame = requestAnimationFrame(positionReaderSelectionResearchAction);
 }
 readerSelectionToolbar.addEventListener("pointerdown", (event) => event.preventDefault());
@@ -31695,28 +30268,12 @@ readerSelectionResearchAction.addEventListener("click", () => {
   if (!intent || readerSelectionResearchAction.disabled) return;
   openResearchDestinationMenu(readerSelectionResearchAction, intent);
 });
-readerSelectionEvidenceAction.addEventListener("click", async () => {
-  const intent = selectedReaderEvidenceIntent;
-  if (!intent || readerSelectionEvidenceAction.disabled) return;
-  readerSelectionEvidenceAction.disabled = true;
-  try {
-    if (await saveReaderEvidenceIntent(intent)) {
-      window.getSelection()?.removeAllRanges();
-      selectedReaderResearchIntent = selectedReaderEvidenceIntent = null;
-      readerSelectionToolbar.hidden = true;
-    }
-  } catch (error) {
-    if (intent.isCurrent()) presentWorkspaceIssue(error.message || "Could not save the selected text.");
-  } finally { readerSelectionEvidenceAction.disabled = false; }
-});
 function refreshReaderSelectionResearchAction() {
   if (readerSelectionToolbar.contains(document.activeElement)) return;
   if (readerSelectionResearchPointerDown) { readerSelectionToolbar.hidden = true; return; }
   selectedReaderResearchIntent = researchWorkspaceProjectID() ? selectedReaderResearchPassages() : null;
-  selectedReaderEvidenceIntent = captureReaderEvidenceIntent();
   readerSelectionResearchAction.hidden = !selectedReaderResearchIntent;
-  readerSelectionEvidenceAction.hidden = !selectedReaderEvidenceIntent;
-  readerSelectionToolbar.hidden = !selectedReaderResearchIntent && !selectedReaderEvidenceIntent;
+  readerSelectionToolbar.hidden = !selectedReaderResearchIntent;
   scheduleReaderSelectionResearchAction();
 }
 document.addEventListener("selectionchange", refreshReaderSelectionResearchAction);
@@ -31740,7 +30297,7 @@ track.addEventListener('permitext:workspace-layout-change', scheduleReaderSelect
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     readerSelectionToolbar.hidden = true;
-    selectedReaderResearchIntent = selectedReaderEvidenceIntent = null;
+    selectedReaderResearchIntent = null;
   }
 });
 
@@ -32224,29 +30781,9 @@ function projectSectionBelongsToProject(item, project) {
   return itemIDs.some((id) => projectIDs.includes(id));
 }
 
-function selectProjectInSaved(project, preferredPaneID = "") {
-  let savedInstance = (state.utilityInstances || []).find((instance) =>
-    instance.key === "saved" && paneIDForUtilityInstance(instance) === preferredPaneID
-  ) || (state.utilityInstances || []).find((instance) => instance.key === "saved");
-  if (!savedInstance) {
-    savedInstance = newUtilityInstance("saved");
-    state.utilityInstances = [...(state.utilityInstances || []), savedInstance];
-    state.utilities.saved = false;
-    state.paneWeights[paneIDForUtilityInstance(savedInstance)] = defaultSavedPaneWidth;
-    movePaneToFront(paneIDForUtilityInstance(savedInstance));
-  }
-  savedInstance.selectedFolderID = projectRecordID(project);
-  savedInstance.projectsArchiveMode = false;
-  savedInstance.organizeUnassigned = false;
-  savedInstance.showAllSaved = false;
-  savedInstance.folderQuery = "";
-  const paneID = paneIDForUtilityInstance(savedInstance);
-  state.projectHostPaneID = paneID;
-  return paneID;
-}
-
-async function openProjectDetail(project, options = {}) {
-  if (!detachedProjectWindow && folderIsProject(project)) {
+async function openProjectDetail(project) {
+  if (!folderIsProject(project)) return false;
+  if (!detachedProjectWindow) {
     reconcileProjectWorkspaces();
     const linked = workspaceRegistry.workspaces.find((item) => item.projectID === projectRecordID(project));
     if (linked && linked.id !== activeWorkspaceID && !(await switchWorkspace(linked.id, { focus: false }))) return;
@@ -32255,23 +30792,7 @@ async function openProjectDetail(project, options = {}) {
     openDetachedWindow(project);
     return;
   }
-  const identity = projectIdentity(project);
-  const sourceSavedInstance = (state.utilityInstances || []).find((instance) =>
-    instance.key === "saved" && paneIDForUtilityInstance(instance) === options.sourcePaneID
-  ) || (state.utilityInstances || []).find((instance) => instance.key === "saved");
-  const sourcePaneID = sourceSavedInstance ? paneIDForUtilityInstance(sourceSavedInstance) : "";
-  const activated = await activateProjectStudio(identity, {
-    ...options,
-    sourcePaneID,
-    focusSaved: false,
-    showOverview: true,
-    transition: false
-  });
-  if (!activated) return;
-  const savedPaneID = selectProjectInSaved(identity, sourcePaneID);
-  saveWorkspaceState();
-  await transitionProjectSelection(savedPaneID);
-  scrollPaneIntoView(savedPaneID);
+  return openProjectDetailsScreen();
 }
 
 function projectDetailMatches(project, detail) {
@@ -32951,22 +31472,10 @@ async function renderProjectNotebook(project, options = {}) {
     let foundationPayload;
     let cardPayload;
     try {
-      const hubPayload = await projectTransitionHubPayload(projectID);
-      if (hubPayload?.foundation && hubPayload?.notebook && hubPayload.access?.canReadNotebook === true) {
-        foundationPayload = hubPayload.foundation;
-        cardPayload = {
-          ...hubPayload.notebook,
-          access: {
-            ...(hubPayload.notebook.access || {}),
-            readOnly: hubPayload.access?.readOnly === true
-          }
-        };
-      } else {
-        [foundationPayload, cardPayload] = await Promise.all([
-          options.foundationScope ? options.foundationScope.read(identity) : loadInitialProjectFoundation(identity),
-          loadInitialNotebookCardList(identity)
-        ]);
-      }
+      [foundationPayload, cardPayload] = await Promise.all([
+        options.foundationScope ? options.foundationScope.read(identity) : loadInitialProjectFoundation(identity),
+        loadInitialNotebookCardList(identity)
+      ]);
       await saveNotebookProjectSnapshot({
         accountUserID: accountUserID,
         projectID,
@@ -34421,65 +32930,6 @@ async function refreshProjectReportMembership(projectID, force = false) {
 
 const scheduledReportMembershipProjects = new Set();
 
-function reportMembershipIndicator(projectID, kind, source, mode = "status") {
-  const status = document.createElement(mode === "action" ? "button" : "p");
-  if (mode === "action") status.type = "button";
-  status.dataset.reportMembershipMode = mode;
-  status.className = "report-membership-status";
-  if (mode !== "action") status.setAttribute("role", "status");
-  status.dataset.reportMembershipProject = projectID;
-  status.dataset.reportSourceKind = kind;
-  status.dataset.reportSourceId = source.id || "";
-  if (kind === "evidence") {
-    status.dataset.reportSectionId = String(source.sectionID);
-    status.dataset.reportEdition = syncCodeVersion(source.codeVersion);
-    status.dataset.reportBlockId = source.scope === "section" ? "" : String(source.blockID || "").trim();
-  }
-  status.textContent = "Checking Report…";
-  if (!scheduledReportMembershipProjects.has(projectID)) {
-    scheduledReportMembershipProjects.add(projectID);
-    window.requestAnimationFrame(() => {
-      scheduledReportMembershipProjects.delete(projectID);
-      void refreshProjectReportMembership(projectID);
-    });
-  }
-  return status;
-}
-
-function reportAdditionFeedback(button, draft) {
-  if (!draft || !button.isConnected) return;
-  button.dataset.reportActionLabel ||= button.textContent;
-  window.clearTimeout(button.reportFeedbackTimer);
-  button.setAttribute("aria-live", "polite");
-  button.textContent = "Included in Report · Open";
-  button.dataset.reportIncludedDraftIds = JSON.stringify([draft.id].filter(Boolean));
-  button.title = `Included in ${draft.title || "Report"}. Open this Report.`;
-
-}
-
-async function openIncludedSourceReport(button, project) {
-  if (!button.dataset.reportIncludedDraftIds || button.dataset.reportIncludedDraftIds === "[]") return false;
-  const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
-  const projectID = projectDetailKey(projectIdentity(project));
-  const kind = button.dataset.reportSourceKind, sourceID = button.dataset.reportResolvedSourceId || button.dataset.reportSourceId;
-  const current = () => isCurrentAccountRequest(identity) && activeWorkspaceID === workspaceID && button.isConnected;
-  const payload = await postResearch("/reports/drafts/list", {projectID});
-  if (!current()) return true;
-  const reports = reportsContainingSource(payload.drafts || [], kind, sourceID);
-  if (!reports.length) { await refreshProjectReportMembership(projectID, true); return false; }
-  let report = reports[0];
-  if (reports.length > 1) {
-    const selected = await openWebWarning({title: "Open included Report", message: "This source is included in more than one Report. Choose which one to open.",
-      confirmLabel: "Open Report", choices: reports.map(item => ({value:item.id,label:item.title || "Untitled Report"}))});
-    if (!selected || !current()) return true;
-    report = reports.find(item => item.id === selected); if (!report) return true;
-  }
-  pendingReportDraftByProject.set(projectID, report.id);
-  try { await openProjectReportDraft(project); }
-  finally { if (pendingReportDraftByProject.get(projectID) === report.id) pendingReportDraftByProject.delete(projectID); }
-  return true;
-}
-
 async function promoteNotebookCardToReport(project, card, options = {}) {
   if (!String(card.plainText || "").trim() && !(card.references || []).length) {
     throw new Error("Write the Note or link a source before adding it to a Report.");
@@ -35793,17 +34243,9 @@ async function renderProjectReportDraft(project, resume = null) {
       });
     }
 
-    for (const [kind, label] of [["evidence", "Evidence"]]) {
-      appendSourceGroup(label, "", body => {
-        const items = sources.filter(source => source.kind === kind);
-        items.forEach(source => appendSourceCard(body, source));
-        if (!items.length && kind === "evidence") {
-          const empty = document.createElement("p");
-          empty.className = "report-workflow-help";
-          empty.textContent = "Save passages in your workspace to use them here.";
-          body.append(empty);
-        }
-      });
+    const savedPassages = sources.filter(source => source.kind === "evidence");
+    if (savedPassages.length) {
+      appendSourceGroup("Saved passages", "", body => savedPassages.forEach(source => appendSourceCard(body, source)));
     }
     appendSourceGroup('Notes', '', body => {
       sources.filter(source => source.kind === 'notebookCard').forEach(source => appendSourceCard(body, source));
@@ -36747,8 +35189,7 @@ async function renderProjectReportDraft(project, resume = null) {
   };
 
   try {
-    const historyPayloadPromise = showSavedVersions ? projectTransitionHubPayload(projectID)
-      .then((hubPayload) => hubPayload?.reports || reportRequest("/reports/history/list", { projectID })) : {};
+    const historyPayloadPromise = showSavedVersions ? reportRequest("/reports/history/list", { projectID }) : {};
     const [draftPayload, sourcePayload, historyPayload, optionsPayload, recoveries, editorModule] = await Promise.all([
       reportRequest("/reports/drafts/list", { projectID }),
       reportRequest("/reports/sources/list", { projectID }),
@@ -36877,21 +35318,9 @@ async function archiveProject(project) {
   return archiveProjects([project]);
 }
 
-async function refreshProjectOverviewPreservingSavedPanes(...additionalPaneIDs) {
+async function refreshProjectOverview(...additionalPaneIDs) {
   const requestIdentity = captureAccountRequest();
-  const savedIDs = savedPaneIDs();
-  const results = await Promise.all(savedIDs.map(async (paneID) => ({
-    paneID,
-    refreshed: await refreshSavedPanelInPlace(paneID)
-  })));
-  requireCurrentAccountRequest(requestIdentity);
-  const failedSavedIDs = new Set(
-    results.filter((result) => !result.refreshed).map((result) => result.paneID)
-  );
-  const refreshPaneIDs = projectOverviewRefreshPaneIDs(...additionalPaneIDs).filter((paneID) =>
-    !savedIDs.includes(paneID) || failedSavedIDs.has(paneID)
-  );
-  await transitionWorkspace("utility", { refreshPaneIDs });
+  await transitionWorkspace("utility", { refreshPaneIDs: projectOverviewRefreshPaneIDs(...additionalPaneIDs) });
   requireCurrentAccountRequest(requestIdentity);
 }
 
@@ -36938,7 +35367,7 @@ async function archiveProjects(projects, options = {}) {
   }
   requireCurrentAccountRequest(requestIdentity);
   if (options.preserveSavedPanes) {
-    await refreshProjectOverviewPreservingSavedPanes(...(state.utilities.archive ? ["utility:archive"] : []));
+    await refreshProjectOverview(...(state.utilities.archive ? ["utility:archive"] : []));
   } else {
     await transitionWorkspace("utility", {
       refreshPaneIDs: projectOverviewRefreshPaneIDs(...(state.utilities.archive ? ["utility:archive"] : []))
@@ -37083,7 +35512,7 @@ async function deleteArchivedProjects(projects, options = {}) {
   state.archivedProjectIDs = Array.from(archivedProjectIDSet()).filter((id) => !deletedIDs.has(id));
   saveWorkspaceState();
   if (options.preserveSavedPanes) {
-    await refreshProjectOverviewPreservingSavedPanes("utility:archive");
+    await refreshProjectOverview("utility:archive");
   } else {
     await transitionWorkspace("utility", { refreshPaneIDs: projectOverviewRefreshPaneIDs("utility:archive") });
   }
@@ -37223,7 +35652,6 @@ function projectCollaborationAccess(identity, permission) {
 
 async function projectCollaborationRefresh(identity) {
   const thread = openCoordinationThreadForProject(identity);
-  await Promise.all(savedPaneIDs().map((paneID) => refreshSavedPanelInPlace(paneID)));
   return transitionWorkspace("utility", {
     refreshPaneIDs: [
       ...(projectHasOpenCoordination(identity) ? [paneIDForProjectCoordination(identity)] : []),
@@ -37488,30 +35916,9 @@ window.PermitextCoordination = Object.freeze({
   }
 });
 
-async function focusLinkedProjectRecord(identity, selector, options = {}) {
-  const paneID = primarySavedPaneID();
-  await refreshSavedPanelInPlace(paneID);
-  scrollPaneIntoView(paneID);
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  const panel = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(paneID)}"]`);
-  const record = panel?.querySelector(selector);
-  if (!record) return false;
-  const collapsible = record.closest(".project-section-motion");
-  if (collapsible && !collapsible.classList.contains("is-open")) {
-    collapsible.querySelector(":scope > .project-studio-section-heading .project-section-toggle-label")?.click();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  }
-  record.tabIndex = -1;
-  record.focus({ preventScroll: true });
-  record.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-  record.classList.add("is-coordination-target");
-  window.setTimeout(() => record.classList.remove("is-coordination-target"), 2200);
-  return true;
-}
-
 async function openCoordinationTarget(identity, foundation, thread) {
   if (thread.targetKind === "project") {
-    scrollPaneIntoView(primarySavedPaneID());
+    await openProjectDetailsScreen();
     return;
   }
   if (["researchAnswer", "evidenceReview"].includes(thread.targetKind)) {
@@ -37520,19 +35927,7 @@ async function openCoordinationTarget(identity, foundation, thread) {
         .find((review) => review.id === thread.targetID)?.answerID
       : thread.targetID;
     const answer = (foundation?.researchAnswers || []).find((item) => item.id === answerID);
-    if (thread.targetKind === "evidenceReview") {
-      const focused = await focusLinkedProjectRecord(
-        identity,
-        `[data-evidence-review-id="${CSS.escape(String(thread.targetID))}"]`
-      );
-      if (focused) return;
-    }
     if (identity.sharedOnly || identity.sharedOrganizationID) {
-      const focused = answerID && await focusLinkedProjectRecord(
-        identity,
-        `[data-research-answer-id="${CSS.escape(String(answerID))}"]`
-      );
-      if (focused) return;
       await showWebNotice(
         "Linked Research record",
         "This shared coordination thread preserves the Research item's identity, but the full owner-held conversation is not available from the current account."
@@ -38741,203 +37136,9 @@ function renderProjectRows(content, projects, projectSections, options = {}) {
   });
 }
 
-function savedItemTitle(item) {
-  const sectionNumber = String(item.sectionNumber || item.sectionID || "").trim();
-  return sectionTitleWithoutNumber({ sectionNumber, title: item.title || "Section" }) || "Section";
-}
-
-function compareSavedCodeOrder(left, right, sortContext = null) {
-  const prefixOrder = sortContext?.prefixOrder || new Map(searchCodeFilterOptions().map((option, index) => [option.prefix, index]));
-  const compareText = sortContext?.compareText || ((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
-  const leftPrefix = left.codePrefix || left.code || "BC";
-  const rightPrefix = right.codePrefix || right.code || "BC";
-  const codeOrder = (prefixOrder.get(leftPrefix) ?? 999) - (prefixOrder.get(rightPrefix) ?? 999);
-  if (codeOrder) return codeOrder;
-  const chapterOrder = compareText(String(left.chapterNumber || left.chapterID || ""), String(right.chapterNumber || right.chapterID || ""));
-  if (chapterOrder) return chapterOrder;
-  return compareText(String(left.sectionNumber || left.sectionID || ""), String(right.sectionNumber || right.sectionID || ""));
-}
-
-function sortSavedItems(items, mode) {
-  // A collator and code-family catalog belong to the sort, not each comparison.
-  const sortContext = {
-    prefixOrder: new Map(searchCodeFilterOptions().map((option, index) => [option.prefix, index])),
-    compareText: new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare
-  };
-  return [...items].sort((left, right) => {
-    if (mode === "recentlySaved") {
-      const recentOrder = Date.parse(right.bookmarkedAt || right.createdAt || right.updatedAt || 0) - Date.parse(left.bookmarkedAt || left.createdAt || left.updatedAt || 0);
-      if (Number.isFinite(recentOrder) && recentOrder) return recentOrder;
-    } else if (mode === "codeBook") {
-      const codeOrder = sortContext.compareText(codeDisplayLabel(left.codePrefix || left.code || "BC"),
-        codeDisplayLabel(right.codePrefix || right.code || "BC"));
-      if (codeOrder) return codeOrder;
-    } else if (mode === "title") {
-      const titleOrder = sortContext.compareText(savedItemTitle(left), savedItemTitle(right));
-      if (titleOrder) return titleOrder;
-    }
-    return compareSavedCodeOrder(left, right, sortContext);
-  });
-}
-
 function closeSavedActionMenus(panel) {
   panel.querySelectorAll(".saved-action-menu").forEach((menu) => menu.remove());
   panel.querySelectorAll(".saved-sort-button, .saved-export-button").forEach((button) => button.setAttribute("aria-expanded", "false"));
-}
-
-function openSavedActionMenu(panel, anchor, items) {
-  const wasExpanded = anchor.getAttribute("aria-expanded") === "true";
-  closeSavedActionMenus(panel);
-  if (wasExpanded) return;
-  const menu = document.createElement("div");
-  menu.className = "saved-action-menu";
-  menu.setAttribute("role", "menu");
-  items.forEach((item) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.setAttribute("role", "menuitem");
-    button.textContent = item.label;
-    if (item.selected) button.classList.add("is-selected");
-    button.addEventListener("click", () => {
-      closeSavedActionMenus(panel);
-      item.action();
-    });
-    menu.append(button);
-  });
-  anchor.closest(".panel-actions")?.append(menu);
-  anchor.setAttribute("aria-expanded", "true");
-  menu.querySelector("button")?.focus({ preventScroll: true });
-}
-
-function renderSavedFilters(panel, instance, allItems, onChange) {
-  const wrapper = panel.querySelector(".saved-inline-filters");
-  const searchForm = panel.querySelector(".saved-evidence-search");
-  const searchInput = panel.querySelector(".saved-evidence-search-input");
-  const searchCloseButton = panel.querySelector(".saved-evidence-search-close");
-  const searchToggle = () => panel.querySelector(".column-group-menu-button");
-  instance.codeFilters = [];
-  const syncEvidenceSearch = ({ focus = false } = {}) => {
-    const open = Boolean(instance.evidenceSearchOpen);
-    searchForm.hidden = !open;
-    if (open) {
-      searchInput.value = instance.folderQuery;
-      if (focus) requestAnimationFrame(() => searchInput.focus());
-    }
-  };
-  const closeEvidenceSearch = () => {
-    instance.folderQuery = "";
-    instance.evidenceSearchOpen = false;
-    searchInput.value = "";
-    syncEvidenceSearch();
-    onChange();
-    saveWorkspaceState();
-  };
-  searchForm.onsubmit = (event) => event.preventDefault();
-  searchForm.onfocusout = (event) => {
-    if (searchForm.contains(event.relatedTarget) || event.relatedTarget === searchToggle()) return;
-    requestAnimationFrame(() => {
-      if (instance.evidenceSearchOpen && !searchInput.value.trim() &&
-          !searchForm.contains(document.activeElement) && document.activeElement !== searchToggle()) {
-        closeEvidenceSearch();
-      }
-    });
-  };
-  searchInput.oninput = () => {
-    instance.folderQuery = searchInput.value;
-    onChange();
-    saveWorkspaceState();
-  };
-  searchCloseButton.onclick = closeEvidenceSearch;
-  panel._savedEvidenceSearch = {
-    available: allItems.length > 0,
-    isOpen: () => Boolean(instance.evidenceSearchOpen),
-    toggle() {
-      if (instance.evidenceSearchOpen) closeEvidenceSearch();
-      else {
-        panel.querySelector('.saved-evidence-section-toggle[aria-expanded="false"]')?.click();
-        instance.evidenceSearchOpen = true;
-        syncEvidenceSearch({ focus: true });
-        saveWorkspaceState();
-      }
-    }
-  };
-  syncEvidenceSearch();
-  wrapper.hidden = allItems.length === 0;
-}
-
-function createSavedEvidenceHeading() {
-  const heading = document.createElement("div");
-  heading.className = "saved-evidence-heading project-studio-section-heading";
-  const title = document.createElement("button");
-  title.type = "button";
-  title.className = "saved-evidence-section-toggle section-label";
-  title.textContent = "Saved evidence";
-  title.setAttribute("aria-expanded", "true");
-  const actions = document.createElement("div");
-  actions.className = "saved-evidence-heading-actions";
-  const select = document.createElement("button");
-  select.type = "button";
-  select.className = "saved-evidence-select-toggle";
-  select.title = "Select saved evidence";
-  select.setAttribute("aria-label", select.title);
-  select.setAttribute("aria-pressed", "false");
-  select.innerHTML = selectionModeIconSVG();
-  const remove = document.createElement("button");
-  remove.type = "button";
-  remove.className = "saved-evidence-delete-selection";
-  remove.title = "Delete selected evidence";
-  remove.setAttribute("aria-label", remove.title);
-  remove.innerHTML = removeIconSVG();
-  remove.hidden = true;
-  const cancel = document.createElement("button");
-  cancel.type = "button";
-  cancel.className = "saved-evidence-cancel-selection";
-  cancel.textContent = "Cancel";
-  cancel.hidden = true;
-  actions.append(select, remove, cancel);
-  heading.append(title, actions);
-  return { heading, title, select };
-}
-
-function populateSavedEvidenceSection(section, savedInstance, folder, ...children) {
-  const folderID = projectRecordID(folder);
-  const { heading, title, select } = createSavedEvidenceHeading();
-  const body = document.createElement("div");
-  body.className = "saved-project-evidence-body";
-  body.id = `saved-evidence-${safeAnnotationIDPart(folderID)}-${safeAnnotationIDPart(savedInstance.id)}`;
-  title.setAttribute("aria-controls", body.id);
-  if (folderIsProject(folder)) {
-    // This section stays expanded; its open state also constrains the scroll body.
-    section.classList.add("is-open");
-    title.remove();
-    body.append(...children);
-    section.append(heading, body);
-    return;
-  }
-  body.append(...children);
-  section.append(heading, body);
-  const collapsedFolderIDs = new Set(savedInstance.collapsedEvidenceFolderIDs);
-  const recordExpandedState = (expanded) => {
-    if (expanded) collapsedFolderIDs.delete(folderID);
-    else collapsedFolderIDs.add(folderID);
-    savedInstance.collapsedEvidenceFolderIDs = Array.from(collapsedFolderIDs);
-    persistProjectSectionExpansion(folder, "savedEvidence", expanded);
-  };
-  const setExpanded = wireProjectSectionMotion(
-    section,
-    body,
-    [title],
-    "Saved evidence",
-    projectSectionExpanded(folder, "savedEvidence", !collapsedFolderIDs.has(folderID)),
-    {
-      onChange: recordExpandedState
-    }
-  );
-  select.addEventListener("click", () => {
-    if (!collapsedFolderIDs.has(folderID)) return;
-    setExpanded(true);
-    recordExpandedState(true);
-  }, { capture: true });
 }
 
 async function renderProjectInformation(project, kind) {
@@ -39563,1034 +37764,6 @@ function loadInitialProjectFoundation(project) {
   return request;
 }
 
-async function renderSavedFolderContext(panel, savedInstance, paneID, folders) {
-  const previousContext = panel.querySelector(".saved-folder-context");
-  const inlineFilters = panel.querySelector(".saved-inline-filters");
-  const planUsage = panel.querySelector(".saved-plan-usage");
-  const savedContent = panel.querySelector(".saved-content");
-  const folder = activeFolderRecords(folders).find((item) =>
-    projectRecordID(item) === String(savedInstance.selectedFolderID || "")
-  ) || null;
-  const projectsSection = panel.querySelector(".saved-projects-section");
-  projectsSection.hidden = true;
-  if (!folder) {
-    inlineFilters.hidden = !savedInstance.organizeUnassigned;
-    savedContent.hidden = !savedInstance.organizeUnassigned;
-    previousContext?.remove();
-    panel.querySelector(".saved-unassigned-notice")?.remove();
-    if (savedInstance.organizeUnassigned) {
-      const context = document.createElement("section");
-      context.className = "saved-folder-context is-unassigned-context";
-      const savedSection = document.createElement("section");
-      savedSection.className = "saved-inbox";
-      const { heading, title } = createSavedEvidenceHeading();
-      title.remove();
-      heading.setAttribute("aria-label", "Unassigned save actions");
-      savedSection.append(heading, inlineFilters, planUsage, savedContent);
-      const count = document.createElement("span");
-      count.className = "saved-inbox-count";
-      const order = document.createElement("span");
-      order.className = "saved-inbox-order";
-      order.textContent = "Newest first";
-      heading.prepend(count, order);
-      context.append(savedSection);
-      projectsSection.after(context);
-    } else {
-      projectsSection.after(inlineFilters, planUsage, savedContent);
-    }
-    if (savedInstance.selectedFolderID) savedInstance.selectedFolderID = "";
-    panel.classList.remove("has-selected-project-folder");
-    panel.style.removeProperty("--project-color");
-    return null;
-  }
-
-  const context = document.createElement("section");
-  context.className = `saved-folder-context is-${folderType(folder)}`;
-  inlineFilters.hidden = false;
-  savedContent.hidden = false;
-  if (folderIsProject(folder)) {
-    context.style.setProperty("--project-color", projectColor(folder));
-  }
-
-  if (folderIsProject(folder)) {
-    const identity = projectIdentity(folder);
-    context.dataset.projectId = projectDetailKey(identity);
-    const controls = document.createElement("nav");
-    controls.className = "saved-folder-controls saved-project-tool-controls";
-    controls.setAttribute("aria-label", `${identity.name} tools`);
-    [
-      ...(releaseSurfaceVisibility.coordination
-        ? [["Coordination", "project-coordination-button", projectHasOpenCoordination, openProjectCoordination, closeProjectCoordination]]
-        : [])
-    ].forEach(([label, className, isOpen, openTool, closeTool]) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = className;
-      button.textContent = label;
-      button.setAttribute("aria-pressed", String(isOpen(identity)));
-      button.addEventListener("click", async () => {
-        const previousHostPaneID = state.projectHostPaneID;
-        state.projectHostPaneID = paneID;
-        const changed = isOpen(identity)
-          ? await closeTool(identity)
-          : await openTool(identity);
-        if (changed === false) {
-          if (state.projectHostPaneID === paneID) state.projectHostPaneID = previousHostPaneID;
-          return;
-        }
-        button.setAttribute("aria-pressed", String(isOpen(identity)));
-      });
-      controls.append(button);
-    });
-    if (controls.childElementCount) context.append(controls);
-
-    const savedSection = document.createElement("section");
-    savedSection.className = "project-studio-section saved-project-evidence-section";
-    populateSavedEvidenceSection(
-      savedSection,
-      savedInstance,
-      folder,
-      inlineFilters,
-      planUsage,
-      savedContent
-    );
-    context.append(savedSection);
-  } else {
-    const controls = document.createElement("div");
-    controls.className = "saved-folder-controls";
-    const notes = document.createElement("span");
-    notes.textContent = folder.description || "Add notes explaining how this reference collection should be used.";
-    notes.className = "saved-reference-capabilities";
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.textContent = "Edit notes";
-    edit.addEventListener("click", () => showProjectCreateSheet(panel, folder));
-    const convert = document.createElement("button");
-    convert.type = "button";
-    convert.textContent = "Convert to Project";
-    convert.disabled = !hasCapability("projects");
-    if (convert.disabled) convert.title = "Projects require Pro";
-    convert.addEventListener("click", async () => {
-      const confirmed = await openWebWarning({
-        title: "Convert to Project?",
-        message: "This keeps every saved section, note, and collection association, then adds Notebook, Report, and Project history.",
-        confirmLabel: "Convert",
-        container: panel
-      });
-      if (!confirmed) return;
-      const converted = await updateProjectFolder(folder, {
-        name: folder.name || folder.title,
-        address: folder.address || "",
-        description: folder.description || "",
-        color: projectColor(folder),
-        folderType: "project"
-      });
-      if (converted === false) return;
-      await transitionWorkspace("utility", { refreshPaneIDs: [paneID] });
-    });
-    controls.append(notes, edit, convert);
-    context.append(controls);
-
-    const savedSection = document.createElement("section");
-    savedSection.className = "project-studio-section saved-project-evidence-section";
-    populateSavedEvidenceSection(
-      savedSection,
-      savedInstance,
-      projectRecordID(folder),
-      inlineFilters,
-      planUsage,
-      savedContent
-    );
-    context.append(savedSection);
-  }
-
-  if (folderIsProject(folder)) {
-    panel.style.setProperty("--project-color", projectColor(folder));
-    panel.classList.add("has-selected-project-folder");
-  } else {
-    panel.classList.remove("has-selected-project-folder");
-    panel.style.removeProperty("--project-color");
-  }
-  if (previousContext?.isConnected) previousContext.replaceWith(context);
-  else projectsSection.after(context);
-  if (folderIsProject(folder)) syncProjectToolButtonStates(projectIdentity(folder));
-  return folder;
-}
-
-async function reconcileProjectStudioWithSavedFolders(folders) {
-  if (projectStudioFolderReconcilePromise) return projectStudioFolderReconcilePromise;
-  projectStudioFolderReconcilePromise = (async () => {
-    const activeFolders = activeFolderRecords(folders);
-    const previousHostPaneID = state.projectHostPaneID;
-    const host = projectHostSavedInstance(activeFolders);
-    const selectedFolder = host
-      ? activeFolders.find((folder) =>
-          projectRecordID(folder) === String(host.selectedFolderID || "")
-        ) || null
-      : null;
-    const expectedWorkspaceID = activeWorkspaceID;
-    const expectedHostPaneID = state.projectHostPaneID;
-    const expectedSelectedFolderID = String(host?.selectedFolderID || "");
-    const current = openProjectDetails()[0] || null;
-    let changed = state.projectHostPaneID !== previousHostPaneID;
-
-    if (selectedFolder && folderIsProject(selectedFolder) && (!current || !projectDetailMatches(selectedFolder, current))) {
-      const outcome = { value: "" };
-      const activated = await activateProjectStudio(selectedFolder, {
-        focusSaved: false,
-        transition: false,
-        outcome
-      });
-      if (activated) {
-        changed = true;
-      } else if (
-        outcome.value === "cancelled" &&
-        activeWorkspaceID === expectedWorkspaceID &&
-        state.projectHostPaneID === expectedHostPaneID &&
-        String(host?.selectedFolderID || "") === expectedSelectedFolderID
-      ) {
-        const live = openProjectDetails()[0] || null;
-        const liveFolder = live
-          ? activeFolders.find((folder) => folderIsProject(folder) && projectDetailMatches(folder, live))
-          : null;
-        const restoredFolderID = liveFolder ? projectRecordID(liveFolder) : "";
-        if (host && host.selectedFolderID !== restoredFolderID) {
-          host.selectedFolderID = restoredFolderID;
-          changed = true;
-        }
-      }
-    } else if (selectedFolder && !folderIsProject(selectedFolder) && current) {
-      const outcome = { value: "" };
-      const deactivated = await deactivateProjectStudio(current, { transition: false, outcome });
-      if (deactivated) {
-        changed = true;
-      } else if (
-        outcome.value === "cancelled" &&
-        activeWorkspaceID === expectedWorkspaceID &&
-        state.projectHostPaneID === expectedHostPaneID &&
-        String(host?.selectedFolderID || "") === expectedSelectedFolderID
-      ) {
-        const live = openProjectDetails()[0] || null;
-        const liveFolder = live
-          ? activeFolders.find((folder) => folderIsProject(folder) && projectDetailMatches(folder, live))
-          : null;
-        const restoredFolderID = liveFolder ? projectRecordID(liveFolder) : projectRecordID(selectedFolder);
-        if (host && host.selectedFolderID !== restoredFolderID) {
-          host.selectedFolderID = restoredFolderID;
-          changed = true;
-        }
-      }
-    } else if (!selectedFolder && current) {
-      const currentFolder = activeFolders.find((folder) => projectDetailMatches(folder, current));
-      if (currentFolder && host) {
-        host.selectedFolderID = projectRecordID(currentFolder);
-        changed = true;
-      }
-    } else if (!current) {
-      const hadOrphanTools = [
-        ...openNotebooks(),
-        ...openReportDrafts(),
-        ...openCoordinations(),
-        ...openCoordinationThreads()
-      ].length > 0 || state.projectContextOpen || state.projectFactsOpen;
-      if (hadOrphanTools) {
-        state.projectContextOpen = false;
-        state.projectFactsOpen = false;
-        projectInformationMounts.clear();
-        state.workboards = genericWorkboardIsOpen() ? [genericWorkboardIdentity] : [];
-        state.notebooks = [];
-        state.reportDrafts = [];
-        state.coordinations = [];
-        state.coordinationThreads = [];
-        changed = true;
-      }
-    }
-
-    if (changed) {
-      saveWorkspaceState();
-      requestAnimationFrame(() => {
-        void transitionWorkspace("utility");
-      });
-    }
-    return changed;
-  })();
-  try {
-    return await projectStudioFolderReconcilePromise;
-  } finally {
-    projectStudioFolderReconcilePromise = null;
-  }
-}
-
-function renderUnassignedEvidenceNotice(panel, savedInstance, paneID, savedItems, projectSections, projects, selectedFolder, annotations = []) {
-  panel.querySelector(".saved-unassigned-notice")?.remove();
-  const unassignedIDs = unassignedSavedEvidenceKeys(savedItems, projectSections, projects, annotations);
-  return selectedFolder ? new Set() : unassignedIDs;
-}
-
-function unassignedSavedEvidenceKeys(savedItems, projectSections, projects = [], annotations = []) {
-  const projectRecords = activeProjectRecords(projects || []);
-  const linkedSectionIDs = new Set((projectSections || [])
-    .filter((item) => projectRecords.some((project) => projectSectionBelongsToProject(item, project)))
-    .map((item) => savedEvidenceKey(item)));
-  return new Set([...(savedItems || []), ...(annotations || [])]
-    .filter((item) => item && !item.deletedAt)
-    .filter((item) => String(item.sectionID || item.savedSectionID || item.itemID || "").trim())
-    .map((item) => savedEvidenceKey(item))
-    .filter((sectionID) => !linkedSectionIDs.has(sectionID)));
-}
-
-function savedEvidenceMatchesQuery(item, query) {
-  const normalizedQuery = String(query || "").trim().toLocaleLowerCase();
-  if (!normalizedQuery) return true;
-  const prefix = item.codePrefix || item.code || "BC";
-  return [
-    prefix,
-    codeDisplayLabel(prefix),
-    item.chapterNumber,
-    item.chapterID,
-    item.chapterTitle,
-    item.sectionNumber,
-    item.sectionID,
-    item.title,
-    item.body,
-    item.bodyText,
-    item.savedContentComparisonText,
-    item.previewText,
-    item.text,
-    item.excerpt,
-    item.noteBody
-  ].some((value) => String(value || "").toLocaleLowerCase().includes(normalizedQuery));
-}
-
-async function resolveSavedSearchPage(options = {}) {
-  const candidates = Array.isArray(options.candidates) ? options.candidates : [];
-  const limit = Math.max(0, Math.trunc(Number(options.limit) || 0));
-  const batchSize = Math.max(1, Math.trunc(Number(options.batchSize) || 1));
-  const hydrateItems = options.hydrateItems || (async (items) => items);
-  const matchesItem = options.matchesItem || (() => true);
-  const normalizeMatches = options.normalizeMatches || ((items) => items);
-  const shouldContinue = options.shouldContinue || (() => true);
-  const targetCount = limit + 1;
-  const matchingItems = [];
-  let normalizedMatches = [];
-  let scannedCount = 0;
-
-  while (scannedCount < candidates.length && normalizedMatches.length < targetCount) {
-    if (!shouldContinue()) {
-      return { items: [], hasMore: false, scannedCount, exhausted: false, cancelled: true };
-    }
-    const batch = candidates.slice(scannedCount, scannedCount + Math.min(batchSize, targetCount - normalizedMatches.length));
-    scannedCount += batch.length;
-    const hydratedBatch = await hydrateItems(batch);
-    if (!shouldContinue()) {
-      return { items: [], hasMore: false, scannedCount, exhausted: false, cancelled: true };
-    }
-    matchingItems.push(...hydratedBatch.filter(matchesItem));
-    normalizedMatches = normalizeMatches(matchingItems);
-  }
-
-  return {
-    items: normalizedMatches.slice(0, limit),
-    hasMore: normalizedMatches.length > limit,
-    scannedCount,
-    exhausted: scannedCount >= candidates.length,
-    cancelled: false
-  };
-}
-
-function animateSavedMembershipUpdate(content, previousHeight) {
-  if (
-    !content ||
-    !Number.isFinite(previousHeight) ||
-    previousHeight <= 0 ||
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  ) return;
-  const nextHeight = content.getBoundingClientRect().height;
-  if (!Number.isFinite(nextHeight) || Math.abs(nextHeight - previousHeight) < 1) return;
-  content.getAnimations?.().forEach((animation) => animation.cancel());
-  content.animate([
-    { height: `${previousHeight}px`, overflow: "clip" },
-    { height: `${nextHeight}px`, overflow: "clip" }
-  ], {
-    duration: 420,
-    easing: "cubic-bezier(0.22, 1, 0.36, 1)"
-  });
-}
-
-async function performSavedPanelHydration(panel, savedInstance, paneID, options = {}) {
-  if (options.shouldApply && !options.shouldApply()) return;
-  let initialRefresh = true;
-  const content = panel.querySelector(".saved-content");
-  // Initial mounting follows the workspace access gate's completed sync.
-  // Explicit refreshes retain their fresh pull instead of reusing this snapshot.
-  const data = await (options.reuseVerifiedSync
-    ? ensureSyncedContentForRender()
-    : loadSyncedContent());
-  if (!panel.isConnected || options.shouldApply && !options.shouldApply()) return;
-  const summary = currentContentSummary();
-  const workspaceProjects = await projectsWithOrganizationAccess(summary.projects || []);
-  if (!panel.isConnected || options.shouldApply && !options.shouldApply()) return;
-  if (options.reconcileProjectStudio !== false) {
-    await reconcileProjectStudioWithSavedFolders(workspaceProjects);
-  }
-  if (!panel.isConnected || options.shouldApply && !options.shouldApply()) return;
-  const preserveProjectChrome = options.preserveProjectChrome === true;
-  const selectedFolder = preserveProjectChrome
-    ? workspaceProjects.find((project) =>
-        projectRecordID(project) === String(savedInstance.selectedFolderID || "")
-      ) || null
-    : await renderSavedFolderContext(panel, savedInstance, paneID, workspaceProjects);
-  if (!panel.isConnected || options.shouldApply && !options.shouldApply()) return;
-  const annotatedItems = consolidatedSavedAnnotations(summary.annotations || []);
-  if (preserveProjectChrome) {
-    panel.querySelectorAll(".saved-project-tile[data-project-id]").forEach((tile) => {
-      const project = workspaceProjects.find((item) => projectRecordID(item) === tile.dataset.projectId);
-      if (!project) return;
-      const count = projectEvidenceCount(summary.projectSections || [], project);
-      const countLabel = tile.querySelector(".saved-project-count");
-      if (!countLabel) return;
-      countLabel.textContent = String(count);
-      countLabel.title = count === 1 ? "1 saved section" : `${count} saved sections`;
-      countLabel.setAttribute("aria-label", countLabel.title);
-    });
-    const unassignedCountLabel = panel.querySelector(".is-unassigned-saved .saved-project-count");
-    if (unassignedCountLabel) {
-      const unassignedCount = unassignedSavedEvidenceKeys(
-        summary.savedItems || [],
-        summary.projectSections || [],
-        workspaceProjects,
-        annotatedItems
-      ).size;
-      unassignedCountLabel.textContent = String(unassignedCount);
-      unassignedCountLabel.title = unassignedCount === 1
-        ? "1 unassigned save"
-        : `${unassignedCount} unassigned saves`;
-      unassignedCountLabel.setAttribute("aria-label", unassignedCountLabel.title);
-    }
-  } else {
-    renderSavedProjects(
-      panel,
-      savedInstance,
-      paneID,
-      workspaceProjects,
-      summary.projectSections || [],
-      summary.savedItems || [],
-      annotatedItems
-    );
-  }
-  const showingUnassigned = !selectedFolder && savedInstance.organizeUnassigned;
-  if (!selectedFolder && !showingUnassigned) return;
-
-  if (data.status === "disconnected" && summary.savedItems.length === 0 && summary.annotations.length === 0) {
-    clear(content);
-    appendEmptySaved(content, "Sign in to sync", "Open Account and sign in to show synced bookmarks and notes.");
-    return;
-  }
-  if (data.status === "error" && summary.savedItems.length === 0 && summary.annotations.length === 0) {
-    clear(content);
-    appendEmptySaved(content, "Sync error", data.error || "Could not load saved content.");
-    return;
-  }
-
-  const { savedItems } = summary;
-  const selectedFolderLinks = (summary.projectSections || []).filter((link) =>
-    selectedFolder && projectSectionBelongsToProject(link, selectedFolder));
-  const selectionsByKey = new Map();
-  const wholeSections = new Set();
-  selectedFolderLinks.forEach(link => {
-    const key = savedEvidenceKey(link);
-    if (projectLinkCoversWholeSection(link)) wholeSections.add(key);
-    if (!link.selectedExcerpts?.length) return;
-    const selection = mergeReaderExcerptFields(selectionsByKey.get(key), link);
-    if (selection.selectedExcerpts.length) selectionsByKey.set(key, selection);
-  });
-  // A project link can be restored independently of the global Saved item.
-  // Render the membership even if an older client deleted that global item.
-  const projectOnlyItems = new Map();
-  if (selectedFolder && !savedInstance.showAllSaved) {
-    selectedFolderLinks.forEach(link => projectOnlyItems.set(savedEvidenceKey(link), link));
-    savedItems.forEach(item => projectOnlyItems.delete(savedEvidenceKey(item)));
-  }
-  const combinedItems = mergeSavedColumnItems([...savedItems, ...projectOnlyItems.values()], annotatedItems);
-  const unassignedSectionIDs = renderUnassignedEvidenceNotice(
-    panel,
-    savedInstance,
-    paneID,
-    savedItems,
-    summary.projectSections || [],
-    workspaceProjects,
-    selectedFolder,
-    annotatedItems
-  );
-  const hydratedItemPromises = new WeakMap();
-  const hydrateItems = async (items) => {
-    const missingItems = items.filter((item) => !hydratedItemPromises.has(item));
-    if (missingItems.length) {
-      const hydration = hydrateSavedColumnItems(missingItems);
-      missingItems.forEach((item, index) => {
-        hydratedItemPromises.set(item, hydration.then((resolved) => resolved[index]));
-      });
-    }
-    return Promise.all(items.map((item) => hydratedItemPromises.get(item)));
-  };
-  const selectedFolderEvidenceKeys = selectedFolder
-    ? new Set(selectedFolderLinks.map((link) => savedEvidenceKey(link)))
-    : null;
-  const selectedFolderSectionEvidenceKeys = selectedFolder
-    ? new Set(selectedFolderLinks
-        .filter((link) => !normalizeAnnotationBlockID(link.blockID || link.anchorID || link.contentBlockID))
-        .map((link) => savedEvidenceKey(link)))
-    : null;
-  const projectNamesForItem = (item) => {
-    const evidenceKey = savedEvidenceKey(item);
-    return workspaceProjects
-      .filter((project) => (summary.projectSections || []).some((link) =>
-        savedEvidenceKey(link) === evidenceKey && projectSectionBelongsToProject(link, project)
-      ))
-      .map((project) => projectIdentity(project).name)
-      .filter(Boolean);
-  };
-  const folderHydrationItems = selectedFolder && !savedInstance.showAllSaved
-    ? combinedItems
-        .filter((item) => selectedFolderEvidenceKeys.has(savedEvidenceKey(item)))
-        .map((item) => {
-          const key = savedEvidenceKey(item);
-          const selection = selectionsByKey.get(key);
-          if (selection) return { ...item, ...selection, includesWholeSection: wholeSections.has(key) };
-          return item.savedColumnKind === "bookmark" &&
-            !normalizeAnnotationBlockID(item.blockID) && selectedFolderSectionEvidenceKeys.has(key)
-            ? { ...item, projectSavedScope: "section" }
-            : item;
-        })
-    : combinedItems;
-  // Keep the complete collection for filtering and selection, but load source
-  // bodies only for the visible page. A Project may contain thousands of saves.
-  // Older saves may lack the canonical numbers needed to order all pages. Fill
-  // those exceptions before choosing a page so a late row cannot sort first.
-  const missingSortMetadata = selectedFolder && !showingUnassigned
-    ? folderHydrationItems.filter((item) => !item.chapterNumber || !item.sectionNumber)
-    : [];
-  const resolvedSortMetadata = await hydrateItems(missingSortMetadata);
-  if (!panel.isConnected || options.shouldApply && !options.shouldApply()) return;
-  const resolvedSortItems = new Map(missingSortMetadata.map((item, index) => [item, resolvedSortMetadata[index]]));
-  resolvedSortMetadata.forEach((item) => hydratedItemPromises.set(item, Promise.resolve(item)));
-  const savedCandidates = sortSavedItems(folderHydrationItems.map((item) => resolvedSortItems.get(item) || item),
-    showingUnassigned ? "recentlySaved" : "codeOrder");
-  const removableSavedItems = selectedFolder && !savedInstance.showAllSaved
-    ? folderHydrationItems.filter((item) => selectedFolderEvidenceKeys.has(savedEvidenceKey(item)))
-    : showingUnassigned ? combinedItems.filter((item) => unassignedSectionIDs.has(savedEvidenceKey(item)))
-    : !workspaceProject() ? combinedItems : [];
-  const selectionController = removableSavedItems.length
-    ? createSavedBulkSelectionController(panel, removableSavedItems, {
-        reportProject: selectedFolder && folderIsProject(selectedFolder) ? selectedFolder : null,
-        allowProjectAssignment: showingUnassigned || !workspaceProject(),
-        inbox: showingUnassigned,
-        removeConfirmationDetail: selectedFolder
-          ? "Evidence linked to another Project will remain there. Items with no remaining destination will also have their saved record deleted. Notes and source history are not reassigned."
-          : "This deletes the selected saved records.",
-        removeBatchAction: (items, onProgress) => deleteSavedEvidenceBatch(items, selectedFolder, onProgress),
-        removeAction: (item, removalOptions) => selectedFolder ? unlinkEvidenceFromFolder(
-          selectedFolder,
-          (summary.projectSections || []).find((link) =>
-            savedEvidenceKey(link) === savedEvidenceKey(item) &&
-            projectSectionBelongsToProject(link, selectedFolder)
-          ) || item,
-          panel,
-          { refreshPanes: false, confirmedFinalDestinationRemoval: removalOptions?.confirmedFinalDestinationRemoval === true }
-        ) : persistSectionBookmark(item, false, { refreshSavedPanes: false })
-      })
-    : null;
-  const savedEvidenceSelectToggle = panel.querySelector(".saved-evidence-select-toggle");
-  if (savedEvidenceSelectToggle) savedEvidenceSelectToggle.hidden = !selectionController;
-  let allSavedLimit = savedItemsPageSize;
-  let savedSearchContentMinHeight = 0;
-  let previousViewSignature = "";
-  let viewGeneration = 0;
-  const applySavedView = async (viewOptions = {}) => {
-    const generation = ++viewGeneration;
-    const query = savedInstance.folderQuery.trim();
-    const searchActive = Boolean(query);
-    const scrollContainer = panel.querySelector(".saved-column-scroll");
-    if (searchActive) {
-      if (!savedSearchContentMinHeight) {
-        savedSearchContentMinHeight = Math.ceil(content.getBoundingClientRect().height);
-      }
-      if (savedSearchContentMinHeight > 0) {
-        content.style.minHeight = `${savedSearchContentMinHeight}px`;
-      }
-    } else {
-      savedSearchContentMinHeight = 0;
-      content.style.removeProperty("min-height");
-    }
-    const viewSignature = [
-      query.toLocaleLowerCase(),
-      String(savedInstance.organizeUnassigned),
-      String(savedInstance.showAllSaved),
-      selectedFolder ? projectRecordID(selectedFolder) : "all"
-    ].join(":");
-    if (viewSignature !== previousViewSignature) {
-      allSavedLimit = savedItemsPageSize;
-      previousViewSignature = viewSignature;
-    }
-    const matchesView = (item, options = {}) => {
-      const itemSectionID = savedEvidenceKey(item);
-      const folderMatches = !selectedFolder || savedInstance.showAllSaved || selectedFolderEvidenceKeys.has(itemSectionID);
-      const queryMatches = options.ignoreQuery || savedEvidenceMatchesQuery(item, query);
-      const organizationMatches = !savedInstance.organizeUnassigned || unassignedSectionIDs.has(itemSectionID);
-      return folderMatches && queryMatches && organizationMatches;
-    };
-    const page = await resolveSavedSearchPage({
-      candidates: savedCandidates.filter((item) => matchesView(item, { ignoreQuery: true })),
-      limit: allSavedLimit,
-      batchSize: savedItemsPageSize,
-      hydrateItems,
-      matchesItem: (item) => matchesView(item),
-      normalizeMatches: mergeEquivalentSavedColumnRows,
-      shouldContinue: () => generation === viewGeneration && panel.isConnected && (!initialRefresh || !options.shouldApply || options.shouldApply())
-    });
-    if (page.cancelled) return;
-    const resolvedItems = page.items;
-    const hasMore = page.hasMore;
-    if (generation !== viewGeneration || !panel.isConnected || initialRefresh && options.shouldApply && !options.shouldApply()) return;
-    const filteredItems = resolvedItems.filter((item) => matchesView(item));
-    const orderedItems = sortSavedItems(filteredItems, showingUnassigned ? "recentlySaved" : "codeOrder");
-    const inboxCount = panel.querySelector(".saved-inbox-count");
-    if (inboxCount) inboxCount.textContent = `${unassignedSectionIDs.size} ${unassignedSectionIDs.size === 1 ? "save" : "saves"}`;
-    const previousContentHeight = options.animateContentUpdate
-      ? content.getBoundingClientRect().height
-      : 0;
-    const restoreExpansionFocus = viewOptions.focusOrigin && document.activeElement === viewOptions.focusOrigin;
-    // Hydration can take long enough for the user to scroll. Capture the
-    // current position immediately before replacing the rows.
-    const preservedScrollTop = scrollContainer?.scrollTop || 0;
-    clear(content);
-    content.setAttribute("aria-busy", "false");
-    if (orderedItems.length > 0) {
-      selectionController?.beginRender();
-      const commonRenderOptions = {
-        inbox: showingUnassigned,
-        showChapterHeaders: !showingUnassigned,
-        preserveOrder: true,
-        collapsedCodePrefixes: searchActive ? [] : savedInstance.collapsedCodePrefixes,
-        onCodeGroupToggle: (prefix, collapsed) => {
-          if (searchActive) return;
-          const collapsedPrefixes = new Set(savedInstance.collapsedCodePrefixes);
-          if (collapsed) collapsedPrefixes.add(prefix);
-          else collapsedPrefixes.delete(prefix);
-          savedInstance.collapsedCodePrefixes = Array.from(collapsedPrefixes);
-          saveWorkspaceState();
-        },
-        removableSavedItems: Boolean(selectionController),
-        selectionController,
-        projectNamesForItem,
-        showProjectContext: !selectedFolder && !savedInstance.organizeUnassigned,
-        reportProject: selectedFolder && folderIsProject(selectedFolder) ? selectedFolder : null,
-        researchProjectID: selectedFolder && folderIsProject(selectedFolder) ? projectDetailKey(selectedFolder) : "",
-        animateSavedItemRemoval: animateSavedRowRemoval,
-        onSavedItemRemoved: async () => {
-          await performSavedPanelHydration(panel, savedInstance, paneID, {
-            preserveProjectChrome: true,
-            reconcileProjectStudio: false
-          });
-        }
-      };
-      if (!selectedFolder && !searchActive && !savedInstance.organizeUnassigned) {
-        const unassignedItems = orderedItems.filter((item) => unassignedSectionIDs.has(savedEvidenceKey(item)));
-        const assignedItems = orderedItems.filter((item) => !unassignedSectionIDs.has(savedEvidenceKey(item)));
-        if (unassignedItems.length) {
-          appendSectionLabel(content, "Unassigned saves");
-          renderSavedItemsByCode(content, unassignedItems, paneID, commonRenderOptions);
-        }
-        if (assignedItems.length) {
-          appendSectionLabel(content, unassignedItems.length ? "Assigned" : "Saved");
-          renderSavedItemsByCode(content, assignedItems, paneID, commonRenderOptions);
-        }
-      } else {
-        renderSavedItemsByCode(content, orderedItems, paneID, commonRenderOptions);
-      }
-    } else if (selectedFolder && resolvedItems.length === 0 && !searchActive) {
-      // Keep an empty destination blank beneath its Saved Evidence heading.
-    } else if (savedInstance.organizeUnassigned && !selectedFolder && !searchActive) {
-      appendEmptySaved(
-        content,
-        "No unassigned saves",
-        "Saved passages and notes that are not assigned to a Project appear here."
-      );
-    } else if (combinedItems.length > 0) {
-      const viewingUnassigned = savedInstance.organizeUnassigned && !selectedFolder;
-      appendEmptySaved(
-        content,
-        viewingUnassigned ? "No unassigned saves match" : "No saved items match",
-        viewingUnassigned
-          ? "Clear the search to see every unassigned save."
-          : selectedFolder
-            ? "Try another search or code book, or add evidence to this destination."
-            : "Try another code book."
-      );
-    } else {
-      appendMutedRow(content, "No saved sections", "");
-    }
-    if (hasMore) {
-      const footer = document.createElement("section");
-      footer.className = "saved-load-more";
-      const status = document.createElement("p");
-      status.textContent = `${orderedItems.length.toLocaleString()} shown`;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "saved-load-more-button";
-      button.textContent = "Show more";
-      button.addEventListener("click", () => {
-        allSavedLimit += savedItemsPageSize;
-        content.setAttribute("aria-busy", "true");
-        void applySavedView({ focusOrigin: button, previousEvidenceKeys: new Set(orderedItems.map((item) => savedEvidenceKey(item))) });
-      });
-      footer.append(status, button);
-      content.append(footer);
-    }
-    if (options.animateContentUpdate) {
-      animateSavedMembershipUpdate(content, previousContentHeight);
-    }
-    if (preservedScrollTop) scrollContainer.scrollTop = preservedScrollTop;
-    if (restoreExpansionFocus) {
-      const nextRow = Array.from(content.querySelectorAll(".saved-section-row")).find((row) =>
-        !viewOptions.previousEvidenceKeys.has(row.dataset.savedEvidenceKey) && !row.closest(".is-collapsed"));
-      const focusTarget = nextRow?.querySelector(".saved-section-open") || content.querySelector(".saved-load-more-button") ||
-        content.querySelector(".saved-code-toggle");
-      focusTarget?.focus({ preventScroll: true });
-    }
-  };
-  panel.__applySavedView = applySavedView;
-  renderSavedFilters(panel, savedInstance, folderHydrationItems, () => {
-    content.setAttribute("aria-busy", "true");
-    void applySavedView();
-  });
-  if (options.shouldApply && !options.shouldApply()) return;
-  await applySavedView();
-  initialRefresh = false;
-  panel.__refreshProjectMembership = () => refreshSavedPanelInPlace(paneID, {
-    reconcileProjectStudio: false,
-    preserveProjectChrome: true,
-    animateContentUpdate: true
-  });
-}
-
-function hydrateSavedPanel(panel, savedInstance, paneID, options = {}) {
-  const previousHydration = panel.__savedHydrationPromise || Promise.resolve();
-  const hydration = previousHydration
-    .catch(() => {})
-    .then(() => performSavedPanelHydration(panel, savedInstance, paneID, options));
-  panel.__savedHydrationPromise = hydration;
-  return hydration.then((value) => {
-    panel.dataset.savedHydrated = "true";
-    return value;
-  }).finally(() => {
-    if (panel.__savedHydrationPromise === hydration) {
-      delete panel.__savedHydrationPromise;
-    }
-  });
-}
-
-async function refreshSavedPanelInPlace(paneID, options = {}) {
-  const panel = track.querySelector(
-    `.saved-panel[data-pane-id="${CSS.escape(paneID)}"]`
-  );
-  const savedInstance = (state.utilityInstances || []).find((instance) =>
-    instance.key === "saved" && paneIDForUtilityInstance(instance) === paneID
-  );
-  if (!panel || !savedInstance) return false;
-  const scrollContainer = panel.querySelector(".saved-column-scroll");
-  const scrollTop = scrollContainer?.scrollTop || 0;
-  await hydrateSavedPanel(panel, savedInstance, paneID, options);
-  if (!panel.isConnected) return false;
-  if (scrollContainer) scrollContainer.scrollTop = scrollTop;
-  return true;
-}
-
-function projectTransitionHubMatches(entry, projectID) {
-  const account = activeAccount();
-  return Boolean(
-    entry &&
-    account &&
-    entry.projectID === String(projectID || "") &&
-    entry.accountUserID === account.userID &&
-    entry.sessionToken === account.sessionToken &&
-    entry.workspaceID === activeWorkspaceID
-  );
-}
-
-async function projectTransitionHubPayload(projectID) {
-  const entry = projectTransitionHubEntry;
-  if (!projectTransitionHubMatches(entry, projectID)) return null;
-  const payload = await entry.promise;
-  if (!projectTransitionHubMatches(entry, projectID)) return null;
-  return String(payload?.projectID || "") === String(projectID || "") ? payload : null;
-}
-
-function beginProjectTransitionHub(project) {
-  const account = activeAccount();
-  const projectID = project ? projectDetailKey(projectIdentity(project)) : "";
-  if (!account || !projectID || (!projectHasOpenNotebook(project) && !projectHasOpenReportDraft(project))) {
-    return null;
-  }
-  const entry = {
-    accountUserID: account.userID,
-    sessionToken: account.sessionToken,
-    workspaceID: activeWorkspaceID,
-    projectID,
-    promise: postResearch("/projects/hub/bootstrap", { projectID }).catch(() => null)
-  };
-  projectTransitionHubEntry = entry;
-  return entry;
-}
-
-async function settleSavedPanelAfterProjectTransition(paneID, previousPanel) {
-  if (!await whenWorkspacePaneReady(paneID)) return false;
-  const panel = track.querySelector(
-    `.saved-panel[data-pane-id="${CSS.escape(paneID)}"]`
-  );
-  if (!panel) return false;
-  if (panel === previousPanel) return refreshSavedPanelInPlace(paneID);
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  const hydration = panel.__savedHydrationPromise;
-  if (hydration) await hydration;
-  else if (panel.dataset.savedHydrated !== "true") {
-    const savedInstance = (state.utilityInstances || []).find((instance) =>
-      instance.key === "saved" && paneIDForUtilityInstance(instance) === paneID
-    );
-    if (!savedInstance) return false;
-    await hydrateSavedPanel(panel, savedInstance, paneID);
-  }
-  return panel.isConnected;
-}
-
-async function transitionProjectSelection(paneID) {
-  const previousPanel = track.querySelector(
-    `.saved-panel[data-pane-id="${CSS.escape(paneID)}"]`
-  );
-  const entry = beginProjectTransitionHub(openProjectDetails()[0] || null);
-  try {
-    await transitionWorkspace("utility");
-    if (await settleSavedPanelAfterProjectTransition(paneID, previousPanel)) return;
-    await transitionWorkspace("utility", { refreshPaneIDs: [paneID] });
-  } finally {
-    if (projectTransitionHubEntry === entry) projectTransitionHubEntry = null;
-    startProjectArtifactCheckpointLoop({ immediate: true });
-  }
-}
-
-function projectSelectionControllerKey(workspaceID, paneID) {
-  return `${String(workspaceID || "")}::${String(paneID || "")}`;
-}
-
-function projectSelectionInstance(controller) {
-  if (activeWorkspaceID !== controller.workspaceID) return null;
-  return (state.utilityInstances || []).find((instance) =>
-    instance.id === controller.instanceID &&
-    instance.key === "saved" &&
-    paneIDForUtilityInstance(instance) === controller.paneID
-  ) || null;
-}
-
-function projectSelectionIntentTargetsProject(intent, project) {
-  return Boolean(
-    intent?.kind === "project" &&
-    intent.project &&
-    project &&
-    projectDetailMatches(intent.project, project)
-  );
-}
-
-function takeLatestProjectSelectionIntent(controller, fallbackIntent) {
-  const intent = controller.pending || fallbackIntent;
-  controller.pending = null;
-  controller.activeIntent = intent;
-  syncProjectSelectionControllerUI(controller);
-  return intent;
-}
-
-function syncProjectSelectionControllerUI(controller) {
-  if (activeWorkspaceID !== controller.workspaceID) return;
-  const panel = track.querySelector(
-    `.saved-panel[data-pane-id="${CSS.escape(controller.paneID)}"]`
-  );
-  if (!panel) return;
-  const intent = controller.pending || controller.activeIntent;
-  const busy = Boolean(controller.running || intent);
-  panel.classList.toggle("is-project-selection-busy", busy);
-  panel.querySelectorAll(".saved-project-tile").forEach((tile) => {
-    tile.classList.remove("is-opening");
-    tile.removeAttribute("aria-busy");
-    delete tile.dataset.opening;
-  });
-  if (!busy || !intent) return;
-  let tile = null;
-  if (intent.kind === "project" && intent.folderID) {
-    tile = panel.querySelector(
-      `.saved-project-tile[data-project-id="${CSS.escape(String(intent.folderID))}"]`
-    );
-  } else if (intent.kind === "unassigned") {
-    tile = panel.querySelector(".saved-project-tile.is-unassigned-saved");
-  } else {
-    tile = panel.querySelector(".saved-project-tile.is-selected");
-  }
-  if (!tile) return;
-  tile.dataset.opening = "true";
-  tile.classList.add("is-opening");
-  tile.setAttribute("aria-busy", "true");
-}
-
-function renderProjectSelectionImmediately(controller, savedInstance, intent) {
-  if (activeWorkspaceID !== controller.workspaceID) return false;
-  const panel = track.querySelector(
-    `.saved-panel[data-pane-id="${CSS.escape(controller.paneID)}"]`
-  );
-  if (!panel?.isConnected) return false;
-
-  const selectedProjectID = intent.kind === "project" ? String(intent.folderID || "") : "";
-  panel.querySelectorAll(".saved-project-tile").forEach((tile) => {
-    const selected = intent.kind === "unassigned"
-      ? tile.classList.contains("is-unassigned-saved")
-      : Boolean(selectedProjectID && tile.dataset.projectId === selectedProjectID);
-    tile.classList.toggle("is-selected", selected);
-    if (selected) tile.setAttribute("aria-current", "true");
-    else tile.removeAttribute("aria-current");
-  });
-
-  const folders = intent.kind === "project" && intent.project ? [intent.project] : [];
-  void renderSavedFolderContext(panel, savedInstance, controller.paneID, folders);
-  return true;
-}
-
-async function confirmLatestProjectSelectionIntent(controller, requestedIntent) {
-  let intent = takeLatestProjectSelectionIntent(controller, requestedIntent);
-  while (projectSelectionInstance(controller)) {
-    const current = openProjectDetails()[0] || null;
-    if (!current || projectSelectionIntentTargetsProject(intent, current)) {
-      return { confirmed: true, intent };
-    }
-    if (!(await confirmNotebookDiscard(current))) {
-      return { confirmed: false, intent };
-    }
-    if (!projectSelectionInstance(controller)) return { confirmed: false, stale: true, intent };
-    if (!openProjectDetails().some((project) => projectDetailMatches(project, current))) {
-      intent = takeLatestProjectSelectionIntent(controller, intent);
-      continue;
-    }
-    intent = takeLatestProjectSelectionIntent(controller, intent);
-    if (projectSelectionIntentTargetsProject(intent, current)) {
-      return { confirmed: true, intent };
-    }
-    if (!(await confirmReportDraftDiscard(current))) {
-      return { confirmed: false, intent };
-    }
-    if (!projectSelectionInstance(controller)) return { confirmed: false, stale: true, intent };
-    if (!openProjectDetails().some((project) => projectDetailMatches(project, current))) {
-      intent = takeLatestProjectSelectionIntent(controller, intent);
-      continue;
-    }
-    return {
-      confirmed: true,
-      intent: takeLatestProjectSelectionIntent(controller, intent)
-    };
-  }
-  return { confirmed: false, stale: true, intent };
-}
-
-async function applyProjectSelectionIntent(controller, requestedIntent) {
-  const instance = projectSelectionInstance(controller);
-  if (!instance) return false;
-  const intent = takeLatestProjectSelectionIntent(controller, requestedIntent);
-  if (intent.kind === "project") {
-    if (!intent.project || !folderIsProject(intent.project)) return false;
-    const activated = await activateProjectStudio(intent.project, {
-      sourcePaneID: controller.paneID,
-      focusSaved: false,
-      transition: false,
-      skipDiscardConfirmation: true
-    });
-    if (!activated) return false;
-  } else {
-    const deactivated = await deactivateProjectStudio(openProjectDetails()[0], {
-      transition: false,
-      skipDiscardConfirmation: true
-    });
-    if (!deactivated) return false;
-  }
-  const liveInstance = projectSelectionInstance(controller);
-  if (!liveInstance) return false;
-  state.projectHostPaneID = controller.paneID;
-  liveInstance.selectedFolderID = intent.kind === "project" ? intent.folderID : "";
-  liveInstance.organizeUnassigned = intent.kind === "unassigned";
-  liveInstance.showAllSaved = false;
-  liveInstance.folderQuery = "";
-  liveInstance.evidenceSearchOpen = false;
-  renderProjectSelectionImmediately(controller, liveInstance, intent);
-  saveWorkspaceState();
-  await transitionProjectSelection(controller.paneID);
-  return true;
-}
-
-async function drainProjectSelectionController(controller) {
-  controller.running = true;
-  try {
-    while (controller.pending) {
-      let intent = takeLatestProjectSelectionIntent(controller, controller.pending);
-      const result = await confirmLatestProjectSelectionIntent(controller, intent);
-      if (!result.confirmed) {
-        controller.pending = null;
-        break;
-      }
-      intent = takeLatestProjectSelectionIntent(controller, result.intent);
-      if (!(await applyProjectSelectionIntent(controller, intent)) && !controller.pending) break;
-    }
-  } finally {
-    controller.running = false;
-    controller.activeIntent = null;
-    syncProjectSelectionControllerUI(controller);
-    if (projectSelectionControllers.get(controller.key) === controller) {
-      projectSelectionControllers.delete(controller.key);
-    }
-  }
-}
-
-function requestProjectSelection(paneID, instanceID, intent) {
-  const workspaceID = activeWorkspaceID;
-  const key = projectSelectionControllerKey(workspaceID, paneID);
-  let controller = projectSelectionControllers.get(key);
-  if (!controller) {
-    controller = {
-      key,
-      workspaceID,
-      paneID,
-      instanceID,
-      pending: null,
-      activeIntent: null,
-      running: false,
-      promise: null
-    };
-    projectSelectionControllers.set(key, controller);
-  }
-  controller.pending = { ...intent, workspaceID, paneID, instanceID };
-  syncProjectSelectionControllerUI(controller);
-  if (!controller.running) controller.promise = drainProjectSelectionController(controller);
-  return controller.promise;
-}
-
-function hydrateSavedPanelWhenConnected(panel, savedInstance, paneID, attempt = 0, options = {}) {
-  if (options.signal?.aborted) { options.foundationScope?.release(paneID); return; }
-  if (!panel.isConnected) {
-    if (attempt < 120) {
-      requestAnimationFrame(() => hydrateSavedPanelWhenConnected(panel, savedInstance, paneID, attempt + 1, options));
-    } else options.foundationScope?.release(paneID);
-    return;
-  }
-  void hydrateSavedPanel(panel, savedInstance, paneID, { ...options })
-    .catch(() => {
-      if (panel.isConnected && !options.signal?.aborted) console.warn("Saved content could not finish loading.");
-    })
-    .finally(() => options.foundationScope?.release(paneID));
-}
-
 function renderProLockedPane(paneID, title) {
   const panel = renderUtility(analysisTemplate, paneID);
   panel.classList.add("pro-locked-panel");
@@ -40613,506 +37786,6 @@ function renderProLockedPane(paneID, title) {
   panel.querySelector(".analysis-content").replaceWith(content);
   if (instance) wireUtilityInstanceActions(panel, instance);
   return panel;
-}
-
-async function renderSaved(instance, options = {}) {
-  if (!hasCapability("saved-work")) {
-    const paneID = paneIDForUtilityInstance(instance);
-    options.foundationScope?.release(paneID);
-    return renderProLockedPane(paneID, "Evidence");
-  }
-  // Share only within this synchronous setup; hydration obtains its own fresh summary.
-  const summary = currentContentSummary();
-  const savedInstance = scopeSavedInstanceToWorkspace(normalizeSavedInstance(instance), { projects: summary.projects || [] });
-  const paneID = paneIDForUtilityInstance(savedInstance);
-  const panel = renderTemplate(savedTemplate);
-  panel.classList.add("saved-panel");
-  applyPaneWeight(panel, paneID);
-  const content = panel.querySelector(".saved-content");
-  content.hidden = !savedInstance.selectedFolderID;
-  panel.querySelector(".saved-inline-filters").hidden = !savedInstance.selectedFolderID;
-  clear(content);
-  renderSavedPlanUsage(panel.querySelector(".saved-plan-usage"));
-  if (!workspaceProject(summary.projects || [])) {
-    content.hidden = false;
-    panel.querySelector(".saved-projects-section").hidden = true;
-    panel.querySelector(".saved-plan-usage").hidden = true;
-    const prompt = document.createElement("div");
-    prompt.className = "pro-locked-content saved-project-required";
-    const message = document.createElement("p");
-    message.textContent = "Choose a Project to view saved passages";
-    const choose = document.createElement("button");
-    choose.type = "button";
-    choose.textContent = "Choose Project";
-    choose.addEventListener("click", () => void chooseProjectForSaving());
-    prompt.append(message, choose);
-    content.append(prompt);
-    wireUtilityInstanceActions(panel, savedInstance);
-    options.foundationScope?.release(paneID);
-    return panel;
-  }
-  renderSavedProjects(
-    panel,
-    savedInstance,
-    paneID,
-    mergeProjectsWithOrganizationAccess(summary.projects || []),
-    summary.projectSections || [],
-    summary.savedItems || [],
-    consolidatedSavedAnnotations(summary.annotations || []),
-    summary.projects || []
-  );
-  requestAnimationFrame(() => hydrateSavedPanelWhenConnected(panel, savedInstance, paneID, 0, { ...options, reuseVerifiedSync: true }));
-
-  return panel;
-}
-
-function renderSavedProjects(panel, instance, paneID, projects, projectSections, savedItems = [], annotations = [], workspaceProjects = null) {
-  if (workspaceProject(workspaceProjects)) {
-    panel.querySelector(".saved-projects-section").hidden = true;
-    return;
-  }
-  projects = projects.filter((project) => !folderIsProject(project));
-  const list = panel.querySelector(".saved-project-list");
-  const section = panel.querySelector(".saved-projects-section");
-  const selectButton = panel.querySelector(".saved-projects-select-button");
-  const addButton = panel.querySelector(".saved-projects-add-button");
-  const archiveButton = panel.querySelector(".saved-projects-archive-button");
-  const headingActions = panel.querySelector(".saved-projects-actions");
-  headingActions.querySelector(".saved-projects-selection-actions")?.remove();
-  let showingArchived = Boolean(instance.projectsArchiveMode);
-  let selecting = false;
-  let selectionBusy = false;
-  const selectedProjectIDs = new Set();
-  const selectionActions = document.createElement("div");
-  selectionActions.className = "saved-projects-selection-actions";
-  selectionActions.hidden = true;
-  selectionActions.setAttribute("aria-label", "Project and saved collection selection");
-  const cancelSelectionButton = document.createElement("button");
-  cancelSelectionButton.type = "button";
-  cancelSelectionButton.className = "saved-projects-selection-action saved-projects-selection-cancel";
-  cancelSelectionButton.textContent = "Cancel";
-  const archiveSelectedButton = document.createElement("button");
-  archiveSelectedButton.type = "button";
-  archiveSelectedButton.className = "saved-projects-selection-action saved-projects-selection-archive";
-  const deleteSelectedButton = document.createElement("button");
-  deleteSelectedButton.type = "button";
-  deleteSelectedButton.className = "saved-projects-selection-action saved-projects-selection-delete";
-  deleteSelectedButton.title = "Delete selected Projects and saved collections";
-  deleteSelectedButton.setAttribute("aria-label", deleteSelectedButton.title);
-  deleteSelectedButton.innerHTML = trashIconSVG();
-  selectionActions.append(cancelSelectionButton, archiveSelectedButton, deleteSelectedButton);
-  headingActions.append(selectionActions);
-  const projectsMenuLabel = (savedInstance) => {
-    if (savedInstance.projectsMenuOpen) return "";
-    if (savedInstance.projectsArchiveMode) return "Archived Projects";
-    const selectedProject = projects.find((project) =>
-      projectRecordID(project) === String(savedInstance.selectedFolderID || "")
-    );
-    return selectedProject?.name || selectedProject?.title || "Projects";
-  };
-  addButton.onclick = () => showProjectCreateSheet(panel);
-  wireCodeFilterMenu(list, instance, {
-    stateKey: "projectsMenuOpen",
-    menuName: "projects",
-    label: projectsMenuLabel
-  });
-  const projectsMenuToggle = panel.querySelector(".saved-projects-menu-toggle");
-  projectsMenuToggle.onclick = () => {
-    if (instance.projectsMenuOpen || !showingArchived) return;
-    showingArchived = false;
-    instance.projectsArchiveMode = false;
-    syncProjectModeControls();
-    renderProjectCards();
-    saveWorkspaceState();
-  };
-
-  const syncProjectModeControls = () => {
-    archiveButton.setAttribute("aria-pressed", String(showingArchived));
-    archiveButton.title = showingArchived ? "Show active projects" : "Show archived projects";
-    archiveButton.setAttribute("aria-label", archiveButton.title);
-    archiveButton.innerHTML = showingArchived ? activeProjectsIconSVG() : archiveIconSVG();
-    addButton.hidden = showingArchived;
-    addButton.disabled = showingArchived;
-    selectButton.hidden = false;
-    selectButton.disabled = selectionBusy;
-  };
-
-  const selectableProjects = () => (showingArchived
-    ? archivedProjectRecords(projects)
-    : activeFolderRecords(projects)
-  ).filter((project) => !project.sharedOnly);
-  const updateSelectionControls = () => {
-    const selectableIDs = selectableProjects().map(projectRecordID).filter(Boolean);
-    selectedProjectIDs.forEach((id) => {
-      if (!selectableIDs.includes(id)) selectedProjectIDs.delete(id);
-    });
-    section.classList.toggle("is-selecting", selecting);
-    selectButton.setAttribute("aria-pressed", String(selecting));
-    selectButton.title = selecting ? "Cancel selection" : "Select Projects and saved collections";
-    selectButton.setAttribute("aria-label", selectButton.title);
-    selectButton.hidden = selecting;
-    selectionActions.hidden = !selecting;
-    const selectedCount = selectedProjectIDs.size;
-    archiveSelectedButton.title = showingArchived
-      ? "Restore selected Projects and saved collections"
-      : "Archive selected Projects and saved collections";
-    archiveSelectedButton.setAttribute("aria-label", archiveSelectedButton.title);
-    archiveSelectedButton.innerHTML = showingArchived ? archiveRestoreIconSVG() : archiveIconSVG();
-    archiveSelectedButton.disabled = selectedCount === 0 || selectionBusy;
-    deleteSelectedButton.disabled = selectedCount === 0 || selectionBusy;
-    cancelSelectionButton.disabled = selectionBusy;
-    addButton.hidden = showingArchived || selecting;
-    archiveButton.hidden = selecting;
-    addButton.disabled = showingArchived || selecting || selectionBusy;
-    archiveButton.disabled = selecting || selectionBusy;
-    list.querySelectorAll(".saved-project-tile").forEach((tile) => {
-      const id = tile.dataset.projectId || "";
-      const eligible = tile.dataset.bulkSelectable === "true";
-      const selected = selectedProjectIDs.has(id);
-      tile.classList.toggle("is-bulk-selected", selected);
-      if (selecting && eligible) {
-        tile.setAttribute("aria-pressed", String(selected));
-        tile.setAttribute("aria-label", `${selected ? "Deselect" : "Select"} ${tile.dataset.projectName || "item"}`);
-      } else {
-        tile.removeAttribute("aria-pressed");
-        tile.setAttribute("aria-label", tile.dataset.defaultAriaLabel || "Open item");
-      }
-      const editProjectButton = tile.querySelector(".saved-project-tile-edit");
-      if (editProjectButton) {
-        editProjectButton.hidden = !selecting;
-        editProjectButton.disabled = selectionBusy;
-      }
-    });
-  };
-
-  const setSelecting = (nextSelecting) => {
-    selecting = Boolean(nextSelecting);
-    selectedProjectIDs.clear();
-    updateSelectionControls();
-  };
-
-  const renderProjectCards = () => {
-    const visibleRecords = showingArchived
-      ? archivedProjectRecords(projects)
-      : activeFolderRecords(projects);
-    const visibleFolders = visibleRecords;
-    clear(list);
-    list.classList.toggle("is-showing-archive", showingArchived);
-
-    let draggedProjectID = "";
-    const clearDropIndicators = () => {
-      list.querySelectorAll(".saved-project-tile").forEach((tile) => {
-        tile.classList.remove("is-drop-before", "is-drop-after");
-      });
-    };
-    const reorderProject = async (sourceID, targetID, placeAfter) => {
-      if (showingArchived) return;
-      const sourceIndex = visibleFolders.findIndex((project) => projectRecordID(project) === sourceID);
-      const targetIndex = visibleFolders.findIndex((project) => projectRecordID(project) === targetID);
-      if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return;
-      if (folderType(visibleFolders[sourceIndex]) !== folderType(visibleFolders[targetIndex])) return;
-      const reordered = [...visibleFolders];
-      const [movedProject] = reordered.splice(sourceIndex, 1);
-      let insertionIndex = targetIndex - (sourceIndex < targetIndex ? 1 : 0);
-      if (placeAfter) insertionIndex += 1;
-      reordered.splice(insertionIndex, 0, movedProject);
-      await persistProjectOrder(reordered, paneID);
-    };
-
-    visibleFolders.forEach((project) => {
-      const tile = document.createElement("article");
-      tile.className = "saved-project-tile";
-      tile.classList.add(`is-${folderType(project)}`);
-      if (showingArchived) tile.classList.add("is-archived");
-      if (project.sharedOrganizationID) tile.classList.add("is-shared");
-      const tileColor = projectColor(project);
-      tile.style.setProperty("--project-color", tileColor);
-      tile.style.setProperty("--project-on-color", projectForegroundColor(tileColor));
-      tile.tabIndex = 0;
-      tile.setAttribute("role", "button");
-      tile.setAttribute("aria-label", `Open ${project.name || project.title || (folderIsProject(project) ? "Project" : "saved collection")}`);
-      tile.dataset.projectId = projectRecordID(project);
-      tile.dataset.projectName = project.name || project.title || (folderIsProject(project) ? "Project" : "saved collection");
-      tile.dataset.folderType = folderType(project);
-      tile.dataset.defaultAriaLabel = tile.getAttribute("aria-label");
-      tile.dataset.bulkSelectable = String(!project.sharedOnly);
-      const selected = !showingArchived && projectRecordID(project) === String(instance.selectedFolderID || "");
-      tile.classList.toggle("is-selected", selected);
-      if (selected) tile.setAttribute("aria-current", "true");
-      if (!showingArchived && !project.sharedOnly) {
-        tile.dataset.draggable = "true";
-        tile.draggable = true;
-        tile.title = `Drag to reorder · Alt+Arrow keys also move this ${folderIsProject(project) ? "Project" : "saved collection"}`;
-        tile.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown");
-      }
-      const heading = document.createElement("strong");
-      heading.textContent = project.name || project.title || "Project";
-      const count = projectEvidenceCount(projectSections, project);
-      const countLabel = document.createElement("span");
-      countLabel.className = "saved-project-count";
-      countLabel.textContent = String(count);
-      countLabel.title = count === 1 ? "1 saved section" : `${count} saved sections`;
-      countLabel.setAttribute("aria-label", countLabel.title);
-      tile.append(heading, countLabel);
-      if (!project.sharedOnly) {
-        const editProjectButton = document.createElement("button");
-        editProjectButton.type = "button";
-        editProjectButton.className = "saved-project-tile-edit";
-        editProjectButton.title = `Edit ${project.name || project.title || (folderIsProject(project) ? "Project" : "saved collection")}`;
-        editProjectButton.setAttribute("aria-label", editProjectButton.title);
-        editProjectButton.innerHTML = pencilIconSVG();
-        editProjectButton.hidden = !selecting;
-        editProjectButton.addEventListener("click", (event) => {
-          event.stopPropagation();
-          if (!selecting || selectionBusy) return;
-          showProjectCreateSheet(panel, project);
-        });
-        editProjectButton.addEventListener("keydown", (event) => event.stopPropagation());
-        tile.append(editProjectButton);
-      }
-      const open = () => {
-        if (selecting) {
-          const id = projectRecordID(project);
-          if (!id || project.sharedOnly || selectionBusy) return;
-          if (selectedProjectIDs.has(id)) selectedProjectIDs.delete(id);
-          else selectedProjectIDs.add(id);
-          updateSelectionControls();
-          return;
-        }
-        const nextFolderID = projectRecordID(project) === String(instance.selectedFolderID || "")
-          ? ""
-          : projectRecordID(project);
-        void requestProjectSelection(paneID, instance.id, {
-          kind: nextFolderID ? "project" : "none",
-          folderID: nextFolderID,
-          project: nextFolderID ? project : null
-        });
-      };
-      tile.addEventListener("pointerdown", (event) => {
-        if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-        tile.dataset.pointerFocus = "true";
-      });
-      tile.addEventListener("pointercancel", () => {
-        delete tile.dataset.pointerFocus;
-      });
-      tile.addEventListener("click", (event) => {
-        if (tile.dataset.justDragged === "true") return;
-        if (event.detail > 0) {
-          tile.blur();
-          delete tile.dataset.pointerFocus;
-        }
-        void open();
-      });
-      tile.addEventListener("keydown", (event) => {
-        if (
-          !showingArchived &&
-          !project.sharedOnly &&
-          event.altKey &&
-          (event.key === "ArrowUp" || event.key === "ArrowDown")
-        ) {
-          event.preventDefault();
-          const currentIndex = visibleFolders.findIndex(
-            (candidate) => projectRecordID(candidate) === projectRecordID(project)
-          );
-          const nextIndex = currentIndex + (event.key === "ArrowUp" ? -1 : 1);
-          const target = visibleFolders[nextIndex];
-          if (target && folderType(target) === folderType(project)) {
-            void reorderProject(
-              projectRecordID(project),
-              projectRecordID(target),
-              event.key === "ArrowDown"
-            );
-          }
-          return;
-        }
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        open();
-      });
-      tile.addEventListener("dragstart", (event) => {
-        if (selecting || showingArchived || project.sharedOnly) {
-          event.preventDefault();
-          return;
-        }
-        draggedProjectID = projectRecordID(project);
-        tile.dataset.justDragged = "true";
-        clearDropIndicators();
-        list.querySelectorAll(".saved-project-tile.is-dragging").forEach((candidate) => {
-          candidate.classList.remove("is-dragging");
-        });
-        tile.classList.add("is-dragging");
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", draggedProjectID);
-      });
-      tile.addEventListener("dragover", (event) => {
-        const sourceID = draggedProjectID || event.dataTransfer.getData("text/plain");
-        if (!sourceID || sourceID === tile.dataset.projectId || tile.dataset.draggable !== "true") return;
-        const sourceProject = visibleFolders.find((candidate) => projectRecordID(candidate) === sourceID);
-        if (!sourceProject || folderType(sourceProject) !== folderType(project)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-        const bounds = tile.getBoundingClientRect();
-        const horizontalDistance = Math.abs(event.clientX - (bounds.left + (bounds.width / 2)));
-        const verticalDistance = Math.abs(event.clientY - (bounds.top + (bounds.height / 2)));
-        const placeAfter = horizontalDistance >= verticalDistance
-          ? event.clientX >= bounds.left + (bounds.width / 2)
-          : event.clientY >= bounds.top + (bounds.height / 2);
-        clearDropIndicators();
-        tile.classList.add(placeAfter ? "is-drop-after" : "is-drop-before");
-      });
-      tile.addEventListener("drop", (event) => {
-        const sourceID = draggedProjectID || event.dataTransfer.getData("text/plain");
-        if (!sourceID || sourceID === tile.dataset.projectId) return;
-        event.preventDefault();
-        const placeAfter = tile.classList.contains("is-drop-after");
-        const targetID = tile.dataset.projectId || "";
-        clearDropIndicators();
-        if (targetID) void reorderProject(sourceID, targetID, placeAfter);
-      });
-      tile.addEventListener("dragend", () => {
-        draggedProjectID = "";
-        delete tile.dataset.pointerFocus;
-        tile.classList.remove("is-dragging");
-        clearDropIndicators();
-        requestAnimationFrame(() => {
-          tile.dataset.justDragged = "false";
-        });
-      });
-      list.append(tile);
-    });
-    updateSelectionControls();
-    updateCodeFilterMenu(list, instance, {
-      stateKey: "projectsMenuOpen",
-      menuName: "projects",
-      label: projectsMenuLabel
-    });
-  };
-
-  archiveButton.onclick = () => {
-    showingArchived = !showingArchived;
-    instance.projectsArchiveMode = showingArchived;
-    syncProjectModeControls();
-    renderProjectCards();
-    saveWorkspaceState();
-  };
-
-  selectButton.onclick = () => setSelecting(!selecting);
-  cancelSelectionButton.onclick = () => setSelecting(false);
-  archiveSelectedButton.onclick = async () => {
-    const selectedProjects = selectableProjects().filter((project) => selectedProjectIDs.has(projectRecordID(project)));
-    if (!selectedProjects.length) return;
-    selectionBusy = true;
-    updateSelectionControls();
-    if (showingArchived) {
-      for (const project of selectedProjects) await restoreArchivedProject(project);
-      setSelecting(false);
-      return;
-    }
-    const operation = archiveProjects(selectedProjects, { preserveSavedPanes: true });
-    if (!showingArchived) {
-      selecting = false;
-      selectedProjectIDs.clear();
-      renderProjectCards();
-    }
-    const completed = await operation;
-    if (!completed) {
-      selectionBusy = false;
-      updateSelectionControls();
-    }
-  };
-  deleteSelectedButton.onclick = async () => {
-    const selectedProjects = selectableProjects().filter((project) => selectedProjectIDs.has(projectRecordID(project)));
-    if (!selectedProjects.length || selectionBusy) return;
-    selectionBusy = true;
-    updateSelectionControls();
-    const completed = await deleteArchivedProjects(selectedProjects, { preserveSavedPanes: true });
-    if (completed) setSelecting(false);
-    else {
-      selectionBusy = false;
-      updateSelectionControls();
-    }
-  };
-
-  syncProjectModeControls();
-  renderProjectCards();
-}
-
-function annotationEvidenceIsVisible(annotation) {
-  const note = String(annotation?.noteBody || "").trim();
-  const tags = Array.isArray(annotation?.tags) ? annotation.tags : [];
-  return Boolean(note) || tags.some((tag) => String(tag || "").trim());
-}
-
-function consolidatedSavedAnnotations(annotations = [], summary = null) {
-  if (!annotations.length) return [];
-  // This is one synchronous render pass. Read authoritative overlays once, then
-  // index by edition, section and passage; never retain this snapshot across edits.
-  const annotationSnapshot = {
-    localIDs: new Set((state.localAnnotations || []).map((annotation) => String(annotation?.id || ""))),
-    clearRecords: indexBulkClears(currentBulkClearRecords())
-  };
-  const recordsByTarget = new Map();
-  const targetKey = (annotation) => [
-    syncCodeVersion(annotation?.codeVersion),
-    String(annotation?.sectionID || ""),
-    normalizeAnnotationBlockID(annotation?.blockID || annotation?.anchorID || annotation?.contentBlockID)
-  ].join(":");
-  ((summary || currentContentSummary()).annotations || []).forEach((annotation) => {
-    const key = targetKey(annotation);
-    if (!recordsByTarget.has(key)) recordsByTarget.set(key, []);
-    recordsByTarget.get(key).push(annotation);
-  });
-  const latestByTarget = new Map();
-  annotations.forEach((annotation) => {
-    if (!annotation || annotation.deletedAt || !annotation.sectionID) return;
-    const blockID = normalizeAnnotationBlockID(annotation.blockID || annotation.anchorID || annotation.contentBlockID);
-    const key = [syncCodeVersion(annotation.codeVersion), annotation.sectionID, blockID].map(String).join(":");
-    const existing = latestByTarget.get(key);
-    if (!existing || Date.parse(annotation.updatedAt || 0) >= Date.parse(existing.updatedAt || 0)) {
-      latestByTarget.set(key, { ...annotation, blockID, codeVersion: syncCodeVersion(annotation.codeVersion) });
-    }
-  });
-  return Array.from(latestByTarget.entries()).flatMap(([key, annotation]) => {
-    const merged = annotationForTarget(annotation, "", "", {
-      ...annotationSnapshot,
-      annotations: recordsByTarget.get(key) || []
-    });
-    if (!annotationEvidenceIsVisible(merged)) return [];
-    return [{
-      ...annotation,
-      ...merged,
-      blockID: annotation.blockID,
-      codeVersion: annotation.codeVersion,
-      savedColumnKind: "annotation"
-    }];
-  });
-}
-
-function mergeSavedColumnItems(savedItems = [], annotatedItems = []) {
-  const sectionAnnotations = new Map(
-    annotatedItems
-      .filter((item) => !normalizeAnnotationBlockID(item.blockID))
-      .map((item) => [savedEvidenceKey(item), item])
-  );
-  const bookmarkedSectionKeys = new Set(
-    savedItems
-      .filter((item) => !normalizeAnnotationBlockID(item.blockID))
-      .map((item) => savedEvidenceKey(item))
-  );
-  const bookmarks = savedItems.map((item) => {
-    const annotation = normalizeAnnotationBlockID(item.blockID)
-      ? null
-      : sectionAnnotations.get(savedEvidenceKey(item));
-    return {
-      ...item,
-      ...(annotation ? { noteBody: annotation.noteBody, tags: annotation.tags } : {}),
-      savedColumnKind: "bookmark"
-    };
-  });
-  const annotations = annotatedItems.filter((item) =>
-    normalizeAnnotationBlockID(item.blockID) || !bookmarkedSectionKeys.has(savedEvidenceKey(item))
-  );
-  return [...bookmarks, ...annotations];
 }
 
 function savedSectionIsNestedListParagraph(chapter, section) {
@@ -41218,747 +37891,6 @@ async function hydrateSavedColumnItems(items = []) {
       return { ...item, previewText: String(item.previewText || "").replace(/\s+/g, " ").trim().slice(0, 240) };
     }
   }));
-}
-
-function mergeEquivalentSavedColumnRows(items = []) {
-  const normalizedPreview = (item) => String(item?.savedContentComparisonText || item?.previewText || "")
-    .replace(/\s+/g, " ")
-    .replace(/(["“‘])\s+/g, "$1")
-    .replace(/\s+([,.;:!?])/g, "$1")
-    .trim();
-  const targetKey = (item) => [
-    syncCodeVersion(item?.codeVersion),
-    String(item?.sectionID || ""),
-    normalizeAnnotationBlockID(item?.blockID || item?.anchorID || item?.contentBlockID)
-  ].join(":");
-  const bookmarksByTarget = new Map(
-    items
-      .filter((item) => item?.savedColumnKind === "bookmark")
-      .map((item) => [targetKey(item), item])
-  );
-  const mergedAnnotations = new Set();
-
-  items.forEach((item) => {
-    const blockID = normalizeAnnotationBlockID(item?.blockID);
-    if (!blockID || item?.savedColumnKind !== "annotation") return;
-    const bookmark = bookmarksByTarget.get(targetKey(item));
-    const bookmarkPreview = normalizedPreview(bookmark);
-    if (!bookmark || !bookmarkPreview || bookmarkPreview !== normalizedPreview(item)) return;
-    bookmark.annotationBlockID = blockID;
-    bookmark.noteBody = String(item.noteBody || bookmark.noteBody || "").trim();
-    mergedAnnotations.add(item);
-  });
-
-  return items.filter((item) => !mergedAnnotations.has(item));
-}
-
-async function refreshOpenSavedPanes() {
-  const paneIDs = (state.utilityInstances || [])
-    .filter((instance) => instance.key === "saved")
-    .map((instance) => paneIDForUtilityInstance(instance));
-  if (!paneIDs.length) return;
-  await transitionWorkspace("utility", { refreshPaneIDs: paneIDs });
-}
-
-function removeIconSVG() {
-  return `
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 6h18"></path>
-      <path d="M8 6V4h8v2"></path>
-      <path d="M19 6l-1 14H6L5 6"></path>
-      <path d="M10 11v5"></path>
-      <path d="M14 11v5"></path>
-    </svg>
-  `;
-}
-
-function savedItemSelectionID(item) {
-  return String(item?.id || `${item?.sectionID || "section"}:${item?.blockID || ""}`);
-}
-
-function createSavedBulkSelectionController(panel, savedItems, options = {}) {
-  const records = savedItems.filter((item) => item?.sectionID);
-  const recordByID = new Map(records.map((item) => [savedItemSelectionID(item), item]));
-  const orderedIDs = [...recordByID.keys()];
-  const selectedIDs = new Set();
-  const rows = new Map();
-  let active = false;
-  let busy = false;
-
-  const selectButton = panel.querySelector(".saved-evidence-select-toggle");
-  const removeButton = panel.querySelector(".saved-evidence-delete-selection");
-  const cancelButton = panel.querySelector(".saved-evidence-cancel-selection");
-  if (!selectButton || !removeButton || !cancelButton) return null;
-  const researchButton = document.createElement("button");
-  researchButton.type = "button";
-  researchButton.className = "saved-evidence-research-selection";
-  researchButton.textContent = "Ask Assistant";
-  researchButton.hidden = true;
-  cancelButton.before(researchButton);
-  researchButton.addEventListener("click", async () => {
-    if (busy || !selectedIDs.size) return;
-    busy = true;
-    update();
-    try {
-      const passages = [...selectedIDs].map(id => recordByID.get(id)).map(item => ({
-        sectionID: String(item.sectionID),
-        selectedText: String(item.selectedText || item.savedContentComparisonText || item.previewText || item.title || "").trim(),
-        savedItemID: item.savedColumnKind === "bookmark" && !item.projectID ? String(item.id || "") : ""
-      }));
-      if (passages.some(passage => !passage.selectedText)) throw new Error("A selected item has no source text. Open it before starting an Assistant conversation.");
-      await startNewResearchFromSelection({passages,
-        projectID: options.reportProject ? projectDetailKey(projectIdentity(options.reportProject)) : "",
-        originPaneID: panel.dataset.paneId || primarySavedPaneID(), originSurface: "saved"});
-    } catch (error) { await showWebNotice("Could not open Assistant", error.message); }
-    finally { busy = false; update(); }
-  });
-  const projectPicker = document.createElement("select");
-  projectPicker.setAttribute("aria-label", "Add selected evidence to project");
-  projectPicker.hidden = true;
-  const placeholder = new Option("Add to project", "");
-  projectPicker.append(placeholder);
-  const assignmentProjects = activeFolderRecords(currentContentSummary().projects || [])
-    .filter((project) => folderIsProject(project) && !project.sharedOnly);
-  assignmentProjects.forEach((project) => projectPicker.append(new Option(project.name || project.title, projectRecordID(project))));
-  const assignButton = document.createElement("button");
-  assignButton.type = "button";
-  assignButton.className = "saved-inbox-assign-selection";
-  assignButton.setAttribute("aria-label", "Add selected saves to Project");
-  assignButton.setAttribute("aria-haspopup", "menu");
-  assignButton.setAttribute("aria-expanded", "false");
-  assignButton.innerHTML = folderAddIconSVG();
-  if (options.inbox) cancelButton.before(assignButton);
-  else if (options.allowProjectAssignment) cancelButton.before(projectPicker);
-  assignButton.addEventListener("click", () => {
-    if (busy || !selectedIDs.size) return;
-    const selected = [...selectedIDs].map(id => recordByID.get(id));
-    const identity = captureAccountRequest();
-    const workspaceID = activeWorkspaceID;
-    showSectionDetailProjectMenu(panel, selected[0], assignButton, {
-      onAssign: async (project) => {
-        busy = true;
-        update();
-        try {
-          for (const item of selected) {
-            requireCurrentAccountRequest(identity);
-            if (workspaceID !== activeWorkspaceID) throw accountContextChangedError();
-            if (!await persistSectionInProject(project, item)) throw new Error("The passage could not be added. Please try again.");
-          }
-          requireCurrentAccountRequest(identity);
-          if (workspaceID !== activeWorkspaceID) throw accountContextChangedError();
-          setActive(false);
-          await refreshOpenSavedPanes();
-          return { saved: true };
-        } finally { busy = false; update(); }
-      }
-    });
-  });
-  projectPicker.addEventListener("change", async () => {
-    const project = assignmentProjects.find((item) => projectRecordID(item) === projectPicker.value);
-    if (!project || busy || !selectedIDs.size || !options.allowProjectAssignment) return;
-    busy = true;
-    update();
-    try {
-      for (const id of selectedIDs) await persistSectionInProject(project, recordByID.get(id));
-      setActive(false);
-      await refreshOpenSavedPanes();
-    } catch (error) {
-      await showWebNotice("Could not add evidence to project", error.message || "Please try again.");
-    } finally {
-      busy = false;
-      projectPicker.value = "";
-      update();
-    }
-  });
-
-  const update = () => {
-    panel.classList.toggle("is-saved-selecting", active);
-    selectButton.setAttribute("aria-pressed", String(active));
-    const selectedCount = selectedIDs.size;
-    researchButton.hidden = selectedCount === 0;
-    researchButton.disabled = busy || selectedCount === 0;
-    projectPicker.hidden = options.inbox || !options.allowProjectAssignment || selectedCount === 0;
-    assignButton.hidden = !options.inbox || selectedCount === 0;
-    assignButton.disabled = busy;
-    projectPicker.disabled = busy || !assignmentProjects.length;
-    removeButton.hidden = options.inbox || selectedCount === 0;
-    removeButton.title = selectedCount === 1 ? "Delete selected evidence" : `Delete ${selectedCount} selected items`;
-    removeButton.setAttribute("aria-label", removeButton.title);
-    removeButton.disabled = selectedCount === 0 || busy;
-    cancelButton.hidden = !active;
-    cancelButton.disabled = busy;
-    selectButton.disabled = busy;
-    rows.forEach((row, id) => {
-      const selected = selectedIDs.has(id);
-      row.classList.toggle("is-selected", selected);
-      const rowButton = row.querySelector(".saved-section-open");
-      if (active) rowButton?.setAttribute("aria-pressed", String(selected));
-      else rowButton?.removeAttribute("aria-pressed");
-    });
-  };
-
-  const setActive = (nextActive) => {
-    active = nextActive;
-    selectedIDs.clear();
-    update();
-  };
-  const controller = {
-    isActive: () => active,
-    beginRender() {
-      rows.clear();
-    },
-    register(row, item) {
-      const id = savedItemSelectionID(item);
-      if (recordByID.has(id)) recordByID.set(id, item);
-      rows.set(id, row);
-      const indicator = document.createElement("span");
-      indicator.className = "saved-selection-check";
-      indicator.setAttribute("aria-hidden", "true");
-      indicator.innerHTML = selectionIndicatorIconSVG();
-      row.prepend(indicator);
-      const selected = selectedIDs.has(id);
-      row.classList.toggle("is-selected", selected);
-      const rowButton = row.querySelector(".saved-section-open");
-      if (active) rowButton?.setAttribute("aria-pressed", String(selected));
-      else rowButton?.removeAttribute("aria-pressed");
-    },
-    toggle(item) {
-      if (!active || busy) return;
-      const id = savedItemSelectionID(item);
-      if (selectedIDs.has(id)) selectedIDs.delete(id);
-      else selectedIDs.add(id);
-      update();
-    }
-  };
-
-  selectButton.addEventListener("click", () => setActive(!active));
-  cancelButton.addEventListener("click", () => setActive(false));
-  removeButton.addEventListener("click", async () => {
-    const selectedItems = orderedIDs.filter((id) => selectedIDs.has(id)).map((id) => recordByID.get(id));
-    const count = selectedItems.length;
-    if (!count) return;
-    const requestIdentity = captureAccountRequest();
-    const confirmed = await confirmWebWarning(
-      "Delete saved evidence",
-      `Delete ${count} selected ${count === 1 ? "item" : "items"}?${options.removeConfirmationDetail ? `\n\n${options.removeConfirmationDetail}` : ""}`,
-      { confirmLabel: "Delete" }
-    );
-    if (!confirmed) return;
-    requireCurrentAccountRequest(requestIdentity);
-    busy = true;
-    update();
-    let removedCount = 0;
-    try {
-      if (typeof options.removeBatchAction === "function") {
-        removedCount = await options.removeBatchAction(selectedItems, count => { removedCount = count; });
-        requireCurrentAccountRequest(requestIdentity);
-      } else for (const item of selectedItems) {
-        requireCurrentAccountRequest(requestIdentity);
-        const removed = typeof options.removeAction === "function"
-          ? await options.removeAction(item, { confirmedFinalDestinationRemoval: true })
-          : await persistSectionBookmark(item, false, { refreshSavedPanes: false });
-        if (removed === false) continue;
-        removedCount += 1;
-      }
-      await refreshOpenSavedPanes();
-      requireCurrentAccountRequest(requestIdentity);
-      await showWebNotice(
-        "Saved evidence deleted",
-        `${removedCount} saved ${removedCount === 1 ? "item was" : "items were"} deleted.`
-      );
-      await refreshOpenSavedPanes();
-      refreshVisibleSyncedDerivedState();
-      await refreshProjectSourceConsumers();
-    } catch (error) {
-      await showWebNotice(
-        "Could not remove saved items",
-        `${error.message || "The selected saved items could not be removed."} Removed ${removedCount} of ${count}.`
-      );
-      busy = false;
-      update();
-    }
-  });
-  update();
-  return controller;
-}
-
-function folderAddIconSVG() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V4h6l2 3h10v13H3Z"/><path d="M12 10v7m-3.5-3.5h7"/></svg>';
-}
-
-async function addSavedEvidenceToNotebook(anchor, item, projectID = "") {
-  const project = workspaceProject();
-  if (!project || (projectID && researchProjectID(project) !== projectID)) throw new Error("Open this Project before adding its evidence to a Note.");
-  projectID = researchProjectID(project);
-  const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
-  const generation = state.workflowNavigationGeneration || 0;
-  const mount = notebookMounts.get(projectID), target = mount?.insertionTarget?.();
-  const current = () => {
-    const next = mount?.insertionTarget?.();
-    const sameNote = target?.identity ? next?.identity === target.identity : target?.id === next?.id;
-    return anchor.isConnected && isCurrentAccountRequest(identity) && activeWorkspaceID === workspaceID &&
-      generation === (state.workflowNavigationGeneration || 0) && researchProjectID(workspaceProject() || {}) === projectID &&
-      notebookMounts.get(projectID) === mount && sameNote;
-  };
-  const blockID = item.scope === "section" || item.projectSavedScope === "section" ? "" : normalizeAnnotationBlockID(item.blockID || item.anchorID || item.contentBlockID);
-  const detail = { ...item, sectionID: String(item.sectionID), codeVersion: syncCodeVersion(item.codeVersion), blockID };
-  const { chapter, section } = await resolveSavedSectionDetail(detail);
-  if (!current()) return;
-  if (!section || !sectionRecordMatchesRequestedEdition(detail, section)) throw new Error("This saved passage's exact code edition is unavailable.");
-  const source = {
-    codeVersion: detail.codeVersion, codePrefix: detail.codePrefix || section.codePrefix || "BC",
-    sectionID: section.sectionID || section.id, sectionNumber: section.sectionNumber || detail.sectionNumber,
-    title: section.title || detail.title, chapterID: chapter?.id || detail.chapterID || "",
-    chapterNumber: chapter?.chapterNumber || detail.chapterNumber || "", blockID
-  };
-  const selectedText = Array.isArray(item.selectedExcerpts) ? item.selectedExcerpts.at(-1) : "";
-  if (selectedText) return addPassageToNotebook(anchor, source, selectedText, null, {fromEvidence:true});
-  const blocks = blockID
-    ? annotatedBlocksForSection(section).filter(block => normalizeAnnotationBlockID(block.id || block.tableID || block.imageID) === blockID)
-    : section.blocks || [];
-  if (!blocks.length) throw new Error("This saved passage is unavailable. Open its source and try again.");
-  const { exact, blocks: sourceBlocks } = captureCodeBlocksForNotebook(blocks);
-  if (!String(exact || "").trim()) throw new Error("This saved passage has no text to add to a Note.");
-  await addPassageToNotebook(anchor, blockID ? source : {...source, scope: "section"}, exact, sourceBlocks, {fromEvidence:true});
-}
-
-function openSavedEvidenceMenu(row, anchor, menu) {
-  const wasOpen = !menu.hidden;
-  document.querySelectorAll('.saved-evidence-menu:not([hidden])').forEach(existing => existing._close?.(false));
-  if (wasOpen) return;
-  document.querySelector('.column-group-menu')?._close?.(false);
-  const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
-  const generation = state.workflowNavigationGeneration || 0;
-  const current = () => row.isConnected && isCurrentAccountRequest(identity) && activeWorkspaceID === workspaceID &&
-    generation === (state.workflowNavigationGeneration || 0);
-  const controller = new AbortController(), {signal} = controller;
-  const close = (restoreFocus = true) => {
-    controller.abort();
-    menu.hidden = true;
-    menu.classList.remove('column-group-menu');
-    if (row.isConnected) row.append(menu); else menu.remove();
-    anchor.setAttribute('aria-expanded', 'false');
-    if (restoreFocus && anchor.isConnected) anchor.focus({preventScroll:true});
-  };
-  menu._close = close;
-  menu.addEventListener('click', event => {
-    if (!event.target.closest('button')) return;
-    const allowed = current();
-    close(false);
-    if (!allowed) event.stopImmediatePropagation();
-  }, {capture:true, signal});
-  menu.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
-    else if (event.key === 'Tab') close(false);
-    else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-      event.preventDefault();
-      const buttons = [...menu.querySelectorAll('button:not(:disabled)')];
-      const index = buttons.indexOf(document.activeElement);
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
-        (index + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
-      buttons[next]?.focus({preventScroll:true});
-    }
-  }, {signal});
-  document.addEventListener('pointerdown', event => {
-    if (!menu.contains(event.target) && !anchor.contains(event.target)) close(false);
-  }, {signal});
-  document.addEventListener('scroll', event => { if (!menu.contains(event.target)) close(false); }, {capture:true, signal});
-  window.addEventListener('resize', () => close(false), {signal});
-  menu.hidden = false;
-  menu.classList.add('column-group-menu');
-  document.body.append(menu);
-  anchor.setAttribute('aria-expanded', 'true');
-  const rect = anchor.getBoundingClientRect();
-  menu.style.left = `${Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8))}px`;
-  menu.style.top = `${Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - menu.offsetHeight - 8))}px`;
-  menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
-}
-
-function appendSavedEvidenceRow(codeBody, item, paneID, options, annotationSnapshot, openResultKey) {
-  const row = document.createElement("article");
-  row.className = `saved-row saved-section-row code-theme-${codeTheme(item.codePrefix || item.code || "BC")}`;
-  row.dataset.savedEvidenceKey = savedEvidenceKey(item);
-  if (item.isNestedListParagraph) {
-    row.classList.add("is-list-paragraph");
-  }
-  const removableSavedItem = typeof options.removableSavedItems === "function"
-      ? options.removableSavedItems(item)
-      : Boolean(options.removableSavedItems);
-  const selectableSavedItem = removableSavedItem && Boolean(options.selectionController);
-  const openButton = document.createElement("button");
-  openButton.className = "saved-row-button saved-section-open";
-  openButton.type = "button";
-  const sectionNumber = String(item.sectionNumber || item.sectionID || "").trim();
-  const titleText = sectionTitleWithoutNumber({ sectionNumber, title: item.title || "Section" }) || "Section";
-  const heading = document.createElement("span");
-  heading.className = "saved-section-heading";
-  const meta = document.createElement("span");
-  meta.className = "saved-section-meta";
-  const scope = item.evidenceScope || (normalizeAnnotationBlockID(item.blockID) ? "Passage" : "Whole section");
-  meta.textContent = [scope, sectionNumber].filter(Boolean).join(" · ");
-  meta.textContent += ` · ${savedEvidenceEdition(item)}`;
-  if (options.inbox) meta.textContent = `${item.codePrefix || item.code || "BC"} · ${savedEvidenceEdition(item)} · § ${sectionNumber}`;
-  const annotation = annotationForTarget(item, "", "", annotationSnapshot);
-  const notePreview = evidenceCommentsText(item.noteBody || annotation.noteBody || "");
-  const title = document.createElement(item.isNestedListParagraph ? "span" : "strong");
-  title.className = "saved-section-title";
-  title.textContent = titleText;
-  const metaLine = document.createElement("span");
-  metaLine.className = "saved-section-meta-line";
-  const ordinal = resultOrdinal();
-  ordinal.classList.add("saved-evidence-ordinal");
-  metaLine.append(ordinal, meta);
-  heading.append(metaLine, title);
-  openButton.append(heading);
-  if (item.previewText) {
-    const preview = document.createElement("span");
-    preview.className = "saved-paragraph-preview";
-    preview.textContent = item.previewText;
-    markResearchSelectable(preview, {
-      ...item,
-      researchSavedItemID: item.savedColumnKind === "bookmark" && !item.projectID ? item.id : ""
-    });
-    openButton.append(preview);
-  }
-  if (notePreview) {
-    const note = document.createElement("span");
-    note.className = "saved-note-preview";
-    const noteText = document.createElement("span");
-    noteText.className = "saved-note-text";
-    noteText.textContent = notePreview;
-    note.append(noteText);
-    openButton.append(note);
-  }
-  if (options.showProjectContext !== false) {
-    const projectNames = typeof options.projectNamesForItem === "function"
-      ? options.projectNamesForItem(item)
-      : [];
-    if (projectNames.length) {
-      const projectContext = document.createElement("span");
-      projectContext.className = "saved-row-projects";
-      projectContext.textContent = projectNames.join(" · ");
-      openButton.append(projectContext);
-    } else {
-      const unassigned = document.createElement("span");
-      unassigned.className = "saved-row-projects is-unassigned";
-      unassigned.textContent = "Unassigned saves";
-      openButton.append(unassigned);
-    }
-  }
-  const readerItem = item.annotationBlockID ? { ...item, blockID: item.annotationBlockID } : item;
-  openButton.addEventListener("click", () => {
-    if (window.getSelection && String(window.getSelection()).trim()) return;
-    if (options.selectionController?.isActive()) {
-      if (selectableSavedItem) options.selectionController.toggle(item);
-    } else {
-      void openSavedItemInReader(readerItem, paneID, { resultKey: row.dataset.savedEvidenceKey });
-    }
-  });
-  row.append(openButton);
-  if (openResultKey === row.dataset.savedEvidenceKey) setSourceResultRowOpen(openButton, true);
-  if (options.inbox) {
-    const assign = document.createElement("button");
-    assign.type = "button";
-    assign.className = "saved-inbox-assign";
-    assign.setAttribute("aria-label", `Add ${sectionNumber} ${savedEvidenceEdition(item)} to Project`);
-    assign.setAttribute("aria-haspopup", "menu");
-    assign.setAttribute("aria-expanded", "false");
-    assign.innerHTML = folderAddIconSVG();
-    assign.addEventListener("click", () => showSectionDetailProjectMenu(codeBody.closest(".saved-panel"), item, assign));
-    row.append(assign);
-  } else if (!options.selectionController?.isActive()) {
-    const menuButton = document.createElement('button');
-    menuButton.type = 'button';
-    menuButton.className = 'icon-button saved-evidence-menu-button';
-    menuButton.textContent = '⋯';
-    menuButton.setAttribute('aria-label', `Options for ${sectionNumber} ${titleText}`);
-    menuButton.setAttribute('aria-haspopup', 'menu');
-    menuButton.setAttribute('aria-expanded', 'false');
-    row.classList.add('has-evidence-menu');
-    const actions = document.createElement("div");
-    actions.className = 'saved-evidence-menu';
-    actions.hidden = true;
-    actions.setAttribute('role', 'menu');
-    actions.setAttribute('aria-label', `Actions for ${sectionNumber} ${titleText}`);
-    menuButton.addEventListener('click', () => openSavedEvidenceMenu(row, menuButton, actions));
-    if (currentColumnWorkflowView() === "research") {
-      const openNew = document.createElement("button");
-      openNew.type = "button";
-      openNew.textContent = "Open in new Reader";
-      openNew.addEventListener("click", () => void openSavedItemInReader(readerItem, paneID, { forceNewReader: true }));
-      actions.append(openNew);
-    }
-    const researchButton = document.createElement("button");
-    researchButton.type = "button";
-    researchButton.textContent = "Ask Assistant";
-    researchButton.addEventListener("click", async () => {
-      researchButton.disabled = true;
-      try {
-        await startFocusedResearchFromSavedItem(item, options.researchProjectID || "");
-      } catch (error) {
-        researchButton.disabled = false;
-        await showWebNotice(
-          "Could not start Research",
-          error.message || "The saved passage could not be added to a new Research conversation."
-        );
-      }
-    });
-    actions.append(researchButton);
-    if (options.reportProject && !options.reportProject.sharedOnly && hasCapability("notebook")) {
-      const noteButton = document.createElement("button");
-      noteButton.type = "button";
-      noteButton.className = "saved-add-to-note";
-      noteButton.textContent = "Add to note";
-      noteButton.addEventListener("click", async () => {
-        if (noteButton.disabled) return;
-        noteButton.disabled = true;
-        const pending = showNotebookSavedLink(menuButton, null, null, "Adding to note…");
-        try { await addSavedEvidenceToNotebook(menuButton, item, options.researchProjectID || ""); }
-        catch (error) { if (noteButton.isConnected) await showWebNotice("Passage not added", error.message); }
-        finally {
-          pending.remove();
-          if (noteButton.isConnected) noteButton.disabled = false;
-        }
-      });
-      actions.prepend(noteButton);
-    }
-    if (options.reportProject && !options.reportProject.sharedOnly && hasCapability("professional-exports")) {
-      const project = options.reportProject;
-      const projectID = projectDetailKey(projectIdentity(project));
-      const report = reportMembershipIndicator(projectID, "evidence", item, "action");
-      report.addEventListener("click", async () => {
-        report.disabled = true;
-        try {
-          if (await openIncludedSourceReport(report, project)) return;
-          const draft = await addProjectSourcesToReport(project, sources => sources.filter(source => source.kind === "evidence" &&
-            String(source.sectionID) === String(item.sectionID) && source.sourceLibraryVersion === syncCodeVersion(item.codeVersion) &&
-            String(source.selectionBlockID || "") === (item.scope === "section" ? "" : String(item.blockID || "").trim())), {container: row.closest(".workspace-panel")});
-          reportAdditionFeedback(report, draft);
-        } catch (error) {await showWebNotice("Report not opened", error.message);}
-        finally {if (report.isConnected) report.disabled = false;}
-      });
-      actions.append(report);
-    }
-    if (item.savedColumnKind === "bookmark") {
-      const removeItemButton = document.createElement("button");
-      removeItemButton.type = "button";
-      removeItemButton.className = "saved-remove-evidence";
-      removeItemButton.textContent = "Remove";
-      removeItemButton.addEventListener("click", async () => {
-        removeItemButton.disabled = true;
-        row.classList.add("is-removing");
-        const removalAnimation = typeof options.animateSavedItemRemoval === "function"
-          ? options.animateSavedItemRemoval(row)
-          : animateSavedRowRemoval(row);
-        const removed = await persistSectionBookmark(item, false, {
-          undoPaneID: paneID,
-          refreshSavedPanes: false,
-          refreshProjectPanes: false
-        });
-        await removalAnimation;
-        if (removed === false) {
-          await refreshOpenSavedPanes();
-          return;
-        }
-        if (typeof options.onSavedItemRemoved === "function") {
-          await options.onSavedItemRemoved(item);
-        }
-      });
-      actions.append(removeItemButton);
-    }
-    actions.querySelectorAll('button').forEach(button => button.setAttribute('role', 'menuitem'));
-    row.append(menuButton, actions);
-  }
-  if (selectableSavedItem) options.selectionController.register(row, item);
-  codeBody.append(row);
-}
-
-function renderSavedItemsByCode(content, savedItems, paneID = "utility:saved", options = {}) {
-  content.classList.add("saved-evidence-numbered");
-  const refreshOrdinals = () => {
-    let position = 0;
-    content.querySelectorAll(".saved-evidence-ordinal").forEach(ordinal => {
-      const collapsed = ordinal.closest(".saved-code-group")?.classList.contains("is-collapsed");
-      const label = collapsed ? "" : `${++position}.`;
-      if (ordinal.textContent !== label) ordinal.textContent = label;
-    });
-  };
-  // Keep this snapshot local to this synchronous render; later renders must see new edits and clears.
-  const annotationSnapshot = {
-    annotations: currentContentSummary().annotations,
-    localIDs: new Set((state.localAnnotations || []).map((annotation) => String(annotation?.id || ""))),
-    clearRecords: currentBulkClearRecords()
-  };
-  const openResultKey = openSourceResultKey(paneID);
-  if (options.inbox) {
-    savedItems.forEach(item => appendSavedEvidenceRow(content, item, paneID, options, annotationSnapshot, openResultKey));
-    refreshOrdinals();
-    return;
-  }
-  const codeGroups = new Map();
-  savedItems.forEach((item) => {
-    const prefix = item.codePrefix || item.code || "BC";
-    const groupKey = savedCodeGroupKey(item);
-    if (!codeGroups.has(groupKey)) codeGroups.set(groupKey, { prefix, items: [] });
-    codeGroups.get(groupKey).items.push(item);
-  });
-
-  Array.from(codeGroups.entries()).forEach(([groupKey, group]) => {
-    const { prefix, items } = group;
-    const codeGroup = document.createElement("section");
-    codeGroup.className = "saved-code-group";
-    codeGroup.classList.add(`code-theme-${codeTheme(prefix)}`);
-    const collapsedPrefixes = new Set(
-      (Array.isArray(options.collapsedCodePrefixes) ? options.collapsedCodePrefixes : [])
-        .map((value) => String(value || ""))
-        .filter(Boolean)
-    );
-    const codeBody = document.createElement("div");
-    codeBody.className = "saved-code-group-body";
-    codeBody.id = `saved-code-group-${crypto.randomUUID()}`;
-    const codeLabel = document.createElement("button");
-    codeLabel.type = "button";
-    codeLabel.className = "section-label saved-code-label saved-code-toggle";
-    codeLabel.setAttribute("aria-controls", codeBody.id);
-    const codeLabelText = document.createElement("span");
-    const codeLabelName = codeDisplayLabel(prefix, items[0]?.codeVersion || "");
-    const year = savedEvidenceEdition(items[0]).match(/\b(?:19|20)\d{2}\b/)?.[0];
-    codeLabelText.textContent = year && !codeLabelName.includes(year) ? `${codeLabelName} · ${year}` : codeLabelName;
-    const chevron = document.createElement("span");
-    chevron.className = "saved-code-toggle-chevron";
-    chevron.setAttribute("aria-hidden", "true");
-    chevron.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>';
-    codeLabel.append(codeLabelText, chevron);
-    const initiallyCollapsed = collapsedPrefixes.has(groupKey);
-    codeGroup.classList.toggle("is-collapsed", initiallyCollapsed);
-    wireProjectSectionMotion(
-      codeGroup,
-      codeBody,
-      [codeLabel],
-      codeLabelText.textContent,
-      !initiallyCollapsed,
-      {
-        onChange: (expanded) => {
-          const collapsed = !expanded;
-          codeGroup.classList.toggle("is-collapsed", collapsed);
-          refreshOrdinals();
-          if (typeof options.onCodeGroupToggle === "function") {
-            options.onCodeGroupToggle(groupKey, collapsed);
-          }
-        }
-      }
-    );
-    codeGroup.append(codeLabel, codeBody);
-
-    const orderedItems = options.preserveOrder ? [...items] : [...items].sort((left, right) => {
-      const chapterOrder = String(left.chapterNumber || left.chapterID || "").localeCompare(
-        String(right.chapterNumber || right.chapterID || ""),
-        undefined,
-        { numeric: true, sensitivity: "base" }
-      );
-      if (chapterOrder) return chapterOrder;
-      const sectionOrder = String(left.sectionNumber || left.sectionID || "").localeCompare(
-        String(right.sectionNumber || right.sectionID || ""),
-        undefined,
-        { numeric: true, sensitivity: "base" }
-      );
-      if (sectionOrder) return sectionOrder;
-      const leftIsParagraph = Boolean(normalizeAnnotationBlockID(left.blockID));
-      const rightIsParagraph = Boolean(normalizeAnnotationBlockID(right.blockID));
-      if (leftIsParagraph !== rightIsParagraph) return leftIsParagraph ? 1 : -1;
-      return String(left.blockID || left.id || "").localeCompare(String(right.blockID || right.id || ""));
-    });
-    const renderEntries = [];
-    if (options.showChapterHeaders) {
-      const chapterGroups = new Map();
-      orderedItems.forEach((item) => {
-        const chapterKey = String(item.chapterNumber || item.chapterID || "");
-        if (!chapterGroups.has(chapterKey)) chapterGroups.set(chapterKey, []);
-        chapterGroups.get(chapterKey).push(item);
-      });
-      chapterGroups.forEach((chapterItems, chapterKey) => {
-        renderEntries.push({ kind: "chapter", chapterKey, item: chapterItems[0] });
-        chapterItems.forEach((item) => renderEntries.push({ kind: "item", item }));
-      });
-    } else {
-      orderedItems.forEach((item) => renderEntries.push({ kind: "item", item }));
-    }
-    renderEntries.forEach((entry) => {
-      if (entry.kind === "chapter") {
-        const chapterHeader = document.createElement("div");
-        chapterHeader.className = "saved-chapter-header";
-        const chapterNumber = document.createElement("strong");
-        chapterNumber.textContent = entry.item.chapterNumber ? `Chapter ${entry.item.chapterNumber}` : "Chapter";
-        const chapterTitle = document.createElement("span");
-        const normalizedChapterTitle = String(entry.item.chapterTitle || "")
-          .replace(/^\s*chapter\s+\S+\s*[:—-]?\s*/i, "")
-          .trim();
-        chapterTitle.textContent = normalizedChapterTitle;
-        chapterHeader.append(chapterNumber);
-        if (normalizedChapterTitle) chapterHeader.append(chapterTitle);
-        codeBody.append(chapterHeader);
-        return;
-      }
-      appendSavedEvidenceRow(codeBody, entry.item, paneID, options, annotationSnapshot, openResultKey);
-    });
-
-    content.append(codeGroup);
-  });
-  refreshOrdinals();
-}
-
-async function animateSavedRowRemoval(row) {
-  if (!row?.isConnected) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof row.animate !== "function") {
-    row.remove();
-    return;
-  }
-  const height = row.getBoundingClientRect().height;
-  row.style.overflow = "hidden";
-  const animation = row.animate([
-    { height: `${height}px`, opacity: 1, transform: "translateY(0)" },
-    { height: "0px", opacity: 0, transform: "translateY(-6px)" }
-  ], {
-    duration: 220,
-    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-    fill: "forwards"
-  });
-  try {
-    await animation.finished;
-  } catch {
-    // A panel refresh may replace the row before its local animation finishes.
-  }
-  row.remove();
-}
-
-function appendSectionLabel(container, label) {
-  const element = document.createElement("p");
-  element.className = "section-label";
-  element.textContent = label;
-  container.append(element);
-}
-
-function appendMutedRow(container, title, message) {
-  const row = document.createElement("article");
-  row.className = "saved-row";
-  const heading = document.createElement("strong");
-  heading.textContent = title;
-  const body = document.createElement("span");
-  body.textContent = message;
-  row.append(heading);
-  if (message) row.append(body);
-  container.append(row);
-}
-
-function appendEmptySaved(container, title, message) {
-  const wrapper = document.createElement("section");
-  wrapper.className = "reader-empty";
-  const heading = document.createElement("h3");
-  heading.textContent = title;
-  const paragraph = document.createElement("p");
-  paragraph.textContent = message;
-  wrapper.append(heading, paragraph);
-  container.append(wrapper);
 }
 
 async function showPublicCitation(sectionID, sharedURL) {
@@ -42593,25 +38525,6 @@ async function openSavedItemInReader(item, savedPaneID, { forceNewReader = false
   } finally {
     if (savedItemOpeningAttempts.get(savedPaneID) === attempt) savedItemOpeningAttempts.delete(savedPaneID);
   }
-}
-
-async function startFocusedResearchFromSavedItem(item, projectID = "") {
-  const sectionID = String(item?.sectionID || item?.id || "").trim();
-  const selectedExcerpt = Array.isArray(item?.selectedExcerpts) ? item.selectedExcerpts.at(-1) : "";
-  const selectedText = String(item?.selectedText || selectedExcerpt ||
-    item?.savedContentComparisonText || item?.previewText || item?.title || "").trim();
-  if (!sectionID || !selectedText) throw new Error("This saved passage does not have enough source text for Research.");
-  // Project evidence rows are projectSection records, not savedItem records.
-  // Reader rebinds their exact passage; only real bookmarks carry a savedItem ID.
-  const savedItemID = item?.savedColumnKind === "bookmark" && !item.projectID ? String(item.id || "") : "";
-  return startNewResearchFromSelection({
-    sectionID,
-    selectedText,
-    savedItemID,
-    projectID: String(projectID || "").trim(),
-    originPaneID: primarySavedPaneID(),
-    originSurface: "saved"
-  });
 }
 
 function settingsSavedContentForSummary(summary = currentContentSummary()) {
@@ -45532,6 +41445,7 @@ async function restoreSavedColumnGroup(groupID) {
     } else if (column.kind === 'utility' || column.kind === 'research') {
       // Legacy singleton Research becomes an owned instance, never the current ungrouped Research.
       const instance = column.kind === 'research' ? newUtilityInstance('analysis', column.value) : column.value;
+      if (!instance || !["search", "analysis"].includes(instance.key)) continue;
       state.utilityInstances.push(instance);
       id = paneIDForUtilityInstance(instance);
       if (column.draft !== undefined) researchNewChatDrafts.set(id, column.draft);
@@ -50873,11 +46787,6 @@ function renderCodeQuestionShellChrome() {
   if (project) ensureCodeQuestionShellForProject(project);
   document.querySelector(".code-decision-context-bar")?.remove();
   document.querySelector(".code-question-stage-control")?.remove();
-  // Preserve the Evidence destination label when the Code Question shell is active.
-  if (toggleSavedButton) {
-    toggleSavedButton.setAttribute("aria-label", "Evidence");
-    toggleSavedButton.title = "Evidence";
-  }
 }
 
 // Render entry points resolve once ordered shells are mounted. Navigation that
@@ -51001,7 +46910,6 @@ function workspaceAccessGateForRender(options = {}) {
         if (!["verified", "permitted-offline"].includes(phase)) return "unavailable";
         reconcileProjectWorkspaces();
         if (!current()) return "unavailable";
-        (state.utilityInstances || []).filter((item) => item.key === "saved").forEach(scopeSavedInstanceToWorkspace);
         closeDeletedProjectDetails();
         enforceReaderPlanLimit();
         return phase;
@@ -51029,12 +46937,9 @@ function workspaceAccessGateForRender(options = {}) {
 }
 
 function maskUnverifiedWorkspacePane(panel) {
-  panel.querySelectorAll(".inline-bookmark-toggle, .search-result-save").forEach((control) => {
+  panel.querySelectorAll(".inline-note-toggle").forEach(control => {
     control.hidden = true;
     control.disabled = true;
-    control.classList.remove("is-saved");
-    control.removeAttribute("title");
-    control.removeAttribute("aria-label");
   });
   panel.querySelectorAll(".reader-section-project-context, .search-recent-popover").forEach((host) => {
     clear(host);
@@ -51368,12 +47273,14 @@ function workspacePaneDescriptors(options = {}) {
   }
   if (state.utilities.archive) add("utility:archive", "Archive", renderArchive, closeArchiveColumn);
   for (const instance of state.utilityInstances || []) {
-    const savedFoundationScope = instance.key === "saved" && hasCapability("saved-work") ? foundationScope : null;
-    savedFoundationScope?.register(paneIDForUtilityInstance(instance));
-    if (instance.key !== "sdc") add(paneIDForUtilityInstance(instance), ({ search: "Search", saved: "Evidence", analysis: "Assistant" }[instance.key] || "Column"),
-      (signal) => renderUtilityInstance(instance, { accessGate: options.accessGate, foundationScope: savedFoundationScope, signal, researchConversation:options.researchConversation }), () => closeUtilityInstance(instance),
-      { foundationScope: savedFoundationScope, deferredFoundationRelease: Boolean(savedFoundationScope), publicContent: instance.key === "search", identity: instance.key === "analysis"
-        ? researchAssistantContentIdentity(instance) : JSON.stringify([instance.id, instance.key, instance.projectID || "", instance.conversationID || ""]) });
+    if (instance.key !== "search" && instance.key !== "analysis") continue;
+    add(paneIDForUtilityInstance(instance), instance.key === "search" ? "Search" : "Assistant",
+      signal => renderUtilityInstance(instance, { accessGate: options.accessGate, signal, researchConversation: options.researchConversation }),
+      () => closeUtilityInstance(instance), {
+        publicContent: instance.key === "search",
+        identity: instance.key === "analysis" ? researchAssistantContentIdentity(instance) :
+          JSON.stringify([instance.id, instance.key, instance.projectID || "", instance.conversationID || ""])
+      });
   }
   if (state.utilities.analysis || researchConversationPaneIsOpen()) add("utility:analysis", "Assistant", () => renderResearch("utility:analysis", {conversation:options.researchConversation}), closeResearchWorkspace,
     { identity: researchAssistantContentIdentity() });
@@ -51540,7 +47447,6 @@ async function renderWorkspace(options = {}) {
     reconcileProjectWorkspaces();
     accessGate = workspaceAccessGateForRender();
     enforceProjectRequiredWorkspace();
-    (state.utilityInstances || []).filter((item) => item.key === "saved").forEach(scopeSavedInstanceToWorkspace);
     enforceReaderPlanLimit();
     closeDeletedProjectDetails();
     renderCodeQuestionShellChrome();
@@ -51595,6 +47501,7 @@ async function transitionWorkspace(mode = "default", options = {}) {
 }
 
 async function toggleUtilityPane(key) {
+  if (key === "saved") return false;
   if (!isProAccount() && key !== "settings") return false;
   if (key === "settings") { toggleAccountDialog(); return; }
   if (notifyProjectRequiredForColumn()) return false;
@@ -51609,7 +47516,6 @@ async function toggleUtilityPane(key) {
     state.utilities[key] = false;
     state.paneWeights[paneID] = defaultPaneWidthForID(paneID);
     appendPaneIfMissing(paneID);
-    if (key === "saved" && currentColumnWorkflowView() === "notebook") placeEvidenceBeforeNotebook(paneID);
     if (key === "search") {
       await transitionWorkspace("utility", { deferStateSave: true });
     } else {
@@ -51758,14 +47664,13 @@ async function closeAllColumns() {
 }
 
 async function focusUtility(key, selector = "") {
+  if (key === "saved") return false;
   if (!isProAccount() && key !== "settings") return false;
   if (key === "settings") { if (!document.querySelector(".account-dialog")) toggleAccountDialog(); return; }
   if (notifyProjectRequiredForColumn()) return false;
-  if (key === 'saved' && currentColumnWorkflowView() === 'notebook') return toggleNotebookEvidence({toggle:false});
   let paneID = "";
   if (repeatableUtilityKeys.has(key)) {
-    let instance = (state.utilityInstances || []).find((item) => item.key === key &&
-      (key !== "saved" || !workspaceProject() || !item.unassignedInbox));
+    let instance = (state.utilityInstances || []).find((item) => item.key === key);
     if (!instance) {
       await toggleUtilityPane(key);
       instance = (state.utilityInstances || []).find((item) => item.key === key);
@@ -51776,10 +47681,6 @@ async function focusUtility(key, selector = "") {
     paneID = `utility:${key}`;
   }
   if (!paneID) return;
-  if (key === "saved" && !workflowPaneIsVisible(paneID)) {
-    state.workflowMembership = linkPaneToView(state.workflowMembership, paneID, "research");
-    await transitionWorkspace("utility");
-  }
   scrollPaneIntoView(paneID);
   if (!await whenWorkspacePaneReady(paneID)) return;
   if (key === "analysis") startProjectArtifactCheckpointLoop({ immediate: true });
@@ -51830,13 +47731,9 @@ async function focusRecentUtilityColumn(key) {
   const instance = instances.find((item) => paneIDForUtilityInstance(item) === recent) || instances.at(-1);
   if (!instance) {
     if (key === "analysis" && state.utilities.analysis) return focusUtility(key);
-    return key === "saved" ? focusUtility("saved") : key === "search" ? openNewSearchColumn() : openNewResearchColumn();
+    return key === "search" ? openNewSearchColumn() : openNewResearchColumn();
   }
   const paneID = paneIDForUtilityInstance(instance);
-  if (key === "saved" && placeEvidenceBeforeNotebook(paneID)) {
-    saveWorkspaceState();
-    await transitionWorkspace("utility");
-  }
   rememberUtilityColumn(paneID);
   if (!await whenWorkspacePaneReady(paneID)) return;
   const panel = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(paneID)}"]`);
@@ -51848,25 +47745,6 @@ async function focusRecentUtilityColumn(key) {
   panel.querySelector('.search-input, .research-question-input, .research-conversation-open, button')?.focus({ preventScroll: true });
 }
 
-async function toggleNotebookEvidence({toggle = true} = {}) {
-  if (!isProAccount() || notifyProjectRequiredForColumn()) return false;
-  const instance = (state.utilityInstances || []).find(item => item.key === 'saved' && !item.unassignedInbox);
-  if (toggle && instance && !state.notebookEvidenceHidden) {
-    state.notebookEvidenceHidden = true;
-    saveWorkspaceState();
-    await transitionWorkspace('utility');
-    return true;
-  }
-  activateNotebookReference('evidence');
-  if (!instance) return toggleUtilityPane('saved');
-  const paneID = paneIDForUtilityInstance(instance);
-  placeEvidenceBeforeNotebook(paneID);
-  saveWorkspaceState();
-  await transitionWorkspace('utility');
-  if (await whenWorkspacePaneReady(paneID) && currentColumnWorkflowView() === 'notebook' && !state.notebookEvidenceHidden)
-    scrollPaneIntoView(paneID);
-  return true;
-}
 
 function workspaceCommandDefinitions() {
   if (!isProAccount()) return [
@@ -51888,7 +47766,6 @@ function workspaceCommandDefinitions() {
     ...(!readerColumnLimitReached()
       ? [{ label: "New Reader", hint: "Open another code column", run: () => readerToolbarButtonForCurrentView().click() }]
       : []),
-    { label: "Open Evidence and Projects", hint: "Review saved work and organize projects", run: () => focusUtility("saved") },
     { label: "Open Settings", hint: "Account, library, offline, and data recovery", run: () => focusUtility("settings") },
     { label: "Reset Layout", hint: "Restore default column sizes and order", run: () => resetVisibleColumnWidths() },
     ...(defaultActivePaneIDs().some(workflowPaneIsVisible)
@@ -52039,7 +47916,7 @@ function bindImmediateUtilityControls() {
     move: moveWorkspaceColumnShortcut,
     preview: previewWorkspaceColumnShortcut, cancelPreview: clearDragPreviewOrder, renderIcon: prependWorkspaceButtonIcon,
     columnOrder: activePaneIDs,
-    tools: [{button:toggleSearchButton,key:'search'}, {button:toggleSavedButton,key:'saved'},
+    tools: [{button:toggleSearchButton,key:'search'},
       {button:toggleAnalysisButton,key:'analysis'}, {button:toggleCalculatorButton,key:'calculator'},
       {button:toggleNotebookButton,key:'notes'},
       {button:toggleReportButton,key:'report'}]
@@ -52116,9 +47993,6 @@ function bindImmediateUtilityControls() {
     toggleCalculatorButton.dataset.coldStartBound = "true";
     toggleCalculatorButton.addEventListener("click", () => void openCalculatorColumn());
   }
-  if (toggleSavedButton.dataset.coldStartBound === "true") return;
-  toggleSavedButton.dataset.coldStartBound = "true";
-  toggleSavedButton.addEventListener("click", () => void focusUtility("saved"));
 }
 
 function refreshVisibleReaderTrust() {

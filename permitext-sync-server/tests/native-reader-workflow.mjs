@@ -20,13 +20,8 @@ assert.match(methods,/owner.readerSaveDestinationChoice/, 'Reader uses the expli
 assert.match(model,/readerSaveDestinationChoice = NativeReaderSaveDestination\.load\(accountID: signedInAccount\?\.appUserID/);
 assert.match(model,/readerSaveDestinationChoice = sharedLibrary\.readerSaveDestinationChoice/);
 assert.match(model,/self.readerSaveDestinationChoice = NativeReaderSaveDestination\.load\(accountID: loadedSignedInAccount\?\.appUserID/);
-assert.match(reader,/ReaderCurrentSectionBookmarkButton\(sectionID: sectionID/);
-assert.match(chapter,/toggleReaderDestinationSave\(sectionID: sectionID\)/);
-assert.doesNotMatch(chapter,/showsSavedFollowUp/, 'Successful save never presents a blocking follow-up alert');
-assert.match(chapter,/showBookmarkConfirmation\("Saved to /, 'Transient confirmation still names the explicit destination');
-assert.match(chapter,/if let sectionID, library.isBookmarked\(sectionID: sectionID\) \{\s*Divider\(\)\s*Button\("Add to Projects"\) \{ openFolderPicker\(\) \}/,
- 'Already saved passages retain deliberate additional Project assignment in the context menu');
-assert.match(chapter,/memberFolderIDs: Set\(library.folderMembership\[sectionID\] \?\? \[\]\)/, 'Secondary assignment retains current memberships');
+assert.match(chapter,/NotebookSourceHandoffSheet\(section: handoff/);
+assert.doesNotMatch(chapter,/toggleReaderDestinationSave\(/);
 assert.doesNotMatch(browse,/ReaderProjectMenu\(\)/, 'Reader stays within the Project selected by the workspace');
 assert.match(app,/onOpenProject: \{ library.openProjectWorkspace\(\$0\) \}/);
 assert.match(app,/\.fullScreenCover\(item: projectDestination\)/);

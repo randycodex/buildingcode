@@ -2034,7 +2034,7 @@ private struct NativeProjectSearchView: View {
                     }
                 }
                 if !evidence.isEmpty {
-                    Text("Evidence").font(.headline).accessibilityAddTraits(.isHeader)
+                    Text("Saved passages").font(.headline).accessibilityAddTraits(.isHeader)
                     ForEach(evidence, id: \.self) { item in
                         result(title: "§ \(item.sectionNumber) · \(item.displayTitle)", text: evidenceText(item)) {
                             openedEvidence = item
@@ -2152,7 +2152,7 @@ private struct ProjectSearchNotebookDestination: View {
         let evidence = library.bookmarks(inFolder: project.id).map { bookmark in
             NativeNotebookReferenceCandidate(kind: "canonicalSection", referenceID: String(bookmark.id),
                 label: "\(bookmark.codeSectionName) · § \(bookmark.sectionNumber) · \(bookmark.displayTitle)",
-                detail: "Saved Evidence", sectionID: String(bookmark.id), codeVersion: bookmark.codeVersion)
+                detail: "Saved passage", sectionID: String(bookmark.id), codeVersion: bookmark.codeVersion)
         }
         ProjectNotebookView(projectID: projectID, projectName: project.name, accentColor: Color(uiColor: library.accentColor()),
                             referenceCandidates: evidence + research, initialCardID: noteID)
