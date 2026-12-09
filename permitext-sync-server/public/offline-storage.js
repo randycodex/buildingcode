@@ -25,7 +25,7 @@ const reportDraftsStoreName = "report-drafts";
 const notebookProjectsStoreName = "notebook-projects";
 const deletedAccountsStoreName = "deleted-accounts";
 const activeLibraryKey = "active-library";
-const shellCacheName = "permitext-pro-shell-v2781";
+const shellCacheName = "permitext-pro-shell-v2782";
 const shellAssetVersion = "20261025-workspace-chrome-v1379";
 const offlineAssetVersion = "20260901-2014-code-assets-v15";
 const offlineAssetCacheName = `permitext-pro-code-assets-${offlineAssetVersion}`;
@@ -111,7 +111,7 @@ const shellURLs = [
   "/web/return-sync.js?v=1",
   "/web/project-update-policy.js?v=2",
   "/web/project-fact-edits.js?v=1",
-  "/web/web-client-version.js?v=20261209-evidence-retirement-v2781",
+  "/web/web-client-version.js?v=20261209-project-search-field-v2782",
   "/web/web-app-update.js?v=20261206-homepage-brand-v2770",
   "/web/research-delete-controls.js?v=15",
   "/web/assistant-composer-hint.js?v=2",
@@ -136,21 +136,21 @@ const shellURLs = [
   "/",
   "/marketing/home-intro.js",
   "/marketing/home.js?v=20261208-gallery-loading",
-  "/web/manifest.webmanifest?v=20261209-evidence-retirement-v2781",
+  "/web/manifest.webmanifest?v=20261209-project-search-field-v2782",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
-  "/web/styles.css?v=20261209-evidence-retirement-v2781",
+  "/web/styles.css?v=20261209-project-search-field-v2782",
   "/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0",
   "/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0",
   "/web/fonts/source-serif-4-latin-wght-normal.woff2",
   "/web/fonts/source-serif-4-latin-wght-italic.woff2",
-  "/web/app.js?v=20261209-evidence-retirement-v2781",
-  "/web/settings-copy.js?v=20261209-evidence-retirement-v2781",
+  "/web/app.js?v=20261209-project-search-field-v2782",
+  "/web/settings-copy.js?v=20261209-project-search-field-v2782",
   "/web/project-artifact-checkpoints.js?v=20260817-research-live-sync-v3",
   "/web/research-progress.js?v=20261005-natural-recovery-v127",
   "/web/research-failure-recovery.js?v=20261005-natural-recovery-v4",
   "/web/client-reliability.js?v=20260923-request-cancellation-v2",
-  "/web/offline-storage.js?v=20261209-evidence-retirement-v2781",
+  "/web/offline-storage.js?v=20261209-project-search-field-v2782",
   "/web/research-intent-state.js?v=20261010-project-message-timeout-v780",
   "/web/sync-conflict-resolution.js?v=20260914-question-opt-in-v2",
   "/web/column-expansion.js?v=20261111-selective-menus-v3",

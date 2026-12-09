@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-evidence-retirement-v2781";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-project-search-field-v2782";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-evidence-retirement-v2781";
+} from "./settings-copy.js?v=20261209-project-search-field-v2782";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-evidence-retirement-v2781";
+} from "./offline-storage.js?v=20261209-project-search-field-v2782";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8373,7 +8373,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-evidence-retirement-v2781");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-project-search-field-v2782");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -22087,6 +22087,8 @@ function syncNotebookTableLayout(root) {
 }
 
 
+const searchInputDebounceMs = 250;
+
 function installSearchQueryInputHandlers(panel, searchInstance, input, paneID) {
   const identity = captureAccountRequest();
   const workspaceID = activeWorkspaceID;
@@ -22102,7 +22104,7 @@ function installSearchQueryInputHandlers(panel, searchInstance, input, paneID) {
     if (composing || event.isComposing) return;
     searchTimers.set(paneID, setTimeout(() => {
       if (current() && panel.isConnected) void renderSearchResults(panel, searchInstance);
-    }, 250));
+    }, searchInputDebounceMs));
     setSearchRecentPopoverOpen(panel, !searchInstance.query.trim());
   };
   input.addEventListener("compositionstart", () => {
@@ -22137,10 +22139,19 @@ function installSearchQueryInputHandlers(panel, searchInstance, input, paneID) {
 
 function installProjectSearch(panel, paneID) {
   const controls = panel.querySelector(".search-domain");
+  const form = panel.querySelector(".project-search-dock");
   const projectPane = panel.querySelector(".project-search");
-  if (!controls || !projectPane) return;
-  const form = projectPane.querySelector("form");
-  const input = form.querySelector("input");
+  const codeField = panel.querySelector(".search-dock > .search-box");
+  if (!controls || !form || !projectPane || !codeField) return;
+  const field = codeField.cloneNode(true);
+  const input = field.querySelector(".search-input");
+  const clearButton = field.querySelector(".search-clear-button");
+  field.querySelector("span").textContent = "Search project";
+  input.classList.add("project-search-input");
+  input.setAttribute("aria-label", "Search project");
+  input.placeholder = "Search project";
+  input.maxLength = 200;
+  form.append(field);
   const status = projectPane.querySelector("[role=status]");
   const results = projectPane.querySelector(".project-search-results");
   const codes = controls.querySelector('[data-search-domain="codes"]');
@@ -22148,17 +22159,22 @@ function installProjectSearch(panel, paneID) {
   const identity = captureAccountRequest();
   const workspaceID = activeWorkspaceID;
   let generation = 0;
+  let timer;
+  let composing = false;
   const projectAvailable = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID &&
     Boolean(activeAccount() && workspaceProject()) && workspacePrivatePresentationAllowed() &&
     (!panel.__workspaceAccessGate || panel.__workspaceAccessGate.allowed) &&
     hasCapability("projects");
   const reset = () => {
+    clearTimeout(timer);
     generation++;
+    clearButton.hidden = !input.value.trim();
     status.textContent = "";
     results.replaceChildren();
   };
   const select = (projectSelected) => {
     reset();
+    form.hidden = !projectSelected;
     projectPane.hidden = !projectSelected;
     panel.classList.toggle("is-project-search", projectSelected);
     projectButton.setAttribute("aria-pressed", String(projectSelected));
@@ -22167,23 +22183,29 @@ function installProjectSearch(panel, paneID) {
   const syncAccess = () => {
     controls.hidden = !projectAvailable();
     if (controls.hidden) {
-      select(false);
       input.value = "";
+      select(false);
     }
   };
   codes.addEventListener("click", () => {
     select(false);
-    panel.querySelector(".search-input").focus();
+    codeField.querySelector(".search-input").focus();
   });
   projectButton.addEventListener("click", () => {
     if (!projectAvailable()) return;
-    select(true);
+    if (projectPane.hidden) {
+      select(true);
+      scheduleSearch();
+    }
     input.focus();
   });
-  input.addEventListener("input", reset);
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!projectAvailable() || projectPane.hidden) return;
+  clearButton.addEventListener("click", () => {
+    input.value = "";
+    reset();
+    input.focus();
+  });
+  const search = async () => {
+    if (!panel.isConnected || !projectAvailable() || projectPane.hidden) return;
     reset();
     const query = input.value.trim();
     if (query.length < 2) {
@@ -22259,6 +22281,24 @@ function installProjectSearch(panel, paneID) {
     });
     status.textContent = unavailable.length ? `${unavailable.join(" and ")} could not be searched.`
       : count === 0 ? "No matches in this project." : "";
+  };
+  const scheduleSearch = (event = {}) => {
+    reset();
+    if (composing || event.isComposing || input.value.trim().length < 2) return;
+    timer = setTimeout(() => void search(), searchInputDebounceMs);
+  };
+  input.addEventListener("compositionstart", () => {
+    composing = true;
+    reset();
+  });
+  input.addEventListener("compositionend", () => {
+    composing = false;
+    scheduleSearch();
+  });
+  input.addEventListener("input", scheduleSearch);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!composing) void search();
   });
   syncAccess();
   if (panel.__workspaceAccessGate) subscribeWorkspaceNodeAccess(controls, panel.__workspaceAccessGate, syncAccess, panel);

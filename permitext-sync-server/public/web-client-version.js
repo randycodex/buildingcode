@@ -1,4 +1,4 @@
-export const webAppVersion = "20261209-evidence-retirement-v2781";
+export const webAppVersion = "20261209-project-search-field-v2782";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";

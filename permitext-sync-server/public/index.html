@@ -23,17 +23,17 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
-    <link rel="manifest" href="/web/manifest.webmanifest?v=20261209-evidence-retirement-v2781">
+    <link rel="manifest" href="/web/manifest.webmanifest?v=20261209-project-search-field-v2782">
     <link rel="apple-touch-icon" href="/web/icons/permitext-192.png">
     <link rel="preload" href="/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/web/workspace-entry.css?v=1">
     <link rel="preload" as="style" data-workspace-style href="/web/reader-definition-popover.css?v=20261018-definition-theme-v90" media="not all and (max-width: 767px) and (pointer: coarse)">
-    <link rel="preload" as="style" data-workspace-style href="/web/styles.css?v=20261209-evidence-retirement-v2781" media="not all and (max-width: 767px) and (pointer: coarse)">
+    <link rel="preload" as="style" data-workspace-style href="/web/styles.css?v=20261209-project-search-field-v2782" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/document-layout.css?v=29" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/research-v2.css?v=78" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/reader-shortcuts.css?v=35" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/workspace-fields.css?v=9" media="not all and (max-width: 767px) and (pointer: coarse)">
-    <link rel="modulepreload" href="/web/app.js?v=20261209-evidence-retirement-v2781" media="not all and (max-width: 767px) and (pointer: coarse)">
+    <link rel="modulepreload" href="/web/app.js?v=20261209-project-search-field-v2782" media="not all and (max-width: 767px) and (pointer: coarse)">
     <script defer src="/web/workspace-entry.js?v=1"></script>
   </head>
   <body>
@@ -339,11 +339,8 @@
         <div class="search-results-viewport">
           <section class="search-results"></section>
         </div>
+        <form class="search-dock project-search-dock" aria-label="Search project" hidden></form>
         <section class="project-search" aria-label="Search project" hidden>
-          <form>
-            <input class="project-search-input" type="search" aria-label="Search project" placeholder="Search notes, Assistant, and evidence" maxlength="200" autocomplete="off">
-            <button class="ghost-button" type="submit">Search</button>
-          </form>
           <p class="project-search-status" role="status"></p>
           <div class="project-search-results"></div>
         </section>
@@ -574,7 +571,7 @@
 
     <script src="/web/analytics.js?v=20261208-privacy-analytics-v2" type="module"></script>
     <template id="workspace-entry-module">
-      <script src="/web/app.js?v=20261209-evidence-retirement-v2781" type="module"></script>
+      <script src="/web/app.js?v=20261209-project-search-field-v2782" type="module"></script>
     </template>
   </body>
 </html>
