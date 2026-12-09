@@ -85,10 +85,8 @@ for (const [mode, tokens] of [["light", lightTokens], ["dark", darkTokens]]) {
 assert(contrastRatio("#0d0d0f", cssToken(lightTokens, "ios-accent-building")) >= 4.5);
 assert(contrastRatio("#0d0d0f", cssToken(darkTokens, "ios-accent-building")) >= 4.5);
 
-await import("./bookmark-action-scope.mjs");
-assert.match(webClient, /bookmarkActionLabel\(saved\)/);
-assert.match(webClient, /message\.textContent = `\$\{savedScope\} saved to Evidence`/);
-assert.match(webClient, /projectButton\.textContent = "Add to Project"/);
+assert.match(webClient, /function setResearchNoteActionLabel\(button, note\) \{[^}]*'Add whole section to' : 'Add to'/);
+assert.match(webClient, /button\.setAttribute\('aria-label', label\);/);
 assert.match(webClient, /createReportRailTitle\(reportsTitle, 'Reports'\)/);
 assert.doesNotMatch(webClient, /title\.textContent = "Report exports"/);
 // Web bulk deletion is recoverable Trash; native labels remain a separate contract.
@@ -99,21 +97,10 @@ assert.doesNotMatch(webIndex, /Clear All Bookmarks/);
 
 assert.match(permitextApp, /\.accessibilityLabel\("Saved"\)/);
 assert.doesNotMatch(permitextApp, /Text\("Projects"\)/);
-const library = await readFile(new URL("NYC CC APP/permitext/ViewModels/CodeLibraryViewModel.swift", repositoryRoot), "utf8");
-assert.match(chapterReader, /library\.readerSaveActionLabel\(sectionID:/);
-assert.match(chapterReader, /displayedIsBookmarked = library\.toggleReaderDestinationSave\(sectionID: sectionID\)/);
-assert.match(library, /saved \? "Remove from Project: /);
-assert.match(library, /return "Choose a Project to save passage"/);
-assert.match(chapterReader, /ToolbarActionIcon\(systemImage: displayedIsBookmarked \? "bookmark.fill" : "bookmark"\)/);
-assert.match(chapterReader, /\.foregroundStyle\(displayedIsBookmarked \? accentColor : Color\.secondary\)/);
-assert.match(chapterReader, /\.accessibilityValue\([^\n]*displayedIsBookmarked[^\n]*readerSaveDestinationName/);
-assert.match(chapterReader, /showBookmarkConfirmation\("Saved to /);
-assert.match(chapterReader, /UINotificationFeedbackGenerator\(\)\.notificationOccurred\(\.success\)/);
-assert.doesNotMatch(chapterReader, /showsSavedFollowUp/, "Saving keeps reading uninterrupted with transient destination confirmation.");
-assert.match(chapterReader, /\.contextMenu \{\s*ReaderSaveDestinationMenuContent\(\)[\s\S]*?Button\("Add to Projects"\) \{ openFolderPicker\(\) \}/);
-assert.match(chapterReader, /"Removed from Saved" : "Removed from Project"/);
-assert.match(sectionReader, /ReaderCurrentSectionBookmarkButton\(sectionID: sectionID, accentColor: accentColor\)/,
-  "Search preview and Reader share the same explicit destination action.");
+assert.match(chapterReader, /ToolbarActionIcon\(systemImage: "note\.text\.badge\.plus"\)/);
+assert.match(chapterReader, /\.accessibilityLabel\("Add whole section to Note"\)/);
+assert.match(sectionReader, /ReaderAddSectionToNoteButton\(sectionID: detail\?\.id/,
+  "Search preview and Reader share the whole-section Note action.");
 assert.match(settingsView, /Clear All Saved Passages/);
 assert.doesNotMatch(settingsView, /Clear All Bookmarks/);
 assert.match(bookmarksView, /ProjectSectionScreen\(title: "Reports"/);
@@ -131,9 +118,9 @@ const panelTitleRule = cssBlock(webStyles, /^\.panel-title\s*\{/m);
 assert.doesNotMatch(panelTitleRule, /display\s*:\s*none|visibility\s*:\s*hidden/);
 
 const targetRegistry = [
-  ["web Reader passage actions", webStyles, /\.inline-bookmark-toggle,[\s\S]*?min-width: 28px;[\s\S]*?min-height: 28px;/],
+  ["web Reader passage actions", webStyles, /\.inline-note-toggle\s*\{[^}]*min-width: 28px;[^}]*min-height: 28px;/],
   ["iPhone toolbar button size", browseView, /static let toolbarButtonSize: CGFloat = 44/],
-  ["iPhone Reader save action", listControls, /struct ToolbarActionIcon:[\s\S]*?\.frame\(width: CodeScreenMetrics\.toolbarButtonSize, height: CodeScreenMetrics\.toolbarButtonSize\)[\s\S]*?\.contentShape\(Rectangle\(\)\)/],
+  ["iPhone Reader Note action", listControls, /struct ToolbarActionIcon:[\s\S]*?\.frame\(width: CodeScreenMetrics\.toolbarButtonSize, height: CodeScreenMetrics\.toolbarButtonSize\)[\s\S]*?\.contentShape\(Rectangle\(\)\)/],
   ["iPhone filter chip", filterChips, /minimumHitHeight: CGFloat = 44[\s\S]*?accessibilityAddTraits\(isSelected \? \.isSelected : \[\]\)/]
 ];
 for (const [name, source, pattern] of targetRegistry) {

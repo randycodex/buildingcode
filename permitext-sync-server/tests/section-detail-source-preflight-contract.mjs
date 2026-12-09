@@ -41,7 +41,5 @@ for (const mode of ["cancel", "account", "scope", "allow"]) {
 }
 console.log("Detail preflight passed: no mutation before resolution, cancellation/account/scope rejection, exact codeSource preserved.");
 
-const savedStart = source.indexOf("async function openSavedItemInReader(");
-const savedEnd = source.indexOf("\nasync function startFocusedResearchFromSavedItem", savedStart);
-// Saved evidence now shares the direct Reader path, tested with real navigation fences.
+// A legacy saved passage uses the direct Reader path and the same navigation fences.
 await import('./search-evidence-detail-contract.mjs');

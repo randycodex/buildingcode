@@ -20,7 +20,7 @@ const sync = vm.createContext({
   syncReaderNoteBookmarkButtons(){}, syncSearchResultBookmarkButtons(){}, refreshProjectMembershipPanes:async()=>{},
   pushMutation:async()=>{throw Error('Offline');}, isSessionAuthenticationError:()=>false, refreshProjectSourceConsumers:async()=>{}
 });
-for (const [start,end] of [['function projectLinkCoversWholeSection(', 'function savedCodeGroupKey('],
+for (const [start,end] of [['function projectLinkCoversWholeSection(', 'function projectEvidenceCount('],
   ['function enqueueSyncMutation(', 'async function pushMutationBatch('],
   ['async function persistSectionInProject(', 'async function persistSectionFolderSelection(']]) {
   vm.runInContext(app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start))),sync);

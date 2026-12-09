@@ -43,45 +43,40 @@ console.log('Workspace feedback: durable local save paints before network; scrol
   const document=documentFixture();
   const base=document.createElement;
   document.createElement=tag=>{const node=base(tag);node.removeAttribute=key=>delete node.attributes[key];return node;};
-  let observeCallback, observed=[], paints=0, reads=0, snapshots=0, allowed=false, currentSavedKeys=new Set();
-  const paintOptions = [];
+  let observeCallback, observed=[];
+  const painted = [];
   let linkPasses=0, definitionPasses=0;
   const panel=document.createElement('article');
+  const accessGate={allowed:false};
   class Observer {constructor(callback){observeCallback=callback;}observe(node){observed.push(node);}unobserve(node){observed=observed.filter(n=>n!==node);}}
   const lazy=vm.createContext({document,IntersectionObserver:Observer,
-    linkInlineCodeReferences(){linkPasses++;},decorateReaderDefinitions(){definitionPasses++;},readerPrivateContentAllowed:()=>allowed,
-    workspaceSavedEvidenceKeys(){snapshots++;return currentSavedKeys;},
-    isSectionSaved(target,_version,keys){reads++;return (keys || currentSavedKeys).has(target.blockID);},renderCodeBlock(){const n=document.createElement('p');n.textContent='Complete source passage';return n;},
-    renderInlineCommentBox(_section,_reader,_target,options){paints++;paintOptions.push(options);const n=document.createElement('div');n.className='inline-comment';return n;}});
+    linkInlineCodeReferences(){linkPasses++;},decorateReaderDefinitions(){definitionPasses++;},
+    renderCodeBlock(){const n=document.createElement('p');n.textContent='Complete source passage';return n;},
+    renderInlineCommentBox(_section,_reader,target,options){
+      assert.equal(options.accessGate,accessGate);
+      painted.push(target.blockID);
+      const node=document.createElement('div');node.className='inline-comment';return node;
+    }});
   const begin=source.indexOf('function renderAnnotatedCodeBlock(');
   vm.runInContext(source.slice(begin,source.indexOf('\n}',begin)+2),lazy);
-  const wrapper=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'p'},{lazyControls:true,lazyDecorations:true,panel});
+  const wrapper=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'p'},{lazyControls:true,lazyDecorations:true,panel,accessGate});
   assert.equal(linkPasses+definitionPasses,0,'Offscreen source text does not build interactive term/reference wrappers');
   assert.equal(wrapper.textContent,'');assert.equal(wrapper.children[0].textContent,'Complete source passage');
-  assert.equal(paints,0);assert.equal(observed.length,1);
+  assert.deepEqual(painted,[]);assert.equal(observed.length,1);
   observeCallback([{target:wrapper,isIntersecting:true}]);
   assert.equal(linkPasses,1);assert.equal(definitionPasses,1,'Visible text gains both reference and definition navigation');
-  assert.equal(paints,1);assert.equal(reads,0,'Deferred actions must not read private state while access is pending');
-  assert.equal(snapshots,0);
+  assert.deepEqual(painted,['p']);
   assert.equal(observed.length,0);
-  wrapper.dispatch('focusin');assert.equal(paints,1,'Keyboard focus must not duplicate controls');
-  const saved=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'saved'},{lazyControls:true,showBookmark:true,panel});
-  assert.equal(saved.children.length,2,'Saved indicators are available immediately, even offscreen');
-  allowed=true;
-  const first=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'one'},{lazyControls:true,panel});
-  const second=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'two'},{lazyControls:true,panel});
-  currentSavedKeys=new Set(['two']);
+  wrapper.dispatch('focusin');assert.deepEqual(painted,['p'],'Keyboard focus must not duplicate controls');
+  const first=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'one'},{lazyControls:true,panel,accessGate});
+  const second=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'two'},{lazyControls:true,panel,accessGate});
   // Several viewport transitions for one block can arrive in the same delivery.
   observeCallback([{target:first,isIntersecting:true},{target:first,isIntersecting:true},{target:second,isIntersecting:true}]);
-  assert.equal(snapshots,1,'One current saved-key index serves the whole visible batch');
-  assert.equal(reads,2);
-  assert.deepEqual(paintOptions.slice(-2).map(options=>options.showBookmark),[false,true]);
-  assert.ok(paintOptions.slice(-2).every(options=>options.bookmarkStateResolved),'Eager control/subscription paint must reuse the fresh resolved state');
+  assert.deepEqual(painted,['p','one','two']);
   observeCallback([{target:first,isIntersecting:true},{target:second,isIntersecting:false}]);
-  assert.equal(snapshots,1,'Already mounted or nonintersecting blocks do not read workspace data');
-  const keyboard=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'three'},{lazyControls:true,panel});
-  currentSavedKeys=new Set(['three']);
+  assert.deepEqual(painted,['p','one','two'],'Already mounted or nonintersecting blocks do not remount actions');
+  const keyboard=lazy.renderAnnotatedCodeBlock({}, {}, {},{sectionID:'s',blockID:'three'},{lazyControls:true,panel,accessGate});
   keyboard.dispatch('focusin');
-  assert.equal(paintOptions.at(-1).showBookmark,true,'Later keyboard mounting reads fresh saved state');
+  assert.deepEqual(painted,['p','one','two','three'],'Keyboard focus reveals the Note action without scrolling');
 }
-console.log('Large Reader: source text is immediate, offscreen actions are deferred, saved icons stay mounted and privacy gates hold.');
+console.log('Large Reader: source text is immediate, offscreen actions are deferred, and keyboard focus reveals Note actions.');
