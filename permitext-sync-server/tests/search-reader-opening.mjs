@@ -119,6 +119,9 @@ console.log('Research, Search-detail and ordinary Reader links passed: exact res
     watchReaderSourcePosition(){},
     stabilizeReaderSectionAtHeader:()=>assert.fail('Result publication must not schedule repeated alignment')});
   vm.runInContext(['cancelReaderSectionAlignment','revealReaderSourceTarget'].map(actual).join('\n'),publication);
+  content.clientWidth=0;content.clientHeight=0;
+  assert.equal(publication.revealReaderSourceTarget(reader,{sectionID:'result'},null,{immediate:true,requireVisibleColumn:true}),false);
+  assert.deepEqual(events,[],'A hidden Reader must be shown before aligning a Note citation.');
   assert.equal(publication.revealReaderSourceTarget(reader,{sectionID:'result'},null,{preferPassage:true,immediate:true}),true);
   assert.deepEqual(events,['extent','cancel-restore','align']);assert.equal(timers.length,0);
   assert.equal(reader.sourceRevealToken,null);

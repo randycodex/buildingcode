@@ -13,7 +13,7 @@ vm.runInContext(["readerSearchMatchScrollTarget", "scrollReaderContentToNode"].m
 
 function reader({ height = 600, contentTop = 70, fadeHeight = 126, matchY = 942, title = true } = {}) {
   const panel = { fadeHeight, classList: { contains: () => false }, getBoundingClientRect: () => ({ top: 70 }) };
-  const content = { scrollTop: 0, closest: () => panel,
+  const content = { scrollTop: 0, closest: () => panel, hasAttribute: () => false,
     getBoundingClientRect: () => ({ top: contentTop, bottom: contentTop + height }),
     scrollTo({ top }) { this.scrollTop = top; } };
   const node = (y, nodeHeight) => ({ getBoundingClientRect: () => ({ top: 70 + y - content.scrollTop, bottom: 70 + y + nodeHeight - content.scrollTop }) });
@@ -68,6 +68,21 @@ for (const preferPassage of [false, true]) for (const height of [240, 600, 1000]
   context.revealReaderSourceTarget({}, {}, null, {preferPassage:true});
   assert.equal(result.match.getBoundingClientRect().top,result.fadeBottom,'A deep passage remains the destination instead of jumping to a distant heading');
 }
+
+{
+  const result = reader({height:240,matchY:942});
+  result.content.hasAttribute = name => name === 'data-scroll-fade';
+  result.content.parentElement = {fadeHeight:24};
+  const lastMatch = {getBoundingClientRect:()=>({bottom:result.match.getBoundingClientRect().top+62})};
+  const target = context.readerSearchMatchScrollTarget(result.content,result.section,result.match,lastMatch);
+  assert.equal(target,result.match,'Align to the excerpt when the heading would leave its last line in the fade.');
+  context.scrollReaderContentToNode(result.content,target);
+  assert.ok(lastMatch.getBoundingClientRect().bottom <= result.content.getBoundingClientRect().bottom-24);
+  const wrappedMark = {getBoundingClientRect:()=>({top:result.match.getBoundingClientRect().top,bottom:lastMatch.getBoundingClientRect().bottom})};
+  assert.equal(context.readerSearchMatchScrollTarget(result.content,result.section,wrappedMark,wrappedMark),wrappedMark,
+    'A single mark spanning several lines also clears the bottom fade.');
+}
+
 // A Note excerpt uses the section or its saved block to find the quote, then
 // positions the Reader without applying the normal whole-target styling.
 for (const savedBlock of [false,true]) for (const located of [true,false]) {
@@ -95,7 +110,7 @@ for (const savedBlock of [false,true]) for (const located of [true,false]) {
   context.revealNotebookEvidencePassages=(root,anchor)=>{
     assert.equal(root,savedBlock?result.match:result.section);
     assert.equal(anchor,excerpt);
-    return located?result.match:null;
+    return located?[result.match]:[];
   };
   context.revealReaderSourceTarget({},savedBlock?{blockID:"p1"}:{},excerpt);
   assert.deepEqual(actions,["cleared is-source-target","old quote","normalized","removed old status","cleared is-navigation-target"],

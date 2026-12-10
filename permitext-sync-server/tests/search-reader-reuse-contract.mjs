@@ -111,10 +111,12 @@ console.log('Notebook Evidence passed: sources open first, exact sources move fi
  const note={id:'current-note',cardID:'authored-note',draft:'Keep this unsaved analysis'};
  const notebookState={readers:[kept],paneWeights:{},notebookReaderVisibilityVersion:1,notebookReaderHidden:true,
   notebookColumns:[note],workflowMembership:{[kept.id]:['notebook']}};
- let navigationOptions;
+ let navigationOptions, revealOptions;
+ const element={isConnected:true};
  const c=vm.createContext({...context,state:notebookState,currentColumnWorkflowView:()=> 'notebook',
   resolveReaderSource:async item=>item,whenWorkspacePaneReady:async()=>true,isCurrentAccountRequest:()=>true,
   transitionWorkspace:async (_reason,options)=>{navigationOptions=options;},
+  scrollPaneIntoView:(_paneID,_behavior,options)=>{revealOptions=options;},
   readerTabs,addReaderTab,openRecentReaderTab,canAddReaderTab,maximumReaderTabs,linkPaneToView,
   rememberReaderTabPosition(){},retainReaderColumn(){},workflowPaneIsVisible:()=>false,
   currentContentSummary:()=>({savedItems:[{sectionID:'102',codePrefix:'BC',codeVersion:'2022'}]})});
@@ -123,7 +125,7 @@ console.log('Notebook Evidence passed: sources open first, exact sources move fi
  vm.runInContext(source.slice(start,source.indexOf('\n}',start)+2),c);
  for(const reference of [
   {referenceKind:'canonicalSection',referenceID:'102',label:'BC § 102'},
-  {referenceKind:'selectedPassage',referenceID:'passage',evidenceLink:{source:{sectionID:'103',codePrefix:'BC',codeVersion:'2022'},passages:[{exact:'Exact source text'}]}}
+  {referenceKind:'selectedPassage',referenceID:'passage',element,evidenceLink:{source:{sectionID:'103',codePrefix:'BC',codeVersion:'2022'},passages:[{exact:'Exact source text'}]}}
  ]) {
   notebookState.notebookReaderHidden=true;
   await c.openNotebookReference({id:'project'},{},reference,()=>assert.fail('A code citation must not select another Note'),'note-pane','project');
@@ -134,10 +136,22 @@ console.log('Notebook Evidence passed: sources open first, exact sources move fi
   if(reference.referenceKind==='selectedPassage') {
    const navigation=navigationOptions.readerSourceNavigation;
    assert.equal(navigation.options.immediate,true,'Load the cited section before a stored tab position can take priority.');
+   assert.equal(navigation.options.requireVisibleColumn,true);
    assert.equal(navigation.item.sectionID,'103');
    assert.equal(navigation.evidenceAnchor,reference.evidenceLink);
+   assert.equal(revealOptions.includeElement,element,'Keep the originating citation in view when it fits.');
   }
  }
  assert.equal(readerTabs(kept).length,3);
+ let release;
+ c.resolveReaderSource=item=>item.sectionID==='slow' ? new Promise(resolve=>{release=()=>resolve(item);}) : Promise.resolve(item);
+ const follow=sectionID=>c.openNotebookReference({id:'project'},{},{referenceKind:'selectedPassage',
+  evidenceLink:{source:{sectionID,codePrefix:'BC',codeVersion:'2022'},passages:[{exact:'Exact source text'}]}},
+  ()=>assert.fail('A code citation must remain in Reader'),'note-pane','project');
+ const slow=follow('slow');
+ await follow('latest');
+ release();
+ await slow;
+ assert.equal(kept.sectionID,'latest','A slow citation must not displace the most recently selected highlight.');
 }
 console.log('Notebook citations passed: canonical sections and exact passages reveal Reader while retaining the current Note and draft.');

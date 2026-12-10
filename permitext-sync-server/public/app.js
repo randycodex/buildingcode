@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-citation-position-v2792";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-citation-visibility-v2794";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-reader-citation-position-v2792";
+} from "./settings-copy.js?v=20261209-reader-citation-visibility-v2794";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-reader-citation-position-v2792";
+} from "./offline-storage.js?v=20261209-reader-citation-visibility-v2794";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8351,7 +8351,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-citation-position-v2792");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-citation-visibility-v2794");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -9300,7 +9300,7 @@ function highlightReaderDestination(content, target) {
   target?.classList.add("is-navigation-target");
 }
 
-function readerSearchMatchScrollTarget(content, section, match) {
+function readerSearchMatchScrollTarget(content, section, match, lastMark) {
   const title = section?.querySelector(".reader-section-title");
   if (!content || !title || !match) return match;
   const panel = content.closest(".reader-panel");
@@ -9308,12 +9308,14 @@ function readerSearchMatchScrollTarget(content, section, match) {
   const panelRect = panel?.getBoundingClientRect() || contentRect;
   const headerHeight = panel ? Number.parseFloat(getComputedStyle(panel, "::before").height) : 0;
   const headerBottom = panelRect.top + (Number.isFinite(headerHeight) ? headerHeight : 0);
-  const visibleHeight = Math.max(0, contentRect.bottom - Math.max(contentRect.top, headerBottom));
+  const fadeHeight = lastMark && content.hasAttribute("data-scroll-fade")
+    ? Number.parseFloat(getComputedStyle(content.parentElement, "::after").height) || 0 : 0;
+  const visibleHeight = Math.max(0, contentRect.bottom - fadeHeight - Math.max(contentRect.top, headerBottom));
   const titleRect = title.getBoundingClientRect();
   const matchRect = match.getBoundingClientRect();
-  // Keep a nearby heading out of the fade when both it and the match fit.
-  // Long sections still scroll directly to a match farther down the text.
-  return titleRect.top <= matchRect.top && matchRect.bottom - titleRect.top <= visibleHeight
+  const matchBottom = lastMark ? Math.max(matchRect.bottom, lastMark.getBoundingClientRect().bottom) : matchRect.bottom;
+  // A heading can come along when the entire match fits below the Reader controls.
+  return titleRect.top <= matchRect.top && matchBottom - titleRect.top <= visibleHeight
     ? title
     : match;
 }
@@ -23517,13 +23519,13 @@ function revealNotebookEvidencePassages(root, evidenceLink) {
     root._readerBlockWindow?.ensureText(selector.exact);
     return markNotebookEvidenceRange(root, selector);
   });
-  if (marks.length) return marks[0];
+  if (marks.length) return marks;
   const status = document.createElement("p");
   status.className = "section-detail-evidence-status";
   status.dataset.researchSelectionExclude = "true";
   status.textContent = "The linked passage could not be relocated safely. The enacted section is shown without a passage highlight.";
   root.before(status);
-  return null;
+  return marks;
 }
 
 const evidenceCommentUndoStates = new Map();
@@ -31038,7 +31040,7 @@ async function openNotebookReference(project, foundation, reference, selectCard,
     await openSourceInReader({
       ...evidenceLink.source,
       title: evidenceLink.source.sectionTitle
-    }, anchorPaneID, { sourceSurface: "notebook", projectID,
+    }, anchorPaneID, { sourceSurface: "notebook", projectID, sourceElement: reference.element,
       evidenceAnchor: evidenceLink.source.scope === "section" ? null : evidenceLink });
     return;
   }
@@ -32429,6 +32431,7 @@ async function renderProjectNotebook(project, options = {}) {
           referenceKind: referenceElement.dataset.referenceKind,
           referenceID,
           label: referenceElement.dataset.referenceLabel || referenceElement.textContent || "Linked item",
+          element: referenceElement,
           evidenceLink: (activeCard.evidenceLinks || []).find((link) => link.id === referenceID) || null
         }, cardID => openNotebookNoteColumn(identity, {id:cardID}), paneID, projectID).catch((error) => showWebNotice("Linked item not opened", error.message));
       };
@@ -38209,6 +38212,7 @@ function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options =
       if (reader.sourceRevealToken !== revealToken) return;
       const panel = track.querySelector(`.reader-panel[data-pane-id="${CSS.escape(paneID)}"]`);
       const content = panel?.querySelector(".reader-content");
+      if (options.requireVisibleColumn && (!content?.clientWidth || !content.clientHeight)) return false;
       if (options.immediate) content?._readerPrepareSourceNavigation?.();
       let target = savedReaderTarget(content, item, options),precisePassage=false;
       if (target && options.searchQuery && !normalizeAnnotationBlockID(item.blockID)) {
@@ -38237,13 +38241,16 @@ function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options =
       content.querySelectorAll(".section-detail-evidence-status").forEach(status => status.remove());
       let section = target.closest?.(".chapter-section");
       const hasExcerpt = Boolean(evidenceAnchor?.passages?.length);
+      let lastMark;
       if (hasExcerpt || options.followSavedState || options.savedExcerpts) highlightReaderDestination(content, null);
       if (hasExcerpt) {
         // A heading is a navigation target. The quote lives in the cited
         // block or section, and only its exact text should receive color.
         const blockID = normalizeAnnotationBlockID(item.blockID || item.annotationBlockID);
         const quoteRoot = blockID && target.matches?.(".annotated-code-block") ? target : section || target;
-        target = revealNotebookEvidencePassages(quoteRoot, evidenceAnchor) || target;
+        const marks = revealNotebookEvidencePassages(quoteRoot, evidenceAnchor);
+        target = marks[0] || target;
+        lastMark = marks.at(-1);
       } else if (options.savedExcerpts) {
         target = section?._readerEvidence?.firstTarget(item.sectionID) || section || target;
         section = target.closest?.(".chapter-section");
@@ -38253,7 +38260,7 @@ function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options =
       }
       reader.sourceRevealToken = null;
       const scrollTarget = options.researchPassage && precisePassage ? target
-        : section ? readerSearchMatchScrollTarget(content, section, target) : target;
+        : section ? readerSearchMatchScrollTarget(content, section, target, lastMark) : target;
       if (options.immediate) {
         cancelReaderSectionAlignment(content);
         cancelReaderScrollRestore(content);
@@ -38386,10 +38393,11 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
   const workflowGeneration = state.workflowNavigationGeneration || 0;
   const fromSearch = options.sourceSurface === "search";
   const fromSaved = options.sourceSurface === "saved";
+  const fromNotebook = options.sourceSurface === "notebook";
   const fromResearch = options.sourceSurface === "research";
   const fromAssistant = fromResearch && Boolean(anchorPaneID);
   const ownedSource = fromSearch || fromSaved || fromAssistant;
-  const trackLatestOpening = (fromSearch || fromAssistant) && !options.forceNewReader;
+  const trackLatestOpening = (fromSearch || fromAssistant || fromNotebook) && !options.forceNewReader;
   const openingAttempt = trackLatestOpening ? Symbol() : null;
   if (trackLatestOpening) searchReaderOpeningAttempts.set(anchorPaneID, openingAttempt);
   let navigationItem;
@@ -38472,14 +38480,15 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
   const savedExcerpts = fromSaved && !detail.blockID &&
     Boolean(workspaceSavedEvidenceKeys().excerpts?.has(savedEvidenceKey(detail)));
   // An explicit citation must load its source before restoring any tab scroll position.
-  const explicitSource = ownedSource || options.sourceSurface === "notebook";
+  const explicitSource = ownedSource || fromNotebook;
   const targetOptions = {
     savedExcerpts,
     followSavedState: fromSaved && !options.forceNewReader && !notebookOpening && /^utility:saved(?::|$)/.test(anchorPaneID),
     wholeSection: fromSaved && !detail.blockID && !options.evidenceAnchor?.passages?.length,
     preferPassage: ownedSource || fromResearch || options.sourceSurface === "search-detail",
     researchPassage: fromResearch, searchQuery: options.searchQuery, searchMatchMode: options.searchMatchMode,
-    immediate: explicitSource
+    immediate: explicitSource,
+    requireVisibleColumn: fromNotebook
   };
   const sourceNavigation = explicitSource ? {
     paneID, reader, item: navigationItem, evidenceAnchor: options.evidenceAnchor,
@@ -38506,7 +38515,7 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
   });
   if (!navigationIsCurrent() || !await whenWorkspacePaneReady(paneID) || !navigationIsCurrent()) return null;
   const destinationPanel = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(paneID)}"]`);
-  if (destinationPanel && paneIsCollapsed(paneID)) setPaneCollapsed(destinationPanel, false);
+  if (destinationPanel && paneIsCollapsed(paneID)) setPaneCollapsed(destinationPanel, false, { animate: !fromNotebook });
   columnExpansionController().reveal(destinationPanel);
   if (!sourceNavigation?.positioned) revealReaderSourceTarget(reader, navigationItem, options.evidenceAnchor, targetOptions);
   if (options.sourceResultKey !== undefined && destinationPanel?.dataset.resultReaderOwner === anchorPaneID) {
@@ -38516,7 +38525,10 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
       recentViewIdentity({ ...navigationItem, projectID: activeRecentViewProjectID() });
     syncOpenSourceResultRows(anchorPaneID);
   }
-  scrollPaneIntoView(paneID, createdReader || options.forceNewReader ? "smooth" : "auto", { includeSourceList: !options.forceNewReader });
+  scrollPaneIntoView(paneID, createdReader || options.forceNewReader ? "smooth" : "auto", {
+    includeSourceList: !options.forceNewReader,
+    ...(options.sourceElement ? { includeElement: options.sourceElement } : {})
+  });
   const note = workingResearchNote();
   if (note && currentWorkflowView() === 'research') rememberWorkingResearchNote(researchProjectID(workspaceProject()), note,
     {kind:'reader',source:{sectionID:String(navigationItem.sectionID || navigationItem.id),codeVersion:navigationItem.codeVersion,codePrefix:navigationItem.codePrefix,sectionNumber:navigationItem.sectionNumber,title:navigationItem.title,chapterID:reader.chapterID,blockID:navigationItem.blockID || ''},exact:options.evidenceAnchor?.passages?.[0]?.exact || ''});
@@ -42769,14 +42781,14 @@ function applyPaneCollapsedState(panel) {
   }
 }
 
-function setPaneCollapsed(panel, collapsed, { focus = false, batch = false } = {}) {
+function setPaneCollapsed(panel, collapsed, { focus = false, batch = false, animate = true } = {}) {
   const paneID = panel.dataset.paneId;
   if (!paneCanCollapse(paneID)) return;
   if (!batch) workspaceColumnExpansion?.restore();
   const group = columnGroupForPane(paneID);
   if (!collapsed && columnGroupIsCollapsed(group)) setColumnGroupCollapsed(group, false);
   const before = collapsed && !batch ? captureWorkspaceColumnMotion() : null;
-  const animateExpansion = !collapsed && !batch && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animateExpansion = animate && !collapsed && !batch && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const startWidth = animateExpansion ? panel.getBoundingClientRect().width : 0;
   const startPadding = animateExpansion ? getComputedStyle(panel).paddingInline : "";
   const scrollLeft = animateExpansion ? track.scrollLeft : 0;
@@ -43325,7 +43337,7 @@ async function waitForWorkspaceSidebarResize(element = track) {
   await Promise.allSettled(transitions.map(transition => transition.finished));
 }
 
-function scrollWorkspaceColumnIntoView(pane, behavior = "smooth", { includeCollapsedToRight = false, alignEndWhenOversized = false, includeSourceList = false } = {}) {
+function scrollWorkspaceColumnIntoView(pane, behavior = "smooth", { includeCollapsedToRight = false, alignEndWhenOversized = false, includeSourceList = false, includeElement = null } = {}) {
   const paneRect = pane.getBoundingClientRect();
   const trackRect = track.getBoundingClientRect();
   const pinned = window.matchMedia('(min-width: 761px)').matches
@@ -43342,12 +43354,21 @@ function scrollWorkspaceColumnIntoView(pane, behavior = "smooth", { includeColla
   const availableWidth = trackRect.width - pinnedWidth;
   const source = includeSourceList && pane.dataset.resultReaderOwner ? pane.previousElementSibling?.previousElementSibling : null;
   const sourceRect = source?.getBoundingClientRect();
-  const start = sourceRect?.width > 0 && right - sourceRect.left <= availableWidth ? sourceRect.left
+  let start = sourceRect?.width > 0 && right - sourceRect.left <= availableWidth ? sourceRect.left
     : listRect?.width > 0 && Math.abs(paneRect.left - listRect.right) <= 2 ? listRect.left : paneRect.left;
   const result = pane.nextElementSibling?.nextElementSibling;
   if (result?.dataset.resultReaderOwner && result.dataset.resultReaderOwner === pane.dataset.paneId) {
     const bounds = result.getBoundingClientRect();
     if (bounds.width > 0 && bounds.right - start <= availableWidth) right = bounds.right;
+  }
+  const included = includeElement?.isConnected && includeElement.getBoundingClientRect();
+  if (included?.width > 0) {
+    const combinedLeft = Math.min(start, included.left);
+    const combinedRight = Math.max(right, included.right);
+    if (combinedRight - combinedLeft <= availableWidth) {
+      start = combinedLeft;
+      right = combinedRight;
+    }
   }
   if (includeCollapsedToRight && right - start < availableWidth) {
     const rightLimit = start + availableWidth;

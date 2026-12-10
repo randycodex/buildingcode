@@ -136,6 +136,12 @@ c.scrollWorkspaceColumnIntoView({getBoundingClientRect: () => ({left: 550, right
 assert.deepEqual(scrollRequests.at(-1), {left: 650, behavior: "smooth"}, "For a wide column, show its leading edge");
 pinnedColumn = null;
 track.scrollLeft = 0;
+const readerColumn = { getBoundingClientRect: () => ({left: 1000, right: 1630, width: 630}) };
+const citationAt = (left, right) => ({isConnected: true, getBoundingClientRect: () => ({left, right, width: right-left})});
+c.scrollWorkspaceColumnIntoView(readerColumn, 'instant', {includeElement: citationAt(1770, 1900)});
+assert.deepEqual(scrollRequests.at(-1), {left: 500, behavior: 'instant'}, 'Scroll far enough to show both the Reader and the nearby Note link.');
+c.scrollWorkspaceColumnIntoView(readerColumn, 'instant', {includeElement: citationAt(2500, 2650)});
+assert.deepEqual(scrollRequests.at(-1), {left: 230, behavior: 'instant'}, 'The Reader stays visible when the Note link is too far away to include.');
 c.scrollWorkspaceColumnIntoView({
   classList:{contains:name=>name==='research-v2-panel'},
   getBoundingClientRect:()=>({left:50,right:1300,width:1250})
