@@ -1142,10 +1142,19 @@ html { overflow: hidden; }
 
     .homepage-columns[data-enhanced] :is(#how .tour-wide, #close-ups .tour-detail) {
       flex: none;
-      inline-size: min(100%, calc(var(--tour-shot-height) * var(--shot-ratio)));
       margin-inline: auto;
     }
 
+    .homepage-columns[data-enhanced] #close-ups .tour-detail {
+      inline-size: min(100%, calc(var(--tour-shot-height) * var(--shot-ratio)));
+    }
+
+    /* Use the Search screenshot's proportions to set the width of the Workspace stack. */
+    .homepage-columns[data-enhanced] #how .tour-wide {
+      inline-size: min(100%, calc(var(--tour-shot-height) * 1869 / 866));
+    }
+
+    .homepage-columns[data-enhanced] #how .tour-wide img { inline-size: 100%; }
     .homepage-columns[data-enhanced] #how .tour-wide figcaption { padding-inline: 0; }
     .tour-feature-controls { display: none; }
     #column-tour #ios.section { block-size: 100%; }
