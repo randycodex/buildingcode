@@ -3217,7 +3217,6 @@ private struct ResearchAnswerFactRow {
     var group: Group = .projectContext
     var title: String?
     var value: String
-    var qualification: String?
     var originalWording: String?
     var isProjectNarrative = false
 
@@ -3228,7 +3227,6 @@ private struct ResearchAnswerFactRow {
         let narrativePrefix = "Additional Project facts (user wording; not independently verified): "
         if text.hasPrefix(narrativePrefix) {
             value = String(text.dropFirst(narrativePrefix.count))
-            qualification = "User wording; not independently verified"
             isProjectNarrative = true
             return
         }
@@ -3252,7 +3250,6 @@ private struct ResearchAnswerFactRow {
         self.group = group
         title = String(fact[..<separator.lowerBound])
         value = String(fact[separator.upperBound..<status.lowerBound])
-        self.qualification = String(qualification)
         originalWording = source.map { String(content[$0.upperBound...]) }
     }
 }
@@ -3378,12 +3375,6 @@ private struct ResearchAnswerView: View {
 
     private var sourcesAndDetails: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if hasEvidenceDetails {
-                Text(answer.researchSourceBoundaryText)
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("research-answer-source-boundary")
-            }
-            answerSection("Limits of this answer", items: answer.evidenceLimitations)
             projectFactsDisclosure
             citedSourcesDisclosure
             if hasReviewDetails {
@@ -3397,10 +3388,7 @@ private struct ResearchAnswerView: View {
             }
             sourceInformation
             Divider()
-            Text(answer.disclaimer ?? "AI-generated research assistance, not an official code determination.")
-            Text(ResearchTrustCopy.nextStepGuidance)
-                .font(.footnote)
-                .accessibilityIdentifier("research-next-step-guidance")
+            Text("AI assisted answer. Verify text.")
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -3419,14 +3407,6 @@ private struct ResearchAnswerView: View {
             !answer.followUpQuestions.isEmpty ||
             !answer.additionalEvidenceNeeded.isEmpty ||
             !(answer.supportingSources ?? []).isEmpty
-    }
-
-    private var hasEvidenceDetails: Bool {
-        hasReviewDetails ||
-            !answer.missingFacts.isEmpty ||
-            !answer.evidenceLimitations.isEmpty ||
-            hasFactUsage ||
-            !answer.citations.isEmpty
     }
 
     private var hasFactUsage: Bool {
@@ -3484,7 +3464,6 @@ private struct ResearchAnswerView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         if row.isProjectNarrative {
                             detailsDisclosure("Project narrative") {
-                                if let qualification = row.qualification { Text(qualification) }
                                 ResearchFormattedNarrative(text: row.value)
                                     .foregroundStyle(.primary)
                             }
@@ -3493,9 +3472,6 @@ private struct ResearchAnswerView: View {
                                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                             }
                             Text(row.value).font(.subheadline).foregroundStyle(.primary)
-                            if let qualification = row.qualification {
-                                Text(qualification)
-                            }
                             if let originalWording = row.originalWording {
                                 Text("Original user/source wording").fontWeight(.semibold).padding(.top, 3)
                                 Text(originalWording)

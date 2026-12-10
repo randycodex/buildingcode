@@ -3536,7 +3536,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         }
     }
 
-    func testResearchAnswerGuidesReviewBeforeNotebookAndWebReport() {
+    func testResearchAnswerShowsSourcesAndConciseDisclosure() {
         let app = XCUIApplication()
         app.launchArguments += ["--phase3-entitled-research-fixture", "--permitext-disable-clerk", "--phase3-seeded-selection-fixture"]
         app.launch()
@@ -3598,10 +3598,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         facts.tap()
         XCTAssertTrue(app.staticTexts["Occupancy"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["R-2 (assumed)"].exists)
-        XCTAssertTrue(app.staticTexts["user-stated; not independently verified"].exists)
+        XCTAssertFalse(app.staticTexts["user-stated; not independently verified"].exists)
         XCTAssertTrue(app.staticTexts["Only the storage room has sprinklers."].exists)
         XCTAssertTrue(app.staticTexts["Zoning District"].exists)
-        XCTAssertTrue(app.staticTexts["unknown; not established"].exists)
+        XCTAssertFalse(app.staticTexts["unknown; not established"].exists)
         XCTAssertTrue(app.staticTexts["The upper floors will remain occupied."].exists)
         XCTAssertTrue(app.staticTexts["Existing window openings are outside the proposed work."].exists)
         XCTAssertFalse(app.staticTexts["The existing corridor serves eight apartments."].exists)
@@ -3634,19 +3634,20 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["2022 New York City Construction Codes"].exists)
         editions.tap()
 
-        let guidance = element(in: app, identifier: "research-next-step-guidance")
-        revealAboveComposer(guidance)
-        XCTAssertTrue(guidance.isHittable)
-        XCTAssertTrue(guidance.label.contains("your own conclusion in a Project Note"))
-        XCTAssertTrue(guidance.label.contains("Build Reports on per codes Web"))
-        keepScreenshot(named: "Research review to Notebook and Web Report guidance", from: app)
+        let verificationNote = app.staticTexts["AI assisted answer. Verify text."]
+        revealAboveComposer(verificationNote)
+        XCTAssertTrue(verificationNote.isHittable)
+        XCTAssertFalse(app.staticTexts["Limits of this answer"].exists)
+        XCTAssertFalse(element(in: app, identifier: "research-answer-source-boundary").exists)
+        XCTAssertFalse(element(in: app, identifier: "research-next-step-guidance").exists)
+        keepScreenshot(named: "Assistant answer disclosure", from: app)
 
         revealAboveComposer(citation, swipingDown: true)
         citation.tap()
-        XCTAssertTrue(app.navigationBars["101.1"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Close passage"].exists)
-        XCTAssertTrue(app.staticTexts["Building Code · 2022"].exists)
-        app.buttons["Close passage"].tap()
+        let passageTitle = app.navigationBars["101.1"]
+        XCTAssertTrue(passageTitle.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Open passage in a permanent Reader"].isHittable)
+        dismissChapterSheet(passageTitle, in: app)
         XCTAssertTrue(citation.waitForExistence(timeout: 5))
         XCTAssertTrue(composer.isHittable)
         XCTAssertFalse(app.textFields["Search codes"].exists)
@@ -4043,6 +4044,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(definition.wait(for: \.isHittable, toEqual: true, timeout: 10))
         keepScreenshot(named: "Definitions card over Reader", from: app)
         let compactTop = card.frame.minY
+        XCTAssertLessThan(card.frame.midY, app.frame.midY, "The definition card should open at the top of Reader.")
         XCTAssertLessThan(card.frame.height, app.frame.height * 0.4, "A short definition should fit its content.")
 
         app.buttons["main-tab-search"].tap()
@@ -4054,7 +4056,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         let handle = app.buttons["reader-definition-handle"]
             .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        handle.press(forDuration: 0.05, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: 18)),
+        handle.press(forDuration: 0.05, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: -18)),
                      withVelocity: .slow, thenHoldForDuration: 0)
         XCTAssertTrue(definition.isHittable)
         XCTAssertEqual(card.frame.minY, compactTop, accuracy: 5, "A short drag should return the card to its resting position.")
@@ -6856,12 +6858,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let area = card.frame
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let handle = app.buttons["reader-definition-handle"]
-        // The native fallback's scroll view starts 18 points below the sheet's handle.
         let start = handle.exists ? handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            : origin.withOffset(CGVector(dx: area.midX - app.frame.minX, dy: area.minY - app.frame.minY - 12))
-        let end = origin.withOffset(CGVector(dx: area.midX - app.frame.minX, dy: app.frame.height - 32))
+            : origin.withOffset(CGVector(dx: area.midX - app.frame.minX, dy: area.maxY - app.frame.minY - 12))
+        let end = origin.withOffset(CGVector(dx: area.midX - app.frame.minX, dy: max(24, area.minY - app.frame.minY - 70)))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
-        XCTAssertTrue(waitForNonexistence(card), "The definition sheet should dismiss when dragged down from its handle.")
+        XCTAssertTrue(waitForNonexistence(card), "The definition card should dismiss when dragged up from its handle.")
     }
 
     private func jumpToSection(_ sectionNumber: String, in app: XCUIApplication) {
@@ -6981,7 +6982,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
     }
 
     private func assertResearchTrustDetails(in app: XCUIApplication) {
-        XCTAssertTrue(app.staticTexts["Limits of this answer"].exists)
+        XCTAssertFalse(app.staticTexts["Limits of this answer"].exists)
         let reviewDetails = app.buttons["Review details"]
         reveal(reviewDetails, in: app)
         XCTAssertTrue(reviewDetails.isHittable)

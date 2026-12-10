@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-citation-visibility-v2794";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-reader-local-law-links-v2795";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -27,7 +27,7 @@ import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-ed
 import {bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=1";
 import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComparison } from "./report-note-review.js?v=3";
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
-import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=20';
+import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=21';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=9";
 import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=5";
@@ -105,13 +105,14 @@ import {
   officialZoningSectionReference,
   readerCodeReferenceTarget
 } from "./code-references.js?v=20261206-zoning-reader-v21";
+import {rewritePublishedLocalLawLinks} from "./code-reference-resolution.js?v=5";
 import {
   settingsAccountSummary,
   settingsPlanCopy,
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-reader-citation-visibility-v2794";
+} from "./settings-copy.js?v=20261210-reader-local-law-links-v2795";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-reader-citation-visibility-v2794";
+} from "./offline-storage.js?v=20261210-reader-local-law-links-v2795";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8351,7 +8352,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-citation-visibility-v2794");
+  return import("/web/account-verification-assets/account-verification.js?v=20261210-reader-local-law-links-v2795");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -18340,14 +18341,22 @@ const readerSplitHTMLCache = new Map();
 let readerSplitHTMLCharacters = 0;
 function readerAnnotatedBlocksForSection(section) {
   const source = section.blocks?.length === 1 ? section.blocks[0] : null;
-  if (!source?.html || source.html.length < 40_000) return annotatedBlocksForSection(section);
+  const projectBlocks = () => annotatedBlocksForSection({
+    ...section,
+    blocks: section.blocks?.map(block => {
+      if (!block.html) return block;
+      const html = rewritePublishedLocalLawLinks(block.html);
+      return html === block.html ? block : {...block, html};
+    })
+  });
+  if (!source?.html || source.html.length < 40_000) return projectBlocks();
   const identity = JSON.stringify([section.id, section.codePrefix, section.sectionNumber, section.title, source.id, source.assetRevision]);
   const cached = readerSplitHTMLCache.get(source.html);
   if (cached?.identity === identity) {
     readerSplitHTMLCache.delete(source.html); readerSplitHTMLCache.set(source.html, cached);
     return cached.blocks.map(block => ({...block}));
   }
-  const blocks = annotatedBlocksForSection(section);
+  const blocks = projectBlocks();
   const characters = source.html.length + blocks.reduce((sum, block) => sum + (block.html || '').length + (block.plainText || '').length, 0);
   if (cached) {readerSplitHTMLCharacters -= cached.characters; readerSplitHTMLCache.delete(source.html);}
   if (characters <= 2_000_000) {
@@ -20257,11 +20266,12 @@ function rewriteCodeHTML(html, assetRevision = "") {
 }
 
 function renderCodeBlock(block) {
+  const html = block.html && rewritePublishedLocalLawLinks(block.html);
   if (block.kind === "image") {
     const figure = document.createElement("figure");
     figure.className = "code-media code-image";
     if (block.html) {
-      figure.innerHTML = rewriteCodeHTML(block.html, block.assetRevision);
+      figure.innerHTML = rewriteCodeHTML(html, block.assetRevision);
     } else if (block.imageID) {
       const image = document.createElement("img");
       image.src = codeFigureURL(block.imageID, block.assetRevision);
@@ -20274,7 +20284,7 @@ function renderCodeBlock(block) {
   if (block.kind === "table" || /<table\b/i.test(block.html || "")) {
     const wrapper = document.createElement("div");
     wrapper.className = "code-table";
-    wrapper.innerHTML = rewriteCodeHTML(block.html || "", block.assetRevision);
+    wrapper.innerHTML = rewriteCodeHTML(html || "", block.assetRevision);
     decorateCodeHTML(wrapper);
     wrapper.setAttribute("role", "region");
     wrapper.setAttribute("aria-label", "Code table");
@@ -20286,7 +20296,7 @@ function renderCodeBlock(block) {
   if (block.kind === "html" && block.html) {
     const wrapper = document.createElement("div");
     wrapper.className = "section-block section-html";
-    wrapper.innerHTML = rewriteCodeHTML(block.html, block.assetRevision);
+    wrapper.innerHTML = rewriteCodeHTML(html, block.assetRevision);
     decorateCodeHTML(wrapper);
     if (!wrapper.textContent.trim() && !wrapper.querySelector("img, table")) {
       wrapper.textContent = block.plainText || "";

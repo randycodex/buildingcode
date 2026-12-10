@@ -9549,6 +9549,17 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
             NativeReaderLinkResolver.reference(for: localLawURL),
             NativeReaderReference(kind: .section, codePrefix: "LL", token: "L.L. 2023/077")
         )
+
+        for (law, record) in [("2009/085", "205686"), ("2013/141", "203359"), ("2024/128", "229581")] {
+            let path = "/codes/newyorkcity/latest/NYCadmin/0-0-0-\(record)"
+            let fragment = "JD_L.L.\(law)"
+            let target = "{{ pathname: '\(path)', hash: '#\(fragment)' }}"
+            let expected = "https://codelibrary.amlegal.com\(path)#\(fragment)"
+            XCTAssertEqual(NativeReaderLinkResolver.linkURL(for: target)?.absoluteString, expected)
+            let html = "<Link class=\"Jump\" to=\"\(target)\">L.L. \(law)</Link>"
+            XCTAssertEqual(NativeReaderLinkResolver.rewritePublishedLocalLawLinks(in: html),
+                           "<a href=\"\(expected)\">L.L. \(law)</a>")
+        }
         XCTAssertEqual(
             NativeReaderSectionNavigator.sectionNumber(from: "SECTION BC 101 General", anchorID: nil),
             "101"

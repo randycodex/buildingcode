@@ -1617,8 +1617,9 @@ struct ReaderDefinitionCardOverlay: View {
             ReaderFloatingCard(identifier: "reader-definition-card",
                                handleIdentifier: "reader-definition-handle",
                                dismissLabel: "Dismiss definition", onDismiss: card.dismiss,
-                               onExpand: { card.isExpanded = true }) {
+                               onExpand: { card.isExpanded = true }, handleHeight: 24) {
                 ReaderDefinitionContent(entries: entries)
+                    .padding(.top, 16)
             } surface: {
                 ReaderSheetSurface()
             }
@@ -1636,21 +1637,19 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var animation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.28)
+        reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.24)
     }
 
     private var cardTransition: AnyTransition {
-        reduceMotion ? .opacity : .modifier(
-            active: ReaderCardSlide(fraction: 1), identity: ReaderCardSlide(fraction: 0)
-        )
+        reduceMotion ? .opacity : .offset(y: -28).combined(with: .opacity)
     }
 
     var body: some View {
         GeometryReader { geometry in
             let gap = CodeScreenMetrics.bottomControlTabBarGap
-            let bottomPadding = geometry.safeAreaInsets.bottom + gap
-            let height = max(0, geometry.size.height * (isExpanded ? 1 : 0.52) - gap)
-            ZStack(alignment: .bottom) {
+            let topPadding = CodeScreenMetrics.toolbarButtonSize + gap
+            let height = max(0, geometry.size.height - topPadding - gap) * (isExpanded ? 1 : 0.52)
+            ZStack(alignment: .top) {
                 if isPresented {
                     ReaderCardBackdrop(onDismiss: onDismiss)
                         .transition(.opacity)
@@ -1658,8 +1657,8 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
                 ReaderCardViewport {
                     if isPresented {
                         content()
-                            .frame(maxHeight: height, alignment: .bottom)
-                            .padding(.bottom, bottomPadding)
+                            .frame(maxHeight: height, alignment: .top)
+                            .padding(.top, topPadding)
                             .transition(cardTransition)
                     }
                 }
@@ -1669,20 +1668,6 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
             .animation(animation, value: isExpanded)
         }
         .allowsHitTesting(isPresented)
-    }
-}
-
-private struct ReaderCardSlide: GeometryEffect {
-    var fraction: CGFloat
-
-    var animatableData: CGFloat {
-        get { fraction }
-        set { fraction = newValue }
-    }
-
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        // The laid-out height includes the gap below the card.
-        ProjectionTransform(CGAffineTransform(translationX: 0, y: size.height * fraction))
     }
 }
 
@@ -1709,10 +1694,9 @@ private struct ReaderCardViewport<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        ZStack(alignment: .bottom, content: content)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        ZStack(alignment: .top, content: content)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .clipped()
-            .ignoresSafeArea(.container, edges: .bottom)
     }
 }
 
@@ -1735,12 +1719,12 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
         let shape = RoundedRectangle(cornerRadius: ReaderSheetSurface.cornerRadius, style: .continuous)
 
         VStack(spacing: 0) {
+            content()
             Color.clear.frame(height: handleHeight)
                 .accessibilityHidden(true)
-            content()
         }
         .background { surface().allowsHitTesting(false) }
-        .overlay(alignment: .top) {
+        .overlay(alignment: .bottom) {
             // The definition card can still expand or close using its handle.
             Capsule()
                 .fill(.secondary)
@@ -1752,7 +1736,7 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(dismissLabel)
-                .accessibilityHint("Drag down or activate to close the card")
+                .accessibilityHint("Drag up or activate to close the card")
                 .accessibilityIdentifier(handleIdentifier)
                 .accessibilityAction(.default, onDismiss)
         }
@@ -1775,14 +1759,14 @@ struct ReaderFloatingCard<Content: View, Surface: View>: View {
             .updating($isDraggingHandle) { _, isDragging, _ in
                 isDragging = true
             }
-            .onChanged { value in dragOffset = max(0, value.translation.height) }
+            .onChanged { value in dragOffset = min(0, value.translation.height) }
             .onEnded { value in
                 let distance = value.translation.height
-                if distance > 64 || (distance > 24 && value.predictedEndTranslation.height > 120) {
+                if distance < -64 || (distance < -24 && value.predictedEndTranslation.height < -120) {
                     // Leave the card at the drag's endpoint for the dismissal transition.
                     dismissingFromDrag = true
                     onDismiss()
-                } else if distance < -64 || (distance < -24 && value.predictedEndTranslation.height < -120) {
+                } else if distance > 64 || (distance > 24 && value.predictedEndTranslation.height > 120) {
                     onExpand?()
                 }
             }

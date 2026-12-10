@@ -1,8 +1,8 @@
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata } from "./offline-code-metadata.js?v=2";
-import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=4";
+import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=5";
 export { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata };
-import {downloadedLibraryStatus, readDownloadedLibrary, removeDownloadedLibrary, requestPersistentLibraryStorage} from './downloaded-library.js?v=20';
+import {downloadedLibraryStatus, readDownloadedLibrary, removeDownloadedLibrary, requestPersistentLibraryStorage} from './downloaded-library.js?v=21';
 import { searchRelevanceRank, matchingSearchDefinition, initialSearchGroupLimit, searchVocabulary, searchSpellingSuggestions } from "./search-relevance.js?v=20261110-general-provisions-v2";
 import { searchWords, matchesSearchWords, searchWordsSnippet } from "./search-words.js?v=20261025-workspace-chrome-v1379";
 import { withCodeAssetRevision } from "./code-asset-identity.js?v=20260923-asset-identity-v1";
@@ -47,9 +47,9 @@ const shellURLs = [
   "/web/workflow-views.js?v=16",
   "/web/active-code-sources.js",
   "/web/offline-code-metadata.js?v=2",
-  "/web/code-reference-resolution.js?v=4",
-  "/web/downloaded-library.js?v=20",
-  "/web/downloaded-library-worker.js?v=19",
+  "/web/code-reference-resolution.js?v=5",
+  "/web/downloaded-library.js?v=21",
+  "/web/downloaded-library-worker.js?v=20",
   "/web/downloaded-library-core.js?v=16",
   "/web/search-citation-query.js?v=1",
   "/web/settings-columns.js?v=3",
@@ -111,7 +111,7 @@ const shellURLs = [
   "/web/return-sync.js?v=1",
   "/web/project-update-policy.js?v=2",
   "/web/project-fact-edits.js?v=1",
-  "/web/web-client-version.js?v=20261209-reader-citation-visibility-v2794",
+  "/web/web-client-version.js?v=20261210-reader-local-law-links-v2795",
   "/web/web-app-update.js?v=20261206-homepage-brand-v2770",
   "/web/research-delete-controls.js?v=15",
   "/web/assistant-composer-hint.js?v=2",
@@ -136,21 +136,21 @@ const shellURLs = [
   "/",
   "/marketing/home-columns.css?v=20261209-home-columns",
   "/marketing/home.js?v=20261209-home-columns",
-  "/web/manifest.webmanifest?v=20261209-reader-citation-visibility-v2794",
+  "/web/manifest.webmanifest?v=20261210-reader-local-law-links-v2795",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
-  "/web/styles.css?v=20261209-reader-citation-visibility-v2794",
+  "/web/styles.css?v=20261210-reader-local-law-links-v2795",
   "/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0",
   "/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0",
   "/web/fonts/source-serif-4-latin-wght-normal.woff2",
   "/web/fonts/source-serif-4-latin-wght-italic.woff2",
-  "/web/app.js?v=20261209-reader-citation-visibility-v2794",
-  "/web/settings-copy.js?v=20261209-reader-citation-visibility-v2794",
+  "/web/app.js?v=20261210-reader-local-law-links-v2795",
+  "/web/settings-copy.js?v=20261210-reader-local-law-links-v2795",
   "/web/project-artifact-checkpoints.js?v=20260817-research-live-sync-v3",
   "/web/research-progress.js?v=20261005-natural-recovery-v127",
   "/web/research-failure-recovery.js?v=20261005-natural-recovery-v4",
   "/web/client-reliability.js?v=20260923-request-cancellation-v2",
-  "/web/offline-storage.js?v=20261209-reader-citation-visibility-v2794",
+  "/web/offline-storage.js?v=20261210-reader-local-law-links-v2795",
   "/web/research-intent-state.js?v=20261010-project-message-timeout-v780",
   "/web/sync-conflict-resolution.js?v=20260914-question-opt-in-v2",
   "/web/column-expansion.js?v=20261111-selective-menus-v3",

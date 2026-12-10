@@ -52,7 +52,7 @@ function call(action, data = {}, { signal, onProgress } = {}) {
   signal?.throwIfAborted();
   clearTimeout(timer);
   if (!worker) {
-    worker = new Worker("/web/downloaded-library-worker.js?v=19", {
+    worker = new Worker("/web/downloaded-library-worker.js?v=20", {
       type: "module",
     });
     worker.onmessage = ({ data }) => {

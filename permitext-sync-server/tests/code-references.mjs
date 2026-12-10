@@ -6,6 +6,7 @@ import {
   renumberedReaderException,
   rewriteStructuredCodeLinks
 } from "../public/code-references.js";
+import {rewritePublishedLocalLawLinks} from "../public/code-reference-resolution.js";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -96,5 +97,14 @@ const unsupported = rewriteStructuredCodeLinks(
   "<Link class=\"Jump\" to=\"{{ hash: '#JD_L.L.2023/077' }}\">L.L. 2023/077</Link>"
 );
 assert(unsupported === "L.L. 2023/077", "Unavailable external targets must remain readable plain text.");
+
+for (const [law, record] of [["2009/085", "205686"], ["2013/141", "203359"], ["2024/128", "229581"]]) {
+  const link = `<Link class="Jump" to="{{ pathname: '/codes/newyorkcity/latest/NYCadmin/0-0-0-${record}', hash: '#JD_L.L.${law}' }}">L.L. ${law}</Link>`;
+  const rendered = rewriteStructuredCodeLinks(rewritePublishedLocalLawLinks(link));
+  assert(rendered.includes(`href="https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-${record}#JD_L.L.${law}"`));
+  assert(rendered.endsWith(`>L.L. ${law}</a>`), "The published law link should preserve the authored label.");
+  assert(rewritePublishedLocalLawLinks(link.replace("/codes/newyorkcity", "https://example.com/codes/newyorkcity")) !== rendered,
+    "Only the city's authored publication path should be linked.");
+}
 
 console.log("permitext code reference parsing passed");

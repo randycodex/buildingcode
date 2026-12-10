@@ -1,4 +1,15 @@
 // Reference navigation only. Saved evidence continues to use exact section IDs.
+export function rewritePublishedLocalLawLinks(html) {
+  if (!/JD_L\.L\./i.test(html)) return html;
+  return html.replace(/<\s*Link\b([^>]*)>([\s\S]*?)<\s*\/\s*Link\s*>/gi, (link, attributes, label) => {
+    const path = attributes.match(/\bpathname\s*:\s*['"](\/codes\/newyorkcity\/latest\/NYCadmin\/0-0-0-[0-9]+)['"]/i)?.[1];
+    const fragment = attributes.match(/\bhash\s*:\s*['"]#(JD_L\.L\.\s*[0-9]{4}\/[0-9]{1,3})['"]/i)?.[1];
+    if (!path || !fragment) return link;
+    const href = `https://codelibrary.amlegal.com${path}#${encodeURI(fragment)}`;
+    return `<a class="inline-code-reference" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  });
+}
+
 export function referenceNumber(value) {
   return String(value || "").trim().replace(/^Section\s+/i, "").replace(/\([^)]+\)/g, "").replace(/\.$/, "").toUpperCase();
 }

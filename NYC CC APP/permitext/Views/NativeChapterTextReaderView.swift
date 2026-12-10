@@ -2278,6 +2278,12 @@ enum NativeReaderLinkResolver {
     private static let hashExpression = try! NSRegularExpression(
         pattern: #"(?i)hash\s*:\s*['\"]#([^'\"]+)"#
     )
+    private static let localLawPathExpression = try! NSRegularExpression(
+        pattern: #"(?i)\bpathname\s*:\s*['"](/codes/newyorkcity/latest/NYCadmin/0-0-0-[0-9]+)['"]"#
+    )
+    private static let publishedJumpExpression = try! NSRegularExpression(
+        pattern: #"(?is)<\s*Link\b([^>]*)>(.*?)<\s*/\s*Link\s*>"#
+    )
     static let inlineSectionNumber = #"[A-Z]?[0-9]{2,}(?:-[0-9]+)?(?:\.[0-9]+)*(?:\([A-Za-z0-9]+\))*"#
     static let inlineSectionPhrase =
         #"(?<![A-Z0-9_])(?:(?:(BC|PC|MC|FGC|AC|FC|ZR)\s+)?(?:Sections?\s+|§{1,2}\s*)|(BC|PC|MC|FGC|AC|FC|ZR)\s+)("#
@@ -2336,9 +2342,37 @@ enum NativeReaderLinkResolver {
         let range = NSRange(location: 0, length: target.utf16.count)
         if let match = hashExpression.firstMatch(in: target, range: range),
            let fragmentRange = Range(match.range(at: 1), in: target) {
-            return fragmentURL(String(target[fragmentRange]))
+            let fragment = String(target[fragmentRange])
+            return publishedLocalLawURL(in: target, fragment: fragment) ?? fragmentURL(fragment)
         }
         return URL(string: target)
+    }
+
+    private static func publishedLocalLawURL(in target: String, fragment: String) -> URL? {
+        guard fragment.range(of: #"^JD_L\.L\.\s*[0-9]{4}/[0-9]{1,3}$"#,
+                             options: [.regularExpression, .caseInsensitive]) != nil,
+              let path = firstCapture(in: target, expression: localLawPathExpression) else { return nil }
+        var url = URLComponents()
+        url.scheme = "https"
+        url.host = "codelibrary.amlegal.com"
+        url.path = path
+        url.fragment = fragment
+        return url.url
+    }
+
+    static func rewritePublishedLocalLawLinks(in html: String) -> String {
+        guard html.range(of: "JD_L.L.", options: .caseInsensitive) != nil else { return html }
+        let source = html as NSString
+        let result = NSMutableString(string: html)
+        let matches = publishedJumpExpression.matches(in: html, range: NSRange(location: 0, length: source.length))
+        for match in matches.reversed() {
+            let target = source.substring(with: match.range(at: 1))
+            guard let fragment = firstCapture(in: target, expression: hashExpression),
+                  let url = publishedLocalLawURL(in: target, fragment: fragment) else { continue }
+            let label = source.substring(with: match.range(at: 2))
+            result.replaceCharacters(in: match.range, with: "<a href=\"\(url.absoluteString)\">\(label)</a>")
+        }
+        return result as String
     }
 
     static func fragmentURL(_ fragment: String) -> URL? {
@@ -2451,8 +2485,12 @@ enum NativeReaderLinkResolver {
     }
 
     private static func firstCapture(in value: String, pattern: String) -> String? {
-        guard let expression = try? NSRegularExpression(pattern: pattern),
-              let match = expression.firstMatch(
+        guard let expression = try? NSRegularExpression(pattern: pattern) else { return nil }
+        return firstCapture(in: value, expression: expression)
+    }
+
+    private static func firstCapture(in value: String, expression: NSRegularExpression) -> String? {
+        guard let match = expression.firstMatch(
                   in: value,
                   range: NSRange(location: 0, length: value.utf16.count)
               ),

@@ -71,7 +71,7 @@ for (const label of [
   "What the cited evidence establishes",
   "Assumptions used",
   "Project facts still needed",
-  "Limits of this answer",
+  "AI assisted answer. Verify text.",
   "Questions that would materially advance this answer",
   "Related evidence to add",
   "Cited sources"
@@ -85,7 +85,7 @@ for (const field of ["sectionID", "sourceIDs", "relevance", "codeVersion", "code
 assert.match(iosResearch, /func openCitation\(_ citation: ResearchCitation[\s\S]*?SearchReaderRoute\(sectionID: resolvedSectionID, sourceVersion: citation\.codeVersion\)/);
 assert.match(iosViewModel, /pendingDeepLinkedSectionID = sectionID[\s\S]*?selectedTab = \.search/);
 assert.match(iosViewModel, /func reviewResearchProjectContext\(/);
-assert.match(iosNotebook, /\.navigationTitle\("Notes"\)/);
+assert.match(iosNotebook, /CodeMainScreenToolbarTitle\(title: "Notes", alignment: \.center\)/);
 
 assert.match(iosSaved, /ProjectSectionScreen\(title: "Reports"/);
 assert.match(iosSaved, /isProjectReportBuilding \? "Opening PDF…" : "Open PDF"/);
