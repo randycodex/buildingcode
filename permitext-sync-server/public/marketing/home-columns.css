@@ -1146,7 +1146,7 @@ html { overflow: hidden; }
       --tour-shot-height: max(240px, calc(100cqh - 120px));
       flex-direction: column;
       gap: 0;
-      block-size: calc(100% + var(--tour-header-space));
+      block-size: calc(100% + var(--tour-header-space) + var(--tour-panel-padding));
       max-block-size: none;
       margin-block-start: calc(-1 * var(--tour-header-space));
       padding: var(--tour-header-space) var(--column-spacing) 28px;
