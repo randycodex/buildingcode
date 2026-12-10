@@ -932,6 +932,7 @@ html { overflow: hidden; }
 
   .three-tour {
     --tour-gallery-inset: max(12px, calc((100cqh - 720px) / 2));
+    --tour-panel-padding: clamp(16px, 3dvh, 32px);
     --tour-heading-gap: clamp(12px, 2dvh, 24px);
     --tour-control-height: 38px;
     --tour-control-gap: 10px;
@@ -939,7 +940,7 @@ html { overflow: hidden; }
     grid-template-rows: auto minmax(0, 1fr) auto;
     block-size: 100%;
     min-block-size: 380px;
-    padding-block: clamp(16px, 3cqh, 32px);
+    padding-block: var(--tour-panel-padding);
   }
 
   .tour-heading {
@@ -1140,11 +1141,11 @@ html { overflow: hidden; }
     }
 
     .homepage-columns[data-enhanced] .tour-scenes {
-      --tour-header-space: calc(var(--tour-heading-height, 46px) + var(--tour-heading-gap));
+      --tour-header-space: calc(var(--tour-panel-padding) + var(--tour-heading-height, 46px) + var(--tour-heading-gap));
       --tour-section-gap: clamp(32px, 5cqh, 64px);
       --tour-shot-height: max(240px, calc(100cqh - 120px));
       flex-direction: column;
-      gap: var(--tour-section-gap);
+      gap: 0;
       block-size: calc(100% + var(--tour-header-space));
       max-block-size: none;
       margin-block-start: calc(-1 * var(--tour-header-space));
@@ -1159,10 +1160,11 @@ html { overflow: hidden; }
     .homepage-columns[data-enhanced] .tour-scenes::before,
     .homepage-columns[data-enhanced] .tour-scenes::after { content: none; }
 
-    .homepage-columns[data-enhanced] #how .tour-scenes { gap: 0; }
-    .homepage-columns[data-enhanced] #how .tour-scenes:has(> h2) { padding-block-start: 0; }
+    .homepage-columns[data-enhanced] .tour-scenes:has(> h2) {
+      padding-block-start: var(--tour-panel-padding);
+    }
 
-    .homepage-columns[data-enhanced] #how .tour-scenes > h2 {
+    .homepage-columns[data-enhanced] .tour-scenes > h2 {
       display: flex;
       flex: none;
       align-items: center;
@@ -1170,7 +1172,7 @@ html { overflow: hidden; }
       margin-block-end: var(--tour-heading-gap);
     }
 
-    .homepage-columns[data-enhanced] #how .tour-wide + .tour-wide {
+    .homepage-columns[data-enhanced] .tour-scenes > figure + figure {
       margin-block-start: var(--tour-section-gap);
     }
 

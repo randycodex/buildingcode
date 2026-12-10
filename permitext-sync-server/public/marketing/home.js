@@ -46,7 +46,6 @@ if ("serviceWorker" in navigator) {
   const tourViews = deck.querySelector('.tour-views');
   const tourControls = deck.querySelector('.tour-feature-controls');
   let activeView = document.getElementById('how');
-  const workspaceGallery = activeView.querySelector('.tour-scenes');
   let viewAnimations = [];
 
   function alignTourPill() {
@@ -65,7 +64,8 @@ if ("serviceWorker" in navigator) {
   }).observe(tourHeader);
 
   function placeTourHeading() {
-    const container = activeView.id === 'how' && !compact.matches ? workspaceGallery : tourHeader;
+    const scrollRegion = compact.matches ? null : activeView.querySelector('.tour-scenes');
+    const container = scrollRegion ?? tourHeader;
     if (tourHeading.parentElement !== container) container.prepend(tourHeading);
   }
 
