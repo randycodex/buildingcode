@@ -932,13 +932,15 @@ html { overflow: hidden; }
 
   .three-tour {
     --tour-gallery-inset: max(12px, calc((100cqh - 720px) / 2));
+    --tour-panel-padding: clamp(16px, 3dvh, 32px);
+    --tour-heading-gap: clamp(12px, 2dvh, 24px);
     --tour-control-height: 38px;
     --tour-control-gap: 10px;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     block-size: 100%;
     min-block-size: 380px;
-    padding-block: clamp(16px, 3cqh, 32px);
+    padding-block: var(--tour-panel-padding);
   }
 
   .tour-heading {
@@ -947,11 +949,11 @@ html { overflow: hidden; }
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px 20px;
-    margin-block-end: clamp(12px, 2cqh, 24px);
+    margin-block-end: var(--tour-heading-gap);
     padding-inline: var(--column-spacing);
   }
 
-  .tour-heading h2 {
+  :is(.tour-heading, .tour-scenes) > h2 {
     font-size: clamp(27px, 4cqw, 42px);
     margin: 0;
   }
@@ -1120,6 +1122,89 @@ html { overflow: hidden; }
   #column-tour #ios.section {
     block-size: calc(100% + var(--tour-control-height) + var(--tour-control-gap));
     padding-block-start: var(--tour-gallery-inset);
+  }
+
+  @media (min-width: 901px) {
+    .homepage-columns[data-enhanced] .web-tour { padding-block-start: 0; }
+
+    .homepage-columns[data-enhanced] .tour-heading {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .homepage-columns[data-enhanced] .tour-heading h2 { text-shadow: 0 1px 6px rgb(0 0 0 / .75); }
+    .homepage-columns[data-enhanced] .tour-platforms {
+      margin-inline-start: auto;
+      pointer-events: auto;
+    }
+
+    .homepage-columns[data-enhanced] .tour-scenes {
+      --tour-header-space: calc(var(--tour-panel-padding) + var(--tour-heading-height, 46px) + var(--tour-heading-gap));
+      --tour-section-gap: clamp(32px, 5cqh, 64px);
+      --tour-shot-height: max(240px, calc(100cqh - 120px));
+      flex-direction: column;
+      gap: 0;
+      block-size: calc(100% + var(--tour-header-space) + var(--tour-panel-padding));
+      max-block-size: none;
+      margin-block-start: calc(-1 * var(--tour-header-space));
+      padding: var(--tour-header-space) var(--column-spacing) 28px;
+      scroll-padding-block-start: var(--tour-header-space);
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scroll-snap-type: none;
+    }
+
+    .homepage-columns[data-enhanced] .tour-scenes::before,
+    .homepage-columns[data-enhanced] .tour-scenes::after { content: none; }
+
+    .homepage-columns[data-enhanced] .tour-scenes:has(> h2) {
+      padding-block-start: var(--tour-panel-padding);
+    }
+
+    .homepage-columns[data-enhanced] .tour-scenes > h2 {
+      display: flex;
+      flex: none;
+      align-items: center;
+      min-block-size: var(--tour-heading-height, 46px);
+      margin-block-end: var(--tour-heading-gap);
+    }
+
+    .homepage-columns[data-enhanced] #how .tour-scenes > figure + figure,
+    .homepage-columns[data-enhanced] #close-ups .tour-detail:nth-of-type(n + 3) {
+      margin-block-start: var(--tour-section-gap);
+    }
+
+    .homepage-columns[data-enhanced] #close-ups .tour-scenes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: clamp(20px, 3cqw, 44px);
+      align-content: start;
+    }
+
+    .homepage-columns[data-enhanced] #close-ups .tour-scenes > h2 { grid-column: 1 / -1; }
+
+    .homepage-columns[data-enhanced] #close-ups .tour-detail {
+      inline-size: min(100%, calc(var(--tour-shot-height) * var(--shot-ratio)));
+      justify-self: start;
+      align-self: start;
+    }
+
+    .homepage-columns[data-enhanced] #close-ups .tour-detail:nth-of-type(odd) { justify-self: end; }
+
+    /* Use the Search screenshot's proportions to set the width of the Workspace stack. */
+    .homepage-columns[data-enhanced] #how .tour-wide {
+      flex: none;
+      inline-size: min(100%, calc(var(--tour-shot-height) * 1869 / 866));
+      margin-inline: auto;
+    }
+
+    .homepage-columns[data-enhanced] #how .tour-wide img { inline-size: 100%; }
+    .homepage-columns[data-enhanced] #how .tour-wide figcaption { padding-inline: 0; }
+    .tour-feature-controls { display: none; }
+    #column-tour #ios.section { block-size: 100%; }
   }
 
   #column-tour #ios > .ios {
