@@ -717,7 +717,6 @@ struct ChapterSectionPicker<Rows: View>: View {
             .accessibilityIdentifier("chapter-sections-list")
             .accessibilityAction(.escape, onClose)
         }
-        .readerSheetSurface()
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
