@@ -46,6 +46,7 @@ if ("serviceWorker" in navigator) {
   const tourViews = deck.querySelector('.tour-views');
   const tourControls = deck.querySelector('.tour-feature-controls');
   let activeView = document.getElementById('how');
+  const workspaceGallery = activeView.querySelector('.tour-scenes');
   let viewAnimations = [];
 
   function alignTourPill() {
@@ -62,6 +63,13 @@ if ("serviceWorker" in navigator) {
     const { height } = tourHeader.getBoundingClientRect();
     if (height) tourHeader.parentElement.style.setProperty('--tour-heading-height', `${height}px`);
   }).observe(tourHeader);
+
+  function placeTourHeading() {
+    const container = activeView.id === 'how' && !compact.matches ? workspaceGallery : tourHeader;
+    if (tourHeading.parentElement !== container) container.prepend(tourHeading);
+  }
+
+  compact.addEventListener('change', placeTourHeading);
 
   function switchTourView(view, animate) {
     const next = document.getElementById(view);
@@ -108,6 +116,7 @@ if ("serviceWorker" in navigator) {
     for (const button of tourButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.tourView === view));
     }
+    placeTourHeading();
     alignTourPill();
   }
 
@@ -115,7 +124,7 @@ if ("serviceWorker" in navigator) {
 
   for (const section of deck.querySelectorAll('[data-tour-gallery]')) {
     const gallery = section.querySelector('.tour-scenes');
-    const figures = [...gallery.children];
+    const figures = [...gallery.querySelectorAll(':scope > figure')];
     const sample = gallery.querySelector('.workspace-sample');
     let currentFigure = figures[0];
     let horizontal = compact.matches;
