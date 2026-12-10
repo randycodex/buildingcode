@@ -3374,26 +3374,29 @@ private struct ResearchAnswerView: View {
     }
 
     private var sourcesAndDetails: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            projectFactsDisclosure
-            citedSourcesDisclosure
-            if hasReviewDetails {
-                detailsDisclosure("Review details") {
-                    supportedPointsSection(answer.supportedPoints)
-                    answerSection("Assumptions used", items: answer.assumptions)
-                    answerSection("Questions that would materially advance this answer", items: answer.followUpQuestions)
-                    answerSection("Related evidence to add", items: answer.additionalEvidenceNeeded)
-                    supportingSourcesSection
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                projectFactsDisclosure
+                citedSourcesDisclosure
+                if hasReviewDetails {
+                    detailsDisclosure("Review details") {
+                        supportedPointsSection(answer.supportedPoints)
+                        answerSection("Assumptions used", items: answer.assumptions)
+                        answerSection("Questions that would materially advance this answer", items: answer.followUpQuestions)
+                        answerSection("Related evidence to add", items: answer.additionalEvidenceNeeded)
+                        supportingSourcesSection
+                    }
                 }
+                sourceInformation
             }
-            sourceInformation
             Divider()
             Text("AI assisted answer. Verify text.")
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
