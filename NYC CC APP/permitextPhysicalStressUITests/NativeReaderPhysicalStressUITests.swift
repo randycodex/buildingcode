@@ -98,15 +98,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(card.waitForExistence(timeout: 10))
             card.tap()
             XCTAssertTrue(element(in: app, identifier: "project-folder-root").waitForExistence(timeout: 10))
-            XCTAssertEqual(app.tabBars.buttons.count, 4)
+            XCTAssertEqual(app.tabBars.buttons.count, 5)
             XCTAssertEqual(app.staticTexts["project-workspace-name"].label, name)
         }
         openProject("Acceptance Project")
-        for card in ["overview", "notebook", "evidence", "calculator", "reports"] {
+        for card in ["context", "zoning", "calculator", "reports"] {
             XCTAssertTrue(app.buttons["project-section-\(card)"].isHittable)
         }
         XCTAssertFalse(app.buttons["project-section-research"].exists)
-        keepScreenshot(named: "Five project cards and four tabs", from: app)
+        keepScreenshot(named: "Four project cards and five tabs", from: app)
         let researchTab = app.buttons["main-tab-research"]
         researchTab.tap()
         XCTAssertFalse(app.staticTexts["Loading Assistant…"].exists)
@@ -690,7 +690,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
             XCTAssertTrue(browser.exists)
-            XCTAssertEqual(app.tabBars.buttons.count, 4)
+            XCTAssertEqual(app.tabBars.buttons.count, 5)
             XCTAssertEqual(browser.frame.minY, workspaceFrame.minY, accuracy: 2)
             XCTAssertEqual(browser.frame.width, workspaceFrame.width, accuracy: 2)
             XCTAssertTrue(app.buttons["reader-session-primary"].isHittable)
@@ -1122,8 +1122,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         XCTAssertFalse(app.buttons["project-section-overview"].exists)
         XCTAssertFalse(app.buttons["project-section-evidence"].exists)
+        XCTAssertFalse(app.buttons["project-section-notebook"].exists)
         for (section, title) in [("context", "Context"), ("zoning", "Zoning"),
-                                 ("notebook", "Notes"), ("calculator", "Calculator"), ("reports", "Reports")] {
+                                 ("calculator", "Calculator"), ("reports", "Reports")] {
             let card = app.buttons["project-section-\(section)"]
             XCTAssertTrue(card.waitForExistence(timeout: 10))
             reveal(card, in: app)
@@ -1131,14 +1132,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             card.tap()
             let destination = app.navigationBars[title]
             guard destination.waitForExistence(timeout: 10) else { return XCTFail("\(title) did not open.") }
-            if section == "notebook" {
-                holdPartialBackSwipe(in: app)
-                XCTAssertTrue(destination.wait(for: \.isHittable, toEqual: true, timeout: 10),
-                              "A partial swipe should leave \(title) open.")
-                swipeBackFromLeftEdge(in: app)
-            } else {
-                swipeBackFromBody(in: app)
-            }
+            swipeBackFromBody(in: app)
             XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 10), "Swipe back from \(title)")
         }
 #endif
@@ -1156,17 +1150,29 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let edit = app.buttons["project-edit"]
         XCTAssertTrue(edit.wait(for: \.isHittable, toEqual: true, timeout: 10))
         XCTAssertEqual(edit.label, "Edit project")
-        let editCenter = edit.frame.midX
-        let notesCard = app.buttons["project-section-notebook"]
-        reveal(notesCard, in: app)
-        notesCard.tap()
+        let tabs = app.tabBars.firstMatch.buttons
+        XCTAssertEqual(tabs.count, 5)
+        XCTAssertEqual(tabs.element(boundBy: 1).identifier, "main-tab-notes")
+        XCTAssertEqual(tabs.element(boundBy: 2).identifier, "main-tab-reader")
+        let notesTab = app.buttons["main-tab-notes"]
+        XCTAssertEqual(notesTab.label, "Notes")
+        app.buttons["main-tab-research"].tap()
+        let assistantTitle = app.staticTexts["screen-title-Assistant"]
+        XCTAssertTrue(assistantTitle.waitForExistence(timeout: 10))
+        let assistantTitleFrame = assistantTitle.frame
+        keepScreenshot(named: "Assistant title", from: app)
+        notesTab.tap()
 
-        let notesBar = app.navigationBars["Notes"]
-        let newNote = notesBar.buttons["New Note"]
-        let selectNotes = notesBar.buttons["Select notes"]
+        let notesTitle = app.staticTexts["screen-title-Notes"]
+        XCTAssertTrue(notesTitle.waitForExistence(timeout: 10))
+        XCTAssertEqual(notesTitle.frame.minX, assistantTitleFrame.minX, accuracy: 1)
+        XCTAssertEqual(notesTitle.frame.midY, assistantTitleFrame.midY, accuracy: 1)
+        let newNote = app.buttons["New Note"]
+        let selectNotes = app.buttons["Select notes"]
         XCTAssertTrue(selectNotes.wait(for: \.isHittable, toEqual: true, timeout: 10))
         XCTAssertEqual(selectNotes.label, "Select notes")
         XCTAssertEqual(newNote.label, "New Note")
+        let newNoteCenter = newNote.frame.midX
         keepScreenshot(named: "Notes toolbar", from: app)
         selectNotes.tap()
         XCTAssertTrue(app.staticTexts["list-selection-count"].waitForExistence(timeout: 5))
@@ -1176,10 +1182,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(newNote.wait(for: \.isHittable, toEqual: true, timeout: 10))
             XCTAssertTrue(selectNotes.isHittable)
             XCTAssertLessThan(selectNotes.frame.midX, newNote.frame.midX)
-            XCTAssertEqual(newNote.frame.midX, editCenter, accuracy: 2)
-            notesBar.buttons.element(boundBy: 0).tap()
+            XCTAssertEqual(newNote.frame.midX, newNoteCenter, accuracy: 2)
+            app.buttons["main-tab-saved"].tap()
             XCTAssertTrue(edit.wait(for: \.isHittable, toEqual: true, timeout: 10))
-            notesCard.tap()
+            notesTab.tap()
         }
         XCTAssertTrue(newNote.wait(for: \.isHittable, toEqual: true, timeout: 10))
         newNote.tap()
@@ -1215,18 +1221,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertFalse(element(in: app, identifier: "project-summary-\(field)").exists)
         }
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "project-section-"))
-        XCTAssertEqual(cards.count, 5)
+        XCTAssertEqual(cards.count, 4)
         XCTAssertFalse(app.buttons["project-section-overview"].exists)
         XCTAssertFalse(app.buttons["project-section-review"].exists)
         XCTAssertFalse(app.buttons["project-section-evidence"].exists)
+        XCTAssertFalse(app.buttons["project-section-notebook"].exists)
         for (section, title) in [("context", "Context"), ("zoning", "Zoning"),
-                                 ("notebook", "Notes"), ("calculator", "Calculator"), ("reports", "Reports")] {
+                                 ("calculator", "Calculator"), ("reports", "Reports")] {
             XCTAssertEqual(app.buttons["project-section-\(section)"].label, title)
         }
         let projectName = app.staticTexts["project-workspace-name"]
         let contextCard = app.buttons["project-section-context"]
         let zoningCard = app.buttons["project-section-zoning"]
-        let notesCard = app.buttons["project-section-notebook"]
         let calculatorCard = app.buttons["project-section-calculator"]
         XCTAssertEqual(projectName.frame.minX, contextCard.frame.minX, accuracy: 1)
         let address = app.staticTexts["project-header-address"]
@@ -1244,12 +1250,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertEqual(leading.frame.height, trailing.frame.height, accuracy: 1)
             assertFloatingMenuWidth(leading.frame.union(trailing.frame), in: app)
         }
-        XCTAssertTrue(notesCard.isHittable)
-        XCTAssertEqual(notesCard.frame.minX, contextCard.frame.minX, accuracy: 1)
-        XCTAssertEqual(notesCard.frame.maxX, zoningCard.frame.maxX, accuracy: 1)
-        XCTAssertGreaterThanOrEqual(notesCard.frame.minY, contextCard.frame.maxY)
-        XCTAssertGreaterThanOrEqual(calculatorCard.frame.minY, notesCard.frame.maxY)
-        assertFloatingMenuWidth(notesCard.frame, in: app)
+        XCTAssertGreaterThanOrEqual(calculatorCard.frame.minY, contextCard.frame.maxY)
         let tabBarY = app.tabBars.firstMatch.frame.minY
         XCTAssertLessThanOrEqual(reportsCard.frame.maxY, tabBarY,
                                  "The last row must clear the tab bar.")
@@ -1259,7 +1260,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         root.swipeUp()
         XCTAssertEqual(reportsCard.frame.minY, bottomRowY, accuracy: 1,
                        "The dashboard should fit without a scrollable area.")
-        keepScreenshot(named: "Five Project cards with full-width Notes", from: app)
+        keepScreenshot(named: "Four project dashboard cards", from: app)
 
         let editProject = app.buttons["project-edit"]
         XCTAssertTrue(editProject.isHittable)
@@ -1281,7 +1282,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let contextBar = app.navigationBars["Context"]
         XCTAssertTrue(contextBar.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["project-context-text"].isHittable)
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.tabBars.buttons.count, 5)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         let editContext = contextBar.buttons["project-context-edit"]
         XCTAssertEqual(editContext.frame.width, editContext.frame.height, accuracy: 1)
@@ -1348,31 +1349,39 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(savedContext.label, savedContextText)
         contextBar.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(root.waitForExistence(timeout: 5))
-        for (section, title) in [("notebook", "Notes"), ("reports", "Reports")] {
-            let card = app.buttons["project-section-\(section)"]
-            reveal(card, in: app)
-            card.tap()
-            let bar = app.navigationBars[title]
-            XCTAssertTrue(bar.waitForExistence(timeout: 10))
-            XCTAssertTrue(app.buttons["main-tab-reader"].isHittable)
-            XCTAssertTrue(app.buttons["main-tab-research"].isHittable)
-            XCTAssertTrue(app.buttons["main-tab-search"].isHittable)
-            XCTAssertFalse(root.isHittable)
-            keepScreenshot(named: "\(title) with project tabs", from: app)
-            if section == "notebook" {
-                app.buttons["main-tab-reader"].tap()
-                XCTAssertTrue(app.buttons["reader-session-primary"].waitForExistence(timeout: 15))
-                app.buttons["main-tab-saved"].tap()
-                XCTAssertTrue(bar.waitForExistence(timeout: 5))
-                app.buttons["main-tab-search"].tap()
-                XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
-                app.buttons["main-tab-saved"].tap()
-                XCTAssertTrue(bar.waitForExistence(timeout: 5))
-            }
-            bar.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(root.waitForExistence(timeout: 10))
-        }
-        app.buttons["main-tab-saved"].tap()
+        let notesTab = app.buttons["main-tab-notes"]
+        let projectTab = app.buttons["main-tab-saved"]
+        let readerTab = app.buttons["main-tab-reader"]
+        let searchTab = app.buttons["main-tab-search"]
+        notesTab.tap()
+        let notesTitle = app.staticTexts["screen-title-Notes"]
+        XCTAssertTrue(notesTitle.waitForExistence(timeout: 10))
+        XCTAssertFalse(root.isHittable)
+        keepScreenshot(named: "Notes with project tabs", from: app)
+        readerTab.tap()
+        XCTAssertTrue(app.buttons["reader-session-primary"].waitForExistence(timeout: 15))
+        notesTab.tap()
+        XCTAssertTrue(notesTitle.waitForExistence(timeout: 5))
+        searchTab.tap()
+        XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
+        notesTab.tap()
+        XCTAssertTrue(notesTitle.waitForExistence(timeout: 5))
+        projectTab.tap()
+        XCTAssertTrue(root.waitForExistence(timeout: 10))
+
+        reveal(reportsCard, in: app)
+        reportsCard.tap()
+        let reportsBar = app.navigationBars["Reports"]
+        XCTAssertTrue(reportsBar.waitForExistence(timeout: 10))
+        XCTAssertTrue(notesTab.isHittable)
+        XCTAssertTrue(readerTab.isHittable)
+        XCTAssertTrue(app.buttons["main-tab-research"].isHittable)
+        XCTAssertTrue(searchTab.isHittable)
+        XCTAssertFalse(root.isHittable)
+        keepScreenshot(named: "Reports with project tabs", from: app)
+        reportsBar.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(root.waitForExistence(timeout: 10))
+        projectTab.tap()
         XCTAssertTrue(element(in: app, identifier: "projects-root").waitForExistence(timeout: 10))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                         "saved-folder-", "Correction Project")).firstMatch.tap()
@@ -1525,7 +1534,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.buttons["calculator-source"].exists)
         keepScreenshot(named: "Native Calculator scrolled to the result and Note", from: app)
         calculatorBar.buttons.element(boundBy: 0).tap()
-        app.buttons["project-section-notebook"].tap()
+        app.buttons["main-tab-notes"].tap()
         let note = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Occupant load · Educational")).firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 10))
         note.tap()
@@ -1557,7 +1566,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "project-folder-root").waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["project-section-overview"].exists)
         keepScreenshot(named: "Project dashboard accessibility size top", from: app)
-        for section in ["context", "zoning", "notebook", "calculator", "reports"] {
+        for section in ["context", "zoning", "calculator", "reports"] {
             let card = app.buttons["project-section-\(section)"]
             reveal(card, in: app)
             XCTAssertTrue(card.isHittable)
@@ -1747,8 +1756,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Structured Facts (")).firstMatch.exists)
         for (identifier, title) in [
             ("project-section-context", "Context"),
-            ("project-section-zoning", "Zoning"),
-            ("project-section-notebook", "Notes")
+            ("project-section-zoning", "Zoning")
         ] {
             let section = element(in: app, identifier: identifier)
             reveal(section, in: app)

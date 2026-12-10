@@ -6,6 +6,7 @@ enum AppTab: String, Codable, Hashable {
     case browseSecondary
     case search
     case bookmarks
+    case notes
     case research
 }
 

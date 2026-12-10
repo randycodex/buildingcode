@@ -442,7 +442,8 @@ final class CodeLibraryViewModel: ObservableObject {
             return
         }
         activeResearchConversationID = saved?.value.researchConversationID
-        selectedTab = saved?.value.tab ?? .browse
+        let savedTab = saved?.value.tab ?? .browse
+        selectedTab = savedTab == .notes && openProjectID == nil ? .bookmarks : savedTab
         if selectedTab != .browse && selectedTab != .browseSecondary {
             selectedReaderContext = saved?.value.readerContext ?? .primary
         }

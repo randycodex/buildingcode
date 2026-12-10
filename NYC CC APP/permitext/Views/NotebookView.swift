@@ -634,11 +634,15 @@ private struct ProjectNotebookSessionView: View {
                 .transition(.opacity)
             }
         }
-        .navigationTitle("Notes")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .navigationBarBackButtonHidden(isSelectingNotes)
         .disabled(isMovingNotes)
         .toolbar {
+            if !isSelectingNotes {
+                CodeMainScreenToolbarTitle(title: "Notes", alignment: .center)
+            }
             if isSelectingNotes {
                 ListSelectionToolbar(
                     selectedCount: selectedNoteIDs.intersection(selectableNoteIDs).count,

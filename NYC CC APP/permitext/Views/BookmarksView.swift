@@ -1170,13 +1170,12 @@ private struct BookmarkExportPreviewSheet: View {
 }
 
 enum ProjectOverviewSection: String, CaseIterable, Hashable {
-    case context, zoning, notebook, calculator, reports
+    case context, zoning, calculator, reports
 
     fileprivate var cardLabel: (title: String, systemImage: String) {
         switch self {
         case .context: ("Context", "text.alignleft")
         case .zoning: ("Zoning", "map")
-        case .notebook: ("Notes", "note.text")
         case .calculator: ("Calculator", "plus.forwardslash.minus")
         case .reports: ("Reports", "doc.richtext")
         }
@@ -1393,6 +1392,83 @@ private struct ProjectSectionScreen<Content: View>: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .tint(Color.appChrome)
+    }
+}
+
+struct ProjectNotesDestination: View {
+    let project: CodeFolder
+
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @State private var researchReferences: [NativeNotebookReferenceCandidate] = []
+
+    private var accentColor: Color {
+        Color(uiColor: PlatformColor(hex: project.colorHex) ?? library.accentColor())
+    }
+
+    private var evidenceReferences: [NativeNotebookReferenceCandidate] {
+        BookmarkSorter.sorted(
+            library.bookmarks(inFolder: project.id),
+            mode: .codeOrder,
+            title: \.evidenceDisplayTitle,
+            codeSectionName: { library.codeSectionName(id: $0) }
+        ).map { bookmark in
+            NativeNotebookReferenceCandidate(
+                kind: "canonicalSection",
+                referenceID: String(bookmark.id),
+                label: "\(bookmark.codeSectionName) · \(NativeReaderEditionLabel.label(for: bookmark.codeVersion)) · § \(bookmark.sectionNumber) · \(bookmark.displayTitle)",
+                detail: "Saved passage",
+                sectionID: String(bookmark.id),
+                codeVersion: bookmark.codeVersion
+            )
+        }
+    }
+
+    var body: some View {
+        if let projectID = library.backendProjectID(for: project.id) {
+            ProjectNotebookView(
+                projectID: projectID,
+                projectName: project.name,
+                accentColor: accentColor,
+                referenceCandidates: evidenceReferences + researchReferences
+            )
+            .task(id: library.notebookReconnectRevision) { await loadResearchReferences() }
+        } else {
+            ProjectSectionScreen(title: "", accentColor: accentColor) {
+                Text("Connect to sync this Project’s Notebook.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+            }
+            .scrollIndicators(.hidden, axes: .vertical)
+            .toolbar(.visible, for: .navigationBar)
+            .toolbar {
+                CodeMainScreenToolbarTitle(title: "Notes", alignment: .center)
+            }
+        }
+    }
+
+    private func loadResearchReferences() async {
+        guard let owner = library.privateRequestIdentity else { return }
+        do {
+            let snapshot = try await library.projectHubSnapshot(folderID: project.id)
+            guard !Task.isCancelled, owner == library.privateRequestIdentity else { return }
+            researchReferences = snapshot.researchAnswers.map { answer in
+                NativeNotebookReferenceCandidate(
+                    kind: "researchAnswer",
+                    referenceID: answer.id,
+                    label: answer.question,
+                    detail: "per codes Assistant",
+                    conversationID: answer.conversationID
+                )
+            }
+        } catch {
+            if !Task.isCancelled, owner == library.privateRequestIdentity,
+               NativePrivateCachePolicy.requiresInvalidation(after: error) {
+                researchReferences = []
+            }
+        }
     }
 }
 
@@ -2093,29 +2169,6 @@ struct ProjectView: View {
         )
     }
 
-    private var nativeNotebookReferenceCandidates: [NativeNotebookReferenceCandidate] {
-        let evidence = projectBookmarks.map { bookmark in
-            NativeNotebookReferenceCandidate(
-                kind: "canonicalSection",
-                referenceID: String(bookmark.id),
-                label: "\(bookmark.codeSectionName) · \(NativeReaderEditionLabel.label(for: bookmark.codeVersion)) · § \(bookmark.sectionNumber) · \(bookmark.displayTitle)",
-                detail: "Saved passage",
-                sectionID: String(bookmark.id),
-                codeVersion: bookmark.codeVersion
-            )
-        }
-        let research = (projectHubSnapshot?.researchAnswers ?? []).map { answer in
-            NativeNotebookReferenceCandidate(
-                kind: "researchAnswer",
-                referenceID: answer.id,
-                label: answer.question,
-                detail: "per codes Assistant",
-                conversationID: answer.conversationID
-            )
-        }
-        return evidence + research
-    }
-
     var body: some View {
         Group {
             if isProjectFolder {
@@ -2272,19 +2325,6 @@ struct ProjectView: View {
         if let folder { folderEditorTarget = .edit(folder) }
     }
 
-    private func projectNotebookDestination(projectID: String, cardID: String? = nil, startNewNote: Bool = false) -> some View {
-        ProjectNotebookView(
-            projectID: projectID,
-            projectName: folder?.name ?? "Project",
-            accentColor: accentColor,
-            referenceCandidates: nativeNotebookReferenceCandidates,
-            initialCardID: cardID,
-            startNewNote: startNewNote,
-            onChanged: { Task { await loadProjectHub() } }
-        )
-        .environmentObject(library)
-    }
-
     @ViewBuilder
     private var projectReportSummary: some View {
         let reports = projectHubSnapshot?.reports ?? []
@@ -2372,18 +2412,6 @@ struct ProjectView: View {
             content()
         }
         .padding(.top, 4)
-    }
-
-    private func projectHubEmpty(_ message: String) -> some View {
-        Text(message)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.secondary.opacity(0.08))
-            )
     }
 
     private var permitextWebURL: URL? {
@@ -2623,7 +2651,7 @@ struct ProjectView: View {
     private func projectSectionCards(layout: DashboardLayout, compact: Bool) -> some View {
         let rows: [[ProjectOverviewSection]] = dynamicTypeSize.isAccessibilitySize
             ? ProjectOverviewSection.allCases.map { [$0] }
-            : [[.context, .zoning], [.notebook], [.calculator, .reports]]
+            : [[.context, .zoning], [.calculator, .reports]]
         return VStack(spacing: compact ? 8 : 10) {
             ForEach(rows, id: \.self) { row in
                 HStack(alignment: .top, spacing: 8) {
@@ -2700,16 +2728,6 @@ struct ProjectView: View {
         case .zoning:
             ProjectEditableSection(title: "Zoning", accentColor: accentColor) { isEditing in
                 ProjectFactsView(folderID: folderID, isEditing: isEditing)
-            }
-        case .notebook:
-            if let projectID = library.backendProjectID(for: folderID) {
-                projectNotebookDestination(projectID: projectID)
-                    .task { if projectHubSnapshot == nil { await loadProjectHub() } }
-            } else {
-                ProjectSectionScreen(title: "Notes", accentColor: accentColor) {
-                    projectHubEmpty("Connect to sync this Project’s Notebook.")
-                }
-                .scrollIndicators(.hidden, axes: .vertical)
             }
         case .calculator:
             ProjectCalculatorView(folderID: folderID, accentColor: accentColor)

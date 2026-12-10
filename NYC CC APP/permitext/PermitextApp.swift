@@ -917,6 +917,7 @@ private struct Phase3EntitledResearchHarness: View {
             } else {
                 PermitextMainTabs(
                     saved: BookmarksView(filterDefaults: configuration.defaults),
+                    notes: EmptyView(),
                     primary: Group {
                         if ProcessInfo.processInfo.arguments.contains("--main-header-alignment-fixture") {
                             BrowseView(browserContext: .primary)
@@ -1995,6 +1996,13 @@ private struct PermitextTabNavigation: View {
                         .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() }
                     }
                 },
+                notes: Group {
+                    if let project {
+                        ReaderCardPresentation {
+                            NavigationStack { ProjectNotesDestination(project: project) }
+                        }
+                    }
+                },
                 primary: BrowseView(browserContext: .primary, openAccount: openAccount)
                     .environment(\.isBrowserTabActive, library.selectedTab == .browse)
                     .safeAreaInset(edge: .bottom, spacing: 0) { SavedRemovalUndoBar() },
@@ -2255,7 +2263,7 @@ private struct IndependentReaderContent: View {
             switch selectedTab {
             case .browse, .browseSecondary:
                 break
-            case .search, .bookmarks, .research:
+            case .search, .bookmarks, .notes, .research:
                 sharedLibrary.selectedTab = selectedTab
                 readerLibrary.selectedTab = .browseSecondary
             }
@@ -2344,7 +2352,7 @@ private struct AppLaunchLoadingView: View {
 
 /// Native bottom navigation presents one Reader destination. The original context
 /// IDs and independent models remain intact so the experiment is reversible.
-private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Research: View>: View {
+private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Secondary: View, Research: View>: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.openPermitextSearch) private var openSearch
     @ScaledMetric(relativeTo: .caption) private var scaledReadingSwitcherHeight = CodeScreenMetrics.sectionSelectorHeight
@@ -2355,6 +2363,7 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
     @State private var chapterFindOwners: [BrowserContextID: UUID] = [:]
     @State private var rememberedSources = BrowserContextID.rememberedSources()
     let saved: Saved
+    let notes: Notes
     let primary: Primary
     let secondary: Secondary
     let research: Research
@@ -2410,6 +2419,10 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                     if !isCodeLibrary {
                         projectContent
                             .tabItem { Label(projectScoped ? "Project" : "Saved", systemImage: "folder") }.tag(AppTab.bookmarks.rawValue)
+                    }
+                    if projectScoped {
+                        notes.tabItem { Label("Notes", systemImage: "list.bullet.clipboard.fill") }
+                            .tag(AppTab.notes.rawValue)
                     }
                     readerContent.tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
                     if !isCodeLibrary {
@@ -2595,6 +2608,15 @@ private struct PermitextMainTabs<Saved: View, Primary: View, Secondary: View, Re
                     Image(systemName: "folder")
                         .accessibilityLabel(projectScoped ? "Project" : "Saved")
                         .accessibilityIdentifier("main-tab-saved")
+                }
+            }
+            if projectScoped {
+                Tab(value: AppTab.notes.rawValue) {
+                    notes.codeFloatingTabNavigationViewport()
+                } label: {
+                    Image(systemName: "list.bullet.clipboard.fill")
+                        .accessibilityLabel("Notes")
+                        .accessibilityIdentifier("main-tab-notes")
                 }
             }
             Tab(value: AppTab.browse.rawValue) {
