@@ -769,7 +769,10 @@ private var filteredSavedEmptyState: some View {
     }
 
     private func projectTile(_ folder: CodeFolder, tileHeight: CGFloat? = nil) -> some View {
-        VStack(alignment: .leading, spacing: tileHeight == nil ? 8 : 6) {
+        let isProject = folder.folderType == .project
+        let fill = isProject ? AnyShapeStyle(projectTileGradient(for: folder.colorHex))
+            : AnyShapeStyle(projectTileBackgroundColor(for: folder.colorHex))
+        return VStack(alignment: .leading, spacing: tileHeight == nil ? 8 : 6) {
             if folder.folderType == .reference {
                 HStack {
                     Text("\(library.bookmarkCount(inFolder: folder.id)) saved")
@@ -800,7 +803,7 @@ private var filteredSavedEmptyState: some View {
         .foregroundStyle(Color.primary)
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: tileHeight ?? 140, maxHeight: tileHeight, alignment: .leading)
-        .codeTileSurface(fill: projectTileBackgroundColor(for: folder.colorHex), usesGlass: folder.folderType == .project)
+        .codeTileSurface(fill: fill, usesGlass: isProject)
         .accessibilityElement(children: .combine)
     }
 
@@ -2103,7 +2106,7 @@ struct ProjectView: View {
     @State private var pendingExport: BookmarkExportRequest?
     @State private var projectHubSnapshot: ProjectHubSnapshot?
     @State private var projectHubLoadTask: Task<Void, Never>?
-    @State private var projectHubError: String?
+    @State private var projectHubError: Error?
     @State private var isProjectHubVisible = false
     @State private var isProjectDescriptionExpanded = false
     @State private var lastProjectHubLoadAt: Date?
@@ -2272,21 +2275,6 @@ struct ProjectView: View {
 
     @ViewBuilder
     private var projectHubStatus: some View {
-        if let snapshot = projectHubSnapshot, snapshot.loadedFromCache {
-            Label(
-                "Saved offline copy from \(projectHubDate(snapshot.cachedAt ?? "")). Connect to check for updates.",
-                systemImage: "icloud.slash"
-            )
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.secondary.opacity(0.10))
-            )
-        }
-
         if isProjectHubLoading && projectHubSnapshot == nil {
             HStack(spacing: 8) {
                 ProgressView()
@@ -2295,8 +2283,12 @@ struct ProjectView: View {
             .padding(.vertical, 8)
         }
 
-        if let projectHubError {
-            Text(projectHubError)
+        if projectHubSnapshot?.loadedFromCache == true ||
+            projectHubError.map(NativePrivateCachePolicy.isConnectionFailure(after:)) == true {
+            NoInternetRetry { Task { await loadProjectHub() } }
+                .disabled(isProjectHubLoading)
+        } else if let projectHubError {
+            Text(projectHubError.localizedDescription)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(12)
@@ -2425,11 +2417,6 @@ struct ProjectView: View {
         value.replacingOccurrences(of: "-", with: " ").capitalized
     }
 
-    private func projectHubDate(_ value: String) -> String {
-        let date = ListTimestamp.date(from: value)
-        return date?.formatted(date: .abbreviated, time: .omitted) ?? ""
-    }
-
     private func buildProjectReportPDF(_ report: ProjectReportSummary) {
         guard !isProjectReportBuilding else { return }
         isProjectReportBuilding = true
@@ -2486,7 +2473,7 @@ struct ProjectView: View {
             } catch {
                 guard identity == library.privateRequestIdentity, !Task.isCancelled else { return }
                 if NativePrivateCachePolicy.requiresInvalidation(after: error) { projectHubSnapshot = nil }
-                projectHubError = error.localizedDescription
+                projectHubError = error
             }
         }
         projectHubLoadTask = task
@@ -2633,7 +2620,7 @@ struct ProjectView: View {
                 ForEach(recordedFields, id: \.key) { field in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(field.label)
-                            .font(.caption)
+                            .font(.caption.bold())
                             .foregroundStyle(.secondary)
                         Text(field.value)
                             .font(.subheadline)
@@ -2679,7 +2666,7 @@ struct ProjectView: View {
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: minimumHeight,
                maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .topLeading)
-        .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
+        .codeTileSurface(fill: projectTileGradient(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
         // ViewThatFits measures multiple dashboards. Match the copy that received the tap.
         .cardZoomSource(id: route, in: sectionTileNamespace, reduceMotion: reduceMotion)
         return Button { selectSection(route) } label: { tile }
@@ -3167,7 +3154,16 @@ private enum ProjectFolderEditorTarget: Identifiable {
 }
 #endif
 
-private func projectTileBackgroundColor(for hex: String) -> Color {
+private func projectTileGradient(for hex: String) -> LinearGradient {
+    LinearGradient(
+        colors: [projectTileBackgroundColor(for: hex, colorWeight: 0.35),
+                 projectTileBackgroundColor(for: hex, colorWeight: 0.49)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+}
+
+private func projectTileBackgroundColor(for hex: String, colorWeight: CGFloat = 0.42) -> Color {
     let project = PlatformColor(hex: hex) ?? .systemBlue
     return Color(uiColor: UIColor { traits in
         var red: CGFloat = 0
@@ -3177,9 +3173,9 @@ private func projectTileBackgroundColor(for hex: String) -> Color {
         project.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let surface: CGFloat = traits.userInterfaceStyle == .dark ? 0 : 1
         return UIColor(
-            red: red * 0.42 + surface * 0.58,
-            green: green * 0.42 + surface * 0.58,
-            blue: blue * 0.42 + surface * 0.58,
+            red: red * colorWeight + surface * (1 - colorWeight),
+            green: green * colorWeight + surface * (1 - colorWeight),
+            blue: blue * colorWeight + surface * (1 - colorWeight),
             alpha: 1
         )
     })

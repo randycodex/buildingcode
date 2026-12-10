@@ -1,5 +1,20 @@
 import SwiftUI
 
+struct NoInternetRetry: View {
+    let retry: () -> Void
+
+    var body: some View {
+        Button(action: retry) {
+            Text("No internet. Try again.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 enum ListTimestamp {
     private static let fractionalSeconds = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
     private static let wholeSeconds = Date.ISO8601FormatStyle()

@@ -329,6 +329,10 @@ enum NativePrivateCachePolicy {
         if let error = error as? PermitextBackendHTTPError {
             return (error.statusCode ?? 0) >= 500
         }
+        return isConnectionFailure(after: error)
+    }
+
+    static func isConnectionFailure(after error: Error) -> Bool {
         guard let error = error as? URLError else { return false }
         return [.notConnectedToInternet, .networkConnectionLost, .timedOut,
                 .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,

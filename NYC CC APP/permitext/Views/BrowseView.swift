@@ -1460,7 +1460,7 @@ struct CodeAppBackdrop: View {
 }
 
 extension View {
-    func codeTileSurface(fill: Color, usesGlass: Bool = true) -> some View {
+    func codeTileSurface<Fill: ShapeStyle>(fill: Fill, usesGlass: Bool = true) -> some View {
         let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
         return background {
             shape.fill(fill)

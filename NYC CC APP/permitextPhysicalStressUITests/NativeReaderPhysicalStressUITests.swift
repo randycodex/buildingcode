@@ -1202,6 +1202,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 10))
+        keepScreenshot(named: "Project picker cards with gradients", from: app)
         project.tap()
         let root = element(in: app, identifier: "project-folder-root")
         XCTAssertTrue(root.waitForExistence(timeout: 10))
@@ -1290,6 +1292,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let editor = app.textViews["project-context-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let textStart = editor.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 18, dy: 11))
+        textStart.doubleTap()
+        XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.menuItems.matching(identifier: "Copy").count, 1)
+        keepScreenshot(named: "Project Context native editing menu", from: app)
+        textStart.tap()
         editor.tap()
         editor.typeText("Phone edit. ")
         guard (editor.value as? String)?.contains("Phone edit.") == true else {
@@ -3277,6 +3286,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.launch()
         let retry = app.buttons["native-notebook-retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 30), "First-load failure must be visible and recoverable.")
+        XCTAssertEqual(retry.label, "No internet. Try again.")
         keepScreenshot(named: "Native Notebook first-load retry", from: app)
         retry.tap()
         XCTAssertTrue(app.buttons["New Note"].waitForExistence(timeout: 10),
@@ -4108,6 +4118,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let groupID = scope.identifier
         XCTAssertTrue(groupID.hasPrefix("native-reader-text-group-"))
 
+        openChapterSections(in: app)
+        let sectionsTitle = app.navigationBars["Sections"]
+        keepScreenshot(named: "Reader Sections sheet", from: app)
+        dismissChapterSheet(sectionsTitle, in: app)
+
         app.buttons["Search this chapter"].tap()
         let field = app.textFields["Find in this chapter"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
@@ -4116,11 +4131,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(matches.waitForExistence(timeout: 10))
         XCTAssertEqual(scope.identifier, groupID, "Typing a query must retain the grouped text view.")
         matches.tap()
-        XCTAssertTrue(app.navigationBars["Chapter matches"].waitForExistence(timeout: 10))
+        let searchResultsTitle = app.navigationBars["Search Results"]
+        XCTAssertTrue(searchResultsTitle.waitForExistence(timeout: 10))
+        XCTAssertFalse(searchResultsTitle.buttons["Done"].exists)
+        keepScreenshot(named: "Reader Search Results sheet", from: app)
         let scopeResult = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "101.2")).firstMatch
         XCTAssertTrue(scopeResult.waitForExistence(timeout: 8))
         scopeResult.tap()
-        XCTAssertTrue(waitForNonexistence(app.navigationBars["Chapter matches"]))
+        XCTAssertTrue(waitForNonexistence(searchResultsTitle))
         XCTAssertTrue(waitForNonexistence(app.keyboards.firstMatch))
         XCTAssertTrue(waitForValueContaining("search matches", on: scope))
         XCTAssertTrue(scope.isHittable)
@@ -4168,7 +4186,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         field.typeText("101.4.5")
         XCTAssertTrue(matches.waitForExistence(timeout: 10))
         matches.tap()
-        app.navigationBars["Chapter matches"].buttons["Done"].tap()
+        dismissChapterSheet(searchResultsTitle, in: app)
         XCTAssertTrue(waitForNonexistence(app.keyboards.firstMatch))
         next.tap()
         XCTAssertTrue(waitForValueContaining("1 of 1", on: matches))
@@ -5733,7 +5751,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let result = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Exception 2 of the")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 10))
         result.tap()
-        XCTAssertTrue(waitForNonexistence(app.navigationBars["Chapter matches"]))
+        XCTAssertTrue(waitForNonexistence(app.navigationBars["Search Results"]))
         app.buttons["Close chapter find"].tap()
         keepScreenshot(named: "2022 Plumbing Code Table 403.1 footnote j", from: app)
         let link = app.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Section 303.1")).firstMatch
@@ -6822,7 +6840,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let sections = app.buttons["chapter-sections-toolbar"]
         XCTAssertTrue(sections.waitForExistence(timeout: 10), "Sections is unavailable in the Reader toolbar.")
         sections.tap()
+        XCTAssertTrue(app.navigationBars["Sections"].waitForExistence(timeout: 10))
         XCTAssertTrue(element(in: app, identifier: "chapter-sections-list").waitForExistence(timeout: 10))
+    }
+
+    private func dismissChapterSheet(_ titleBar: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(titleBar.waitForExistence(timeout: 10))
+        let start = titleBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(waitForNonexistence(titleBar))
     }
 
     private func dismissDefinitionCard(_ card: XCUIElement, in app: XCUIApplication) {

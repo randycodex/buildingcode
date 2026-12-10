@@ -432,6 +432,7 @@ private struct ProjectNotebookSessionView: View {
     @State private var isLoading = true
     @State private var loadID: UUID?
     @State private var errorMessage: String?
+    @State private var didLoseConnection = false
     @State private var editorRoute: NativeNotebookEditorRoute?
     @State private var isVisible = false
     @State private var shouldRefreshAfterBackground = false
@@ -576,7 +577,9 @@ private struct ProjectNotebookSessionView: View {
             entry.value.cardID.map { ($0, entry) }
         }, uniquingKeysWith: { newest, _ in newest })
         return List {
-            if !isEmpty, let errorMessage {
+            if didLoseConnection {
+                offlineRetry
+            } else if !isEmpty, let errorMessage {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(errorMessage).font(.footnote).foregroundStyle(.secondary)
                     Button("Retry") { Task { await loadCards(forceNetwork: true) } }
@@ -625,7 +628,7 @@ private struct ProjectNotebookSessionView: View {
                 Group {
                     if isLoading {
                         ProgressView("Loading Notebook…")
-                    } else if let errorMessage {
+                    } else if !didLoseConnection, let errorMessage {
                         NativeNotebookLoadFailureView(message: errorMessage) {
                             Task { await loadCards(forceNetwork: true) }
                         }
@@ -707,6 +710,12 @@ private struct ProjectNotebookSessionView: View {
             Text(moveError ?? "")
         }
         .tint(accentColor)
+    }
+
+    private var offlineRetry: some View {
+        NoInternetRetry { Task { await loadCards(forceNetwork: true) } }
+            .accessibilityIdentifier("native-notebook-retry")
+            .disabled(isLoading)
     }
 
     private func openNewNote() {
@@ -827,6 +836,7 @@ private struct ProjectNotebookSessionView: View {
             access = NotebookAccess(role: "viewer", readOnly: true)
             hasResolvedAccess = true
             errorMessage = "Sign in to load this Notebook."
+            didLoseConnection = false
             isLoading = false
             return
         }
@@ -858,6 +868,7 @@ private struct ProjectNotebookSessionView: View {
             access = response.access ?? NotebookAccess(role: "editor", readOnly: false)
             permitsLocalDraftEditing = false
             errorMessage = nil
+            didLoseConnection = false
             try? cache.store(response, accountID: owner.accountID, projectID: projectID, scope: "native-notebook-list")
         } catch {
             guard isCurrentOwner, loadID == requestID, !Task.isCancelled else { return }
@@ -872,6 +883,7 @@ private struct ProjectNotebookSessionView: View {
                 editorRoute = nil
             }
             errorMessage = nativeNotebookRequestErrorMessage(error)
+            didLoseConnection = NativePrivateCachePolicy.isConnectionFailure(after: error)
         }
     }
 

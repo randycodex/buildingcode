@@ -651,12 +651,13 @@ struct ChapterFindMatchesSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("chapter-find-match-\(index + 1)")
+                .listRowBackground(Color.clear)
             }
-            .navigationTitle("Chapter matches")
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .navigationTitle("Search Results")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
+            .accessibilityAction(.escape) { dismiss() }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -699,18 +700,23 @@ struct ChapterSectionPicker<Rows: View>: View {
     @ViewBuilder let rows: () -> Rows
 
     var body: some View {
-        List {
-            if let chapter {
-                Text(chapter.title.isEmpty ? chapter.displayLabel : "\(chapter.displayLabel): \(chapter.title)")
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
+        NavigationStack {
+            List {
+                if let chapter {
+                    Text(chapter.title.isEmpty ? chapter.displayLabel : "\(chapter.displayLabel): \(chapter.title)")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                        .listRowBackground(Color.clear)
+                }
+                rows()
             }
-            rows()
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .navigationTitle("Sections")
+            .navigationBarTitleDisplayMode(.inline)
+            .accessibilityIdentifier("chapter-sections-list")
+            .accessibilityAction(.escape, onClose)
         }
-        .listStyle(.insetGrouped)
-        .contentMargins(.top, CodeScreenMetrics.topTitlePadding, for: .scrollContent)
-        .accessibilityIdentifier("chapter-sections-list")
-        .accessibilityAction(.escape, onClose)
         .readerSheetSurface()
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -760,6 +766,7 @@ struct ChapterSectionPickerRow: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityValue(isCurrent ? "Current section" : "")
+        .listRowBackground(Color.clear)
     }
 
     nonisolated static func depth(title: String, sectionNumber: String?, fallback: Int) -> Int {
