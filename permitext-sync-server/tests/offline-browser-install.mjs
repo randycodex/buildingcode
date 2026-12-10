@@ -111,7 +111,7 @@ const server = createServer(async (request, response) => {
     else if (url.pathname === "/service-worker.js") file = new URL("service-worker.js", publicRoot);
     else if (url.pathname === "/web/analytics.js") file = new URL("web/analytics.js", publicRoot);
     else if (url.pathname.startsWith("/web/")) file = new URL(url.pathname.slice(5), publicRoot);
-    else if (url.pathname === "/marketing/home.js" || /^\/favicon(?:-(?:16|32))?\.(?:ico|png)$/.test(url.pathname)) file = new URL(url.pathname.slice(1), publicRoot);
+    else if (["/marketing/home.js", "/marketing/home-columns.css"].includes(url.pathname) || /^\/favicon(?:-(?:16|32))?\.(?:ico|png)$/.test(url.pathname)) file = new URL(url.pathname.slice(1), publicRoot);
     else if (corpus && /^\/code\/assets\/[a-zA-Z0-9._-]+$/.test(url.pathname)) file = resolve(corpus, "assets", url.pathname.split("/").at(-1));
     if (!file) { response.writeHead(404).end(); return; }
     const extension = extname(String(file));

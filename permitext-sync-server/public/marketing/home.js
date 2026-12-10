@@ -6,74 +6,6 @@ if (location.hash.startsWith("#cq/") || workspaceParameters.some(key => paramete
   location.replace(`/workspace${location.search}${location.hash}`);
 }
 
-const heroHeading = document.querySelector(".hero h1");
-if (heroHeading && document.documentElement.dataset.homeIntro === "pending") {
-  const root = document.documentElement;
-  const lines = Array.from(heroHeading.children);
-  let lastLetterDelay = 0;
-  heroHeading.setAttribute("aria-label", lines.map(line => line.textContent).join(" "));
-
-  lines.forEach((line, lineIndex) => {
-    const words = line.textContent.split(" ");
-    const letters = document.createDocumentFragment();
-    let letterIndex = 0;
-
-    words.forEach((word, wordIndex) => {
-      if (wordIndex) letters.append(" ");
-      const wordElement = document.createElement("span");
-      wordElement.className = "hero-word";
-
-      for (const character of word) {
-        const letter = document.createElement("span");
-        letter.className = "hero-letter";
-        letter.textContent = character;
-        const stagger = (letterIndex * 7 + lineIndex * 5) % 13;
-        const delay = stagger * 38 + lineIndex * 72;
-        letter.style.setProperty("--hero-letter-delay", `${delay}ms`);
-        lastLetterDelay = Math.max(lastLetterDelay, delay);
-        letter.style.setProperty("--hero-letter-offset", letterIndex % 2 ? "-.55em" : ".55em");
-        wordElement.append(letter);
-        letterIndex++;
-      }
-
-      letters.append(wordElement);
-    });
-
-    line.setAttribute("aria-hidden", "true");
-    line.replaceChildren(letters);
-  });
-
-  root.style.setProperty("--hero-last-letter-delay", `${lastLetterDelay}ms`);
-  root.dataset.homeIntro = "running";
-}
-
-const siteHeader = document.querySelector("body > header");
-if (siteHeader) {
-  const wordmark = siteHeader.querySelector(".brand");
-  const buttonFadeDistance = 600;
-  let wordmarkOffset = 0;
-  let buttonFadeProgress = 0;
-  const updateHeader = () => {
-    const scrollTop = Math.max(0, window.scrollY);
-    if (scrollTop > 8) delete document.documentElement.dataset.homeIntro;
-    const offset = Math.min(scrollTop, siteHeader.offsetHeight);
-    siteHeader.toggleAttribute("data-scrolled", scrollTop > 8);
-    const fadeProgress = Math.min(scrollTop / buttonFadeDistance, 1);
-    if (fadeProgress !== buttonFadeProgress) {
-      buttonFadeProgress = fadeProgress;
-      siteHeader.style.setProperty("--header-button-fade-progress", fadeProgress);
-    }
-    if (wordmark && offset !== wordmarkOffset) {
-      wordmarkOffset = offset;
-      wordmark.style.setProperty("--wordmark-scroll-offset", `${-offset}px`);
-    }
-  };
-  updateHeader();
-  window.addEventListener("scroll", updateHeader, { passive: true });
-  window.addEventListener("resize", updateHeader);
-  window.addEventListener("pageshow", updateHeader);
-}
-
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 if (isIOS) {
@@ -88,244 +20,295 @@ if (appStorePreview && ["127.0.0.1", "localhost", "[::1]"].includes(location.hos
   appStorePreview.hidden = false;
 }
 
-for (const workspaceGallery of document.querySelectorAll(".workspace-gallery")) {
-  const cards = Array.from(workspaceGallery.children);
-  const buttons = cards.map(card => card.querySelector("button"));
-  const titles = cards.map(card => card.querySelector("h3").textContent);
-  const sampleLink = workspaceGallery.querySelector(".workspace-sample");
-  const sampleCard = sampleLink?.closest("li");
-  const pagination = workspaceGallery.parentElement.querySelector(".workspace-gallery-pagination");
-  const previews = Array.from(workspaceGallery.parentElement.querySelectorAll(".workspace-gallery-preview"), button => ({
-    button,
-    step: Number(button.dataset.step),
-    title: button.querySelector(".workspace-gallery-preview-title"),
-    image: button.querySelector("img"),
-  }));
-  const indicators = cards.map((card, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.setAttribute("aria-controls", card.id);
-    button.setAttribute("aria-label", `Go to ${titles[index]} slide`);
-    return button;
-  });
-  pagination.append(...indicators);
-  const lastIndex = cards.length - 1;
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const loops = previews.length > 0;
-  const firstPosition = loops ? 1 : 0;
-  const slides = loops ? [loopCopy(cards[lastIndex]), ...cards, loopCopy(cards[0])] : cards;
-  const supportsScrollEnd = "onscrollend" in workspaceGallery;
-  let destinationPosition = null;
-  let activeIndex = -1;
-  let pendingStep = 0;
-  let scrollTimer;
-  let paginationFade;
-
-  function loopCopy(card) {
-    const copy = card.cloneNode(true);
-    copy.removeAttribute("id");
-    copy.setAttribute("aria-hidden", "true");
-    copy.inert = true;
-    return copy;
-  }
-
-  function slideLeft(position) {
-    return slides[position].offsetLeft - slides[0].offsetLeft;
-  }
-
-  function scrollPosition() {
-    const step = slideLeft(1);
-    return step ? Math.max(0, Math.min(slides.length - 1, Math.round(workspaceGallery.scrollLeft / step))) : firstPosition;
-  }
-
-  function selectedIndex() {
-    return wrapIndex((destinationPosition ?? scrollPosition()) - firstPosition);
-  }
-
-  function wrapIndex(index) {
-    return (index + cards.length) % cards.length;
-  }
-
-  function updateSlideState() {
-    const current = selectedIndex();
-    if (current === activeIndex) return;
-    if (sampleLink) sampleLink.tabIndex = cards[current] === sampleCard ? 0 : -1;
-    buttons.forEach((button, index) => {
-      const label = index === current
-        ? `Next workspace, ${titles[wrapIndex(index + 1)]}`
-        : `Show ${titles[index]}`;
-      if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
-      if (previews.length) button.tabIndex = index === current ? 0 : -1;
-    });
-    for (const { button, step, title, image } of previews) {
-      const index = wrapIndex(current + step);
-      const direction = step < 0 ? "Previous" : "Next";
-      title.textContent = titles[index];
-      image.src = cards[index].querySelector("img").dataset.preview;
-      button.setAttribute("aria-label", `${direction} workspace, ${titles[index]}`);
-    }
-    indicators[activeIndex]?.removeAttribute("aria-current");
-    indicators[current].setAttribute("aria-current", "true");
-    activeIndex = current;
-  }
-
-  function showSlide(position) {
-    cancelPaginationFade();
-    const left = slideLeft(position);
-    if (destinationPosition === position || (destinationPosition === null && Math.abs(workspaceGallery.scrollLeft - left) < 1)) return;
-    slides[position].querySelector("img").loading = "eager";
-    pendingStep = 0;
-    const animate = !reducedMotion.matches;
-    destinationPosition = animate ? position : null;
-    workspaceGallery.scrollTo({
-      left,
-      behavior: animate ? "smooth" : "auto",
-    });
-    if (animate) updateSlideState();
-    else syncAfterScroll();
-  }
-
-  function cancelPaginationFade() {
-    paginationFade?.cancel();
-    paginationFade = undefined;
-  }
-
-  async function fadeToSlide(position) {
-    const opacity = getComputedStyle(workspaceGallery).opacity;
-    cancelPaginationFade();
-    slides[position].querySelector("img").loading = "eager";
-    const fadeOut = workspaceGallery.animate([{ opacity }, { opacity: 0 }], {
-      duration: 110,
-      easing: "ease-in",
-      fill: "forwards",
-    });
-    paginationFade = fadeOut;
-    try {
-      await fadeOut.finished;
-    } catch {
-      return;
-    }
-    if (paginationFade !== fadeOut) return;
-
-    pendingStep = 0;
-    workspaceGallery.scrollTo({ left: slideLeft(position), behavior: "auto" });
-    syncAfterScroll();
-    fadeOut.cancel();
-    paginationFade = workspaceGallery.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 210,
-      easing: "ease-out",
-    });
-  }
-
-  function stepSlide(step) {
-    const position = (destinationPosition ?? scrollPosition()) + step;
-    if (position < 0 || position >= slides.length) {
-      pendingStep = step;
-      return;
-    }
-    showSlide(position);
-  }
-
-  function syncAfterScroll() {
-    destinationPosition = null;
-    const position = scrollPosition();
-    const realPosition = firstPosition + wrapIndex(position - firstPosition);
-    // Move from an end copy to the identical real card after it has snapped into view.
-    if (position !== realPosition) workspaceGallery.scrollLeft = slideLeft(realPosition);
-    updateSlideState();
-    const step = pendingStep;
-    pendingStep = 0;
-    if (step) stepSlide(step);
-  }
-
-  if (loops) {
-    workspaceGallery.prepend(slides[0]);
-    workspaceGallery.append(slides[slides.length - 1]);
-  }
-  const initialIndex = cards.findIndex(card => `#${card.id}` === location.hash);
-  workspaceGallery.scrollLeft = slideLeft(firstPosition + Math.max(0, initialIndex));
-
-  buttons.forEach((button, index) => {
-    let wasCenteredOnPress;
-    button.addEventListener("pointerdown", () => {
-      wasCenteredOnPress = index === selectedIndex();
-    });
-    button.addEventListener("click", event => {
-      const centered = (event.detail > 0 ? wasCenteredOnPress : undefined) ?? (index === selectedIndex());
-      const target = centered ? wrapIndex(index + 1) : index;
-      if (loops && centered) stepSlide(1);
-      else showSlide(firstPosition + target);
-      if (event.detail === 0) buttons[target].focus({ preventScroll: true });
-      wasCenteredOnPress = undefined;
-    });
-    button.disabled = false;
-  });
-
-  indicators.forEach((indicator, index) => {
-    indicator.addEventListener("click", () => {
-      const current = selectedIndex();
-      if (index === current) cancelPaginationFade();
-      else if (!loops || reducedMotion.matches) showSlide(firstPosition + index);
-      else if (loops && index === wrapIndex(current + 1)) stepSlide(1);
-      else if (loops && index === wrapIndex(current - 1)) stepSlide(-1);
-      else if (Math.abs(index - current) === 1) showSlide(firstPosition + index);
-      else void fadeToSlide(firstPosition + index);
-    });
-  });
-
-  for (const { button, step } of previews) {
-    button.addEventListener("click", () => stepSlide(step));
-  }
-
-  workspaceGallery.addEventListener("pointerdown", cancelPaginationFade);
-  workspaceGallery.addEventListener("wheel", cancelPaginationFade, { passive: true });
-  workspaceGallery.addEventListener("scroll", () => {
-    updateSlideState();
-    if (!supportsScrollEnd) {
-      clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(syncAfterScroll, 100);
-    }
-  }, { passive: true });
-  workspaceGallery.addEventListener("scrollend", syncAfterScroll);
-  workspaceGallery.addEventListener("keydown", event => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const next = selectedIndex() + direction;
-    const target = loops ? wrapIndex(next) : Math.max(0, Math.min(lastIndex, next));
-    if (loops) stepSlide(direction);
-    else showSlide(target);
-    if (event.target !== workspaceGallery) buttons[target].focus({ preventScroll: true });
-  });
-  new ResizeObserver(() => {
-    if (loops && activeIndex >= 0) {
-      workspaceGallery.scrollLeft = slideLeft(firstPosition + activeIndex);
-      pendingStep = 0;
-    }
-    syncAfterScroll();
-  }).observe(workspaceGallery);
-  workspaceGallery.setAttribute("data-enhanced", "");
-  updateSlideState();
-  for (const { button } of previews) button.hidden = false;
-  pagination.hidden = false;
-}
-
 // Refresh an existing offline installation; do not install one for marketing visitors.
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistration("/").then(registration => registration?.update()).catch(() => {});
 }
 
-const stickyCTA = document.querySelector(".mobile-cta");
-const heroCTA = document.querySelector(matchMedia("(max-width: 760px)").matches ? "#mobile-hero-cta" : "#hero-cta") || document.querySelector("#hero-cta");
-if (stickyCTA && heroCTA && "IntersectionObserver" in window) {
-  new IntersectionObserver(([entry]) => { stickyCTA.hidden = entry.isIntersecting; }).observe(heroCTA);
-}
+(() => {
+  const deck = document.querySelector('.homepage-columns');
+  if (!deck) return;
+  const columns = Array.from(deck.querySelectorAll('.homepage-column'), group => ({
+    group,
+    control: group.querySelector('.column-control'),
+    panel: group.querySelector('.column-content'),
+  }));
+  const controls = columns.map(column => column.control);
+  const compact = matchMedia('(max-width: 900px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let selected;
+  let slideVersion = 0;
 
-function openLinkedQuestion() {
-  if (location.hash === "#ios-details") document.querySelector("#ios-details")?.setAttribute("open", "");
-}
-document.querySelector('a[href="#ios-details"]')?.addEventListener("click", () => {
-  document.querySelector("#ios-details")?.setAttribute("open", "");
-});
-addEventListener("hashchange", openLinkedQuestion);
-openLinkedQuestion();
+  const tourButtons = [...deck.querySelectorAll('[data-tour-view]')];
+  const tourSwitcher = deck.querySelector('.tour-platforms');
+  const tourHeading = document.getElementById('tour-title');
+  const tourViews = deck.querySelector('.tour-views');
+  const tourControls = deck.querySelector('.tour-feature-controls');
+  let activeView = document.getElementById('how');
+  let viewAnimations = [];
+
+  function alignTourPill() {
+    const chosen = tourButtons.find(button => button.getAttribute('aria-pressed') === 'true');
+    if (!chosen?.offsetWidth) return;
+    tourSwitcher.style.setProperty('--tour-pill-left', chosen.offsetLeft + 'px');
+    tourSwitcher.style.setProperty('--tour-pill-width', chosen.offsetWidth + 'px');
+    tourSwitcher.dataset.pill = '';
+  }
+
+  new ResizeObserver(alignTourPill).observe(tourSwitcher);
+
+  function switchTourView(view, animate) {
+    const next = document.getElementById(view);
+    if (next !== activeView) {
+      const panels = [...tourViews.children];
+      const motion = animate && !reducedMotion.matches;
+      const visiblePanels = motion ? panels.filter(panel => !panel.hidden || panel === next) : [next];
+      const startingOpacities = motion
+        ? visiblePanels.map(panel => panel.hidden ? 0 : Number(getComputedStyle(panel).opacity))
+        : [];
+
+      for (const animation of viewAnimations) animation.cancel();
+      activeView = next;
+      tourHeading.textContent = next.getAttribute('aria-label');
+      tourControls.hidden = !next.hasAttribute('data-tour-gallery');
+
+      for (const panel of panels) {
+        panel.hidden = !visiblePanels.includes(panel);
+        panel.inert = panel !== next;
+        panel.toggleAttribute('data-tour-leaving', panel !== next && !panel.hidden);
+      }
+
+      if (motion) {
+        const timing = { duration: 260, easing: 'ease-in-out', fill: 'forwards' };
+        const transition = visiblePanels.map((panel, index) => panel.animate([
+          { opacity: startingOpacities[index] },
+          { opacity: panel === next ? 1 : 0 },
+        ], timing));
+        viewAnimations = transition;
+        Promise.allSettled(transition.map(animation => animation.finished)).then(() => {
+          if (viewAnimations !== transition) return;
+          for (const panel of visiblePanels) {
+            panel.hidden = panel !== next;
+            delete panel.dataset.tourLeaving;
+          }
+          for (const animation of transition) animation.cancel();
+          viewAnimations = [];
+        });
+      } else {
+        viewAnimations = [];
+      }
+    }
+
+    for (const button of tourButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.tourView === view));
+    }
+    alignTourPill();
+  }
+
+  const galleries = new Map();
+
+  for (const section of deck.querySelectorAll('[data-tour-gallery]')) {
+    const gallery = section.querySelector('.tour-scenes');
+    const figures = [...gallery.children];
+    const sample = gallery.querySelector('.workspace-sample');
+    let currentFigure = figures[0];
+    let scrollTarget;
+    let settleTimer;
+
+    function selectFigure(figure) {
+      currentFigure = figure;
+      if (sample) sample.tabIndex = figure.contains(sample) ? 0 : -1;
+    }
+
+    function offsetFor(figure) {
+      const frame = figure.getBoundingClientRect();
+      const origin = gallery.getBoundingClientRect().left;
+      const inset = (gallery.clientWidth - frame.width) / 2;
+      return Math.max(0, Math.min(gallery.scrollWidth - gallery.clientWidth, frame.left - origin + gallery.scrollLeft - inset));
+    }
+
+    function showImage(figure, animate = true) {
+      if (!figure) return;
+      selectFigure(figure);
+      scrollTarget = offsetFor(figure);
+      gallery.scrollTo({ left: scrollTarget, behavior: animate && !reducedMotion.matches ? 'smooth' : 'instant' });
+    }
+
+    function syncCurrentImage() {
+      if (scrollTarget !== undefined && Math.abs(scrollTarget - gallery.scrollLeft) < 3) {
+        scrollTarget = undefined;
+        return;
+      }
+      scrollTarget = undefined;
+      let nearest = figures[0];
+      for (const figure of figures) {
+        if (Math.abs(offsetFor(figure) - gallery.scrollLeft) <= Math.abs(offsetFor(nearest) - gallery.scrollLeft)) nearest = figure;
+      }
+      selectFigure(nearest);
+    }
+
+    function stepImage(direction) {
+      const next = (figures.indexOf(currentFigure) + direction + figures.length) % figures.length;
+      showImage(figures[next]);
+    }
+
+    if ('onscrollend' in gallery) {
+      gallery.addEventListener('scrollend', syncCurrentImage);
+    } else {
+      gallery.addEventListener('scroll', () => {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(syncCurrentImage, 150);
+      }, { passive: true });
+    }
+
+    gallery.addEventListener('keydown', event => {
+      if (event.target !== gallery || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      stepImage(event.key === 'ArrowRight' ? 1 : -1);
+    });
+
+    galleries.set(section.id, { showImage, stepImage });
+  }
+
+  for (const step of tourControls.querySelectorAll('[data-tour-step]')) {
+    step.addEventListener('click', () => {
+      galleries.get(activeView.id)?.stepImage(Number(step.dataset.tourStep));
+    });
+  }
+
+  for (const button of tourButtons) {
+    button.addEventListener('click', () => {
+      navigateTo(controlForHash('#tour'), '#' + button.dataset.tourView);
+    });
+  }
+
+  function sectionID(hash) {
+    const id = hash.slice(1);
+    if (id === 'workspace-details') return 'close-ups';
+    if (id === 'ios-details') return 'ios';
+    return id;
+  }
+
+  function revealSection(hash, animateWithinColumn = false) {
+    const id = sectionID(hash);
+    const figure = document.getElementById(id)?.closest('.tour-scenes figure');
+    const view = figure?.closest('[data-tour-gallery]').id ?? (id === 'tour' ? 'how' : id);
+    if (['how', 'close-ups', 'ios'].includes(view)) {
+      switchTourView(view, animateWithinColumn);
+      if (figure) galleries.get(view).showImage(figure, false);
+      document.getElementById('column-tour').scrollTop = 0;
+    }
+
+    if (['plans', 'details', 'footer', 'pricing'].includes(id)) {
+      const panel = document.getElementById('column-pricing');
+      const target = document.getElementById(id);
+      const top = id === 'plans' || id === 'pricing' ? 0
+        : panel.scrollTop + target.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      panel.scrollTo({
+        top,
+        behavior: animateWithinColumn && !reducedMotion.matches ? 'smooth' : 'instant'
+      });
+    }
+  }
+
+
+  function finishSlide() {
+    delete deck.dataset.sliding;
+    for (const { group, control, panel } of columns) {
+      group.removeAttribute('data-closing');
+      panel.hidden = control !== selected;
+    }
+  }
+
+  function controlForHash(hash) {
+    const id = sectionID(hash);
+    if (!id || id === 'top' || id === 'overview') return controls[0];
+    const group = document.getElementById(id)?.closest('[data-column]') ||
+      controls.find(control => control.parentElement.dataset.column === id)?.parentElement;
+    return group?.querySelector('.column-control');
+  }
+
+  function openColumn(control, reveal) {
+    if (control !== selected) {
+      const slide = Boolean(selected) && !compact.matches && !reducedMotion.matches;
+      selected = control;
+      const version = ++slideVersion;
+      deck.toggleAttribute('data-sliding', slide);
+
+      for (const { group, control: item, panel } of columns) {
+        const open = item === selected;
+        item.setAttribute('aria-expanded', String(open));
+        if (open) item.setAttribute('aria-disabled', 'true');
+        else item.removeAttribute('aria-disabled');
+        group.toggleAttribute('data-open', open);
+        group.toggleAttribute('data-closing', slide && !open && !panel.hidden);
+        panel.inert = !open;
+        if (!slide || open) panel.hidden = !open;
+      }
+
+      const tracks = controls.map(item => item === selected ? 'var(--open-track)' : 'var(--rail-size)');
+      deck.style.setProperty('--column-tracks', tracks.join(' '));
+
+      // Let the previous content stay visible behind its shrinking edge.
+      if (slide) {
+        const panelSlide = deck.getAnimations().find(animation => animation.transitionProperty === 'grid-template-columns');
+        if (panelSlide) {
+          const settle = () => { if (version === slideVersion) finishSlide(); };
+          panelSlide.finished.then(settle, settle);
+        } else {
+          finishSlide();
+        }
+      } else {
+        finishSlide();
+      }
+    }
+
+    if (reveal && compact.matches) {
+      control.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }
+
+  function navigateTo(control, hash) {
+    const sameColumn = selected === control;
+    openColumn(control, true);
+    revealSection(hash, sameColumn);
+    if (hash === '#top') {
+      columns[0].panel.scrollTop = 0;
+      deck.scrollTop = 0;
+    }
+    if (location.hash !== hash) history.pushState(null, '', hash);
+  }
+
+  for (const { group, control, panel } of columns) {
+    control.addEventListener('click', event => {
+      if (control.getAttribute('aria-expanded') === 'true') return;
+      navigateTo(control, '#' + group.dataset.column);
+      if (!compact.matches && event.detail === 0) panel.focus({ preventScroll: true });
+    });
+  }
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const hash = link.getAttribute('href');
+    const control = controlForHash(hash);
+    if (!control) return;
+    event.preventDefault();
+    navigateTo(control, hash);
+  });
+
+  const restoreColumn = () => {
+    openColumn(controlForHash(location.hash) ?? controls[0], Boolean(location.hash));
+    revealSection(location.hash);
+  };
+  const interruptSlide = () => {
+    slideVersion++;
+    finishSlide();
+  };
+  compact.addEventListener('change', interruptSlide);
+  reducedMotion.addEventListener('change', interruptSlide);
+  window.addEventListener('hashchange', restoreColumn);
+  window.addEventListener('popstate', restoreColumn);
+  deck.dataset.enhanced = '';
+  restoreColumn();
+})();

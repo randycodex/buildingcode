@@ -7,24 +7,6 @@ import vm from "node:vm";
 import { parse } from "parse5";
 
 const source = await readFile(new URL("../public/marketing/home.js", import.meta.url), "utf8");
-const introSource = await readFile(new URL("../public/marketing/home-intro.js", import.meta.url), "utf8");
-
-function introState(hash, navigationType, reducedMotion = false) {
-  const dataset = {};
-  vm.runInNewContext(introSource, {
-    location: { hash },
-    performance: { getEntriesByType: () => [{ type: navigationType }] },
-    matchMedia: () => ({ matches: !reducedMotion }),
-    document: { documentElement: { dataset }, addEventListener() {} },
-    setTimeout() {}
-  });
-  return dataset.homeIntro;
-}
-
-assert.equal(introState("", "navigate"), "pending");
-assert.equal(introState("#web-workspace-title", "navigate"), undefined);
-assert.equal(introState("#web-workspace-title", "reload"), "pending");
-assert.equal(introState("#web-workspace-title", "reload", true), undefined);
 
 function entry(search = "", hash = "", standalone = false, { device = {}, appLinks = [], hostname = "per.codes", appStorePreview = null } = {}) {
   const redirects = [];
@@ -76,12 +58,13 @@ try {
   const wrongMethod = await fetch(base + "/sync/push", { headers: { accept: "text/html" } });
   assert.equal(wrongMethod.status, 405);
   for (const path of ["/homepage-original", "/homepage-columns", "/homepage-columns-three", "/homepage-norma"]) assert.equal((await request(path, 308)).headers.get("location"), "/");
-  assert.match(home, /<script src="\/marketing\/home-intro\.js"><\/script><script src="\/marketing\/home\.js[^"]*" defer>/);
-  await request("/marketing/home-intro.js");
+  assert.match(home, /<script src="\/marketing\/home\.js[^"]*" defer>/);
+  assert.doesNotMatch(home, /home-intro\.js|workspace-overview-carousel|showcase-evidence|127\.0\.0\.1:/);
   assert.doesNotMatch(home, /construction-notice|This site is still under construction/);
   assert.match(home, /<html lang="en">/);
-  assert.match(home, /:root\{color-scheme:light;/);
-  assert.match(home, /@media\(prefers-color-scheme:dark\)\{:root\{color-scheme:dark;/);
+  const styles = await (await request("/marketing/home-columns.css?v=20261209-home-columns")).text();
+  assert.match(styles, /:root\s*\{\s*color-scheme:light;/);
+  assert.match(styles, /@media\s*\(prefers-color-scheme:dark\)\s*\{\s*:root\s*\{\s*color-scheme:dark;/);
   assert.doesNotMatch(home, /data-theme="dark"|id="theme"|theme-toggle|permitext-norma-theme/);
   assert.doesNotMatch(source, /themeButton|localStorage/);
   assert.doesNotMatch(home, /noindex|homepage preview/);
@@ -113,6 +96,7 @@ try {
   assert.equal(pricing.childNodes[0].value, "Pricing");
   assert.equal(attrs(pricing).href, "#plans");
   assert.equal(wordmark.childNodes[0].value, "Per Codes");
+  assert.equal(attrs(wordmark).href, "#overview");
   const headerActions = elements.find(element => element.tagName === "nav" && attrs(element).class === "header-actions");
   const headerLinks = headerActions?.childNodes.filter(element => element.tagName === "a") ?? [];
   assert.deepEqual(headerLinks.map(link => link.childNodes[0].value), ["Workspace", "Explore Per Codes"]);
@@ -120,6 +104,13 @@ try {
   assert.equal(attrs(openWorkspaceLink).href, "/workspace");
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
+  const columnControls = elements.filter(element => element.tagName === "button" && attrs(element).class === "column-control");
+  assert.deepEqual(columnControls.map(control => attrs(control)["aria-controls"]), ["column-overview", "column-tour", "column-pricing"]);
+  assert.deepEqual(columnControls.map(control => attrs(control)["aria-expanded"]), ["true", "false", "false"]);
+  const tourTabs = elements.filter(element => attrs(element)["data-tour-view"]);
+  assert.deepEqual(tourTabs.map(tab => attrs(tab)["aria-controls"]), ["how", "close-ups", "ios"]);
+  const sample = elements.find(element => attrs(element).class === "workspace-sample");
+  assert.equal(await (await request(attrs(sample).href)).text(), workspace);
   for (const element of elements) {
     const a = attrs(element);
     if (a.href?.startsWith("#")) assert(ids.includes(a.href.slice(1)), `Missing anchor ${a.href}`);
