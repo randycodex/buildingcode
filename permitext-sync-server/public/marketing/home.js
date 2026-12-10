@@ -42,6 +42,7 @@ if ("serviceWorker" in navigator) {
   const tourButtons = [...deck.querySelectorAll('[data-tour-view]')];
   const tourSwitcher = deck.querySelector('.tour-platforms');
   const tourHeading = document.getElementById('tour-title');
+  const tourHeader = tourHeading.parentElement;
   const tourViews = deck.querySelector('.tour-views');
   const tourControls = deck.querySelector('.tour-feature-controls');
   let activeView = document.getElementById('how');
@@ -56,6 +57,11 @@ if ("serviceWorker" in navigator) {
   }
 
   new ResizeObserver(alignTourPill).observe(tourSwitcher);
+
+  new ResizeObserver(() => {
+    const { height } = tourHeader.getBoundingClientRect();
+    if (height) tourHeader.parentElement.style.setProperty('--tour-heading-height', `${height}px`);
+  }).observe(tourHeader);
 
   function switchTourView(view, animate) {
     const next = document.getElementById(view);
@@ -127,12 +133,13 @@ if ("serviceWorker" in navigator) {
 
     function offsetFor(figure) {
       const frame = figure.getBoundingClientRect();
+      if (!horizontal) {
+        const fromFirst = frame.top - figures[0].getBoundingClientRect().top;
+        return Math.min(gallery.scrollHeight - gallery.clientHeight, fromFirst);
+      }
       const origin = gallery.getBoundingClientRect();
-      const offset = horizontal
-        ? frame.left - origin.left - (gallery.clientWidth - frame.width) / 2
-        : frame.top - origin.top;
-      const limit = horizontal ? gallery.scrollWidth - gallery.clientWidth : gallery.scrollHeight - gallery.clientHeight;
-      return Math.max(0, Math.min(limit, offset + scrollPosition()));
+      const offset = frame.left - origin.left + gallery.scrollLeft - (gallery.clientWidth - frame.width) / 2;
+      return Math.max(0, Math.min(gallery.scrollWidth - gallery.clientWidth, offset));
     }
 
     function showImage(figure, animate = true) {
