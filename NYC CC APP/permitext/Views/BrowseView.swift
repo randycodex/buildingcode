@@ -1209,6 +1209,19 @@ enum CardZoomCornerFill {
     case undimmed
 }
 
+enum CardDetailNavigation {
+    static func supportsZoom(reduceMotion: Bool) -> Bool {
+        if #available(iOS 18.0, *) { return !reduceMotion }
+        return false
+    }
+
+    @MainActor
+    static func open(fromTile: Bool = true, reduceMotion: Bool, _ navigate: () -> Void) {
+        if fromTile && supportsZoom(reduceMotion: reduceMotion) { navigate() }
+        else { DetailOpeningMotion.open(navigate) }
+    }
+}
+
 extension View {
     @ViewBuilder
     func cardZoomSource<ID: Hashable>(id: ID, in namespace: Namespace.ID, reduceMotion: Bool) -> some View {
@@ -1229,6 +1242,18 @@ extension View {
             .navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
             self
+        }
+    }
+
+    @ViewBuilder
+    func cardDetailTransition<ID: Hashable>(sourceID: ID?, in namespace: Namespace.ID, reduceMotion: Bool,
+                                            isBackSwipeEnabled: Bool = true) -> some View {
+        if let sourceID, CardDetailNavigation.supportsZoom(reduceMotion: reduceMotion) {
+            cardZoomDestination(id: sourceID, in: namespace, reduceMotion: reduceMotion, cornerFill: .duringZoom)
+                .background { DetailBackSwipe(isEnabled: isBackSwipeEnabled) }
+        } else {
+            background { DetailNavigationOpening() }
+                .background { DetailBackSwipe(isEnabled: isBackSwipeEnabled, usesSlideFade: true) }
         }
     }
 }

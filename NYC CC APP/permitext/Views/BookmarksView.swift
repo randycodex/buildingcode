@@ -1973,6 +1973,34 @@ private struct ProjectFactsView: View {
     }
 }
 
+// UIKit reports appearance after the enclosing project zoom. A tap during that
+// zoom can be queued so the card starts its own transition on the settled screen.
+private struct ProjectDashboardAppearance: UIViewControllerRepresentable {
+    let onAppear: () -> Void
+
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.onAppear = onAppear
+        return controller
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.onAppear = onAppear
+    }
+
+    final class Controller: UIViewController {
+        var onAppear: (() -> Void)?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.viewIfLoaded?.window != nil else { return }
+                self.onAppear?()
+            }
+        }
+    }
+}
+
 struct ProjectView: View {
     let folderID: Int64
     var dashboardHorizontalInset = CodeScreenMetrics.screenHorizontalPadding
@@ -1980,7 +2008,10 @@ struct ProjectView: View {
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var openedSection: ProjectOverviewSection?
+    @Namespace private var sectionTileNamespace
+    @State private var openedSection: ProjectSectionRoute?
+    @State private var pendingSection: ProjectSectionRoute?
+    @State private var hasPresentedDashboard = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
@@ -2013,6 +2044,11 @@ struct ProjectView: View {
 
     private enum DashboardLayout: Hashable {
         case expanded, compact, scrolling
+    }
+
+    private struct ProjectSectionRoute: Hashable {
+        let section: ProjectOverviewSection
+        let layout: DashboardLayout
     }
 
     private var folder: CodeFolder? {
@@ -2093,16 +2129,19 @@ struct ProjectView: View {
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: ProjectOverviewSection.self) { section in
-            projectCardDestination(section)
+        .navigationDestination(for: ProjectSectionRoute.self) { route in
+            projectCardDestination(route)
         }
-        .navigationDestination(item: $openedSection) { section in
-            projectCardDestination(section)
+        .navigationDestination(item: $openedSection) { route in
+            projectCardDestination(route)
         }
         .toolbar {
             if isProjectFolder {
-                EditToolbarItem(label: "Edit project", identifier: "project-edit") {
-                    if let folder { folderEditorTarget = .edit(folder) }
+                if #available(iOS 26.0, *) {
+                    ProjectPrimaryToolbarItem(title: "Edit project", systemImage: "pencil",
+                                              accessibilityID: "project-edit", action: editProject)
+                } else {
+                    EditToolbarItem(label: "Edit project", identifier: "project-edit", action: editProject)
                 }
             }
         }
@@ -2227,6 +2266,10 @@ struct ProjectView: View {
                 }
             )
         }
+    }
+
+    private func editProject() {
+        if let folder { folderEditorTarget = .edit(folder) }
     }
 
     private func projectNotebookDestination(projectID: String, cardID: String? = nil, startNewNote: Bool = false) -> some View {
@@ -2462,6 +2505,9 @@ struct ProjectView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // The floating tab bar can cover part of the proposed content area.
         .safeAreaPadding(.bottom, projectDashboardTabBarInset)
+        .background {
+            ProjectDashboardAppearance(onAppear: dashboardDidAppear)
+        }
     }
 
     private var projectDashboardTabBarInset: CGFloat {
@@ -2475,7 +2521,7 @@ struct ProjectView: View {
             projectHeader
                 .fixedSize(horizontal: false, vertical: true)
             projectDeviceSyncIssue
-            projectSectionCards(compact: compact)
+            projectSectionCards(layout: layout, compact: compact)
         }
         .padding(.horizontal, dashboardHorizontalInset)
         .padding(.top, compact ? 6 : 12)
@@ -2574,7 +2620,7 @@ struct ProjectView: View {
         }
     }
 
-    private func projectSectionCards(compact: Bool) -> some View {
+    private func projectSectionCards(layout: DashboardLayout, compact: Bool) -> some View {
         let rows: [[ProjectOverviewSection]] = dynamicTypeSize.isAccessibilitySize
             ? ProjectOverviewSection.allCases.map { [$0] }
             : [[.context, .zoning], [.notebook], [.calculator, .reports]]
@@ -2582,7 +2628,7 @@ struct ProjectView: View {
             ForEach(rows, id: \.self) { row in
                 HStack(alignment: .top, spacing: 8) {
                     ForEach(row, id: \.self) { section in
-                        projectSectionLink(section, compact: compact)
+                        projectSectionLink(ProjectSectionRoute(section: section, layout: layout), compact: compact)
                     }
                 }
             }
@@ -2591,8 +2637,8 @@ struct ProjectView: View {
         .tint(Color.appChrome)
     }
 
-    private func projectSectionLink(_ section: ProjectOverviewSection, compact: Bool) -> some View {
-        let label = section.cardLabel
+    private func projectSectionLink(_ route: ProjectSectionRoute, compact: Bool) -> some View {
+        let label = route.section.cardLabel
         let minimumHeight: CGFloat = dynamicTypeSize.isAccessibilitySize ? 140 : (compact ? 64 : 104)
         let tile = HStack(spacing: 8) {
             Image(systemName: label.systemImage)
@@ -2606,22 +2652,42 @@ struct ProjectView: View {
         .frame(maxWidth: .infinity, minHeight: minimumHeight,
                maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .topLeading)
         .codeTileSurface(fill: projectTileBackgroundColor(for: folder?.colorHex ?? CodeFolder.defaultColorHex))
-        return Button {
-            DetailOpeningMotion.open {
-                if let navigationPath {
-                    navigationPath.wrappedValue.append(section)
-                } else {
-                    openedSection = section
-                }
-            }
-        } label: { tile }
-        .accessibilityIdentifier("project-section-\(section.rawValue)")
+        // ViewThatFits measures multiple dashboards. Match the copy that received the tap.
+        .cardZoomSource(id: route, in: sectionTileNamespace, reduceMotion: reduceMotion)
+        return Button { selectSection(route) } label: { tile }
+            .accessibilityIdentifier("project-section-\(route.section.rawValue)")
     }
 
-    private func projectCardDestination(_ section: ProjectOverviewSection) -> some View {
-        projectSectionDestination(section)
-            .background { DetailNavigationOpening() }
-            .background { DetailBackSwipe(usesSlideFade: true) }
+    private func selectSection(_ route: ProjectSectionRoute) {
+        if !hasPresentedDashboard && CardDetailNavigation.supportsZoom(reduceMotion: reduceMotion) {
+            pendingSection = route
+        } else {
+            openSection(route)
+        }
+    }
+
+    private func dashboardDidAppear() {
+        guard !hasPresentedDashboard else { return }
+        hasPresentedDashboard = true
+        if let route = pendingSection {
+            pendingSection = nil
+            openSection(route)
+        }
+    }
+
+    private func openSection(_ route: ProjectSectionRoute) {
+        CardDetailNavigation.open(reduceMotion: reduceMotion) {
+            if let navigationPath {
+                navigationPath.wrappedValue.append(route)
+            } else {
+                openedSection = route
+            }
+        }
+    }
+
+    private func projectCardDestination(_ route: ProjectSectionRoute) -> some View {
+        projectSectionDestination(route.section)
+            .cardDetailTransition(sourceID: route, in: sectionTileNamespace, reduceMotion: reduceMotion)
     }
 
     @ViewBuilder

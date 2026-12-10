@@ -79,6 +79,27 @@ struct IconToolbarGroup<Actions: View>: ToolbarContent {
     }
 }
 
+/// The rightmost project action keeps its identity as the navigation bar changes screens.
+struct ProjectPrimaryToolbarItem: ToolbarContent {
+    let title: String
+    let systemImage: String
+    var accessibilityID: String? = nil
+    var isPlaceholder = false
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(id: "project-primary-action", placement: .topBarTrailing) {
+            Button(title, systemImage: systemImage, action: action)
+                .labelStyle(.iconOnly)
+                .tint(Color.appChrome)
+                .accessibilityLabel(title)
+                .accessibilityIdentifier(accessibilityID ?? title)
+                .disabled(isPlaceholder)
+                .accessibilityHidden(isPlaceholder)
+        }
+    }
+}
+
 struct ListSelectionToolbar<Actions: View>: ToolbarContent {
     let selectedCount: Int
     let availableCount: Int

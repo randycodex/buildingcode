@@ -1144,6 +1144,48 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testProjectNotesToolbarActionsAcrossNavigation() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-notes-toolbar-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+
+        let edit = app.buttons["project-edit"]
+        XCTAssertTrue(edit.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertEqual(edit.label, "Edit project")
+        let editCenter = edit.frame.midX
+        let notesCard = app.buttons["project-section-notebook"]
+        reveal(notesCard, in: app)
+        notesCard.tap()
+
+        let notesBar = app.navigationBars["Notes"]
+        let newNote = notesBar.buttons["New Note"]
+        let selectNotes = notesBar.buttons["Select notes"]
+        XCTAssertTrue(selectNotes.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertEqual(selectNotes.label, "Select notes")
+        XCTAssertEqual(newNote.label, "New Note")
+        keepScreenshot(named: "Notes toolbar", from: app)
+        selectNotes.tap()
+        XCTAssertTrue(app.staticTexts["list-selection-count"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+
+        for _ in 0..<2 {
+            XCTAssertTrue(newNote.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            XCTAssertTrue(selectNotes.isHittable)
+            XCTAssertLessThan(selectNotes.frame.midX, newNote.frame.midX)
+            XCTAssertEqual(newNote.frame.midX, editCenter, accuracy: 2)
+            notesBar.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(edit.wait(for: \.isHittable, toEqual: true, timeout: 10))
+            notesCard.tap()
+        }
+        XCTAssertTrue(newNote.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        newNote.tap()
+        XCTAssertTrue(app.textFields["Note title"].waitForExistence(timeout: 10))
+    }
+
     func testProjectSectionsOpenWithBackNavigation() throws {
 #if !DEBUG
         throw XCTSkip("Project overview acceptance uses the isolated Debug fixture.")

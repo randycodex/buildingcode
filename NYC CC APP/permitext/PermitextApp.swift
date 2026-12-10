@@ -760,7 +760,8 @@ private struct Phase3EntitledResearchConfiguration {
                 notebookListFailureOnce: ProcessInfo.processInfo.arguments.contains("--native-notebook-retry-fixture"),
                 researchResponseDelay: ProcessInfo.processInfo.arguments.contains("--research-delayed-response-fixture"),
                 notebookConflictFixture: ProcessInfo.processInfo.arguments.contains("--native-notebook-conflict-fixture"),
-                notebookReferenceFixture: ProcessInfo.processInfo.arguments.contains("--native-notebook-reference-fixture"),
+                notebookReferenceFixture: ProcessInfo.processInfo.arguments.contains("--native-notebook-reference-fixture")
+                    || ProcessInfo.processInfo.arguments.contains("--native-project-notes-toolbar-fixture"),
                 notebookSaveFailureOnce: ProcessInfo.processInfo.arguments.contains("--native-notebook-save-offline-fixture"),
                 projectPartialLookupFixture: ProcessInfo.processInfo.arguments.contains("--native-project-partial-lookup-fixture")
             )

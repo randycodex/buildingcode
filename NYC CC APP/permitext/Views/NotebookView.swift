@@ -427,6 +427,7 @@ private struct ProjectNotebookSessionView: View {
     @State private var cards: [ProjectNotebookCardSummary] = []
     @State private var localDrafts: [(scope: String, value: NativeNotebookDraft)] = []
     @State private var access = NotebookAccess(role: "viewer", readOnly: true)
+    @State private var hasResolvedAccess = false
     @State private var permitsLocalDraftEditing = false
     @State private var isLoading = true
     @State private var loadID: UUID?
@@ -444,6 +445,7 @@ private struct ProjectNotebookSessionView: View {
     private let cache: ProjectHubOfflineCache
     private let owner: NativePrivateRequestIdentity?
     private var isCurrentOwner: Bool { owner != nil && owner == library.privateRequestIdentity }
+    private var canCreateNote: Bool { !access.readOnly || permitsLocalDraftEditing }
     private var selectableNoteIDs: Set<String> {
         guard access.role == "owner", !access.readOnly else { return [] }
         return Set(cards.map(\.id)).subtracting(localDrafts.compactMap { $0.value.cardID })
@@ -654,19 +656,29 @@ private struct ProjectNotebookSessionView: View {
                     .accessibilityLabel("Delete selected notes permanently")
                     .disabled(isLoading)
                 }
-            } else if !selectableNoteIDs.isEmpty || !access.readOnly || permitsLocalDraftEditing {
+            } else if #available(iOS 26.0, *) {
+                if !selectableNoteIDs.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Select notes", systemImage: "checklist", action: beginSelectingNotes)
+                            .labelStyle(.iconOnly)
+                            .tint(Color.appChrome)
+                            .accessibilityLabel("Select notes")
+                            .disabled(isLoading)
+                    }
+                }
+                // Keep the glass in place during the push while authorization is pending.
+                if canCreateNote || (isCurrentOwner && !hasResolvedAccess) {
+                    ProjectPrimaryToolbarItem(title: "New Note", systemImage: "plus",
+                                              isPlaceholder: !canCreateNote, action: openNewNote)
+                }
+            } else if !selectableNoteIDs.isEmpty || canCreateNote {
                 IconToolbarGroup {
                     if !selectableNoteIDs.isEmpty {
-                        ListSelectButton(title: "Select notes") {
-                            ListSelectionMotion.run(reduceMotion: reduceMotion) { isSelectingNotes = true }
-                        }
-                        .disabled(isLoading)
+                        ListSelectButton(title: "Select notes", action: beginSelectingNotes)
+                            .disabled(isLoading)
                     }
-                    if !access.readOnly || permitsLocalDraftEditing {
-                        Button {
-                            LocalPerformanceRecorder.record(.newNoteOpenRequested)
-                            openEditor(NativeNotebookEditorRoute())
-                        } label: {
+                    if canCreateNote {
+                        Button(action: openNewNote) {
                             ToolbarActionIcon(systemImage: "plus")
                         }
                         .accessibilityLabel("New Note")
@@ -691,6 +703,16 @@ private struct ProjectNotebookSessionView: View {
             Text(moveError ?? "")
         }
         .tint(accentColor)
+    }
+
+    private func openNewNote() {
+        guard canCreateNote else { return }
+        LocalPerformanceRecorder.record(.newNoteOpenRequested)
+        openEditor(NativeNotebookEditorRoute())
+    }
+
+    private func beginSelectingNotes() {
+        ListSelectionMotion.run(reduceMotion: reduceMotion) { isSelectingNotes = true }
     }
 
     private func finishSelectingNotes() {
@@ -799,6 +821,7 @@ private struct ProjectNotebookSessionView: View {
             cards = []
             localDrafts = []
             access = NotebookAccess(role: "viewer", readOnly: true)
+            hasResolvedAccess = true
             errorMessage = "Sign in to load this Notebook."
             isLoading = false
             return
@@ -817,7 +840,12 @@ private struct ProjectNotebookSessionView: View {
             access = NotebookAccess(role: "viewer", readOnly: true)
         }
         isLoading = true
-        defer { if isCurrentOwner && loadID == requestID { isLoading = false } }
+        defer {
+            if isCurrentOwner && loadID == requestID {
+                if !Task.isCancelled { hasResolvedAccess = true }
+                isLoading = false
+            }
+        }
         do {
             let response = try await library.notebookCards(projectID: projectID)
             guard isCurrentOwner, loadID == requestID, !Task.isCancelled else { return }
