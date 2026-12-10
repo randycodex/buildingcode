@@ -112,37 +112,53 @@ if ("serviceWorker" in navigator) {
     const figures = [...gallery.children];
     const sample = gallery.querySelector('.workspace-sample');
     let currentFigure = figures[0];
+    let horizontal = compact.matches;
     let scrollTarget;
     let settleTimer;
 
     function selectFigure(figure) {
       currentFigure = figure;
-      if (sample) sample.tabIndex = figure.contains(sample) ? 0 : -1;
+      if (sample) sample.tabIndex = !horizontal || figure.contains(sample) ? 0 : -1;
+    }
+
+    function scrollPosition() {
+      return horizontal ? gallery.scrollLeft : gallery.scrollTop;
     }
 
     function offsetFor(figure) {
       const frame = figure.getBoundingClientRect();
-      const origin = gallery.getBoundingClientRect().left;
-      const inset = (gallery.clientWidth - frame.width) / 2;
-      return Math.max(0, Math.min(gallery.scrollWidth - gallery.clientWidth, frame.left - origin + gallery.scrollLeft - inset));
+      const origin = gallery.getBoundingClientRect();
+      const offset = horizontal
+        ? frame.left - origin.left - (gallery.clientWidth - frame.width) / 2
+        : frame.top - origin.top;
+      const limit = horizontal ? gallery.scrollWidth - gallery.clientWidth : gallery.scrollHeight - gallery.clientHeight;
+      return Math.max(0, Math.min(limit, offset + scrollPosition()));
     }
 
     function showImage(figure, animate = true) {
       if (!figure) return;
+      horizontal = compact.matches;
       selectFigure(figure);
       scrollTarget = offsetFor(figure);
-      gallery.scrollTo({ left: scrollTarget, behavior: animate && !reducedMotion.matches ? 'smooth' : 'instant' });
+      const axis = horizontal ? 'left' : 'top';
+      gallery.scrollTo({ [axis]: scrollTarget, behavior: animate && !reducedMotion.matches ? 'smooth' : 'instant' });
+    }
+
+    function restoreLayout() {
+      if (horizontal !== compact.matches && gallery.clientWidth) showImage(currentFigure, false);
     }
 
     function syncCurrentImage() {
-      if (scrollTarget !== undefined && Math.abs(scrollTarget - gallery.scrollLeft) < 3) {
+      if (!gallery.clientWidth || horizontal !== compact.matches) return;
+      const position = scrollPosition();
+      if (scrollTarget !== undefined && Math.abs(scrollTarget - position) < 3) {
         scrollTarget = undefined;
         return;
       }
       scrollTarget = undefined;
       let nearest = figures[0];
       for (const figure of figures) {
-        if (Math.abs(offsetFor(figure) - gallery.scrollLeft) <= Math.abs(offsetFor(nearest) - gallery.scrollLeft)) nearest = figure;
+        if (Math.abs(offsetFor(figure) - position) <= Math.abs(offsetFor(nearest) - position)) nearest = figure;
       }
       selectFigure(nearest);
     }
@@ -167,7 +183,8 @@ if ("serviceWorker" in navigator) {
       stepImage(event.key === 'ArrowRight' ? 1 : -1);
     });
 
-    galleries.set(section.id, { showImage, stepImage });
+    compact.addEventListener('change', restoreLayout);
+    galleries.set(section.id, { showImage, stepImage, restoreLayout });
   }
 
   for (const step of tourControls.querySelectorAll('[data-tour-step]')) {
@@ -195,7 +212,9 @@ if ("serviceWorker" in navigator) {
     const view = figure?.closest('[data-tour-gallery]').id ?? (id === 'tour' ? 'how' : id);
     if (['how', 'close-ups', 'ios'].includes(view)) {
       switchTourView(view, animateWithinColumn);
-      if (figure) galleries.get(view).showImage(figure, false);
+      const gallery = galleries.get(view);
+      if (figure) gallery.showImage(figure, false);
+      else gallery?.restoreLayout();
       document.getElementById('column-tour').scrollTop = 0;
     }
 

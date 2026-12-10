@@ -1117,6 +1117,34 @@ html { overflow: hidden; }
   .tour-scenes p { font-size: 14px; line-height: 1.45; margin: 0; }
   .tour-caption-short { display: none; }
 
+  @media (min-width: 901px) {
+    .homepage-columns[data-enhanced] .web-tour { padding-block-start: 0; }
+
+    .homepage-columns[data-enhanced] .tour-scenes {
+      --tour-shot-height: max(240px, calc(100cqh - 120px));
+      flex-direction: column;
+      gap: clamp(32px, 5cqh, 64px);
+      block-size: 100%;
+      padding: 0 var(--column-spacing) 28px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scroll-snap-type: none;
+    }
+
+    .homepage-columns[data-enhanced] .tour-scenes::before,
+    .homepage-columns[data-enhanced] .tour-scenes::after { content: none; }
+
+    .homepage-columns[data-enhanced] :is(#how .tour-wide, #close-ups .tour-detail) {
+      flex: none;
+      inline-size: min(100%, calc(var(--tour-shot-height) * var(--shot-ratio)));
+      margin-inline: auto;
+    }
+
+    .homepage-columns[data-enhanced] #how .tour-wide figcaption { padding-inline: 0; }
+    .tour-feature-controls span { display: inline-block; transform: rotate(90deg); }
+  }
+
   #column-tour #ios.section {
     block-size: calc(100% + var(--tour-control-height) + var(--tour-control-gap));
     padding-block-start: var(--tour-gallery-inset);
