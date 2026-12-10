@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-project-search-results-v2787";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-note-excerpt-v2788";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-project-search-results-v2787";
+} from "./settings-copy.js?v=20261209-reader-note-excerpt-v2788";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-project-search-results-v2787";
+} from "./offline-storage.js?v=20261209-reader-note-excerpt-v2788";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8351,7 +8351,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-project-search-results-v2787");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-note-excerpt-v2788");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -23516,14 +23516,13 @@ function revealNotebookEvidencePassages(root, evidenceLink) {
     root._readerBlockWindow?.ensureText(selector.exact);
     return markNotebookEvidenceRange(root, selector);
   });
-  if (marks.length) {
-    marks[0].scrollIntoView({ block: "center", behavior: "smooth" });
-    return;
-  }
+  if (marks.length) return marks[0];
   const status = document.createElement("p");
   status.className = "section-detail-evidence-status";
+  status.dataset.researchSelectionExclude = "true";
   status.textContent = "The linked passage could not be relocated safely. The enacted section is shown without a passage highlight.";
   root.before(status);
+  return null;
 }
 
 const evidenceCommentUndoStates = new Map();
@@ -38223,10 +38222,22 @@ function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options =
       content.querySelectorAll(".is-source-target").forEach((candidate) => {
         candidate.classList.remove("is-source-target");
       });
+      content.querySelectorAll(".notebook-evidence-highlight").forEach((mark) => {
+        const parent = mark.parentNode;
+        mark.replaceWith(...mark.childNodes);
+        parent.normalize();
+      });
+      content.querySelectorAll(".section-detail-evidence-status").forEach(status => status.remove());
       let section = target.closest?.(".chapter-section");
-      // Evidence uses saved text ranges, which are updated when a bookmark changes.
-      if (options.followSavedState || options.savedExcerpts) highlightReaderDestination(content, null);
-      if (options.savedExcerpts) {
+      const hasExcerpt = Boolean(evidenceAnchor?.passages?.length);
+      if (hasExcerpt || options.followSavedState || options.savedExcerpts) highlightReaderDestination(content, null);
+      if (hasExcerpt) {
+        // A heading is a navigation target. The quote lives in the cited
+        // block or section, and only its exact text should receive color.
+        const blockID = normalizeAnnotationBlockID(item.blockID || item.annotationBlockID);
+        const quoteRoot = blockID && target.matches?.(".annotated-code-block") ? target : section || target;
+        target = revealNotebookEvidencePassages(quoteRoot, evidenceAnchor) || target;
+      } else if (options.savedExcerpts) {
         target = section?._readerEvidence?.firstTarget(item.sectionID) || section || target;
         section = target.closest?.(".chapter-section");
       } else if (!options.followSavedState) {
@@ -38234,10 +38245,8 @@ function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options =
         colorTarget.classList.add("is-source-target");
       }
       reader.sourceRevealToken = null;
-      if (evidenceAnchor?.passages?.length) {
-        revealNotebookEvidencePassages(target, evidenceAnchor);
-      }
-      const scrollTarget = options.researchPassage&&precisePassage?target:section ? readerSearchMatchScrollTarget(content, section, target) : target;
+      const scrollTarget = options.researchPassage && precisePassage ? target
+        : section ? readerSearchMatchScrollTarget(content, section, target) : target;
       if (options.immediate) {
         cancelReaderSectionAlignment(content);
         cancelReaderScrollRestore(content);

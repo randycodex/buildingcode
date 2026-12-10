@@ -40,7 +40,7 @@ assert.equal(earlierMatch.target, earlierMatch.match, "A heading after the match
 
 // Detail links highlight the exact passage while scrolling a nearby heading
 // clear of the fade. Both Search details and saved Evidence use this reveal.
-vm.runInContext(['cancelReaderSectionAlignment', 'revealReaderSourceTarget'].map(actual).join('\n'), context);
+vm.runInContext(['cancelReaderSectionAlignment', 'highlightReaderDestination', 'revealReaderSourceTarget'].map(actual).join('\n'), context);
 for (const preferPassage of [false, true]) for (const height of [240, 600, 1000]) {
   const result = reader({height});
   result.content.scrollTop = 0;
@@ -67,5 +67,40 @@ for (const preferPassage of [false, true]) for (const height of [240, 600, 1000]
   context.track={querySelector:()=>result.panel}; context.savedReaderTarget=()=>result.match;
   context.revealReaderSourceTarget({}, {}, null, {preferPassage:true});
   assert.equal(result.match.getBoundingClientRect().top,result.fadeBottom,'A deep passage remains the destination instead of jumping to a distant heading');
+}
+// A Note excerpt uses the section or its saved block to find the quote, then
+// positions the Reader without applying the normal whole-target styling.
+for (const savedBlock of [false,true]) for (const located of [true,false]) {
+  const result=reader({matchY:2000});
+  result.heading.closest=()=>result.section;
+  result.heading.matches=selector=>selector===".reader-section-title";
+  result.match.closest=()=>result.section;
+  result.match.matches=selector=>selector===".annotated-code-block";
+  const actions=[];
+  result.match.classList={add:name=>actions.push(name)};
+  result.section.classList={add:name=>actions.push(name)};
+  const previous={childNodes:["old quote"],parentNode:{normalize:()=>actions.push("normalized")},
+    replaceWith:(...text)=>actions.push(...text)};
+  result.content.querySelectorAll=selector=>({
+    ".is-source-target":[{classList:{remove:name=>actions.push(`cleared ${name}`)}}],
+    ".is-navigation-target":[{classList:{remove:name=>actions.push(`cleared ${name}`)}}],
+    ".notebook-evidence-highlight":[previous],
+    ".section-detail-evidence-status":[{remove:()=>actions.push("removed old status")}]
+  })[selector]||[];
+  result.panel.querySelector=()=>result.content;
+  context.track={querySelector:()=>result.panel};
+  context.savedReaderTarget=()=>savedBlock?result.match:result.heading;
+  context.normalizeAnnotationBlockID=value=>value||"";
+  const excerpt={passages:[{exact:"on shall con"}]};
+  context.revealNotebookEvidencePassages=(root,anchor)=>{
+    assert.equal(root,savedBlock?result.match:result.section);
+    assert.equal(anchor,excerpt);
+    return located?result.match:null;
+  };
+  context.revealReaderSourceTarget({},savedBlock?{blockID:"p1"}:{},excerpt);
+  assert.deepEqual(actions,["cleared is-source-target","old quote","normalized","removed old status","cleared is-navigation-target"],
+    "Following an excerpt clears old highlights and never colors its whole heading or paragraph.");
+  const destination=located||savedBlock?result.match:result.heading;
+  assert.equal(destination.getBoundingClientRect().top,result.fadeBottom);
 }
 console.log("Reader alignment passed: Find and detail links keep nearby headings below the fade at three viewport heights, preserve exact passage highlighting, and retain deep-match destinations.");
