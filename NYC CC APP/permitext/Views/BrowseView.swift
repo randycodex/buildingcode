@@ -43,6 +43,8 @@ struct BrowseView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.readerDefinitionCard) private var readerDefinitionCard
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var chapterTileNamespace
     @State private var showsCodeSources = false
     @State private var showsReaderCodeLibrary = false
     @State private var showsPickerCodeSources = false
@@ -66,6 +68,7 @@ struct BrowseView: View {
     private struct ChapterOpening: Hashable {
         let chapter: CodeChapter
         let opensAtChapterTop: Bool
+        let opensFromTile: Bool
     }
 
     private var accentColor: Color {
@@ -111,8 +114,9 @@ struct BrowseView: View {
             }
             .navigationDestination(item: $openedChapter) { opening in
                 chapterDestination(opening)
-                    .background { DetailNavigationOpening() }
-                    .background { DetailBackSwipe(isEnabled: isBrowserTabActive, usesSlideFade: true) }
+                    .cardDetailTransition(sourceID: opening.opensFromTile ? opening.chapter.id : nil,
+                                          in: chapterTileNamespace, reduceMotion: reduceMotion,
+                                          isBackSwipeEnabled: isBrowserTabActive)
             }
         }
         .preference(key: ReaderSessionSummaryKey.self, value: [browserContext: ReaderSessionSummary(
@@ -222,7 +226,7 @@ struct BrowseView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(preparationError).font(.callout).foregroundStyle(.secondary)
                         if let failedChapter {
-                            Button("Retry opening chapter") { prepareAndOpenChapter(failedChapter) }
+                            Button("Retry opening chapter") { prepareAndOpenChapter(failedChapter, fromTile: false) }
                         }
                     }
                     .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
@@ -302,6 +306,7 @@ struct BrowseView: View {
     private func chapterOpeningButton(_ chapter: CodeChapter, kind: ChapterTileKind) -> some View {
         Button { prepareAndOpenChapter(chapter) } label: {
             ChapterTile(chapter: chapter, palette: tilePalette(for: chapter), kind: kind)
+                .cardZoomSource(id: chapter.id, in: chapterTileNamespace, reduceMotion: reduceMotion)
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -326,7 +331,7 @@ struct BrowseView: View {
         failedChapter = nil
     }
 
-    private func prepareAndOpenChapter(_ chapter: CodeChapter) {
+    private func prepareAndOpenChapter(_ chapter: CodeChapter, fromTile: Bool = true) {
         guard library.isChapterEnabledForBrowsing(chapter) else { return }
         readerHandoff.cancel(in: browserContext)
         handoffInitialSection = nil
@@ -365,8 +370,9 @@ struct BrowseView: View {
                 #endif
                 os_signpost(.event, log: AppSignpost.reader, name: "chapterDestinationPrepared")
                 preparedNativeOpening = opening
-                DetailOpeningMotion.open {
-                    openedChapter = ChapterOpening(chapter: chapter, opensAtChapterTop: !hasSavedPosition)
+                CardDetailNavigation.open(fromTile: fromTile, reduceMotion: reduceMotion) {
+                    openedChapter = ChapterOpening(chapter: chapter, opensAtChapterTop: !hasSavedPosition,
+                                                   opensFromTile: fromTile)
                 }
             } catch is CancellationError {
                 return
@@ -704,7 +710,7 @@ struct BrowseView: View {
             handoffInitialSection = target.section
             preparedNativeOpening = opening
             DetailOpeningMotion.open {
-                openedChapter = ChapterOpening(chapter: target.chapter, opensAtChapterTop: false)
+                openedChapter = ChapterOpening(chapter: target.chapter, opensAtChapterTop: false, opensFromTile: false)
             }
             readerHandoff.finish(request, in: browserContext)
         } catch {
