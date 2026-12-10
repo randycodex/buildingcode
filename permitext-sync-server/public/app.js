@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-note-passage-heading-v2790";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-citation-position-v2792";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-note-passage-heading-v2790";
+} from "./settings-copy.js?v=20261209-reader-citation-position-v2792";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-note-passage-heading-v2790";
+} from "./offline-storage.js?v=20261209-reader-citation-position-v2792";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8351,7 +8351,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-note-passage-heading-v2790");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-citation-position-v2792");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -38144,14 +38144,15 @@ function watchReaderSourcePosition(content, target, position = null) {
     }
     const header = Number.parseFloat(getComputedStyle(panel, '::before').height) || 0;
     if (Math.abs(target.getBoundingClientRect().top - panel.getBoundingClientRect().top - header) > 1) {
-      positionReaderSourceBeforePaint(content, target);
+      scrollReaderContentToNode(content, target, 'instant');
     }
   };
-  // Alignment can materialize nearby sections and change their measured size.
-  // Keep that work outside ResizeObserver delivery and coalesce repeated sizes.
   let alignmentFrame = null;
   const resize = new ResizeObserver(() => {
     if (controller.signal.aborted || alignmentFrame !== null) return;
+    // A live citation needs only a scroll correction, which can happen before
+    // the shifted text paints. Saved positions can also mount deferred blocks.
+    if (!position) { align(); return; }
     alignmentFrame = requestAnimationFrame(() => {
       alignmentFrame = null;
       align();
@@ -38176,6 +38177,14 @@ function watchReaderSourcePosition(content, target, position = null) {
 }
 
 function positionReaderSourceBeforePaint(content, target) {
+  const panel = content.closest('.reader-panel');
+  const align = () => {
+    const header = Number.parseFloat(getComputedStyle(panel, '::before').height) || 0;
+    const top = panel.getBoundingClientRect().top + header;
+    for (let attempt = 0; attempt < 3 && Math.abs(target.getBoundingClientRect().top - top) > 1; attempt++) {
+      scrollReaderContentToNode(content, target, 'instant');
+    }
+  };
   const section = target.closest('.chapter-section');
   const sections = Array.from(content.querySelectorAll('.chapter-section'));
   const index = sections.indexOf(section);
@@ -38183,17 +38192,13 @@ function positionReaderSourceBeforePaint(content, target) {
     .map(node => ({node, visibility: node.style.contentVisibility}));
   measured.forEach(({node}) => { node.style.contentVisibility = 'visible'; });
   try {
-    // Scrolling can materialize skipped text. Resolve that bounded layout in
-    // this turn, rather than correcting the Reader after it has been painted.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      scrollReaderContentToNode(content, target, 'auto');
-      const panel = content.closest('.reader-panel');
-      const header = Number.parseFloat(getComputedStyle(panel, '::before').height) || 0;
-      if (Math.abs(target.getBoundingClientRect().top - panel.getBoundingClientRect().top - header) <= 1) break;
-    }
+    align();
   } finally {
     measured.forEach(({node, visibility}) => { node.style.contentVisibility = visibility; });
   }
+  // Restoring containment can change preceding section heights. Settle the
+  // passage in the final reading layout before publishing the new column.
+  align();
 }
 
 function revealReaderSourceTarget(reader, item, evidenceAnchor = null, options = {}) {
