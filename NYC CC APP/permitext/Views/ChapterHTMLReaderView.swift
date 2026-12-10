@@ -334,7 +334,7 @@ struct ChapterHTMLReaderView: View {
                         preparedNativeOpening: preparedNativeOpening,
                         initialSectionNumber: initialSection.sectionNumber,
                         initialSectionTitle: initialSection.displayTitle,
-                        initialAnchorID: restoredInitialAnchor?.anchorID,
+                        initialAnchorID: (linkedPassage == nil ? restoredInitialAnchor : initialAnchor)?.anchorID,
                         rememberedNativeBlockID: rememberedNativeBlockID,
                         rememberedNativeViewport: rememberedNativeViewport,
                         rememberedAnchorID: rememberedAnchorID,
@@ -346,9 +346,14 @@ struct ChapterHTMLReaderView: View {
                                 selectedAnchor = anchors.first { $0.anchorID == requestedAnchorID }
                                 nativeFallbackIgnoresSavedOffset = true
                             }
+                            // A prepared native Reader can request fallback before the
+                            // asynchronous rollout lookup completes for this source.
+                            self.nativeReaderRoute = nativeReaderRoute
+                            resolvedReaderSourcePath = chapterURL.standardizedFileURL.path
+                            rolloutRouteResolved = true
                             readerPresentation = .html
 #if DEBUG
-                            nativeReaderFallbackMessage = message
+                            if linkedPassage == nil { nativeReaderFallbackMessage = message }
 #endif
                         },
                         onNativeOpenReference: { section in
@@ -433,6 +438,7 @@ struct ChapterHTMLReaderView: View {
                 stage: rolloutStage
             )
             guard !Task.isCancelled else { return }
+            if rolloutRouteResolved, resolvedReaderSourcePath == sourcePath { return }
             resolvedReaderSourcePath = sourcePath
             nativeReaderRoute = resolvedRoute
             readerPresentation = resolvedRoute == nil ? .html : .native

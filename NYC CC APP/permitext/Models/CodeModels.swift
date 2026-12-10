@@ -3495,16 +3495,22 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
             )
             if ProcessInfo.processInfo.arguments.contains("--native-notebook-linked-passage-fixture") {
                 let edition = UserContentSyncCodeVersion.canonicalNYC2022
-                let source = NotebookEvidenceSource(jurisdiction: "New York City", codePrefix: "BC", codeEdition: "2022",
-                    codeVersion: edition, sourceID: "2", sectionID: "2", sectionNumber: "101.2", sectionTitle: "Scope.",
-                    sourceLibraryVersion: edition, scope: "passage")
-                let link = NotebookEvidenceLink(id: "native-reference-passage", label: "Building Code § 101.2",
-                    relationshipRole: "context", projectID: "native-notebook-fixture", notebookCardID: "native-reference-card",
-                    source: source, passages: [.init(exact: "alteration, movement, addition, replacement, repair",
-                        prefix: "", suffix: "", start: nil, end: nil)], createdAt: "2026-09-15T12:00:00Z",
-                    noteTarget: .init(scope: "card", blockID: "", exact: ""))
-                notebookFixtureCard?.document.document.append(.reference(kind: "selectedPassage", id: link.id, label: link.label))
-                notebookFixtureCard?.evidenceLinks.append(link)
+                let selections = [
+                    ("2", "101.2", "Scope.", "alteration, movement, addition, replacement, repair"),
+                    ("4", "101.4", "Referenced codes.", "each such reference.\n101.4.1 Electrical."),
+                    ("3", "101.3", "Intent.", "This saved test excerpt cannot be found in the enacted code.")
+                ]
+                for (id, number, title, exact) in selections {
+                    let source = NotebookEvidenceSource(jurisdiction: "New York City", codePrefix: "BC", codeEdition: "2022",
+                        codeVersion: edition, sourceID: id, sectionID: id, sectionNumber: number, sectionTitle: title,
+                        sourceLibraryVersion: edition, scope: "passage")
+                    let link = NotebookEvidenceLink(id: "native-reference-passage-\(id)", label: "Building Code § \(number)",
+                        relationshipRole: "context", projectID: "native-notebook-fixture", notebookCardID: "native-reference-card",
+                        source: source, passages: [.init(exact: exact, prefix: "", suffix: "", start: nil, end: nil)],
+                        createdAt: "2026-09-15T12:00:00Z", noteTarget: .init(scope: "card", blockID: "", exact: ""))
+                    notebookFixtureCard?.document.document.append(.reference(kind: "selectedPassage", id: link.id, label: link.label))
+                    notebookFixtureCard?.evidenceLinks.append(link)
+                }
             }
             notebookReferenceTarget = NotebookCard(
                 id: "native-reference-target", version: 1, createdAt: "2026-09-15T12:00:00Z", updatedAt: "2026-09-15T12:00:00Z",

@@ -895,7 +895,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
 
               function researchTargetForNode(node) {
                 var element = node && node.nodeType === Node.ELEMENT_NODE ? node : (node && node.parentElement);
-                if (!element) { return null; }
+                if (!element || element.closest('.nyccc-linked-selection-preview')) { return null; }
 
                 var taggedBlock = element.closest('[data-nyccc-heading-anchor], [data-nyccc-section-number]');
                 if (taggedBlock) {
@@ -1434,17 +1434,32 @@ struct ChapterHTMLWebView: UIViewRepresentable {
 
               var passage = \(linkedPassageJSON);
               if (passage && !query) {
+                document.querySelector('.nyccc-linked-selection-preview')?.remove();
+                if (window.Highlight && CSS.highlights) CSS.highlights.delete('nyccc-linked-passage');
                 var anchor = document.getElementById(resolvedAnchor) || target;
                 var heading = anchor.closest('.Section, .Subsection') || anchor;
                 var root = heading.closest('.nyccc-section-card') || heading.parentElement;
+                function provisionNumber(element) {
+                  var value = (element.textContent || '').trim().replace(/^§\\s*/, '');
+                  var match = value.match(/^(?:section\\s+)?(?:[A-Z]{2,4}\\s+)?([A-Z]?\\d+(?:[-.]\\d+)*(?:\\([a-z0-9]+\\))?)/i);
+                  return match ? match[1].toUpperCase() : '';
+                }
+                var number = provisionNumber(heading);
                 var nextHeading = Array.from(root.querySelectorAll('.Section, .Subsection')).find(function(candidate) {
-                  return heading.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING;
+                  if (!(heading.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+                  var child = provisionNumber(candidate);
+                  return !number || (!child.startsWith(number + '.') && !child.startsWith(number + '('));
                 });
+                var citedBlock = passage.sourceBlockID ? document.getElementById(passage.sourceBlockID) : null;
+                var blockInProvision = citedBlock && root.contains(citedBlock) && (heading === citedBlock ||
+                  (heading.compareDocumentPosition(citedBlock) & Node.DOCUMENT_POSITION_FOLLOWING)) &&
+                  (!nextHeading || (citedBlock.compareDocumentPosition(nextHeading) & Node.DOCUMENT_POSITION_FOLLOWING));
                 var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
                 var buffer = '', positions = [], lastBlock = null, node;
                 while ((node = walker.nextNode())) {
                   if (!(heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
                   if (nextHeading && !(node.compareDocumentPosition(nextHeading) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+                  if (citedBlock && (!blockInProvision || !citedBlock.contains(node))) continue;
                   if (node.parentElement.closest('button, script, style, .nyccc-block-actions')) continue;
                   var block = node.parentElement.closest('p, li, td, th, div, .Section, .Subsection');
                   if (lastBlock && lastBlock !== block && buffer && !buffer.endsWith(' ')) {
@@ -1463,7 +1478,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                   }
                 }
                 function fold(value) { return String(value || '').replace(/\\s+/g, ' ').trim(); }
-                var ranges = [];
+                var ranges = [], unresolved = [];
                 passage.passages.forEach(function(quote) {
                   var exact = fold(quote.exact);
                   if (!exact) return;
@@ -1478,8 +1493,9 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                       return (prefix || suffix) && (!prefix || buffer.slice(0, start).trimEnd().endsWith(prefix)) &&
                         (!suffix || buffer.slice(start + exact.length).trimStart().startsWith(suffix));
                     });
-                    if (matches.length > 1) return;
+                    if (matches.length > 1) matches = [];
                   }
+                  if (!matches.length) { unresolved.push(quote.exact); return; }
                   matches.forEach(function(start) {
                     var first = positions[start], last = positions[start + exact.length - 1];
                     var range = document.createRange();
@@ -1488,17 +1504,28 @@ struct ChapterHTMLWebView: UIViewRepresentable {
                     ranges.push({ start: start, range: range });
                   });
                 });
-                if (ranges.length) {
+                var canHighlight = window.Highlight && CSS.highlights;
+                if (ranges.length && canHighlight) {
                   ranges.sort(function(a, b) { return a.start - b.start; });
-                  if (window.Highlight && CSS.highlights) {
-                    CSS.highlights.set('nyccc-linked-passage', new Highlight(...ranges.map(function(match) { return match.range; })));
-                  }
-                  scrollWithContext(ranges[0].range.getBoundingClientRect(), contextInset || Math.max(80, window.innerHeight * 0.22));
-                } else if (contextInset) {
-                  scrollWithContext(heading.getBoundingClientRect(), contextInset);
-                } else {
-                  heading.scrollIntoView({ block: 'start' });
+                  CSS.highlights.set('nyccc-linked-passage', new Highlight(...ranges.map(function(match) { return match.range; })));
+                } else if (!canHighlight) {
+                  unresolved = passage.passages.map(function(quote) { return quote.exact; });
                 }
+                if (unresolved.length) {
+                  var preview = document.createElement('aside');
+                  preview.className = 'nyccc-linked-selection-preview';
+                  var label = document.createElement('strong');
+                  label.textContent = 'Saved selection';
+                  preview.appendChild(label);
+                  unresolved.forEach(function(text) {
+                    var excerpt = document.createElement('p');
+                    excerpt.textContent = text;
+                    preview.appendChild(excerpt);
+                  });
+                  heading.after(preview);
+                }
+                var destination = ranges.length && canHighlight ? ranges[0].range : (preview || heading);
+                scrollWithContext(destination.getBoundingClientRect(), contextInset || Math.max(80, window.innerHeight * 0.22));
                 return resolvedAnchor;
               }
 
@@ -1781,6 +1808,10 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             }
             ::highlight(nyccc-linked-passage) {
               color: \(ReaderSavedEvidenceStyle.foregroundHex(isDark: isDark));
+            }
+            .nyccc-linked-selection-preview p {
+              color: \(ReaderSavedEvidenceStyle.foregroundHex(isDark: isDark));
+              white-space: pre-wrap;
             }
             html,
             body {

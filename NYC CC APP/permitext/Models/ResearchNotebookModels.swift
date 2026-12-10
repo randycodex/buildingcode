@@ -1238,6 +1238,7 @@ struct NotebookEvidenceSource: Codable, Hashable, Sendable {
     let sectionTitle: String
     let sourceLibraryVersion: String
     var scope: String? = nil
+    var blockID: String? = nil
 }
 
 struct NotebookEvidencePassage: Codable, Hashable, Sendable {

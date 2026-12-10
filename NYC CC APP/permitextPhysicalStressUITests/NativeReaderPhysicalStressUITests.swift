@@ -2522,23 +2522,47 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let editor = nativeNotebookBody(in: app)
         XCTAssertTrue(editor.waitForExistence(timeout: 30), app.debugDescription)
         let original = nativeNotebookBodyValue(editor)
-        let citation = app.webViews.buttons["Open Building Code § 101.2"]
-        XCTAssertTrue(citation.waitForExistence(timeout: 10), app.debugDescription)
-        reveal(citation, in: app)
-        citation.tap()
-        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 20), app.debugDescription)
-        let quotation = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
-            "alteration, movement, addition, replacement, repair", "Saved text")).firstMatch
-        XCTAssertTrue(quotation.wait(for: \.isHittable, toEqual: true, timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.buttons["Saved passage"].exists)
-        XCTAssertFalse(app.buttons["Comments"].exists)
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertEqual(nativeNotebookBodyValue(editor), original)
+        for (number, text) in [("101.2", "alteration, movement, addition, replacement, repair"),
+                               ("101.4", "each such reference.")] {
+            let citation = app.webViews.buttons["Open Building Code § \(number)"]
+            XCTAssertTrue(citation.waitForExistence(timeout: 10), app.debugDescription)
+            reveal(citation, in: app)
+            citation.tap()
+            XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 20), app.debugDescription)
+            let quotation = app.textViews.matching(NSPredicate(format: "label CONTAINS %@ AND value CONTAINS %@",
+                text, "Saved text")).firstMatch
+            let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                guard quotation.exists else { return false }
+                let frame = quotation.frame
+                return !frame.isEmpty && frame.minY >= app.navigationBars.firstMatch.frame.maxY - 2 && frame.maxY <= app.frame.maxY
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 12), .completed, app.debugDescription)
+            keepScreenshot(named: "Highlighted Note citation § \(number)", from: app)
+            XCTAssertFalse(app.buttons["Saved passage"].exists)
+            XCTAssertFalse(app.buttons["Comments"].exists)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(editor.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertEqual(nativeNotebookBodyValue(editor), original)
+        }
     }
 
     func testNativeLargeTextLinkedNoteReturnsToEditingCaret() {
         verifyNativeLinkedNoteCaret(largeText: true)
+    }
+
+    func testNativeNotebookUnmatchedCitationShowsSavedSelectionInReader() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--native-notebook-reference-fixture", "--native-notebook-linked-passage-fixture"]
+        app.launch()
+        let citation = app.webViews.buttons["Open Building Code § 101.3"]
+        XCTAssertTrue(citation.waitForExistence(timeout: 35), app.debugDescription)
+        reveal(citation, in: app)
+        citation.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Saved selection"].waitForExistence(timeout: 25), app.debugDescription)
+        XCTAssertTrue(app.webViews.staticTexts["This saved test excerpt cannot be found in the enacted code."].exists)
+        XCTAssertFalse(app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "Saved text")).firstMatch.exists)
+        keepScreenshot(named: "Unmatched Note citation saved preview", from: app)
     }
 
     private func nativeNotebookBody(in app: XCUIApplication) -> XCUIElement {

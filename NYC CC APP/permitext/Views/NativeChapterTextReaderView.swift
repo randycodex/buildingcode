@@ -112,7 +112,7 @@ struct NativeChapterTextReaderView: View {
             _sectionMetadata = State(initialValue: prepared.sectionMetadata)
             _navigationIndex = State(initialValue: prepared.navigationIndex)
             let highlight = linkedPassage.flatMap { NativeReaderLinkedHighlight.resolve($0,
-                sectionNumber: initialSectionNumber, prepared: prepared) }
+                sectionNumber: initialSectionNumber, anchorID: initialAnchorID, prepared: prepared) }
             _linkedHighlight = State(initialValue: highlight)
             // StateObject evaluates this initializer once for the mounted chapter.
             // Parent updates while scrolling must not repeat the opening passage search.
@@ -147,7 +147,7 @@ struct NativeChapterTextReaderView: View {
     var body: some View {
         ScrollViewReader { proxy in
             Group {
-                if let document {
+                if let document, linkedPassage == nil || linkedHighlight != nil {
                     if let opening, opening.revealsPositioningPreview {
                         searchCardReader(document: document, proxy: proxy, opening: opening)
                     } else {
@@ -628,8 +628,8 @@ struct NativeChapterTextReaderView: View {
     private func savedText(for targetIndex: Int?, projectID: Int64?, evidence: [Int64: [Int64: ReaderEvidenceText]]) -> NativeReaderSavedText {
         guard let targetIndex else { return .none }
         let saved: NativeReaderSavedText
-        if let linkedHighlight, linkedHighlight.targetIndex == targetIndex {
-            saved = linkedHighlight.savedText
+        if let linkedHighlight {
+            saved = linkedHighlight.savedTextByTarget[targetIndex] ?? .none
         } else if let projectID, !evidence.isEmpty,
                   let sectionID = sectionSummary(for: sectionTargets[targetIndex])?.id,
                   let excerpts = evidence[sectionID]?[projectID] {
@@ -765,6 +765,10 @@ struct NativeChapterTextReaderView: View {
     @MainActor
     private func loadDocument() async {
         if let document, document.documentID == route.documentID {
+            if linkedPassage != nil, linkedHighlight == nil {
+                requestLinkedPassageFallback()
+                return
+            }
             scheduleNearbyMediaPrefetch(around: scrollState.visibleBlockID, document: document)
             return
         }
@@ -808,7 +812,11 @@ struct NativeChapterTextReaderView: View {
             guard !Task.isCancelled else { return }
             let loaded = prepared.document
             let highlight = linkedPassage.flatMap { NativeReaderLinkedHighlight.resolve($0,
-                sectionNumber: initialSectionNumber, prepared: prepared) }
+                sectionNumber: initialSectionNumber, anchorID: initialAnchorID, prepared: prepared) }
+            if linkedPassage != nil, highlight == nil {
+                requestLinkedPassageFallback()
+                return
+            }
             let initialBlockID = (rememberedBlockID.wrappedValue == nil ? highlight?.firstBlockID : nil)
                 ?? NativeReaderLocationResolver.initialBlockID(
                 in: loaded,
@@ -1003,14 +1011,21 @@ struct NativeChapterTextReaderView: View {
     }
 
     @MainActor
-    private func requestFallbackToHTML(_ message: String) {
+    private func requestLinkedPassageFallback() {
+        requestFallbackToHTML("Checking the saved selection in the authored source.", atLinkedSource: true)
+    }
+
+    @MainActor
+    private func requestFallbackToHTML(_ message: String, atLinkedSource: Bool = false) {
         failureMessage = message
         guard !hasRequestedFallback else { return }
         hasRequestedFallback = true
         LocalPerformanceRecorder.record(.nativeChapterFallbackRequested)
         // Carry navigation intent without recording an unobserved arrival.
         let requestedBlockID = pendingInitialBlockID ?? scrollState.restorationLease?.blockID
-        let requestedAnchorID = requestedBlockID.flatMap { navigationIndex[$0]?.anchorID }
+        let atLinkedHighlight = requestedBlockID != nil && requestedBlockID == linkedHighlight?.firstBlockID
+        let requestedAnchorID = atLinkedSource || atLinkedHighlight ? initialAnchorID
+            : requestedBlockID.flatMap { navigationIndex[$0]?.anchorID }
         traceRestoration("fallback", detail: message)
         releaseRestorationLease(reason: "fallback")
         onFallbackToHTML?(message, requestedAnchorID)
@@ -1090,6 +1105,10 @@ struct NativeChapterTextReaderView: View {
             return opening?.revealsPositioningPreview == true
                 ? detailOpeningInset(from: view.convert(view.bounds.origin, to: view.window).y)
                 : view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
+        }
+        if linkedHighlight?.firstBlockID == blockID, rememberedViewport.wrappedValue == nil {
+            // Notes pushes a full Reader with navigation controls above the excerpt.
+            return view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
         }
         return rememberedViewportY(for: blockID, width: view.bounds.width) ?? 0
     }
@@ -3274,26 +3293,70 @@ private struct NativeReaderListRow: Identifiable {
 struct LinkedReaderPassage: Encodable, Equatable {
     let passages: [NotebookEvidencePassage]
     let occurrences: [String: [Int]]
+    var sourceBlockID: String? = nil
 }
 
-private struct NativeReaderLinkedHighlight {
-    let targetIndex: Int
+struct NativeReaderLinkedHighlight {
     let firstBlockID: String?
-    let savedText: NativeReaderSavedText
+    let savedTextByTarget: [Int: NativeReaderSavedText]
 
     static func resolve(_ link: LinkedReaderPassage, sectionNumber: String,
-                        prepared: NativeReaderPreparedDocument) -> Self? {
-        let section = NativeReaderLocationResolver.normalizedSectionNumber(sectionNumber)
-        guard !section.isEmpty else { return nil }
+                        anchorID: String?, prepared: NativeReaderPreparedDocument) -> Self? {
+        let section = normalizedNumber(sectionNumber)
         let matches = prepared.sectionTargets.indices.filter { index in
-            let number = prepared.sectionTargets[index].sectionNumber ?? ""
-            return NativeReaderLocationResolver.normalizedSectionNumber(number) == section
+            !section.isEmpty && normalizedNumber(prepared.sectionTargets[index].sectionNumber ?? "") == section
         }
-        guard matches.count == 1, let target = matches.first,
+        let anchoredTarget = anchorID.flatMap { NativeReaderLocationResolver.blockID(forAnchorID: $0, in: prepared.document) }
+            .flatMap { blockID in prepared.displayBlocks.first { $0.sourceBlockID == blockID } }
+            .flatMap { prepared.navigationIndex[$0.id]?.sectionTargetIndex }
+        let target = matches.count == 1 ? matches.first : anchoredTarget.flatMap { matches.isEmpty || matches.contains($0) ? $0 : nil }
+        guard let target,
               let passage = NativeReaderTextGroupStore.passage(in: prepared, target: target) else { return nil }
-        let ranges = passage.linkedRanges(link)
-        let first = ranges.keys.map(\.block).min().map { prepared.displayBlocks[$0].id }
-        return Self(targetIndex: target, firstBlockID: first, savedText: .ranges(ranges))
+
+        // Native heading boundaries can be narrower than the authored provision.
+        // Resolve in the exact subsection first, then within its descendants.
+        let descendants = prepared.sectionTargets.indices.dropFirst(target + 1).prefix { index in
+            guard !section.isEmpty else { return false }
+            let child = normalizedNumber(prepared.sectionTargets[index].sectionNumber ?? "")
+            return child.hasPrefix(section + ".") || child.hasPrefix(section + "(")
+        }
+        var citedBlock: NativeReaderPassageText?
+        if let anchor = link.sourceBlockID,
+           let blockID = NativeReaderLocationResolver.blockID(forAnchorID: anchor, in: prepared.document),
+           let first = prepared.displayBlocks.firstIndex(where: { $0.sourceBlockID == blockID }),
+           let last = prepared.displayBlocks.lastIndex(where: { $0.sourceBlockID == blockID }),
+           let owner = prepared.navigationIndex[prepared.displayBlocks[first].id]?.sectionTargetIndex {
+            guard (target...(descendants.last ?? target)).contains(owner) else { return nil }
+            citedBlock = NativeReaderPassageText(rows: prepared.displayBlocks[first...last])
+        }
+        var expanded: NativeReaderPassageText?
+        var byTarget: [Int: [NativeChapterSelectionAddress: [NSRange]]] = [:]
+        var firstBlock: Int?
+        for quote in link.passages {
+            let selection = LinkedReaderPassage(passages: [quote], occurrences: link.occurrences)
+            var ranges = (citedBlock ?? passage).linkedRanges(selection)
+            if ranges.isEmpty, citedBlock == nil, let last = descendants.last {
+                if expanded == nil {
+                    expanded = NativeReaderTextGroupStore.passage(in: prepared, target: target, through: last)
+                }
+                ranges = expanded?.linkedRanges(selection) ?? [:]
+            }
+            guard !ranges.isEmpty else { return nil }
+            for (address, spans) in ranges {
+                let block = prepared.displayBlocks[address.block]
+                guard let owner = prepared.navigationIndex[block.id]?.sectionTargetIndex else { continue }
+                byTarget[owner, default: [:]][address, default: []].append(contentsOf: spans)
+                firstBlock = min(firstBlock ?? address.block, address.block)
+            }
+        }
+        guard let firstBlock else { return nil }
+        return Self(firstBlockID: prepared.displayBlocks[firstBlock].id, savedTextByTarget: byTarget.mapValues(NativeReaderSavedText.linkedRanges))
+    }
+
+    private static func normalizedNumber(_ number: String) -> String {
+        NativeReaderLocationResolver.normalizedSectionNumber(number)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "§ "))
+            .replacingOccurrences(of: "- ", with: "-")
     }
 }
 
@@ -3301,13 +3364,14 @@ enum NativeReaderSavedText: Equatable {
     case none
     case whole
     case ranges([NativeChapterSelectionAddress: [NSRange]])
+    case linkedRanges([NativeChapterSelectionAddress: [NSRange]])
     case searchResult(savedRanges: [NativeChapterSelectionAddress: [NSRange]] = [:])
 
     func emphasizingSearchResult() -> Self {
         switch self {
         case .none: return .searchResult()
         case .ranges(let ranges): return .searchResult(savedRanges: ranges)
-        case .whole, .searchResult: return self
+        case .whole, .linkedRanges, .searchResult: return self
         }
     }
 
@@ -3315,7 +3379,7 @@ enum NativeReaderSavedText: Equatable {
         switch self {
         case .none: return false
         case .whole: return true
-        case .ranges(let ranges), .searchResult(let ranges): return ranges.keys.contains { $0.block == block }
+        case .ranges(let ranges), .linkedRanges(let ranges), .searchResult(let ranges): return ranges.keys.contains { $0.block == block }
         }
     }
 
@@ -3325,6 +3389,8 @@ enum NativeReaderSavedText: Equatable {
         case .none: return source
         case .whole: spans = [NSRange(location: 0, length: source.length)]
         case .ranges(let ranges): spans = ranges[address] ?? []
+        case .linkedRanges(let ranges):
+            return Self.applying(to: source, spans: ranges[address] ?? [], preserveForegroundWithBackground: false)
         case .searchResult(let ranges):
             let result = NSMutableAttributedString(attributedString: source)
             source.enumerateAttributes(in: NSRange(location: 0, length: source.length)) { attributes, range, _ in
@@ -4230,11 +4296,13 @@ private final class NativeReaderTextGroupStore: ObservableObject {
         return value
     }
 
-    static func passage(in prepared: NativeReaderPreparedDocument, target: Int) -> NativeReaderPassageText? {
+    static func passage(in prepared: NativeReaderPreparedDocument, target: Int, through lastTarget: Int? = nil) -> NativeReaderPassageText? {
         guard prepared.sectionTargets.indices.contains(target),
               let start = prepared.navigationIndex[prepared.sectionTargets[target].blockID]?.displayIndex else { return nil }
+        let lastTarget = lastTarget ?? target
         let end = prepared.displayBlocks[start...].firstIndex {
-            prepared.navigationIndex[$0.id]?.sectionTargetIndex != target
+            guard let owner = prepared.navigationIndex[$0.id]?.sectionTargetIndex else { return true }
+            return owner < target || owner > lastTarget
         } ?? prepared.displayBlocks.endIndex
         return NativeReaderPassageText(rows: prepared.displayBlocks[start..<end])
     }

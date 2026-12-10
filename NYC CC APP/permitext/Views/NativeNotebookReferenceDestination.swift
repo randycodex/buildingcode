@@ -74,7 +74,8 @@ struct NativeNotebookReferenceDestination: View {
             } else if let readerTarget {
                 LinkedChapterReaderDestination(sectionID: readerTarget.sectionID, codeVersion: readerTarget.codeVersion,
                     codeSectionID: readerTarget.codeSectionID, passages: route.passages,
-                    isWholeSection: route.source?.scope == "section", sharedLibrary: sharedLibrary)
+                    isWholeSection: route.source?.scope == "section", sourceBlockID: route.source?.blockID,
+                    sharedLibrary: sharedLibrary)
             } else if let answer, let conversation {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
@@ -254,6 +255,7 @@ struct LinkedChapterReaderDestination: View {
     let passages: [NotebookEvidencePassage]
     var isWholeSection = false
     var evidenceFolderID: Int64? = nil
+    var sourceBlockID: String? = nil
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
     @Environment(\.evidenceReaderOpening) private var opening
     @ObservedObject private var sharedLibrary: CodeLibraryViewModel
@@ -269,13 +271,15 @@ struct LinkedChapterReaderDestination: View {
     @State private var originTab: AppTab
 
     init(sectionID: Int64, codeVersion: String, codeSectionID: Int64?, passages: [NotebookEvidencePassage],
-         isWholeSection: Bool = false, evidenceFolderID: Int64? = nil, sharedLibrary: CodeLibraryViewModel) {
+         isWholeSection: Bool = false, evidenceFolderID: Int64? = nil, sourceBlockID: String? = nil,
+         sharedLibrary: CodeLibraryViewModel) {
         self.sectionID = sectionID
         self.codeVersion = codeVersion
         self.codeSectionID = codeSectionID
         self.passages = passages
         self.isWholeSection = isWholeSection
         self.evidenceFolderID = evidenceFolderID
+        self.sourceBlockID = sourceBlockID
         self.sharedLibrary = sharedLibrary
         _sessionID = State(initialValue: sharedLibrary.privateSessionID)
         _originTab = State(initialValue: sharedLibrary.selectedTab)
@@ -328,7 +332,8 @@ struct LinkedChapterReaderDestination: View {
     private func chapter(_ prepared: PreparedSearchReaderDestination) -> some View {
         let library = prepared.library
         let occurrences = evidenceFolderID.flatMap { library.readerEvidence[sectionID]?[$0]?.occurrences } ?? [:]
-        let linkedPassage = isWholeSection || passages.isEmpty ? nil : LinkedReaderPassage(passages: passages, occurrences: occurrences)
+        let linkedPassage = isWholeSection || passages.isEmpty ? nil : LinkedReaderPassage(
+            passages: passages, occurrences: occurrences, sourceBlockID: sourceBlockID)
         return readerSession(library) {
             ChapterHTMLReaderView(chapter: prepared.chapter, initialSection: prepared.section,
                 rememberedNativeSectionID: $rememberedSectionID, rememberedNativeBlockID: $rememberedBlockID,

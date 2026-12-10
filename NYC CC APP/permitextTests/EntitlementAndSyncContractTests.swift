@@ -5479,10 +5479,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
     }
 
     func testReaderUsesNotesInsteadOfBookmarkControls() throws {
-        let currentSectionControl = ReaderCurrentSectionBookmarkButton(
-            sectionID: nil,
-            accentColor: .orange
-        )
+        let currentSectionControl = ReaderAddSectionToNoteButton(sectionID: nil)
         XCTAssertNil(currentSectionControl.sectionID)
 
         let projectRoot = URL(fileURLWithPath: #filePath)
@@ -8622,6 +8619,43 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         XCTAssertFalse(snippet?.contains("\u{FFFD}") == true)
     }
 
+    func testLinkedNoteHighlightsAcrossNativeSubsectionBoundary() async throws {
+        let store = NativeReaderDocumentStore(corpusRootURL: corpusRootURL)
+        let source = corpusRootURL.appendingPathComponent("2022-construction-codes/code-sections/building-code/chapters/1.html")
+        let route = await store.debugRoute(for: source)
+        let prepared = try await store.loadPreparedDocument(for: XCTUnwrap(route))
+        let section = try XCTUnwrap(prepared.sectionTargets.firstIndex { $0.sectionNumber == "101.4" })
+        let subsection = try XCTUnwrap(prepared.sectionTargets.firstIndex { $0.sectionNumber == "101.4.1" })
+        let paragraphTail = "each such reference."
+        let openingWords = "101.4.1 Electrical."
+        func link(_ exact: String) -> LinkedReaderPassage {
+            .init(passages: [.init(exact: exact, prefix: "", suffix: "", start: nil, end: nil)], occurrences: [:])
+        }
+        let highlight = try XCTUnwrap(NativeReaderLinkedHighlight.resolve(link("\(paragraphTail)\n\n\(openingWords)"),
+            sectionNumber: "§ 101.4", anchorID: prepared.sectionTargets[section].anchorID, prepared: prepared))
+        let first = try XCTUnwrap(highlight.firstBlockID.flatMap { prepared.navigationIndex[$0]?.displayIndex })
+        let second = try XCTUnwrap(prepared.navigationIndex[prepared.sectionTargets[subsection].blockID]?.displayIndex)
+        let paragraph = prepared.displayBlocks[first].block.plainText as NSString
+        XCTAssertEqual(highlight.savedTextByTarget, [
+            section: .linkedRanges([.init(block: first): [paragraph.range(of: paragraphTail)]]),
+            subsection: .linkedRanges([.init(block: second): [NSRange(location: 0, length: openingWords.utf16.count)]])
+        ])
+        XCTAssertNil(NativeReaderLinkedHighlight.resolve(link("101.3 Intent."), sectionNumber: "101.4",
+            anchorID: prepared.sectionTargets[section].anchorID, prepared: prepared), "A different provision must never be highlighted.")
+        XCTAssertNil(NativeReaderLinkedHighlight.resolve(link("the"), sectionNumber: "101.4",
+            anchorID: prepared.sectionTargets[section].anchorID, prepared: prepared), "An ambiguous quote must never pick an occurrence by guessing.")
+        let headingAnchor = try XCTUnwrap(prepared.sectionTargets[subsection].anchorID)
+        XCTAssertNil(NativeReaderLinkedHighlight.resolve(link("Electrical"), sectionNumber: "101.4.1",
+            anchorID: headingAnchor, prepared: prepared))
+        var anchored = link("Electrical")
+        anchored.sourceBlockID = headingAnchor
+        let blockHighlight = try XCTUnwrap(NativeReaderLinkedHighlight.resolve(anchored, sectionNumber: "101.4.1",
+            anchorID: headingAnchor, prepared: prepared))
+        XCTAssertEqual(blockHighlight.savedTextByTarget, [subsection: .linkedRanges([
+            .init(block: second): [NSRange(location: "101.4.1 ".utf16.count, length: "Electrical".utf16.count)]
+        ])])
+    }
+
     func testPreparedChapterFindUsesEnactedTextAndExactSectionTargets() async throws {
         let store = NativeReaderDocumentStore(corpusRootURL: corpusRootURL)
         let source = corpusRootURL.appendingPathComponent("2022-construction-codes/code-sections/building-code/chapters/1.html")
@@ -8664,16 +8698,17 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
     }
 
     @MainActor
-    func testMountedReaderTextAppliesCommittedColorBeforeSwiftUIRedraw() throws {
+    func testClearingMountedReaderSelectionRetainsLinkedColorAndFindTint() throws {
         let selection = NativeChapterSelectionController()
         let first = NativeChapterSelectionAddress(block: 10)
-        let second = NativeChapterSelectionAddress(block: 11)
         let firstLine = "Room 🪟"
         let secondLine = "Room again"
         let secondOffset = firstLine.utf16.count + 1
         let savedWord = NSRange(location: secondOffset, length: 4)
         let original = NSAttributedString(string: "\(firstLine)\n\(secondLine)", attributes: [.foregroundColor: UIColor.label])
-        let tinted = NativeReaderFindTint.applying(to: original, ranges: [savedWord], activeRanges: [savedWord])
+        let linked = NativeReaderSavedText.linkedRanges([first: [savedWord]])
+            .applying(to: original, address: first, accent: .systemOrange)
+        let tinted = NativeReaderFindTint.applying(to: linked, ranges: [savedWord], activeRanges: [savedWord])
         let view = RichTextView()
         view.attributedText = tinted
         view.chapterSelectionTarget = NativeChapterSelectionTarget(controller: selection, address: first, components: [
@@ -8682,7 +8717,6 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         ])
         selection.register(view, address: first)
 
-        selection.showSavedEvidence([second: [NSRange(location: 0, length: 4)]])
         selection.clear()
         let displayed = try XCTUnwrap(view.attributedText)
 
@@ -8748,6 +8782,12 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         XCTAssertEqual(highlighted.attribute(.foregroundColor, at: 3, effectiveRange: nil) as? UIColor, ReaderSavedEvidenceStyle.foreground)
         XCTAssertEqual(highlighted.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? UIColor, .label)
         XCTAssertEqual(original.attribute(.foregroundColor, at: 3, effectiveRange: nil) as? UIColor, .label)
+        let authored = NSAttributedString(string: "Room again.", attributes: [.foregroundColor: UIColor.label, .backgroundColor: UIColor.systemYellow])
+        let linked = NativeReaderSavedText.linkedRanges([last: [NSRange(location: 0, length: 4)]])
+            .applying(to: authored, address: last, accent: .systemOrange)
+        XCTAssertEqual(linked.attribute(.foregroundColor, at: 3, effectiveRange: nil) as? UIColor, ReaderSavedEvidenceStyle.foreground)
+        XCTAssertEqual(linked.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? UIColor, .label)
+        XCTAssertEqual(linked.attribute(.backgroundColor, at: 3, effectiveRange: nil) as? UIColor, .systemYellow)
         XCTAssertEqual(passage.range?.start.address.block, 0)
         XCTAssertEqual(passage.range?.end, .init(address: last, offset: lines.last!.utf16.count))
 

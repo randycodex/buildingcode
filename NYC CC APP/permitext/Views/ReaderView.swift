@@ -132,7 +132,7 @@ struct ReaderView: View {
                                 Text("Saved selection").font(.headline)
                                 ForEach(selectedExcerpts, id: \.self) { excerpt in
                                     Text(excerpt)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(Color(uiColor: ReaderSavedEvidenceStyle.foreground))
                                         .textSelection(.enabled)
                                 }
                                 CodeHairline()
