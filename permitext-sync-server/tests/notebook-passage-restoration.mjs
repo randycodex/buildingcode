@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {restoreNotebookPassageText, notebookReferenceBlocks} from '../public/notebook-passage-blocks.js';
+import {notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText} from '../public/notebook-passage-blocks.js';
+import {notebookPassageGroups} from '../public/notebook-passage-disclosure.js';
 import {normalizeNotebookEvidenceLinks, validateNotebookDocument} from '../notebook-contract.mjs';
 
 const reference={referenceKind:'selectedPassage',referenceID:'old-link',label:'BC · 2014 · § 1010.2'};
@@ -45,4 +46,28 @@ for(const [document,links] of [
  [wrap([{type:'paragraph',content:[{type:'permitextReference',props:{...reference,referenceKind:'canonicalSection'}}]}]),[link]]
 ]) assert.equal(restoreNotebookPassageText(document,links).changed,false,'Only an exact reference ID with a captured passage can be restored.');
 assert.equal(restoreNotebookPassageText(wrap([header,header]),[link]).document.document.length,3,'Repeated links to the same capture add its text once.');
+
+const title='106.7.5 Outdoor advertising company.';
+const body='If the sign or sign location is under the cont';
+const selection=`${title}\n\n${body}`;
+const titledRef={...reference,referenceID:'106.7.5',label:`BC · 2022 · § 106.7.5 · ${title}`};
+const capture={...link,id:titledRef.referenceID,label:titledRef.label,noteTextVersion:1,
+ source:{sectionNumber:'106.7.5',sectionTitle:title},passages:[{exact:selection}]};
+const [citation,copy]=notebookReferenceBlocks(titledRef,capture.passages);
+const legacyCopy=wrap([citation,{...copy,id:'copied-passage'}]);
+const cleaned=restoreNotebookPassageText(legacyCopy,[capture]);
+assert.equal(cleaned.changed,true);
+assert.equal(cleaned.document.document[1].content[0].text,body);
+assert.equal(cleaned.document.document[1].id,'copied-passage');
+assert.equal(legacyCopy.document[1].content[0].text,selection);
+assert.equal(cleaned.evidenceLinks[0],capture,'The exact selection and source stay intact for reopening Reader.');
+for(const doc of [legacyCopy,cleaned.document]) {
+ assert.deepEqual(notebookPassageGroups(doc,[capture]).get(capture.id),['copied-passage']);
+}
+assert.equal(restoreNotebookPassageText(cleaned.document,[capture]).changed,false);
+assert.equal(restoreNotebookPassageText(wrap([citation,paragraph(selection)]),[capture]).changed,false,'Keep formatting applied by the author.');
+assert.equal(restoreNotebookPassageText(wrap([citation,{...copy,content:[{type:'text',text:`${selection} with my edits` }]}]),[capture]).changed,false);
+assert.equal(restoreNotebookPassageText(wrap([citation]),[{...capture,noteTextVersion:0}]).document.document[1].content[0].text,body);
+assert.equal(notebookPassageBodyText(titledRef,title),'');
+assert.equal(notebookPassageBodyText(titledRef,`${title} See also...`),`${title} See also...`);
 console.log('Existing passage restoration passed: exact historical snapshot, preserved authored/nested content, marker roundtrip, no duplicates and later edits/deletions respected.');

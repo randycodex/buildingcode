@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {normalizeNotebookEvidenceLinks} from '../notebook-contract.mjs';
-import {notebookReferenceBlocks} from '../public/notebook-passage-blocks.js';
+import {notebookPassageBodyText,notebookReferenceBlocks} from '../public/notebook-passage-blocks.js';
 const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const start=source.indexOf('async function addReaderSelectionToNotebook(');
 const code=source.slice(start,source.indexOf('\nfunction sectionNoteKey(',start));
@@ -24,12 +24,15 @@ for(const mode of ['current','unsaved','new','cancel','changed','account','detac
  loadInitialNotebookCardList:async()=>({cards:[]}),publishSavedNotebookCard(){},saveWorkspaceState(){},
  openWebWarning:options=>{calls.push(['choose',options]);return pending;},
  crypto:{randomUUID:()=> `link-${++linkSequence}`},Date,researchCodeEdition:()=> '2014',navigator:{onLine:true},
- notebookReferenceBlocks,generatedNoteTitle:title=>title,emptyNotebookDocument:()=>({document:[]}),postResearch:async(path,payload)=>{calls.push(['save',payload]);return {card:{id:'created'}};},
+ notebookPassageBodyText,notebookReferenceBlocks,generatedNoteTitle:title=>title,emptyNotebookDocument:()=>({document:[]}),postResearch:async(path,payload)=>{calls.push(['save',payload]);return {card:{id:'created'}};},
  saveNotebookCardSnapshot:async()=>{},showNotebookSavedLink:(...args)=>calls.push(['saved',...args])});
  vm.runInContext(destinationCode+code,context);
  const panel={isConnected:mode!=='detached',querySelector:()=>null};
- const passages=[{source:{sectionID:'123',sectionNumber:'1020.4',title:'Dead ends',codePrefix:'BC',codeVersion:'historical/2014'},
-   selectedText:'Exact paragraph including its exception.'}];
+ const title='106.7.5 Outdoor advertising company.';
+ const body='If the sign or sign location is under the cont';
+ const exact=['current','new'].includes(mode)?`${title}\n\n${body}`:body;
+ const passages=[{source:{sectionID:'123',sectionNumber:'106.7.5',title,codePrefix:'BC',codeVersion:'historical/2014'},
+   selectedText:exact}];
  if (['current','new'].includes(mode)) passages.push({source:{...passages[0].source,sectionID:'124',sectionNumber:'1020.5'}, selectedText:'The next selected excerpt.'});
  const action=context.addReaderSelectionToNotebook({}, {panel,workspaceID:'w',passages});
  if(mode==='changed')context.activeWorkspaceID='different';
@@ -41,6 +44,7 @@ for(const mode of ['current','unsaved','new','cancel','changed','account','detac
  const link=hasOpenNote?mutations[0][3]:mutations[0][1].evidenceLinks[0];
  if(mode==='current'){
    assert.equal(mutations[0][6].additionalEvidenceLinks[0].source.sectionID,'124');
+   assert.equal(mutations[0][5][0].content[0].text,body);
    assert.match(JSON.stringify(mutations[0][5]),/The next selected excerpt/);
  }
  if(mode==='new'){
@@ -48,11 +52,11 @@ for(const mode of ['current','unsaved','new','cancel','changed','account','detac
    assert.equal(mutations[0][1].document.document[3].content[0].text,'The next selected excerpt.');
  }
  const normalized=normalizeNotebookEvidenceLinks([link])[0];
- assert.equal(normalized.passages[0].exact,'Exact paragraph including its exception.');
+ assert.equal(normalized.passages[0].exact,exact);
  assert.equal(normalized.source.codeVersion,'historical/2014');assert.equal(normalized.source.codeEdition,'2014');
  assert.equal(normalized.source.sectionID,'123');
  if(hasOpenNote){assert.equal(calls.length,['include','omit'].includes(mode)?2:1,'Adding to the selected Note does not insert a confirmation or link into the passage controls.');assert.equal(mutations.length,1);assert.equal(mutations[0][1],mode==='unsaved'?'':'note');assert.equal(mutations[0][2].referenceKind,'selectedPassage');}
- else {assert.equal(calls[0][0],'choose');assert.equal(mutations[0][0],'save');assert.equal(mutations[0][1].projectID,'p');assert.equal(mutations[1][0],'saved');assert.equal(mutations[0][1].document.document[0].content[0].props.referenceID,link.id);assert.equal(mutations[0][1].document.document[1].content[0].text,link.passages[0].exact);}
+ else {assert.equal(calls[0][0],'choose');assert.equal(mutations[0][0],'save');assert.equal(mutations[0][1].projectID,'p');assert.equal(mutations[1][0],'saved');assert.equal(mutations[0][1].document.document[0].content[0].props.referenceID,link.id);assert.equal(mutations[0][1].document.document[1].content[0].text,body);}
 }
 const mountStart=source.indexOf('    mountState.insertLinkedReference = async');
 const mountCode=source.slice(mountStart,source.indexOf('\n    };',mountStart)+7);

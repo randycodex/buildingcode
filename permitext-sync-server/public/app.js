@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-note-excerpt-v2788";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-note-passage-heading-v2790";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -29,8 +29,8 @@ import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComp
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
 import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=20';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
-import { notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=8";
-import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=4";
+import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=9";
+import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=5";
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-reader-note-excerpt-v2788";
+} from "./settings-copy.js?v=20261209-note-passage-heading-v2790";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-reader-note-excerpt-v2788";
+} from "./offline-storage.js?v=20261209-note-passage-heading-v2790";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8351,7 +8351,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-note-excerpt-v2788");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-note-passage-heading-v2790");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -19946,7 +19946,8 @@ async function addReaderSelectionToNotebook(anchor, selection) {
         sectionTitle: source.title, codeEdition: researchCodeEdition(source), sourceLibraryVersion: source.codeVersion },
       passages: [{ exact: selectedText }], createdAt: new Date().toISOString() };
     const reference = { referenceKind: "selectedPassage", referenceID: link.id, label };
-    return {link, reference, blocks:notebookReferenceBlocks(reference, link.passages, includeComments ? comments : [])};
+    const body = notebookPassageBodyText(reference, selectedText);
+    return {link, reference, blocks:notebookReferenceBlocks(reference, [{exact:body}], includeComments ? comments : [])};
   });
   const [first, ...rest] = entries;
   const resume = {kind:"reader", source:first.link.source, exact:first.link.passages[0].exact};
@@ -31037,7 +31038,8 @@ async function openNotebookReference(project, foundation, reference, selectCard,
     await openSourceInReader({
       ...evidenceLink.source,
       title: evidenceLink.source.sectionTitle
-    }, anchorPaneID, { projectID, evidenceAnchor: evidenceLink.source.scope === "section" ? null : evidenceLink });
+    }, anchorPaneID, { sourceSurface: "notebook", projectID,
+      evidenceAnchor: evidenceLink.source.scope === "section" ? null : evidenceLink });
     return;
   }
   if (reference.referenceKind === "canonicalSection") {
@@ -31908,7 +31910,7 @@ async function renderProjectNotebook(project, options = {}) {
       persistedRevision = localDraft ? notebookRevision : -1;
       if (currentCardLabels.changed || restoredWritable) notebookRevision += 1;
       if (!showNotebookRecoveryConflict(localDraft)) {
-        showDraftStatus(restoredWritable ? "Added saved passage text · waiting to sync" : currentCardLabels.changed
+        showDraftStatus(restoredWritable ? "Updated linked passage text · waiting to sync" : currentCardLabels.changed
           ? "Updated linked reference · waiting to sync"
           : useLocalDraft ? "Recovered device draft · waiting to sync" : "");
       }
@@ -38464,15 +38466,17 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
   }
   const savedExcerpts = fromSaved && !detail.blockID &&
     Boolean(workspaceSavedEvidenceKeys().excerpts?.has(savedEvidenceKey(detail)));
+  // An explicit citation must load its source before restoring any tab scroll position.
+  const explicitSource = ownedSource || options.sourceSurface === "notebook";
   const targetOptions = {
     savedExcerpts,
     followSavedState: fromSaved && !options.forceNewReader && !notebookOpening && /^utility:saved(?::|$)/.test(anchorPaneID),
     wholeSection: fromSaved && !detail.blockID && !options.evidenceAnchor?.passages?.length,
     preferPassage: ownedSource || fromResearch || options.sourceSurface === "search-detail",
     researchPassage: fromResearch, searchQuery: options.searchQuery, searchMatchMode: options.searchMatchMode,
-    immediate: ownedSource
+    immediate: explicitSource
   };
-  const sourceNavigation = ownedSource ? {
+  const sourceNavigation = explicitSource ? {
     paneID, reader, item: navigationItem, evidenceAnchor: options.evidenceAnchor,
     isCurrent: navigationIsCurrent,
     options: targetOptions

@@ -111,8 +111,10 @@ console.log('Notebook Evidence passed: sources open first, exact sources move fi
  const note={id:'current-note',cardID:'authored-note',draft:'Keep this unsaved analysis'};
  const notebookState={readers:[kept],paneWeights:{},notebookReaderVisibilityVersion:1,notebookReaderHidden:true,
   notebookColumns:[note],workflowMembership:{[kept.id]:['notebook']}};
+ let navigationOptions;
  const c=vm.createContext({...context,state:notebookState,currentColumnWorkflowView:()=> 'notebook',
   resolveReaderSource:async item=>item,whenWorkspacePaneReady:async()=>true,isCurrentAccountRequest:()=>true,
+  transitionWorkspace:async (_reason,options)=>{navigationOptions=options;},
   readerTabs,addReaderTab,openRecentReaderTab,canAddReaderTab,maximumReaderTabs,linkPaneToView,
   rememberReaderTabPosition(){},retainReaderColumn(){},workflowPaneIsVisible:()=>false,
   currentContentSummary:()=>({savedItems:[{sectionID:'102',codePrefix:'BC',codeVersion:'2022'}]})});
@@ -129,6 +131,12 @@ console.log('Notebook Evidence passed: sources open first, exact sources move fi
   assert.equal(notebookState.readers.length,1);assert.equal(notebookState.readers[0],kept);
   assert.equal(readerTabs(kept)[0].id,kept.activeTabID);
   assert.equal(notebookState.notebookColumns[0],note);assert.equal(note.draft,'Keep this unsaved analysis');
+  if(reference.referenceKind==='selectedPassage') {
+   const navigation=navigationOptions.readerSourceNavigation;
+   assert.equal(navigation.options.immediate,true,'Load the cited section before a stored tab position can take priority.');
+   assert.equal(navigation.item.sectionID,'103');
+   assert.equal(navigation.evidenceAnchor,reference.evidenceLink);
+  }
  }
  assert.equal(readerTabs(kept).length,3);
 }

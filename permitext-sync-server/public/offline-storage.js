@@ -25,7 +25,7 @@ const reportDraftsStoreName = "report-drafts";
 const notebookProjectsStoreName = "notebook-projects";
 const deletedAccountsStoreName = "deleted-accounts";
 const activeLibraryKey = "active-library";
-const shellCacheName = "permitext-pro-shell-v2788";
+const shellCacheName = "permitext-pro-shell-v2790";
 const shellAssetVersion = "20261025-workspace-chrome-v1379";
 const offlineAssetVersion = "20260901-2014-code-assets-v15";
 const offlineAssetCacheName = `permitext-pro-code-assets-${offlineAssetVersion}`;
@@ -62,9 +62,9 @@ const shellURLs = [
   "/web/occupant-load-calculation.js?v=46",
   "/web/calculation-drafts.js?v=4",
   "/web/calculation-project-sync.js?v=2",
-  "/web/notebook-passage-blocks.js?v=8",
+  "/web/notebook-passage-blocks.js?v=9",
   "/web/evidence-comments.js?v=6",
-  "/web/notebook-passage-disclosure.js?v=4",
+  "/web/notebook-passage-disclosure.js?v=5",
   "/web/search-words.js?v=20261025-workspace-chrome-v1379",
   "/web/nyc-property-facts.js?v=20261004-zola-facts-v1",
   "/web/active-code-sources.js?v=2",
@@ -111,7 +111,7 @@ const shellURLs = [
   "/web/return-sync.js?v=1",
   "/web/project-update-policy.js?v=2",
   "/web/project-fact-edits.js?v=1",
-  "/web/web-client-version.js?v=20261209-reader-note-excerpt-v2788",
+  "/web/web-client-version.js?v=20261209-note-passage-heading-v2790",
   "/web/web-app-update.js?v=20261206-homepage-brand-v2770",
   "/web/research-delete-controls.js?v=15",
   "/web/assistant-composer-hint.js?v=2",
@@ -136,21 +136,21 @@ const shellURLs = [
   "/",
   "/marketing/home-intro.js",
   "/marketing/home.js?v=20261208-gallery-loading",
-  "/web/manifest.webmanifest?v=20261209-reader-note-excerpt-v2788",
+  "/web/manifest.webmanifest?v=20261209-note-passage-heading-v2790",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
-  "/web/styles.css?v=20261209-reader-note-excerpt-v2788",
+  "/web/styles.css?v=20261209-note-passage-heading-v2790",
   "/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0",
   "/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0",
   "/web/fonts/source-serif-4-latin-wght-normal.woff2",
   "/web/fonts/source-serif-4-latin-wght-italic.woff2",
-  "/web/app.js?v=20261209-reader-note-excerpt-v2788",
-  "/web/settings-copy.js?v=20261209-reader-note-excerpt-v2788",
+  "/web/app.js?v=20261209-note-passage-heading-v2790",
+  "/web/settings-copy.js?v=20261209-note-passage-heading-v2790",
   "/web/project-artifact-checkpoints.js?v=20260817-research-live-sync-v3",
   "/web/research-progress.js?v=20261005-natural-recovery-v127",
   "/web/research-failure-recovery.js?v=20261005-natural-recovery-v4",
   "/web/client-reliability.js?v=20260923-request-cancellation-v2",
-  "/web/offline-storage.js?v=20261209-reader-note-excerpt-v2788",
+  "/web/offline-storage.js?v=20261209-note-passage-heading-v2790",
   "/web/research-intent-state.js?v=20261010-project-message-timeout-v780",
   "/web/sync-conflict-resolution.js?v=20260914-question-opt-in-v2",
   "/web/column-expansion.js?v=20261111-selective-menus-v3",

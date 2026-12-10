@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {normalizeNotebookDocumentStyles} from '../public/notebook-styles.js';
 import {validateNotebookDocument} from '../notebook-contract.mjs';
 import {tableDisplayCells} from '../public/notebook-content.js';
+import {notebookPassageBodyText} from '../public/notebook-passage-blocks.js';
 
 const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const extract=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
@@ -35,7 +36,7 @@ const destination=vm.createContext({workspaceProject:()=>({id:'project'}),captur
  openWebWarning:async options=>{offered=options;return choice;},evidenceComments:()=>[],detailNoteValueForTarget:()=>'',
  isReaderSelectionCurrent:()=>true,hasCapability:()=>true,readerPrivateContentAllowed:()=>true,
  researchCodeEdition:()=> '2022',crypto:{randomUUID:()=> 'passage'},navigator:{onLine:true},emptyNotebookDocument:()=>({document:[]}),
- notebookReferenceBlocks:()=>[],generatedNoteTitle:x=>x,postResearch:async()=>{saved++;return {card:{id:'new'}};},
+ notebookPassageBodyText,notebookReferenceBlocks:()=>[],generatedNoteTitle:x=>x,postResearch:async()=>{saved++;return {card:{id:'new'}};},
  requireCurrentAccountRequest(){},saveNotebookCardSnapshot:async()=>{},publishSavedNotebookCard:()=>{},showNotebookSavedLink(){}});
 vm.runInContext(app.slice(app.indexOf('async function chooseResearchNoteDestination('),app.indexOf('\n}',app.indexOf('async function chooseResearchNoteDestination('))+2)+'\n'+extract('async function addReaderSelectionToNotebook(','function sectionNoteKey('),destination);
 const anchor={isConnected:true,closest:()=>null};

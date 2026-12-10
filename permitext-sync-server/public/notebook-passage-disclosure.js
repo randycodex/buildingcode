@@ -1,4 +1,5 @@
 import { notebookCellContent, notebookInlineText } from "./notebook-content.js?v=9";
+import { notebookPassageBodyText } from "./notebook-passage-blocks.js?v=9";
 
 let nextScope = 0;
 
@@ -20,7 +21,8 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
       if (reference?.referenceKind !== "selectedPassage") continue;
       const link = links.get(reference.referenceID);
       if (!link) continue;
-      const texts = new Set((link.passages || []).map(passage => normalized(passage.exact)).filter(Boolean));
+      const texts = new Map((link.passages || []).filter(passage => normalized(passage.exact))
+        .map(passage => [normalized(passage.exact), normalized(notebookPassageBodyText(reference, passage.exact))]));
       const known = new Set(previous.get(reference.referenceID) || []);
       const ids = groups.get(reference.referenceID) || [];
       for (let start = index + 1; start < blocks.length; start++) {
@@ -30,15 +32,17 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
         const text = blockText(next);
         if (known.has(next.id)) {
           ids.push(next.id);
-          if (!texts.delete(text)) texts.delete(texts.values().next().value);
+          const matching = [...texts].find(([exact, body]) => exact === text || body === text);
+          texts.delete(matching?.[0] ?? texts.keys().next().value);
           continue;
         }
         if (!text) continue;
         // A formatted citation may span several adjacent blocks and nested list items.
-        for (const exact of texts) {
+        for (const [exact, body] of texts) {
           let end = start;
           let copiedText = text;
-          while (exact.startsWith(copiedText + " ")) {
+          while (copiedText !== exact && copiedText !== body &&
+              (exact.startsWith(copiedText + " ") || body.startsWith(copiedText + " "))) {
             const following = blocks[end + 1];
             if (!following?.id || hasReference(following)) break;
             const followingText = blockText(following);
@@ -46,7 +50,7 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
             copiedText += " " + followingText;
             end++;
           }
-          if (copiedText !== exact) continue;
+          if (copiedText !== exact && copiedText !== body) continue;
           ids.push(...blocks.slice(start, end + 1).map(block => block.id));
           texts.delete(exact);
           start = end;
