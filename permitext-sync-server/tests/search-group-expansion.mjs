@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {searchCitationQuery} from '../public/search-citation-query.js';
+import {documentFixture} from './helpers/workflow-dom.mjs';
 const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const extract=name=>{const start=source.indexOf(`function ${name}(`);assert.ok(start>=0,name);return source.slice(start,source.indexOf('\n}',start)+2);};
 const c=vm.createContext({defaultSyncCodeVersion:'2022',repeatableUtilityKeys:new Set(['search']),
@@ -82,3 +83,68 @@ assert.match(subsection.excerpt,/^403\.1 General\./);
 assert.equal(grouped({...fire,title:'Emergency preparedness',snippet:'… 403.1 General. The plan shall be provided.'}, '403.1').excerpt,
   '… 403.1 General. The plan shall be provided.');
 console.log('Search expansion passed: strongest source preview, manual closure/reload, query/scope changes, ranked-result preservation, canonical chapter labels and missing-metadata fallbacks.');
+
+{
+  const document = documentFixture();
+  const createElement = document.createElement;
+  document.createElement = tag => {
+    const node = createElement(tag);
+    const classList = () => new Set(node.className.split(/\s+/).filter(Boolean));
+    node.classList = {
+      add(...names) { node.className = [...new Set([...classList(),...names])].join(' '); },
+      toggle(name, enabled) {
+        const names = classList();
+        if (enabled) names.add(name);
+        else names.delete(name);
+        node.className = [...names].join(' ');
+      }
+    };
+    node.removeAttribute = key => delete node.attributes[key];
+    return node;
+  };
+  const nodes = Object.fromEntries(['domain','projectPane','field','input','label','status','results','codes','project']
+    .map(key => [key, document.createElement('div')]));
+  nodes.projectPane.hidden = true;
+  nodes.input.value = '';
+  nodes.field.querySelector = selector => selector === 'span' ? nodes.label : nodes.input;
+  nodes.projectPane.querySelector = selector => selector === '[role=status]' ? nodes.status : nodes.results;
+  nodes.domain.querySelector = selector => selector.includes('"codes"') ? nodes.codes : nodes.project;
+  const panel = {isConnected:true,classList:{toggle(){}},
+    querySelector:selector=>({'.search-domain':nodes.domain,'.project-search':nodes.projectPane,
+      '.search-dock > .search-box':nodes.field})[selector]};
+  const opened=[];
+  const project={id:'qa'};
+  const open=(choice,id)=>{opened.push([choice,id]);return true;};
+  const context=vm.createContext({document, textNode:text=>Object.assign(document.createElement('text'),{textContent:text}), clearTimeout(){},
+    captureAccountRequest:()=>1,activeWorkspaceID:'qa',isCurrentAccountRequest:()=>true,activeAccount:()=>({}),
+    workspaceProject:()=>project,workspacePrivatePresentationAllowed:()=>true,hasCapability:()=>true,
+    setSearchRecentPopoverOpen(){},projectDetailKey:item=>item.id,releaseSurfaceVisibility:{coordination:false},
+    loadInitialNotebookCardList:async()=>({projectID:'qa',cards:[{id:'note',title:'Egress note',plainText:'Check egress width.'},
+      {id:'archived',title:'Egress archive',archivedAt:'2026-01-01'}]}),
+    postResearch:async()=>({conversations:[{id:'chat',title:'Egress review',searchSnippet:'Discuss egress.'}]}),
+    researchConversationInWorkspace:()=>true,researchConversationTitle:item=>item.title,sectionTitleWithoutNumber:item=>item.title,
+    findProjectEvidence:()=>[{id:'passage',sectionNumber:'1006.2.1',title:'Exit access',previewText:'Egress requirements.',codePrefix:'BC'}],
+    codeTheme:()=>'building',openNotebookNoteColumn:(_project,item)=>open('Notes',item.id),
+    openResearchConversation:id=>open('Assistant',id),openSavedItemInReader:item=>open('Saved passages',item.id)});
+  vm.runInContext(['installProjectSearch','createSearchResultDisclosure','createSearchResultRow','resultOrdinal',
+    'projectSearchPreview','projectSearchEvidenceText','searchGroupCountText','appendHighlighted'].map(extract).join('\n'),context);
+  const projectSearch=context.installProjectSearch(panel,'search', {});
+  nodes.project.dispatch('click');
+  nodes.input.value='egress';
+  await projectSearch.search();
+  const cards=nodes.results.querySelectorAll('.project-search-result-card');
+  assert.deepEqual(cards.map(card=>card.querySelector('.search-chapter-title').textContent),['Notes','Assistant','Saved passages']);
+  cards.forEach((card,index)=>{
+    assert.equal(card.querySelector('.search-chapter-count').textContent,'1');
+    assert.equal(card.querySelector('.result-ordinal').textContent,`${index+1}.`);
+    assert.ok(card.querySelector('mark'), 'Each source highlights the matching text.');
+  });
+  for(const card of cards) await card.querySelector('.result-row-main').handlers.click[0]();
+  assert.deepEqual(opened,[['Notes','note'],['Assistant','chat'],['Saved passages','passage']]);
+  const notes=cards[0].querySelector('details');
+  notes.open=false;
+  notes.dispatch('toggle');
+  await projectSearch.search({refresh:true});
+  assert.equal(nodes.results.querySelector('details').open,false,'Refreshing preserves a manually collapsed group.');
+}
+console.log('Project Search cards passed: counts, shared rows and highlights, all result destinations, and retained disclosure state.');

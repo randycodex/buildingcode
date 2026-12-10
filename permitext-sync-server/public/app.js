@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-reader-selection-actions-v2786";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261209-project-search-results-v2787";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -111,7 +111,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261209-reader-selection-actions-v2786";
+} from "./settings-copy.js?v=20261209-project-search-results-v2787";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -182,7 +182,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261209-reader-selection-actions-v2786";
+} from "./offline-storage.js?v=20261209-project-search-results-v2787";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8351,7 +8351,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261209-reader-selection-actions-v2786");
+  return import("/web/account-verification-assets/account-verification.js?v=20261209-project-search-results-v2787");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -22036,6 +22036,7 @@ function installProjectSearch(panel, paneID, searchInstance) {
   let timer;
   let projectSearchRequest = null;
   let codesNeedRefresh = false;
+  const collapsedGroups = new Set();
   const isSelected = () => !projectPane.hidden;
   const projectAvailable = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID &&
     Boolean(activeAccount() && workspaceProject()) && workspacePrivatePresentationAllowed() &&
@@ -22113,16 +22114,19 @@ function installProjectSearch(panel, paneID, searchInstance) {
         return (payload.cards || []).filter(card => !card.archivedAt &&
           (releaseSurfaceVisibility.coordination || card.cardType !== "coordination-item") &&
           [card.title, card.plainText].some(value => String(value || "").toLowerCase().includes(needle)));
-      }), open: card => openNotebookNoteColumn(project, card), preview: card => card.plainText });
+      }), open: card => openNotebookNoteColumn(project, card), heading: card => card.title || "Untitled note", preview: card => card.plainText });
     }
     if (hasCapability("research")) {
       sources.push({ title: "Assistant", load: () => postResearch("/research/conversations/list",
         { projectID, q: query, limit: 30, searchMessages: true }).then(({conversations}) => (conversations || []).filter(
           item => !item.historyHiddenAt && researchConversationInWorkspace(item, projectID))),
-        open: item => openResearchConversation(item.id), preview: item => item.searchSnippet || item.starterQuestion });
+        open: item => openResearchConversation(item.id), heading: item => researchConversationTitle(item, "Assistant conversation"),
+        preview: item => item.searchSnippet || item.starterQuestion });
     }
     sources.push({ title: "Saved passages", load: () => findProjectEvidence(project, query),
-      open: item => openSavedItemInReader(item, paneID), preview: projectSearchEvidenceText });
+      open: item => openSavedItemInReader(item, paneID),
+      heading: item => sectionTitleWithoutNumber(item) || "Saved passage", number: item => item.sectionNumber,
+      preview: projectSearchEvidenceText });
     status.textContent = "Searching project…";
     const responses = await Promise.allSettled(sources.map(async source => source.load()));
     if (!current()) return;
@@ -22136,36 +22140,35 @@ function installProjectSearch(panel, paneID, searchInstance) {
       }
       const items = response.value.slice(0, 30);
       if (!items.length) return;
-      count += items.length;
-      const section = document.createElement("section");
-      const heading = document.createElement("h3");
-      heading.textContent = source.title;
-      section.append(heading);
+      const {group, rows, countLabel} = createSearchResultDisclosure(source.title, !collapsedGroups.has(source.title));
+      const card = document.createElement("section");
+      card.className = "search-family-card project-search-result-card";
+      card.append(group);
+      countLabel.textContent = searchGroupCountText(items.length, false);
+      countLabel.title = `${countLabel.textContent} ${items.length === 1 ? "match" : "matches"}`;
+      group.addEventListener("toggle", () => {
+        if (group.open) collapsedGroups.delete(source.title);
+        else collapsedGroups.add(source.title);
+      });
       for (const item of items) {
-        const row = document.createElement("button");
-        row.type = "button";
-        row.className = "project-search-result";
-        const title = document.createElement("strong");
-        title.textContent = item.title || { Notes: "Untitled note", Assistant: "Assistant conversation",
-          Evidence: `Section ${item.sectionNumber || item.sectionID}` }[source.title];
-        const preview = document.createElement("span");
-        preview.textContent = projectSearchPreview(source.preview(item), query);
-        row.append(title);
-        if (preview.textContent) row.append(preview);
-        row.addEventListener("click", async () => {
-          if (!isSelected() || !current() || row.disabled) return;
-          row.disabled = true;
+        const {row, button} = createSearchResultRow({
+          heading: source.heading(item), number: source.number?.(item), excerpt: projectSearchPreview(source.preview(item), query)
+        }, query, ++count);
+        if (source.number && item.codePrefix) row.classList.add(`code-theme-${codeTheme(item.codePrefix)}`);
+        button.addEventListener("click", async () => {
+          if (!isSelected() || !current() || button.disabled) return;
+          button.disabled = true;
           try {
             if (!await source.open(item) && current()) status.textContent = "Could not open this result.";
           } catch {
             if (current()) status.textContent = "Could not open this result.";
           } finally {
-            row.disabled = false;
+            button.disabled = false;
           }
         });
-        section.append(row);
+        rows.append(row);
       }
-      results.append(section);
+      results.append(card);
     });
     projectSearchRequest = unavailable.length ? null : {key, pending: false};
     status.textContent = unavailable.length ? `${unavailable.join(" and ")} could not be searched.`
@@ -22671,32 +22674,67 @@ function searchResultChapter(result) {
   return { key: encodeURIComponent(identity), label };
 }
 
+function createSearchResultDisclosure(label, open) {
+  const group = document.createElement("details");
+  group.className = "search-chapter-group";
+  group.open = open;
+  const summary = document.createElement("summary");
+  summary.className = "search-chapter-summary";
+  summary.title = label;
+  const title = document.createElement("span");
+  title.className = "search-chapter-title";
+  title.textContent = label;
+  const countLabel = document.createElement("span");
+  countLabel.className = "search-chapter-count";
+  summary.append(title, countLabel);
+  const rows = document.createElement("div");
+  rows.className = "search-chapter-body";
+  group.append(summary, rows);
+  return {group, rows, countLabel};
+}
+
+function createSearchResultRow({heading, number, excerpt}, query, ordinal) {
+  const row = document.createElement("article");
+  row.className = "result-row";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "result-row-main";
+  const titleLine = document.createElement("strong");
+  titleLine.className = "result-heading";
+  titleLine.append(resultOrdinal(ordinal));
+  if (number) {
+    const sectionNumber = document.createElement("span");
+    sectionNumber.className = "result-number";
+    sectionNumber.textContent = number;
+    titleLine.append(sectionNumber, textNode(" "));
+  }
+  const title = document.createElement("span");
+  title.className = "result-title";
+  appendHighlighted(title, heading, query);
+  titleLine.append(title);
+  button.append(titleLine);
+  const snippet = document.createElement("p");
+  if (excerpt) {
+    snippet.classList.toggle("has-separated-matches", excerpt.includes(" … "));
+    appendHighlighted(snippet, excerpt, query);
+    button.append(snippet);
+  }
+  row.append(button);
+  return {row, button, snippet};
+}
+
 function ensureSearchResultChapter(body, result, instance, sourceKey, preferredChapterKey) {
   const presentation = searchResultChapter(result);
   let chapter = body.querySelector(`.search-chapter-group[data-chapter-key="${CSS.escape(presentation.key)}"]`);
   if (chapter) return chapter;
-  chapter = document.createElement("details");
-  chapter.className = "search-chapter-group";
-  chapter.dataset.chapterKey = presentation.key;
   // First occurrence follows the server's relevance ranking. Later pages add
   // chapters at the end and never reorder or collapse what the user is reading.
   const position = searchPositionState(instance);
   const choiceKey = `${sourceKey}|${presentation.key}`;
   const savedChoice = position.chapterExpansion?.[choiceKey];
   const preferred = presentation.key === preferredChapterKey;
-  chapter.open = savedChoice ?? preferred;
-  const summary = document.createElement("summary");
-  summary.className = "search-chapter-summary";
-  const title = document.createElement("span");
-  title.className = "search-chapter-title";
-  title.textContent = presentation.label;
-  summary.title = presentation.label;
-  const count = document.createElement("span");
-  count.className = "search-chapter-count";
-  summary.append(title, count);
-  const rows = document.createElement("div");
-  rows.className = "search-chapter-body";
-  chapter.append(summary, rows);
+  chapter = createSearchResultDisclosure(presentation.label, savedChoice ?? preferred).group;
+  chapter.dataset.chapterKey = presentation.key;
   let lastOpen = chapter.open;
   chapter.addEventListener("toggle", () => {
     if (lastOpen === chapter.open) return;
@@ -22797,33 +22835,10 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       if (existingKeys.has(positionKey)) return;
       existingKeys.add(positionKey);
       const detail = searchResultDetail(result);
-      const row = document.createElement("article");
-      row.className = "result-row";
-      const mainButton = document.createElement("button");
-      mainButton.className = "result-row-main";
-      mainButton.type = "button";
-      mainButton.dataset.searchResultKey = positionKey;
       const presentation = searchResultPresentation(result, query, { workspaceSearch: true });
-      const heading = document.createElement("strong");
-      heading.className = "result-heading";
-      heading.append(resultOrdinal());
-      const title = document.createElement("span");
-      title.className = "result-title";
-      appendHighlighted(title, presentation.heading, query);
-      if (presentation.number) {
-        const number = document.createElement("span");
-        number.className = "result-number";
-        number.textContent = presentation.number;
-        heading.append(number, textNode(" "));
-      }
-      heading.append(title);
-      const snippetText = presentation.excerpt;
-      const snippet = document.createElement("p");
-      snippet.classList.toggle("has-separated-matches", snippetText.includes(" … "));
-      appendHighlighted(snippet, snippetText, query);
+      const {row, button: mainButton, snippet} = createSearchResultRow(presentation, query);
+      mainButton.dataset.searchResultKey = positionKey;
       markResearchSelectable(snippet, detail);
-      mainButton.append(heading);
-      if (snippetText) mainButton.append(snippet);
       mainButton.addEventListener("click", (event) => {
         if (window.getSelection && String(window.getSelection()).trim()) return;
         searchPositionState(searchInstance).selectedResult = positionKey;
@@ -22849,7 +22864,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
       const actions = document.createElement("div");
       actions.className = "search-result-header-actions";
       actions.append(openNewButton);
-      row.append(mainButton, actions);
+      row.append(actions);
       if (openResultKey === positionKey) setSourceResultRowOpen(mainButton, true);
       const chapter = ensureSearchResultChapter(groupBody, result, searchInstance, sourceKey,
         sourceKey === preferredSourceKey ? preferredChapterKey : "");
