@@ -1172,22 +1172,33 @@ html { overflow: hidden; }
       margin-block-end: var(--tour-heading-gap);
     }
 
-    .homepage-columns[data-enhanced] .tour-scenes > figure + figure {
+    .homepage-columns[data-enhanced] #how .tour-scenes > figure + figure,
+    .homepage-columns[data-enhanced] #close-ups .tour-detail:nth-of-type(n + 3) {
       margin-block-start: var(--tour-section-gap);
     }
 
-    .homepage-columns[data-enhanced] :is(#how .tour-wide, #close-ups .tour-detail) {
-      flex: none;
-      margin-inline: auto;
+    .homepage-columns[data-enhanced] #close-ups .tour-scenes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: clamp(20px, 3cqw, 44px);
+      align-content: start;
     }
+
+    .homepage-columns[data-enhanced] #close-ups .tour-scenes > h2 { grid-column: 1 / -1; }
 
     .homepage-columns[data-enhanced] #close-ups .tour-detail {
       inline-size: min(100%, calc(var(--tour-shot-height) * var(--shot-ratio)));
+      justify-self: start;
+      align-self: start;
     }
+
+    .homepage-columns[data-enhanced] #close-ups .tour-detail:nth-of-type(odd) { justify-self: end; }
 
     /* Use the Search screenshot's proportions to set the width of the Workspace stack. */
     .homepage-columns[data-enhanced] #how .tour-wide {
+      flex: none;
       inline-size: min(100%, calc(var(--tour-shot-height) * 1869 / 866));
+      margin-inline: auto;
     }
 
     .homepage-columns[data-enhanced] #how .tour-wide img { inline-size: 100%; }
