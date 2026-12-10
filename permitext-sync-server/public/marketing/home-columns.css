@@ -1117,6 +1117,11 @@ html { overflow: hidden; }
   .tour-scenes p { font-size: 14px; line-height: 1.45; margin: 0; }
   .tour-caption-short { display: none; }
 
+  #column-tour #ios.section {
+    block-size: calc(100% + var(--tour-control-height) + var(--tour-control-gap));
+    padding-block-start: var(--tour-gallery-inset);
+  }
+
   @media (min-width: 901px) {
     .homepage-columns[data-enhanced] .web-tour { padding-block-start: 0; }
 
@@ -1142,12 +1147,8 @@ html { overflow: hidden; }
     }
 
     .homepage-columns[data-enhanced] #how .tour-wide figcaption { padding-inline: 0; }
-    .tour-feature-controls span { display: inline-block; transform: rotate(90deg); }
-  }
-
-  #column-tour #ios.section {
-    block-size: calc(100% + var(--tour-control-height) + var(--tour-control-gap));
-    padding-block-start: var(--tour-gallery-inset);
+    .tour-feature-controls { display: none; }
+    #column-tour #ios.section { block-size: 100%; }
   }
 
   #column-tour #ios > .ios {
