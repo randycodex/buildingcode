@@ -102,7 +102,7 @@ console.log('Search expansion passed: strongest source preview, manual closure/r
     node.removeAttribute = key => delete node.attributes[key];
     return node;
   };
-  const nodes = Object.fromEntries(['domain','projectPane','field','input','label','status','results','codes','project']
+  const nodes = Object.fromEntries(['domain','projectPane','field','input','label','status','results','codes','project','codesResults']
     .map(key => [key, document.createElement('div')]));
   nodes.projectPane.hidden = true;
   nodes.input.value = '';
@@ -111,27 +111,48 @@ console.log('Search expansion passed: strongest source preview, manual closure/r
   nodes.domain.querySelector = selector => selector.includes('"codes"') ? nodes.codes : nodes.project;
   const panel = {isConnected:true,classList:{toggle(){}},
     querySelector:selector=>({'.search-domain':nodes.domain,'.project-search':nodes.projectPane,
-      '.search-dock > .search-box':nodes.field})[selector]};
+      '.search-dock > .search-box':nodes.field,'.search-results':nodes.codesResults})[selector]};
   const opened=[];
+  let codesSearches=0, projectSearches=0, assistantUnavailable=false;
+  let pendingAssistant;
   const project={id:'qa'};
+  const instance={query:''};
   const open=(choice,id)=>{opened.push([choice,id]);return true;};
   const context=vm.createContext({document, textNode:text=>Object.assign(document.createElement('text'),{textContent:text}), clearTimeout(){},
     captureAccountRequest:()=>1,activeWorkspaceID:'qa',isCurrentAccountRequest:()=>true,activeAccount:()=>({}),
     workspaceProject:()=>project,workspacePrivatePresentationAllowed:()=>true,hasCapability:()=>true,
     setSearchRecentPopoverOpen(){},projectDetailKey:item=>item.id,releaseSurfaceVisibility:{coordination:false},
+    initialProjectFoundationRevisions:new Map(),searchTimers:new Map(),renderSearchRecentPopover(){},
+    renderSearchResults(_panel, search){
+      nodes.codesResults.dataset.searchRenderToken=String(++codesSearches);
+      nodes.codesResults.dataset.searchQuery=search.query.trim();
+    },
     loadInitialNotebookCardList:async()=>({projectID:'qa',cards:[{id:'note',title:'Egress note',plainText:'Check egress width.'},
       {id:'archived',title:'Egress archive',archivedAt:'2026-01-01'}]}),
-    postResearch:async()=>({conversations:[{id:'chat',title:'Egress review',searchSnippet:'Discuss egress.'}]}),
+    postResearch:async()=>{
+      projectSearches++;
+      if(assistantUnavailable) throw new Error('Assistant unavailable');
+      if(pendingAssistant) await pendingAssistant;
+      return {conversations:[{id:'chat',title:'Egress review',searchSnippet:'Discuss egress.'}]};
+    },
     researchConversationInWorkspace:()=>true,researchConversationTitle:item=>item.title,sectionTitleWithoutNumber:item=>item.title,
     findProjectEvidence:()=>[{id:'passage',sectionNumber:'1006.2.1',title:'Exit access',previewText:'Egress requirements.',codePrefix:'BC'}],
     codeTheme:()=>'building',openNotebookNoteColumn:(_project,item)=>open('Notes',item.id),
     openResearchConversation:id=>open('Assistant',id),openSavedItemInReader:item=>open('Saved passages',item.id)});
   vm.runInContext(['installProjectSearch','createSearchResultDisclosure','createSearchResultRow','resultOrdinal',
     'projectSearchPreview','projectSearchEvidenceText','searchGroupCountText','appendHighlighted'].map(extract).join('\n'),context);
-  const projectSearch=context.installProjectSearch(panel,'search', {});
+  const projectSearch=context.installProjectSearch(panel,'search',instance);
   nodes.project.dispatch('click');
-  nodes.input.value='egress';
-  await projectSearch.search();
+  nodes.input.value=instance.query='egress';
+  let releaseAssistant;
+  pendingAssistant=new Promise(resolve=>{releaseAssistant=resolve;});
+  const pending=projectSearch.search();
+  nodes.codes.dispatch('click');
+  nodes.project.dispatch('click');
+  assert.equal(projectSearches,1,'Returning to Project does not start a second in-flight request.');
+  releaseAssistant();
+  pendingAssistant=undefined;
+  await pending;
   const cards=nodes.results.querySelectorAll('.project-search-result-card');
   assert.deepEqual(cards.map(card=>card.querySelector('.search-chapter-title').textContent),['Notes','Assistant','Saved passages']);
   cards.forEach((card,index)=>{
@@ -144,7 +165,26 @@ console.log('Search expansion passed: strongest source preview, manual closure/r
   const notes=cards[0].querySelector('details');
   notes.open=false;
   notes.dispatch('toggle');
+  for(let index=0;index<3;index++){
+    nodes.codes.dispatch('click');
+    nodes.project.dispatch('click');
+  }
+  assert.equal(codesSearches,1,'Codes submits a query that was edited in Project only once.');
+  assert.equal(projectSearches,1,'Project reuses completed results across scope switches.');
+  assert.equal(nodes.results.querySelector('details'),notes,'Project retains the rendered disclosure and its state.');
+
+  assistantUnavailable=true;
   await projectSearch.search({refresh:true});
+  assert.match(nodes.status.textContent,/Assistant could not be searched/);
   assert.equal(nodes.results.querySelector('details').open,false,'Refreshing preserves a manually collapsed group.');
+  nodes.codes.dispatch('click');
+  nodes.project.dispatch('click');
+  assert.equal(projectSearches,2,'A partial failure retains usable results until an explicit refresh or query change.');
+
+  nodes.input.value=instance.query='exit';
+  await projectSearch.search();
+  nodes.codes.dispatch('click');
+  assert.equal(projectSearches,3,'Editing the query submits a fresh Project search.');
+  assert.equal(codesSearches,2,'Codes loads the updated query once on return.');
 }
-console.log('Project Search cards passed: counts, shared rows and highlights, all result destinations, and retained disclosure state.');
+console.log('Project Search cards passed: grouped rows, result destinations, and in-flight and completed result reuse across scopes.');

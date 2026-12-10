@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-reader-local-law-links-v2795";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-retain-search-results-v2796";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -112,7 +112,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261210-reader-local-law-links-v2795";
+} from "./settings-copy.js?v=20261210-retain-search-results-v2796";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261210-reader-local-law-links-v2795";
+} from "./offline-storage.js?v=20261210-retain-search-results-v2796";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8352,7 +8352,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261210-reader-local-law-links-v2795");
+  return import("/web/account-verification-assets/account-verification.js?v=20261210-retain-search-results-v2796");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -21981,8 +21981,9 @@ function installSearchQueryInputHandlers(panel, searchInstance, input, paneID, p
   const current = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID;
   const update = (event = {}) => {
     if (!current()) return;
+    const queryChanged = searchInstance.query.trim() !== input.value.trim();
     searchInstance.query = input.value;
-    cancelSearchPanelRequest(panel);
+    if (queryChanged) cancelSearchPanelRequest(panel);
     clearTimeout(searchTimers.get(paneID));
     scheduleSearchQueryPersistence();
     updateSearchDock(panel, searchInstance);
@@ -21990,7 +21991,7 @@ function installSearchQueryInputHandlers(panel, searchInstance, input, paneID, p
       projectSearch.queryChanged(composing || event.isComposing);
       return;
     }
-    projectSearch?.reset();
+    if (queryChanged) projectSearch?.reset();
     if (composing || event.isComposing) return;
     searchTimers.set(paneID, setTimeout(() => {
       if (current() && panel.isConnected) void renderSearchResults(panel, searchInstance);
@@ -22039,6 +22040,7 @@ function installProjectSearch(panel, paneID, searchInstance) {
   if (!controls || !projectPane || !field) return;
   const input = field.querySelector(".search-input");
   const label = field.querySelector("span");
+  const codesResults = panel.querySelector(".search-results");
   const status = projectPane.querySelector("[role=status]");
   const results = projectPane.querySelector(".project-search-results");
   const codes = controls.querySelector('[data-search-domain="codes"]');
@@ -22048,7 +22050,6 @@ function installProjectSearch(panel, paneID, searchInstance) {
   let generation = 0;
   let timer;
   let projectSearchRequest = null;
-  let codesNeedRefresh = false;
   const collapsedGroups = new Set();
   const isSelected = () => !projectPane.hidden;
   const projectAvailable = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID &&
@@ -22077,8 +22078,9 @@ function installProjectSearch(panel, paneID, searchInstance) {
       input.removeAttribute("aria-expanded");
     } else {
       renderSearchRecentPopover(panel, searchInstance);
-      if (codesNeedRefresh && panel.isConnected) {
-        codesNeedRefresh = false;
+      if (panel.isConnected && (!codesResults.dataset.searchRenderToken ||
+        codesResults.dataset.searchQuery !== searchInstance.query.trim())) {
+        clearTimeout(searchTimers.get(paneID));
         void renderSearchResults(panel, searchInstance);
       }
     }
@@ -22102,6 +22104,11 @@ function installProjectSearch(panel, paneID, searchInstance) {
     }
     input.focus();
   });
+  const requestKey = (project, query) => {
+    const projectID = projectDetailKey(project);
+    return JSON.stringify([projectID, query, project.sharedOrganizationID,
+      hasCapability("notebook"), hasCapability("research"), initialProjectFoundationRevisions.get(projectID)]);
+  };
   const search = async ({refresh = false} = {}) => {
     if (!panel.isConnected || !projectAvailable() || !isSelected()) return;
     clearTimeout(timer);
@@ -22112,13 +22119,13 @@ function installProjectSearch(panel, paneID, searchInstance) {
     }
     const project = workspaceProject();
     const projectID = projectDetailKey(project);
-    const key = JSON.stringify([projectID, query]);
+    const key = requestKey(project, query);
     if (projectSearchRequest?.key === key && (projectSearchRequest.pending || !refresh)) return;
     reset();
     projectSearchRequest = {key, pending: true};
     const attempt = generation;
     const current = () => panel.isConnected && attempt === generation &&
-      projectAvailable() && projectDetailKey(workspaceProject()) === projectID;
+      projectAvailable() && requestKey(workspaceProject(), input.value.trim().slice(0, 200)) === key;
     const sources = [];
     if (hasCapability("notebook")) {
       sources.push({ title: "Notes", load: () => loadInitialNotebookCardList(project).then(payload => {
@@ -22183,14 +22190,15 @@ function installProjectSearch(panel, paneID, searchInstance) {
       }
       results.append(card);
     });
-    projectSearchRequest = unavailable.length ? null : {key, pending: false};
+    projectSearchRequest = {key, pending: false};
     status.textContent = unavailable.length ? `${unavailable.join(" and ")} could not be searched.`
       : count === 0 ? "No matches in this project." : "";
   };
   const queryChanged = (composing = false) => {
-    codesNeedRefresh = true;
+    const query = input.value.trim().slice(0, 200);
+    if (!composing && projectAvailable() && projectSearchRequest?.key === requestKey(workspaceProject(), query)) return;
     reset();
-    if (composing || input.value.trim().length < 2) return;
+    if (composing || query.length < 2) return;
     timer = setTimeout(() => void search(), searchInputDebounceMs);
   };
   syncAccess();
@@ -22416,6 +22424,7 @@ function cancelSearchPanelRequest(panel) {
   const results = panel.querySelector(".search-results");
   if (results) {
     delete results.dataset.searchRenderToken;
+    delete results.dataset.searchQuery;
     results.dataset.restoringSearch = "false";
     results.searchLoadMore = null;
     results.searchGroupPages = null;
@@ -22446,6 +22455,7 @@ async function renderSearchResults(panel, instance) {
     searchInstance.query.trim() === query && (searchInstance.matchMode || "words") === matchMode && (searchInstance.searchEdition || "all") === edition &&
     normalizeSearchCodeFilters(searchInstance.codeFilters).join(",") === selectedPrefixes.join(",") && JSON.stringify(searchInstance.querySourceKeys) === queryScopeKey;
   results.dataset.searchRenderToken = renderToken;
+  results.dataset.searchQuery = query;
   results.dataset.restoringSearch = "true";
   results.searchLoadMore = null;
   results.searchGroupPages = null;
