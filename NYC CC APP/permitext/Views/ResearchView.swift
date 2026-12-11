@@ -105,31 +105,16 @@ enum ResearchHistoryPresentation {
     }
 
     struct GroupLabels {
-        private let calendar = Calendar.current
-        private let sevenDaysAgo: Date?
-        private let thirtyDaysAgo: Date?
-        private let currentYear: Int
-        private let month = DateFormatter()
-        private let monthAndYear = DateFormatter()
+        private let dates: HistoryListDates
 
         init(now: Date = Date()) {
-            sevenDaysAgo = calendar.date(byAdding: .day, value: -7, to: now)
-            thirtyDaysAgo = calendar.date(byAdding: .day, value: -30, to: now)
-            currentYear = calendar.component(.year, from: now)
-            month.dateFormat = "MMMM"
-            monthAndYear.dateFormat = "MMMM yyyy"
+            dates = HistoryListDates(now: now)
         }
 
         func label(for item: ResearchConversationSummary) -> String {
             if item.isPinned == true { return "Pinned" }
             if item.messageCount == 0 { return "Drafts" }
-            guard let date = ListTimestamp.date(from: item.createdAt) else {
-                return "Earlier"
-            }
-            if let sevenDaysAgo, date >= sevenDaysAgo { return "7 days" }
-            if let thirtyDaysAgo, date >= thirtyDaysAgo { return "30 days" }
-            let formatter = calendar.component(.year, from: date) == currentYear ? month : monthAndYear
-            return formatter.string(from: date)
+            return dates.label(for: ListTimestamp.date(from: item.createdAt))
         }
     }
 }
@@ -1200,43 +1185,21 @@ private struct ResearchSessionView: View {
             ForEach(Array(orderedSummaries.enumerated()), id: \.element.id) { index, item in
                 let group = groups.label(for: item)
                 if index == 0 || group != groups.label(for: orderedSummaries[index - 1]) {
-                    Text(group)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, index == 0 ? 0 : 20)
-                        .listRowInsets(EdgeInsets(top: 12, leading: rowInset, bottom: 8, trailing: rowInset))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
+                    HistoryListGroupLabel(title: group, first: index == 0, horizontalInset: rowInset)
                 }
-                HStack(alignment: .top, spacing: 12) {
-                    Button {
-                        if isSelectingHistory {
-                            if selectedHistoryIDs.contains(item.id) { selectedHistoryIDs.remove(item.id) }
-                            else { selectedHistoryIDs.insert(item.id) }
-                        } else {
-                            DetailOpeningMotion.open {
-                                library.researchHistoryIsPresented = false
-                                library.activeResearchConversationID = item.id
-                            }
+                HistoryListRow(title: item.displayTitle, horizontalInset: rowInset,
+                    isSelected: isSelectingHistory ? selectedHistoryIDs.contains(item.id) : nil,
+                    identifier: "research-history-row") {
+                    if isSelectingHistory {
+                        if selectedHistoryIDs.contains(item.id) { selectedHistoryIDs.remove(item.id) }
+                        else { selectedHistoryIDs.insert(item.id) }
+                    } else {
+                        DetailOpeningMotion.open {
+                            library.researchHistoryIsPresented = false
+                            library.activeResearchConversationID = item.id
                         }
-                    } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            if isSelectingHistory {
-                                ListSelectionIndicator(isSelected: selectedHistoryIDs.contains(item.id))
-                            }
-                            Text(item.displayTitle)
-                                .font(.body)
-                                .foregroundStyle(.primary)
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(3)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(.vertical, 14)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityValue(isSelectingHistory ? (selectedHistoryIDs.contains(item.id) ? "Selected" : "Not selected") : "")
-                    .accessibilityIdentifier("research-history-row")
+                } options: {
                     if !isSelectingHistory {
                         Menu {
                             Button("Rename", systemImage: "pencil") {
@@ -1249,20 +1212,13 @@ private struct ResearchSessionView: View {
                             }
                             .disabled(pendingHistoryPins[item.id] != nil || isSending)
                         } label: {
-                            Image(systemName: "ellipsis")
-                                .font(.body)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 44, height: 48)
-                                .contentShape(Rectangle())
+                            HistoryListOptionsIcon()
                         }
                         .accessibilityLabel("Options for \(item.displayTitle)")
                         .accessibilityIdentifier("research-history-options-\(item.id)")
                     }
                 }
                 .disabled(deletingConversationID == item.id || isDeletingHistoryBatch || isSending)
-                .listRowInsets(EdgeInsets(top: 0, leading: rowInset, bottom: 0, trailing: rowInset))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.visible, edges: .bottom)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     if !isSelectingHistory {
                         Button(role: .destructive) {

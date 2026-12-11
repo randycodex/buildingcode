@@ -446,6 +446,8 @@ private struct ProjectNotebookSessionView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.tabNavigationHorizontalInset) private var tabNavigationHorizontalInset
+    @Environment(\.floatingNavigationClearance) private var floatingNavigationClearance
 
     let projectID: String
     let projectName: String
@@ -474,10 +476,16 @@ private struct ProjectNotebookSessionView: View {
     @State private var isMovingNotes = false
     @State private var showingMoveConfirmation = false
     @State private var moveError: String?
+    @State private var pinnedNoteIDs: Set<String> = []
+    @State private var noteToRename: NoteListRow?
+    @State private var renameTitle = ""
+    @State private var showingRename = false
+    @State private var renamingNoteID: String?
     @State private var directEditorID = "new:\(UUID().uuidString.lowercased())"
     private let cache: ProjectHubOfflineCache
     private let owner: NativePrivateRequestIdentity?
     private var isCurrentOwner: Bool { owner != nil && owner == library.privateRequestIdentity }
+    private var canRenameNote: Bool { isCurrentOwner && (!access.readOnly || permitsLocalDraftEditing) }
     private var canCreateNote: Bool { !access.readOnly || permitsLocalDraftEditing }
     private var selectableNoteIDs: Set<String> {
         guard access.role == "owner", !access.readOnly else { return [] }
@@ -488,6 +496,47 @@ private struct ProjectNotebookSessionView: View {
             let title = card.title.isEmpty ? "Untitled Note" : card.title
             return NativeNotebookReferenceCandidate(kind: "notebookCard", referenceID: card.id,
                 label: "Notebook: \(title)", detail: "Other Note")
+        }
+    }
+
+    private struct NoteListRow: Identifiable {
+        let id: String
+        let cardID: String?
+        let draftScope: String?
+        let title: String
+        let date: Date?
+        var isPinned = false
+
+        var displayTitle: String {
+            let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? "Untitled Note" : trimmed
+        }
+    }
+
+    private var noteRows: [NoteListRow] {
+        let cardIDs = Set(cards.map(\.id))
+        let draftsByCardID = Dictionary(localDrafts.compactMap { entry in
+            entry.value.cardID.map { ($0, entry) }
+        }, uniquingKeysWith: { newest, _ in newest })
+        let savedRows = cards.map { card in
+            let draft = draftsByCardID[card.id]
+            return NoteListRow(id: card.id, cardID: card.id, draftScope: draft?.scope,
+                title: draft?.value.title ?? card.title,
+                date: draft?.value.editedAt ?? ListTimestamp.date(from: card.updatedAt) ?? ListTimestamp.date(from: card.createdAt),
+                isPinned: pinnedNoteIDs.contains(card.id))
+        }
+        let draftRows = localDrafts.filter { entry in
+            entry.value.cardID.map { !cardIDs.contains($0) } ?? true
+        }.map { entry in
+            NoteListRow(id: entry.scope, cardID: entry.value.cardID, draftScope: entry.scope,
+                title: entry.value.title, date: entry.value.editedAt)
+        }
+        return (savedRows + draftRows).sorted {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            if ($0.cardID == nil) != ($1.cardID == nil) { return $0.cardID != nil }
+            let first = $0.date ?? .distantPast
+            let second = $1.date ?? .distantPast
+            return first == second ? $0.id < $1.id : first > second
         }
     }
 
@@ -613,57 +662,52 @@ private struct ProjectNotebookSessionView: View {
     }
 
     private var notebookList: some View {
-        let isEmpty = cards.isEmpty && localDrafts.isEmpty
-        let cardIDs = Set(cards.map(\.id))
-        let draftsByCardID = Dictionary(localDrafts.compactMap { entry in
-            entry.value.cardID.map { ($0, entry) }
-        }, uniquingKeysWith: { newest, _ in newest })
+        let rows = noteRows
+        let isEmpty = rows.isEmpty
+        let dates = HistoryListDates()
+        let groups = rows.map { $0.isPinned ? "Pinned" : $0.cardID == nil ? "Drafts" : dates.label(for: $0.date) }
+        let rowInset = CodeScreenMetrics.bottomControlHorizontalPadding - tabNavigationHorizontalInset
         return List {
             if didLoseConnection {
                 offlineRetry
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             } else if !isEmpty, let errorMessage {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(errorMessage).font(.footnote).foregroundStyle(.secondary)
                     Button("Retry") { Task { await loadCards(forceNetwork: true) } }
                 }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
-            ForEach(localDrafts.filter { entry in
-                entry.value.cardID.map { !cardIDs.contains($0) } ?? true
-            }, id: \.scope) { entry in
-                Button {
-                    openEditor(NativeNotebookEditorRoute(cardID: entry.value.cardID, draftID: draftRouteID(entry.scope)))
-                } label: {
-                    noteListLabel(title: entry.value.title, date: entry.value.editedAt)
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                if index == 0 || groups[index] != groups[index - 1] {
+                    HistoryListGroupLabel(title: groups[index], first: index == 0, horizontalInset: rowInset)
                 }
-                .disabled(isSelectingNotes)
-            }
-            ForEach(cards) { card in
-                let draft = draftsByCardID[card.id]
-                Button {
+                HistoryListRow(title: row.displayTitle, horizontalInset: rowInset,
+                    isSelected: isSelectingNotes ? selectedNoteIDs.contains(row.id) : nil,
+                    identifier: "note-list-row-\(row.id)") {
                     if isSelectingNotes {
-                        if !selectedNoteIDs.insert(card.id).inserted { selectedNoteIDs.remove(card.id) }
+                        if !selectedNoteIDs.insert(row.id).inserted { selectedNoteIDs.remove(row.id) }
                     } else {
-                        openEditor(NativeNotebookEditorRoute(cardID: card.id, draftID: draft.map { draftRouteID($0.scope) }))
+                        openEditor(NativeNotebookEditorRoute(cardID: row.cardID, draftID: row.draftScope.map(draftRouteID)))
                     }
-                } label: {
-                    HStack(spacing: 12) {
-                        if isSelectingNotes {
-                            ListSelectionIndicator(isSelected: selectedNoteIDs.contains(card.id))
-                        }
-                        noteListLabel(title: draft?.value.title ?? card.title,
-                                      date: draft?.value.editedAt ?? ListTimestamp.date(from: card.updatedAt))
+                } options: {
+                    if !isSelectingNotes {
+                        noteOptions(for: row)
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .disabled(isSelectingNotes && !selectableNoteIDs.contains(card.id))
-                .accessibilityAddTraits(isSelectingNotes && selectedNoteIDs.contains(card.id) ? .isSelected : [])
+                .disabled(renamingNoteID == row.id || (isSelectingNotes && !selectableNoteIDs.contains(row.id)))
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden, axes: .vertical)
         .codeNavigationTopScrollEdge()
         .codeTransparentBottomScrollEdge()
+        .contentMargins(.top, CodeScreenMetrics.contentSpacingBelowTitle, for: .scrollContent)
+        .contentMargins(.bottom, floatingNavigationClearance, for: .scrollContent)
+        .accessibilityIdentifier("note-list")
         .refreshable { await loadCards(forceNetwork: true) }
         .overlay {
             if isEmpty {
@@ -738,6 +782,17 @@ private struct ProjectNotebookSessionView: View {
         .onChange(of: selectableNoteIDs) { _, ids in
             selectedNoteIDs.formIntersection(ids)
         }
+        .alert("Rename Note", isPresented: $showingRename) {
+            TextField("Note title", text: $renameTitle)
+            Button("Cancel", role: .cancel) { noteToRename = nil }
+            Button("Save") {
+                guard let row = noteToRename else { return }
+                let title = renameTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                noteToRename = nil
+                Task { await renameNote(row, title: title) }
+            }
+            .disabled(renameTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || renameTitle.utf16.count > 300)
+        }
         .alert(selectedNoteIDs.count == 1 ? "Delete this note permanently?" : "Delete \(selectedNoteIDs.count) notes permanently?",
                isPresented: $showingMoveConfirmation) {
             Button("Delete Permanently", role: .destructive) { Task { await deleteSelectedNotes() } }
@@ -789,6 +844,10 @@ private struct ProjectNotebookSessionView: View {
         }
         for id in ids {
             try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-notebook-card:\(id)")
+        }
+        if !pinnedNoteIDs.isDisjoint(with: ids) {
+            pinnedNoteIDs.subtract(ids)
+            try? cache.store(pinnedNoteIDs, accountID: owner.accountID, projectID: projectID, scope: Self.pinsScope)
         }
         ListSelectionMotion.run(reduceMotion: reduceMotion) {
             isLoading = false
@@ -879,6 +938,8 @@ private struct ProjectNotebookSessionView: View {
             return
         }
         refreshLocalDrafts()
+        pinnedNoteIDs = (try? cache.load(Set<String>.self, accountID: owner.accountID,
+            projectID: projectID, scope: Self.pinsScope)?.value) ?? []
         let cachedAccess = (try? cache.load(NotebookCardListResponse.self, accountID: owner.accountID,
             projectID: projectID, scope: "native-notebook-list"))?.value.access
         let requestID = UUID()
@@ -925,20 +986,81 @@ private struct ProjectNotebookSessionView: View {
         }
     }
 
-    private func noteListLabel(title: String, date: Date?) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Untitled Note" : title)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.primary)
-            if let date {
-                Text(date.formatted(date: .abbreviated, time: .omitted))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+    private static let pinsScope = "native-notebook-pins"
+
+    private func noteOptions(for row: NoteListRow) -> some View {
+        Menu {
+            Button("Rename", systemImage: "pencil") {
+                noteToRename = row
+                renameTitle = row.title
+                showingRename = true
             }
+            .disabled(!canRenameNote || (access.readOnly && row.draftScope == nil))
+            Button(row.isPinned ? "Unpin" : "Pin", systemImage: row.isPinned ? "pin.slash" : "pin") {
+                if let cardID = row.cardID { togglePin(cardID) }
+            }
+            .disabled(row.cardID == nil)
+        } label: {
+            HistoryListOptionsIcon()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6)
+        .tint(.secondary)
+        .accessibilityLabel("Options for \(row.displayTitle)")
+        .accessibilityIdentifier("note-list-options-\(row.id)")
+    }
+
+    private func togglePin(_ cardID: String) {
+        guard isCurrentOwner, let owner else { return }
+        var pins = pinnedNoteIDs
+        if !pins.insert(cardID).inserted { pins.remove(cardID) }
+        do {
+            try cache.store(pins, accountID: owner.accountID, projectID: projectID, scope: Self.pinsScope)
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { pinnedNoteIDs = pins }
+        } catch {
+            errorMessage = nativeNotebookRequestErrorMessage(error)
+        }
+    }
+
+    private func renameDraft(for row: NoteListRow, title: String, accountID: String) throws -> Bool {
+        let entries = try cache.entries(NativeNotebookDraft.self, accountID: accountID,
+            projectID: projectID, scopePrefix: "native-notebook-draft:")
+        guard let entry = entries.first(where: { entry in
+            entry.value.hasUnsynchronizedChanges &&
+                (entry.scope == row.draftScope || (row.cardID != nil && entry.value.cardID == row.cardID))
+        }) else { return false }
+        var draft = entry.value
+        draft.title = title
+        try cache.store(draft, accountID: accountID, projectID: projectID, scope: entry.scope)
+        refreshLocalDrafts()
+        return true
+    }
+
+    private func renameNote(_ row: NoteListRow, title: String) async {
+        guard canRenameNote, let owner, renamingNoteID == nil,
+              !title.isEmpty, title.utf16.count <= 300, title != row.title else { return }
+        renamingNoteID = row.id
+        defer { renamingNoteID = nil }
+        do {
+            if try renameDraft(for: row, title: title, accountID: owner.accountID) { return }
+            guard let cardID = row.cardID, !access.readOnly else { return }
+            let current = try await library.notebookCard(projectID: projectID, cardID: cardID)
+            guard isCurrentOwner, !Task.isCancelled, current.archivedAt == nil, current.deletedAt == nil else { return }
+            if try renameDraft(for: row, title: title, accountID: owner.accountID) { return }
+            let saved = try await library.saveNotebookCard(projectID: projectID, cardID: current.id,
+                expectedVersion: current.version, title: title, document: current.document, evidenceLinks: current.evidenceLinks,
+                clientMutationID: UUID().uuidString, cardType: current.cardType)
+            guard isCurrentOwner, !Task.isCancelled else { return }
+            try? cache.store(saved, accountID: owner.accountID, projectID: projectID, scope: "native-notebook-card:\(saved.id)")
+            if let index = cards.firstIndex(where: { $0.id == saved.id }) {
+                cards[index] = ProjectNotebookCardSummary(id: saved.id, version: saved.version, cardType: saved.cardType,
+                    title: saved.title, plainText: saved.plainText, referenceCount: cards[index].referenceCount,
+                    createdAt: saved.createdAt, updatedAt: saved.updatedAt, openQuestions: saved.openQuestions,
+                    archivedAt: saved.archivedAt)
+            }
+            await loadCards(forceNetwork: true)
+            if isCurrentOwner { onChanged?() }
+        } catch {
+            if isCurrentOwner { errorMessage = nativeNotebookRequestErrorMessage(error) }
+        }
     }
 }
 

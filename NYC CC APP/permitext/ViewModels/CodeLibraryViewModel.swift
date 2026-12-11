@@ -4327,7 +4327,8 @@ final class CodeLibraryViewModel: ObservableObject {
         evidenceLinks: [NotebookEvidenceLink],
         clientMutationID: String? = nil,
         openQuestions: [NotebookQuestion]? = nil,
-        editedAtMS: Int64? = nil
+        editedAtMS: Int64? = nil,
+        cardType: String = "finding"
     ) async throws -> NotebookCard {
         try await performPrivateAccountRequest { account in
             try await accountBackendClient.saveNotebookCard(
@@ -4340,7 +4341,8 @@ final class CodeLibraryViewModel: ObservableObject {
                 evidenceLinks: evidenceLinks,
                 clientMutationID: clientMutationID,
                 openQuestions: openQuestions,
-                editedAtMS: editedAtMS
+                editedAtMS: editedAtMS,
+                cardType: cardType
             )
         }
     }

@@ -674,7 +674,8 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         evidenceLinks: [NotebookEvidenceLink],
         clientMutationID: String? = nil,
         openQuestions: [NotebookQuestion]? = nil,
-        editedAtMS: Int64? = nil
+        editedAtMS: Int64? = nil,
+        cardType: String = "finding"
     ) async throws -> NotebookCard {
         try await transport.notebookCardSave(
             NotebookCardSaveRequest(
@@ -682,7 +683,7 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
                 projectID: projectID,
                 cardID: cardID,
                 expectedVersion: expectedVersion,
-                cardType: "finding",
+                cardType: cardType,
                 title: title,
                 document: document,
                 evidenceLinks: evidenceLinks,

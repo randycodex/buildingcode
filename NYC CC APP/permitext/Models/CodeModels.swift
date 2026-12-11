@@ -5792,7 +5792,8 @@ protocol AccountBackendClient {
         evidenceLinks: [NotebookEvidenceLink],
         clientMutationID: String?,
         openQuestions: [NotebookQuestion]?,
-        editedAtMS: Int64?
+        editedAtMS: Int64?,
+        cardType: String
     ) async throws -> NotebookCard
     func deleteNotebookCard(
         account: SignedInAccount,

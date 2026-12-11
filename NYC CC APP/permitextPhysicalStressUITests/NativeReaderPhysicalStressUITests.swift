@@ -1200,6 +1200,80 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testNotesMatchAssistantHistoryAndOfferRenameAndPin() throws {
+#if !DEBUG
+        throw XCTSkip("Notes history acceptance uses the isolated project fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-notes-toolbar-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["main-tab-research"].tap()
+        let newConversation = app.buttons["New conversation"]
+        XCTAssertTrue(newConversation.waitForExistence(timeout: 15))
+        newConversation.tap()
+        let history = app.buttons["Assistant history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 15))
+        history.tap()
+        let heading = app.staticTexts.matching(identifier: "history-list-group").firstMatch
+        let conversation = app.buttons["research-history-row"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 10))
+        XCTAssertTrue(conversation.waitForExistence(timeout: 10))
+        let assistantHeading = heading.frame
+        let assistantRow = conversation.frame
+        keepScreenshot(named: "Assistant history alignment", from: app)
+
+        app.buttons["main-tab-notes"].tap()
+        let note = app.buttons["note-list-row-native-reference-card"]
+        let options = app.buttons["note-list-options-native-reference-card"]
+        XCTAssertTrue(note.waitForExistence(timeout: 15))
+        XCTAssertTrue(heading.waitForExistence(timeout: 10))
+        XCTAssertEqual(heading.frame.minY, assistantHeading.minY, accuracy: 2)
+        XCTAssertEqual(note.frame.minY, assistantRow.minY, accuracy: 2)
+        XCTAssertEqual(note.frame.minX, assistantRow.minX, accuracy: 2)
+        XCTAssertTrue(options.isHittable)
+        let dateGroup = heading.label
+        XCTAssertFalse(dateGroup.isEmpty)
+        XCTAssertNotEqual(dateGroup, "Pinned")
+        keepScreenshot(named: "Notes history alignment and row menu", from: app)
+
+        options.tap()
+        XCTAssertTrue(app.buttons["Rename"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pin"].exists)
+        app.buttons["Rename"].tap()
+        let alert = app.alerts["Rename Note"]
+        let title = alert.textFields["Note title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let originalTitle = try XCTUnwrap(title.value as? String)
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: originalTitle.count))
+        title.typeText("Renamed Note")
+        XCTAssertEqual(title.value as? String, "Renamed Note")
+        alert.buttons["Save"].tap()
+        XCTAssertTrue(note.wait(for: \.label, toEqual: "Renamed Note", timeout: 10))
+        note.tap()
+        let body = nativeNotebookBody(in: app)
+        XCTAssertTrue(body.waitForExistence(timeout: 10))
+        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains("Original editing context stays here.") == true)
+        app.buttons["native-notebook-back"].tap()
+
+        options.tap()
+        app.buttons["Pin"].tap()
+        XCTAssertTrue(app.staticTexts["Pinned"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.staticTexts["Pinned"].waitForExistence(timeout: 10))
+        options.tap()
+        app.buttons["Unpin"].tap()
+        XCTAssertTrue(waitForNonexistence(app.staticTexts["Pinned"], timeout: 5))
+        XCTAssertEqual(heading.label, dateGroup)
+        XCTAssertEqual(note.label, "Renamed Note")
+#endif
+    }
+
     func testProjectNotesToolbarActionsAcrossNavigation() {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",

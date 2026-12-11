@@ -178,6 +178,95 @@ struct ListSelectionIndicator: View {
     }
 }
 
+struct HistoryListDates {
+    private let calendar = Calendar.current
+    private let sevenDaysAgo: Date?
+    private let thirtyDaysAgo: Date?
+    private let currentYear: Int
+    private let month = DateFormatter()
+    private let monthAndYear = DateFormatter()
+
+    init(now: Date = Date()) {
+        sevenDaysAgo = calendar.date(byAdding: .day, value: -7, to: now)
+        thirtyDaysAgo = calendar.date(byAdding: .day, value: -30, to: now)
+        currentYear = calendar.component(.year, from: now)
+        month.dateFormat = "MMMM"
+        monthAndYear.dateFormat = "MMMM yyyy"
+    }
+
+    func label(for date: Date?) -> String {
+        guard let date else { return "Earlier" }
+        if let sevenDaysAgo, date >= sevenDaysAgo { return "7 days" }
+        if let thirtyDaysAgo, date >= thirtyDaysAgo { return "30 days" }
+        let formatter = calendar.component(.year, from: date) == currentYear ? month : monthAndYear
+        return formatter.string(from: date)
+    }
+}
+
+struct HistoryListGroupLabel: View {
+    let title: String
+    let first: Bool
+    let horizontalInset: CGFloat
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("history-list-group")
+            .padding(.top, first ? 0 : 20)
+            .listRowInsets(EdgeInsets(top: 12, leading: horizontalInset, bottom: 8, trailing: horizontalInset))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}
+
+struct HistoryListRow<Options: View>: View {
+    let title: String
+    let horizontalInset: CGFloat
+    let isSelected: Bool?
+    let identifier: String
+    let action: () -> Void
+    @ViewBuilder let options: () -> Options
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Button(action: action) {
+                HStack(alignment: .top, spacing: 12) {
+                    if let isSelected {
+                        ListSelectionIndicator(isSelected: isSelected)
+                    }
+                    Text(title)
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isSelected.map { $0 ? "Selected" : "Not selected" } ?? "")
+            .accessibilityAddTraits(isSelected == true ? .isSelected : [])
+            .accessibilityIdentifier(identifier)
+            options()
+        }
+        .listRowInsets(EdgeInsets(top: 0, leading: horizontalInset, bottom: 0, trailing: horizontalInset))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.visible, edges: .bottom)
+    }
+}
+
+struct HistoryListOptionsIcon: View {
+    var body: some View {
+        Image(systemName: "ellipsis")
+            .font(.body)
+            .foregroundStyle(.secondary)
+            .frame(width: 44, height: 48)
+            .contentShape(Rectangle())
+    }
+}
+
 struct CodeSearchBar<Field: View>: View {
     @Environment(\.colorScheme) private var colorScheme
 
