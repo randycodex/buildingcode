@@ -73,6 +73,38 @@ assert.equal(headers[0].attrs['aria-expanded'],'true');
 assert.equal(headers[1].attrs['aria-expanded'],'false','Reopening the note restores its collapsed passage IDs.');
 reopened.destroy();
 
+let reduceMotion = false;
+const transitions = [];
+ownerDocument.defaultView.matchMedia = () => ({matches: reduceMotion});
+ownerDocument.defaultView.getComputedStyle = () => ({opacity: "1", transform: "none"});
+element.querySelector = selector => selector.includes("body-a") ? {
+  getBoundingClientRect: () => ({height: styles.at(-1).textContent.includes("display: none") ? 0 : 64}),
+  animate(keyframes, options) {
+    const animation = { cancel() { this.cancelled = true; } };
+    transitions.push({keyframes, options, animation});
+    return animation;
+  }
+} : null;
+const animated = createNotebookPassageDisclosure(element, { getDocument: () => document, getEvidenceLinks: () => links });
+animated.toggle(ref('a'));
+assert.deepEqual(transitions[0].options, {duration: 200, easing: "ease-in-out", fill: "both"});
+assert.equal(transitions[0].keyframes[1].height, "0px");
+assert.doesNotMatch(styles.at(-1).textContent, /display: none/, "Closing keeps the passage on screen as it animates.");
+transitions[0].animation.onfinish();
+assert.match(styles.at(-1).textContent, /display: none/);
+animated.toggle(ref('a'));
+assert.equal(transitions[1].keyframes[0].height, "0px");
+animated.toggle(ref('a'));
+assert.equal(transitions[1].animation.cancelled, true, "Toggling mid-animation reverses from the current view.");
+transitions[1].animation.onfinish();
+assert.doesNotMatch(styles.at(-1).textContent, /display: none/, "An older completion cannot interrupt a newer transition.");
+transitions[2].animation.onfinish();
+reduceMotion = true;
+animated.toggle(ref('a'));
+assert.equal(transitions.length, 3, "Reduce Motion updates visibility immediately.");
+assert.doesNotMatch(styles.at(-1).textContent, /display: none/);
+animated.destroy();
+
 const editorSource=await readFile(new URL('../src/notebook-editor.js',import.meta.url),'utf8');
 const renderer=editorSource.slice(editorSource.indexOf('const notebookReferenceCodeNames'),editorSource.indexOf('const notebookBlockSpecs'));
 const c=vm.createContext({notebookReferenceKinds,React:{createElement:(type,props,...children)=>({type,props,children})},

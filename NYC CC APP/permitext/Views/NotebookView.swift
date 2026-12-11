@@ -1208,6 +1208,7 @@ private struct NotebookCardEditorView: View {
                         NotebookDocumentEditor(
                             document: $document, isReadOnly: editingReadOnly || !isCurrentOwner,
                             sessionID: editorSessionID, controller: documentEditor,
+                            evidenceLinks: evidenceLinks,
                             onHeightChange: { editorHeight = max(300, $0) },
                             onOpenReference: { reference in Task { await openReference(reference) } },
                             onRequestInsertReference: { Task { await prepareReferencePicker() } },

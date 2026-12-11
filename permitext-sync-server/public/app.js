@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-collapsed-code-search-v2797";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-note-passage-motion-v2798";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -30,7 +30,7 @@ import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, ac
 import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=21';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=9";
-import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=5";
+import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=6";
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
@@ -112,7 +112,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261210-collapsed-code-search-v2797";
+} from "./settings-copy.js?v=20261210-note-passage-motion-v2798";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261210-collapsed-code-search-v2797";
+} from "./offline-storage.js?v=20261210-note-passage-motion-v2798";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8349,7 +8349,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261210-collapsed-code-search-v2797");
+  return import("/web/account-verification-assets/account-verification.js?v=20261210-note-passage-motion-v2798");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {

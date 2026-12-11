@@ -3509,6 +3509,9 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
                         source: source, passages: [.init(exact: exact, prefix: "", suffix: "", start: nil, end: nil)],
                         createdAt: "2026-09-15T12:00:00Z", noteTarget: .init(scope: "card", blockID: "", exact: ""))
                     notebookFixtureCard?.document.document.append(.reference(kind: "selectedPassage", id: link.id, label: link.label))
+                    if number == "101.2" {
+                        notebookFixtureCard?.document.document.append(.paragraph(exact))
+                    }
                     notebookFixtureCard?.evidenceLinks.append(link)
                 }
             }

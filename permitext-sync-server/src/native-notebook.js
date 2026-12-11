@@ -2,6 +2,7 @@ import { applyNotebookTableAction, mountPermitextNotebookEditor, notebookTableAc
 import { nativeNotebookDocumentSnapshot } from "./native-notebook-state.js";
 import { notebookFontSizes, notebookHighlightColors, notebookLineSpacings, notebookTextColor } from "../public/notebook-styles.js";
 import { appendFindingTemplate } from "../public/project-workflow.js";
+import { createNotebookPassageDisclosure } from "../public/notebook-passage-disclosure.js";
 import "./native-notebook.css";
 
 // The editor is shipped in the app. Networking, identity and persistence remain
@@ -15,6 +16,8 @@ let replacing = false;
 let readOnly = false;
 let insertionPosition;
 let referencePosition;
+let passageDisclosure;
+let passageLinks = [];
 let nextRequest = 0;
 let lastHeight = 0;
 let measureFrame = 0;
@@ -287,6 +290,11 @@ async function configure(command) {
   });
   // A synchronous mount can call onReady before it returns the controller.
   editor = await ready;
+  passageLinks = command.evidenceLinks ?? [];
+  passageDisclosure = createNotebookPassageDisclosure(mount, {
+    getDocument: () => controller.getDocument(),
+    getEvidenceLinks: () => passageLinks
+  });
   if (inputTracingEnabled) previousTransactionText = fixtureDocumentText(controller.getDocument());
   traceInput("mounted");
   editor.onSelectionChange(() => {
@@ -329,6 +337,10 @@ window.PermitextNativeNotebook = {
         controller.setEditable(!readOnly);
         document.documentElement.dataset.readOnly = String(readOnly);
         return snapshot();
+      case "passageLinks":
+        passageLinks = command.evidenceLinks;
+        passageDisclosure.refresh();
+        return null;
       case "replace":
         traceInput("replace-request", { expectedRevision: command.expectedRevision ?? null,
           proposedText: fixtureDocumentText(command.document) });
@@ -593,15 +605,16 @@ mount.addEventListener("click", event => {
 });
 function activateReference(event) {
   const reference = event.target.closest("[data-permitext-reference]");
-  if (reference) {
-    event.preventDefault();
-    post("reference", { position: referencePosition ?? controller.getEditingPosition(), reference: {
-      referenceKind: reference.dataset.referenceKind,
-      referenceID: reference.dataset.referenceId,
-      label: reference.dataset.referenceLabel
-    } });
-    referencePosition = null;
-  }
+  if (!reference || !controller) return;
+  event.preventDefault();
+  const position = referencePosition ?? controller.getEditingPosition();
+  referencePosition = null;
+  if (!event.target.closest("[data-notebook-passage-toggle]") && passageDisclosure?.toggle(reference)) return;
+  post("reference", { position, reference: {
+    referenceKind: reference.dataset.referenceKind,
+    referenceID: reference.dataset.referenceId,
+    label: reference.dataset.referenceLabel
+  } });
 }
 mount.addEventListener("touchend", activateReference, { capture: true, passive: false });
 mount.addEventListener("click", activateReference, true);

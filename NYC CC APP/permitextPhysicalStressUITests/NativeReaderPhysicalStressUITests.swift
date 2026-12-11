@@ -2605,7 +2605,26 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let original = nativeNotebookBodyValue(editor)
         for (number, text) in [("101.2", "alteration, movement, addition, replacement, repair"),
                                ("101.4", "each such reference.")] {
-            let citation = app.webViews.buttons["Open Building Code § \(number)"]
+            let foldable = number == "101.2"
+            if foldable {
+                let header = app.webViews.buttons["Building Code § \(number)"]
+                XCTAssertTrue(header.waitForExistence(timeout: 10), app.debugDescription)
+                reveal(header, in: app)
+                header.tap()
+                let collapsed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    self.nativeNotebookBodyValue(editor)?.contains(text) == false
+                }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [collapsed], timeout: 6), .completed)
+                XCTAssertTrue(nativeNotebookBodyValue(editor)?.contains("Original editing context stays here.") == true)
+                header.tap()
+                let expanded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    self.nativeNotebookBodyValue(editor)?.contains(text) == true
+                }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [expanded], timeout: 6), .completed)
+            }
+            let citation = app.webViews.buttons[foldable
+                ? "Open source in Reader: Building Code § \(number)"
+                : "Open Building Code § \(number)"]
             XCTAssertTrue(citation.waitForExistence(timeout: 10), app.debugDescription)
             reveal(citation, in: app)
             citation.tap()

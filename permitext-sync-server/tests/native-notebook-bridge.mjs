@@ -27,6 +27,8 @@ let transactionCount = 0;
 let selectedBlocks;
 let onBlur;
 let selectedText = "mixed text";
+let passageOptions;
+let passageRefreshes = 0;
 const createdLinks = [];
 const instance = {
   isEditable: true,
@@ -68,6 +70,13 @@ const environment = {
   nativeNotebookDocumentSnapshot,
   notebookTextColor,
   notebookTableActions: () => [],
+  createNotebookPassageDisclosure(_mount, options) {
+    passageOptions = options;
+    return {
+      refresh() { passageRefreshes++; },
+      toggle: reference => options.getEvidenceLinks().some(link => link.id === reference.dataset.referenceId)
+    };
+  },
   window: {
     webkit: { messageHandlers: { permitextNotebook: { postMessage: (message) => messages.push(structuredClone(message)) } } },
     addEventListener: (name, callback) => events.set(name, callback),
@@ -111,9 +120,30 @@ const document = {
 };
 assert.equal(messages[0].type, "loaded");
 const configured = await dispatch({ type: "configure", readOnly: false, bodyFontSize: 17, availableWidth: 366, document,
+  evidenceLinks: [{id: "initial", passages: [{exact: "First excerpt"}]}],
   referenceColors: {bc: {light: "#C96410", dark: "#FFB067"}} });
 assert.deepEqual(structuredClone(configured.document), document, "mount must retain rich runs, nesting, references and images");
 assert.equal(cssVariables.get("--notebook-reference-bc"), "light-dark(#C96410, #FFB067)");
+assert.equal(passageOptions.getEvidenceLinks()[0].id, "initial");
+const evidenceLinks = [{id: "passage", passages: [{exact: "Copied excerpt"}]}];
+await dispatch({ type: "passageLinks", evidenceLinks });
+assert.equal(passageRefreshes, 1);
+assert.deepEqual(passageOptions.getEvidenceLinks(), evidenceLinks);
+const clickReference = (id, openSource = false) => {
+  const reference = { dataset: { referenceKind: "selectedPassage", referenceId: id, referenceLabel: "Section 101.2" } };
+  mountEvents.get("click").find(handler => handler.capture).callback({
+    preventDefault() {},
+    target: { closest: selector => selector === "[data-permitext-reference]" ? reference : openSource ? {} : null }
+  });
+};
+const messageCount = messages.length;
+clickReference("passage");
+assert.equal(messages.length, messageCount, "Folding a passage should not request navigation or emit a document change.");
+clickReference("passage", true);
+assert.equal(messages.at(-1).type, "reference");
+assert.equal(messages.at(-1).reference.referenceID, "passage");
+clickReference("header-only");
+assert.equal(messages.at(-1).reference.referenceID, "header-only", "A citation without copied text still opens its source.");
 
 // WebKit can report a character in the tapped cell even when ProseMirror's
 // coordinate mapper normalizes that same point to the start of the note.

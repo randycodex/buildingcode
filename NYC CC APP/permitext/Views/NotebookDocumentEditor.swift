@@ -133,6 +133,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
     let isReadOnly: Bool
     let sessionID: String
     let controller: NotebookDocumentEditorController
+    var evidenceLinks: [NotebookEvidenceLink] = []
     var onHeightChange: (CGFloat) -> Void = { _ in }
     var onOpenReference: (NotebookReferenceProps) -> Void = { _ in }
     var onRequestInsertReference: () -> Void = {}
@@ -201,6 +202,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
 #endif
         }
         private var appliedReadOnly: Bool
+        private var appliedEvidenceLinks: [NotebookEvidenceLink] = []
         private var tasks: [String: Task<Void, Never>] = [:]
 
         init(parent: NotebookDocumentEditor) {
@@ -237,6 +239,15 @@ struct NotebookDocumentEditor: UIViewRepresentable {
             }
             parent = incoming
             guard ready else { return }
+            if incoming.evidenceLinks != appliedEvidenceLinks {
+                appliedEvidenceLinks = incoming.evidenceLinks
+                tasks["passageLinks"]?.cancel()
+                tasks["passageLinks"] = Task { [weak self] in
+                    guard let self, !Task.isCancelled else { return }
+                    do { _ = try await command(type: "passageLinks", payload: ["evidenceLinks": Self.passageLinks(appliedEvidenceLinks)]) }
+                    catch { if !Task.isCancelled { report(error.localizedDescription) } }
+                }
+            }
             if incoming.bodyFontSize != appliedBodyFontSize {
                 appliedBodyFontSize = incoming.bodyFontSize
                 tasks["typography"]?.cancel()
@@ -453,8 +464,10 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                 do {
                     let initial = parent.document
                     let initialWidth = availableWidth
+                    let initialEvidenceLinks = parent.evidenceLinks
                     let response = try await command(type: "configure", payload: [
                         "document": try NotebookDocumentEditorController.json(initial), "readOnly": parent.isReadOnly,
+                        "evidenceLinks": Self.passageLinks(initialEvidenceLinks),
                         "bodyFontSize": parent.bodyFontSize, "availableWidth": initialWidth,
                         "referenceColors": CodeSectionThemeProfile.notebookReferenceProfiles.mapValues {
                             ["light": $0.lightAccentHex, "dark": $0.darkAccentHex]
@@ -467,6 +480,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                     // Mounting can normalize old block IDs. Accept only if the
                     // owner did not receive a fresher server/draft while loading.
                     _ = try acceptSnapshot(response, publish: parent.document == initial)
+                    appliedEvidenceLinks = initialEvidenceLinks
                     ready = true
                     // Layout may have resolved while the JS editor mounted.
                     // Apply the latest bounds even if its initial width was zero.
@@ -480,6 +494,12 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                     configuring = false
                     if !Task.isCancelled { report(error.localizedDescription) }
                 }
+            }
+        }
+
+        private static func passageLinks(_ links: [NotebookEvidenceLink]) -> [[String: Any]] {
+            links.map { link in
+                ["id": link.id, "passages": link.passages.map { ["exact": $0.exact] }]
             }
         }
 

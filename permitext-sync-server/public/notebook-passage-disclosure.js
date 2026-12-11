@@ -70,15 +70,57 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
   const scope = `notebook-passages-${++nextScope}`;
   const style = document.createElement("style");
   const collapsed = new Set(collapsedIDs);
+  const animations = new Map();
   let groups = new Map(), disposed = false, scheduled = false;
   element.dataset.notebookPassages = scope;
   document.head.append(style);
-  const paint = () => {
-    const hidden = [...collapsed].flatMap(id => groups.get(id) || []);
+  const blockSelector = id => `.bn-block-outer[data-id="${document.defaultView.CSS.escape(id)}"]`;
+  const scopedRule = (ids, rule) => ids.length ? `${ids.map(id =>
+    `[data-notebook-passages="${scope}"] ${blockSelector(id)}`).join(",")} { ${rule} }` : "";
+  const paintVisibility = () => {
+    const hidden = [...collapsed].flatMap(id => groups.get(id) || []).filter(id => !animations.has(id));
     // Keep folding outside the editor document so it cannot change saved text,
     // undo history, export content, or the editor's mutation observer.
-    style.textContent = hidden.length ? `${hidden.map(id =>
-      `[data-notebook-passages="${scope}"] .bn-block-outer[data-id="${document.defaultView.CSS.escape(id)}"]`).join(",")} { display: none !important; }` : "";
+    const rules = scopedRule(hidden, "display: none !important;") +
+      scopedRule([...animations.keys()], "overflow: hidden; min-height: 0; pointer-events: none;");
+    if (style.textContent !== rules) style.textContent = rules;
+  };
+  const animate = (ids, closing) => {
+    const view = document.defaultView;
+    const reduceMotion = view.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const blocks = reduceMotion ? [] : ids.flatMap(id => {
+      const node = element.querySelector?.(blockSelector(id));
+      if (!node?.animate) return [];
+      const height = node.getBoundingClientRect().height;
+      const appearance = height ? view.getComputedStyle(node) : null;
+      return [{ id, node, start: { height: `${height}px`, opacity: appearance?.opacity ?? 0,
+        transform: appearance?.transform ?? "translateY(-8px)" } }];
+    });
+    for (const id of ids) {
+      animations.get(id)?.cancel();
+      animations.delete(id);
+    }
+    for (const {id} of blocks) animations.set(id, null);
+    paintVisibility();
+    const transitions = blocks.map(block => ({
+      ...block,
+      end: closing
+        ? { height: "0px", opacity: 0, transform: "translateY(-8px)" }
+        : { height: `${block.node.getBoundingClientRect().height}px`, opacity: 1, transform: "none" }
+    }));
+    for (const {id, node, start, end} of transitions) {
+      const animation = node.animate([start, end], { duration: 200, easing: "ease-in-out", fill: "both" });
+      animations.set(id, animation);
+      animation.onfinish = () => {
+        if (animations.get(id) !== animation) return;
+        animations.delete(id);
+        paintVisibility();
+        animation.cancel();
+      };
+    }
+  };
+  const paint = () => {
+    paintVisibility();
     // The shared editor renders two controls for a passage. In web Notes,
     // the citation itself folds the copied text and the accessory opens its source.
     element.querySelectorAll("[data-notebook-passage-toggle]").forEach(source => {
@@ -105,7 +147,7 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
   const refresh = () => {
     if (disposed) return;
     const evidenceLinks = getEvidenceLinks();
-    groups = notebookPassageGroups(getDocument(), evidenceLinks, groups);
+    groups = evidenceLinks.length ? notebookPassageGroups(getDocument(), evidenceLinks, groups) : new Map();
     if (getReferenceTheme) {
       const links = new Map(evidenceLinks.map(link => [link.id, link]));
       element.querySelectorAll("[data-permitext-reference]").forEach(reference => {
@@ -131,12 +173,15 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
   observer.observe(element, { childList: true, subtree: true, characterData: true });
   refresh();
   return {
+    refresh,
     toggle(reference) {
       if (disposed) return false;
       refresh();
       const id = reference.dataset.referenceId;
-      if (!groups.has(id)) return false;
+      const blocks = groups.get(id);
+      if (!blocks) return false;
       if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
+      animate(blocks, collapsed.has(id));
       paint();
       onChange?.(new Set(collapsed));
       return true;
@@ -144,6 +189,8 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
     destroy() {
       disposed = true;
       observer.disconnect();
+      for (const animation of animations.values()) animation?.cancel();
+      animations.clear();
       style.remove();
       delete element.dataset.notebookPassages;
     }

@@ -50,6 +50,20 @@ html[data-read-only="false"] .permitext-notebook-editor .bn-editor [data-content
 .permitext-notebook-editor td .notebook-reference-chip:is([data-reference-kind="canonicalSection"], [data-reference-kind="selectedPassage"]) {
   display: block;
 }
+.permitext-notebook-editor .notebook-reference-chip[data-reference-kind="selectedPassage"] {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.notebook-passage-toggle {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.notebook-passage-toggle::before { content: "↗"; }
 .notebook-reference-chip:is([data-reference-kind="canonicalSection"], [data-reference-kind="selectedPassage"]) .notebook-reference-meta {
   display: block;
   font-size: 0.85em;
