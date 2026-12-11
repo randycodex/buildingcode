@@ -17,7 +17,7 @@ import {
   offlineAssetNamesForChapter,
   resolveOfflineSectionMetadata,
 } from "./offline-code-metadata.js?v=2";
-import { searchReaderTextSections } from "./reader-search-match.js?v=20261120-matching-v5";
+import { searchReaderTextSections } from "./reader-search-match.js?v=20261211-matching-v6";
 import {
   defaultSyncCodeVersion,
   historicalConstructionSyncCodeVersion,

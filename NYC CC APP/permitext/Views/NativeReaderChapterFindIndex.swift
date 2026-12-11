@@ -152,7 +152,7 @@ struct NativeReaderChapterFindIndex: Sendable {
 
     private static func normalizedNumber(_ number: String) -> String {
         number.uppercased()
-            .replacingOccurrences(of: #"^(?:SECTION\s+)?(?:§\s*)?(?:[A-Z]{2,5}\s+)?(?:§\s*)?"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"^(?:SECTION\s+)?(?:§\s*)?(?:(?:AC|BC|EBC|EC|ECC|FC|FGC|MC|PC|ZR)\s+)?(?:§\s*)?"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: " .:;"))
     }
 

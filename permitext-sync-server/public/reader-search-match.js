@@ -26,6 +26,7 @@ export function readerSearchEditDistance(leftValue, rightValue, maximumDistance)
 }
 
 export function readerSearchTokenDistanceLimit(token) {
+  if (!/^\p{L}+$/u.test(token)) return 0;
   if (token.length >= 8) return 2;
   if (token.length >= 5) return 1;
   return 0;
@@ -34,7 +35,8 @@ export function readerSearchTokenDistanceLimit(token) {
 // A chapter contains many repetitions of the same words. Share typo checks
 // within this query and discard the bounded cache when the search finishes.
 function prepareReaderMatch(query) {
-  const needle = String(query || "").trim().toLowerCase();
+  const needle = String(query || "").trim();
+  const literal = new RegExp(needle.replace(/[.*+?^$(){}[\]|\\]/g, "\\$&"), "iu");
   let tokens;
   let cachedWords = 0;
   function matchesToken(token, raw) {
@@ -43,7 +45,7 @@ function prepareReaderMatch(query) {
     if (!token.limit || Math.abs(token.word.length - word.length) > token.limit) return false;
     const cached = token.distances.get(word);
     if (cached !== undefined) return cached;
-    const matches = readerSearchEditDistance(token.word, word, token.limit) <= token.limit;
+    const matches = /^\p{L}+$/u.test(word) && readerSearchEditDistance(token.word, word, token.limit) <= token.limit;
     if (cachedWords < 2048) {
       token.distances.set(word, matches);
       cachedWords++;
@@ -54,11 +56,11 @@ function prepareReaderMatch(query) {
   return function match(value) {
     const text = String(value || "");
     if (!needle) return null;
-    const index = text.toLowerCase().indexOf(needle);
-    if (index >= 0) {
-      return { index, length: needle.length, text: text.slice(index, index + needle.length), exact: true };
+    const exact = literal.exec(text);
+    if (exact) {
+      return { index: exact.index, length: exact[0].length, text: exact[0], exact: true };
     }
-    tokens ??= (needle.match(/[\p{L}\p{N}]+/gu) || []).map(word => ({
+    tokens ??= (needle.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(word => ({
       word, limit: readerSearchTokenDistanceLimit(word), distances: new Map()
     }));
     if (!tokens.length) return null;
@@ -124,7 +126,7 @@ export function rankReaderSearchResults(results, query) {
 
 /** Search the complete ordered text projection; never only visible Reader rows. */
 export function searchReaderTextSections(sections, query) {
-  const needle = String(query || "").trim().toLowerCase();
+  const needle = String(query || "").trim();
   if (needle.length < 2) return [];
   const sectionQuery = readerSectionNumber(needle);
   const matchQuery = prepareReaderMatch(needle);

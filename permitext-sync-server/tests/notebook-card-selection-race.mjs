@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import {restoreNotebookPassageText} from '../public/notebook-passage-blocks.js';
+import {formatSavedNotebookAnswers} from '../public/notebook-answer-format.js';
 
 const source = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 const start = source.indexOf('    async function loadCard(cardID, options = {}) {');
@@ -71,7 +72,7 @@ function harness() {
     saveNotebookCardSnapshot: (account, project, card) => waitAt('snapshot', card.id, undefined),
     loadNotebookDraft: (account, project, id) => waitAt('draft', id, drafts.get(id) || null),
     reconcileNotebookDocumentAssets: document => waitAt('assets', document.cardID, structuredClone(document)),
-    notebookDocumentWithCurrentCardLabels: document => ({document, changed: false}), restoreNotebookPassageText,
+    notebookDocumentWithCurrentCardLabels: document => ({document, changed: false}), restoreNotebookPassageText, formatSavedNotebookAnswers,
     loadNotebookModule: async () => ({ready:true}),
     notebookReferenceCandidates: () => waitAt('presentation', responses.at(-1)?.id || '', []),
     privateCacheFallbackAllowed: () => false,

@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-note-citations-v2802";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261211-reader-search-v2803";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -27,7 +27,7 @@ import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-ed
 import {bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=1";
 import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComparison } from "./report-note-review.js?v=3";
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
-import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=21';
+import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=22';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=11";
 import { formatSavedNotebookAnswers, notebookAnswerTextBlocks } from "./notebook-answer-format.js?v=1";
@@ -72,7 +72,7 @@ import { bindPublicCodeRevisionChecks, createPublicCodeRevisionController, isPub
 import { createPublicContentCache } from "./public-content-cache.js?v=1";
 import { createWorkspaceAccessGate } from "./workspace-access-gate.js?v=20260923-public-panes-v1";
 import { createWorkspacePaneHydrator } from "./workspace-pane-hydration.js?v=20261202-viewport-panes-v2";
-import { searchReaderTextSections, rankReaderSearchResults } from "./reader-search-match.js?v=20261120-matching-v5";
+import { searchReaderTextSections, rankReaderSearchResults } from "./reader-search-match.js?v=20261211-matching-v6";
 import { searchWords, searchWordPattern } from "./search-words.js?v=20261025-workspace-chrome-v1379";
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { buildReaderChapterContents, readerContentsLabel, readerContentsChapterKey, readerContentsNodeCanExpand } from "./reader-navigation-tree.js?v=20261112-label-case-v3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261210-note-citations-v2802";
+} from "./settings-copy.js?v=20261211-reader-search-v2803";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261210-note-citations-v2802";
+} from "./offline-storage.js?v=20261211-reader-search-v2803";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8350,7 +8350,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261210-note-citations-v2802");
+  return import("/web/account-verification-assets/account-verification.js?v=20261211-reader-search-v2803");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {

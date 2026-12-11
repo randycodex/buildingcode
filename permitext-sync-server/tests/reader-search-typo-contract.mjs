@@ -26,6 +26,12 @@ assert.equal(
   "Reader search should recover the reported hazardous-materials typo"
 );
 assert.equal(context.readerSearchMatch("hazardous materials", "hazardous materials")?.exact, true);
+assert.equal(readerSearchMatch("An occupant load of 10001.", "10002"), null);
+assert.equal(readerSearchMatch("Use ASTM E1190.", "ASTM E1191"), null);
+assert.equal(readerSearchMatch("Class ABCDE.", "ABCD3"), null);
+assert.equal(readerSearchMatch("Class ABCD3.", "ABCDE"), null);
+assert.equal(readerSearchMatch("The 10001 hazardous materials.", "10001 harzadous materials")?.text,
+  "10001 hazardous materials");
 assert.equal(
   context.readerSearchMatch("handrails and materials", "harzadous materials"),
   null,

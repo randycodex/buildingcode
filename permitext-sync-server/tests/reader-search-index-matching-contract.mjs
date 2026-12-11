@@ -14,6 +14,8 @@ vm.runInContext(source.slice(start,end),context);
 assert.deepEqual(readerSearchMatch("fire fire rated—walss", "fire rated walls"),
   {index:5, length:16, text:"fire rated—walss", exact:false});
 assert.equal(readerSearchMatch("fire fire rated", "fire rated walls"), null);
+assert.deepEqual(readerSearchMatch("İ — FIRE WALL", "fire"), {index:4, length:4, text:"FIRE", exact:true});
+assert.deepEqual(readerSearchMatch("Refer to [A.1].", "[a.1]"), {index:9, length:5, text:"[A.1]", exact:true});
 const sections=[
  {id:1,sectionNumber:'202',title:'Definitions',displayTitle:'202 Definitions',blocks:[
   {id:'closed',plainText:'CLOSED SYSTEM. Examples include hazardous materials conveyed through a piping system.'},

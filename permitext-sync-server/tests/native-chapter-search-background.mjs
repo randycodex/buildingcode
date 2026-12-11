@@ -136,7 +136,7 @@ ${preparedIndex}
    await h.updateChapterSearch()
    precondition(h.searchMatches == expected && h.appliedSearchRouteID == h.route.id && !h.isChapterSearchInProgress)
   }
-  let provisions = ["101.1 Title.", "🪟 Keep the windows clear.", "Lot lines have setbacks.",
+  let provisions = ["101.1 Title.", "🪟 Keep the windows clear. See Table 101.3.", "Lot lines have setbacks.",
                     "101.2 Scope.", "The exact phrase windows lot lines occurs here.", "The words windows recur.",
                     "101.3 Intent.", "Another reference to lot lines only."].enumerated().map {
    NativeReaderDisplayBlock(id: "block-\\($0.offset)", sourceBlockID: "source-\\($0.offset)", block: .init(plainText: $0.element))
@@ -155,6 +155,9 @@ ${preparedIndex}
   precondition(loose.first?.anchor.range.location == "🪟 Keep the ".utf16.count)
   precondition(index.matches("§ 101.2").first?.kind == .sectionNumber)
   precondition(index.matches("BC 101.2").first?.anchor.blockID == "block-3")
+  precondition(index.matches("Table 101.2").isEmpty, "A table query must not jump to an unrelated section with the same number")
+  precondition(index.matches("Table 101.3").first?.anchor.blockID == "block-1", "A table reference can occur outside the identically numbered section")
+  precondition(index.matches("Scope 101.2").first?.kind == .keywords, "Ordinary words before a number must participate in the search")
   precondition(index.matches("windows setbacks intent").isEmpty)
   print("PASS: legacy search parity, Find index offsets, keyword boundaries, section jumps, stale-query cancellation, and cached matching")
  }
