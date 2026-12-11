@@ -738,8 +738,14 @@ private struct ResearchSessionView: View {
             }
             .alert("Rename conversation", isPresented: $showingRename) {
                 TextField("Conversation title", text: $draftTitle)
-                Button("Cancel", role: .cancel) {}
-                Button("Save") { Task { await renameConversation() } }
+                Button("Cancel", role: .cancel) { renameConversationID = nil }
+                Button("Save") {
+                    guard let id = renameConversationID else { return }
+                    let title = normalizedRenameTitle
+                    renameConversationID = nil
+                    Task { await renameConversation(id: id, title: title) }
+                }
+                .disabled(normalizedRenameTitle.isEmpty || normalizedRenameTitle.utf16.count > 120)
             }
             .confirmationDialog(
                 "Move this conversation?",
@@ -1078,9 +1084,10 @@ private struct ResearchSessionView: View {
             }
             Button("Rename", systemImage: "pencil") {
                 renameConversationID = conversation.id
-                draftTitle = conversation.title
+                draftTitle = library.displayedResearchTitle(id: conversation.id, summary: conversation.summary) ?? conversation.title
                 showingRename = true
             }
+            .disabled(library.isRenamingResearchConversation(conversation.id))
             Button("Delete", systemImage: "trash", role: .destructive) {
                 requestDeletion(id: conversation.id)
             }
@@ -1187,7 +1194,8 @@ private struct ResearchSessionView: View {
                 if index == 0 || group != groups.label(for: orderedSummaries[index - 1]) {
                     HistoryListGroupLabel(title: group, first: index == 0, horizontalInset: rowInset)
                 }
-                HistoryListRow(title: item.displayTitle, horizontalInset: rowInset,
+                let title = library.displayedResearchTitle(id: item.id, summary: item) ?? item.displayTitle
+                HistoryListRow(title: title, horizontalInset: rowInset,
                     isSelected: isSelectingHistory ? selectedHistoryIDs.contains(item.id) : nil,
                     identifier: "research-history-row") {
                     if isSelectingHistory {
@@ -1204,9 +1212,10 @@ private struct ResearchSessionView: View {
                         Menu {
                             Button("Rename", systemImage: "pencil") {
                                 renameConversationID = item.id
-                                draftTitle = item.displayTitle
+                                draftTitle = title
                                 showingRename = true
                             }
+                            .disabled(library.isRenamingResearchConversation(item.id))
                             Button(item.isPinned == true ? "Unpin" : "Pin", systemImage: item.isPinned == true ? "pin.slash" : "pin") {
                                 Task { await pinConversation(id: item.id, isPinned: item.isPinned != true) }
                             }
@@ -1214,7 +1223,7 @@ private struct ResearchSessionView: View {
                         } label: {
                             HistoryListOptionsIcon()
                         }
-                        .accessibilityLabel("Options for \(item.displayTitle)")
+                        .accessibilityLabel("Options for \(title)")
                         .accessibilityIdentifier("research-history-options-\(item.id)")
                     }
                 }
@@ -2493,21 +2502,42 @@ private struct ResearchSessionView: View {
         }
     }
 
-    private func renameConversation() async {
-        guard isCurrentOwner, let id = renameConversationID else { return }
-        let title = draftTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
+    private var normalizedRenameTitle: String {
+        draftTitle.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private func renameConversation(id: String, title: String) async {
+        guard isCurrentOwner, let owner else { return }
         do {
             let updated = try await library.renameResearchConversation(id: id, title: title)
-            guard isCurrentOwner, renameConversationID == id else { return }
-            if conversation?.id == id { conversation = updated }
-            cacheConversation(updated)
-            await loadHistory(forceNetwork: true)
             guard isCurrentOwner else { return }
-            renameConversationID = nil
+            let isOpen = conversation?.id == id
+            let current = isOpen ? conversation : (try? ResearchConversationCacheLifecycle.load(
+                ResearchConversation.self, cache: cache, accountID: owner.accountID, conversationID: id
+            ))?.value
+            if (current?.revision ?? 0) <= (updated.revision ?? 0),
+               (ListTimestamp.date(from: current?.updatedAt ?? "") ?? .distantPast)
+                   <= (ListTimestamp.date(from: updated.updatedAt) ?? .distantPast) {
+                if isOpen {
+                    conversation = updated
+                    cacheConversation(updated)
+                } else {
+                    try? ResearchConversationCacheLifecycle.store(updated, cache: cache,
+                        accountID: owner.accountID, conversationID: id)
+                }
+            }
+            summaries = summaries.map(library.applyingConfirmedResearchTitle)
+            historyLegacySummaries = historyLegacySummaries?.map(library.applyingConfirmedResearchTitle)
+            cacheHistory(summaries, accountID: owner.accountID)
+        } catch is CancellationError {
+            return
         } catch {
-            guard isCurrentOwner, renameConversationID == id else { return }
-            errorMessage = error.localizedDescription
+            guard isCurrentOwner else { return }
+            if conversation?.id == id, !library.researchHistoryIsPresented {
+                errorMessage = error.localizedDescription
+            } else {
+                historyErrorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -2634,7 +2664,7 @@ private struct ResearchSessionView: View {
             retained = replacingAll ? history : NativeResearchHistory.appending(existing, to: history)
         }
         try? cache.store(
-            retained,
+            retained.map(library.applyingConfirmedResearchTitle),
             accountID: accountID,
             projectID: "all-research",
             scope: "research-history"

@@ -64,6 +64,7 @@ enum NativePrivateCachePolicy {
  var reads: [CheckedContinuation<ResearchConversation, Error>] = []
  var historyReads: [CheckedContinuation<ResearchConversationListResponse, Error>] = []
  var historyRequests: [(limit: Int, cursor: String?, query: String, projectID: String?)] = []
+ func applyingConfirmedResearchTitle(to summary: ResearchConversationSummary) -> ResearchConversationSummary { summary }
  func researchConversationPage(limit: Int, cursor: String?, query: String, projectID: String?) async throws -> ResearchConversationListResponse {
   historyRequests.append((limit,cursor,query,projectID))
   return try await withCheckedThrowingContinuation { historyReads.append($0) }

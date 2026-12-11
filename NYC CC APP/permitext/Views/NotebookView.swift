@@ -1317,7 +1317,7 @@ private struct NotebookCardEditorView: View {
     @State private var title = "Untitled Note"
     @State private var document = NotebookDocument.empty
     @State private var evidenceLinks: [NotebookEvidenceLink] = []
-    @State private var answerReferenceTitles: [String: String] = [:]
+    @State private var answerConversationSummaries: [String: ResearchConversationSummary] = [:]
     @State private var openQuestions: [NotebookQuestion] = []
     @State private var isLoading = false
     @State private var isSaving = false
@@ -2037,20 +2037,25 @@ private struct NotebookCardEditorView: View {
         AnswerReferenceTitleRequest(isNotesTab: library.selectedTab == .notes, conversations: answerReferenceConversations)
     }
 
+    private var answerReferenceTitles: [String: String] {
+        guard isCurrentOwner, library.hasResearchAccess else { return [:] }
+        return answerReferenceConversations.compactMapValues { id in
+            library.displayedResearchTitle(id: id, summary: answerConversationSummaries[id])
+        }
+    }
+
     private func refreshAnswerReferenceTitles() async {
         let request = answerReferenceTitleRequest
         guard request.isNotesTab, isCurrentOwner, library.hasResearchAccess else { return }
-        var titles = answerReferenceTitles.filter { request.conversations[$0.key] != nil }
-        for id in Set(request.conversations.values) {
+        let ids = Set(request.conversations.values)
+        var summaries = answerConversationSummaries.filter { ids.contains($0.key) }
+        for id in ids {
             guard !Task.isCancelled, isCurrentOwner else { return }
             if let conversation = try? await library.researchConversation(id: id) {
-                let title = conversation.summary.displayTitle
-                for (referenceID, conversationID) in request.conversations where id == conversationID {
-                    titles[referenceID] = title
-                }
+                summaries[id] = conversation.summary
             }
         }
-        if !Task.isCancelled, isCurrentOwner { answerReferenceTitles = titles }
+        if !Task.isCancelled, isCurrentOwner { answerConversationSummaries = summaries }
     }
 
     private func openAssistantConversation(for reference: NotebookReferenceProps) async {

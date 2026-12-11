@@ -273,6 +273,7 @@ final class CodeLibraryViewModel: ObservableObject {
             loadProjectSearchActivity()
             researchHistoryProjectFilter = "all"
             researchHistoryIsPresented = false
+            researchTitleUpdates = [:]
             projectSaveRequest = nil
             reloadActiveCodeSourcePreferences(forceInvalidation: true)
             privateSessionID = UUID()
@@ -407,6 +408,17 @@ final class CodeLibraryViewModel: ObservableObject {
     }
     @Published var researchHistoryProjectFilter = "all"
     @Published var researchHistoryIsPresented = false
+    private struct ResearchTitleUpdate {
+        let title: String
+        let confirmedAt: String?
+
+        func applies(over updatedAt: String?) -> Bool {
+            guard let confirmedAt, let confirmation = ListTimestamp.date(from: confirmedAt),
+                  let updatedAt, let revision = ListTimestamp.date(from: updatedAt) else { return true }
+            return confirmation >= revision
+        }
+    }
+    @Published private var researchTitleUpdates: [String: ResearchTitleUpdate] = [:]
     @Published private(set) var pendingResearchSelections: [ResearchSelectionRequest] = []
     private var pendingResearchPrompt: String?
     @Published private(set) var pendingDeepLinkedSectionID: Int64? = nil
@@ -4257,13 +4269,47 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
+    func displayedResearchTitle(id: String, summary: ResearchConversationSummary?) -> String? {
+        if let update = researchTitleUpdates[id], update.applies(over: summary?.updatedAt) { return update.title }
+        return summary?.displayTitle
+    }
+
+    func isRenamingResearchConversation(_ id: String) -> Bool {
+        guard let update = researchTitleUpdates[id] else { return false }
+        return update.confirmedAt == nil
+    }
+
+    func applyingConfirmedResearchTitle(to summary: ResearchConversationSummary) -> ResearchConversationSummary {
+        guard let update = researchTitleUpdates[summary.id], let confirmedAt = update.confirmedAt,
+              update.applies(over: summary.updatedAt) else { return summary }
+        var result = summary
+        result.title = update.title
+        result.titleSource = "manual"
+        result.updatedAt = confirmedAt
+        return result
+    }
+
     func renameResearchConversation(id: String, title: String) async throws -> ResearchConversation {
-        try await performPrivateAccountRequest { account in
-            try await accountBackendClient.renameResearchConversation(
-                account: account,
-                conversationID: id,
-                title: title
-            )
+        guard let identity = privateRequestIdentity, !isRenamingResearchConversation(id) else { throw CancellationError() }
+        let previous = researchTitleUpdates[id]
+        researchTitleUpdates[id] = ResearchTitleUpdate(title: title, confirmedAt: nil)
+        do {
+            let renamed = try await performPrivateAccountRequest { account in
+                try await accountBackendClient.renameResearchConversation(
+                    account: account,
+                    conversationID: id,
+                    title: title
+                )
+            }
+            guard isRenamingResearchConversation(id) else { throw CancellationError() }
+            researchTitleUpdates[id] = ResearchTitleUpdate(title: renamed.title, confirmedAt: renamed.updatedAt)
+            return renamed
+        } catch {
+            guard identity == privateRequestIdentity, isRenamingResearchConversation(id) else {
+                throw CancellationError()
+            }
+            researchTitleUpdates[id] = previous
+            throw error
         }
     }
 
@@ -4291,6 +4337,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 conversationID: id
             )
         }
+        researchTitleUpdates.removeValue(forKey: id)
     }
 
     func notebookCards(projectID: String) async throws -> NotebookCardListResponse {

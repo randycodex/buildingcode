@@ -1145,7 +1145,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #else
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
-                               "--native-assistant-notes-fixture", "--permitext-disable-clerk"]
+                               "--native-assistant-notes-fixture", "--research-delayed-rename-fixture",
+                               "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
@@ -1204,6 +1205,32 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "research-answer").waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertFalse(app.navigationBars["Note"].exists)
         XCTAssertTrue(app.buttons["main-tab-research"].isSelected)
+
+        app.buttons["Assistant history"].tap()
+        let options = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "research-history-options-")).firstMatch
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        app.buttons["Rename"].tap()
+        let alert = app.alerts["Rename conversation"]
+        let titleField = alert.textFields["Conversation title"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        let oldTitle = try XCTUnwrap(titleField.value as? String)
+        titleField.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        titleField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: oldTitle.count))
+        let newTitle = "Renamed Assistant conversation"
+        titleField.typeText(newTitle)
+        XCTAssertEqual(titleField.value as? String, newTitle)
+        let submission = Date()
+        alert.buttons["Save"].tap()
+        let row = app.buttons.matching(identifier: "research-history-row").firstMatch
+        XCTAssertTrue(row.wait(for: \.label, toEqual: newTitle, timeout: 3))
+        XCTAssertLessThan(Date().timeIntervalSince(submission), 8, "History must update before the rename response arrives.")
+
+        app.buttons["main-tab-notes"].tap()
+        if !editor.exists { note.tap() }
+        let renamedAnswer = app.webViews.buttons["Open conversation in Assistant: \(newTitle)"]
+        XCTAssertTrue(renamedAnswer.waitForExistence(timeout: 5))
+        XCTAssertLessThan(Date().timeIntervalSince(submission), 12, "Linked headings must use the pending title too.")
 #endif
     }
 

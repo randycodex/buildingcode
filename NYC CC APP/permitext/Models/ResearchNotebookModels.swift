@@ -311,9 +311,9 @@ struct ResearchHistoryContentFacts: Codable, Hashable, Sendable {
 
 struct ResearchConversationSummary: Codable, Hashable, Identifiable, Sendable {
     let id: String
-    let title: String
+    var title: String
     let createdAt: String
-    let updatedAt: String
+    var updatedAt: String
     var titleSource: String? = nil
     var isPinned: Bool? = nil
     var historyContentFacts: ResearchHistoryContentFacts? = nil

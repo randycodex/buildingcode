@@ -4112,8 +4112,13 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
     func researchConversationRename(_ request: ResearchConversationRenameRequest) async throws -> ResearchConversationResponse {
         #if DEBUG
         if phase3ResearchFixtureEnabled {
+            if ProcessInfo.processInfo.arguments.contains("--research-delayed-rename-fixture") {
+                try await Task.sleep(for: .seconds(12))
+            }
             var conversation = try phase3ResearchConversation(id: request.conversationID)
             conversation.title = request.title
+            conversation.titleSource = "manual"
+            conversation.updatedAt = phase3ResearchTimestamp(adding: 360)
             phase3ResearchConversations[conversation.id] = conversation
             return ResearchConversationResponse(conversation: conversation)
         }
