@@ -3,7 +3,19 @@ import { copyFileSync } from "node:fs";
 import { defineConfig } from "vite";
 
 const output = resolve("../NYC CC APP/permitext/Resources/NotebookEditor");
-export default defineConfig({
+export default defineConfig(({ mode }) => mode === "answer-format" ? {
+  publicDir: false,
+  build: {
+    outDir: output,
+    emptyOutDir: false,
+    lib: {
+      entry: resolve("public/notebook-answer-format.js"),
+      formats: ["iife"],
+      name: "PermitextNotebookAnswerFormat",
+      fileName: () => "notebook-answer-format.js"
+    }
+  }
+} : ({
   base: "./",
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   publicDir: false,
@@ -26,4 +38,4 @@ export default defineConfig({
     lib: { entry: resolve("src/native-notebook.js"), formats: ["iife"], name: "PermitextNotebookBundle", fileName: () => "native-notebook.js" },
     rollupOptions: { output: { inlineDynamicImports: true, assetFileNames: (asset) => asset.name?.endsWith(".css") ? "native-notebook.css" : "[name][extname]" } }
   }
-});
+}));

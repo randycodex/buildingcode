@@ -49491,7 +49491,7 @@ function oX(e = []) {
 }
 // public/notebook-passage-blocks.js
 function sX(e, t = [], n = [], r = null) {
-	let i = e.referenceKind === "researchAnswer" && r?.[0]?.id, a = typeof i == "string" && /^(assistant-answer-[\w-]+):0$/.exec(i);
+	let i = e.referenceKind === "researchAnswer" && r?.[0]?.id, a = typeof i == "string" && /^(assistant-answer-[\w-]+):0(?::formatted)?$/.exec(i);
 	return [
 		{
 			...a ? { id: a[1] } : {},

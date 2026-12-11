@@ -1,5 +1,5 @@
 import { notebookCellContent, notebookInlineText } from "./notebook-content.js?v=9";
-import { notebookPassageBodyText } from "./notebook-passage-blocks.js?v=10";
+import { notebookPassageBodyText } from "./notebook-passage-blocks.js?v=11";
 
 let nextScope = 0;
 const answerGroupKey = id => `answer-block:${id}`;

@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-answer-return-v2800";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-answer-format-v2801";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -29,8 +29,9 @@ import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComp
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
 import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=21';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
-import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=10";
-import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=8";
+import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=11";
+import { formatSavedNotebookAnswers, notebookAnswerTextBlocks } from "./notebook-answer-format.js?v=1";
+import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=9";
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
@@ -112,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261210-answer-return-v2800";
+} from "./settings-copy.js?v=20261210-answer-format-v2801";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261210-answer-return-v2800";
+} from "./offline-storage.js?v=20261210-answer-format-v2801";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -391,7 +392,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261210-answer-return-v18";
+const notebookClientVersion = "20261210-answer-format-v19";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -8349,7 +8350,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261210-answer-return-v2800");
+  return import("/web/account-verification-assets/account-verification.js?v=20261210-answer-format-v2801");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -29426,11 +29427,7 @@ function researchAnswerNoteBlocks(answer, question, headingID) {
     [citation.corpusLabel, citation.codePrefix, citation.sectionNumber, citation.title, citation.codeEdition, citation.relevance]
       .filter(Boolean).join(" · ")));
   sections.push(researchDisplayText(answer.disclaimer), "AI assisted answer. Verify text.");
-  return sections.filter(Boolean).join("\n\n").split(/\r?\n\s*\r?\n/).filter(Boolean).map((text, index) => ({
-    id: headingID + ":" + index,
-    type: "paragraph",
-    content: [{type:"text",text,styles:{}}]
-  }));
+  return notebookAnswerTextBlocks(sections.filter(Boolean).join("\n\n"), headingID);
 }
 
 function renderResearchNotebookHandoff(conversation, message) {
@@ -31890,7 +31887,7 @@ async function renderProjectNotebook(project, options = {}) {
       candidateCard.evidenceLinks = restoredPassages.evidenceLinks;
       const restoredWritable = restoredPassages.changed && !notebookReadOnly;
       activeCard = candidateCard;
-      draftDocument = restoredPassages.document;
+      draftDocument = useLocalDraft ? restoredPassages.document : formatSavedNotebookAnswers(restoredPassages.document);
       saveConflict = false;
       dirty = useLocalDraft || currentCardLabels.changed || restoredWritable;
       lastNotebookEditAt = localDraft?.updatedAt;

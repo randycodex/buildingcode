@@ -3971,8 +3971,12 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
                 requestID: request.requestID,
                 createdAt: phase3ResearchTimestamp(adding: 90)
             )
+            var answerText = "The selected enacted provision controls the code title under the stated Project facts."
+            if ProcessInfo.processInfo.arguments.contains("--native-assistant-notes-fixture") {
+                answerText += "\n\n## Scope of the answer\n\n- Check the **stated Project facts**.\n- Retain the source."
+            }
             let answer = ResearchAnswer(
-                answerText: "The selected enacted provision controls the code title under the stated Project facts.",
+                answerText: answerText,
                 conclusion: "The selected enacted provision controls, subject to the stated Project facts.",
                 explanation: "The answer is limited to the enacted passage selected in Reader and does not replace an official determination.",
                 authorityLabel: "Assistant",

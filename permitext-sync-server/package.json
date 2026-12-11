@@ -75,7 +75,7 @@
     "build:account-verification": "vite build --config vite.account-verification.config.js",
     "prebuild:notebook": "npm run test:notebook-security",
     "build:notebook": "vite build --config vite.notebook.config.js",
-    "build:native-notebook": "vite build --config vite.native-notebook.config.js",
+    "build:native-notebook": "vite build --config vite.native-notebook.config.js && vite build --config vite.native-notebook.config.js --mode answer-format",
     "test:native-notebook-bridge": "node tests/native-notebook-bridge.mjs",
     "test:notebook-security": "node scripts/verify-notebook-dependencies.mjs",
     "verify:deploy-content": "node scripts/generate-code-asset-manifest.mjs --verify && node scripts/verify-deploy-content.mjs && node scripts/verify-reader-search-index.mjs",

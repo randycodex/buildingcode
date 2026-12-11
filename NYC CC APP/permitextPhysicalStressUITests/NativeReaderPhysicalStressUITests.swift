@@ -1187,7 +1187,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(heading.exists)
         let body = nativeNotebookBody(in: app)
         let answerText = "The selected enacted provision controls the code title"
-        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains(answerText) == true)
+        let savedAnswer = try XCTUnwrap(nativeNotebookBodyValue(body))
+        XCTAssertTrue(savedAnswer.contains(answerText))
+        XCTAssertTrue(savedAnswer.contains("Scope of the answer"))
+        XCTAssertFalse(savedAnswer.contains("## Scope of the answer"))
+        XCTAssertFalse(savedAnswer.contains("**stated Project facts**"))
         heading.tap()
         let collapsed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             self.nativeNotebookBodyValue(body)?.contains(answerText) == false

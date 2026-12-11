@@ -1,5 +1,6 @@
 import Combine
 import ImageIO
+import JavaScriptCore
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -25,6 +26,37 @@ struct ResearchNotebookHandoff: Identifiable {
     let conversationID: String
     let conversationTitle: String
     let answerText: String
+}
+
+@MainActor
+private enum NotebookAnswerFormat {
+    private static let context: JSContext? = {
+        guard let script = Bundle.main.url(forResource: "notebook-answer-format", withExtension: "js",
+                                           subdirectory: "NotebookEditor"),
+              let content = try? String(contentsOf: script, encoding: .utf8),
+              let context = JSContext() else { return nil }
+        context.evaluateScript(content)
+        return context.exception == nil ? context : nil
+    }()
+
+    static func blocks(from text: String, headingID: String) throws -> [NotebookBlock] {
+        try format("notebookAnswerTextBlocks", arguments: [text, headingID])
+    }
+
+    static func displayDocument(_ document: NotebookDocument) -> NotebookDocument {
+        guard document.document.contains(where: { $0.id.hasPrefix("assistant-answer-") }),
+              let payload = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(document)) else { return document }
+        return (try? format("formatSavedNotebookAnswers", arguments: [payload])) ?? document
+    }
+
+    private static func format<Result: Decodable>(_ method: String, arguments: [Any]) throws -> Result {
+        guard let context else { throw NotebookDocumentEditorError.unavailable }
+        context.exception = nil
+        guard let formatter = context.objectForKeyedSubscript("PermitextNotebookAnswerFormat"),
+              let result = formatter.invokeMethod(method, withArguments: arguments)?.toObject(),
+              context.exception == nil else { throw NotebookDocumentEditorError.invalidDocument }
+        return try JSONDecoder().decode(Result.self, from: JSONSerialization.data(withJSONObject: result))
+    }
 }
 
 struct ReaderNotebookHandoff: Identifiable {
@@ -309,12 +341,7 @@ struct NotebookSourceHandoffSheet: View {
                 conversationID: handoff.conversationID
             )
             reference.id = "assistant-answer-\(mutationID)"
-            let body = handoff.answerText.components(separatedBy: "\n\n").enumerated().compactMap { index, text -> NotebookBlock? in
-                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-                var block = NotebookBlock.paragraph(text)
-                block.id = "\(reference.id):\(index)"
-                return block
-            }
+            let body = try NotebookAnswerFormat.blocks(from: handoff.answerText, headingID: reference.id)
             return SourceCapture(title: handoff.conversationTitle, blocks: [reference] + body, links: [])
         case let .section(handoff):
             let reader = library.makeSearchReaderLibrary(sourceVersion: handoff.codeVersion)
@@ -2266,13 +2293,15 @@ private struct NotebookCardEditorView: View {
     }
 
     private func apply(_ card: NotebookCard) {
+        var saved = editableContent(for: card)
+        saved.document = NotebookAnswerFormat.displayDocument(saved.document)
         currentCardID = card.id
         version = card.version
         title = card.title
-        document = card.document
+        document = saved.document
         evidenceLinks = card.evidenceLinks
         openQuestions = card.openQuestions ?? []
-        lastSyncedContent = editableContent(for: card)
+        lastSyncedContent = saved
         lastLocalEditAt = nil
         hasLoaded = true
         hasLocalDraft = false
