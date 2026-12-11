@@ -1313,6 +1313,7 @@ private struct NotebookCardEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var documentEditor = NotebookDocumentEditorController()
+    @FocusState private var isTitleFocused: Bool
     @State private var editorHeight: CGFloat = 360
     @State private var showingPhotoPicker = false
     @State private var referenceRoute: NativeNotebookReferenceRoute?
@@ -1402,6 +1403,7 @@ private struct NotebookCardEditorView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         TextField("Note title", text: $title)
                             .font(.title3.weight(.semibold))
+                            .focused($isTitleFocused)
                             .disabled(editingReadOnly)
 
                         if !editingReadOnly, let noteSyncStatus {
@@ -1473,6 +1475,7 @@ private struct NotebookCardEditorView: View {
                     .codeTabAlignedHorizontalPadding()
                 }
                 .scrollIndicators(.hidden, axes: .vertical)
+                .scrollDismissesKeyboard(.interactively)
                 .codeNavigationTopScrollEdge()
                 .codeTransparentBottomScrollEdge()
             }
@@ -1503,8 +1506,8 @@ private struct NotebookCardEditorView: View {
                 }
             }
         }
-        .modifier(NotebookKeyboardToolbar(isVisible: hasLoaded && !editingReadOnly) {
-            formattingBar.tint(accentColor)
+        .modifier(NotebookKeyboardToolbar(isVisible: hasLoaded && !editingReadOnly) { keyboardIsVisible in
+            formattingBar(keyboardIsVisible: keyboardIsVisible).tint(accentColor)
         })
         #if DEBUG
         .overlay(alignment: .topLeading) {
@@ -1731,21 +1734,47 @@ private struct NotebookCardEditorView: View {
             .accessibilityIdentifier("native-notebook-back")
     }
 
-    private var formattingBar: some View {
-        ScrollView(.horizontal) {
-            formattingTools
-                .padding(.horizontal, 6)
-                .frame(height: CodeScreenMetrics.bottomControlHeight)
+    private func formattingBar(keyboardIsVisible: Bool) -> some View {
+        HStack(spacing: 0) {
+            ScrollView(.horizontal) {
+                formattingTools
+                    .padding(.horizontal, 6)
+                    .frame(height: CodeScreenMetrics.bottomControlHeight)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.never)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .disabled(!documentEditor.isReady || isLeaving || !isCurrentOwner)
+            .accessibilityIdentifier("native-notebook-formatting-toolbar")
+
+            if keyboardIsVisible {
+                Button {
+                    dismissNoteKeyboard()
+                } label: {
+                    formattingItem(Image(systemName: "keyboard.chevron.compact.down").font(.system(size: 18)))
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 6)
+                .disabled(isLeaving || !isCurrentOwner)
+                .accessibilityLabel("Hide keyboard")
+                .accessibilityIdentifier("native-notebook-hide-keyboard")
+            }
         }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.never)
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .clipShape(Capsule())
         .codeLiquidGlassCapsule()
         .codeTabAlignedHorizontalPadding()
         .padding(.vertical, 4)
-        .disabled(!documentEditor.isReady || isLeaving || !isCurrentOwner)
-        .accessibilityIdentifier("native-notebook-formatting-toolbar")
+    }
+
+    private func dismissNoteKeyboard() {
+        if isTitleFocused {
+            isTitleFocused = false
+        } else if documentEditor.isReady {
+            Task {
+                do { try await documentEditor.dismissKeyboard() }
+                catch { if isCurrentOwner { errorMessage = nativeNotebookRequestErrorMessage(error) } }
+            }
+        }
     }
 
     private var formattingTools: some View {

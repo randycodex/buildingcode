@@ -3035,6 +3035,46 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "Linked Note returns to exact continuous editing caret and syncs", from: app)
     }
 
+    func testNativeNotebookCanHideKeyboardWithoutLeavingNote() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk", "--native-notebook-reference-fixture"]
+        app.launch()
+        let body = nativeNotebookBody(in: app)
+        XCTAssertTrue(body.waitForExistence(timeout: 30))
+        let keyboard = app.keyboards.firstMatch
+        let hideKeyboard = app.buttons["native-notebook-hide-keyboard"]
+        XCTAssertFalse(hideKeyboard.exists)
+
+        let title = app.textFields["Note title"]
+        title.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 5))
+        hideKeyboard.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Original reference note")
+
+        let firstParagraph = body.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.04))
+        firstParagraph.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        app.typeText(" keyboard dismissal")
+        XCTAssertTrue(hideKeyboard.isHittable)
+        hideKeyboard.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Note"].exists)
+        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains(" keyboard dismissal") == true)
+        XCTAssertFalse(hideKeyboard.exists)
+
+        firstParagraph.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let keyboardTop = keyboard.frame.minY - app.frame.minY
+        let x = app.frame.width / 2
+        origin.withOffset(CGVector(dx: x, dy: keyboardTop - 110)).press(forDuration: 0.05,
+            thenDragTo: origin.withOffset(CGVector(dx: x, dy: keyboardTop + 150)))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Note"].exists)
+    }
+
     func testNativeNotebookContinuousPageSupportsHeadingAndReturn() {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk", "--native-notebook-reference-fixture"]

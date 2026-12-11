@@ -6,18 +6,18 @@ import UIKit
 /// public keyboard frame notifications to reserve the occupied viewport area.
 struct NotebookKeyboardToolbar<Bar: View>: ViewModifier {
     let isVisible: Bool
-    @ViewBuilder let bar: () -> Bar
+    @ViewBuilder let bar: (_ keyboardIsVisible: Bool) -> Bar
     @State private var keyboardFrame = CGRect.null
 
     func body(content: Content) -> some View {
         GeometryReader { geometry in
-            let overlap = NotebookKeyboardGeometry.overlap(
-                viewport: geometry.frame(in: .global), keyboard: keyboardFrame)
+            let viewport = geometry.frame(in: .global)
+            let overlap = NotebookKeyboardGeometry.overlap(viewport: viewport, keyboard: keyboardFrame)
             content
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if isVisible {
                         VStack(spacing: 0) {
-                            bar().fixedSize(horizontal: false, vertical: true)
+                            bar(keyboardFrame.intersects(viewport)).fixedSize(horizontal: false, vertical: true)
                             Color.clear.frame(height: overlap).allowsHitTesting(false)
                         }
                     }
