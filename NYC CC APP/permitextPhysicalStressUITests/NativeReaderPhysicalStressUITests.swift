@@ -3631,9 +3631,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(notebook.waitForExistence(timeout: 10))
         notebook.buttons["Cancel"].tap()
         keepScreenshot(named: "Five Assistant answer actions on one row", from: app)
+        let detailsPosition = details.frame.minY
         details.tap()
         let facts = app.buttons["Facts used in this answer"]
         XCTAssertTrue(facts.waitForExistence(timeout: 10))
+        XCTAssertEqual(details.frame.minY, detailsPosition, accuracy: 2,
+                       "Opening Sources & details should preserve the conversation position.")
         revealAboveComposer(facts)
         keepScreenshot(named: "Assistant answer details collapsed", from: app)
         facts.tap()

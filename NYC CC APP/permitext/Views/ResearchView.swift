@@ -1343,15 +1343,7 @@ private struct ResearchSessionView: View {
                         evidenceSummary(conversation.sources)
                     }
                     ForEach(visibleMessages) { message in
-                        messageView(
-                            message,
-                            sources: conversation.sources,
-                            onDetailsExpanded: {
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                                    proxy.scrollTo("answer-details:\(message.id)", anchor: .top)
-                                }
-                            }
-                        )
+                        messageView(message, sources: conversation.sources)
                             .frame(minHeight: conversationScrollTarget == .answer(message.id) && message.id == visibleMessages.last?.id
                                 ? conversationViewportHeight : nil, alignment: .topLeading)
                             .id(message.id)
@@ -1700,11 +1692,7 @@ private struct ResearchSessionView: View {
     }
 
     @ViewBuilder
-    private func messageView(
-        _ message: ResearchMessage,
-        sources: [ResearchSource],
-        onDetailsExpanded: @escaping () -> Void
-    ) -> some View {
+    private func messageView(_ message: ResearchMessage, sources: [ResearchSource]) -> some View {
         if let attempt = ResearchQuestionAttempt.serverFailure(message, messages: conversation?.messages ?? []) {
             VStack(alignment: .leading, spacing: 8) {
                 failedQuestionView(attempt)
@@ -1738,8 +1726,6 @@ private struct ResearchSessionView: View {
                     )
                 },
                 notebookActionID: "research-add-to-notebook-\(message.id)",
-                detailsScrollID: "answer-details:\(message.id)",
-                onDetailsExpanded: onDetailsExpanded,
                 onReply: { fact in
                     guard let conversation, let index = conversation.messages.firstIndex(where: { $0.id == message.id }) else { return }
                     factResponse = ""
@@ -3263,8 +3249,6 @@ private struct ResearchAnswerView: View {
     let onReportProblem: () -> Void
     let onAddToNotebook: () -> Void
     let notebookActionID: String
-    let detailsScrollID: String
-    let onDetailsExpanded: () -> Void
     let onReply: (String) -> Void
     let onOpenCitation: (ResearchCitation) -> Void
     @State private var didCopy = false
@@ -3318,11 +3302,8 @@ private struct ResearchAnswerView: View {
             }
             HStack(spacing: 0) {
                 answerAction("Sources & details", systemImage: "doc.text") {
-                    let willExpand = !showsSourcesAndDetails
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2), completionCriteria: .removed) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                         showsSourcesAndDetails.toggle()
-                    } completion: {
-                        if willExpand && showsSourcesAndDetails { onDetailsExpanded() }
                     }
                 }
                 .accessibilityValue(showsSourcesAndDetails ? "Expanded" : "Collapsed")
@@ -3348,7 +3329,6 @@ private struct ResearchAnswerView: View {
             .accessibilityIdentifier("research-answer-actions")
             if showsSourcesAndDetails {
                 sourcesAndDetails
-                    .id(detailsScrollID)
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .move(edge: .top)),
                         removal: .opacity
