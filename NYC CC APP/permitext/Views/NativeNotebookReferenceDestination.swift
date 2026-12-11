@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var isCitationReader = false
+}
+
 /// A route carries source identity, never a title parsed as a locator. Legacy
 /// canonical references may contain a bookmark client ID instead of a section ID.
 struct NativeNotebookReferenceRoute: Identifiable, Hashable {
@@ -70,6 +74,7 @@ struct NativeNotebookReferenceDestination: View {
                     codeSectionID: readerTarget.codeSectionID, passages: route.passages,
                     isWholeSection: route.source?.scope == "section", sourceBlockID: route.source?.blockID,
                     sharedLibrary: sharedLibrary)
+                    .environment(\.isCitationReader, true)
             } else if let errorMessage {
                 ContentUnavailableView {
                     Label("Reference unavailable", systemImage: "doc.questionmark")

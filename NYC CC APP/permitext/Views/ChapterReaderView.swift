@@ -564,10 +564,12 @@ struct ReaderAddSectionToNoteButton: View {
     var codeVersion: String? = nil
 
     @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.isCitationReader) private var isCitationReader
     @State private var notebookHandoff: ReaderNotebookHandoff?
 
     var body: some View {
-        if let sectionID, let version = codeVersion ?? library.selectedVersion?.codeVersion, library.hasProjectAccess {
+        if !isCitationReader, let sectionID, let version = codeVersion ?? library.selectedVersion?.codeVersion,
+           library.hasProjectAccess {
             Button {
                 let destination = library.notebookDestinationLibrary
                 notebookHandoff = ReaderNotebookHandoff(sectionID: sectionID, codeVersion: version,

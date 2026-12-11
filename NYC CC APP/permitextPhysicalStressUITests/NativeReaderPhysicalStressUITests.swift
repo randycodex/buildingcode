@@ -1172,6 +1172,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["passage-section-title"].label, "101.1 Title.")
         let citedPassage = app.staticTexts["This code shall be known as the New York city building code."]
         XCTAssertTrue(citedPassage.exists, "The preview should show the passage saved with the answer.")
+        XCTAssertFalse(app.buttons["reader-add-section-to-note"].exists)
 #endif
     }
 
@@ -1279,6 +1280,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let citedPassage = app.webViews.staticTexts["This code shall be known as the New York city building code."]
         XCTAssertTrue(citedPassage.waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["main-tab-notes"].isSelected)
+        XCTAssertFalse(app.buttons["reader-add-section-to-note"].exists)
+        XCTAssertTrue(app.buttons["Sections"].exists)
+        XCTAssertTrue(app.buttons["Search this chapter"].exists)
+        let reader = app.webViews.firstMatch
+        reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.56)).press(forDuration: 0.1,
+            thenDragTo: reader.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40)))
+        keepScreenshot(named: "Note inline citation Reader after scrolling", from: app)
 #endif
     }
 

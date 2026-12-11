@@ -98,6 +98,7 @@ struct ChapterHTMLReaderView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.evidenceReaderOpening) private var opening
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.isCitationReader) private var isCitationReader
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isBrowserTabActive) private var isBrowserTabActive
     @Environment(\.scenePhase) private var scenePhase
@@ -363,6 +364,16 @@ struct ChapterHTMLReaderView: View {
                 } else if hasActivatedHTMLReader {
                     htmlReader(chapterURL: chapterURL, readAccessURL: readAccessURL)
                         .codeNavigationTopScrollEdge()
+                        .overlay(alignment: .top) {
+                            if isCitationReader {
+                                // The chapter's WebKit fallback clips at the content edge below the toolbar.
+                                LinearGradient(colors: [pageBackgroundColor, pageBackgroundColor.opacity(0)],
+                                    startPoint: .top, endPoint: .bottom)
+                                .frame(height: CodeScreenMetrics.toolbarButtonSize)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                            }
+                        }
                 } else {
                     chapterLoadingShell
                 }

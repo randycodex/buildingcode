@@ -608,12 +608,14 @@ private struct ResearchSessionView: View {
         let id = UUID()
         let route: SearchReaderRoute
         var excerpts: [String] = []
+        var isInline = false
     }
 
     private struct CitationPreview: Identifiable {
         let id: UUID
         let prepared: PreparedSearchReaderDestination
         let excerpts: [String]
+        let isInline: Bool
     }
 
     private struct CitationSourcePrompt {
@@ -638,6 +640,7 @@ private struct ResearchSessionView: View {
             .sheet(item: $citationPreview) { preview in
                 PreparedPassagePreview(prepared: preview.prepared, library: library, selectedExcerpts: preview.excerpts,
                     onClose: { citationPreview = nil })
+                    .environment(\.isCitationReader, preview.isInline)
             }
             .alert("Enable this code source?", isPresented: Binding(
                 get: { citationSourcePrompt != nil },
@@ -1613,7 +1616,8 @@ private struct ResearchSessionView: View {
                 let passage = source.passageText.trimmingCharacters(in: .whitespacesAndNewlines)
                 citationRequest = CitationRequest(
                     route: SearchReaderRoute(sectionID: sectionID, sourceVersion: source.sourceLibraryVersion),
-                    excerpts: passage.isEmpty ? [] : [source.passageText]
+                    excerpts: passage.isEmpty ? [] : [source.passageText],
+                    isInline: true
                 )
             } catch {
                 if inlineCitationRequestID == requestID, isCurrent(identity), library.selectedTab == .research {
@@ -1636,7 +1640,8 @@ private struct ResearchSessionView: View {
             let preview = try await library.prepareResearchCitation(request.route)
             guard isCurrentRequest() else { return }
             preview.library.synchronizeIndependentReaderSession(from: library)
-            citationPreview = CitationPreview(id: request.id, prepared: preview, excerpts: request.excerpts)
+            citationPreview = CitationPreview(id: request.id, prepared: preview, excerpts: request.excerpts,
+                isInline: request.isInline)
         } catch PreparedSearchReaderDestination.PreparationError.requiresEnable(let target) {
             guard isCurrentRequest() else { return }
             citationSourcePrompt = CitationSourcePrompt(request: request, target: target, context: context)

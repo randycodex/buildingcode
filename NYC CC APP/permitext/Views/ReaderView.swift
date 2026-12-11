@@ -77,6 +77,7 @@ struct ReaderView: View {
 
     @Environment(\.evidenceReaderOpening) private var opening
     @Environment(\.usesFloatingPassageSurface) private var usesFloatingPassageSurface
+    @Environment(\.isCitationReader) private var isCitationReader
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var pendingSourceEnable: ActiveCodeSourceNavigationTarget?
@@ -203,7 +204,7 @@ struct ReaderView: View {
             if isSavedEvidencePreview {
                 scroll
             } else {
-                scroll.codeNavigationTopScrollEdge(hidesEffect: usesFloatingPassageSurface)
+                scroll.codeNavigationTopScrollEdge(hidesEffect: usesFloatingPassageSurface && !isCitationReader)
             }
         }
         .navigationTitle(navigationTitle)
