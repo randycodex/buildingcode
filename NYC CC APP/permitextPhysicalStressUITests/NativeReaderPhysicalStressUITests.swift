@@ -6707,12 +6707,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.buttons["main-tab-search"].tap()
         let codes = app.textFields["Search codes"]
         XCTAssertTrue(codes.waitForExistence(timeout: 10))
-        let scope = app.segmentedControls["search-domain"]
-        XCTAssertTrue(scope.waitForExistence(timeout: 10))
+        let codesScope = app.buttons["search-domain-leading"]
+        let projectScope = app.buttons["search-domain-trailing"]
+        XCTAssertTrue(codesScope.waitForExistence(timeout: 10))
+        XCTAssertTrue(codesScope.isSelected)
         let codesFrame = codes.frame
-        scope.buttons["Project"].tap()
+        projectScope.tap()
         let field = app.textFields["project-search-input"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(projectScope.isSelected)
         XCTAssertEqual(field.frame.minX, codesFrame.minX, accuracy: 1)
         XCTAssertEqual(field.frame.minY, codesFrame.minY, accuracy: 1)
         XCTAssertEqual(field.frame.width, codesFrame.width, accuracy: 1)
@@ -6723,7 +6726,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let evidence = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                                        "project-search-evidence-", "101.1")).firstMatch
         XCTAssertTrue(evidence.waitForExistence(timeout: 15), "Project results should appear while typing.")
-        scope.buttons["Codes"].tap()
+        codesScope.tap()
         XCTAssertTrue(codes.waitForExistence(timeout: 10))
         XCTAssertEqual(codes.value as? String, "101.1")
         let codeResults = app.buttons.matching(NSPredicate(format:
@@ -6731,15 +6734,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(codeResults.waitForExistence(timeout: 30), "Codes should search the shared query.")
         assertCompletedSearchEditionIsCollapsed(codeResults)
         codeResults.tap()
-        scope.buttons["Project"].tap()
+        keepScreenshot(named: "Glass Search scope switch with Codes selected", from: app)
+        projectScope.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertEqual(field.value as? String, "101.1")
         XCTAssertTrue(evidence.waitForExistence(timeout: 15))
         evidence.tap()
         XCTAssertTrue(passageHeading(for: "101.1", in: app).waitForExistence(timeout: 15))
         app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(scope.waitForExistence(timeout: 10))
-        scope.buttons["Codes"].tap()
+        XCTAssertTrue(codesScope.waitForExistence(timeout: 10))
+        codesScope.tap()
         XCTAssertTrue(codes.waitForExistence(timeout: 10))
         XCTAssertTrue((codeResults.value as? String)?.hasPrefix("Expanded") == true,
                       "Returning to the same results should keep the manual expansion.")

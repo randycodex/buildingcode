@@ -556,13 +556,11 @@ struct SearchView: View {
         VStack(spacing: 0) {
             let projectID = library.openProjectID.flatMap(library.backendProjectID(for:))
             if projectID != nil && library.hasProjectAccess {
-                Picker("Search in", selection: $searchesProject) {
-                    Text("Codes").tag(false)
-                    Text("Project").tag(true)
+                CodeGlassSectionPicker(title: "Search in", identifier: "search-domain",
+                                       selection: $searchesProject, leading: false, trailing: true) { project in
+                    project ? "Project" : "Codes"
                 }
-                .pickerStyle(.segmented)
                 .codeTabAlignedHorizontalPadding()
-                .accessibilityIdentifier("search-domain")
             }
             let showsProjectResults = searchesProject && projectID != nil && library.hasProjectAccess && library.activeProject != nil
             ZStack {

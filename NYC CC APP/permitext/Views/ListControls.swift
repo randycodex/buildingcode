@@ -312,12 +312,12 @@ struct CodeGlassSectionPicker<Selection: Hashable>: View {
     let label: (Selection) -> String
 
     @Environment(\.isEnabled) private var isEnabled
-    @ScaledMetric(relativeTo: .footnote) private var height = CodeScreenMetrics.sectionSelectorHeight
+    @ScaledMetric(relativeTo: .caption) private var height = CodeScreenMetrics.sectionSelectorHeight
 
     var body: some View {
         HStack(spacing: 0) {
-            segment(leading)
-            segment(trailing)
+            segment(leading, identifier: "\(identifier)-leading")
+            segment(trailing, identifier: "\(identifier)-trailing")
         }
         .codeGlassSegmentedTrack(leadingSelected: selection == leading)
         .opacity(isEnabled ? 1 : 0.5)
@@ -326,12 +326,12 @@ struct CodeGlassSectionPicker<Selection: Hashable>: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private func segment(_ value: Selection) -> some View {
+    private func segment(_ value: Selection, identifier: String) -> some View {
         Button {
             selection = value
         } label: {
             Text(label(value))
-                .font(.footnote.weight(selection == value ? .semibold : .regular))
+                .font(.caption.weight(.semibold))
                 .lineLimit(1)
                 .padding(.horizontal, 8)
                 .frame(maxWidth: .infinity)
@@ -339,6 +339,7 @@ struct CodeGlassSectionPicker<Selection: Hashable>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
         .accessibilityAddTraits(selection == value ? .isSelected : [])
     }
 }
