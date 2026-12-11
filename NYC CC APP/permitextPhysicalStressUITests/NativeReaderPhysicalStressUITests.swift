@@ -3693,6 +3693,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(composer.isHittable)
         XCTAssertFalse(app.textFields["Search codes"].exists)
         XCTAssertEqual(details.value as? String, "Expanded")
+        revealAboveComposer(details, swipingDown: true)
+        details.tap()
+        XCTAssertTrue(verificationNote.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(details.value as? String, "Collapsed")
+        XCTAssertTrue(details.isHittable)
     }
 
     func testAssistantSwipeDeleteOpensConfirmation() throws {

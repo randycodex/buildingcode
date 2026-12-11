@@ -3349,7 +3349,10 @@ private struct ResearchAnswerView: View {
             if showsSourcesAndDetails {
                 sourcesAndDetails
                     .id(detailsScrollID)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .move(edge: .top)),
+                        removal: .opacity
+                    ))
             }
         }
         .padding(.vertical, 4)
