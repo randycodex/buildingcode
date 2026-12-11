@@ -362,18 +362,13 @@ struct ChapterHTMLReaderView: View {
                         }
                     )
                 } else if hasActivatedHTMLReader {
-                    htmlReader(chapterURL: chapterURL, readAccessURL: readAccessURL)
-                        .codeNavigationTopScrollEdge()
-                        .overlay(alignment: .top) {
-                            if isCitationReader {
-                                // The chapter's WebKit fallback clips at the content edge below the toolbar.
-                                LinearGradient(colors: [pageBackgroundColor, pageBackgroundColor.opacity(0)],
-                                    startPoint: .top, endPoint: .bottom)
-                                .frame(height: CodeScreenMetrics.toolbarButtonSize)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                            }
-                        }
+                    if #available(iOS 26.0, *), isCitationReader {
+                        htmlReader(chapterURL: chapterURL, readAccessURL: readAccessURL)
+                            .ignoresSafeArea(.container, edges: .top)
+                    } else {
+                        htmlReader(chapterURL: chapterURL, readAccessURL: readAccessURL)
+                            .codeNavigationTopScrollEdge()
+                    }
                 } else {
                     chapterLoadingShell
                 }

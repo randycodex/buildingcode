@@ -226,6 +226,48 @@ struct ChapterHTMLResearchTarget: Hashable {
 
 private final class ChapterResearchWebView: WKWebView {
     var onResearchSelectionMenuAction: (() -> Void)?
+    var usesNavigationScrollEdge = false
+    private weak var navigationScrollOwner: UIViewController?
+    private weak var previousNavigationScrollView: UIScrollView?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            detachNavigationScrollEdge()
+        } else {
+            attachNavigationScrollEdge()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        attachNavigationScrollEdge()
+    }
+
+    private func attachNavigationScrollEdge() {
+        guard usesNavigationScrollEdge, window != nil, navigationScrollOwner == nil else { return }
+        var responder = next
+        while let current = responder {
+            if let controller = current as? UIViewController,
+               let destination = controller.navigationController?.topViewController,
+               let content = destination.viewIfLoaded, isDescendant(of: content) {
+                navigationScrollOwner = destination
+                previousNavigationScrollView = destination.contentScrollView(for: .top)
+                destination.setContentScrollView(scrollView, for: .top)
+                return
+            }
+            responder = current.next
+        }
+    }
+
+    func detachNavigationScrollEdge() {
+        if let owner = navigationScrollOwner, owner.contentScrollView(for: .top) === scrollView {
+            let previous = previousNavigationScrollView
+            owner.setContentScrollView(previous === scrollView ? nil : previous, for: .top)
+        }
+        navigationScrollOwner = nil
+        previousNavigationScrollView = nil
+    }
 
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
@@ -301,6 +343,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
 
     @Environment(\.readerControlsClearance) private var readerControlsClearance
     @Environment(\.isEvidenceReaderCard) private var isEvidenceReaderCard
+    @Environment(\.isCitationReader) private var isCitationReader
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     var definitionContext: ReaderDefinitionContext? = nil
     let chapterURL: URL
@@ -365,6 +408,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         webView.scrollView.showsVerticalScrollIndicator = false
         if #available(iOS 26.0, *) {
             webView.scrollView.topEdgeEffect.style = .soft
+            webView.usesNavigationScrollEdge = isCitationReader
         }
         webView.scrollView.isDirectionalLockEnabled = true
         webView.isOpaque = true
@@ -602,6 +646,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
         }
 
         func teardown(webView: WKWebView) {
+            (webView as? ChapterResearchWebView)?.detachNavigationScrollEdge()
             scrollCommandID = UUID()
             parent?.scrollCheckpoint.finishDocument()
             htmlLoadTask?.cancel()
