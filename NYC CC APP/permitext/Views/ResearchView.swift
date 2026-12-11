@@ -593,7 +593,7 @@ private struct ResearchSessionView: View {
     @State private var pendingFeedbackReport: PendingResearchFeedbackReport?
     @State private var pendingNotebookHandoff: ResearchNotebookHandoff?
     @State private var citationRequest: CitationRequest?
-    @State private var citationPreview: PreparedSearchReaderDestination?
+    @State private var citationPreview: CitationPreview?
     @State private var inlineCitationRequestID: UUID?
     @State private var citationSourcePrompt: CitationSourcePrompt?
     @State private var feedbackMessageID: String?
@@ -607,10 +607,17 @@ private struct ResearchSessionView: View {
     private struct CitationRequest: Identifiable {
         let id = UUID()
         let route: SearchReaderRoute
+        var excerpts: [String] = []
+    }
+
+    private struct CitationPreview: Identifiable {
+        let id: UUID
+        let prepared: PreparedSearchReaderDestination
+        let excerpts: [String]
     }
 
     private struct CitationSourcePrompt {
-        let route: SearchReaderRoute
+        let request: CitationRequest
         let target: ActiveCodeSourceNavigationTarget
         let context: CodeLibraryViewModel.CodeSourceNavigationContext
     }
@@ -628,8 +635,9 @@ private struct ResearchSessionView: View {
             .background {
                 TabBarReselectListener(selectedIconColor: nil, onReselect: researchTabReselectAction)
             }
-            .sheet(item: $citationPreview) { prepared in
-                PreparedPassagePreview(prepared: prepared, library: library, onClose: { citationPreview = nil })
+            .sheet(item: $citationPreview) { preview in
+                PreparedPassagePreview(prepared: preview.prepared, library: library, selectedExcerpts: preview.excerpts,
+                    onClose: { citationPreview = nil })
             }
             .alert("Enable this code source?", isPresented: Binding(
                 get: { citationSourcePrompt != nil },
@@ -638,7 +646,7 @@ private struct ResearchSessionView: View {
                 Button("Enable and open") {
                     guard isCurrentOwner,
                           library.enableCodeSourceForNavigation(source: prompt.target.source, context: prompt.context) else { return }
-                    citationRequest = CitationRequest(route: prompt.route)
+                    citationRequest = prompt.request
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { prompt in
@@ -1602,7 +1610,11 @@ private struct ResearchSessionView: View {
                     errorMessage = "The cited provision is not available in the installed code library."
                     return
                 }
-                citationRequest = CitationRequest(route: SearchReaderRoute(sectionID: sectionID, sourceVersion: source.sourceLibraryVersion))
+                let passage = source.passageText.trimmingCharacters(in: .whitespacesAndNewlines)
+                citationRequest = CitationRequest(
+                    route: SearchReaderRoute(sectionID: sectionID, sourceVersion: source.sourceLibraryVersion),
+                    excerpts: passage.isEmpty ? [] : [source.passageText]
+                )
             } catch {
                 if inlineCitationRequestID == requestID, isCurrent(identity), library.selectedTab == .research {
                     errorMessage = error.localizedDescription
@@ -1624,10 +1636,10 @@ private struct ResearchSessionView: View {
             let preview = try await library.prepareResearchCitation(request.route)
             guard isCurrentRequest() else { return }
             preview.library.synchronizeIndependentReaderSession(from: library)
-            citationPreview = preview
+            citationPreview = CitationPreview(id: request.id, prepared: preview, excerpts: request.excerpts)
         } catch PreparedSearchReaderDestination.PreparationError.requiresEnable(let target) {
             guard isCurrentRequest() else { return }
-            citationSourcePrompt = CitationSourcePrompt(route: request.route, target: target, context: context)
+            citationSourcePrompt = CitationSourcePrompt(request: request, target: target, context: context)
         } catch is CancellationError {
         } catch {
             if isCurrentRequest() { errorMessage = error.localizedDescription }

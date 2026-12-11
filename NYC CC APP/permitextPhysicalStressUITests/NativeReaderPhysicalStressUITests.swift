@@ -1139,6 +1139,42 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testAssistantConversationInlineCitationOpensCitedPassage() throws {
+#if !DEBUG
+        throw XCTSkip("Assistant inline citations use an isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-assistant-notes-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 10))
+        project.tap()
+        app.buttons["main-tab-research"].tap()
+        let newConversation = app.buttons["New conversation"]
+        XCTAssertTrue(newConversation.waitForExistence(timeout: 15))
+        newConversation.tap()
+        let composer = element(in: app, identifier: "research-composer")
+        XCTAssertTrue(composer.waitForExistence(timeout: 15))
+        composer.tap()
+        composer.typeText("Show the source in Assistant")
+        app.buttons["Send message"].tap()
+        let disclosure = app.buttons["Continue to Assistant"]
+        if disclosure.waitForExistence(timeout: 3) { disclosure.tap() }
+
+        let citation = app.links["[S1]"]
+        XCTAssertTrue(citation.waitForExistence(timeout: 15), "The answer should expose its inline source as a link.")
+        reveal(citation, in: app)
+        citation.tap()
+        XCTAssertTrue(app.staticTexts["passage-section-title"].waitForExistence(timeout: 20))
+        XCTAssertEqual(app.staticTexts["passage-section-title"].label, "101.1 Title.")
+        let citedPassage = app.staticTexts["This code shall be known as the New York city building code."]
+        XCTAssertTrue(citedPassage.exists, "The preview should show the passage saved with the answer.")
+#endif
+    }
+
     func testAssistantAnswerOpensNoteAndReturnsToConversation() throws {
 #if !DEBUG
         throw XCTSkip("Assistant-to-Notes acceptance uses the isolated Debug fixture.")

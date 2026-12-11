@@ -1942,11 +1942,13 @@ private struct ReaderHandoffMenu: View {
 struct PreparedPassagePreview: View {
     let prepared: PreparedSearchReaderDestination
     let library: CodeLibraryViewModel
+    let selectedExcerpts: [String]
     let onClose: () -> Void
 
     var body: some View {
         NavigationStack {
-            SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library, showsDetail: true)
+            SearchChapterReaderDestination(prepared: prepared, sharedLibrary: library, showsDetail: true,
+                selectedExcerpts: selectedExcerpts)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         ReaderHandoffMenu { handoff(to: $0) }
@@ -2258,10 +2260,13 @@ private struct SearchChapterReaderDestination: View {
     let passage: ReaderView.PreparedPassage?
     let fireSubsection: NativeFireCodeSubsection?
     let showsDetail: Bool
+    let selectedExcerpts: [String]
 
-    init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false) {
+    init(prepared: PreparedSearchReaderDestination, sharedLibrary: CodeLibraryViewModel, showsDetail: Bool = false,
+         selectedExcerpts: [String] = []) {
         isSharedCitation = prepared.isSharedCitation
         self.showsDetail = showsDetail
+        self.selectedExcerpts = selectedExcerpts
         self.sharedLibrary = sharedLibrary
         self.chapter = prepared.chapter
         self.initialSection = showsDetail ? prepared.section : prepared.chapterOpeningSection
@@ -2283,6 +2288,7 @@ private struct SearchChapterReaderDestination: View {
                     codeVersion: library.selectedVersion?.codeVersion,
                     usesCompactSourceHeader: true,
                     showsSearchPassageHeading: true,
+                    selectedExcerpts: selectedExcerpts,
                     fireSubsection: fireSubsection,
                     preparedPassage: verifiedPassage
                 )
