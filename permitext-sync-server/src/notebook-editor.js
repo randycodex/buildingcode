@@ -18,6 +18,7 @@ import { TableHandlesExtension } from '@blocknote/core/extensions';
 import { TextSelection } from "@tiptap/pm/state";
 import { addColumnAfter, addRowAfter, deleteColumn, deleteRow, selectedRect } from "@tiptap/pm/tables";
 import { notebookTablePasteHTML } from "../public/notebook-html-paste.js";
+import { notebookAnswerReturn } from "./notebook-answer-return.js";
 import {
   notebookBlocksWithTableHeights,
   notebookTableResize,
@@ -635,7 +636,7 @@ function PermitextNotebookEditor({ options, controllerRef }) {
   );
   const editor = useCreateBlockNote({
     schema: permitextNotebookSchema,
-    extensions: [notebookTableResize],
+    extensions: [notebookTableResize, notebookAnswerReturn()],
     dictionary: { ...en, placeholders: { ...en.placeholders, default: "", emptyDocument: "" } },
     domAttributes: {
       editor: { "aria-label": options.ariaLabel || "Note body", "aria-multiline": "true" }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { blockNoteBlocksFromNotebookDocument } from '../src/notebook-schema.js';
 import { validateNotebookDocument, renderNotebookDocumentHTML } from '../notebook-contract.mjs';
-import { notebookFontSize, notebookFontSizes, notebookLineSpacings, notebookTextColor, notebookTextColors } from '../public/notebook-styles.js';
+import { notebookFontSize, notebookFontSizes, notebookHighlightColor, notebookHighlightColors, notebookLineSpacings, notebookTextColor, notebookTextColors } from '../public/notebook-styles.js';
 import { notebookBlocksWithTableHeights, restoreNotebookTableHeights } from '../src/notebook-table-resize.js';
 
 // Reusing the editor must preserve authored structure and reference identity.
@@ -35,7 +35,7 @@ const vm = await import('node:vm');
 const editorSource = await readFile(new URL('../src/notebook-editor.js',import.meta.url),'utf8');
 // BlockNote passes its render context through `this`; custom paragraph props
 // must preserve it in both the editable view and clipboard/export rendering.
-const specsSource = editorSource.slice(editorSource.indexOf('const notebookBlockSpecs ='),editorSource.indexOf('// Keep the normal color parser'));
+const specsSource = editorSource.slice(editorSource.indexOf('const notebookBlockSpecs ='),editorSource.indexOf('const notebookBackgroundColor ='));
 const renderContext = {blockContentDOMAttributes:{class:'authored'},renderType:'nodeView'};
 let inheritedRenderContext;
 const baseSpec = {config:{propSchema:{}},implementation:{
@@ -72,7 +72,7 @@ const editor = {
 const hookState = [], hookRefs = [];
 let stateIndex = 0, refIndex = 0;
 const context = vm.createContext({
-  notebookFontSize,notebookFontSizes,notebookLineSpacings,notebookTextColor,notebookTextColors,
+  notebookFontSize,notebookFontSizes,notebookHighlightColor,notebookHighlightColors,notebookLineSpacings,notebookTextColor,notebookTextColors,
   notebookBlocksWithTableHeights,restoreNotebookTableHeights,
   getComputedStyle:()=>({fontSize:'13.3333px'}),
   URL, Menu:{Target:'menu-target',Dropdown:'menu-dropdown',Item:'menu-item'},

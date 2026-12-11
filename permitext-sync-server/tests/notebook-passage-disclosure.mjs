@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {Schema} from '@tiptap/pm/model';
+import {TextSelection} from '@tiptap/pm/state';
 import {notebookReferenceKinds} from '../src/notebook-schema.js';
+import {notebookAnswerReturn} from '../src/notebook-answer-return.js';
 import {notebookPassageGroups,createNotebookPassageDisclosure} from '../public/notebook-passage-disclosure.js';
 
 const header=id=>({id:`header-${id}`,type:'paragraph',content:[{type:'permitextReference',props:{referenceKind:'selectedPassage',referenceID:id,label:`Section ${id}`}}]});
@@ -19,6 +22,49 @@ assert.deepEqual([...notebookPassageGroups(savedAnswer)], [
   ['answer-block:assistant-answer-one', ['assistant-answer-one:0','assistant-answer-one:1']],
   ['answer-block:assistant-answer-two', ['assistant-answer-two:0']]
 ], 'Each captured answer folds separately without hiding other writing or a legacy link.');
+
+const schema = new Schema({nodes: {
+  doc: {content: 'paragraph+'}, paragraph: {content: 'inline*'},
+  text: {group: 'inline'}, answerLink: {group: 'inline', inline: true, atom: true}
+}});
+const headingDocument = schema.node('doc', null, [schema.node('paragraph', null, [schema.node('answerLink')])]);
+const afterTitle = TextSelection.create(headingDocument, 2);
+const editingView = {editable:true, state:{selection:afterTitle}};
+const blocks = structuredClone(savedAnswer.document);
+const editor = {
+  document: blocks,
+  getTextCursorPosition: () => ({block:blocks[0]}),
+  getParentBlock: () => undefined,
+  transact: operation => operation(),
+  insertBlocks: (insertions, anchor, position) => {
+    assert.equal(position, 'after');
+    assert.equal(anchor.id, 'assistant-answer-one:1');
+    assert.deepEqual(insertions, [{type:'paragraph', content:[]}]);
+    const inserted = {...insertions[0], id:'new-paragraph'};
+    blocks.splice(blocks.indexOf(anchor) + 1, 0, inserted);
+    return [inserted];
+  },
+  setTextCursorPosition: (block, end) => {
+    assert.equal(block.id, 'new-paragraph');
+    assert.equal(end, 'start');
+  }
+};
+const returnHandlers = notebookAnswerReturn()({editor}).prosemirrorPlugins[0].props.handleDOMEvents;
+for (const [handler, input] of [
+  ['keydown', {key:'Enter'}],
+  ['beforeinput', {inputType:'insertParagraph'}]
+]) {
+  let prevented = false;
+  assert.equal(returnHandlers[handler](editingView, {...input, cancelable:true, preventDefault:() => { prevented = true; }}), true);
+  assert.equal(prevented, true);
+  assert.equal(blocks[4].id, 'new-paragraph');
+  assert.equal(blocks[5].id, 'assistant-answer-two');
+  blocks.splice(4, 1);
+}
+editingView.state.selection = TextSelection.create(headingDocument, 1);
+assert.equal(returnHandlers.keydown(editingView, {key:'Enter', cancelable:true}), false, 'Return before the title keeps its normal behavior.');
+assert.deepEqual(blocks, savedAnswer.document);
+
 let document={document:[header('a'),text('body-a','Captured A'),text('comment','My own comments'),text('duplicate','Captured A'),header('b'),text('body-b','Captured B')]};
 const links=[{id:'a',passages:[{exact:'Captured A'}]},{id:'b',passages:[{exact:'Captured B'}]}];
 const before=JSON.stringify(document);
@@ -169,4 +215,4 @@ listeners.click(event(false,undefined,ref('missing')));
 listeners.click(event(false,undefined,ref('a','canonicalSection')));
 assert.deepEqual(calls.slice(-4),['source','source','source','source'],'The source control and references without copied text still open Reader.');
 context.editorRenderSequence++;listeners.click(event(false));assert.equal(calls.length,8,'A stale Note cannot toggle or navigate.');
-console.log('Passage citations passed: multi-block disclosure, keyboard, source navigation, code colors, and content preservation.');
+console.log('Notebook citations passed: multi-block disclosure, Return after linked answers, keyboard, source navigation, code colors, and content preservation.');

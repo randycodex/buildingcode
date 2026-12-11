@@ -3,13 +3,23 @@ import { notebookPassageBodyText } from "./notebook-passage-blocks.js?v=10";
 
 let nextScope = 0;
 const answerGroupKey = id => `answer-block:${id}`;
+const references = block => (Array.isArray(block.content) ? block.content : []).filter(node => node.type === "permitextReference");
+const hasReference = block => references(block).length || (block.children || []).some(hasReference);
+
+export function notebookAnswerBodyBlocks(blocks, headingIndex) {
+  const heading = blocks[headingIndex];
+  if (!heading?.id?.startsWith("assistant-answer-")) return [];
+  const body = [];
+  for (let index = headingIndex + 1; index < blocks.length && !hasReference(blocks[index]); index++) {
+    if (blocks[index].id?.startsWith(`${heading.id}:`)) body.push(blocks[index]);
+  }
+  return body;
+}
 
 export function notebookPassageGroups(document, evidenceLinks = [], previous = new Map()) {
   const links = new Map(evidenceLinks.map(link => [link.id, link]));
   const groups = new Map();
   const normalized = text => String(text || "").replace(/\s+/g, " ").trim();
-  const references = block => (Array.isArray(block.content) ? block.content : []).filter(node => node.type === "permitextReference");
-  const hasReference = block => references(block).length || (block.children || []).some(hasReference);
   const blockText = block => normalized([
     block.type === "table"
       ? (block.content?.rows || []).flatMap(row => row.cells.map(cell => notebookInlineText(notebookCellContent(cell)))).join(" ")
@@ -20,10 +30,7 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
     for (const node of references(block)) {
       const reference = node.props;
       if (reference?.referenceKind === "researchAnswer" && block.id?.startsWith("assistant-answer-")) {
-        const ids = [];
-        for (let start = index + 1; start < blocks.length && !hasReference(blocks[start]); start++) {
-          if (blocks[start].id?.startsWith(`${block.id}:`)) ids.push(blocks[start].id);
-        }
+        const ids = notebookAnswerBodyBlocks(blocks, index).map(body => body.id);
         if (ids.length) groups.set(answerGroupKey(block.id), ids);
         continue;
       }
