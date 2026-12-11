@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-note-passage-motion-v2798";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-assistant-note-handoff-v2799";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -29,8 +29,8 @@ import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComp
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
 import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=21';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
-import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=9";
-import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=6";
+import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=10";
+import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.js?v=7";
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
@@ -112,7 +112,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261210-note-passage-motion-v2798";
+} from "./settings-copy.js?v=20261210-assistant-note-handoff-v2799";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261210-note-passage-motion-v2798";
+} from "./offline-storage.js?v=20261210-assistant-note-handoff-v2799";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -391,7 +391,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261208-dependency-updates-v16";
+const notebookClientVersion = "20261210-assistant-note-handoff-v17";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -8349,7 +8349,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261210-note-passage-motion-v2798");
+  return import("/web/account-verification-assets/account-verification.js?v=20261210-assistant-note-handoff-v2799");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -27621,6 +27621,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
     });
     const previousView=panel._researchV2View;
     view = createResearchV2View({ conversation,canEditLatestQuestion:availability.canEditLatestQuestion===true,revealAnswerID:retained.revealAnswerID,historyManagement,
+      renderAnswerActions:message=>conversation ? renderResearchNotebookHandoff(conversation,message) : null,
       presentation:previousView?.capturePresentation?.(),
       historyGroups:researchConversationHistoryGroups,historyTitle:researchConversationTitle,
       railWidthStore:{read:()=>localStorage.getItem(railWidthKey),write:width=>{if(ownsPanel())localStorage.setItem(railWidthKey,String(width));}},
@@ -27648,6 +27649,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
         const result=await postResearch("/research/conversations/rename",{conversationID:item.id,title});
         if(!ownsPanel())return null;
         const updated={...result.conversation,messageCount:result.conversation.messages?.length||0};
+        notebookColumnMounts.forEach(mount=>mount.updateAnswerTitle(updated));
         listed.conversations=listed.conversations.map(row=>row.id===updated.id?updated:row);
         researchConversationList=researchConversationList.map(row=>row.id===updated.id?updated:row);
         readResearchConversationList.invalidate();researchHistoryPageReaders.forEach(read=>read.invalidate());
@@ -28435,6 +28437,7 @@ async function renderLegacyResearch(paneID = "utility:analysis") {
                 title: nextTitle
               });
               conversation = { ...conversation, ...payload.conversation };
+              notebookColumnMounts.forEach(mount=>mount.updateAnswerTitle(conversation));
               researchConversationList = researchConversationList.map((item) =>
                 item.id === conversation.id ? { ...item, ...conversation } : item
               );
@@ -29309,12 +29312,12 @@ function syncResearchNoteControls() {
   }
 }
 
-async function chooseResearchNoteDestination(project, container, current, {message = 'Choose the note for this research.'} = {}) {
+async function chooseResearchNoteDestination(project, container, current, {message = 'Choose the note for this research.', offerChoices = false} = {}) {
   if (!current()) return null;
   const projectID = researchProjectID(project);
   if (project.sharedRole === 'viewer') throw new Error("This Project's Notes are read-only.");
   const column = selectedResearchNoteColumn(projectID);
-  if (column) {
+  if (column && !offerChoices) {
     const paneID = notebookColumnPaneID(column);
     const mount = notebookColumnMounts.get(paneID);
     const target = mount?.insertionTarget?.();
@@ -29360,7 +29363,7 @@ function notebookContainsEvidenceCapture(document, links, capture) {
 }
 
 async function appendResearchReferenceToNote(project, destination, reference, mutationID, identity, current,
-  {evidenceLink = null, additionalEvidenceLinks = [], blocks = null, comments = [], deduplicate = false, result = null} = {}) {
+  {evidenceLink = null, additionalEvidenceLinks = [], blocks = null, comments = [], deduplicate = false, result = null, sync = false} = {}) {
   const projectID = researchProjectID(project);
   const openMount = destination.kind === 'open' ? destination.mount
     : [...notebookColumnMounts.values()].find(mount => mount.panel.dataset.projectId === projectID && mount.activeCardID() === destination.card.id);
@@ -29376,6 +29379,7 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
     }
     if (!current()) return null;
     const inserted = await openMount.insertLinkedReference(target.id, reference, evidenceLink, comments, blocks, {deduplicate, additionalEvidenceLinks});
+    if (sync && !await openMount.syncDraft()) throw new Error('The Note has an unsynced draft. Reconnect or resolve the draft before retrying.');
     if (result) result.alreadyAdded = inserted === false;
     return {...target,title:target.title || 'Untitled Note'};
   }
@@ -29389,12 +29393,14 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
   if (!current()) return null;
   if (card.archivedAt || card.deletedAt) throw new Error('This Note is archived or deleted. Choose another Note.');
   if (!Array.isArray(card.document?.document)) throw new Error('Open this Note to review its document before adding material.');
+  const captured = notebookReferenceBlocks(reference, evidenceLink?.passages, comments, blocks);
+  if (captured[0].id && card.document.document.some(block => block.id === captured[0].id)) return card;
   if (deduplicate && notebookContainsEvidenceCapture(card.document, card.evidenceLinks || [], evidenceLink)) {
     if (result) result.alreadyAdded = true;
     return card;
   }
   const document = structuredClone(card.document);
-  document.document.push(...notebookReferenceBlocks(reference, evidenceLink?.passages, comments, blocks));
+  document.document.push(...captured);
   const payload = await postResearch('/notebook/cards/save', {...card,projectID,cardID:card.id, expectedVersion:card.version,
     clientMutationID:mutationID, document, evidenceLinks:evidenceLink ? [...(card.evidenceLinks || []), evidenceLink, ...additionalEvidenceLinks] : card.evidenceLinks});
   requireCurrentAccountRequest(identity);
@@ -29404,147 +29410,92 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
   return payload.card;
 }
 
+function researchAnswerNoteBlocks(answer, question, headingID) {
+  const sections = [researchAnswerNarrativeText(answer, question), answer.codeBasis?.disclosure, answer.codeBasis?.limitation];
+  const addList = (title, items) => {
+    const lines = researchDisplayList(items);
+    if (lines.length) sections.push(title + "\n" + lines.map(line => "• " + line).join("\n"));
+  };
+  addList("Corpus basis", researchCorpusMetadataLines(answer.codeBasis));
+  addList("Assumptions", answer.assumptions);
+  addList("Missing Project facts", answer.missingFacts);
+  addList("Limitations", answer.evidenceLimitations);
+  addList("Follow-up questions", answer.followUpQuestions);
+  addList("Additional evidence needed", answer.additionalEvidenceNeeded);
+  addList("Citations", (answer.citations || []).map(citation =>
+    [citation.corpusLabel, citation.codePrefix, citation.sectionNumber, citation.title, citation.codeEdition, citation.relevance]
+      .filter(Boolean).join(" · ")));
+  sections.push(researchDisplayText(answer.disclaimer), "AI assisted answer. Verify text.");
+  return sections.filter(Boolean).join("\n\n").split(/\r?\n\s*\r?\n/).filter(Boolean).map((text, index) => ({
+    id: headingID + ":" + index,
+    type: "paragraph",
+    content: [{type:"text",text,styles:{}}]
+  }));
+}
+
 function renderResearchNotebookHandoff(conversation, message) {
-  if (!message.id || !message.answer || researchAnswerHasVerificationRecovery(message.answer) || !hasCapability("notebook")) return null;
-  const region = document.createElement("div");
-  region.className = "research-notebook-handoff";
-  const projects = researchProjects();
-  const select = document.createElement("select");
-  select.setAttribute("aria-label", "Project for this Assistant answer");
-  const projectID = String(conversation.primaryProjectID || "");
-  const choices = projectID ? projects.filter((project) => researchProjectID(project) === projectID) : projects;
-  choices.forEach((project) => {
-    const option = document.createElement("option"); option.value = researchProjectID(project);
-    option.textContent = readableProjectName(project); select.append(option);
-  });
-  select.hidden = Boolean(projectID);
+  const project = workspacePrivatePresentationAllowed() ? workspaceProject() : null;
+  if (!project || !conversation.id || !message.id || !message.answer ||
+      researchAnswerHasVerificationRecovery(message.answer) || !hasCapability("notebook")) return null;
+  const projectID = researchProjectID(project);
+  if (!projectID || project.sharedRole === "viewer") return null;
+
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "ghost-button";
-  button.dataset.noteDestination = 'text';
-  const updateDestinationLabel = () => {
-    if (!button.dataset.noteDestination) return;
-    button.dataset.noteDestinationProject = select.value || projectID;
-    setResearchNoteActionLabel(button, workingResearchNote(button.dataset.noteDestinationProject));
-  };
-  select.addEventListener('change', updateDestinationLabel);
-  updateDestinationLabel();
-  let selectedExcerpt = '';
-  button.addEventListener('pointerdown', () => {
-    selectedExcerpt = '';
-    const selection = window.getSelection();
-    const answer = region.closest('.rv2-answer, .research-message.is-assistant');
-    if (!answer || !selection?.rangeCount || selection.isCollapsed) return;
-    const range = selection.getRangeAt(0);
-    if (answer.contains(range.startContainer) && answer.contains(range.endContainer) && !region.contains(range.startContainer)) {
-      selectedExcerpt = selection.toString().trim().slice(0, 20000);
-    }
-  });
-  button.disabled = !choices.length;
-  if (!choices.length) button.title = "Create or restore a Project to keep this Research reference in Notebook.";
-  const mutationID = `research-reference:${crypto.randomUUID()}`;
-  let savedCard = null;
-  let savedDestinationMount = null;
+  button.className = "rv2-text-action research-notebook-handoff";
+  button.textContent = "Add to Note";
+  const mutations = new Map();
   button.addEventListener("click", async () => {
-    const requestIdentity = captureAccountRequest();
-    const originPaneID = region.closest(".workspace-panel")?.dataset.paneId;
-    const originWorkspaceID = activeWorkspaceID;
-    const originWorkflowGeneration = state.workflowNavigationGeneration || 0;
-    const originIsCurrent = () => isCurrentAccountRequest(requestIdentity) && region.isConnected &&
-      activeWorkspaceID === originWorkspaceID &&
-      originWorkflowGeneration === (state.workflowNavigationGeneration || 0);
-    const project = choices.find((item) => researchProjectID(item) === select.value);
-    if (!project) return;
-    const fullQuestion = researchAnswerQuestion(conversation, message);
-    const title = generatedNoteTitle(fullQuestion, 'Assistant answer');
-    if (!originIsCurrent()) return;
+    const identity = captureAccountRequest();
+    const workspaceID = activeWorkspaceID;
+    const navigation = state.workflowNavigationGeneration || 0;
+    const current = () => isCurrentAccountRequest(identity) && button.isConnected &&
+      activeWorkspaceID === workspaceID && navigation === (state.workflowNavigationGeneration || 0) &&
+      workspacePrivatePresentationAllowed() && researchProjectID(workspaceProject()) === projectID;
+    if (!current()) return;
     button.disabled = true;
-    select.disabled = true;
     try {
-      if (!savedCard) {
-        const destination = await chooseResearchNoteDestination(project, region, originIsCurrent);
-        if (!destination || !originIsCurrent()) return;
-        if (destination.kind !== "new") {
-          savedCard = await appendResearchReferenceToNote(project, destination, {
-            referenceKind: "researchAnswer", referenceID: message.id, label: `Research: ${fullQuestion}`
-          }, mutationID, requestIdentity, originIsCurrent, {blocks:selectedExcerpt ?
-            [{type:'paragraph',content:[{type:'text',text:selectedExcerpt,styles:{}}]}] : null});
-          if (savedCard && originIsCurrent()) rememberWorkingResearchNote(researchProjectID(project), savedCard,
-            {kind:'conversation',conversationID:conversation.id});
-          if (savedCard && destination.kind === "open") savedDestinationMount = destination.mount;
-          if (savedCard && originIsCurrent()) {
-            delete button.dataset.noteDestination;
-            button.textContent = `Open Note: ${savedCard.title || "Untitled Note"}`;
-            button.setAttribute("aria-label", button.textContent);
-            button.title = `Added to ${savedCard.title || "Untitled Note"}`;
-          }
-          return;
-        }
-        if (navigator.onLine === false) throw new Error("Reconnect to create this Note. The saved Research answer remains available.");
+      const destination = await chooseResearchNoteDestination(project, button.closest(".workspace-panel") || button.parentElement, current,
+        {offerChoices:true, message:"Choose a Note for this answer."});
+      if (!destination || !current()) return;
+      if (navigator.onLine === false) throw new Error("Reconnect to save this answer to Notes.");
+
+      const key = destination.kind === "new" ? "new" : destination.card.id;
+      if (!mutations.has(key)) mutations.set(key, crypto.randomUUID());
+      const id = mutations.get(key);
+      const mutationID = "research-reference:" + id;
+      const question = researchAnswerQuestion(conversation, message);
+      const title = researchConversationTitle(conversation, question || "Assistant answer");
+      const reference = {referenceKind:"researchAnswer", referenceID:message.id, conversationID:conversation.id, label:title};
+      const blocks = researchAnswerNoteBlocks(message.answer, question, "assistant-answer-" + id);
+      let savedCard;
+      if (destination.kind === "new") {
         const document = emptyNotebookDocument();
-        document.document = [{ type: "paragraph", content: [{ type: "permitextReference", props: {
-          referenceKind: "researchAnswer", referenceID: message.id, label: `Research: ${fullQuestion}`
-        } }] }];
-        if (selectedExcerpt) document.document.push({type:'paragraph',content:[{type:'text',text:selectedExcerpt,styles:{}}]});
-        const payload = await postResearch("/notebook/cards/save", { projectID: researchProjectID(project),
-          clientMutationID: mutationID, expectedVersion: 0, cardType: "finding", title, document, evidenceLinks: [] });
-        requireCurrentAccountRequest(requestIdentity);
+        document.document = notebookReferenceBlocks(reference, [], [], blocks);
+        const payload = await postResearch("/notebook/cards/save", {
+          projectID, clientMutationID:mutationID, expectedVersion:0, cardType:"finding",
+          title:generatedNoteTitle(title, "Assistant answer", 160), document, evidenceLinks:[]
+        });
+        requireCurrentAccountRequest(identity);
         savedCard = payload.card;
-        await saveNotebookCardSnapshot(requestIdentity.userID, researchProjectID(project), savedCard);
-        requireCurrentAccountRequest(requestIdentity);
-        publishSavedNotebookCard(researchProjectID(project), savedCard);
-        // Saving a reference does not change the current view or pane membership.
-        // A second, explicitly labelled action opens it beside Research.
-        if (originIsCurrent()) {
-          rememberWorkingResearchNote(researchProjectID(project),savedCard,{kind:'conversation',conversationID:conversation.id});
-          delete button.dataset.noteDestination;
-          button.textContent = `Open Note: ${savedCard.title || "Untitled Note"}`;
-            button.setAttribute("aria-label", button.textContent);
-        }
-        return;
+        await saveNotebookCardSnapshot(identity.userID, projectID, savedCard);
+        requireCurrentAccountRequest(identity);
+        publishSavedNotebookCard(projectID, savedCard);
+      } else {
+        savedCard = await appendResearchReferenceToNote(project, destination, reference, mutationID, identity, current, {blocks, sync:true});
       }
-      requireCurrentAccountRequest(requestIdentity);
-      if (!originIsCurrent()) return;
-      if (savedDestinationMount?.panel?.isConnected &&
-          savedDestinationMount.insertionTarget?.()?.identity === savedCard.identity) {
-        scrollPaneIntoView(savedDestinationMount.panel.dataset.paneId);
-        return;
-      }
-      pendingNotebookCardByProject.set(researchProjectID(project), savedCard.id);
-      if (researchWorkspaceProjectID() !== researchProjectID(project)) {
-        reconcileProjectWorkspaces();
-        const target = workspaceRegistry.workspaces.find((item) => item.projectID === projectRecordID(project));
-        if (!target || !await switchWorkspace(target.id, { focus: false })) return;
-        requireCurrentAccountRequest(requestIdentity);
-      }
-      const destinationWorkspaceID = activeWorkspaceID;
-      const destinationWorkflowGeneration = state.workflowNavigationGeneration || 0;
-      const destinationIsCurrent = () => isCurrentAccountRequest(requestIdentity) &&
-        activeWorkspaceID === destinationWorkspaceID &&
-        destinationWorkflowGeneration === (state.workflowNavigationGeneration || 0);
-      if (originWorkspaceID === activeWorkspaceID) requestLinkedPanePlacement(originPaneID, paneIDForProjectNotebook(project));
-      if (!await openProjectNotebook(project)) return;
-      const mount = notebookMounts.get(researchProjectID(project));
-      const notebookID = mount?.panel?.dataset.paneId || paneIDForProjectNotebook(project);
-      if (!destinationIsCurrent() || !await whenWorkspacePaneReady(notebookID) || !destinationIsCurrent()) return;
-      await mount?.refreshCards?.();
-      if (!destinationIsCurrent()) return;
-      if (mount?.activeCardID?.() !== savedCard.id) await mount?.focusCard?.(savedCard.id);
-      if (mount?.activeCardID?.() === savedCard.id) pendingNotebookCardByProject.delete(researchProjectID(project));
-      button.textContent = `Open Note: ${savedCard.title || "Untitled Note"}`;
-            button.setAttribute("aria-label", button.textContent);
+
+      if (!savedCard || !current()) return;
+      mutations.delete(key);
+      rememberWorkingResearchNote(projectID, savedCard, {kind:"conversation", conversationID:conversation.id});
+      await openNotebookNoteColumn(project, savedCard);
     } catch (error) {
-      if (originIsCurrent()) await showWebNotice("Notebook handoff not completed", error.message);
+      if (current()) await showWebNotice("Note not updated", error.message);
     } finally {
-      if (savedCard && !originIsCurrent() && pendingNotebookCardByProject.get(researchProjectID(project)) === savedCard.id) {
-        pendingNotebookCardByProject.delete(researchProjectID(project));
-      }
-      if (isCurrentAccountRequest(requestIdentity)) { button.disabled = false; select.disabled = Boolean(savedCard); }
+      button.disabled = false;
     }
   });
-  region.append(select, button);
-
-  return region;
+  return button;
 }
 
 function renderResearchMessageCapture(conversation, message) {
@@ -29899,6 +29850,8 @@ async function renderResearchConversation(conversationID, options = {}) {
       const calculation = renderOccupantLoadCalculation(calculationSource, {conversationID, answerID: message.id, answer: message.answer, conversation});
       if (calculation) bubble.append(calculation);
     }
+    const notebookHandoff = renderResearchNotebookHandoff(conversation, message);
+    if (notebookHandoff) bubble.append(notebookHandoff);
     thread.append(bubble);
   });
   if (pendingProgress) {
@@ -31074,12 +31027,27 @@ async function openNotebookReference(project, foundation, reference, selectCard,
     return;
   }
   if (reference.referenceKind === "researchAnswer") {
-    const answer = notebookResearchAnswers(foundation)
-      .find((candidate) => candidate.id === reference.referenceID);
-    if (!answer?.conversationID) {
+    const conversationID = reference.conversationID || notebookResearchAnswers(foundation)
+      .find((candidate) => candidate.id === reference.referenceID)?.conversationID;
+    if (!conversationID) {
       throw new Error("This saved Research reference is unavailable. Reload the Project and try again.");
     }
-    await openResearchConversation(answer.conversationID, { anchorPaneID });
+    const identity = captureAccountRequest();
+    const workspaceID = activeWorkspaceID;
+    const generation = state.workflowNavigationGeneration || 0;
+    const conversation = await fetchAuthoritativeResearchConversation(conversationID);
+    if (!isCurrentAccountRequest(identity) || activeWorkspaceID !== workspaceID ||
+        (state.workflowNavigationGeneration || 0) !== generation) return;
+    if (!conversation) throw new Error("The Assistant conversation is unavailable.");
+    if (conversation.primaryProjectID && !researchConversationInWorkspace(conversation)) {
+      const targetProject = researchProjects().find(item => researchProjectID(item) === conversation.primaryProjectID);
+      reconcileProjectWorkspaces();
+      const target = targetProject && workspaceRegistry.workspaces.find(item => item.projectID === projectRecordID(targetProject));
+      if (!target || !await switchWorkspace(target.id, {focus:false})) throw new Error("The conversation’s Project is unavailable.");
+      requireCurrentAccountRequest(identity);
+    }
+    const focusAnswerID = conversation.messages?.some(message => message.id === reference.referenceID) ? reference.referenceID : undefined;
+    await openResearchConversation(conversationID, { conversation, focusAnswerID });
     return;
   }
   if (reference.referenceKind === "notebookCard") {
@@ -31398,6 +31366,7 @@ async function renderProjectNotebook(project, options = {}) {
   let refreshNotebookCards = async () => false;
   let refreshNotebookReferenceSources = async () => false;
   let refreshNotebookReportStatus = async () => false;
+  let refreshNotebookAnswerTitles = () => {};
   const notebookImageUploaded = (event) => {
     if (disposed || !isCurrentAccountRequest(requestIdentity) || event.detail?.accountUserID !== accountUserID || event.detail?.generation !== requestIdentity.generation || event.detail?.projectID !== projectID) return;
     editorMount?.replaceAssetURL?.(event.detail.localURL, event.detail.permanentURL);
@@ -31436,6 +31405,9 @@ async function renderProjectNotebook(project, options = {}) {
     },
     async refreshReferenceSources(options = {}) {
       return refreshNotebookReferenceSources(options);
+    },
+    updateAnswerTitle(conversation) {
+      refreshNotebookAnswerTitles(conversation);
     },
     async refreshCards(options = {}) {
       return refreshNotebookCards(options);
@@ -31949,6 +31921,10 @@ async function renderProjectNotebook(project, options = {}) {
       }
       const previousLinks = activeCard.evidenceLinks || [];
       if (deduplicate && notebookContainsEvidenceCapture(editorMount.getDocument(), previousLinks, evidenceLink)) return false;
+      if (reference.referenceKind === "researchAnswer" && sourceBlocks?.length) {
+        const headingID = notebookReferenceBlocks(reference, [], [], sourceBlocks)[0].id;
+        if (headingID && editorMount.getDocument().document.some(block => block.id === headingID)) return false;
+      }
       if (evidenceLink) activeCard.evidenceLinks = [...previousLinks, evidenceLink, ...additionalEvidenceLinks];
       try {
         if (editorMount.appendReference(reference, evidenceLink?.passages, comments, sourceBlocks) === false) throw new Error("The Note editor is still loading. Try again.");
@@ -32201,6 +32177,7 @@ async function renderProjectNotebook(project, options = {}) {
       editorRenderSequence += 1;
       const renderSequence = editorRenderSequence;
       refreshNotebookReferenceSources = async () => false;
+      refreshNotebookAnswerTitles = () => {};
       refreshNotebookReportStatus = async () => false;
       noteMenu.titleAction.replaceChildren();
       const replaceFocusedContent = (...children) => {
@@ -32437,14 +32414,42 @@ async function renderProjectNotebook(project, options = {}) {
       const editorElement = document.createElement("div");
       editorElement.className = "notebook-editor-surface";
       let focusedPassageDisclosure = null;
+      const answerTitles = new Map();
+      const answerTitleRequests = new Map();
+      const referenceIsCurrent = () => !disposed && isCurrentAccountRequest(requestIdentity) &&
+        renderSequence === editorRenderSequence && activeCard?.id === focusedCardID;
+      const referenceConversationID = element => element.dataset.conversationId || notebookResearchAnswers(foundation)
+        .find(answer => answer.id === element.dataset.referenceId)?.conversationID;
+      refreshNotebookAnswerTitles = (updatedConversation) => {
+        if (!referenceIsCurrent()) return;
+        if (updatedConversation) {
+          answerTitleRequests.delete(updatedConversation.id);
+          answerTitles.set(updatedConversation.id, researchConversationTitle(updatedConversation));
+          focusedPassageDisclosure?.refresh();
+          return;
+        }
+        for (const reference of editorElement.querySelectorAll('[data-permitext-reference][data-reference-kind="researchAnswer"]')) {
+          const id = referenceConversationID(reference);
+          if (!id || answerTitles.has(id) || answerTitleRequests.has(id)) continue;
+          const request = fetchAuthoritativeResearchConversation(id).then(conversation => {
+            if (referenceIsCurrent() && answerTitleRequests.get(id) === request && conversation?.id === id) {
+              answerTitles.set(id, researchConversationTitle(conversation));
+              focusedPassageDisclosure?.refresh();
+            }
+          }).catch(() => {}).finally(() => {
+            if (answerTitleRequests.get(id) === request) answerTitleRequests.delete(id);
+          });
+          answerTitleRequests.set(id, request);
+        }
+      };
       const activateFocusedReference = (referenceElement, openSource = false) => {
-        if (disposed || !isCurrentAccountRequest(requestIdentity) || renderSequence !== editorRenderSequence || activeCard?.id !== focusedCardID) return;
-        if (!openSource && referenceElement.dataset.referenceKind === "selectedPassage" &&
-            focusedPassageDisclosure?.toggle(referenceElement)) return;
+        if (!referenceIsCurrent()) return;
+        if (!openSource && focusedPassageDisclosure?.toggle(referenceElement)) return;
         const referenceID = referenceElement.dataset.referenceId;
         void openNotebookReference(identity, foundation, {
           referenceKind: referenceElement.dataset.referenceKind,
           referenceID,
+          conversationID: referenceElement.dataset.conversationId,
           label: referenceElement.dataset.referenceLabel || referenceElement.textContent || "Linked item",
           element: referenceElement,
           evidenceLink: (activeCard.evidenceLinks || []).find((link) => link.id === referenceID) || null
@@ -32548,6 +32553,7 @@ async function renderProjectNotebook(project, options = {}) {
               shell.scrollTop = position.shellScrollTop;
             }
             scrollCaptureReady = true;
+            refreshNotebookAnswerTitles();
           });
         },
         onOpenReference: null
@@ -32558,6 +32564,7 @@ async function renderProjectNotebook(project, options = {}) {
         getDocument: () => focusedEditor.getDocument(),
         getEvidenceLinks: () => activeCard?.evidenceLinks || [],
         getReferenceTheme: notebookReferenceTheme,
+        getAnswerTitle: reference => answerTitles.get(referenceConversationID(reference)),
         collapsedIDs: notebookCollapsedPassages.get(disclosureKey),
         onChange: collapsedIDs => {
           if (!focusedCardID || !isCurrentAccountRequest(requestIdentity)) return;
@@ -32566,6 +32573,7 @@ async function renderProjectNotebook(project, options = {}) {
         }
       });
       passageDisclosure = focusedPassageDisclosure;
+      refreshNotebookAnswerTitles();
       if (!notebookReadOnly && !activeCard.id) {
         noteMenu.editTitle();
       }

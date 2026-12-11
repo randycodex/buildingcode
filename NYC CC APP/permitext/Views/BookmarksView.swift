@@ -1432,7 +1432,8 @@ struct ProjectNotesDestination: View {
                 projectID: projectID,
                 projectName: project.name,
                 accentColor: accentColor,
-                referenceCandidates: evidenceReferences + researchReferences
+                referenceCandidates: evidenceReferences + researchReferences,
+                acceptsNoteHandoffs: true
             )
             .task(id: library.notebookReconnectRevision) { await loadResearchReferences() }
         } else {

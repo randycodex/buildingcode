@@ -17,15 +17,14 @@ try {
   await writeFile(source, `import Foundation\n${actual}\n
 let questions = ["Short question", String(repeating: "a", count: 2000), String(repeating: "👩🏽‍💻", count: 500), String(repeating: "e\\u{301}", count: 700)]
 for question in questions {
-    let label = ResearchNotebookHandoffPresentation.referenceLabel(question: question)
+    let label = ResearchNotebookHandoffPresentation.boundedText(question, maximumUTF16Count: 500)
     precondition(label.utf16.count <= 500)
-    precondition(label.hasPrefix("Assistant: "))
     precondition(!label.contains("\\u{FFFD}"))
     let title = ResearchNotebookHandoffPresentation.boundedText(question, maximumUTF16Count: 160)
     precondition(title.utf16.count <= 160)
     precondition(!title.contains("\\u{FFFD}"))
 }
-precondition(ResearchNotebookHandoffPresentation.referenceLabel(question: "Short question") == "Assistant: Short question")
+precondition(ResearchNotebookHandoffPresentation.boundedText("Short question", maximumUTF16Count: 500) == "Short question")
 let exact = String(repeating: "x", count: 500)
 precondition(ResearchNotebookHandoffPresentation.boundedText(exact, maximumUTF16Count: 500) == exact)
 print("Native Notebook handoff labels preserve graphemes and meet backend UTF-16 limits.")
@@ -37,14 +36,16 @@ print("Native Notebook handoff labels preserve graphemes and meet backend UTF-16
   process.stdout.write(ran.stdout);
 } finally { await rm(temporary, { recursive: true, force: true }); }
 
-// Review precedes the only mutation; the answer stays an immutable reference.
 const sheet = notebook.slice(notebook.indexOf('struct NotebookSourceHandoffSheet:'), notebook.indexOf('private struct NativeNotebookEditorRoute:'));
-const sheetPresentation = sheet.slice(0, sheet.indexOf('private func addToNotebook()'));
-assert.match(sheet, /reference\(kind: "researchAnswer", id: handoff\.id/);
-assert.match(sheet, /private var isCurrentOwner: Bool \{ owner != nil && owner == library\.privateRequestIdentity \}/);
+assert.match(sheet, /if answer == nil \{\s+Picker\("Project"/);
+assert.match(sheet, /owner != nil && owner == library\.privateRequestIdentity/);
+assert.match(sheet, /library\.activeBackendProjectID == projectID/);
 assert.match(sheet, /guard isCurrentOwner, hasProject, !isSaving else \{ return \}/);
 assert.match(sheet, /clientMutationID: mutationID/);
-assert.match(sheet, /guard isCurrentOwner, !Task\.isCancelled else \{ return \}\s+UserDefaults\.standard\.set\(card\.id, forKey: preferenceKey\)\s+savedCardID = card\.id/);
-assert.doesNotMatch(sheetPresentation, /saveNotebookCard|answer\.conclusion/);
-assert.match(research, /pendingNotebookHandoff = ResearchNotebookHandoff\(\s+id: message\.id, question: question, projectID: current\.primaryProjectID/);
-console.log('Native Research handoff preserves answer identity, explicit destination review, stable retries and owner publication guards.');
+assert.match(sheet, /kind: "researchAnswer", id: handoff\.id,[\s\S]+conversationID: handoff\.conversationID/);
+assert.match(sheet, /handoff\.answerText\.components/);
+assert.match(sheet, /hasUnsynchronizedChanges/);
+assert.match(sheet, /dismiss\(\)\s+library\.openNotebookCardInNotes\(cardID, projectID: projectID\)/);
+assert.match(notebook, /library\.activeResearchConversationID = conversation\.id\s+library\.researchHistoryIsPresented = false\s+library\.selectedTab = \.research/);
+assert.match(research, /answerText: answer\.structuredCopyText/);
+console.log('Native Assistant handoff keeps the saved answer and conversation identity, opens the Notes tab and links directly back to Assistant.');

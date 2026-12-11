@@ -4213,7 +4213,8 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
             throw URLError(.notConnectedToInternet)
         }
         if request.cardID == nil && (ProcessInfo.processInfo.arguments.contains("--native-notebook-cold-offline-fixture")
-                                    || ProcessInfo.processInfo.arguments.contains("--native-project-calculator-fixture")) {
+                                    || ProcessInfo.processInfo.arguments.contains("--native-project-calculator-fixture")
+                                    || ProcessInfo.processInfo.arguments.contains("--native-assistant-notes-fixture")) {
             guard notebookColdOfflineListFailures == 0 else { throw URLError(.notConnectedToInternet) }
             let card = NotebookCard(id: "native-cold-created", version: 1, createdAt: "2026-09-16T12:00:00Z", updatedAt: "2026-09-16T12:00:00Z", projectIDs: [request.projectID], title: request.title, document: request.document, evidenceLinks: request.evidenceLinks)
             notebookFixtureCard = card

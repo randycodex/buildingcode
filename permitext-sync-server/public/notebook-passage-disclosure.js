@@ -1,7 +1,8 @@
 import { notebookCellContent, notebookInlineText } from "./notebook-content.js?v=9";
-import { notebookPassageBodyText } from "./notebook-passage-blocks.js?v=9";
+import { notebookPassageBodyText } from "./notebook-passage-blocks.js?v=10";
 
 let nextScope = 0;
+const answerGroupKey = id => `answer-block:${id}`;
 
 export function notebookPassageGroups(document, evidenceLinks = [], previous = new Map()) {
   const links = new Map(evidenceLinks.map(link => [link.id, link]));
@@ -18,6 +19,14 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
   const visit = blocks => (Array.isArray(blocks) ? blocks : []).forEach((block, index) => {
     for (const node of references(block)) {
       const reference = node.props;
+      if (reference?.referenceKind === "researchAnswer" && block.id?.startsWith("assistant-answer-")) {
+        const ids = [];
+        for (let start = index + 1; start < blocks.length && !hasReference(blocks[start]); start++) {
+          if (blocks[start].id?.startsWith(`${block.id}:`)) ids.push(blocks[start].id);
+        }
+        if (ids.length) groups.set(answerGroupKey(block.id), ids);
+        continue;
+      }
       if (reference?.referenceKind !== "selectedPassage") continue;
       const link = links.get(reference.referenceID);
       if (!link) continue;
@@ -65,7 +74,7 @@ export function notebookPassageGroups(document, evidenceLinks = [], previous = n
   return groups;
 }
 
-export function createNotebookPassageDisclosure(element, { getDocument, getEvidenceLinks, getReferenceTheme, collapsedIDs, onChange }) {
+export function createNotebookPassageDisclosure(element, { getDocument, getEvidenceLinks, getReferenceTheme, getAnswerTitle, collapsedIDs, onChange }) {
   const document = element.ownerDocument;
   const scope = `notebook-passages-${++nextScope}`;
   const style = document.createElement("style");
@@ -75,6 +84,8 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
   element.dataset.notebookPassages = scope;
   document.head.append(style);
   const blockSelector = id => `.bn-block-outer[data-id="${document.defaultView.CSS.escape(id)}"]`;
+  const groupKey = reference => reference.dataset.referenceKind === "researchAnswer"
+    ? answerGroupKey(reference.closest?.(".bn-block-outer")?.dataset.id) : reference.dataset.referenceId;
   const scopedRule = (ids, rule) => ids.length ? `${ids.map(id =>
     `[data-notebook-passages="${scope}"] ${blockSelector(id)}`).join(",")} { ${rule} }` : "";
   const paintVisibility = () => {
@@ -126,28 +137,39 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
     element.querySelectorAll("[data-notebook-passage-toggle]").forEach(source => {
       const reference = source.closest("[data-permitext-reference]");
       const header = reference.querySelector(".notebook-passage-source");
-      const id = reference.dataset.referenceId;
-      const label = reference.dataset.referenceLabel;
+      const id = groupKey(reference);
+      const isAnswer = reference.dataset.referenceKind === "researchAnswer";
+      const liveTitle = isAnswer ? getAnswerTitle?.(reference) : null;
+      const storedLabel = reference.dataset.referenceLabel || "Linked item";
+      const label = liveTitle || (isAnswer && !reference.dataset.conversationId
+        ? storedLabel.replace(/^(?:Research|Assistant):\s*/i, "") : storedLabel);
+      if (isAnswer) {
+        const title = reference.querySelector(".notebook-reference-title");
+        if (title && title.textContent !== label) title.textContent = label;
+      }
+      const openTitle = isAnswer ? "Open conversation in Assistant" : "Open source in Reader";
+      const content = isAnswer ? "answer" : "passage";
       const canFold = groups.has(id);
       source.hidden = !canFold;
-      source.setAttribute("aria-label", `Open source in Reader: ${label}`);
-      source.title = "Open source in Reader";
+      source.setAttribute("aria-label", `${openTitle}: ${label}`);
+      source.title = openTitle;
       if (canFold) {
         const expanded = !collapsed.has(id);
         header.setAttribute("aria-expanded", String(expanded));
         header.setAttribute("aria-label", label);
-        header.title = expanded ? "Collapse passage" : "Expand passage";
+        header.title = `${expanded ? "Collapse" : "Expand"} ${content}`;
       } else {
         header.removeAttribute("aria-expanded");
         header.setAttribute("aria-label", `Open ${label}`);
-        header.title = "Open source in Reader";
+        header.title = openTitle;
       }
     });
   };
   const refresh = () => {
     if (disposed) return;
     const evidenceLinks = getEvidenceLinks();
-    groups = evidenceLinks.length ? notebookPassageGroups(getDocument(), evidenceLinks, groups) : new Map();
+    groups = evidenceLinks.length || element.querySelector?.('[data-reference-kind="researchAnswer"]')
+      ? notebookPassageGroups(getDocument(), evidenceLinks, groups) : new Map();
     if (getReferenceTheme) {
       const links = new Map(evidenceLinks.map(link => [link.id, link]));
       element.querySelectorAll("[data-permitext-reference]").forEach(reference => {
@@ -177,7 +199,7 @@ export function createNotebookPassageDisclosure(element, { getDocument, getEvide
     toggle(reference) {
       if (disposed) return false;
       refresh();
-      const id = reference.dataset.referenceId;
+      const id = groupKey(reference);
       const blocks = groups.get(id);
       if (!blocks) return false;
       if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);

@@ -1139,6 +1139,67 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testAssistantAnswerOpensNoteAndReturnsToConversation() throws {
+#if !DEBUG
+        throw XCTSkip("Assistant-to-Notes acceptance uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-assistant-notes-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 10))
+        project.tap()
+        app.buttons["main-tab-research"].tap()
+        let newConversation = app.buttons["New conversation"]
+        XCTAssertTrue(newConversation.waitForExistence(timeout: 15), app.debugDescription)
+        newConversation.tap()
+        let composer = element(in: app, identifier: "research-composer")
+        XCTAssertTrue(composer.waitForExistence(timeout: 15))
+        composer.tap()
+        composer.typeText("Synthetic note capture")
+        app.buttons["Send message"].tap()
+        let disclosure = app.buttons["Continue to Assistant"]
+        if disclosure.waitForExistence(timeout: 3) { disclosure.tap() }
+
+        let addToNote = app.buttons["Add to Notebook"].firstMatch
+        XCTAssertTrue(addToNote.waitForExistence(timeout: 20))
+        reveal(addToNote, in: app)
+        addToNote.tap()
+        let confirm = app.buttons["research-add-to-notebook-confirm"]
+        XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 15), app.debugDescription)
+        let projectPicker = app.buttons.matching(NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)",
+            "Project", "main-tab-")).firstMatch
+        XCTAssertFalse(projectPicker.exists)
+        confirm.tap()
+
+        let editor = app.navigationBars["Note"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(app.navigationBars["Add to Notebook"].exists)
+        let openAnswer = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@",
+            "Open conversation in Assistant:")).firstMatch
+        XCTAssertTrue(openAnswer.waitForExistence(timeout: 15), app.debugDescription)
+        let label = String(openAnswer.label.dropFirst("Open conversation in Assistant: ".count))
+        let heading = app.webViews.buttons[label]
+        XCTAssertTrue(heading.exists)
+        let body = nativeNotebookBody(in: app)
+        let answerText = "The selected enacted provision controls the code title"
+        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains(answerText) == true)
+        heading.tap()
+        let collapsed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            self.nativeNotebookBodyValue(body)?.contains(answerText) == false
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [collapsed], timeout: 6), .completed)
+        openAnswer.tap()
+
+        XCTAssertTrue(element(in: app, identifier: "research-answer").waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(app.navigationBars["Note"].exists)
+        XCTAssertTrue(app.buttons["main-tab-research"].isSelected)
+#endif
+    }
+
     func testProjectNotesToolbarActionsAcrossNavigation() {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
@@ -3626,10 +3687,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.buttons["Submit"].tap()
         XCTAssertTrue(report.wait(for: \.isSelected, toEqual: true, timeout: 5))
         XCTAssertFalse(app.buttons["Helpful"].isSelected)
-        app.buttons["Add to Notebook"].tap()
-        let notebook = app.navigationBars["Add to Notebook"]
-        XCTAssertTrue(notebook.waitForExistence(timeout: 10))
-        notebook.buttons["Cancel"].tap()
         keepScreenshot(named: "Five Assistant answer actions on one row", from: app)
         let detailsPosition = details.frame.minY
         details.tap()

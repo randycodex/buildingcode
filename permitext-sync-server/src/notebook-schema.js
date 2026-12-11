@@ -68,6 +68,7 @@ function tiptapInlineToBlockNote(node) {
       type: "permitextReference",
       props: {
         referenceKind: String(node.attrs?.referenceKind || ""),
+        ...(node.attrs?.conversationID ? { conversationID: String(node.attrs.conversationID) } : {}),
         referenceID: String(node.attrs?.referenceID || ""),
         label: String(node.attrs?.label || "Linked Per Codes item")
       }

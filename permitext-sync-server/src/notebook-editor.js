@@ -83,9 +83,9 @@ function notebookReferenceParts(referenceKind, label) {
   const normalizedLabel = normalizedNotebookReferenceLabel(label);
   if (referenceKind === "researchAnswer") {
     return {
-      meta: "Research",
-      title: "Research answer",
-      preview: normalizedLabel.replace(/^Research:\s*/i, "")
+      meta: "Assistant",
+      title: normalizedLabel.replace(/^(?:Research|Assistant):\s*/i, ""),
+      preview: ""
     };
   }
   if (referenceKind === "notebookCard") {
@@ -126,27 +126,29 @@ const PermitextReference = createReactInlineContentSpec(
         values: [...notebookReferenceKinds]
       },
       referenceID: { default: "" },
-      label: { default: "Linked Per Codes item" }
+      label: { default: "Linked Per Codes item" },
+      conversationID: { default: "" }
     },
     content: "none"
   },
   {
     render: ({ inlineContent }) => {
-      if (inlineContent.props.referenceKind === "selectedPassage") {
-        const { referenceKind, referenceID, label } = inlineContent.props;
+      if (["selectedPassage", "researchAnswer"].includes(inlineContent.props.referenceKind)) {
+        const { referenceKind, referenceID, label, conversationID } = inlineContent.props;
         return React.createElement("span", {
           className: "notebook-reference-chip",
           style: notebookReferenceAppearance(referenceKind, label),
           "data-permitext-reference": "true",
           "data-reference-kind": referenceKind,
           "data-reference-id": referenceID,
+          "data-conversation-id": conversationID || undefined,
           "data-reference-label": label
         },
         React.createElement("button", {
           type: "button",
           className: "notebook-passage-source",
           "aria-label": `Open ${label}`,
-          title: "Open source in Reader"
+          title: referenceKind === "researchAnswer" ? "Open conversation in Assistant" : "Open source in Reader"
         }, ...notebookReferenceChildren(referenceKind, label)),
         React.createElement("button", {
           type: "button",
@@ -599,7 +601,8 @@ function normalizedReference(reference) {
   if (!notebookReferenceKinds.includes(referenceKind) || !referenceID || !label) {
     throw new Error("A Notebook reference requires a supported kind, ID, and label.");
   }
-  return { referenceKind, referenceID, label };
+  const conversationID = String(reference?.conversationID || "").trim();
+  return { referenceKind, referenceID, label, ...(conversationID ? { conversationID } : {}) };
 }
 
 function wrappedDocument(blocks) {

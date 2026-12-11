@@ -50,7 +50,7 @@ html[data-read-only="false"] .permitext-notebook-editor .bn-editor [data-content
 .permitext-notebook-editor td .notebook-reference-chip:is([data-reference-kind="canonicalSection"], [data-reference-kind="selectedPassage"]) {
   display: block;
 }
-.permitext-notebook-editor .notebook-reference-chip[data-reference-kind="selectedPassage"] {
+.permitext-notebook-editor .notebook-reference-chip:is([data-reference-kind="selectedPassage"], [data-reference-kind="researchAnswer"]) {
   display: inline-grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;

@@ -215,11 +215,14 @@ function canonicalReferenceInline(node, state) {
   // Research references preview the full supported 2,000-character question
   // plus "Research: ". They still count toward the Note's total text limit.
   const label = requiredText(node?.props?.label, "Notebook reference label", referenceKind === "researchAnswer" ? 2_010 : 500);
-  state.references.push({ referenceKind, referenceID, label });
+  const conversationID = referenceKind === "researchAnswer"
+    ? optionalText(node?.props?.conversationID, "Assistant conversation ID", 256) : "";
+  const props = { referenceKind, referenceID, label, ...(conversationID ? { conversationID } : {}) };
+  state.references.push(props);
   addTextLength(state, label);
   return {
     type: "permitextReference",
-    props: { referenceKind, referenceID, label }
+    props
   };
 }
 

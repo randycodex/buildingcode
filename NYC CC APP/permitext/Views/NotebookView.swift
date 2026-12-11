@@ -18,14 +18,13 @@ struct NativeNotebookReferenceCandidate: Identifiable, Hashable, Sendable {
     var id: String { "\(kind):\(referenceID)" }
 }
 
-private extension EnvironmentValues {
-    @Entry var returnToResearch: DismissAction? = nil
-}
-
 struct ResearchNotebookHandoff: Identifiable {
     let id: String
     let question: String
-    let projectID: String?
+    let projectID: String
+    let conversationID: String
+    let conversationTitle: String
+    let answerText: String
 }
 
 struct ReaderNotebookHandoff: Identifiable {
@@ -74,30 +73,23 @@ struct NotebookSourceHandoffSheet: View {
     @State private var loadAttempt = 0
     @State private var readOnly = false
     private var preferenceKey: String { "research.destination.\(owner?.accountID ?? "").\(projectID)" }
-    @State private var pendingDocument: NotebookDocument
 
     init(handoff: ResearchNotebookHandoff, owner: NativePrivateRequestIdentity?) {
         source = .answer(handoff)
         self.owner = owner
-        _projectID = State(initialValue: handoff.projectID ?? "")
-        _pendingDocument = State(initialValue: NotebookDocument(document: [
-            .reference(kind: "researchAnswer", id: handoff.id, label: ResearchNotebookHandoffPresentation.referenceLabel(question: handoff.question)),
-            .paragraph()
-        ]))
+        _projectID = State(initialValue: handoff.projectID)
     }
 
     init(section: ReaderNotebookHandoff, owner: NativePrivateRequestIdentity?) {
         source = .section(section)
         self.owner = owner
         _projectID = State(initialValue: section.projectID ?? "")
-        _pendingDocument = State(initialValue: NotebookDocument(document: []))
     }
 
     init(selection: ReaderNotebookSelectionHandoff) {
         source = .selection(selection)
         owner = selection.owner
         _projectID = State(initialValue: selection.projectID ?? "")
-        _pendingDocument = State(initialValue: NotebookDocument(document: []))
     }
 
     private var answer: ResearchNotebookHandoff? {
@@ -112,7 +104,10 @@ struct NotebookSourceHandoffSheet: View {
 
     private var addTitle: String { readerSelection == nil ? "Add to Notebook" : "Add to Note" }
 
-    private var isCurrentOwner: Bool { owner != nil && owner == library.privateRequestIdentity }
+    private var isCurrentOwner: Bool {
+        owner != nil && owner == library.privateRequestIdentity &&
+            (answer == nil || library.activeBackendProjectID == projectID)
+    }
     private var projectName: String { library.folder(forBackendProjectID: projectID)?.name ?? "Project" }
     private var hasProject: Bool {
         library.folders.contains { $0.folderType == .project && library.backendProjectID(for: $0.id) == projectID }
@@ -124,25 +119,22 @@ struct NotebookSourceHandoffSheet: View {
                 if let savedCardID {
                     ProjectNotebookView(
                         projectID: projectID, projectName: projectName, accentColor: .appChrome,
-                        referenceCandidates: answer.map {
-                            [NativeNotebookReferenceCandidate(kind: "researchAnswer", referenceID: $0.id,
-                                label: ResearchNotebookHandoffPresentation.referenceLabel(question: $0.question),
-                                detail: "Linked Assistant answer")]
-                        } ?? [], initialCardID: savedCardID
+                        referenceCandidates: [], initialCardID: savedCardID
                     )
-                    .environment(\.returnToResearch, answer == nil ? nil : dismiss)
                 } else {
                     Form {
                         Section("Destination") {
-                            Picker("Project", selection: $projectID) {
-                                Text("Choose a Project").tag("")
-                                ForEach(library.folders.filter { $0.folderType == .project }) { folder in
-                                    if let id = library.backendProjectID(for: folder.id) {
-                                        Text(folder.name).tag(id)
+                            if answer == nil {
+                                Picker("Project", selection: $projectID) {
+                                    Text("Choose a Project").tag("")
+                                    ForEach(library.folders.filter { $0.folderType == .project }) { folder in
+                                        if let id = library.backendProjectID(for: folder.id) {
+                                            Text(folder.name).tag(id)
+                                        }
                                     }
                                 }
+                                .disabled(isSaving)
                             }
-                            .disabled(isSaving)
                             if hasProject {
                                 if loadedProject == projectID {
                                     Picker("Note", selection: $selectedNoteID) {
@@ -163,8 +155,6 @@ struct NotebookSourceHandoffSheet: View {
                         if let answer {
                             Section("Assistant reference") {
                                 Text(answer.question)
-                                Text("The note will link to this answer and its evidence.")
-                                    .font(.footnote).foregroundStyle(.secondary)
                             }
                         } else if let readerSelection {
                             Section("Selected text") {
@@ -200,7 +190,7 @@ struct NotebookSourceHandoffSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     if savedCardID == nil { Button("Cancel") { dismiss() }.disabled(isSaving) }
-                    else if answer == nil { Button("Done") { dismiss() } }
+                    else { Button("Done") { dismiss() } }
                 }
             }
             .interactiveDismissDisabled(isSaving)
@@ -232,6 +222,12 @@ struct NotebookSourceHandoffSheet: View {
                 errorMessage = nil
             }
             .onChange(of: library.privateSessionID) { _, _ in dismiss() }
+            .onChange(of: library.activeBackendProjectID) { _, _ in
+                if answer != nil && !isCurrentOwner { dismiss() }
+            }
+            .onChange(of: library.selectedTab) { _, tab in
+                if savedCardID != nil && tab == .research { dismiss() }
+            }
         }
     }
 
@@ -245,11 +241,19 @@ struct NotebookSourceHandoffSheet: View {
         do {
             let existing = selectedNoteID.isEmpty ? nil : try await library.notebookCard(projectID: projectID, cardID: selectedNoteID)
             guard isCurrentOwner, !Task.isCancelled else { return }
+            if answer != nil, let existing, let owner {
+                let drafts = try ProjectHubOfflineCache().entries(NativeNotebookDraft.self, accountID: owner.accountID,
+                    projectID: projectID, scopePrefix: "native-notebook-draft:")
+                if drafts.contains(where: { $0.value.cardID == existing.id && $0.value.hasUnsynchronizedChanges }) {
+                    errorMessage = "This Note has unsynced edits. Open it to sync your changes before adding the answer."
+                    return
+                }
+            }
             let capture = try await captureSource(cardID: existing?.id ?? "")
             guard isCurrentOwner, !Task.isCancelled else { return }
             if let existing {
                 if documentAlreadyContains(existing, capture: capture) {
-                    savedCardID = existing.id
+                    openSavedNote(existing.id)
                     return
                 }
             }
@@ -263,11 +267,20 @@ struct NotebookSourceHandoffSheet: View {
             )
             guard isCurrentOwner, !Task.isCancelled else { return }
             UserDefaults.standard.set(card.id, forKey: preferenceKey)
-            savedCardID = card.id
+            openSavedNote(card.id)
             errorMessage = nil
         } catch {
             guard isCurrentOwner, !Task.isCancelled else { return }
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func openSavedNote(_ cardID: String) {
+        if answer != nil {
+            dismiss()
+            library.openNotebookCardInNotes(cardID, projectID: projectID)
+        } else {
+            savedCardID = cardID
         }
     }
 
@@ -290,7 +303,19 @@ struct NotebookSourceHandoffSheet: View {
     private func captureSource(cardID: String) async throws -> SourceCapture {
         switch source {
         case let .answer(handoff):
-            return SourceCapture(title: handoff.question, blocks: pendingDocument.document, links: [])
+            var reference = NotebookBlock.reference(
+                kind: "researchAnswer", id: handoff.id,
+                label: ResearchNotebookHandoffPresentation.boundedText(handoff.conversationTitle, maximumUTF16Count: 500),
+                conversationID: handoff.conversationID
+            )
+            reference.id = "assistant-answer-\(mutationID)"
+            let body = handoff.answerText.components(separatedBy: "\n\n").enumerated().compactMap { index, text -> NotebookBlock? in
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+                var block = NotebookBlock.paragraph(text)
+                block.id = "\(reference.id):\(index)"
+                return block
+            }
+            return SourceCapture(title: handoff.conversationTitle, blocks: [reference] + body, links: [])
         case let .section(handoff):
             let reader = library.makeSearchReaderLibrary(sourceVersion: handoff.codeVersion)
             guard await reader.prepareCodeVersionForEvidence(handoff.codeVersion),
@@ -343,10 +368,12 @@ struct NotebookSourceHandoffSheet: View {
 private struct NativeNotebookEditorRoute: Identifiable, Hashable {
     let id: String
     let cardID: String?
+    let openingID: UUID?
 
-    init(cardID: String? = nil, draftID: String? = nil) {
+    init(cardID: String? = nil, draftID: String? = nil, openingID: UUID? = nil) {
         self.id = draftID ?? cardID ?? "new:\(UUID().uuidString.lowercased())"
         self.cardID = cardID
+        self.openingID = openingID
     }
 }
 
@@ -360,6 +387,7 @@ struct ProjectNotebookView: View {
     let referenceCandidates: [NativeNotebookReferenceCandidate]
     let initialCardID: String?
     let startNewNote: Bool
+    let acceptsNoteHandoffs: Bool
     var cacheDirectoryURL: URL? = nil
     var onChanged: (() -> Void)? = nil
 
@@ -370,6 +398,7 @@ struct ProjectNotebookView: View {
         referenceCandidates: [NativeNotebookReferenceCandidate],
         initialCardID: String? = nil,
         startNewNote: Bool = false,
+        acceptsNoteHandoffs: Bool = false,
         cacheDirectoryURL: URL? = nil,
         onChanged: (() -> Void)? = nil
     ) {
@@ -379,6 +408,7 @@ struct ProjectNotebookView: View {
         self.referenceCandidates = referenceCandidates
         self.initialCardID = initialCardID
         self.startNewNote = startNewNote
+        self.acceptsNoteHandoffs = acceptsNoteHandoffs
         self.cacheDirectoryURL = cacheDirectoryURL
         self.onChanged = onChanged
     }
@@ -387,6 +417,7 @@ struct ProjectNotebookView: View {
         ProjectNotebookSessionView(
             projectID: projectID, projectName: projectName, accentColor: accentColor,
             referenceCandidates: referenceCandidates, initialCardID: initialCardID, startNewNote: startNewNote,
+            acceptsNoteHandoffs: acceptsNoteHandoffs,
             onChanged: onChanged, owner: library.privateRequestIdentity, cacheDirectoryURL: cacheDirectoryURL
         ).id(library.privateSessionID)
     }
@@ -422,6 +453,7 @@ private struct ProjectNotebookSessionView: View {
     let referenceCandidates: [NativeNotebookReferenceCandidate]
     let initialCardID: String?
     let startNewNote: Bool
+    let acceptsNoteHandoffs: Bool
     var onChanged: (() -> Void)? = nil
 
     @State private var cards: [ProjectNotebookCardSummary] = []
@@ -466,6 +498,7 @@ private struct ProjectNotebookSessionView: View {
         referenceCandidates: [NativeNotebookReferenceCandidate],
         initialCardID: String? = nil,
         startNewNote: Bool = false,
+        acceptsNoteHandoffs: Bool = false,
         onChanged: (() -> Void)? = nil,
         owner: NativePrivateRequestIdentity?,
         cacheDirectoryURL: URL? = nil
@@ -478,6 +511,7 @@ private struct ProjectNotebookSessionView: View {
         self.referenceCandidates = referenceCandidates
         self.initialCardID = initialCardID
         self.startNewNote = startNewNote
+        self.acceptsNoteHandoffs = acceptsNoteHandoffs
         self.onChanged = onChanged
     }
 
@@ -506,9 +540,16 @@ private struct ProjectNotebookSessionView: View {
                 notebookList
             }
         }
-        .task {
-            await loadCards()
+        .task(id: acceptsNoteHandoffs ? library.notebookCardOpening?.id : nil) {
+            let opening = acceptsNoteHandoffs ? library.notebookCardOpening : nil
+            if opening == nil && editorRoute != nil { return }
+            await loadCards(forceNetwork: opening != nil)
             guard !Task.isCancelled, isCurrentOwner else { return }
+            if let opening, opening.projectID == projectID,
+               library.notebookCardOpening == opening, library.selectedTab == .notes {
+                editorRoute = noteRoute(for: opening.cardID, openingID: opening.id)
+                library.completeNotebookCardOpening(opening)
+            }
             if !hasPresentedInitialCard, initialCardID != nil || startNewNote {
                 if let initialCardID { directEditorID = noteRoute(for: initialCardID).id }
                 hasPresentedInitialCard = true
@@ -560,6 +601,7 @@ private struct ProjectNotebookSessionView: View {
                     onDeleted: { removeDeletedNotes([$0]) },
                     cache: cache
                 )
+                .id(route)
                 .environmentObject(library)
                 .background { DetailNavigationOpening() }
             }
@@ -802,9 +844,9 @@ private struct ProjectNotebookSessionView: View {
         String(scope.dropFirst("native-notebook-draft:".count))
     }
 
-    private func noteRoute(for cardID: String) -> NativeNotebookEditorRoute {
+    private func noteRoute(for cardID: String, openingID: UUID? = nil) -> NativeNotebookEditorRoute {
         let localDraft = localDrafts.first { $0.value.cardID == cardID }
-        return NativeNotebookEditorRoute(cardID: cardID, draftID: localDraft.map { draftRouteID($0.scope) })
+        return NativeNotebookEditorRoute(cardID: cardID, draftID: localDraft.map { draftRouteID($0.scope) }, openingID: openingID)
     }
 
     private func refreshLocalDrafts(serverCards: [ProjectNotebookCardSummary]? = nil) {
@@ -1085,7 +1127,6 @@ private enum NotebookReferencePicker: String, Identifiable {
 }
 
 private struct NotebookCardEditorView: View {
-    @Environment(\.returnToResearch) private var returnToResearch
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -1121,6 +1162,7 @@ private struct NotebookCardEditorView: View {
     @State private var title = "Untitled Note"
     @State private var document = NotebookDocument.empty
     @State private var evidenceLinks: [NotebookEvidenceLink] = []
+    @State private var answerReferenceTitles: [String: String] = [:]
     @State private var openQuestions: [NotebookQuestion] = []
     @State private var isLoading = false
     @State private var isSaving = false
@@ -1209,6 +1251,7 @@ private struct NotebookCardEditorView: View {
                             document: $document, isReadOnly: editingReadOnly || !isCurrentOwner,
                             sessionID: editorSessionID, controller: documentEditor,
                             evidenceLinks: evidenceLinks,
+                            answerReferenceTitles: answerReferenceTitles,
                             onHeightChange: { editorHeight = max(300, $0) },
                             onOpenReference: { reference in Task { await openReference(reference) } },
                             onRequestInsertReference: { Task { await prepareReferencePicker() } },
@@ -1245,11 +1288,9 @@ private struct NotebookCardEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .background {
-            if returnToResearch == nil {
-                DetailBackSwipe(isEnabled: !isLeaving && !isUploadingImage && !isDeleting,
-                                usesSlideFade: true, prepareToClose: prepareToLeaveEditor) {
-                    Task { await finishLeavingEditor() }
-                }
+            DetailBackSwipe(isEnabled: !isLeaving && !isUploadingImage && !isDeleting,
+                            usesSlideFade: true, prepareToClose: prepareToLeaveEditor) {
+                Task { await finishLeavingEditor() }
             }
         }
         .toolbar {
@@ -1297,12 +1338,14 @@ private struct NotebookCardEditorView: View {
                     owner: owner, onSaved: {}, cache: cache
                 )
                 .environmentObject(library)
-                .environment(\.returnToResearch, nil)
                 .background { DetailNavigationOpening() }
             }
         }
         .navigationDestination(item: $referenceRoute) { route in
             NativeNotebookReferenceDestination(route: route, projectID: projectID, sharedLibrary: library)
+        }
+        .task(id: answerReferenceTitleRequest) {
+            await refreshAnswerReferenceTitles()
         }
         .photosPicker(isPresented: $showingPhotoPicker, selection: $selectedPhoto, matching: .images)
         .sheet(isPresented: $showingTableSize, onDismiss: insertCustomTable) {
@@ -1674,7 +1717,7 @@ private struct NotebookCardEditorView: View {
     @MainActor
     private func leaveEditor() async {
         guard await prepareToLeaveEditor() else { return }
-        if let returnToResearch { returnToResearch() } else { dismiss() }
+        dismiss()
         await finishLeavingEditor()
     }
 
@@ -1777,6 +1820,10 @@ private struct NotebookCardEditorView: View {
         await captureEditorSelection()
         guard await flushEditorDraft(finalizeEditing: true), isCurrentOwner else { return }
         restoreCaretOnReturn = !editingReadOnly
+        if reference.referenceKind == "researchAnswer" {
+            await openAssistantConversation(for: reference)
+            return
+        }
         if reference.referenceKind == "notebookCard" {
             DetailOpeningMotion.open {
                 linkedNoteRoute = NativeNotebookEditorRoute(cardID: reference.referenceID)
@@ -1790,9 +1837,86 @@ private struct NotebookCardEditorView: View {
         let evidence = evidenceLinks.first { $0.id == reference.referenceID }
         referenceRoute = NativeNotebookReferenceRoute(
             referenceKind: reference.referenceKind, referenceID: candidate?.sectionID ?? reference.referenceID,
-            label: reference.label, conversationID: candidate?.conversationID,
+            label: reference.label,
             source: evidence?.source ?? candidate?.source, passages: evidence?.passages ?? candidate?.passages ?? [],
             codeVersion: evidence?.source.codeVersion ?? candidate?.codeVersion)
+    }
+
+    private var answerReferenceConversations: [String: String] {
+        let legacy = Dictionary(referenceCandidates.filter { $0.kind == "researchAnswer" }.compactMap { candidate in
+            candidate.conversationID.map { (candidate.referenceID, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+        var result: [String: String] = [:]
+        func visit(_ blocks: [NotebookBlock]) {
+            for block in blocks {
+                for item in block.content ?? [] {
+                    guard let reference = item.props, reference.referenceKind == "researchAnswer" else { continue }
+                    let directID = reference.conversationID.flatMap { $0.isEmpty ? nil : $0 }
+                    if let id = directID ?? legacy[reference.referenceID] {
+                        result[reference.referenceID] = id
+                    }
+                }
+                visit(block.children)
+            }
+        }
+        visit(document.document)
+        return result
+    }
+
+    private struct AnswerReferenceTitleRequest: Equatable {
+        let isNotesTab: Bool
+        let conversations: [String: String]
+    }
+
+    private var answerReferenceTitleRequest: AnswerReferenceTitleRequest {
+        AnswerReferenceTitleRequest(isNotesTab: library.selectedTab == .notes, conversations: answerReferenceConversations)
+    }
+
+    private func refreshAnswerReferenceTitles() async {
+        let request = answerReferenceTitleRequest
+        guard request.isNotesTab, isCurrentOwner, library.hasResearchAccess else { return }
+        var titles = answerReferenceTitles.filter { request.conversations[$0.key] != nil }
+        for id in Set(request.conversations.values) {
+            guard !Task.isCancelled, isCurrentOwner else { return }
+            if let conversation = try? await library.researchConversation(id: id) {
+                let title = conversation.summary.displayTitle
+                for (referenceID, conversationID) in request.conversations where id == conversationID {
+                    titles[referenceID] = title
+                }
+            }
+        }
+        if !Task.isCancelled, isCurrentOwner { answerReferenceTitles = titles }
+    }
+
+    private func openAssistantConversation(for reference: NotebookReferenceProps) async {
+        guard library.hasResearchAccess else { return }
+        do {
+            var conversationID = reference.conversationID.flatMap { $0.isEmpty ? nil : $0 }
+                ?? answerReferenceConversations[reference.referenceID]
+            if conversationID == nil, let folder = library.folder(forBackendProjectID: projectID) {
+                let snapshot = try await library.projectHubSnapshot(folderID: folder.id)
+                conversationID = snapshot.researchAnswers.first { $0.id == reference.referenceID }?.conversationID
+            }
+            guard isCurrentOwner, !Task.isCancelled else { return }
+            guard let conversationID else {
+                errorMessage = "Could not find the conversation for this answer."
+                return
+            }
+            let conversation = try await library.researchConversation(id: conversationID)
+            guard isCurrentOwner, !Task.isCancelled else { return }
+            guard let destinationID = conversation.primaryProjectID,
+                  let folder = library.folder(forBackendProjectID: destinationID) else {
+                errorMessage = "This answer’s conversation is unavailable in your Projects."
+                return
+            }
+            if library.activeBackendProjectID != destinationID { library.openProjectWorkspace(folder.id) }
+            guard library.activeBackendProjectID == destinationID else { return }
+            library.activeResearchConversationID = conversation.id
+            library.researchHistoryIsPresented = false
+            library.selectedTab = .research
+        } catch {
+            if isCurrentOwner, !Task.isCancelled { errorMessage = nativeNotebookRequestErrorMessage(error) }
+        }
     }
 
     @MainActor

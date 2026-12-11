@@ -326,6 +326,18 @@ struct ResearchConversationSummary: Codable, Hashable, Identifiable, Sendable {
     var searchSnippet: String? = nil
     var projectContextReviewRequired: Bool = false
     var sourceStatus: String = "current"
+
+    var displayTitle: String {
+        let title = self.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if ["manual", "summary"].contains(titleSource ?? ""), !title.isEmpty { return title }
+        let legacyPlaceholder = titleSource == "default" && title == "New Research"
+        let automaticTitle = title.isEmpty || legacyPlaceholder
+            || title.range(of: #"^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s*·"#, options: .regularExpression) != nil
+        if !automaticTitle { return title }
+        if let question = starterQuestion?.trimmingCharacters(in: .whitespacesAndNewlines), !question.isEmpty { return question }
+        if messageCount == 0 { return sourceCount > 0 ? "Draft with selected evidence" : "Assistant draft" }
+        return title.isEmpty || legacyPlaceholder ? "Assistant conversation" : title
+    }
 }
 
 struct ResearchConversation: Codable, Hashable, Identifiable, Sendable {
@@ -1006,9 +1018,6 @@ enum ResearchNotebookHandoffPresentation {
         return result + "…"
     }
 
-    static func referenceLabel(question: String) -> String {
-        boundedText("Assistant: \(question)", maximumUTF16Count: 500)
-    }
 }
 
 struct NotebookDocument: Codable, Hashable, Sendable {
@@ -1056,7 +1065,7 @@ struct NotebookBlock: Codable, Hashable, Identifiable, Sendable {
         )
     }
 
-    static func reference(kind: String, id: String, label: String) -> NotebookBlock {
+    static func reference(kind: String, id: String, label: String, conversationID: String? = nil) -> NotebookBlock {
         NotebookBlock(
             id: UUID().uuidString,
             type: "paragraph",
@@ -1067,7 +1076,8 @@ struct NotebookBlock: Codable, Hashable, Identifiable, Sendable {
                     props: NotebookReferenceProps(
                         referenceKind: kind,
                         referenceID: id,
-                        label: label
+                        label: label,
+                        conversationID: conversationID
                     )
                 )
             ],
@@ -1212,6 +1222,7 @@ struct NotebookReferenceProps: Codable, Hashable, Sendable {
     let referenceKind: String
     let referenceID: String
     let label: String
+    var conversationID: String? = nil
 }
 
 struct NotebookEvidenceLink: Codable, Hashable, Identifiable, Sendable {

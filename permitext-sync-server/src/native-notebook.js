@@ -18,6 +18,7 @@ let insertionPosition;
 let referencePosition;
 let passageDisclosure;
 let passageLinks = [];
+let answerTitles = {};
 let nextRequest = 0;
 let lastHeight = 0;
 let measureFrame = 0;
@@ -291,9 +292,12 @@ async function configure(command) {
   // A synchronous mount can call onReady before it returns the controller.
   editor = await ready;
   passageLinks = command.evidenceLinks ?? [];
+  answerTitles = command.answerTitles ?? {};
   passageDisclosure = createNotebookPassageDisclosure(mount, {
     getDocument: () => controller.getDocument(),
-    getEvidenceLinks: () => passageLinks
+    getEvidenceLinks: () => passageLinks,
+    getAnswerTitle: reference => Object.hasOwn(answerTitles, reference.dataset.referenceId)
+      ? answerTitles[reference.dataset.referenceId] : null
   });
   if (inputTracingEnabled) previousTransactionText = fixtureDocumentText(controller.getDocument());
   traceInput("mounted");
@@ -339,6 +343,10 @@ window.PermitextNativeNotebook = {
         return snapshot();
       case "passageLinks":
         passageLinks = command.evidenceLinks;
+        passageDisclosure.refresh();
+        return null;
+      case "answerTitles":
+        answerTitles = command.titles;
         passageDisclosure.refresh();
         return null;
       case "replace":
@@ -613,7 +621,8 @@ function activateReference(event) {
   post("reference", { position, reference: {
     referenceKind: reference.dataset.referenceKind,
     referenceID: reference.dataset.referenceId,
-    label: reference.dataset.referenceLabel
+    label: reference.dataset.referenceLabel,
+    ...(reference.dataset.conversationId ? { conversationID: reference.dataset.conversationId } : {})
   } });
 }
 mount.addEventListener("touchend", activateReference, { capture: true, passive: false });

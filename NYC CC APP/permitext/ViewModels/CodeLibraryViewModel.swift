@@ -269,6 +269,7 @@ final class CodeLibraryViewModel: ObservableObject {
             readerSaveDestinationChoice = NativeReaderSaveDestination.load(accountID: signedInAccount?.appUserID, defaults: preferencesDefaults)
             activeProjectID = nil
             openProjectID = nil
+            notebookCardOpening = nil
             loadProjectSearchActivity()
             researchHistoryProjectFilter = "all"
             researchHistoryIsPresented = false
@@ -381,6 +382,23 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
     @Published var browserTabSwitchRequest: BrowserContextID?
+    struct NotebookCardOpening: Equatable {
+        let id = UUID()
+        let projectID: String
+        let cardID: String
+    }
+    @Published private(set) var notebookCardOpening: NotebookCardOpening?
+
+    func openNotebookCardInNotes(_ cardID: String, projectID: String) {
+        guard activeBackendProjectID == projectID, hasProjectAccess, hasCapability(.notebook) else { return }
+        notebookCardOpening = NotebookCardOpening(projectID: projectID, cardID: cardID)
+        selectedTab = .notes
+    }
+
+    func completeNotebookCardOpening(_ opening: NotebookCardOpening) {
+        if notebookCardOpening == opening { notebookCardOpening = nil }
+    }
+
     @Published var activeResearchConversationID: String? {
         didSet {
             if oldValue != activeResearchConversationID { researchSelectionID = UUID() }
@@ -1209,6 +1227,7 @@ final class CodeLibraryViewModel: ObservableObject {
         else { return }
         if openProjectID != folderID {
             projectWorkspaceSessionID = UUID()
+            notebookCardOpening = nil
             searchAllEditions(query: "")
             if activeResearchConversationID != nil { activeResearchConversationID = nil }
             if !pendingResearchSelections.isEmpty { pendingResearchSelections = [] }
@@ -1238,6 +1257,7 @@ final class CodeLibraryViewModel: ObservableObject {
         projectWorkspaceSessionID = UUID()
         if openProjectID != nil { searchAllEditions(query: "") }
         openProjectID = nil
+        notebookCardOpening = nil
         activeResearchConversationID = nil
         pendingResearchSelections = []
         pendingResearchPrompt = nil

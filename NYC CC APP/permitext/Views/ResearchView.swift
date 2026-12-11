@@ -1224,7 +1224,7 @@ private struct ResearchSessionView: View {
                             if isSelectingHistory {
                                 ListSelectionIndicator(isSelected: selectedHistoryIDs.contains(item.id))
                             }
-                            Text(researchTitle(for: item))
+                            Text(item.displayTitle)
                                 .font(.body)
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.leading)
@@ -1241,7 +1241,7 @@ private struct ResearchSessionView: View {
                         Menu {
                             Button("Rename", systemImage: "pencil") {
                                 renameConversationID = item.id
-                                draftTitle = researchTitle(for: item)
+                                draftTitle = item.displayTitle
                                 showingRename = true
                             }
                             Button(item.isPinned == true ? "Unpin" : "Pin", systemImage: item.isPinned == true ? "pin.slash" : "pin") {
@@ -1255,7 +1255,7 @@ private struct ResearchSessionView: View {
                                 .frame(width: 44, height: 48)
                                 .contentShape(Rectangle())
                         }
-                        .accessibilityLabel("Options for \(researchTitle(for: item))")
+                        .accessibilityLabel("Options for \(item.displayTitle)")
                         .accessibilityIdentifier("research-history-options-\(item.id)")
                     }
                 }
@@ -1718,10 +1718,17 @@ private struct ResearchSessionView: View {
                 onAddToNotebook: {
                     guard isCurrentOwner, let current = conversation,
                           let index = current.messages.firstIndex(where: { $0.id == message.id }) else { return }
+                    guard let folderID = library.openProjectID, let projectID = library.backendProjectID(for: folderID),
+                          library.hasCapability(.notebook) else {
+                        errorMessage = "Open a Project before adding an answer to Notes."
+                        return
+                    }
                     let question = current.messages[..<index].last(where: { $0.role == "user" })?.question
                         ?? current.title
                     pendingNotebookHandoff = ResearchNotebookHandoff(
-                        id: message.id, question: question, projectID: current.primaryProjectID
+                        id: message.id, question: question, projectID: projectID, conversationID: current.id,
+                        conversationTitle: current.summary.displayTitle,
+                        answerText: answer.structuredCopyText(sourceStatus: current.sourceStatus)
                     )
                 },
                 notebookActionID: "research-add-to-notebook-\(message.id)",
@@ -1846,18 +1853,6 @@ private struct ResearchSessionView: View {
               !projectID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return "Project Unassigned" }
         return library.folder(forBackendProjectID: projectID)?.name ?? "Project Unassigned"
-    }
-
-    private func researchTitle(for summary: ResearchConversationSummary) -> String {
-        let title = summary.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if ["manual", "summary"].contains(summary.titleSource ?? ""), !title.isEmpty { return title }
-        let legacyPlaceholder = summary.titleSource == "default" && title == "New Research"
-        let automaticTitle = title.isEmpty || legacyPlaceholder
-            || title.range(of: #"^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s*·"#, options: .regularExpression) != nil
-        if !automaticTitle { return title }
-        if let question = summary.starterQuestion?.trimmingCharacters(in: .whitespacesAndNewlines), !question.isEmpty { return question }
-        if summary.messageCount == 0 { return summary.sourceCount > 0 ? "Draft with selected evidence" : "Assistant draft" }
-        return title.isEmpty || legacyPlaceholder ? "Assistant conversation" : title
     }
 
     private func requestDeletion(id: String) {

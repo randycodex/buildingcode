@@ -6,6 +6,19 @@ import {notebookPassageGroups,createNotebookPassageDisclosure} from '../public/n
 
 const header=id=>({id:`header-${id}`,type:'paragraph',content:[{type:'permitextReference',props:{referenceKind:'selectedPassage',referenceID:id,label:`Section ${id}`}}]});
 const text=(id,value)=>({id,type:'paragraph',content:[{type:'text',text:value,styles:{}}]});
+const answerHeading = (id, referenceID = 'answer') => ({id, type:'paragraph', content:[
+  {type:'permitextReference',props:{referenceKind:'researchAnswer',referenceID,label:'Conversation'}}
+]});
+const savedAnswer = { document: [
+  answerHeading('assistant-answer-one'), text('assistant-answer-one:0','Full answer'),
+  text('my-addition','My writing'), text('assistant-answer-one:1','More of the answer'),
+  answerHeading('assistant-answer-two'), text('assistant-answer-two:0','Second capture of the same answer'),
+  answerHeading('legacy'), text('legacy-next','Unassociated writing')
+] };
+assert.deepEqual([...notebookPassageGroups(savedAnswer)], [
+  ['answer-block:assistant-answer-one', ['assistant-answer-one:0','assistant-answer-one:1']],
+  ['answer-block:assistant-answer-two', ['assistant-answer-two:0']]
+], 'Each captured answer folds separately without hiding other writing or a legacy link.');
 let document={document:[header('a'),text('body-a','Captured A'),text('comment','My own comments'),text('duplicate','Captured A'),header('b'),text('body-b','Captured B')]};
 const links=[{id:'a',passages:[{exact:'Captured A'}]},{id:'b',passages:[{exact:'Captured B'}]}];
 const before=JSON.stringify(document);
@@ -138,9 +151,10 @@ assert.equal(referenceTheme(citation('selectedPassage','Unrecognized · Title'))
 const start=app.indexOf('      const activateFocusedReference = (referenceElement, openSource');
 const handlers=app.slice(start,app.indexOf('      const footer =',start));
 const listeners={},calls=[];
-const context=vm.createContext({disposed:false,isCurrentAccountRequest:()=>true,requestIdentity:{},renderSequence:1,editorRenderSequence:1,
+const context=vm.createContext({renderSequence:1,editorRenderSequence:1,
+ referenceIsCurrent:()=>context.renderSequence===context.editorRenderSequence,
  activeCard:{id:'note',evidenceLinks:links},focusedCardID:'note',focusedPassageDisclosure:{toggle(reference){
-   if(reference.dataset.referenceId!=='a')return false;
+   if(reference.dataset.referenceKind==='canonicalSection' || reference.dataset.referenceId!=='a')return false;
    calls.push('toggle');return true;
  }},
  editorElement:{addEventListener:(name,listener)=>listeners[name]=listener},identity:{},foundation:{},loadCard(){},paneID:'notes',projectID:'project',
@@ -148,10 +162,11 @@ const context=vm.createContext({disposed:false,isCurrentAccountRequest:()=>true,
 vm.runInContext(handlers,context);
 const event=(source,key,reference=ref('a'))=>({key,target:{closest:selector=>selector==='[data-permitext-reference]'?reference:source?{}:null},preventDefault(){},stopPropagation(){}});
 listeners.click(event(false));listeners.keydown(event(false,'Enter'));listeners.keydown(event(false,' '));
-assert.deepEqual(calls,['toggle','toggle','toggle'],'The citation header toggles with pointer, Enter and Space.');
+listeners.click(event(false,undefined,ref('a','researchAnswer')));
+assert.deepEqual(calls,['toggle','toggle','toggle','toggle'],'Citation and answer headings toggle with pointer or keyboard.');
 listeners.click(event(true));listeners.keydown(event(true,'Enter'));
 listeners.click(event(false,undefined,ref('missing')));
 listeners.click(event(false,undefined,ref('a','canonicalSection')));
 assert.deepEqual(calls.slice(-4),['source','source','source','source'],'The source control and references without copied text still open Reader.');
-context.editorRenderSequence++;listeners.click(event(false));assert.equal(calls.length,7,'A stale Note cannot toggle or navigate.');
+context.editorRenderSequence++;listeners.click(event(false));assert.equal(calls.length,8,'A stale Note cannot toggle or navigate.');
 console.log('Passage citations passed: multi-block disclosure, keyboard, source navigation, code colors, and content preservation.');

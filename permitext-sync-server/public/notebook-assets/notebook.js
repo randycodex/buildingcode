@@ -49491,8 +49491,10 @@ function oX(e = []) {
 }
 // public/notebook-passage-blocks.js
 function sX(e, t = [], n = [], r = null) {
+	let i = e.referenceKind === "researchAnswer" && r?.[0]?.id, a = typeof i == "string" && /^(assistant-answer-[\w-]+):0$/.exec(i);
 	return [
 		{
+			...a ? { id: a[1] } : {},
 			type: "paragraph",
 			content: [{
 				type: "permitextReference",
@@ -49722,6 +49724,7 @@ function EX(e) {
 		type: "permitextReference",
 		props: {
 			referenceKind: String(e.attrs?.referenceKind || ""),
+			...e.attrs?.conversationID ? { conversationID: String(e.attrs.conversationID) } : {},
 			referenceID: String(e.attrs?.referenceID || ""),
 			label: String(e.attrs?.label || "Linked Per Codes item")
 		}
@@ -51093,9 +51096,9 @@ function HZ(e) {
 function UZ(e, t) {
 	let n = HZ(t);
 	if (e === "researchAnswer") return {
-		meta: "Research",
-		title: "Research answer",
-		preview: n.replace(/^Research:\s*/i, "")
+		meta: "Assistant",
+		title: n.replace(/^(?:Research|Assistant):\s*/i, ""),
+		preview: ""
 	};
 	if (e === "notebookCard") return {
 		meta: "Notebook",
@@ -51138,25 +51141,27 @@ var GZ = wB({
 			values: [...SX]
 		},
 		referenceID: { default: "" },
-		label: { default: "Linked Per Codes item" }
+		label: { default: "Linked Per Codes item" },
+		conversationID: { default: "" }
 	},
 	content: "none"
 }, {
 	render: ({ inlineContent: e }) => {
-		if (e.props.referenceKind === "selectedPassage") {
-			let { referenceKind: t, referenceID: n, label: r } = e.props;
+		if (["selectedPassage", "researchAnswer"].includes(e.props.referenceKind)) {
+			let { referenceKind: t, referenceID: n, label: r, conversationID: i } = e.props;
 			return _.createElement("span", {
 				className: "notebook-reference-chip",
 				style: VZ(t, r),
 				"data-permitext-reference": "true",
 				"data-reference-kind": t,
 				"data-reference-id": n,
+				"data-conversation-id": i || void 0,
 				"data-reference-label": r
 			}, _.createElement("button", {
 				type: "button",
 				className: "notebook-passage-source",
 				"aria-label": `Open ${r}`,
-				title: "Open source in Reader"
+				title: t === "researchAnswer" ? "Open conversation in Assistant" : "Open source in Reader"
 			}, ...WZ(t, r)), _.createElement("button", {
 				type: "button",
 				className: "notebook-passage-toggle",
@@ -51713,10 +51718,12 @@ function tQ({ editor: e, options: t }) {
 function nQ(e) {
 	let t = String(e?.referenceKind || "").trim(), n = String(e?.referenceID || "").trim(), r = String(e?.label || "").trim();
 	if (!SX.includes(t) || !n || !r) throw Error("A Notebook reference requires a supported kind, ID, and label.");
+	let i = String(e?.conversationID || "").trim();
 	return {
 		referenceKind: t,
 		referenceID: n,
-		label: r
+		label: r,
+		...i ? { conversationID: i } : {}
 	};
 }
 function rQ(e) {

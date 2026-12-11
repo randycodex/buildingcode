@@ -6,7 +6,6 @@ struct NativeNotebookReferenceRoute: Identifiable, Hashable {
     let referenceKind: String
     let referenceID: String
     let label: String
-    var conversationID: String? = nil
     var source: NotebookEvidenceSource? = nil
     var passages: [NotebookEvidencePassage] = []
     var codeVersion: String? = nil
@@ -49,14 +48,9 @@ struct NativeNotebookReferenceDestination: View {
     let projectID: String
     @ObservedObject var sharedLibrary: CodeLibraryViewModel
     @State private var readerTarget: NativeNotebookReaderTarget?
-    @State private var conversation: ResearchConversation?
-    @State private var answer: ResearchAnswer?
-    @State private var nestedRoute: NativeNotebookReferenceRoute?
     @State private var errorMessage: String?
     @State private var isLoading = true
-    @State private var isCached = false
     private let owner: NativePrivateRequestIdentity?
-    private let cache = ProjectHubOfflineCache()
 
     init(route: NativeNotebookReferenceRoute, projectID: String, sharedLibrary: CodeLibraryViewModel) {
         self.route = route
@@ -76,33 +70,6 @@ struct NativeNotebookReferenceDestination: View {
                     codeSectionID: readerTarget.codeSectionID, passages: route.passages,
                     isWholeSection: route.source?.scope == "section", sourceBlockID: route.source?.blockID,
                     sharedLibrary: sharedLibrary)
-            } else if let answer, let conversation {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(route.label).font(.title3.weight(.semibold))
-                        if isCached {
-                            Label("Saved on this iPhone · Could not refresh", systemImage: "wifi.slash")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        Text(answer.structuredCopyText(sourceStatus: conversation.sourceStatus))
-                            .textSelection(.enabled)
-                        if !answer.citations.isEmpty {
-                            Text("Open cited provisions").font(.headline)
-                            ForEach(answer.citations) { citation in
-                                Button {
-                                    nestedRoute = citationRoute(citation, sources: conversation.sources)
-                                } label: {
-                                    Label(citationLabel(citation), systemImage: "text.book.closed")
-                                        .multilineTextAlignment(.leading)
-                                        .frame(minHeight: 44, alignment: .leading)
-                                }
-                            }
-                        }
-                        ForEach(Array((answer.supportingSources ?? []).enumerated()), id: \.offset) { _, source in
-                            if let url = source.webURL { Link(source.displayTitle, destination: url) }
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding()
-                }
             } else if let errorMessage {
                 ContentUnavailableView {
                     Label("Reference unavailable", systemImage: "doc.questionmark")
@@ -115,78 +82,19 @@ struct NativeNotebookReferenceDestination: View {
                 ProgressView("Opening reference…")
             }
         }
-        .navigationTitle(route.referenceKind == "researchAnswer" ? "Linked Assistant answer" : "Linked source")
+        .navigationTitle("Linked source")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $nestedRoute) { next in
-            NativeNotebookReferenceDestination(route: next, projectID: projectID, sharedLibrary: sharedLibrary)
-        }
         .task(id: route.id) { await loadReference() }
         .onChange(of: sharedLibrary.privateSessionID) { _, _ in
             readerTarget = nil
-            conversation = nil
-            answer = nil
-            nestedRoute = nil
         }
     }
 
     @MainActor private func loadReference() async {
-        guard isCurrentOwner, let owner else { return }
+        guard isCurrentOwner else { return }
         isLoading = true
         errorMessage = nil
         defer { if isCurrentOwner { isLoading = false } }
-        if route.referenceKind == "researchAnswer" {
-            var conversationID = route.conversationID
-            if conversationID == nil,
-               let folder = sharedLibrary.folders.first(where: { sharedLibrary.backendProjectID(for: $0.id) == projectID }) {
-                do {
-                    let project = try await sharedLibrary.projectHubSnapshot(folderID: folder.id)
-                    guard isCurrentOwner, !Task.isCancelled else { return }
-                    conversationID = project.researchAnswers.first(where: { $0.id == route.referenceID })?.conversationID
-                } catch {
-                    guard isCurrentOwner, !Task.isCancelled else { return }
-                    errorMessage = "Could not find this answer’s saved conversation. Return to the Note and retry when connected."
-                    return
-                }
-            }
-            guard let conversationID, !conversationID.isEmpty else {
-                errorMessage = "This reference has no saved conversation locator. Refresh the Project and open it again."
-                return
-            }
-            do {
-                let loaded = try await sharedLibrary.researchConversation(id: conversationID)
-                guard isCurrentOwner, !Task.isCancelled else { return }
-                guard let matched = loaded.messages.first(where: { $0.id == route.referenceID && $0.role == "assistant" })?.answer else {
-                    errorMessage = "The exact saved answer is no longer available in this conversation."
-                    return
-                }
-                conversation = loaded
-                answer = matched
-                isCached = false
-                try? cache.store(loaded, accountID: owner.accountID, projectID: projectID, scope: "native-note-answer:\(route.referenceID)")
-            } catch {
-                guard isCurrentOwner, !Task.isCancelled else { return }
-                if NativePrivateCachePolicy.requiresInvalidation(after: error) {
-                    try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-note-answer:\(route.referenceID)")
-                    try? ResearchConversationCacheLifecycle.invalidateServerCopy(cache: cache, accountID: owner.accountID, conversationID: conversationID, error: error)
-                    conversation = nil
-                    answer = nil
-                } else if NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
-                    let ownCopy = try? cache.load(ResearchConversation.self, accountID: owner.accountID, projectID: projectID, scope: "native-note-answer:\(route.referenceID)")?.value
-                    let researchCopy = try? ResearchConversationCacheLifecycle.load(ResearchConversation.self, cache: cache, accountID: owner.accountID, conversationID: conversationID)?.value
-                    if let saved = ownCopy ?? researchCopy,
-                       saved.id == conversationID,
-                       let matched = saved.messages.first(where: { $0.id == route.referenceID && $0.role == "assistant" })?.answer {
-                        conversation = saved
-                        answer = matched
-                        isCached = true
-                        return
-                    }
-                }
-                errorMessage = "Could not open this saved Assistant answer. Your Note is unchanged. \(error.localizedDescription)"
-            }
-            return
-        }
-
         guard ["canonicalSection", "selectedPassage", "evidence"].contains(route.referenceKind) else {
             errorMessage = "This reference type cannot be opened on this iPhone yet."
             return
@@ -231,18 +139,6 @@ struct NativeNotebookReferenceDestination: View {
         case .unavailable:
             errorMessage = "The exact source and edition could not be identified in the installed library. No alternative source was opened."
         }
-    }
-
-    private func citationLabel(_ citation: ResearchCitation) -> String {
-        let parts = [citation.codePrefix, citation.sectionNumber, citation.title, citation.codeEdition].compactMap { $0 }.filter { !$0.isEmpty }
-        return parts.isEmpty ? "Cited provision" : parts.joined(separator: " · ")
-    }
-
-    private func citationRoute(_ citation: ResearchCitation, sources: [ResearchSource]) -> NativeNotebookReferenceRoute {
-        let ids = Set(([citation.sourceID].compactMap { $0 }) + (citation.sourceIDs ?? []))
-        let matchedSectionIDs = sources.filter { ids.contains($0.id) }.compactMap(\.sectionID)
-        let sectionID = NativeNotebookReferenceIdentity.citationSectionID(explicit: citation.sectionID, matchedSourceSectionIDs: matchedSectionIDs)
-        return NativeNotebookReferenceRoute(referenceKind: "canonicalSection", referenceID: sectionID ?? "", label: citationLabel(citation), codeVersion: citation.codeVersion)
     }
 }
 

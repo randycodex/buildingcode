@@ -134,6 +134,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
     let sessionID: String
     let controller: NotebookDocumentEditorController
     var evidenceLinks: [NotebookEvidenceLink] = []
+    var answerReferenceTitles: [String: String] = [:]
     var onHeightChange: (CGFloat) -> Void = { _ in }
     var onOpenReference: (NotebookReferenceProps) -> Void = { _ in }
     var onRequestInsertReference: () -> Void = {}
@@ -203,6 +204,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
         }
         private var appliedReadOnly: Bool
         private var appliedEvidenceLinks: [NotebookEvidenceLink] = []
+        private var appliedAnswerReferenceTitles: [String: String] = [:]
         private var tasks: [String: Task<Void, Never>] = [:]
 
         init(parent: NotebookDocumentEditor) {
@@ -245,6 +247,15 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                 tasks["passageLinks"] = Task { [weak self] in
                     guard let self, !Task.isCancelled else { return }
                     do { _ = try await command(type: "passageLinks", payload: ["evidenceLinks": Self.passageLinks(appliedEvidenceLinks)]) }
+                    catch { if !Task.isCancelled { report(error.localizedDescription) } }
+                }
+            }
+            if incoming.answerReferenceTitles != appliedAnswerReferenceTitles {
+                appliedAnswerReferenceTitles = incoming.answerReferenceTitles
+                tasks["answerTitles"]?.cancel()
+                tasks["answerTitles"] = Task { [weak self] in
+                    guard let self, !Task.isCancelled else { return }
+                    do { _ = try await command(type: "answerTitles", payload: ["titles": appliedAnswerReferenceTitles]) }
                     catch { if !Task.isCancelled { report(error.localizedDescription) } }
                 }
             }
@@ -465,9 +476,11 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                     let initial = parent.document
                     let initialWidth = availableWidth
                     let initialEvidenceLinks = parent.evidenceLinks
+                    let initialAnswerTitles = parent.answerReferenceTitles
                     let response = try await command(type: "configure", payload: [
                         "document": try NotebookDocumentEditorController.json(initial), "readOnly": parent.isReadOnly,
                         "evidenceLinks": Self.passageLinks(initialEvidenceLinks),
+                        "answerTitles": initialAnswerTitles,
                         "bodyFontSize": parent.bodyFontSize, "availableWidth": initialWidth,
                         "referenceColors": CodeSectionThemeProfile.notebookReferenceProfiles.mapValues {
                             ["light": $0.lightAccentHex, "dark": $0.darkAccentHex]
@@ -481,6 +494,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                     // owner did not receive a fresher server/draft while loading.
                     _ = try acceptSnapshot(response, publish: parent.document == initial)
                     appliedEvidenceLinks = initialEvidenceLinks
+                    appliedAnswerReferenceTitles = initialAnswerTitles
                     ready = true
                     // Layout may have resolved while the JS editor mounted.
                     // Apply the latest bounds even if its initial width was zero.

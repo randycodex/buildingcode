@@ -14005,7 +14005,7 @@ html body .saved-project-summary textarea.saved-project-fact-input.saved-project
   background: transparent;
 }
 
-.notebook-reference-chip[data-reference-kind="selectedPassage"] {
+.notebook-reference-chip:is([data-reference-kind="selectedPassage"], [data-reference-kind="researchAnswer"]) {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-1);
@@ -19086,8 +19086,7 @@ html body .column-group-menu-button:focus-visible {
   gap: var(--space-2);
   margin: 0 0 var(--space-3);
 }
-.research-history-filters :is(input, select),
-.research-notebook-handoff select {
+.research-history-filters :is(input, select) {
   min-width: 0;
   width: 100%;
   padding: 7px 0;
@@ -19106,15 +19105,9 @@ html body .column-group-menu-button:focus-visible {
 }
 .research-history-custom-select .custom-select-trigger::after { content: none; }
 .research-history-more { display: block; margin: var(--space-3) auto; }
-.research-notebook-handoff {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.research-message > .research-notebook-handoff {
   margin-top: var(--space-3);
 }
-.research-notebook-handoff select { flex: 1 1 140px; }
-.research-notebook-handoff button { text-align: left; }
 
 /* Unassigned is a recent inbox alongside the active Project and Readers. */
 .saved-inbox-panel {

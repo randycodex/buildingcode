@@ -72,31 +72,3 @@ for(const changed of ['none','card','disposed','readonly','conflict','loading'])
  else {await assert.rejects(action);assert.equal(writes,0);assert.equal(card.evidenceLinks,oldLinks);if(changed!=='loading')assert.equal(inserts,0);}
 }
 console.log('Direct Note handoff: open saved/unsaved Note without dialog, exact edition/passage, same-Project destination, new Note fallback and editor guards passed.');
-const handoffStart=source.indexOf('function renderResearchNotebookHandoff(');
-const handoffCode=source.slice(handoffStart,source.indexOf('\nfunction renderResearchMessageCapture(',handoffStart));
-for(const changed of [false,true]){
- const nodes=[],insertions=[];let finish;
- const inserted=new Promise(resolve=>finish=resolve);
- const element=tag=>{const e={tag,dataset:{},children:[],isConnected:true,value:'',append(...children){this.children.push(...children);if(tag==='select')this.value=children[0].value;},setAttribute(){},addEventListener(type,fn){this[type]=fn;},closest:()=>({dataset:{paneId:'assistant'}})};nodes.push(e);return e;};
- const target={id:'existing',title:'My writing'};
- const mount={panel:{isConnected:true},insertionTarget:()=>target,insertLinkedReference:async(...args)=>{insertions.push(args);await inserted;}};
- const c=vm.createContext({window:{requestAnimationFrame:()=>{}},document:{createElement:element},hasCapability:()=>true,researchAnswerHasVerificationRecovery:()=>false,researchProjects:()=>[{id:'p'}],
- researchProjectID:p=>p.id,readableProjectName:()=> 'Project',crypto:{randomUUID:()=> 'mutation'},
- captureAccountRequest:()=>({userID:'u'}),isCurrentAccountRequest:()=>true,state:{workflowNavigationGeneration:0},activeWorkspaceID:'w',researchAnswerQuestion:()=> 'Question',
- workspaceProject:()=>({id:'p'}),workspacePrivatePresentationAllowed:()=>true,
- selectedNotebookColumn:()=>({id:'editor',cardID:target.id,title:target.title}),notebookColumnPaneID:column=>column.id,
- notebookColumnMounts:new Map([['editor',mount]]),generatedNoteTitle:text=>text,saveWorkspaceState(){},
- navigator:{onLine:true},loadInitialNotebookCardList:()=>assert.fail('The current Note needs no list request'),
- pendingNotebookCardByProject:new Map(),
- openWebWarning:()=>assert.fail('The selected Note needs no confirmation'),
- showWebNotice:async()=>assert.fail('Unexpected notice')});
- vm.runInContext(destinationCode+handoffCode,c);c.renderResearchNotebookHandoff({primaryProjectID:'p'},{id:'answer',answer:{}});
- const pending=nodes.find(e=>e.textContent==='Add to My writing').click();
- await new Promise(resolve=>setImmediate(resolve));
- if(changed)c.state.workflowNavigationGeneration++;
- finish();await pending;
- assert.equal(insertions.length,1);
- assert.equal(insertions[0][0],'existing');assert.equal(insertions[0][1].referenceID,'answer');
- assert.equal(nodes.find(e=>e.tag==='button').textContent,changed?'Add to My writing':'Open Note: My writing','A stale completion must not update the new view.');
-}
-console.log('Research insertion names and confirms the selected Note, and ignores stale completion UI.');

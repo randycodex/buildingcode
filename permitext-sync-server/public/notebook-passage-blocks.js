@@ -31,8 +31,12 @@ function omitCopiedPassageTitle(block, precedingCitation, links) {
 }
 
 export function notebookReferenceBlocks(reference, passages = [], comments = [], sourceBlocks = null) {
+  // The answer body carries its heading ID so the editor can fold just this capture.
+  const answerBodyID = reference.referenceKind === "researchAnswer" && sourceBlocks?.[0]?.id;
+  const answerHeading = typeof answerBodyID === "string" && /^(assistant-answer-[\w-]+):0$/.exec(answerBodyID);
   return [
-    { type: "paragraph", content: [{ type: "permitextReference", props: { ...reference } }] },
+    { ...(answerHeading ? {id:answerHeading[1]} : {}), type: "paragraph",
+      content: [{ type: "permitextReference", props: { ...reference } }] },
     ...(sourceBlocks || (Array.isArray(passages) ? passages : []).flatMap(passage => {
       const text = String(passage?.exact || "").trim();
       return text ? [{ type: "paragraph", content: [{ type: "text", text, styles: {} }] }] : [];
