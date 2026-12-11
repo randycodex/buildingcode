@@ -481,7 +481,7 @@ private struct ProjectNotebookSessionView: View {
     private var canCreateNote: Bool { !access.readOnly || permitsLocalDraftEditing }
     private var selectableNoteIDs: Set<String> {
         guard access.role == "owner", !access.readOnly else { return [] }
-        return Set(cards.map(\.id)).subtracting(localDrafts.compactMap { $0.value.cardID })
+        return Set(cards.map(\.id))
     }
     private var editorReferenceCandidates: [NativeNotebookReferenceCandidate] {
         referenceCandidates + cards.map { card in
@@ -744,7 +744,7 @@ private struct ProjectNotebookSessionView: View {
                 .disabled(selectedNoteIDs.isEmpty)
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("This cannot be undone.")
+            Text(noteDeletionMessage)
         }
         .alert("Could not delete all selected notes", isPresented: Binding(get: { moveError != nil }, set: { if !$0 { moveError = nil } })) {
             Button("OK", role: .cancel) { moveError = nil }
@@ -782,6 +782,14 @@ private struct ProjectNotebookSessionView: View {
         guard !ids.isEmpty, isCurrentOwner, let owner else { return }
         // Discard any list response started before the deletion was confirmed.
         loadID = nil
+        let drafts = try? cache.entries(NativeNotebookDraft.self, accountID: owner.accountID,
+            projectID: projectID, scopePrefix: "native-notebook-draft:")
+        for entry in drafts ?? [] where entry.value.cardID.map(ids.contains) == true {
+            try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: entry.scope)
+        }
+        for id in ids {
+            try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-notebook-card:\(id)")
+        }
         ListSelectionMotion.run(reduceMotion: reduceMotion) {
             isLoading = false
             cards.removeAll { ids.contains($0.id) }
@@ -802,26 +810,19 @@ private struct ProjectNotebookSessionView: View {
 
     @MainActor
     private func deleteSelectedNotes() async {
-        guard isCurrentOwner, let owner, !isMovingNotes, !isLoading else { return }
+        guard isCurrentOwner, !isMovingNotes, !isLoading else { return }
         let targets = cards.filter { selectedNoteIDs.contains($0.id) && selectableNoteIDs.contains($0.id) }
         guard !targets.isEmpty else { return }
         isMovingNotes = true
         defer { isMovingNotes = false }
         var movedIDs: Set<String> = []
         do {
-            let drafts = try cache.entries(NativeNotebookDraft.self, accountID: owner.accountID,
-                projectID: projectID, scopePrefix: "native-notebook-draft:")
-            let unsynced = Set(drafts.filter { $0.value.hasUnsynchronizedChanges }.compactMap { $0.value.cardID })
-            if targets.contains(where: { unsynced.contains($0.id) }) {
-                throw NotebookTrashError.unsyncedDraft
-            }
             for card in targets {
                 guard isCurrentOwner else { return }
                 try await library.deleteNotebookCard(projectID: projectID, cardID: card.id,
                     expectedVersion: card.version, recoverable: false)
                 guard isCurrentOwner else { return }
                 movedIDs.insert(card.id)
-                try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-notebook-card:\(card.id)")
             }
             removeDeletedNotes(movedIDs)
             finishSelectingNotes()
@@ -833,11 +834,6 @@ private struct ProjectNotebookSessionView: View {
             await loadCards(forceNetwork: true)
             if selectableNoteIDs.isEmpty { finishSelectingNotes() }
         }
-    }
-
-    private enum NotebookTrashError: LocalizedError {
-        case unsyncedDraft
-        var errorDescription: String? { "Open and sync the selected draft before deleting its note." }
     }
 
     private func draftRouteID(_ scope: String) -> String {
@@ -945,6 +941,8 @@ private struct ProjectNotebookSessionView: View {
         .padding(.vertical, 6)
     }
 }
+
+private let noteDeletionMessage = "This cannot be undone. Any unsynced edits on this iPhone will also be deleted."
 
 private func nativeNotebookRequestErrorMessage(_ error: Error) -> String {
     if let status = (error as? PermitextBackendHTTPError)?.statusCode, status == 404 || status == 403 {
@@ -1516,7 +1514,7 @@ private struct NotebookCardEditorView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This cannot be undone.")
+            Text(noteDeletionMessage)
         }
         .onDisappear {
             isEditorVisible = false

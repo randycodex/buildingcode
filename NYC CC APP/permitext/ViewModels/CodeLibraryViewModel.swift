@@ -8955,7 +8955,11 @@ extension CodeLibraryViewModel {
                 try cache.store(draft, accountID: accountID, projectID: projectID, scope: scope)
             }
         } catch {
-            guard address.owner == privateRequestIdentity, !Task.isCancelled else { return }
+            // A confirmed deletion may have removed this draft while its save
+            // was in flight. Do not write a discarded or replaced draft back.
+            guard address.owner == privateRequestIdentity, !Task.isCancelled,
+                  let cached = try? cache.load(NativeNotebookDraft.self, accountID: accountID, projectID: projectID, scope: scope)?.value,
+                  cached == draft else { return }
             if NativeNotebookSaveRetryPolicy.isTransient(error) {
                 notebookReconnectNeedsRetry = true
             } else if let status = (error as? PermitextBackendHTTPError)?.statusCode, (400..<500).contains(status) {
