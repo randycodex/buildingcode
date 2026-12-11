@@ -72,9 +72,17 @@ const environment = {
   notebookTableActions: () => [],
   createNotebookPassageDisclosure(_mount, options) {
     passageOptions = options;
+    const collapsedIDs = new Set(options.collapsedIDs);
     return {
       refresh() { passageRefreshes++; },
-      toggle: reference => options.getEvidenceLinks().some(link => link.id === reference.dataset.referenceId)
+      toggle(reference) {
+        const id = reference.dataset.referenceId;
+        if (!options.getEvidenceLinks().some(link => link.id === id)) return false;
+        if (collapsedIDs.has(id)) collapsedIDs.delete(id);
+        else collapsedIDs.add(id);
+        options.onChange(new Set(collapsedIDs));
+        return true;
+      }
     };
   },
   window: {
@@ -121,10 +129,12 @@ const document = {
 assert.equal(messages[0].type, "loaded");
 const configured = await dispatch({ type: "configure", readOnly: false, bodyFontSize: 17, availableWidth: 366, document,
   evidenceLinks: [{id: "initial", passages: [{exact: "First excerpt"}]}],
+  collapsedReferenceIDs: ["answer-block:assistant-answer-one"],
   referenceColors: {bc: {light: "#C96410", dark: "#FFB067"}} });
 assert.deepEqual(structuredClone(configured.document), document, "mount must retain rich runs, nesting, references and images");
 assert.equal(cssVariables.get("--notebook-reference-bc"), "light-dark(#C96410, #FFB067)");
 assert.equal(passageOptions.getEvidenceLinks()[0].id, "initial");
+assert.deepEqual(passageOptions.collapsedIDs, ["answer-block:assistant-answer-one"]);
 const evidenceLinks = [{id: "passage", passages: [{exact: "Copied excerpt"}]}];
 await dispatch({ type: "passageLinks", evidenceLinks });
 assert.equal(passageRefreshes, 1);
@@ -138,7 +148,12 @@ const clickReference = (id, openSource = false) => {
 };
 const messageCount = messages.length;
 clickReference("passage");
-assert.equal(messages.length, messageCount, "Folding a passage should not request navigation or emit a document change.");
+assert.equal(messages.length, messageCount + 1, "Folding should only emit a display preference.");
+assert.equal(messages.at(-1).type, "collapsedReferences");
+assert.equal(messages.at(-1).session, "account/project/draft");
+assert.deepEqual(messages.at(-1).ids, ["answer-block:assistant-answer-one", "passage"]);
+clickReference("passage");
+assert.deepEqual(messages.at(-1).ids, ["answer-block:assistant-answer-one"], "Expanding saves the new set without changing the note.");
 clickReference("passage", true);
 assert.equal(messages.at(-1).type, "reference");
 assert.equal(messages.at(-1).reference.referenceID, "passage");

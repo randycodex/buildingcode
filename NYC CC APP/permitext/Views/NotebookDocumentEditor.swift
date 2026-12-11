@@ -135,6 +135,8 @@ struct NotebookDocumentEditor: UIViewRepresentable {
     let controller: NotebookDocumentEditorController
     var evidenceLinks: [NotebookEvidenceLink] = []
     var answerReferenceTitles: [String: String] = [:]
+    var initialCollapsedReferenceIDs: () -> Set<String> = { [] }
+    var onCollapsedReferenceIDsChange: (Set<String>) -> Void = { _ in }
     var onHeightChange: (CGFloat) -> Void = { _ in }
     var onOpenReference: (NotebookReferenceProps) -> Void = { _ in }
     var onRequestInsertReference: () -> Void = {}
@@ -441,6 +443,10 @@ struct NotebookDocumentEditor: UIViewRepresentable {
             case "caret": revealCaret(body)
             case "tableResize": setTableResizing(body["active"] as? Bool == true)
             case "formatting": acceptFormatting(body["formatting"])
+            case "collapsedReferences":
+                if let ids = body["ids"] as? [String] {
+                    parent.onCollapsedReferenceIDsChange(Set(ids))
+                }
             case "reference":
                 if let object = body["reference"], JSONSerialization.isValidJSONObject(object),
                    let data = try? JSONSerialization.data(withJSONObject: object),
@@ -481,6 +487,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                         "document": try NotebookDocumentEditorController.json(initial), "readOnly": parent.isReadOnly,
                         "evidenceLinks": Self.passageLinks(initialEvidenceLinks),
                         "answerTitles": initialAnswerTitles,
+                        "collapsedReferenceIDs": parent.initialCollapsedReferenceIDs().sorted(),
                         "bodyFontSize": parent.bodyFontSize, "availableWidth": initialWidth,
                         "referenceColors": CodeSectionThemeProfile.notebookReferenceProfiles.mapValues {
                             ["light": $0.lightAccentHex, "dark": $0.darkAccentHex]

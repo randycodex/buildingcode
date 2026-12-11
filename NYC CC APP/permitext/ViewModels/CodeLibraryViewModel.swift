@@ -8944,6 +8944,11 @@ extension CodeLibraryViewModel {
                       try cache.load(NativeNotebookDraft.self, accountID: accountID, projectID: projectID, scope: scope)?.value == draft
                 else { return }
                 try cache.store(saved, accountID: accountID, projectID: projectID, scope: "native-notebook-card:\(saved.id)")
+                if draft.cardID == nil {
+                    let draftID = String(scope.dropFirst("native-notebook-draft:".count))
+                    NativeNotebookDisclosureState(cache: cache, accountID: accountID, projectID: projectID)
+                        .move(from: draftID, to: saved.id)
+                }
                 if content == attempt.content {
                     try cache.remove(accountID: accountID, projectID: projectID, scope: scope)
                     notebookReconnectRevision &+= 1

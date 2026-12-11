@@ -297,7 +297,9 @@ async function configure(command) {
     getDocument: () => controller.getDocument(),
     getEvidenceLinks: () => passageLinks,
     getAnswerTitle: reference => Object.hasOwn(answerTitles, reference.dataset.referenceId)
-      ? answerTitles[reference.dataset.referenceId] : null
+      ? answerTitles[reference.dataset.referenceId] : null,
+    collapsedIDs: command.collapsedReferenceIDs,
+    onChange: ids => post("collapsedReferences", { ids: [...ids] })
   });
   if (inputTracingEnabled) previousTransactionText = fixtureDocumentText(controller.getDocument());
   traceInput("mounted");

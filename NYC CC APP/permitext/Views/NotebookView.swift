@@ -842,8 +842,10 @@ private struct ProjectNotebookSessionView: View {
         for entry in drafts ?? [] where entry.value.cardID.map(ids.contains) == true {
             try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: entry.scope)
         }
+        let disclosure = NativeNotebookDisclosureState(cache: cache, accountID: owner.accountID, projectID: projectID)
         for id in ids {
             try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-notebook-card:\(id)")
+            try? disclosure.store([], for: id)
         }
         if !pinnedNoteIDs.isDisjoint(with: ids) {
             pinnedNoteIDs.subtract(ids)
@@ -1065,6 +1067,39 @@ private struct ProjectNotebookSessionView: View {
 }
 
 private let noteDeletionMessage = "This cannot be undone. Any unsynced edits on this iPhone will also be deleted."
+
+struct NativeNotebookDisclosureState {
+    let cache: ProjectHubOfflineCache
+    let accountID: String
+    let projectID: String
+
+    func load(for noteID: String) -> Set<String> {
+        (try? cache.load(Set<String>.self, accountID: accountID, projectID: projectID, scope: scope(noteID))?.value) ?? []
+    }
+
+    func store(_ ids: Set<String>, for noteID: String) throws {
+        if ids.isEmpty {
+            try cache.remove(accountID: accountID, projectID: projectID, scope: scope(noteID))
+        } else {
+            try cache.store(ids, accountID: accountID, projectID: projectID, scope: scope(noteID))
+        }
+    }
+
+    func move(from draftID: String, to noteID: String) {
+        guard draftID != noteID else { return }
+        let collapsedIDs = load(for: draftID)
+        guard !collapsedIDs.isEmpty else { return }
+        do {
+            try store(collapsedIDs, for: noteID)
+            try store([], for: draftID)
+        } catch {
+            // Treat disclosure as a local display preference. A cache
+            // write failure must not undo or interrupt the Note save.
+        }
+    }
+
+    private func scope(_ noteID: String) -> String { "native-notebook-collapsed-references:\(noteID)" }
+}
 
 private func nativeNotebookRequestErrorMessage(_ error: Error) -> String {
     if let status = (error as? PermitextBackendHTTPError)?.statusCode, status == 404 || status == 403 {
@@ -1320,6 +1355,11 @@ private struct NotebookCardEditorView: View {
     @State private var tableColumns = 5
     @State private var pendingTableSize: String?
     let cache: ProjectHubOfflineCache
+    private var disclosureState: NativeNotebookDisclosureState? {
+        guard isCurrentOwner, let owner else { return nil }
+        return NativeNotebookDisclosureState(cache: cache, accountID: owner.accountID, projectID: projectID)
+    }
+    private var disclosureNoteID: String { currentCardID ?? cardID ?? routeID }
 
     var body: some View {
         Group {
@@ -1372,6 +1412,11 @@ private struct NotebookCardEditorView: View {
                             sessionID: editorSessionID, controller: documentEditor,
                             evidenceLinks: evidenceLinks,
                             answerReferenceTitles: answerReferenceTitles,
+                            initialCollapsedReferenceIDs: { disclosureState?.load(for: disclosureNoteID) ?? [] },
+                            onCollapsedReferenceIDsChange: { ids in
+                                guard !isDeleting else { return }
+                                try? disclosureState?.store(ids, for: disclosureNoteID)
+                            },
                             onHeightChange: { editorHeight = max(300, $0) },
                             onOpenReference: { reference in Task { await openReference(reference) } },
                             onRequestInsertReference: { Task { await prepareReferencePicker() } },
@@ -2509,6 +2554,7 @@ private struct NotebookCardEditorView: View {
         guard isCurrentOwner, conflictingCard == reviewed else { return }
         // Only this explicit action adopts a newer base version. The next save
         // remains conditional, so a change after review returns another conflict.
+        if currentCardID == nil, cardID == nil { disclosureState?.move(from: routeID, to: reviewed.id) }
         currentCardID = reviewed.id
         version = reviewed.version
         lastSyncedContent = editableContent(for: reviewed)
@@ -2530,6 +2576,7 @@ private struct NotebookCardEditorView: View {
     ) {
         retryAfterReconnect = false
         saveRetryCount = 0
+        if currentCardID == nil, cardID == nil { disclosureState?.move(from: routeID, to: saved.id) }
         let changedDuringSave = editableContent != contentAtStart
         if changedDuringSave {
             currentCardID = saved.id

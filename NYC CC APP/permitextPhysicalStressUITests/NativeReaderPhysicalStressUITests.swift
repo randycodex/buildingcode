@@ -1192,6 +1192,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             self.nativeNotebookBodyValue(body)?.contains(answerText) == false
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [collapsed], timeout: 6), .completed)
+        app.buttons["native-notebook-back"].tap()
+        let note = app.buttons["note-list-row-native-cold-created"]
+        XCTAssertTrue(note.waitForExistence(timeout: 10))
+        note.tap()
+        XCTAssertTrue(openAnswer.waitForExistence(timeout: 15))
+        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains(answerText) == false,
+                      "Closing and reopening the Note must keep the answer collapsed.")
         openAnswer.tap()
 
         XCTAssertTrue(element(in: app, identifier: "research-answer").waitForExistence(timeout: 20), app.debugDescription)
@@ -2728,6 +2735,42 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
     func testNativeNotebookLinkedNoteReturnsToEditingCaret() {
         verifyNativeLinkedNoteCaret(largeText: false)
+    }
+
+    func testNativeNotebookRestoresPassageDisclosureWhenReopened() throws {
+#if !DEBUG
+        throw XCTSkip("Disclosure acceptance uses the isolated Notebook fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-notes-toolbar-fixture", "--native-notebook-linked-passage-fixture",
+                               "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+            "saved-folder-", "Acceptance Project")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 10))
+        project.tap()
+        app.buttons["main-tab-notes"].tap()
+        let note = app.buttons["note-list-row-native-reference-card"]
+        let body = nativeNotebookBody(in: app)
+        let heading = app.webViews.buttons["Building Code § 101.2"]
+        let source = app.webViews.buttons["Open source in Reader: Building Code § 101.2"]
+        let passage = "alteration, movement, addition, replacement, repair"
+        for (opening, expanded) in [true, false, true].enumerated() {
+            XCTAssertTrue(note.waitForExistence(timeout: 10))
+            note.tap()
+            XCTAssertTrue(source.waitForExistence(timeout: 15))
+            let actual = try XCTUnwrap(nativeNotebookBodyValue(body))
+            XCTAssertTrue(actual.contains("Original editing context stays here."))
+            XCTAssertEqual(actual.contains(passage), expanded, "Reopening should restore the last passage state.")
+            if opening < 2 {
+                reveal(heading, in: app)
+                heading.tap()
+                app.buttons["native-notebook-back"].tap()
+            }
+        }
+#endif
     }
 
     func testNativeNotebookCitationOpensHighlightedChapterAndReturnsToNote() {
