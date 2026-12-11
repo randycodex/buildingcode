@@ -36,6 +36,12 @@ async function runQuery(page, query) {
   const input = page.locator(".search-input:visible");
   await input.fill(query);
   await input.press("Enter");
+  if (query) {
+    const edition = page.locator(".search-result-group-toggle:visible").first();
+    await edition.waitFor();
+    assert.equal(await edition.getAttribute("aria-expanded"), "false", "A new Codes query starts collapsed.");
+    await edition.click();
+  }
 }
 
 async function verifyKeyboardReturn(page, trigger, title, returnTarget = trigger) {

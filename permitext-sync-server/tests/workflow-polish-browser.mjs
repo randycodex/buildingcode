@@ -68,12 +68,15 @@ try {
   await fire.waitFor();
   const preview = search.locator('.search-result-group').first();
   assert.match(await preview.getAttribute('data-source-version'), /2022-construction-codes/);
-  assert.equal(await preview.locator('.search-result-group-toggle').getAttribute('aria-expanded'), 'true');
-  assert.ok(await preview.locator('.result-row-main:visible').count() > 0, 'A broad query immediately shows matching passages.');
+  const previewToggle = preview.locator('.search-result-group-toggle');
+  assert.equal(await previewToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await preview.locator('.result-row-main:visible').count(), 0, 'A broad query starts collapsed.');
+  await previewToggle.click();
+  await preview.locator('.result-row-main:visible').first().waitFor();
   const firstMatchBounds = await preview.locator('.result-row-main:visible').first().boundingBox();
   assert.ok(firstMatchBounds.y >= 0 && firstMatchBounds.y < 900 && firstMatchBounds.x < 1365, 'The first passage appears in the initial desktop viewport.');
   const sourceKey = await preview.getAttribute('data-source-key');
-  await preview.locator('.search-result-group-toggle').click();
+  await previewToggle.click();
   await search.reload();
   await search.locator('.search-result-group').first().waitFor();
   const collapsed = search.locator(`.search-result-group[data-source-key="${sourceKey}"]`);

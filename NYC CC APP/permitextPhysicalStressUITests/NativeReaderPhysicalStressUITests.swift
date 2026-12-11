@@ -254,6 +254,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("FC 403.1\n")
+        expandSearchEdition(labelPrefix: "Fire Code ·", in: app)
         let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
             "search-result-", "403.1 General.")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 35))
@@ -1907,6 +1908,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 15))
         search.tap()
         search.typeText("FC 403.1\n")
+        expandSearchEdition(labelPrefix: "Fire Code ·", in: app)
         let result = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH %@ AND label CONTAINS %@ AND label CONTAINS %@",
             "search-result-", "Public Gatherings", "403.1 General.")).firstMatch
@@ -1957,11 +1959,27 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         if clear.exists { clear.tap() }
         field.tap()
         field.typeText("FC 403.1\n")
+        expandSearchEdition(labelPrefix: "Fire Code ·", in: app)
         let result = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH %@ AND label CONTAINS %@ AND label CONTAINS %@",
             "search-result-", "Public Gatherings", "403.1 General.")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 35), app.debugDescription)
         assertFireSubsectionOpensAtMatch(result, in: app)
+    }
+
+    private func expandSearchEdition(labelPrefix: String, in app: XCUIApplication) {
+        let group = app.buttons.matching(NSPredicate(format:
+            "identifier BEGINSWITH %@ AND label BEGINSWITH[c] %@", "search-group-", labelPrefix)).firstMatch
+        XCTAssertTrue(group.wait(for: \.isHittable, toEqual: true, timeout: 45), app.debugDescription)
+        assertCompletedSearchEditionIsCollapsed(group)
+        group.tap()
+    }
+
+    private func assertCompletedSearchEditionIsCollapsed(_ group: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let collapsed = NSPredicate(format: "value BEGINSWITH %@ AND NOT value CONTAINS %@", "Collapsed,", "still searching")
+        let finished = XCTNSPredicateExpectation(predicate: collapsed, object: group)
+        XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 15), .completed,
+                       "Expected completed Codes results to remain collapsed.", file: file, line: line)
     }
 
     private func assertFireSubsectionOpensAtMatch(_ result: XCUIElement, in app: XCUIApplication) {
@@ -1996,13 +2014,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         field.typeText(query + "\n")
 
         let topBook = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-family-")).firstMatch
-        let topResult = app.buttons.matching(NSPredicate(format:
-            "identifier BEGINSWITH %@ AND label CONTAINS %@", "search-result-", "23-372")).firstMatch
-        XCTAssertTrue(topResult.waitForExistence(timeout: 45), app.debugDescription)
-        XCTAssertTrue(topBook.label.localizedCaseInsensitiveContains("Zoning Resolution"))
         let searchBar = element(in: app, identifier: "bottom-search-bar")
         let edition = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "search-group-", "Zoning Resolution")).firstMatch
+        XCTAssertTrue(edition.wait(for: \.isHittable, toEqual: true, timeout: 45), app.debugDescription)
+        XCTAssertTrue(topBook.label.localizedCaseInsensitiveContains("Zoning Resolution"))
+        XCTAssertTrue((edition.value as? String)?.hasPrefix("Collapsed") == true)
+        edition.tap()
+        let topResult = app.buttons.matching(NSPredicate(format:
+            "identifier BEGINSWITH %@ AND label CONTAINS %@", "search-result-", "23-372")).firstMatch
+        XCTAssertTrue(topResult.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(searchBar.exists)
         XCTAssertTrue(edition.exists)
         XCTAssertEqual(topBook.frame.minX, searchBar.frame.minX, accuracy: 1)
@@ -2108,7 +2129,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "identifier BEGINSWITH %@ AND label CONTAINS[c] %@ AND label CONTAINS %@",
             "search-group-", "Building Code", "2022")).firstMatch
         XCTAssertTrue(building2022.waitForExistence(timeout: 45))
-        if (building2022.value as? String)?.hasPrefix("Expanded") != true { building2022.tap() }
+        XCTAssertTrue((building2022.value as? String)?.hasPrefix("Collapsed") == true)
+        building2022.tap()
 
         // A different result can mention this section in its excerpt. Use the
         // original 2022 source identity for the enacted section itself.
@@ -5486,6 +5508,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         field.typeText("27-598\n")
         if app.buttons["All Codes"].waitForExistence(timeout: 2) { app.buttons["All Codes"].tap() }
         if app.buttons["Search All Codes"].exists { app.buttons["Search All Codes"].tap() }
+        expandSearchEdition(labelPrefix: "Building Code · 1968", in: app)
         let result = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "27-598")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 45), app.debugDescription)
         result.tap()
@@ -6323,8 +6346,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         scope.buttons["Codes"].tap()
         XCTAssertTrue(codes.waitForExistence(timeout: 10))
         XCTAssertEqual(codes.value as? String, "101.1")
-        let codeResults = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-group-")).firstMatch
+        let codeResults = app.buttons.matching(NSPredicate(format:
+            "identifier BEGINSWITH %@ AND label == %@", "search-group-", "Building Code · 2022")).firstMatch
         XCTAssertTrue(codeResults.waitForExistence(timeout: 30), "Codes should search the shared query.")
+        assertCompletedSearchEditionIsCollapsed(codeResults)
+        codeResults.tap()
         scope.buttons["Project"].tap()
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertEqual(field.value as? String, "101.1")
@@ -6335,6 +6361,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(scope.waitForExistence(timeout: 10))
         scope.buttons["Codes"].tap()
         XCTAssertTrue(codes.waitForExistence(timeout: 10))
+        XCTAssertTrue((codeResults.value as? String)?.hasPrefix("Expanded") == true,
+                      "Returning to the same results should keep the manual expansion.")
+        app.buttons["Clear search"].tap()
+        codes.tap()
+        codes.typeText("101.2\n")
+        XCTAssertTrue(codeResults.waitForExistence(timeout: 30))
+        assertCompletedSearchEditionIsCollapsed(codeResults)
 #endif
     }
 

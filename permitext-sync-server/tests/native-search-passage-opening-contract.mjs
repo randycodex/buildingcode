@@ -127,7 +127,6 @@ struct EvidenceReaderOpening {
  var isSearchRequestPending = false
  var restoredSessionScope: SearchWorkspaceScope? = .init(accountID: "A", projectID: nil)
  var expandedSearchGroups: Set<String> = []
- var didResolveAutomaticExpansion = false
  var searchFilterCodeSectionIDs: Set<Int64> = []
  var preparedDestinations: [SearchReaderRoute: PreparedSearchReaderDestination] = [:]
  private var preparedChapterReuseContext: SearchChapterReuseContext?
@@ -317,7 +316,6 @@ struct EvidenceReaderOpening {
 
   let newProject = SearchProbe()
   newProject.expandedSearchGroups = ["2022", "2014"]
-  newProject.didResolveAutomaticExpansion = true
   newProject.library.searchWorkspaceProjectID = "new-project"
   let readCount = await SearchSessionPersistence.shared.reads
   let restoringNewProject = Task { await newProject.restore() }
@@ -325,7 +323,7 @@ struct EvidenceReaderOpening {
   await SearchSessionPersistence.shared.finish(SearchSessionSnapshot())
   await restoringNewProject.value
   precondition(newProject.query.isEmpty && newProject.selectedResultIdentity == nil && newProject.resultPositionID == nil)
-  precondition(newProject.expandedSearchGroups.isEmpty && !newProject.didResolveAutomaticExpansion)
+  precondition(newProject.expandedSearchGroups.isEmpty)
 
   // Result openings share the same detachment while preserving history separately.
   let result = SearchProbe(); result.query = "concrete"; result.cachedFilteredResults = [1]

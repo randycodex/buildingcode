@@ -319,7 +319,6 @@ struct SearchView: View {
     @State private var previewLimiter = SearchPreviewLimiter(limit: 2)
     @State private var resultPreviews: [String: String] = [:]
     @State private var resultParentLabels: [String: String] = [:]
-    @State private var didResolveAutomaticExpansion = false
     @State private var expandedSearchGroups: Set<String> = []
     @State private var searchFilterCodeSectionIDs: Set<Int64>
     @State private var searchNavigationPath = NavigationPath()
@@ -621,7 +620,6 @@ struct SearchView: View {
         .onChange(of: query) { _, _ in
             queryEditGeneration &+= 1
             expandedSearchGroups.removeAll()
-            didResolveAutomaticExpansion = false
             resultParentLabels.removeAll()
             resultPreviews.removeAll()
             cancelReaderOpeningIfSearchChanged()
@@ -631,9 +629,6 @@ struct SearchView: View {
         }
         .onChange(of: library.searchResults) { _, _ in
             rebuildSearchCaches()
-        }
-        .onChange(of: library.isSearchInProgress) { _, searching in
-            if !searching { resolveAutomaticSearchExpansion() }
         }
         .onChange(of: library.allEditionSearchSections) { _, _ in
             rebuildSearchCaches()
@@ -888,7 +883,6 @@ struct SearchView: View {
             pendingPassageDetail = nil
             searchNavigationPath = NavigationPath()
             expandedSearchGroups.removeAll()
-            didResolveAutomaticExpansion = false
         }
         let requestedScope = sessionScope
         let requestedAccountID = requestedScope.accountID
@@ -976,20 +970,6 @@ struct SearchView: View {
             codeSections: library.allEditionSearchSections,
             query: query
         )
-        resolveAutomaticSearchExpansion()
-    }
-
-    private func resolveAutomaticSearchExpansion() {
-        guard !didResolveAutomaticExpansion, !library.isSearchInProgress, !isSearchRequestPending,
-              !cachedGroupedResults.isEmpty else { return }
-        didResolveAutomaticExpansion = true
-        if NativeSearchCitation(query).codePrefix == "FC",
-           let exact = cachedGroupedResults.first(where: { $0.results.contains { $0.fireSubsection != nil } }) {
-            expandedSearchGroups = [exact.id]
-        } else if let id = NativeSearchGroupExpansion.automaticGroup(groupIDs: cachedGroupedResults.map(\.id),
-            isSearching: library.isSearchInProgress, isPending: isSearchRequestPending) {
-            expandedSearchGroups = [id]
-        }
     }
 
     private static func makeGroupedResults(
@@ -1805,7 +1785,6 @@ struct SearchView: View {
         let expanded = expandedSearchGroups.contains(group.id)
         let title = compactGroupTitle(group)
         return Button {
-            didResolveAutomaticExpansion = true
             if expanded {
                 expandedSearchGroups.remove(group.id)
             } else {

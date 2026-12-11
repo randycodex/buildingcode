@@ -9,33 +9,36 @@ const c=vm.createContext({defaultSyncCodeVersion:'2022',repeatableUtilityKeys:ne
   normalizeSearchCodeFilters:value=>Array.isArray(value)?value:[],normalizeSearchHistorySplitRatio:value=>value,searchCitationQuery,
   researchCodeEdition:result=>result.codeVersion});
 vm.runInContext(['normalizeSearchResultSources','newUtilityInstance','normalizeUtilityInstances','normalizeSearchInstance',
-  'searchPositionState','searchResultSourceKey','bestExactSearchResult','applyInitialSearchGroupExpansion','searchResultChapter',
+  'searchPositionState','searchResultSourceKey','bestExactSearchResult','resetSearchGroupExpansionForQuery','searchResultChapter',
   'escapeRegExp','searchResultMatchesExactQuery'].map(extract).join('\n'),c);
 const all={querySuffix:''};
 const matches=[{codePrefix:'MC',codeVersion:'2022'},{codePrefix:'BC',codeVersion:'2014'},{codePrefix:'BC',codeVersion:'2022'}];
-const make=()=>c.newUtilityInstance('search',{id:'test',query:'concrete',expandedResultSources:['BC|2014']});
+const make=()=>c.newUtilityInstance('search',{id:'test',query:'concrete'});
 const instance=make(),before=JSON.stringify(matches);
-assert.equal(c.applyInitialSearchGroupExpansion(instance,matches,all),true);
-assert.equal(instance.defaultExpandedResultSource,'MC|2022','The first ranked source exposes matches immediately');
-assert.deepEqual(Array.from(instance.expandedResultSources),['BC|2014'],'Manual source choices survive');
+assert.equal(c.resetSearchGroupExpansionForQuery(instance,all),true);
+assert.deepEqual(Array.from(instance.expandedResultSources),[],'A new search starts with every source collapsed');
+instance.expandedResultSources=['BC|2014'];
 instance.searchPosition.chapterExpansion={'MC|2022|10':false};
-instance.defaultExpandedResultSource='';
-assert.equal(c.applyInitialSearchGroupExpansion(instance,matches.slice(1),all),false,'Pagination never reopens groups');
-assert.equal(instance.defaultExpandedResultSource,'');
+assert.equal(c.resetSearchGroupExpansionForQuery(instance,all),false,'Re-rendering the query preserves manual expansion');
 const restored=c.normalizeUtilityInstances(JSON.parse(JSON.stringify({utilityInstances:[instance]})))[0];
-assert.equal(c.applyInitialSearchGroupExpansion(restored,matches,all),false);
-assert.equal(restored.defaultExpandedResultSource,'','Closing the preview survives reload');
+assert.equal(c.resetSearchGroupExpansionForQuery(restored,all),false);
+assert.deepEqual(Array.from(restored.expandedResultSources),['BC|2014'],'Manual expansion survives reload');
 assert.equal(restored.searchPosition.chapterExpansion['MC|2022|10'],false);
 for(const change of [()=>restored.query='steel',()=>restored.matchMode='exact',()=>restored.searchEdition='2014']){
- change();assert.equal(c.applyInitialSearchGroupExpansion(restored,matches,all),true);
- assert.equal(restored.defaultExpandedResultSource,'MC|2022');assert.deepEqual(Object.keys(restored.searchPosition.chapterExpansion),[]);
+ restored.expandedResultSources=['BC|2014'];
+ change();assert.equal(c.resetSearchGroupExpansionForQuery(restored,all),true);
+ assert.deepEqual(Array.from(restored.expandedResultSources),[]);
+ assert.deepEqual(Object.keys(restored.searchPosition.chapterExpansion),[]);
 }
 restored.searchPosition.chapterExpansion={old:false};
-assert.equal(c.applyInitialSearchGroupExpansion(restored,matches,{querySuffix:'&sourceScope=other'}),true);
+assert.equal(c.resetSearchGroupExpansionForQuery(restored,{querySuffix:'&sourceScope=other'}),true);
 assert.deepEqual(Object.keys(restored.searchPosition.chapterExpansion),[],'Source-scope changes reset query-specific chapter choices');
 assert.equal(JSON.stringify(matches),before,'Presentation never changes result ranking or source records');
-const empty=make();assert.equal(c.applyInitialSearchGroupExpansion(empty,[],all),false);
-assert.equal(c.applyInitialSearchGroupExpansion(empty,matches,all),true);
+instance.query='';
+c.resetSearchGroupExpansionForQuery(instance);
+instance.query='concrete';
+assert.equal(c.resetSearchGroupExpansionForQuery(instance,all),true);
+assert.deepEqual(Array.from(instance.expandedResultSources),[],'Clearing and repeating a query starts collapsed');
 const exact = {codePrefix:'PC', codeVersion:'2022', sectionNumber:'403.1'};
 const exactMatches = [
   {codePrefix:'BC', codeVersion:'2022', sectionNumber:'403.1.1', snippet:'See section 403.1.'},
@@ -53,8 +56,8 @@ assert.equal(c.bestExactSearchResult([{codePrefix:'FC',sectionNumber:'FC 407',sn
 assert.equal(c.searchResultMatchesExactQuery(exact,'PC 403.1'),true);
 assert.equal(c.searchResultMatchesExactQuery(exact,'BC 403.1'),false);
 const direct = c.newUtilityInstance('search',{id:'direct',query:'403.1'});
-assert.equal(c.applyInitialSearchGroupExpansion(direct,exactMatches,all,exact),true);
-assert.equal(direct.defaultExpandedResultSource,'PC|2022');
+assert.equal(c.resetSearchGroupExpansionForQuery(direct,all),true);
+assert.deepEqual(Array.from(direct.expandedResultSources),[],'Exact citations start collapsed');
 const chapter=result=>JSON.parse(JSON.stringify(c.searchResultChapter(result)));
 assert.deepEqual(chapter({chapterID:7,chapterNumber:'7',chapterTitle:'Fire and Smoke Protection Features'}),{key:'7',label:'Chapter 7: Fire and Smoke Protection Features'});
 assert.equal(chapter({navigationChapterID:'k',chapterID:'k2',navigationChapterNumber:'K',chapterNumber:'K2',chapterTitle:'Appendix K: Modified Industry Standards'}).label,'Appendix K: Modified Industry Standards');
@@ -82,7 +85,7 @@ assert.equal(subsection.heading,'Emergency preparedness');
 assert.match(subsection.excerpt,/^403\.1 General\./);
 assert.equal(grouped({...fire,title:'Emergency preparedness',snippet:'… 403.1 General. The plan shall be provided.'}, '403.1').excerpt,
   '… 403.1 General. The plan shall be provided.');
-console.log('Search expansion passed: strongest source preview, manual closure/reload, query/scope changes, ranked-result preservation, canonical chapter labels and missing-metadata fallbacks.');
+console.log('Search expansion passed: collapsed defaults, manual expansion across reload, query and scope resets, exact-result ranking, and canonical chapter labels.');
 
 {
   const document = documentFixture();

@@ -22,7 +22,7 @@ function fixture(){
  api(path,options){const d=defer();requests.push({...d,path,signal:options.signal});return d.promise;}
  });
  c.fetchCodeSearch=c.api;
- vm.runInContext(["normalizeSearchResultSources","searchResultSourceKey","bestExactSearchResult","applyInitialSearchGroupExpansion","cancelSearchPanelRequest","renderSearchResults","appendSearchLoadMore"].map(actual).join("\n"),c);
+ vm.runInContext(["normalizeSearchResultSources","searchResultSourceKey","bestExactSearchResult","resetSearchGroupExpansionForQuery","cancelSearchPanelRequest","renderSearchResults","appendSearchLoadMore"].map(actual).join("\n"),c);
  return{c,requests,paints,statuses,panel,results,instance,switchAccount(){generation++;}};
 }
 for(const change of ["query","edition","prefix","account","workspace","closed","cancel"]){

@@ -186,7 +186,7 @@ const make = () => {
     return { results: [{ id, codePrefix: "BC", codeVersion }], nextOffset: id, nextCandidateOffset: id + 3,
       cursorKind: "candidate", hasMore: codeVersion === "2022" && id < 7 };
   });
-  vm.runInContext(["normalizeSearchResultSources", "searchResultSourceKey", "bestExactSearchResult", "applyInitialSearchGroupExpansion", "cancelSearchPanelRequest", "renderSearchResults"].map(actual).join("\n"), f.c);
+  vm.runInContext(["normalizeSearchResultSources", "searchResultSourceKey", "bestExactSearchResult", "resetSearchGroupExpansionForQuery", "cancelSearchPanelRequest", "renderSearchResults"].map(actual).join("\n"), f.c);
   await f.c.renderSearchResults(panel, f.instance);
   assert.equal(f.requests.length, 4, "Reload restores each group's own number of pages, rather than global batches.");
   assert.equal(position.groupPages["BC|2022"], 3); assert.equal(position.groupPages["BC|2014"], 2);

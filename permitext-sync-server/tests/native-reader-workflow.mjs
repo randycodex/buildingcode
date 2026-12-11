@@ -30,7 +30,6 @@ assert.match(search,/Button\(readerDestinationLabel\(\.secondary\)\)/);
 assert.match(browse,/rememberedSectionBinding\(for: target.chapter.id\).wrappedValue = target.section.id/);
 assert.match(browse,/persistVersionFileName\(library.selectedVersionFileName, for: browserContext\)/);
 assert.match(browse,/guard !Task.isCancelled, request.permits\(library.captureCodeSourceNavigationContext\(\)\)/);
-assert.match(search,/didResolveAutomaticExpansion = true/);
 assert.match(search,/let needsPreview = result.snippet.isEmpty && resultPreviews\[result.searchIdentity\] == nil[\s\S]*?let preview = needsPreview\s*\? await library.searchPreview/, 'Only missing previews trigger a passage lookup');
 assert.match(browse,/private func seedBrowseSectionIfNeeded\(\) \{[\s\S]*?guard readerHandoff.shouldRestoreVersion\(in: browserContext\) else \{ return \}/);
 for (const start of ['private func prepareAndOpenChapter(', 'private func selectReaderCode(']) {
@@ -171,11 +170,6 @@ ${handoff}
   precondition(match.heading == "FC 403 Emergency preparedness" && match.excerpt.hasPrefix("403.1 General."))
   let nestedNumber=NativeSearchResultPresentation(sectionNumber:"201",title:"General",isParagraph:false,snippet:"201.1 Scope. Definitions apply.")
   precondition(nestedNumber.excerpt.hasPrefix("201.1 Scope."))
-  precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:["2022"],isSearching:false,isPending:false) == "2022")
-  precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:[],isSearching:false,isPending:false) == nil)
-  precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:["ZR","BC"],isSearching:false,isPending:false) == "ZR")
-  precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:["2022"],isSearching:true,isPending:false) == nil)
-  precondition(NativeSearchGroupExpansion.automaticGroup(groupIDs:["2022"],isSearching:false,isPending:true) == nil)
   let labels = ReaderLabels()
   precondition(labels.readerDestinationLabel(.primary) == "Open in Reader 1 · Empty")
   BrowserContextID.sources = [.primary: RememberedReaderSource(source: "Building Code · 2022"),
@@ -205,7 +199,7 @@ ${handoff}
   precondition(handoffs.shouldRestoreVersion(in:.secondary),"Manual cancellation releases restoration suppression")
   handoffs.finish(current,in:.secondary)
   precondition(handoffs.requests[.primary]?.id == untouched,"Late old completion cannot consume another Reader's request")
-  print("PASS: native destination account isolation/deletion/access/storage guards, preserved membership and scoped removal; concise result metadata and automatic first-group expansion; explicit Reader handoff isolation, cold restoration race, manual cancellation and stale-session/revision rejection")
+  print("PASS: native destination account isolation/deletion/access/storage guards, preserved membership and scoped removal; concise result metadata; explicit Reader handoff isolation, cold restoration race, manual cancellation and stale-session/revision rejection")
  }
 }
 `;

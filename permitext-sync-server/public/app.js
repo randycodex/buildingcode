@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-retain-search-results-v2796";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-collapsed-code-search-v2797";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -112,7 +112,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261210-retain-search-results-v2796";
+} from "./settings-copy.js?v=20261210-collapsed-code-search-v2797";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -183,7 +183,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261210-retain-search-results-v2796";
+} from "./offline-storage.js?v=20261210-collapsed-code-search-v2797";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -1393,7 +1393,6 @@ function newUtilityInstance(key, overrides = {}) {
       overrides.expandedResultSource
     );
     instance.searchExpansionDecisionKey = typeof overrides.searchExpansionDecisionKey === "string" ? overrides.searchExpansionDecisionKey : "";
-    instance.defaultExpandedResultSource = typeof overrides.defaultExpandedResultSource === "string" ? overrides.defaultExpandedResultSource : "";
     if (overrides.searchPosition && typeof overrides.searchPosition === "object") {
       instance.searchPosition = { ...overrides.searchPosition };
       if (overrides.searchPosition.groupPages && typeof overrides.searchPosition.groupPages === "object") {
@@ -1486,7 +1485,6 @@ function normalizeUtilityInstances(saved = {}) {
       query: typeof pane?.query === "string" ? pane.query : "",
       searchPosition: pane?.searchPosition,
       searchExpansionDecisionKey: pane?.searchExpansionDecisionKey,
-      defaultExpandedResultSource: pane?.defaultExpandedResultSource,
       searchEdition: pane?.searchEdition,
       querySourceKeys: pane?.querySourceKeys,
       matchMode: pane?.matchMode,
@@ -4691,7 +4689,6 @@ function normalizeSearchInstance(instance) {
     instance.expandedResultSource
   );
   instance.searchExpansionDecisionKey = typeof instance.searchExpansionDecisionKey === "string" ? instance.searchExpansionDecisionKey : "";
-  instance.defaultExpandedResultSource = typeof instance.defaultExpandedResultSource === "string" ? instance.defaultExpandedResultSource : "";
   delete instance.expandedResultSource;
   instance.collapsedResultCodePrefixes = normalizeSearchCodeFilters(instance.collapsedResultCodePrefixes);
   return instance;
@@ -8352,7 +8349,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261210-retain-search-results-v2796");
+  return import("/web/account-verification-assets/account-verification.js?v=20261210-collapsed-code-search-v2797");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -22349,6 +22346,7 @@ async function renderSearch(instance, options = {}) {
     clearTimeout(searchTimers.get(paneID));
     searchInstance.query = "";
     input.value = "";
+    resetSearchGroupExpansionForQuery(searchInstance);
     saveWorkspaceState();
     updateSearchDock(panel, searchInstance);
     if (projectSearch?.isSelected()) {
@@ -22462,6 +22460,7 @@ async function renderSearchResults(panel, instance) {
   results.preferredResult = null;
   results.classList.remove("is-history");
   if (query.length < 2) {
+    if (resetSearchGroupExpansionForQuery(searchInstance)) saveWorkspaceState();
     results.dataset.searchHasMore = "false";
     updateSearchDock(panel, searchInstance, null, { status: query ? "typing" : "idle" });
     if (!query) await renderSearchHistory(panel, searchInstance);
@@ -22477,6 +22476,7 @@ async function renderSearchResults(panel, instance) {
   try {
     sourceScope = await prepareSearchPanelScope(searchInstance);
     if (!isCurrent()) return;
+    if (resetSearchGroupExpansionForQuery(searchInstance, sourceScope)) saveWorkspaceState();
     if (sourceScope.enabledSourceCount === 0) {
       results.dataset.restoringSearch = "false";
       results.dataset.searchHasMore = "false";
@@ -22588,7 +22588,6 @@ async function renderSearchResults(panel, instance) {
     totalResults
   });
   results.preferredResult = bestExactSearchResult(filteredResults, query) || filteredResults[0];
-  if (applyInitialSearchGroupExpansion(searchInstance, filteredResults, sourceScope, results.preferredResult)) saveWorkspaceState();
   appendSearchResultGroups(results, filteredResults, query, searchInstance);
   if (Array.isArray(payload.groups)) {
     const options = { query, matchMode, searchInstance, panel, edition, controller, isCurrent, sourceScope };
@@ -22669,15 +22668,14 @@ function bestExactSearchResult(matches, query) {
   )[0] || null;
 }
 
-// Expose the preferred source for a new query, then respect manual choices
-// through pagination and reload. Chapter choices belong to this query/scope.
-function applyInitialSearchGroupExpansion(instance, matches, sourceScope, preferredResult = matches[0]) {
+// A new query starts collapsed. Keep manual choices for the current results.
+function resetSearchGroupExpansionForQuery(instance, sourceScope) {
   const decisionKey = JSON.stringify(["chapter-groups-v6", String(instance.query || "").trim(),
     normalizeSearchCodeFilters(instance.codeFilters), instance.searchEdition || "all",
     sourceScope?.querySuffix || "", instance.matchMode || "words"]);
-  if (!matches.length || instance.searchExpansionDecisionKey === decisionKey) return false;
+  if (instance.searchExpansionDecisionKey === decisionKey) return false;
   instance.searchExpansionDecisionKey = decisionKey;
-  instance.defaultExpandedResultSource = searchResultSourceKey(preferredResult);
+  instance.expandedResultSources = [];
   const position = searchPositionState(instance);
   position.chapterExpansion = {};
   return true;
@@ -22829,8 +22827,7 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
         label.type = "button";
         label.classList.add("search-result-group-toggle");
         label.setAttribute("aria-controls", groupBody.id);
-        const initiallyCollapsed = !normalizeSearchResultSources(searchInstance.expandedResultSources).includes(sourceKey) &&
-          searchInstance.defaultExpandedResultSource !== sourceKey;
+        const initiallyCollapsed = !normalizeSearchResultSources(searchInstance.expandedResultSources).includes(sourceKey);
         const syncToggleLabel = (expanded) => {
           label.setAttribute("aria-label", `${expanded ? "Collapse" : "Expand"} ${codeDisplayLabel(prefix, sourceVersion)} results`);
         };
@@ -22840,7 +22837,6 @@ function appendSearchResultGroups(results, searchResults, query, searchInstance)
             const expandedSources = new Set(normalizeSearchResultSources(searchInstance.expandedResultSources));
             if (expanded) expandedSources.add(sourceKey);
             else expandedSources.delete(sourceKey);
-            if (!expanded && searchInstance.defaultExpandedResultSource === sourceKey) searchInstance.defaultExpandedResultSource = "";
             searchInstance.expandedResultSources = Array.from(expandedSources);
             syncToggleLabel(expanded);
             saveWorkspaceState();
@@ -23036,7 +23032,6 @@ function appendSearchLoadMore(results, options) {
       if (!results.querySelector(".result-row")) {
         results.preferredResult = bestExactSearchResult(nextResults, options.query) || nextResults[0];
       }
-      if (applyInitialSearchGroupExpansion(options.searchInstance, nextResults, options.sourceScope, results.preferredResult)) saveWorkspaceState();
       appendSearchResultGroups(results, nextResults, options.query, options.searchInstance);
       const nextVisibleCount = results.querySelectorAll(".result-row").length;
       const pageTotal = Number(payload.totalResults);

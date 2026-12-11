@@ -56,7 +56,7 @@ console.log('Search position survives application normalization and resets on qu
     searchResultMatchesExactQuery:()=>true,appendSearchResultGroups(){},updateSearchDock(){},saveWorkspaceState(){},
   });
   pageContext.fetchCodeSearch=pageContext.api;
-  vm.runInContext(['normalizeSearchResultSources','searchResultSourceKey','bestExactSearchResult','applyInitialSearchGroupExpansion','searchPositionState','appendSearchLoadMore'].map(extract).join('\n'),pageContext);
+  vm.runInContext(['normalizeSearchResultSources','searchResultSourceKey','bestExactSearchResult','searchPositionState','appendSearchLoadMore'].map(extract).join('\n'),pageContext);
   pageContext.appendSearchLoadMore(results,{...requestContext,query:'concrete',selectedPrefixes:[],searchInstance:instance,renderToken:'current',nextOffset:25,candidateOffset:25,totalResults:50,hasMore:true,panel:{}});
   const retry=results.searchLoadMore;
   assert.equal(await retry(),false);assert.equal(instance.searchPosition.loadedPages,3);

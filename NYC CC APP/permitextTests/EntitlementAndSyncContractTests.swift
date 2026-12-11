@@ -631,8 +631,6 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertEqual(ranked.first?.title, "Distance between legally required windows and lot lines")
         XCTAssertFalse(store.search(query: query).contains { $0.sectionNumber == "23-372" })
         XCTAssertEqual(store.search(query: "ZR 23-372", matchAllWords: true).first?.sectionNumber, "23-372")
-        XCTAssertEqual(NativeSearchGroupExpansion.automaticGroup(groupIDs: ["ZR", "BC"],
-            isSearching: false, isPending: false), "ZR")
     }
 
     @MainActor

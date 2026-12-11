@@ -134,10 +134,3 @@ struct NativeSearchResultPresentation: Equatable {
         value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 }
-
-enum NativeSearchGroupExpansion {
-    static func automaticGroup(groupIDs: [String], isSearching: Bool, isPending: Bool) -> String? {
-        guard !isSearching, !isPending else { return nil }
-        return groupIDs.first
-    }
-}
