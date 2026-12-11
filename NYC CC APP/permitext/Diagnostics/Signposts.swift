@@ -472,6 +472,12 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         ).conversation
     }
 
+    func researchSavedAnswer(account: SignedInAccount, answerID: String) async throws -> ResearchSavedAnswer {
+        try await transport.researchSavedAnswer(
+            ResearchSavedAnswerRequest(auth: authContext(for: account), answerID: answerID)
+        ).answer
+    }
+
     func refreshResearchConversation(account: SignedInAccount, conversationID: String) async throws -> ResearchConversation {
         try await transport.researchConversationRefresh(
             ResearchConversationRefreshRequest(

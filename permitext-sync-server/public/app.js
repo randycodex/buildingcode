@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-answer-format-v2801";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261210-note-citations-v2802";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261210-answer-format-v2801";
+} from "./settings-copy.js?v=20261210-note-citations-v2802";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261210-answer-format-v2801";
+} from "./offline-storage.js?v=20261210-note-citations-v2802";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -392,7 +392,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261210-answer-format-v19";
+const notebookClientVersion = "20261210-note-citations-v20";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -8350,7 +8350,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261210-answer-format-v2801");
+  return import("/web/account-verification-assets/account-verification.js?v=20261210-note-citations-v2802");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -30997,6 +30997,25 @@ function notebookDocumentWithCurrentCardLabels(document, cards) {
 }
 
 async function openNotebookReference(project, foundation, reference, selectCard, anchorPaneID, projectID) {
+  if (reference.referenceKind === "researchCitation") {
+    const match = /^S([1-9]\d*)$/.exec(reference.citationID || "");
+    const unavailable = () => new Error(`Source ${reference.label} is unavailable in this answer’s saved sources.`);
+    if (!match) throw unavailable();
+    const { answer } = await postResearch("/research/answers/get", { answerID: reference.referenceID });
+    if (reference.isCurrent?.() === false) return;
+    const source = answer?.evidence?.[Number(match[1]) - 1];
+    if (answer?.id !== reference.referenceID ||
+        (reference.conversationID && answer.conversationID !== reference.conversationID) ||
+        !source?.sectionID || !source.sourceLibraryVersion) throw unavailable();
+    await openSourceInReader({
+      ...source, codePrefix: source.codeBook, codeVersion: source.sourceLibraryVersion,
+      selectedText: source.passageText
+    }, anchorPaneID, {
+      sourceSurface: "notebook", projectID, isCurrent: reference.isCurrent, sourceElement: reference.element,
+      evidenceAnchor: source.passageText ? { passages: [{ exact: source.passageText, prefix: "", suffix: "" }] } : null
+    });
+    return;
+  }
   if (reference.referenceKind === "selectedPassage") {
     const evidenceLink = reference.evidenceLink;
     if (!evidenceLink?.source?.sectionID) {
@@ -32439,18 +32458,27 @@ async function renderProjectNotebook(project, options = {}) {
           answerTitleRequests.set(id, request);
         }
       };
+      let openingReference;
       const activateFocusedReference = (referenceElement, openSource = false) => {
         if (!referenceIsCurrent()) return;
-        if (!openSource && focusedPassageDisclosure?.toggle(referenceElement)) return;
+        const isCitation = referenceElement.dataset.referenceKind === "researchCitation";
+        if (!isCitation && !openSource && focusedPassageDisclosure?.toggle(referenceElement)) return;
+        const request = Symbol();
+        openingReference = request;
+        const isCurrent = () => openingReference === request && referenceIsCurrent();
         const referenceID = referenceElement.dataset.referenceId;
         void openNotebookReference(identity, foundation, {
           referenceKind: referenceElement.dataset.referenceKind,
           referenceID,
           conversationID: referenceElement.dataset.conversationId,
+          citationID: referenceElement.dataset.citationId,
+          isCurrent,
           label: referenceElement.dataset.referenceLabel || referenceElement.textContent || "Linked item",
           element: referenceElement,
           evidenceLink: (activeCard.evidenceLinks || []).find((link) => link.id === referenceID) || null
-        }, cardID => openNotebookNoteColumn(identity, {id:cardID}), paneID, projectID).catch((error) => showWebNotice("Linked item not opened", error.message));
+        }, cardID => openNotebookNoteColumn(identity, {id:cardID}), paneID, projectID).catch((error) => {
+          if (isCurrent()) void showWebNotice("Linked item not opened", error.message);
+        });
       };
       editorElement.addEventListener("click", (event) => {
         const referenceElement = event.target.closest?.("[data-permitext-reference]");

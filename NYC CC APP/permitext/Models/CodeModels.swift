@@ -2816,6 +2816,7 @@ protocol PermitextBackendTransport {
     func projectNotebookCards(_ request: BackendProjectNotebookCardsRequest) async throws -> BackendProjectNotebookCardsResponse
     func researchConversationList(_ request: ResearchConversationListRequest) async throws -> ResearchConversationListResponse
     func researchConversationGet(_ request: ResearchConversationGetRequest) async throws -> ResearchConversationResponse
+    func researchSavedAnswer(_ request: ResearchSavedAnswerRequest) async throws -> ResearchSavedAnswerResponse
     func researchRetainInterrupted(_ request: ResearchRetainInterruptedRequest) async throws -> ResearchRetainInterruptedResponse
     func researchConversationRefresh(_ request: ResearchConversationRefreshRequest) async throws -> ResearchConversationResponse
     func researchProjectContextReview(_ request: ResearchProjectContextReviewRequest) async throws -> ResearchConversationResponse
@@ -3165,6 +3166,10 @@ struct PermitextBackendHTTPTransport: PermitextBackendTransport {
 
     func researchConversationGet(_ request: ResearchConversationGetRequest) async throws -> ResearchConversationResponse {
         try await post("research/conversations/get", body: request, bearerToken: request.auth.bearerToken)
+    }
+
+    func researchSavedAnswer(_ request: ResearchSavedAnswerRequest) async throws -> ResearchSavedAnswerResponse {
+        try await post("research/answers/get", body: request, bearerToken: request.auth.bearerToken)
     }
 
     func researchConversationRefresh(_ request: ResearchConversationRefreshRequest) async throws -> ResearchConversationResponse {
@@ -3805,6 +3810,28 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
         throw URLError(.fileDoesNotExist)
     }
 
+    func researchSavedAnswer(_ request: ResearchSavedAnswerRequest) async throws -> ResearchSavedAnswerResponse {
+        #if DEBUG
+        if phase3ResearchFixtureEnabled,
+           let conversation = phase3ResearchConversations.values.first(where: { conversation in
+               conversation.messages.contains { $0.id == request.answerID && $0.role == "assistant" }
+           }),
+           let citation = conversation.messages.first(where: { $0.id == request.answerID })?.answer?.citations.first,
+           let sectionID = citation.sectionID, let version = citation.codeVersion {
+            return ResearchSavedAnswerResponse(answer: ResearchSavedAnswer(
+                id: request.answerID, conversationID: conversation.id,
+                evidence: [ResearchSavedCitation(
+                    sectionID: sectionID, sectionNumber: citation.sectionNumber ?? sectionID,
+                    sourceID: citation.sourceID ?? sectionID, jurisdiction: "New York City",
+                    codeBook: citation.codePrefix ?? "BC", codeEdition: citation.codeEdition ?? "2022",
+                    sourceLibraryVersion: version, passageText: "This code shall be known as the New York city building code."
+                )]
+            ))
+        }
+        #endif
+        throw PermitextBackendHTTPError.serverStatus(404, "Historical Research answer not found.")
+    }
+
     func researchConversationRefresh(_ request: ResearchConversationRefreshRequest) async throws -> ResearchConversationResponse {
         #if DEBUG
         if phase3ResearchFixtureEnabled {
@@ -3973,7 +4000,7 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
             )
             var answerText = "The selected enacted provision controls the code title under the stated Project facts."
             if ProcessInfo.processInfo.arguments.contains("--native-assistant-notes-fixture") {
-                answerText += "\n\n## Scope of the answer\n\n- Check the **stated Project facts**.\n- Retain the source."
+                answerText += "\n\n## Scope of the answer\n\n- Check the **stated Project facts** [S1].\n- Retain the source."
             }
             let answer = ResearchAnswer(
                 answerText: answerText,
@@ -5733,6 +5760,7 @@ protocol AccountBackendClient {
     func researchConversationPage(account: SignedInAccount, limit: Int, cursor: String?, query: String, projectID: String?) async throws -> ResearchConversationListResponse
     func searchProjectConversations(account: SignedInAccount, projectID: String, query: String) async throws -> ResearchConversationListResponse
     func researchConversation(account: SignedInAccount, conversationID: String) async throws -> ResearchConversation
+    func researchSavedAnswer(account: SignedInAccount, answerID: String) async throws -> ResearchSavedAnswer
     func retainInterruptedResearch(account: SignedInAccount, conversationID: String, attempt: ResearchQuestionAttempt, contextRevision: Int) async throws -> ResearchConversation
     func refreshResearchConversation(account: SignedInAccount, conversationID: String) async throws -> ResearchConversation
     func reviewResearchProjectContext(
@@ -7000,6 +7028,10 @@ extension PermitextBackendTransport {
     func researchRetainInterrupted(_ request: ResearchRetainInterruptedRequest) async throws -> ResearchRetainInterruptedResponse { throw URLError(.unsupportedURL) }
 }
 extension AccountBackendClient {
+    func researchSavedAnswer(account: SignedInAccount, answerID: String) async throws -> ResearchSavedAnswer {
+        throw URLError(.unsupportedURL)
+    }
+
     func renderProjectReportPDF(account: SignedInAccount, manifestID: String) async throws -> Data {
         throw URLError(.unsupportedURL)
     }

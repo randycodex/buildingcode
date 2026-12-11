@@ -1319,6 +1319,7 @@ private struct NotebookCardEditorView: View {
     @State private var isLeaving = false
     @State private var isEditorVisible = false
     @State private var restoreCaretOnReturn = false
+    @State private var openingCitationRequest: UUID?
 
     let projectID: String
     let projectName: String
@@ -2009,9 +2010,33 @@ private struct NotebookCardEditorView: View {
     @MainActor
     private func openReference(_ reference: NotebookReferenceProps) async {
         guard isCurrentOwner else { return }
+        let request = UUID()
+        openingCitationRequest = request
+        let tab = library.selectedTab
         await captureEditorSelection()
-        guard await flushEditorDraft(finalizeEditing: true), isCurrentOwner else { return }
+        guard await flushEditorDraft(finalizeEditing: true), isCurrentOwner, openingCitationRequest == request else { return }
         restoreCaretOnReturn = !editingReadOnly
+        if reference.referenceKind == "researchCitation", let citationID = reference.citationID {
+            do {
+                let citation = try await library.researchCitation(answerID: reference.referenceID,
+                    conversationID: reference.conversationID, citationID: citationID)
+                guard openingCitationRequest == request, isCurrentOwner, isEditorVisible,
+                      library.selectedTab == tab, !Task.isCancelled else { return }
+                let source = NotebookEvidenceSource(jurisdiction: citation.jurisdiction, codePrefix: citation.codeBook,
+                    codeEdition: citation.codeEdition, codeVersion: citation.sourceLibraryVersion, sourceID: citation.sourceID,
+                    sectionID: citation.sectionID, sectionNumber: citation.sectionNumber, sectionTitle: citation.sectionNumber,
+                    sourceLibraryVersion: citation.sourceLibraryVersion)
+                let passages = citation.passageText.isEmpty ? [] : [
+                    NotebookEvidencePassage(exact: citation.passageText, prefix: "", suffix: "", start: nil, end: nil)
+                ]
+                referenceRoute = NativeNotebookReferenceRoute(referenceKind: "selectedPassage", referenceID: citation.sectionID,
+                    label: reference.label, source: source, passages: passages)
+            } catch {
+                if openingCitationRequest == request, isCurrentOwner, isEditorVisible,
+                   library.selectedTab == tab, !Task.isCancelled { errorMessage = nativeNotebookRequestErrorMessage(error) }
+            }
+            return
+        }
         if reference.referenceKind == "researchAnswer" {
             await openAssistantConversation(for: reference)
             return

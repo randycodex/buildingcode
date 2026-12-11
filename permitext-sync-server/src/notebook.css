@@ -224,3 +224,8 @@
   width: 16px;
   height: 3px;
 }
+.permitext-notebook-editor .notebook-answer-citation {
+  color: var(--text-link, LinkText);
+  text-decoration: underline;
+  cursor: pointer;
+}

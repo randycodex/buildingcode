@@ -4106,6 +4106,17 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
+    func researchCitation(answerID: String, conversationID: String?, citationID: String) async throws -> ResearchSavedCitation {
+        let answer = try await performPrivateAccountRequest { account in
+            try await accountBackendClient.researchSavedAnswer(account: account, answerID: answerID)
+        }
+        guard answer.id == answerID, conversationID == nil || conversationID == answer.conversationID,
+              let source = answer.source(for: citationID), !source.sourceLibraryVersion.isEmpty else {
+            throw PermitextBackendHTTPError.serverStatus(404, "Source [\(citationID)] is unavailable in this answer’s saved sources.")
+        }
+        return source
+    }
+
     func refreshResearchConversation(id: String) async throws -> ResearchConversation {
         try await performPrivateAccountRequest { account in
             try await accountBackendClient.refreshResearchConversation(

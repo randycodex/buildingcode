@@ -594,6 +594,7 @@ private struct ResearchSessionView: View {
     @State private var pendingNotebookHandoff: ResearchNotebookHandoff?
     @State private var citationRequest: CitationRequest?
     @State private var citationPreview: PreparedSearchReaderDestination?
+    @State private var inlineCitationRequestID: UUID?
     @State private var citationSourcePrompt: CitationSourcePrompt?
     @State private var feedbackMessageID: String?
     @State private var isVisible = false
@@ -1565,6 +1566,7 @@ private struct ResearchSessionView: View {
     }
 
     private func openCitation(_ citation: ResearchCitation, sources: [ResearchSource]) {
+        inlineCitationRequestID = nil
         let citedSourceIDs = Set(([citation.sourceID].compactMap { $0 }) + (citation.sourceIDs ?? []))
         let matchedSource = sources.first { citedSourceIDs.contains($0.id) }
             ?? citation.sectionID.flatMap { id in sources.first { $0.sectionID == id } }
@@ -1584,6 +1586,29 @@ private struct ResearchSessionView: View {
             return
         }
         errorMessage = "The cited provision is not available in the installed code library."
+    }
+
+    private func openInlineCitation(_ citationID: String, answerID: String) {
+        guard let identity = library.researchRequestIdentity else { return }
+        clearCitationPreview()
+        let requestID = UUID()
+        inlineCitationRequestID = requestID
+        Task {
+            do {
+                let source = try await library.researchCitation(answerID: answerID,
+                    conversationID: identity.conversationID, citationID: citationID)
+                guard inlineCitationRequestID == requestID, isCurrent(identity), library.selectedTab == .research else { return }
+                guard let sectionID = Int64(source.sectionID) else {
+                    errorMessage = "The cited provision is not available in the installed code library."
+                    return
+                }
+                citationRequest = CitationRequest(route: SearchReaderRoute(sectionID: sectionID, sourceVersion: source.sourceLibraryVersion))
+            } catch {
+                if inlineCitationRequestID == requestID, isCurrent(identity), library.selectedTab == .research {
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
     }
 
     private func prepareCitationPreview(_ request: CitationRequest) async {
@@ -1610,6 +1635,7 @@ private struct ResearchSessionView: View {
     }
 
     private func clearCitationPreview() {
+        inlineCitationRequestID = nil
         citationRequest = nil
         citationSourcePrompt = nil
         citationPreview = nil
@@ -1697,6 +1723,7 @@ private struct ResearchSessionView: View {
                     )
                 },
                 notebookActionID: "research-add-to-notebook-\(message.id)",
+                onOpenInlineCitation: { openInlineCitation($0, answerID: message.id) },
                 onReply: { fact in
                     guard let conversation, let index = conversation.messages.firstIndex(where: { $0.id == message.id }) else { return }
                     factResponse = ""
@@ -3076,11 +3103,24 @@ private struct ResearchFormattedNarrative: View, Equatable {
     }
 
     private func inlineText(_ value: String) -> Text {
-        if let attributed = try? AttributedString(markdown: value) {
-            return Text(attributed)
+        var attributed = (try? AttributedString(markdown: value)) ?? AttributedString(value)
+        let visibleText = String(attributed.characters)
+        let range = NSRange(visibleText.startIndex..., in: visibleText)
+        let markers = Self.inlineCitationPattern.matches(in: visibleText, range: range)
+        for marker in markers {
+            guard let token = Range(marker.range, in: visibleText),
+                  let label = Range(marker.range(at: 1), in: visibleText),
+                  let start = AttributedString.Index(token.lowerBound, within: attributed),
+                  let end = AttributedString.Index(token.upperBound, within: attributed),
+                  !attributed[start..<end].runs.contains(where: {
+                      $0.link != nil || $0.inlinePresentationIntent?.contains(.code) == true
+                  }) else { continue }
+            attributed[start..<end].link = URL(string: "permitext-research-citation:\(visibleText[label])")
         }
-        return Text(value)
+        return Text(attributed)
     }
+
+    private static let inlineCitationPattern = try! NSRegularExpression(pattern: #"\[(S[1-9][0-9]*)\]"#)
 
     private func narrativeTable(header: [String], rows: [[String]]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -3228,6 +3268,7 @@ private struct ResearchAnswerView: View {
     let onReportProblem: () -> Void
     let onAddToNotebook: () -> Void
     let notebookActionID: String
+    let onOpenInlineCitation: (String) -> Void
     let onReply: (String) -> Void
     let onOpenCitation: (ResearchCitation) -> Void
     @State private var didCopy = false
@@ -3251,6 +3292,12 @@ private struct ResearchAnswerView: View {
             }
             ResearchFormattedNarrative(text: primaryNarrative)
                 .equatable()
+                .environment(\.openURL, OpenURLAction { url in
+                    guard url.scheme == "permitext-research-citation" else { return .systemAction }
+                    let citationID = url.absoluteString.dropFirst("permitext-research-citation:".count)
+                    onOpenInlineCitation(String(citationID))
+                    return .handled
+                })
                 .font(.body)
                 .textSelection(.enabled)
             if !answer.missingFacts.isEmpty {

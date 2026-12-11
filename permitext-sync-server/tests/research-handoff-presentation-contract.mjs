@@ -63,6 +63,8 @@ function harness({ unavailable=false, stale=false }={}) {
     scrollPaneIntoView:id=>seen.push(id),requestAnimationFrame(){},
     supplementalResearchConversationIDs:[],
     notebookResearchAnswers:foundation=>foundation.researchAnswers||[],
+    activeWorkspaceID:'project-workspace', captureAccountRequest:()=>({userID:'local'}),
+    isCurrentAccountRequest:()=>true, researchConversationInWorkspace:()=>true,
   });
   vm.runInContext(extract('function researchConversationPaneIsOpen()', 'function paneIDForSectionDetail(')+
     extract('async function openResearchConversation(conversationID', 'function researchRelativeDate(')+
@@ -85,6 +87,31 @@ for(const mode of [{unavailable:true},{stale:true}]) {const h=harness(mode);awai
  assert.equal(wrong.context.researchConversationPaneIsOpen(),false,'A different conversation cannot satisfy the requested identity');
 }
 await assert.rejects(harness().context.openNotebookReference({}, {researchAnswers:[]}, {referenceKind:'researchAnswer',referenceID:'missing'}), /reference is unavailable/);
+
+{
+ const {context} = harness();
+ const evidence = [
+   {sectionID:'same-section',codeBook:'BC',sourceLibraryVersion:'2014 edition',passageText:'The first saved passage.'},
+   {sectionID:'same-section',codeBook:'BC',sourceLibraryVersion:'2022 edition',passageText:'The second saved passage.'}
+ ];
+ context.postResearch = async (route, body) => {
+   assert.equal(route, '/research/answers/get');
+   assert.equal(body.answerID, 'second-answer');
+   return {answer:{id:'second-answer',conversationID:'conversation',evidence}};
+ };
+ const opened = [];
+ context.openSourceInReader = async (source, paneID, options) => opened.push({source,paneID,options});
+ const citation = {referenceKind:'researchCitation',referenceID:'second-answer',
+   conversationID:'conversation',citationID:'S2',label:'[S2]',isCurrent:()=>true};
+ await context.openNotebookReference({}, {}, citation, null, 'notes-pane', 'project');
+ assert.equal(opened[0].source.codeVersion, '2022 edition');
+ assert.equal(opened[0].options.evidenceAnchor.passages[0].exact, evidence[1].passageText);
+ assert.equal(opened[0].paneID, 'notes-pane');
+ await assert.rejects(context.openNotebookReference({}, {}, {...citation,conversationID:'wrong'}), /unavailable/);
+ await assert.rejects(context.openNotebookReference({}, {}, {...citation,citationID:'S3'}), /unavailable/);
+ await context.openNotebookReference({}, {}, {...citation,isCurrent:()=>false});
+ assert.equal(opened.length, 1, 'Wrong, missing, or stale citations cannot open an alternate source.');
+}
 
 const manifest={id:'synthetic-manifest',immutable:true,schemaVersion:2,generatorVersion:'local-report-handoff-test',contentHash:'b'.repeat(64),title:'Synthetic Research handoff',reportVersion:1,reportDate:'2026-09-06T00:00:00Z',createdAt:'2026-09-06T00:00:00Z',author:{displayName:'Synthetic reviewer'},project:{name:'Synthetic Project',address:'No real property'},codeEdition:'2022 NYC Construction Codes',disclaimers:['Synthetic review; verify enacted sources.'],items:[
   {id:'intro',kind:'paragraph',order:0,sourceClassification:'user-authored',text:'Research → Note → Report. Only the cellar is sprinklered. Retain ≥ and ≤.'},

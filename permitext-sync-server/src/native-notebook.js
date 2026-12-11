@@ -616,19 +616,23 @@ mount.addEventListener("click", event => {
 function activateReference(event) {
   const reference = event.target.closest("[data-permitext-reference]");
   if (!reference || !controller) return;
+  const isCitation = reference.dataset.referenceKind === "researchCitation";
+  if (event.type === "keydown" && (!isCitation || !["Enter", " "].includes(event.key))) return;
   event.preventDefault();
   const position = referencePosition ?? controller.getEditingPosition();
   referencePosition = null;
-  if (!event.target.closest("[data-notebook-passage-toggle]") && passageDisclosure?.toggle(reference)) return;
+  if (!isCitation && !event.target.closest("[data-notebook-passage-toggle]") && passageDisclosure?.toggle(reference)) return;
   post("reference", { position, reference: {
     referenceKind: reference.dataset.referenceKind,
     referenceID: reference.dataset.referenceId,
     label: reference.dataset.referenceLabel,
-    ...(reference.dataset.conversationId ? { conversationID: reference.dataset.conversationId } : {})
+    ...(reference.dataset.conversationId ? { conversationID: reference.dataset.conversationId } : {}),
+    ...(isCitation ? { citationID: reference.dataset.citationId } : {})
   } });
 }
 mount.addEventListener("touchend", activateReference, { capture: true, passive: false });
 mount.addEventListener("click", activateReference, true);
+mount.addEventListener("keydown", activateReference, true);
 new ResizeObserver(() => measure()).observe(mount);
 document.addEventListener("selectionchange", event => {
   const selection = window.getSelection();

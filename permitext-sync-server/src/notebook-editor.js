@@ -19,6 +19,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { addColumnAfter, addRowAfter, deleteColumn, deleteRow, selectedRect } from "@tiptap/pm/tables";
 import { notebookTablePasteHTML } from "../public/notebook-html-paste.js";
 import { notebookAnswerReturn } from "./notebook-answer-return.js";
+import { notebookAnswerCitations } from "./notebook-answer-citations.js";
 import {
   notebookBlocksWithTableHeights,
   notebookTableResize,
@@ -636,7 +637,7 @@ function PermitextNotebookEditor({ options, controllerRef }) {
   );
   const editor = useCreateBlockNote({
     schema: permitextNotebookSchema,
-    extensions: [notebookTableResize, notebookAnswerReturn()],
+    extensions: [notebookTableResize, notebookAnswerReturn(), notebookAnswerCitations],
     dictionary: { ...en, placeholders: { ...en.placeholders, default: "", emptyDocument: "" } },
     domAttributes: {
       editor: { "aria-label": options.ariaLabel || "Note body", "aria-multiline": "true" }

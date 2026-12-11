@@ -1192,6 +1192,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(savedAnswer.contains("Scope of the answer"))
         XCTAssertFalse(savedAnswer.contains("## Scope of the answer"))
         XCTAssertFalse(savedAnswer.contains("**stated Project facts**"))
+        let sourceCitation = app.webViews.links["Open citation S1"]
+        XCTAssertTrue(sourceCitation.waitForExistence(timeout: 5))
         heading.tap()
         let collapsed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             self.nativeNotebookBodyValue(body)?.contains(answerText) == false
@@ -1235,6 +1237,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let renamedAnswer = app.webViews.buttons["Open conversation in Assistant: \(newTitle)"]
         XCTAssertTrue(renamedAnswer.waitForExistence(timeout: 5))
         XCTAssertLessThan(Date().timeIntervalSince(submission), 12, "Linked headings must use the pending title too.")
+        app.webViews.buttons[newTitle].tap()
+        XCTAssertTrue(sourceCitation.waitForExistence(timeout: 5))
+        sourceCitation.tap()
+        let citedPassage = app.webViews.staticTexts["This code shall be known as the New York city building code."]
+        XCTAssertTrue(citedPassage.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["main-tab-notes"].isSelected)
 #endif
     }
 

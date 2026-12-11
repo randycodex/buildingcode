@@ -233,6 +233,38 @@ struct ResearchConversationResponse: Codable, Hashable, Sendable {
     let conversation: ResearchConversation
 }
 
+struct ResearchSavedAnswerRequest: Codable, Sendable {
+    let auth: BackendAuthContext
+    let answerID: String
+}
+
+struct ResearchSavedAnswerResponse: Decodable, Sendable {
+    let answer: ResearchSavedAnswer
+}
+
+struct ResearchSavedAnswer: Decodable, Sendable {
+    let id: String
+    let conversationID: String
+    let evidence: [ResearchSavedCitation]
+
+    func source(for citationID: String) -> ResearchSavedCitation? {
+        guard citationID.first == "S", let number = Int(citationID.dropFirst()), number > 0,
+              citationID == "S\(number)", evidence.indices.contains(number - 1) else { return nil }
+        return evidence[number - 1]
+    }
+}
+
+struct ResearchSavedCitation: Decodable, Sendable {
+    let sectionID: String
+    let sectionNumber: String
+    let sourceID: String
+    let jurisdiction: String
+    let codeBook: String
+    let codeEdition: String
+    let sourceLibraryVersion: String
+    let passageText: String
+}
+
 struct ResearchConversationEvidenceResponse: Codable, Hashable, Sendable {
     let conversation: ResearchConversation
     var replayed: Bool? = nil
@@ -1223,6 +1255,7 @@ struct NotebookReferenceProps: Codable, Hashable, Sendable {
     let referenceID: String
     let label: String
     var conversationID: String? = nil
+    var citationID: String? = nil
 }
 
 struct NotebookEvidenceLink: Codable, Hashable, Identifiable, Sendable {

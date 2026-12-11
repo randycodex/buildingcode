@@ -5,6 +5,7 @@ import {Schema} from '@tiptap/pm/model';
 import {TextSelection} from '@tiptap/pm/state';
 import {notebookReferenceKinds} from '../src/notebook-schema.js';
 import {notebookAnswerReturn} from '../src/notebook-answer-return.js';
+import {notebookAnswerCitationOwners} from '../src/notebook-answer-citations.js';
 import {notebookPassageGroups,createNotebookPassageDisclosure} from '../public/notebook-passage-disclosure.js';
 
 const header=id=>({id:`header-${id}`,type:'paragraph',content:[{type:'permitextReference',props:{referenceKind:'selectedPassage',referenceID:id,label:`Section ${id}`}}]});
@@ -22,6 +23,9 @@ assert.deepEqual([...notebookPassageGroups(savedAnswer)], [
   ['answer-block:assistant-answer-one', ['assistant-answer-one:0','assistant-answer-one:1']],
   ['answer-block:assistant-answer-two', ['assistant-answer-two:0']]
 ], 'Each captured answer folds separately without hiding other writing or a legacy link.');
+const owners = notebookAnswerCitationOwners(savedAnswer.document);
+assert.deepEqual([...owners.keys()], ['assistant-answer-one:0','assistant-answer-one:1','assistant-answer-two:0']);
+assert.equal(owners.get('assistant-answer-one:0').referenceID, 'answer');
 
 const schema = new Schema({nodes: {
   doc: {content: 'paragraph+'}, paragraph: {content: 'inline*'},
@@ -194,7 +198,7 @@ assert.equal(referenceTheme(citation('canonicalSection','Building Code · 2022 �
 assert.equal(referenceTheme(citation('selectedPassage','MC § 101.2')),'mechanical');
 assert.equal(referenceTheme(citation('researchAnswer','BC · Title')),undefined);
 assert.equal(referenceTheme(citation('selectedPassage','Unrecognized · Title')),undefined);
-const start=app.indexOf('      const activateFocusedReference = (referenceElement, openSource');
+const start=app.indexOf('      let openingReference;');
 const handlers=app.slice(start,app.indexOf('      const footer =',start));
 const listeners={},calls=[];
 const context=vm.createContext({renderSequence:1,editorRenderSequence:1,
@@ -204,7 +208,9 @@ const context=vm.createContext({renderSequence:1,editorRenderSequence:1,
    calls.push('toggle');return true;
  }},
  editorElement:{addEventListener:(name,listener)=>listeners[name]=listener},identity:{},foundation:{},loadCard(){},paneID:'notes',projectID:'project',
- openNotebookReference:async()=>{calls.push('source');},showWebNotice:()=>assert.fail('Unexpected navigation error')});
+ openNotebookReference:async(_project,_foundation,reference)=>{
+   calls.push(reference.referenceKind==='researchCitation' ? reference.citationID : 'source');
+ },showWebNotice:()=>assert.fail('Unexpected navigation error')});
 vm.runInContext(handlers,context);
 const event=(source,key,reference=ref('a'))=>({key,target:{closest:selector=>selector==='[data-permitext-reference]'?reference:source?{}:null},preventDefault(){},stopPropagation(){}});
 listeners.click(event(false));listeners.keydown(event(false,'Enter'));listeners.keydown(event(false,' '));
@@ -214,5 +220,10 @@ listeners.click(event(true));listeners.keydown(event(true,'Enter'));
 listeners.click(event(false,undefined,ref('missing')));
 listeners.click(event(false,undefined,ref('a','canonicalSection')));
 assert.deepEqual(calls.slice(-4),['source','source','source','source'],'The source control and references without copied text still open Reader.');
-context.editorRenderSequence++;listeners.click(event(false));assert.equal(calls.length,8,'A stale Note cannot toggle or navigate.');
+const inAnswer = ref('a','researchCitation');
+inAnswer.dataset.citationId = 'S1';
+listeners.click(event(false,undefined,inAnswer));
+listeners.keydown(event(false,'Enter',inAnswer));
+assert.deepEqual(calls.slice(-2),['S1','S1'],'Inline citation click and Enter open its source without toggling the linked answer.');
+context.editorRenderSequence++;listeners.click(event(false));assert.equal(calls.length,10,'A stale Note cannot toggle or navigate.');
 console.log('Notebook citations passed: multi-block disclosure, Return after linked answers, keyboard, source navigation, code colors, and content preservation.');
