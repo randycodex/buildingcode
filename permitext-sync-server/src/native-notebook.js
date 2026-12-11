@@ -517,6 +517,7 @@ mount.addEventListener("compositionend", event => {
   for (const resolve of [...compositionWaiters]) resolve();
 });
 const interactiveContent = "a, button, [data-permitext-reference]";
+const referenceControls = ".notebook-passage-source, [data-notebook-passage-toggle], button[data-permitext-reference], a[data-permitext-reference]";
 let firstCellTap = null;
 let firstCellCaret = null;
 let cellSelectionTap = null;
@@ -536,6 +537,7 @@ function clearFirstCellFocus() {
 }
 mount.addEventListener("pointerdown", (event) => {
   clearFirstCellFocus();
+  referencePosition = null;
   const target = event.target;
   if (event.isPrimary && event.pointerType === "touch" && !readOnly && target.closest(".notebook-resize-handle")) {
     tableResizePointer = event.pointerId;
@@ -548,7 +550,7 @@ mount.addEventListener("pointerdown", (event) => {
     if (!editor.isFocused()) firstCellTap = tap;
     else cellSelectionTap = tap;
   }
-  if (target.closest("[data-permitext-reference]")) {
+  if (target.closest(referenceControls)) {
     referencePosition = controller.getEditingPosition();
     // Opening a source is navigation, not moving the text caret to that chip.
     event.preventDefault();
@@ -582,14 +584,30 @@ mount.addEventListener("focusin", event => {
 // single tap against the rendered text before opening the keyboard.
 let firstTouch = null;
 let firstTap = null;
+let referenceTouch = null;
+const withinTapDistance = (touch, start) => touch?.identifier === start.id &&
+  Math.hypot(touch.screenX - start.x, touch.screenY - start.y) <= 8;
 mount.addEventListener("touchstart", event => {
   firstTap = null;
   const touch = event.touches[0];
+  const control = event.target.closest(referenceControls);
+  referenceTouch = control && event.touches.length === 1
+    ? { control, id: touch.identifier, x: touch.screenX, y: touch.screenY, time: event.timeStamp } : null;
   firstTouch = event.touches.length === 1 && !readOnly && editor && !editor.isFocused()
     && event.target.closest(".ProseMirror") && !event.target.closest(interactiveContent + ", td, th")
     ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp } : null;
 }, { passive: true });
-mount.addEventListener("touchcancel", () => { firstTouch = null; firstTap = null; });
+mount.addEventListener("touchmove", event => {
+  if (referenceTouch && (event.touches.length !== 1 || !withinTapDistance(event.touches[0], referenceTouch))) {
+    referenceTouch = null;
+  }
+}, { passive: true });
+mount.addEventListener("touchcancel", () => {
+  firstTouch = null;
+  firstTap = null;
+  referenceTouch = null;
+  referencePosition = null;
+});
 mount.addEventListener("touchend", event => {
   const start = firstTouch;
   firstTouch = null;
@@ -614,14 +632,15 @@ mount.addEventListener("click", event => {
   editor._tiptapEditor.commands.setTextSelection(tap.position);
 });
 function activateReference(event) {
-  const reference = event.target.closest("[data-permitext-reference]");
+  const control = event.target.closest(referenceControls);
+  const reference = control?.closest("[data-permitext-reference]");
   if (!reference || !controller) return;
   const isCitation = reference.dataset.referenceKind === "researchCitation";
   if (event.type === "keydown" && (!isCitation || !["Enter", " "].includes(event.key))) return;
   event.preventDefault();
   const position = referencePosition ?? controller.getEditingPosition();
   referencePosition = null;
-  if (!isCitation && !event.target.closest("[data-notebook-passage-toggle]") && passageDisclosure?.toggle(reference)) return;
+  if (control.matches(".notebook-passage-source") && passageDisclosure?.toggle(reference)) return;
   post("reference", { position, reference: {
     referenceKind: reference.dataset.referenceKind,
     referenceID: reference.dataset.referenceId,
@@ -630,7 +649,21 @@ function activateReference(event) {
     ...(isCitation ? { citationID: reference.dataset.citationId } : {})
   } });
 }
-mount.addEventListener("touchend", activateReference, { capture: true, passive: false });
+mount.addEventListener("touchend", event => {
+  const start = referenceTouch;
+  referenceTouch = null;
+  const control = event.target.closest(referenceControls);
+  if (!control) return;
+  if (start?.control === control && !event.touches.length && event.timeStamp - start.time <= 400 &&
+      withinTapDistance(event.changedTouches[0], start)) {
+    activateReference(event);
+  } else {
+    // WebKit keeps the original target for the whole touch, even if the note
+    // has scrolled underneath it. Suppress a compatibility click as well.
+    event.preventDefault();
+    referencePosition = null;
+  }
+}, { capture: true, passive: false });
 mount.addEventListener("click", activateReference, true);
 mount.addEventListener("keydown", activateReference, true);
 new ResizeObserver(() => measure()).observe(mount);

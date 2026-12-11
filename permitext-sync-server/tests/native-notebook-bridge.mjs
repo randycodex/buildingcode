@@ -139,11 +139,18 @@ const evidenceLinks = [{id: "passage", passages: [{exact: "Copied excerpt"}]}];
 await dispatch({ type: "passageLinks", evidenceLinks });
 assert.equal(passageRefreshes, 1);
 assert.deepEqual(passageOptions.getEvidenceLinks(), evidenceLinks);
-const clickReference = (id, openSource = false) => {
+const passageControl = (id, openSource = false) => {
   const reference = { dataset: { referenceKind: "selectedPassage", referenceId: id, referenceLabel: "Section 101.2" } };
+  const control = {
+    closest: selector => selector === "[data-permitext-reference]" ? reference : control,
+    matches: selector => selector === ".notebook-passage-source" && !openSource
+  };
+  return control;
+};
+const clickReference = (id, openSource = false) => {
   mountEvents.get("click").find(handler => handler.capture).callback({
     preventDefault() {},
-    target: { closest: selector => selector === "[data-permitext-reference]" ? reference : openSource ? {} : null }
+    target: passageControl(id, openSource)
   });
 };
 const messageCount = messages.length;
@@ -159,6 +166,33 @@ assert.equal(messages.at(-1).type, "reference");
 assert.equal(messages.at(-1).reference.referenceID, "passage");
 clickReference("header-only");
 assert.equal(messages.at(-1).reference.referenceID, "header-only", "A citation without copied text still opens its source.");
+
+const header = passageControl("passage");
+const finger = { identifier: 1, screenX: 40, screenY: 200 };
+const move = { ...finger, screenY: 240 };
+const down = () => mountEvents.get("touchstart")[0].callback({ target: header, touches: [finger], timeStamp: 0 });
+const end = (touch, timeStamp) => {
+  let prevented = false;
+  fireMountEvent("touchend", { target: header, touches: [], changedTouches: [touch], timeStamp,
+    preventDefault() { prevented = true; } });
+  assert.equal(prevented, true, "Reference touches suppress the WebKit compatibility click.");
+};
+const beforeTouches = messages.length;
+down();
+end(move, 150);
+down();
+fireMountEvent("touchmove", { target: header, touches: [move] });
+end(finger, 150);
+down();
+end(finger, 500);
+down();
+fireMountEvent("touchcancel", { target: header });
+end(finger, 150);
+assert.equal(messages.length, beforeTouches, "A drag, long press, or cancelled touch must never activate the title.");
+down();
+end(finger, 150);
+assert.equal(messages.length, beforeTouches + 1);
+assert.deepEqual(messages.at(-1).ids, ["answer-block:assistant-answer-one", "passage"], "A short touch toggles once.");
 
 // WebKit can report a character in the tapped cell even when ProseMirror's
 // coordinate mapper normalizes that same point to the start of the note.
@@ -208,9 +242,9 @@ instance.prosemirrorView = {
   hasFocus: () => true
 };
 instance._tiptapEditor = { commands: { setTextSelection: position => { firstTapSelection = position; } } };
-function fireMountEvent(type, properties) {
+function fireMountEvent(type, { target = tappedText, ...properties }) {
   for (const { callback } of [...mountEvents.get(type)].sort((a, b) => Number(b.capture) - Number(a.capture))) {
-    callback({ target: tappedText, ...properties });
+    callback({ target, ...properties });
   }
 }
 fireMountEvent("pointerdown", { isPrimary: true, button: 0, timeStamp: 90, ...cellPoint });

@@ -1231,6 +1231,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(savedAnswer.contains("**stated Project facts**"))
         let sourceCitation = app.webViews.links["Open citation S1"]
         XCTAssertTrue(sourceCitation.waitForExistence(timeout: 5))
+        dragAcrossNoteTitle(heading, in: app)
+        XCTAssertTrue(nativeNotebookBodyValue(body)?.contains(answerText) == true,
+                      "Holding and dragging on an answer title must keep it expanded.")
+        reveal(heading, in: app)
         heading.tap()
         let collapsed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             self.nativeNotebookBodyValue(body)?.contains(answerText) == false
@@ -2870,6 +2874,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             if foldable {
                 let header = app.webViews.buttons["Building Code § \(number)"]
                 XCTAssertTrue(header.waitForExistence(timeout: 10), app.debugDescription)
+                dragAcrossNoteTitle(header, in: app)
+                XCTAssertTrue(nativeNotebookBodyValue(editor)?.contains(text) == true,
+                              "Holding and dragging on a passage title must keep it expanded.")
                 reveal(header, in: app)
                 header.tap()
                 let collapsed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
@@ -2928,6 +2935,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
     private func nativeNotebookBody(in app: XCUIApplication) -> XCUIElement {
         app.webViews.textViews.matching(NSPredicate(format: "label == %@", "Note body")).firstMatch
+    }
+
+    private func dragAcrossNoteTitle(_ title: XCUIElement, in app: XCUIApplication) {
+        reveal(title, in: app)
+        let start = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.55, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -85)))
     }
 
     private func waitForReaderNoteBody(in app: XCUIApplication) -> XCUIElement {
