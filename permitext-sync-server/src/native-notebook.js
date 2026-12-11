@@ -15,7 +15,7 @@ let ready;
 let replacing = false;
 let readOnly = false;
 let insertionPosition;
-let referencePosition;
+let referencePress;
 let passageDisclosure;
 let passageLinks = [];
 let answerTitles = {};
@@ -537,7 +537,7 @@ function clearFirstCellFocus() {
 }
 mount.addEventListener("pointerdown", (event) => {
   clearFirstCellFocus();
-  referencePosition = null;
+  referencePress = null;
   const target = event.target;
   if (event.isPrimary && event.pointerType === "touch" && !readOnly && target.closest(".notebook-resize-handle")) {
     tableResizePointer = event.pointerId;
@@ -550,8 +550,9 @@ mount.addEventListener("pointerdown", (event) => {
     if (!editor.isFocused()) firstCellTap = tap;
     else cellSelectionTap = tap;
   }
-  if (target.closest(referenceControls)) {
-    referencePosition = controller.getEditingPosition();
+  const control = target.closest(referenceControls);
+  if (control && controller) {
+    referencePress = { control, position: controller.getEditingPosition(), hadEditorFocus: editor?.isFocused() === true };
     // Opening a source is navigation, not moving the text caret to that chip.
     event.preventDefault();
   }
@@ -606,7 +607,7 @@ mount.addEventListener("touchcancel", () => {
   firstTouch = null;
   firstTap = null;
   referenceTouch = null;
-  referencePosition = null;
+  referencePress = null;
 });
 mount.addEventListener("touchend", event => {
   const start = firstTouch;
@@ -638,16 +639,20 @@ function activateReference(event) {
   const isCitation = reference.dataset.referenceKind === "researchCitation";
   if (event.type === "keydown" && (!isCitation || !["Enter", " "].includes(event.key))) return;
   event.preventDefault();
-  const position = referencePosition ?? controller.getEditingPosition();
-  referencePosition = null;
+  const press = referencePress?.control === control ? referencePress : null;
+  referencePress = null;
   if (control.matches(".notebook-passage-source") && passageDisclosure?.toggle(reference)) return;
-  post("reference", { position, reference: {
-    referenceKind: reference.dataset.referenceKind,
-    referenceID: reference.dataset.referenceId,
-    label: reference.dataset.referenceLabel,
-    ...(reference.dataset.conversationId ? { conversationID: reference.dataset.conversationId } : {}),
-    ...(isCitation ? { citationID: reference.dataset.citationId } : {})
-  } });
+  post("reference", {
+    position: press?.position ?? controller.getEditingPosition(),
+    hadEditorFocus: press?.hadEditorFocus ?? (editor?.isFocused() === true),
+    reference: {
+      referenceKind: reference.dataset.referenceKind,
+      referenceID: reference.dataset.referenceId,
+      label: reference.dataset.referenceLabel,
+      ...(reference.dataset.conversationId ? { conversationID: reference.dataset.conversationId } : {}),
+      ...(isCitation ? { citationID: reference.dataset.citationId } : {})
+    }
+  });
 }
 mount.addEventListener("touchend", event => {
   const start = referenceTouch;
@@ -661,7 +666,7 @@ mount.addEventListener("touchend", event => {
     // WebKit keeps the original target for the whole touch, even if the note
     // has scrolled underneath it. Suppress a compatibility click as well.
     event.preventDefault();
-    referencePosition = null;
+    referencePress = null;
   }
 }, { capture: true, passive: false });
 mount.addEventListener("click", activateReference, true);

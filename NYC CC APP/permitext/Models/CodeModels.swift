@@ -3804,6 +3804,9 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
         #if DEBUG
         if phase3ResearchFixtureEnabled,
            let conversation = phase3ResearchConversations[request.conversationID] {
+            if ProcessInfo.processInfo.arguments.contains("--native-notebook-answer-lookup-delay") {
+                try await Task.sleep(for: .seconds(3))
+            }
             return ResearchConversationResponse(conversation: conversation)
         }
         #endif

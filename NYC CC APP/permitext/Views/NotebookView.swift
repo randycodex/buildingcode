@@ -1319,8 +1319,9 @@ private struct NotebookCardEditorView: View {
     @State private var referenceRoute: NativeNotebookReferenceRoute?
     @State private var isLeaving = false
     @State private var isEditorVisible = false
+    @State private var isKeyboardPresented = false
     @State private var restoreCaretOnReturn = false
-    @State private var openingCitationRequest: UUID?
+    @State private var openingReferenceRequest: UUID?
 
     let projectID: String
     let projectName: String
@@ -1448,7 +1449,10 @@ private struct NotebookCardEditorView: View {
                                 try? disclosureState?.store(ids, for: disclosureNoteID)
                             },
                             onHeightChange: { editorHeight = max(300, $0) },
-                            onOpenReference: { reference in Task { await openReference(reference) } },
+                            onOpenReference: { reference, hadEditorFocus in
+                                let restoresCaret = hadEditorFocus && isKeyboardPresented
+                                Task { await openReference(reference, restoresCaret: restoresCaret) }
+                            },
                             onRequestInsertReference: { Task { await prepareReferencePicker() } },
                             onRequestInsertImage: { showingPhotoPicker = true },
                             onError: { errorMessage = $0 },
@@ -1506,7 +1510,8 @@ private struct NotebookCardEditorView: View {
                 }
             }
         }
-        .modifier(NotebookKeyboardToolbar(isVisible: hasLoaded && !editingReadOnly) { keyboardIsVisible in
+        .modifier(NotebookKeyboardToolbar(isVisible: hasLoaded && !editingReadOnly,
+                                         isKeyboardPresented: $isKeyboardPresented) { keyboardIsVisible in
             formattingBar(keyboardIsVisible: keyboardIsVisible).tint(accentColor)
         })
         #if DEBUG
@@ -1714,8 +1719,10 @@ private struct NotebookCardEditorView: View {
         } message: {
             Text(noteDeletionMessage)
         }
+        .onChange(of: library.selectedTab) { _, _ in openingReferenceRequest = nil }
         .onDisappear {
             isEditorVisible = false
+            openingReferenceRequest = nil
             autosaveDebounceTask?.cancel()
             automaticSaveRetryTask?.cancel()
             automaticSaveRetryTask = nil
@@ -2037,20 +2044,25 @@ private struct NotebookCardEditorView: View {
     }
 
     @MainActor
-    private func openReference(_ reference: NotebookReferenceProps) async {
-        guard isCurrentOwner else { return }
+    private func openReference(_ reference: NotebookReferenceProps, restoresCaret: Bool) async {
         let request = UUID()
-        openingCitationRequest = request
+        openingReferenceRequest = request
         let tab = library.selectedTab
+        let workspace = library.projectWorkspaceSessionID
+        func isCurrent() -> Bool {
+            openingReferenceRequest == request && isCurrentOwner && isEditorVisible && !isLeaving &&
+                library.selectedTab == tab && library.projectWorkspaceSessionID == workspace && !Task.isCancelled
+        }
+        defer { if openingReferenceRequest == request { openingReferenceRequest = nil } }
+        guard isCurrent() else { return }
         await captureEditorSelection()
-        guard await flushEditorDraft(finalizeEditing: true), isCurrentOwner, openingCitationRequest == request else { return }
-        restoreCaretOnReturn = !editingReadOnly
+        guard isCurrent(), await flushEditorDraft(finalizeEditing: true), isCurrent() else { return }
+        let mayRestoreCaret = restoresCaret && !editingReadOnly
         if reference.referenceKind == "researchCitation", let citationID = reference.citationID {
             do {
                 let citation = try await library.researchCitation(answerID: reference.referenceID,
                     conversationID: reference.conversationID, citationID: citationID)
-                guard openingCitationRequest == request, isCurrentOwner, isEditorVisible,
-                      library.selectedTab == tab, !Task.isCancelled else { return }
+                guard isCurrent() else { return }
                 let source = NotebookEvidenceSource(jurisdiction: citation.jurisdiction, codePrefix: citation.codeBook,
                     codeEdition: citation.codeEdition, codeVersion: citation.sourceLibraryVersion, sourceID: citation.sourceID,
                     sectionID: citation.sectionID, sectionNumber: citation.sectionNumber, sectionTitle: citation.sectionNumber,
@@ -2058,18 +2070,19 @@ private struct NotebookCardEditorView: View {
                 let passages = citation.passageText.isEmpty ? [] : [
                     NotebookEvidencePassage(exact: citation.passageText, prefix: "", suffix: "", start: nil, end: nil)
                 ]
+                restoreCaretOnReturn = mayRestoreCaret
                 referenceRoute = NativeNotebookReferenceRoute(referenceKind: "selectedPassage", referenceID: citation.sectionID,
                     label: reference.label, source: source, passages: passages)
             } catch {
-                if openingCitationRequest == request, isCurrentOwner, isEditorVisible,
-                   library.selectedTab == tab, !Task.isCancelled { errorMessage = nativeNotebookRequestErrorMessage(error) }
+                if isCurrent() { errorMessage = nativeNotebookRequestErrorMessage(error) }
             }
             return
         }
         if reference.referenceKind == "researchAnswer" {
-            await openAssistantConversation(for: reference)
+            await openAssistantConversation(for: reference, restoresCaret: mayRestoreCaret, isCurrent: isCurrent)
             return
         }
+        restoreCaretOnReturn = mayRestoreCaret
         if reference.referenceKind == "notebookCard" {
             DetailOpeningMotion.open {
                 linkedNoteRoute = NativeNotebookEditorRoute(cardID: reference.referenceID)
@@ -2139,7 +2152,8 @@ private struct NotebookCardEditorView: View {
         if !Task.isCancelled, isCurrentOwner { answerConversationSummaries = summaries }
     }
 
-    private func openAssistantConversation(for reference: NotebookReferenceProps) async {
+    private func openAssistantConversation(for reference: NotebookReferenceProps, restoresCaret: Bool,
+                                           isCurrent: () -> Bool) async {
         guard library.hasResearchAccess else { return }
         do {
             var conversationID = reference.conversationID.flatMap { $0.isEmpty ? nil : $0 }
@@ -2148,13 +2162,13 @@ private struct NotebookCardEditorView: View {
                 let snapshot = try await library.projectHubSnapshot(folderID: folder.id)
                 conversationID = snapshot.researchAnswers.first { $0.id == reference.referenceID }?.conversationID
             }
-            guard isCurrentOwner, !Task.isCancelled else { return }
+            guard isCurrent() else { return }
             guard let conversationID else {
                 errorMessage = "Could not find the conversation for this answer."
                 return
             }
             let conversation = try await library.researchConversation(id: conversationID)
-            guard isCurrentOwner, !Task.isCancelled else { return }
+            guard isCurrent() else { return }
             guard let destinationID = conversation.primaryProjectID,
                   let folder = library.folder(forBackendProjectID: destinationID) else {
                 errorMessage = "This answer’s conversation is unavailable in your Projects."
@@ -2162,11 +2176,12 @@ private struct NotebookCardEditorView: View {
             }
             if library.activeBackendProjectID != destinationID { library.openProjectWorkspace(folder.id) }
             guard library.activeBackendProjectID == destinationID else { return }
+            restoreCaretOnReturn = restoresCaret
             library.activeResearchConversationID = conversation.id
             library.researchHistoryIsPresented = false
             library.selectedTab = .research
         } catch {
-            if isCurrentOwner, !Task.isCancelled { errorMessage = nativeNotebookRequestErrorMessage(error) }
+            if isCurrent() { errorMessage = nativeNotebookRequestErrorMessage(error) }
         }
     }
 

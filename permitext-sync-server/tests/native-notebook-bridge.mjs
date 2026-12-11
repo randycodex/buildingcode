@@ -164,8 +164,12 @@ assert.deepEqual(messages.at(-1).ids, ["answer-block:assistant-answer-one"], "Ex
 clickReference("passage", true);
 assert.equal(messages.at(-1).type, "reference");
 assert.equal(messages.at(-1).reference.referenceID, "passage");
+assert.equal(messages.at(-1).hadEditorFocus, false);
+focused = true;
 clickReference("header-only");
 assert.equal(messages.at(-1).reference.referenceID, "header-only", "A citation without copied text still opens its source.");
+assert.equal(messages.at(-1).hadEditorFocus, true);
+focused = false;
 
 const header = passageControl("passage");
 const finger = { identifier: 1, screenX: 40, screenY: 200 };

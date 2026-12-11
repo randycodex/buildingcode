@@ -138,7 +138,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
     var initialCollapsedReferenceIDs: () -> Set<String> = { [] }
     var onCollapsedReferenceIDsChange: (Set<String>) -> Void = { _ in }
     var onHeightChange: (CGFloat) -> Void = { _ in }
-    var onOpenReference: (NotebookReferenceProps) -> Void = { _ in }
+    var onOpenReference: (NotebookReferenceProps, _ hadEditorFocus: Bool) -> Void = { _, _ in }
     var onRequestInsertReference: () -> Void = {}
     var onRequestInsertImage: () -> Void = {}
     var onError: (String) -> Void = { _ in }
@@ -452,7 +452,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                    let data = try? JSONSerialization.data(withJSONObject: object),
                    let reference = try? JSONDecoder().decode(NotebookReferenceProps.self, from: data) {
                     parent.controller.referenceReturnPosition = body["position"] as? [String: Any]
-                    parent.onOpenReference(reference)
+                    parent.onOpenReference(reference, body["hadEditorFocus"] as? Bool == true)
                 }
             case "insert":
                 guard !parent.isReadOnly else { return }

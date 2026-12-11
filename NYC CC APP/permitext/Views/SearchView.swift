@@ -1174,10 +1174,8 @@ struct SearchView: View {
 
     private var searchField: some View {
         let title = searchesProject ? "Search project" : "Search codes"
-        return CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear search", clear: {
-            query = ""
-            library.searchAllEditions(query: "")
-        }, whiteForegroundInDarkMode: true) { foreground in
+        return CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear search", clear: { query = "" },
+                             whiteForegroundInDarkMode: true) { foreground in
             TextField(title, text: $query, prompt: foreground.map {
                 Text(title).foregroundColor($0)
             })

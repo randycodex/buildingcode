@@ -1183,7 +1183,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
                                "--native-assistant-notes-fixture", "--research-delayed-rename-fixture",
-                               "--permitext-disable-clerk"]
+                               "--permitext-disable-clerk", "--native-notebook-answer-lookup-delay"]
         app.launch()
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         let project = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
@@ -1247,6 +1247,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(openAnswer.waitForExistence(timeout: 15))
         XCTAssertTrue(nativeNotebookBodyValue(body)?.contains(answerText) == false,
                       "Closing and reopening the Note must keep the answer collapsed.")
+        openAnswer.tap()
+        app.buttons["main-tab-search"].tap()
+        XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 10))
+        let unexpectedAssistant = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.buttons["main-tab-research"].isSelected
+        }, object: nil)
+        unexpectedAssistant.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [unexpectedAssistant], timeout: 4), .completed,
+                       "A pending linked answer must not switch tabs after leaving its Note.")
+        app.buttons["main-tab-notes"].tap()
+        if !editor.exists { note.tap() }
+        XCTAssertTrue(openAnswer.waitForExistence(timeout: 15))
         openAnswer.tap()
 
         XCTAssertTrue(element(in: app, identifier: "research-answer").waitForExistence(timeout: 20), app.debugDescription)
@@ -2894,6 +2906,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                 ? "Open source in Reader: Building Code § \(number)"
                 : "Open Building Code § \(number)"]
             XCTAssertTrue(citation.waitForExistence(timeout: 10), app.debugDescription)
+            let keyboard = app.keyboards.firstMatch
+            if keyboard.exists { app.buttons["native-notebook-hide-keyboard"].tap() }
+            XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
             reveal(citation, in: app)
             citation.tap()
             XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 20), app.debugDescription)
@@ -2911,6 +2926,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(editor.waitForExistence(timeout: 10), app.debugDescription)
             XCTAssertEqual(nativeNotebookBodyValue(editor), original)
+            let keyboardOpened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                keyboard.exists
+            }, object: nil)
+            keyboardOpened.isInverted = true
+            XCTAssertEqual(XCTWaiter.wait(for: [keyboardOpened], timeout: 2), .completed,
+                           "Returning from a source while reading must keep the keyboard hidden.")
         }
     }
 
@@ -6757,6 +6778,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(codes.waitForExistence(timeout: 10))
         XCTAssertTrue((codeResults.value as? String)?.hasPrefix("Expanded") == true,
                       "Returning to the same results should keep the manual expansion.")
+        projectScope.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        app.buttons["Clear search"].tap()
+        field.tap()
+        field.typeText("101.1")
+        XCTAssertTrue(evidence.waitForExistence(timeout: 15))
+        codesScope.tap()
+        XCTAssertTrue(codeResults.waitForExistence(timeout: 15),
+                      "Clearing and re-entering the same Project query must still show Codes results.")
+        assertCompletedSearchEditionIsCollapsed(codeResults)
         app.buttons["Clear search"].tap()
         codes.tap()
         codes.typeText("101.2\n")
