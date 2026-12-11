@@ -1711,7 +1711,6 @@ private struct ResearchSessionView: View {
         } else if let answer = message.answer {
             ResearchAnswerView(
                 answer: answer,
-                sourceStatus: conversation?.sourceStatus ?? "current",
                 feedback: message.feedback,
                 isSavingFeedback: feedbackMessageID == message.id,
                 onHelpful: { Task { await saveFeedback(messageID: message.id, category: "helpful", comment: nil) } },
@@ -3242,7 +3241,6 @@ private struct ResearchAnswerFactRow {
 
 private struct ResearchAnswerView: View {
     let answer: ResearchAnswer
-    let sourceStatus: String
     let feedback: ResearchFeedback?
     let isSavingFeedback: Bool
     let onHelpful: () -> Void
@@ -3447,24 +3445,35 @@ private struct ResearchAnswerView: View {
                 ForEach(rows.indices, id: \.self) { index in
                     let row = rows[index]
                     if index > 0 { Divider() }
-                    VStack(alignment: .leading, spacing: 3) {
-                        if row.isProjectNarrative {
-                            detailsDisclosure("Project narrative") {
-                                ResearchFormattedNarrative(text: row.value)
-                                    .foregroundStyle(.primary)
-                            }
-                        } else {
-                            if let title = row.title {
-                                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                            }
-                            Text(row.value).font(.subheadline).foregroundStyle(.primary)
-                            if let originalWording = row.originalWording {
-                                Text("Original user/source wording").fontWeight(.semibold).padding(.top, 3)
-                                Text(originalWording)
-                            }
+                    if row.isProjectNarrative {
+                        detailsDisclosure("Project narrative") {
+                            ResearchFormattedNarrative(text: row.value)
+                                .foregroundStyle(.primary)
                         }
+                        .padding(.vertical, 6)
+                    } else if let title = row.title {
+                        ProjectFactRowLayout {
+                            Text(title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                        } value: { alignment in
+                            VStack(alignment: alignment, spacing: 3) {
+                                Text(row.value).foregroundStyle(.primary)
+                                if let originalWording = row.originalWording {
+                                    Text("Original user/source wording")
+                                        .font(.caption.weight(.semibold))
+                                        .padding(.top, 3)
+                                    Text(originalWording).font(.caption)
+                                }
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        Text(row.value)
+                            .font(.subheadline)
+                            .foregroundStyle(.primary)
+                            .padding(.vertical, 6)
                     }
-                    .padding(.vertical, 6)
                 }
             }
             .textSelection(.enabled)
@@ -3474,13 +3483,7 @@ private struct ResearchAnswerView: View {
     @ViewBuilder
     private var citedSourcesDisclosure: some View {
         if !answer.citations.isEmpty {
-            let firstRelevance = answer.citations.first?.relevance
-            let sharedRelevance = answer.citations.count > 1 && answer.citations.allSatisfy { $0.relevance == firstRelevance }
-                ? firstRelevance : nil
             detailsDisclosure("Cited sources") {
-                if let sharedRelevance, !sharedRelevance.isEmpty {
-                    Text(sharedRelevance)
-                }
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(answer.citations.indices, id: \.self) { index in
                         if index > 0 { Divider() }
@@ -3496,10 +3499,7 @@ private struct ResearchAnswerView: View {
                                     if let title = citationTitle(citation) {
                                         Text(title).font(.subheadline).foregroundStyle(.primary)
                                     }
-                                    Text(citationMetadata(citation))
-                                    if sharedRelevance == nil, let relevance = citation.relevance, !relevance.isEmpty {
-                                        Text(relevance)
-                                    }
+                                    if let metadata = citationMetadata(citation) { Text(metadata) }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 Image(systemName: "chevron.right")
@@ -3526,17 +3526,24 @@ private struct ResearchAnswerView: View {
         let basis = answer.codeBasis
         let searched = basis?.searchedCorpora ?? []
         let pinned = basis?.pinnedCorpora ?? []
-        let repeatsEdition = answer.codeEdition != nil && (searched + pinned).contains { corpus in
-            ResearchSourcePresentation.editionDetail(answer.codeEdition, after: corpus.codeEdition ?? corpus.label) == nil
-        }
-        let metadata = answer.researchMetadataText(sourceStatus: sourceStatus, includeEdition: !repeatsEdition)
-        if !metadata.isEmpty || !searched.isEmpty || !pinned.isEmpty || basis?.disclosure != nil || basis?.limitation != nil {
+        let notes = basis.flatMap(ResearchSourcePresentation.disclosureNotes)?
+            .components(separatedBy: " · ")
+            .filter { $0 != "Project default applied" }
+            .joined(separator: " · ")
+        let limitation = basis?.limitation
+        if !searched.isEmpty || !pinned.isEmpty || notes?.isEmpty == false || limitation?.isEmpty == false {
             detailsDisclosure("Source editions & scope") {
-                if !metadata.isEmpty { Text(metadata) }
-                if let notes = basis.flatMap(ResearchSourcePresentation.disclosureNotes) { Text(notes) }
-                if let limitation = basis?.limitation, !limitation.isEmpty { Text(limitation) }
-                corpusRows("Sources searched", corpora: searched)
-                corpusRows("Explicit evidence reviewed", corpora: pinned)
+                if let notes, !notes.isEmpty { Text(notes) }
+                if let limitation, !limitation.isEmpty { Text(limitation) }
+                corpusRows(searched)
+                if !pinned.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Explicit evidence reviewed")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.primary)
+                        corpusRows(pinned)
+                    }
+                }
             }
             .textSelection(.enabled)
             .accessibilityElement(children: .contain)
@@ -3545,10 +3552,9 @@ private struct ResearchAnswerView: View {
     }
 
     @ViewBuilder
-    private func corpusRows(_ title: String, corpora: [ResearchCorpusBasis]) -> some View {
+    private func corpusRows(_ corpora: [ResearchCorpusBasis]) -> some View {
         if !corpora.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(title).fontWeight(.semibold).foregroundStyle(.primary)
                 ForEach(corpora.indices, id: \.self) { index in
                     let corpus = corpora[index]
                     let name = corpus.label ?? corpus.codeEdition ?? corpus.id ?? "Code library"
@@ -3643,11 +3649,17 @@ private struct ResearchAnswerView: View {
         return deduplicated.isEmpty ? nil : deduplicated
     }
 
-    private func citationMetadata(_ citation: ResearchCitation) -> String {
-        let corpus = citation.corpusLabel
-        let edition = ResearchSourcePresentation.editionDetail(citation.codeEdition ?? citation.codeVersion, after: corpus)
-        return [evidenceRoleLabel(citation.evidenceRole), corpus, edition]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    private func citationMetadata(_ citation: ResearchCitation) -> String? {
+        let code = citation.corpusLabel?.components(separatedBy: " — ").first ?? citation.codePrefix
+        let yearPattern = #"\b(?:19|20)\d{2}\b"#
+        if let code, code.range(of: yearPattern, options: .regularExpression) != nil { return code }
+
+        let year = [citation.codeEdition, citation.codeVersion].compactMap { edition -> String? in
+            guard let edition, let range = edition.range(of: yearPattern, options: .regularExpression) else { return nil }
+            return String(edition[range])
+        }.first
+        let metadata = [code, year].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return metadata.isEmpty ? nil : metadata
     }
 
     private func citationAccessibilityIdentifier(_ citation: ResearchCitation) -> String {

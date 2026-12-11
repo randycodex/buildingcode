@@ -3640,8 +3640,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         revealAboveComposer(facts)
         keepScreenshot(named: "Assistant answer details collapsed", from: app)
         facts.tap()
-        XCTAssertTrue(app.staticTexts["Occupancy"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["R-2 (assumed)"].exists)
+        let occupancy = app.staticTexts["Occupancy"]
+        let occupancyValue = app.staticTexts["R-2 (assumed)"]
+        XCTAssertTrue(occupancy.waitForExistence(timeout: 5))
+        XCTAssertTrue(occupancyValue.exists)
+        XCTAssertGreaterThan(occupancyValue.frame.minX, occupancy.frame.minX)
+        XCTAssertEqual(occupancyValue.frame.midY, occupancy.frame.midY, accuracy: 2)
         XCTAssertFalse(app.staticTexts["user-stated; not independently verified"].exists)
         XCTAssertTrue(app.staticTexts["Only the storage room has sprinklers."].exists)
         XCTAssertTrue(app.staticTexts["Zoning District"].exists)
@@ -3666,6 +3670,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(citation.waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "research-citation-")).count, 1)
         XCTAssertTrue(citation.label.contains("§ 101.1"))
+        XCTAssertTrue(citation.label.contains("NYC Construction Codes · 2022"), citation.label)
+        XCTAssertFalse(citation.label.contains("Governing"), citation.label)
+        XCTAssertFalse(citation.label.contains("Controls the title and scope"), citation.label)
         keepScreenshot(named: "Assistant citations as a single list", from: app)
 
         let editions = app.buttons["Source editions & scope"]
@@ -3673,7 +3680,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(editions.isHittable)
         editions.tap()
         XCTAssertTrue(app.staticTexts["Current enacted edition"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Project default applied"].exists)
+        XCTAssertFalse(app.staticTexts["Project default applied"].exists)
+        XCTAssertFalse(app.staticTexts["Sources searched"].exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Source status:")).firstMatch.exists)
         XCTAssertEqual(app.staticTexts.matching(identifier: "2022 NYC Construction Codes").count, 1)
         XCTAssertFalse(app.staticTexts["2022 New York City Construction Codes"].exists)
         editions.tap()
