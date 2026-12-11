@@ -137,7 +137,8 @@ for (const fileName of sectionFileNames) {
   assert.equal(stableZoningSectionID(zoning.sourceNodeID), section.sectionID);
   assert.match(zoning.sourceURL, /^https:\/\/zr\.planning\.nyc\.gov\//);
   assert.match(zoning.sourceContentHash, /^[a-f0-9]{64}$/);
-  assert.equal(zoning.version, zoningResolutionContract.codeVersion);
+  assert.equal(zoning.version, [20021424, 20021768].includes(section.sectionID)
+    ? zoningResolutionContract.codeVersion : "NYC Zoning Resolution — text through 2026-11-12");
   assert.equal(zoning.researchEligibility, false);
   assert(section.blocks.length > 0);
   assert(section.previewText.trim().length > 0);

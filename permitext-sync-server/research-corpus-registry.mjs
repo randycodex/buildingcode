@@ -2,6 +2,7 @@ import { researchQuestionSubject, researchFloorAreaRatioRequested } from "./rese
 import { decideResearchConversationTopic, researchQuestionExplicitlySwitchesTopic } from "./research-conversation-topic.mjs";
 import { researchInheritedAuthorityReferences } from "./research-conversation-continuity.mjs";
 import { energyResearchCue, electricalResearchCue, specialtyResearchCorpora, specialtyResearchRequests, unavailableSpecialtyCorpus } from "./research-specialty-codes.mjs";
+import { zoningResolutionContract } from "./zoning-resolution.mjs";
 
 export const researchCorpusRegistryVersion = "20261007-specialty-source-routing-v22";
 const currentLibraryRecallReason = "authorized current-library recall; applicability unresolved";
@@ -136,7 +137,7 @@ export function createResearchCorpusRegistry({
     immutableCorpus({
       id: "nyc-zoning-resolution",
       label: "NYC Zoning Resolution",
-      codeEdition: "NYC Zoning Resolution — text through 2026-11-12",
+      codeEdition: zoningResolutionContract.codeVersion,
       codeVersion: zoningCodeVersion,
       codeYear: null,
       codePrefixes: ["ZR"],

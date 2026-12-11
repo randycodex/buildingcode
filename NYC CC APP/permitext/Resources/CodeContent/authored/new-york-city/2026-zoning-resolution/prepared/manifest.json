@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "libraryID": "nyc-zoning-resolution",
-  "codeVersion": "NYC Zoning Resolution — text through 2026-11-12",
-  "textChangesThrough": "2026-11-12",
+  "codeVersion": "NYC Zoning Resolution — text through 2026-11-19",
+  "textChangesThrough": "2026-11-19",
   "chapters": [
     {
       "chapterID": 15000101,
@@ -890,7 +890,7 @@
       "codeSectionID": 1,
       "sectionCount": 1,
       "preparedSectionCount": 1,
-      "blockCount": 173
+      "blockCount": 175
     },
     {
       "chapterID": 16021769,

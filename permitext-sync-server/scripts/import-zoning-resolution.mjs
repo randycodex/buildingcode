@@ -8,7 +8,7 @@ import {
 } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { applyZoningAdoptedAmendments } from "../zoning-adopted-amendments.mjs";
+import { prepareConsolidatedZoningAdoptions } from "../zoning-adopted-amendments.mjs";
 import {
   parseZoningAmendmentHistoryJSON,
   parseZoningAppendixHTML,
@@ -152,11 +152,13 @@ async function concurrentMap(values, concurrency, worker, label) {
   return results;
 }
 
-function sanitizedAssetName(sourceURL, contentType, contentHash) {
+export function sanitizedAssetName(sourceURL, contentType, contentHash) {
   let baseName = "asset";
   try {
     const url = new URL(sourceURL);
-    baseName = decodeURIComponent((url.hash.startsWith("#word/media/") ? url.hash : url.pathname).split("/").at(-1) || "asset");
+    const assetPath = url.hash.startsWith("#word/media/") ? url.hash
+      : /^#queens-cd6-map-\d+\.jpg$/.test(url.hash) ? url.hash.slice(1) : url.pathname;
+    baseName = decodeURIComponent(assetPath.split("/").at(-1) || "asset");
   } catch {
     baseName = "asset";
   }
@@ -296,7 +298,7 @@ export function sectionPayload(section) {
   };
 }
 
-function buildSearchIndex(sections) {
+export function buildSearchIndex(sections) {
   const tokens = new Map();
   for (const section of sections) {
     const searchable = [
@@ -334,7 +336,7 @@ This package was generated from the official NYC Department of City Planning Onl
 - Official source: ${zoningResolutionContract.sourceHomepageURL}
 - Text changes represented through: ${zoningResolutionContract.textChangesThrough}
 - DCP consolidated website through: ${zoningResolutionContract.consolidatedTextChangesThrough}
-- Additional adopted authority: Council Resolutions 736 and 737, adopted November 12, 2026; original attachments retained under docs/source-evidence/zoning.
+- Council Resolutions 736 and 737 (November 12) and 752 and 754 (November 19) are incorporated in the DCP consolidation. The November 12 Council attachments are retained under docs/source-evidence/zoning.
 - Generated: ${generatedAt}
 - Articles: ${summary.articles}
 - Chapters: ${summary.chapters}
@@ -505,7 +507,7 @@ async function main() {
     );
   }
 
-  const { manifest: adoptedAmendments, embeddedAssets } = await applyZoningAdoptedAmendments(sections);
+  const { adoptions: adoptedAmendments, embeddedAssets } = await prepareConsolidatedZoningAdoptions(sections);
   const changedAssetURLs = new Set(sections.filter(section => section.sourceChanged).flatMap(section => section.sourceAssets || []));
   const uniqueAssetURLs = [...new Set(sections.flatMap((section) => section.sourceAssets || []))];
   const assetRecords = await concurrentMap(
@@ -681,7 +683,7 @@ async function main() {
   await writeJSON(join(stagingOutput, "prepared", "searchIndex.json"), buildSearchIndex(sections), { compact: true });
   await writeJSON(join(stagingOutput, "prepared", "images.json"), {
     schemaVersion: 1,
-    items: Object.fromEntries(assetRecords.flatMap((asset) => {
+    items: Object.fromEntries([...historicalAssets.values(), ...assetRecords].flatMap((asset) => {
       const withoutExtension = asset.fileName.slice(0, -extname(asset.fileName).length);
       return [
         [asset.fileName, `assets/${asset.fileName}`],
@@ -709,9 +711,7 @@ async function main() {
     sourceDownloadsURL: zoningResolutionContract.sourceDownloadsURL,
     textChangesThrough: zoningResolutionContract.textChangesThrough,
     consolidatedTextChangesThrough: homepage.textChangesThrough,
-    adoptedAmendments: adoptedAmendments.amendments.map(({ sections, maps, ...source }) => ({ ...source,
-      affectedSections: sections.map(section => section.sectionNumber),
-      ...(maps ? { affectedMaps: maps.map(map => map.number) } : {}) })),
+    adoptedAmendments,
     amendmentHistoryRetrieval: { retained: sections.filter(section => section.amendmentHistoryStatus === "retained-identical-source").length,
       retrieved: sections.filter(section => section.amendmentHistoryStatus === "retrieved").length,
       unavailable: sections.filter(section => section.amendmentHistoryStatus === "history-service-unavailable").map(section => ({

@@ -1,6 +1,6 @@
 {
   "compression" : "lzfse",
-  "corpusSHA256" : "9f36ccbb323efe56bd4435b374007c4134cdf36dba360dc06c11dd870a3e4083",
+  "corpusSHA256" : "2700b1d263c6a02071bb10a23d88f34970cd3c6393db1e02166b7ab5a413e437",
   "documentSchemaVersion" : 2,
   "entries" : [
     {
@@ -8783,11 +8783,11 @@
     },
     {
       "blockCount" : 9,
-      "compressedByteCount" : 14975,
-      "compressedSHA256" : "b5bff004c9146001f2babc3b1a60014f81700abf891abde13f4bd5e8a7c59ff8",
+      "compressedByteCount" : 15027,
+      "compressedSHA256" : "b063342d67d98ecbe48b3037c3c527508ba3b2fc5388279c52b8851a0e2ab6dc",
       "documentID" : "3e94b67bfc260210ea6df741eace7c63597a0df178595a89751054e5a1557267",
       "documentPath" : "2026-zoning-resolution/prepared/native-reader-v1/chapters/3e94b67bfc260210ea6df741eace7c63597a0df178595a89751054e5a1557267.json.lzfse",
-      "documentSHA256" : "91ebd8597bcc7ab0b9741163ca5054d920806d734de3c7b478ccf22f2c3fa49e",
+      "documentSHA256" : "9d61c43e0ae20b4f6322eae2782b51a89ca8dbba52d19fe031496aeb77d214a9",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 1"
@@ -8797,8 +8797,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-zoning-resolution/chapters/APP-F-21424.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "e438739078fe2855f457d240611ec9149f052942b7cd24742998fb428910194f",
-      "uncompressedByteCount" : 801454
+      "sourceSHA256" : "dc2e6ad257de0510a9bb38f5f84e15888ac6c1e1e1bc8d32f099c52403e165ee",
+      "uncompressedByteCount" : 801484
     },
     {
       "blockCount" : 180,
@@ -8858,12 +8858,12 @@
       "uncompressedByteCount" : 74501
     },
     {
-      "blockCount" : 185,
-      "compressedByteCount" : 311858,
-      "compressedSHA256" : "579bea74093f9c602fe58510a656ee74f4be8344313bc44e17f99cabf8046364",
+      "blockCount" : 190,
+      "compressedByteCount" : 312247,
+      "compressedSHA256" : "7a7cd2e78ee448035349e51594db369301982a0d4950f8bdae58957c534a32bd",
       "documentID" : "fc2750f9c9be342c32d32239e9589a9ecf217a3945b686176b8ee0b294cc8a0d",
       "documentPath" : "2026-zoning-resolution/prepared/native-reader-v1/chapters/fc2750f9c9be342c32d32239e9589a9ecf217a3945b686176b8ee0b294cc8a0d.json.lzfse",
-      "documentSHA256" : "62d107eb7cf3e12f02f1487ef1a3275cc5d44ad04bdb1810e8f011717e1879c3",
+      "documentSHA256" : "a7836a5fa4234871a9ea4f055b9b53e384686b31f090ea4abebf4d116f6f9e3e",
       "eligibility" : {
         "reasons" : [
 
@@ -8873,8 +8873,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-zoning-resolution/chapters/APP-F-21768.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "9ae26d0338dcf20d077624781a9e69bbb09a11905bdb1aa7ee80979eaa1c775a",
-      "uncompressedByteCount" : 542059
+      "sourceSHA256" : "d22763c1af6c1f7566d4b9a47686fea84b4ca640e10c213036f58409ae856410",
+      "uncompressedByteCount" : 544475
     },
     {
       "blockCount" : 15,

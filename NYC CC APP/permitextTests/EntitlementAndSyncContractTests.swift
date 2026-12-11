@@ -633,6 +633,30 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertEqual(store.search(query: "ZR 23-372", matchAllWords: true).first?.sectionNumber, "23-372")
     }
 
+    func testQueensAppendixFRefreshWorksFromTheBundledLibrary() throws {
+        let version = try XCTUnwrap(BundleDatabaseLocator(defaults: isolatedEntitlementDefaults())
+            .availableCodeVersions().first {
+                UserContentSyncCodeVersion.server($0.codeVersion) == UserContentSyncCodeVersion.canonicalNYCZoning
+            })
+        let store = try AuthoredCodeStore(jsonURL: version.fileURL, codeID: version.authoredCodeID,
+            jurisdictionID: version.jurisdictionID)
+        XCTAssertEqual(store.readerTarget(sectionID: 20_021_768)?.chapter.chapterNumber, "APP-F-21768")
+        let index = try XCTUnwrap(store.sectionDetail(sectionID: 20_021_424))
+        let queens = try XCTUnwrap(store.sectionDetail(sectionID: 20_021_768))
+        XCTAssertTrue(index.officialText.contains("Maps 1, 2, 4, 6"))
+        XCTAssertTrue(queens.officialText.contains("Map 4 - (11/19/26)"))
+        XCTAssertTrue(queens.officialText.contains("Map 6 - (11/19/26)"))
+        XCTAssertTrue(store.search(query: "Queens Community District 6", matchAllWords: true).contains { $0.id == 20_021_768 })
+        let assets = version.fileURL.deletingLastPathComponent().appendingPathComponent("assets")
+        for name in [
+            "zr-e371455aa677a8cd-queens-cd6-map-4.jpg",
+            "zr-98e1abacda5dc521-queens-cd6-map-6.jpg",
+            "zr-4b735a62cd690f0e-APPX-F_QN_CD6_Map4_MIHa4-5-7-01_0.jpg"
+        ] {
+            XCTAssertNotNil(UIImage(contentsOfFile: assets.appendingPathComponent(name).path), name)
+        }
+    }
+
     @MainActor
     func testNativeReportPDFPreservesQualifiedProjectFacts() throws {
         let qualification = "Only the cellar is sprinklered. The building is not fully sprinklered. Upper-floor conversion remains an assumption, not established work."
@@ -4118,6 +4142,8 @@ final class EntitlementAndSyncContractTests: XCTestCase {
             UserContentSyncCodeVersion.local(UserContentSyncCodeVersion.canonicalNYCZoning),
             UserContentSyncCodeVersion.localNYCZoning
         )
+        XCTAssertTrue(UserContentSyncCodeVersion.equivalentLocalVersions(UserContentSyncCodeVersion.canonicalNYCZoning)
+            .contains("NYC Zoning Resolution — text through 2026-11-12"))
     }
 
     @MainActor

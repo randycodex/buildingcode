@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-15T15:20:49.133Z",
+  "generatedAt": "2026-12-11T20:08:15.261Z",
   "libraryID": "nyc-zoning-resolution",
   "sourceAuthority": "New York City Department of City Planning",
   "sourceHomepageURL": "https://zr.planning.nyc.gov/",
   "sourceDownloadsURL": "https://zr.planning.nyc.gov/zr-downloads",
-  "textChangesThrough": "2026-11-12",
-  "consolidatedTextChangesThrough": "2026-10-22",
+  "textChangesThrough": "2026-11-19",
+  "consolidatedTextChangesThrough": "2026-11-19",
   "adoptedAmendments": [
     {
       "resolution": 737,
@@ -17,6 +17,7 @@
       "sourceURL": "https://legistar.council.nyc.gov/View.ashx?GUID=495FE572-62F4-4B3D-9CAC-B0098DC11A5C&ID=16134334&M=F",
       "sourceFile": "docs/source-evidence/zoning/2026-11-12-res-737.docx",
       "sourceSHA256": "c56684380492d5fdb888293ed42d523527e5261c794303ca0d615e8d11026f82",
+      "incorporatedInConsolidation": true,
       "affectedSections": [
         "81-744",
         "81-745"
@@ -31,6 +32,7 @@
       "sourceURL": "https://legistar.council.nyc.gov/View.ashx?GUID=8C6012BC-39A3-43E5-A578-1C3E4F597148&ID=16132623&M=F",
       "sourceFile": "docs/source-evidence/zoning/2026-11-12-res-736.docx",
       "sourceSHA256": "3f23e8e9b002861e0c9e2e92baf5abcbe962b479429b0889b07d233e7c78abec",
+      "incorporatedInConsolidation": true,
       "affectedSections": [
         "107-64"
       ],
@@ -40,16 +42,54 @@
         "3.3",
         "3.5"
       ]
+    },
+    {
+      "resolution": 754,
+      "application": "N 260185 ZRQ",
+      "title": "100-12 Queens Boulevard",
+      "sourceURL": "https://legistar.council.nyc.gov/LegislationDetail.aspx?GUID=52C87E4A-4D22-4CD6-A2FF-8324E158FEB5&ID=8315998",
+      "adoptedDate": "2026-11-19",
+      "effectiveDate": "2026-11-19",
+      "incorporatedInConsolidation": true,
+      "affectedSections": [
+        "APPENDIX F"
+      ],
+      "affectedMaps": [
+        4
+      ],
+      "sourceSectionIDs": [
+        20021424,
+        20021768
+      ],
+      "consolidatedSourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-1",
+      "mapSHA256": "e371455aa677a8cd3e20074e3247dc573d679a9cb9d4b3dbd5a99afeadda784c"
+    },
+    {
+      "resolution": 752,
+      "application": "N 260235 ZRQ",
+      "title": "108-05 68th Road",
+      "sourceURL": "https://legistar.council.nyc.gov/LegislationDetail.aspx?GUID=A02A431D-636F-4282-99BA-BFFBCF03A792&ID=8315996",
+      "adoptedDate": "2026-11-19",
+      "effectiveDate": "2026-11-19",
+      "incorporatedInConsolidation": true,
+      "affectedSections": [
+        "APPENDIX F"
+      ],
+      "affectedMaps": [
+        6
+      ],
+      "sourceSectionIDs": [
+        20021424,
+        20021768
+      ],
+      "consolidatedSourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-1",
+      "mapSHA256": "98e1abacda5dc52125d91b3f9376eaacb1c8e79d3580ecbaf47e0246cf77d3e2"
     }
   ],
   "amendmentHistoryRetrieval": {
     "retained": 4045,
     "retrieved": 0,
     "unavailable": [
-      {
-        "sectionID": 20018523,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/18523"
-      },
       {
         "sectionID": 20017624,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/17624"
@@ -59,12 +99,48 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/17820"
       },
       {
-        "sectionID": 20022546,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/22546"
-      },
-      {
         "sectionID": 20017908,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/17908"
+      },
+      {
+        "sectionID": 20018523,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/18523"
+      },
+      {
+        "sectionID": 20018599,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18599"
+      },
+      {
+        "sectionID": 20018600,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18600"
+      },
+      {
+        "sectionID": 20018601,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18601"
+      },
+      {
+        "sectionID": 20018602,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18602"
+      },
+      {
+        "sectionID": 20018603,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18603"
+      },
+      {
+        "sectionID": 20018604,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18604"
+      },
+      {
+        "sectionID": 20018681,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/18681"
+      },
+      {
+        "sectionID": 20018685,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18685"
+      },
+      {
+        "sectionID": 20018712,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18712"
       },
       {
         "sectionID": 20018955,
@@ -87,24 +163,8 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19075"
       },
       {
-        "sectionID": 20021469,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21469"
-      },
-      {
-        "sectionID": 20022834,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/22834"
-      },
-      {
-        "sectionID": 20020006,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20006"
-      },
-      {
-        "sectionID": 20020007,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20007"
-      },
-      {
-        "sectionID": 20019786,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19786"
+        "sectionID": 20019380,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19380"
       },
       {
         "sectionID": 20019419,
@@ -171,34 +231,6 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19453"
       },
       {
-        "sectionID": 20019648,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/19648"
-      },
-      {
-        "sectionID": 20019652,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19652"
-      },
-      {
-        "sectionID": 20018712,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18712"
-      },
-      {
-        "sectionID": 20018681,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/18681"
-      },
-      {
-        "sectionID": 20023154,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/23154"
-      },
-      {
-        "sectionID": 20018685,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18685"
-      },
-      {
-        "sectionID": 20019380,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19380"
-      },
-      {
         "sectionID": 20019581,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19581"
       },
@@ -207,8 +239,12 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19582"
       },
       {
-        "sectionID": 20019848,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19848"
+        "sectionID": 20019648,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/19648"
+      },
+      {
+        "sectionID": 20019652,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19652"
       },
       {
         "sectionID": 20019669,
@@ -223,28 +259,116 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19757"
       },
       {
-        "sectionID": 20018599,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18599"
+        "sectionID": 20019786,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19786"
       },
       {
-        "sectionID": 20018600,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18600"
+        "sectionID": 20019848,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/19848"
       },
       {
-        "sectionID": 20018601,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18601"
+        "sectionID": 20020006,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20006"
       },
       {
-        "sectionID": 20018602,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18602"
+        "sectionID": 20020007,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20007"
       },
       {
-        "sectionID": 20018603,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18603"
+        "sectionID": 20020057,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20057"
       },
       {
-        "sectionID": 20018604,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/18604"
+        "sectionID": 20020119,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20119"
+      },
+      {
+        "sectionID": 20020120,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20120"
+      },
+      {
+        "sectionID": 20020142,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20142"
+      },
+      {
+        "sectionID": 20020154,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20154"
+      },
+      {
+        "sectionID": 20020196,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20196"
+      },
+      {
+        "sectionID": 20020197,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20197"
+      },
+      {
+        "sectionID": 20020215,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20215"
+      },
+      {
+        "sectionID": 20020243,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20243"
+      },
+      {
+        "sectionID": 20020282,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20282"
+      },
+      {
+        "sectionID": 20020318,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20318"
+      },
+      {
+        "sectionID": 20020361,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20361"
+      },
+      {
+        "sectionID": 20020418,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20418"
+      },
+      {
+        "sectionID": 20020445,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20445"
+      },
+      {
+        "sectionID": 20020462,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/20462"
+      },
+      {
+        "sectionID": 20020479,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20479"
+      },
+      {
+        "sectionID": 20020543,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20543"
+      },
+      {
+        "sectionID": 20020594,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20594"
+      },
+      {
+        "sectionID": 20020608,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20608"
+      },
+      {
+        "sectionID": 20020685,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20685"
+      },
+      {
+        "sectionID": 20020781,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20781"
+      },
+      {
+        "sectionID": 20020782,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20782"
+      },
+      {
+        "sectionID": 20020783,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20783"
+      },
+      {
+        "sectionID": 20020812,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20812"
       },
       {
         "sectionID": 20020893,
@@ -267,14 +391,6 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20897"
       },
       {
-        "sectionID": 20021021,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21021"
-      },
-      {
-        "sectionID": 20021022,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21022"
-      },
-      {
         "sectionID": 20020957,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20957"
       },
@@ -295,6 +411,22 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20961"
       },
       {
+        "sectionID": 20021021,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21021"
+      },
+      {
+        "sectionID": 20021022,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21022"
+      },
+      {
+        "sectionID": 20021036,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21036"
+      },
+      {
+        "sectionID": 20021069,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21069"
+      },
+      {
         "sectionID": 20021158,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/21158"
       },
@@ -303,132 +435,48 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21188"
       },
       {
-        "sectionID": 20020154,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20154"
-      },
-      {
-        "sectionID": 20020119,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20119"
-      },
-      {
-        "sectionID": 20020120,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20120"
-      },
-      {
-        "sectionID": 20021036,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21036"
-      },
-      {
         "sectionID": 20021221,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21221"
       },
       {
-        "sectionID": 20021069,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21069"
+        "sectionID": 20021242,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21242"
       },
       {
-        "sectionID": 20020812,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20812"
-      },
-      {
-        "sectionID": 20020685,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20685"
-      },
-      {
-        "sectionID": 20020781,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20781"
-      },
-      {
-        "sectionID": 20023100,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/23100"
-      },
-      {
-        "sectionID": 20023101,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/23101"
-      },
-      {
-        "sectionID": 20020782,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20782"
-      },
-      {
-        "sectionID": 20020783,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20783"
-      },
-      {
-        "sectionID": 20020215,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20215"
-      },
-      {
-        "sectionID": 20020196,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20196"
-      },
-      {
-        "sectionID": 20020197,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20197"
-      },
-      {
-        "sectionID": 20023006,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/23006"
-      },
-      {
-        "sectionID": 20023024,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/23024"
-      },
-      {
-        "sectionID": 20020594,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20594"
-      },
-      {
-        "sectionID": 20020361,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20361"
-      },
-      {
-        "sectionID": 20020318,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20318"
-      },
-      {
-        "sectionID": 20020462,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/20462"
-      },
-      {
-        "sectionID": 20020479,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20479"
-      },
-      {
-        "sectionID": 20021417,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21417"
-      },
-      {
-        "sectionID": 20020282,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20282"
-      },
-      {
-        "sectionID": 20020418,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20418"
-      },
-      {
-        "sectionID": 20020445,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20445"
-      },
-      {
-        "sectionID": 20021826,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21826"
+        "sectionID": 20021243,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21243"
       },
       {
         "sectionID": 20021289,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21289"
       },
       {
-        "sectionID": 20020543,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20543"
+        "sectionID": 20021417,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21417"
       },
       {
-        "sectionID": 20020608,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20608"
+        "sectionID": 20021424,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21424"
       },
       {
-        "sectionID": 20020243,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20243"
+        "sectionID": 20021469,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21469"
+      },
+      {
+        "sectionID": 20021765,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21765"
+      },
+      {
+        "sectionID": 20021766,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21766"
+      },
+      {
+        "sectionID": 20021768,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21768"
+      },
+      {
+        "sectionID": 20021826,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/21826"
       },
       {
         "sectionID": 20022080,
@@ -437,14 +485,6 @@
       {
         "sectionID": 20022081,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/22081"
-      },
-      {
-        "sectionID": 20020142,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20142"
-      },
-      {
-        "sectionID": 20020057,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/20057"
       },
       {
         "sectionID": 20022136,
@@ -459,36 +499,40 @@
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/22180"
       },
       {
+        "sectionID": 20022546,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/22546"
+      },
+      {
         "sectionID": 20022664,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/22664"
+      },
+      {
+        "sectionID": 20022834,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/22834"
       },
       {
         "sectionID": 20022944,
         "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/22944"
       },
       {
-        "sectionID": 20021242,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21242"
+        "sectionID": 20023006,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/23006"
       },
       {
-        "sectionID": 20021243,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21243"
+        "sectionID": 20023024,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/23024"
       },
       {
-        "sectionID": 20021424,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21424"
+        "sectionID": 20023100,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/23100"
       },
       {
-        "sectionID": 20021765,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21765"
+        "sectionID": 20023101,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/chapter_appendix/23101"
       },
       {
-        "sectionID": 20021766,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21766"
-      },
-      {
-        "sectionID": 20021768,
-        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/appendix/21768"
+        "sectionID": 20023154,
+        "sourceURL": "https://zr.planning.nyc.gov/ajax/get/amendment/section/23154"
       }
     ]
   },
@@ -501,662 +545,662 @@
     {
       "kind": "homepage",
       "sourceURL": "https://zr.planning.nyc.gov/",
-      "contentHash": "67040709893fef1c246ff7712a6203c6e380167c4a1f3354cbbdcb58925e8a7a"
+      "contentHash": "f851f58db4e6d35aaee1968f72206f3ad0b41fe89e7e3bfdb9cf3e3d299e8fed"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-b-index-special-purpose-districts",
-      "contentHash": "22f7586d53070999ac882a5cb839dc33ff0f4dcc1318764419c06843c9a74a35"
+      "contentHash": "5079a2d8e12e024fc71ea710a9070f36991b06abecc0e796b47fadd77b06b08d"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-c-table-1-city-environmental-quality-review-ceqr-environmental-requirements-e-designations",
-      "contentHash": "03484ebf255900c4ae46ac7afa1eee3bb0ab4cb1587c92650e5632715838cfbd"
+      "contentHash": "3afe6fe8b9187c5651cfa9d4f0092ee1dbd3d5ac1923d6c4d07a6e9f5fdb96d5"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-c-table-2-city-environmental-quality-review-ceqr-environmental-requirements-environmental",
-      "contentHash": "146c05fbecfc2e729dd60d7abb21cca6b384a2dd358a7a0153f61f8d91f66f0e"
+      "contentHash": "bdb06e2c17c5fd1d72f25d108d701bdfd4f7d9be7cbdfc604e3430e5b09b958e"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-d-zoning-map-amendment-d-restrictive-declarations",
-      "contentHash": "d3eb07d1e0903d81c257eac8f7cdb08eecd377ddb1dc00f9acfa854364664774"
+      "contentHash": "eec9c655941682357af945fd3313b29b65778eb7135b1c551cfaf96e2d00c975"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-e-design-requirements-plazas-residential-plazas-and-urban-plazas-developed-prior-october",
-      "contentHash": "5f7a311a8d256d5ed8c2a32c7363dd37d448be9b346b1946ea18a44eb0e56c75"
+      "contentHash": "765ac3dda16fcae177f325d91b312cdc13ce5dfab8c7e2c80285dd7b70d841f3"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-f-inclusionary-housing-designated-areas-and-mandatory-inclusionary-housing-areas-0",
-      "contentHash": "e8900336b70a15f9b9c66ddcee643b439db5bf77276866c79f25322e1d3dcae2"
+      "contentHash": "378bf04f3344164b077716d91f7284bf6f3c1fe78a56106ee2732c0382425380"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas",
-      "contentHash": "dc8c41f32829b154e7c2a088fd713646414015a2a3c7d83db4820bbef5106b48"
+      "contentHash": "aa74661a576761da985c85fb9bb39daf371e1adfe8d730549106ec57c3511dd6"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-0",
-      "contentHash": "e872e03640ab9bb90d6c0358b49d35cf68e83f88105067b5d0152df4a979fbef"
+      "contentHash": "ccd25446a0b5e1e2147b1804365a143b8dda2a9858840d384e25c67aea5f3ab6"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-1",
-      "contentHash": "d8bb1b4c0063440296f238bc6455c1d978bad22447217772c836aee92937e864"
+      "contentHash": "dbf4ea4e518dd67834d18cee52cdf459fe850f902a7559d8e33646560ee4a3eb"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-2",
-      "contentHash": "face3444d4fce56d55a0ccdc4b40619dcd2669bbd9fcdb2dcaf09a7b4fc2d870"
+      "contentHash": "bcc9e869b817807e2d5d4f08c4ad0ba855505759867afbfeddd41c3c78dc9c8a"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-3",
-      "contentHash": "4021c127438ac004102df34b140bfdb9ca16bdcab36586d36ca8e1b3de6a9e8b"
+      "contentHash": "0baff525b244f3d41c2552028f5cd2c542cbc42c810482ea41a3b3dd1c675dab"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-g-radioactive-materials",
-      "contentHash": "3be0ade30b87350c86ba22b8e9de61a02c74af24eb23a6c3ce8ef571590deb89"
+      "contentHash": "aebfe8d04b8d68efa23465953a3a9d202a9f93ef9f9f911899be3df7af767548"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-h-arterial-highways",
-      "contentHash": "f6c50a46a9efde4b6b027c2fed0422ee2bc9460ccd2b56b343eb9e3104af87fa"
+      "contentHash": "9dfa7a91acd6f9ff1d46052b8cac69345fd015a134436153d339e7493f8ff2f4"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-i",
-      "contentHash": "3a2c43626cc190fef3f0e1a07fbd2edda5f91c5b8acf638a00023506da883c46"
+      "contentHash": "b8168dae8914025b68ed6aa3e9f8127a6549624949ead4e35bb38393d452eca3"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-j-designated-areas-within-manufacturing-districts",
-      "contentHash": "30bb9ecacc3f3512c20036dc517ef4143d9a7854bad4a107fd528a889815e767"
+      "contentHash": "a44ccf7053992f7c973a800e420d034225b2a349bc3511a726e592e1f4e90eae"
     },
     {
       "kind": "appendix",
       "sourceURL": "https://zr.planning.nyc.gov/appendix-k-areas-nursing-home-restrictions",
-      "contentHash": "8e1e078f5077b4c94e78e8f5afe52f2008c3e03466d44e92e44421c4764b250d"
+      "contentHash": "5acccafec41bc7004f4a4bd1e826c096a482e6a53a36f6e3a860ae01d00979ff"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-i",
-      "contentHash": "27c863ffc4ef85f56dc7bb0e2b24e8765fec2c0a6f939474aafe80293ca866bf"
+      "contentHash": "db41892307a7d8ff20fc6420f2b13dc1d981ac0be7342d55faaeda9e6a33b075"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-i/chapter-1",
-      "contentHash": "b03a53bbf014d348d6d9b8ab360ed1c5ed4355d11cceea424dd2b3ee68d66b0e"
+      "contentHash": "52d1dcc89047f3c4804066278e847783c5fc67f709fe16a2d9e563259f9c717e"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-i/chapter-2",
-      "contentHash": "1bdb27a5c891e3f6f2fb22bdcd47f71a386fb35d3fcd80b4c55e89d48c55a9f0"
+      "contentHash": "b8971eb5f021f16771120ffcc88fc359d9c289032afd43d20f75c50e2e13e128"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-i/chapter-3",
-      "contentHash": "1a0c414d7dbf5fe6d86bd5abfd9838ef386a491539981bb7b963e934632b5dd3"
+      "contentHash": "99d17263a22d7c684272ec9f1e234088f60b0cf28b51e85179aa9ed118887c70"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-i/chapter-5",
-      "contentHash": "fe21eb8d61fce48b403ad2267c38b7ccbd3e12727b23921f25c33ce77842cf3f"
+      "contentHash": "36f305af50fd689971eeab9c9725c480665061c086ab185225302446949cb20e"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-i/chapter-6",
-      "contentHash": "3977b4f5f4078682c7a3b63e69b0cd0637ea62c2444bf46e80f23c31baf5b0ed"
+      "contentHash": "ecada6bc46e57fce8c5a29ee5d170ca4b84ea4f046b87d003a3d694762324693"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii",
-      "contentHash": "9c9a864b918ad60a9bc1776946902ae2feafbf6685f8c22522f7e1960062af03"
+      "contentHash": "077cdca6add32e1d5b8c9e8ad99c0e257a275a98fde2e287e93c7c7627fa7dcc"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii/chapter-1",
-      "contentHash": "2b6d27e45190df0f451209b094d22ef34b2955ae5da285c44b07099fa3db1018"
+      "contentHash": "d74bc1296a246721b0ba66c82049468aac49ab4be57717cb2b4794297aa7f9d3"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii/chapter-2",
-      "contentHash": "ab3a58e45eebe2a6aa182792b9c1cc642b2071914843ca8d234e4a767c7fabcf"
+      "contentHash": "672ed0f27a5a4a8bab11965500b0fcb5deb9daecefd914606284448cb52a54aa"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii/chapter-3",
-      "contentHash": "805ffdd7a4ea10173fca0d5cb972dd90a38b52c9a4788dd0ceaf35a7350b9d9e"
+      "contentHash": "dfccf71532bd96f7fa14cbeaeb4cca212fa038443a8bb6f3e55ce0615fb0b55d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii/chapter-4",
-      "contentHash": "05e5ff50b8a2bebbd3967dd44aac8d21cf25e456db623a6778c3607f727f5069"
+      "contentHash": "b6328ba1e785c2e52745d350640972a64afb5e856d005327acbbb1a8b47fe3e6"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii/chapter-5",
-      "contentHash": "4fb422c8d46e273d4e577bb4105b2ad7de6215ee7bfc10c973dd7fccbff6937b"
+      "contentHash": "4c504d66356265ab0aa93c66ac9e8d67714fb3dfbbe2e8864411a627ec058f1a"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii/chapter-6",
-      "contentHash": "abe41d0393d618466302bd5e5544fa42b1a2e2191e6c5172de73a18f41500afc"
+      "contentHash": "6ad41056adb6e4f16c38616716cf90f30e1990cf88c36b94830bf6dd718ecd45"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ii/chapter-7",
-      "contentHash": "246c82936964269941e6750e7cbd9f3dacc83e227db3a7627d57f4572ef1ba6a"
+      "contentHash": "3e4d89f2dfd3e43a73e79e75d0bcdaddcbe09297138246f7ccf2db9dd113d90d"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii",
-      "contentHash": "6ffb723bfd38bb2c0840dada50f1bb727138a48858aecdd141c7be5936695ada"
+      "contentHash": "f662e75ca7d7b9d4a5abe417fc3ed4a03231b413f256991996ad2c5502842737"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii/chapter-1",
-      "contentHash": "eb4403a31eda080941d679036d666b673e56c11826c1eaa4d9958bb80d5ab9e2"
+      "contentHash": "4bf0c1a05fcb514a00bf9a93a40610ac173ba92f4cd90ccbc889850b5a2089a1"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii/chapter-2",
-      "contentHash": "9583f7cd8bed56035cfa8908a5aafebe6b5af73e0e1c0373934da1ce91cfa1c2"
+      "contentHash": "e875ec33d66faf635d39b4b9043f78a32cc3fbb3aab298c676873a14c5548de4"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii/chapter-3",
-      "contentHash": "afe13e24b0d0cca90bb0a649140d5dc33999495889e61c8628f7722f434c1b49"
+      "contentHash": "4d504b2af6b895dd64b165824f6baeb1537321f988f3c52f516f716c522bfde6"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii/chapter-4",
-      "contentHash": "ce7679800ba46859741b1ac5170e406825aa5fffe167cdc187824de2031e02a6"
+      "contentHash": "d0821e01cac8d2a622c6ea49aa52e64bf8e0d2a83615e4619f0c95c830a494fd"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii/chapter-5",
-      "contentHash": "3736636347608eb5ea1f937c1acdf071b19e0a20d4fdcec5f7755d9169bea5e2"
+      "contentHash": "220edcd346c9ef36a922f5c1033dfee31dcec3ed5a4a00be42d3125608dccee0"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii/chapter-6",
-      "contentHash": "27308513fb0abb1b22bc5d0258eaed60eab5f1dffa7192546a099d053ad626db"
+      "contentHash": "b6ded5c0e00c506e36ca3111d81aceea31dfcfa85d92ade6199435bebee81458"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iii/chapter-7",
-      "contentHash": "89870522b57f294f80395d25526163e204f2abfec19aa73815ae5c996339b11b"
+      "contentHash": "35bbc080cb2b1f5642d2f3145db835701e14b5b8e7f34df02a516235ebaff254"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-iv",
-      "contentHash": "bb070122105a3a8fec29bac486ad83c574b245380b5cc2374913a42fa823d7d7"
+      "contentHash": "c7aa5d1c55084e225c9fc7bbf632c9012d826ab8297ca1b5d047298d6a5c9249"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iv/chapter-1",
-      "contentHash": "0b5215e4b20e8983bcdd9d89d3e8671260f4b3ca008f2a6365c645df915056a0"
+      "contentHash": "ba66fce1f37095f75908b55503c4e67532fa3afdb0f9fc6943167769a566d6e4"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iv/chapter-2",
-      "contentHash": "5e4e1fa80800be136b28540a70d57015a14662f2a2bfd30ea2746b64c6f24efb"
+      "contentHash": "0df6838a97b98c17284160a148170c71dfcbe90922c154a88e77622982f49997"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iv/chapter-3",
-      "contentHash": "cf41f98ad986e8dd617c154885d2b57e7956e2aba6e9b9b13262fceeca3ab72b"
+      "contentHash": "90055334a7a849004919767109c0a103cc3d8d3a48a64a9d067aa0a3eef935e3"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-iv/chapter-4",
-      "contentHash": "7823c01d00814f4c8bc9f78d273f6b9888c50193695a08a85f1e6b59e158437d"
+      "contentHash": "9f2d6cb4a867f108929af68c51720a8e89cc57073c4684cba0231926461b4971"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix",
-      "contentHash": "8430922913b41c09d7fa64a23e0f590467d6b3118a62ceba5bd1b5846c853a65"
+      "contentHash": "336d6d880f39ee9801413a0b28bb7fd984566dc7b2cd37161cb524becf599971"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-1",
-      "contentHash": "53b9ec71527a3ccef0e2a390678c6423392369298c3ba0feb2e7850424bb909a"
+      "contentHash": "7f9f5f43b7d3fb9e63793ab9cc36c0a197a9826e201362955e4d6a11787ffd1a"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-2",
-      "contentHash": "25992ea66e8c1631e61f5382e8864b1985e0d1abc31a5e63f1a0d39aba2859a0"
+      "contentHash": "eed80ae1ca0203f358c56e8bd589d0323ce8de6e1e5671149366b8b275e337ea"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-3",
-      "contentHash": "a5cf9005cf9f040573d6d9242e0f3a74a36461e74108c1475f0810f21f3c39a8"
+      "contentHash": "e1d140fd40c64ef773191a2cc9033746c5553c47d4a69d367fecb8be127531e6"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-4",
-      "contentHash": "bc7fdb95feaa9ca38aa8e9b17ef701debbcdda4b77e9df6f5cc39ed0cdb99d39"
+      "contentHash": "33e15e2a2ff028f1c9051d5ea2284333348554b1635172113eb6e1ada50e3495"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-5",
-      "contentHash": "590f84ecba85d5ab4972f4ecbb1766b9a850bf0d8cb57786f3c19428a658fe76"
+      "contentHash": "40da16a438a766ddefeb3824e44198468a30d7c0a823b36b88eea16ee006d644"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-6",
-      "contentHash": "64c9b805d6f37e6ad33f010df36f42c1bb726a0c4c9e4e2c4fd945b9500fee1a"
+      "contentHash": "f51015216b1db6a8babf08cb3a96864197e3d77643cc3cd5c91e28167d632a7d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-7",
-      "contentHash": "63b9e2788cbfe28faec51a598bfd70dcd1e32bee3ce4f1fda95dda7371b3ec80"
+      "contentHash": "dbbb2502059a1ae38a6e25b333a4ec8c0fca9b7e177991dd3d938234155cf54d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-8",
-      "contentHash": "9168b5d9d4a277c7750d594aff1eeaa9734d5909d178f1e76aead8456d35ae26"
+      "contentHash": "5c09a332ab2be4c916dbcf21b3eb90a5a59ed9213b6ae48646b1570ee7c41efa"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-ix/chapter-9",
-      "contentHash": "ee7097525f4d838b6a1b44dc378ddea4a57f79b6a7fed72631fe7455cb034cde"
+      "contentHash": "7adc0681a25bebb1677a24d6f96e794a6bf1903c7a301e033f33e991ee597277"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-v",
-      "contentHash": "16692219ee67795598c2bf5f7c4a6c9ccd924f079021220c01b46ff0d66deb31"
+      "contentHash": "87fb031723838750befa708a7c322f1f2015644084c8faab43cda712d3800c56"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-v/chapter-1",
-      "contentHash": "6894572aa7bce90298195cbc31896ff84eb35a28990803f4f5f87aa01a33d3a8"
+      "contentHash": "24ca0d32bb24067bd11e20536f056d9a9e508ee16518b1d9ded8695ab0b1260c"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-v/chapter-2",
-      "contentHash": "9bdda3689c8fb10ec485cd0a36a5d1948235eeceed61416f204cdda2a131babc"
+      "contentHash": "5a78c24b5bcf8ff91e259ac2d6bf7364ee4980d4084e8b7dfa12d012e02db5dc"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-v/chapter-3",
-      "contentHash": "048760d040700360fd0638f4c7f8db1198fc0cec19bae9886eb62b15cf906f51"
+      "contentHash": "d35429f93b15279cbcbe8d1e8c692204bf8c5c82ea31e83025f1bcc4ac5b0c66"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-v/chapter-4",
-      "contentHash": "80b6dd4743787c6c0c0949346cac8d31b36d0eb2da08125bccb08fb3f7b1957e"
+      "contentHash": "d2c48bd905d85bf88b31191a1dcd0f750a3f810dbf21f0079101829c35ecc446"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-vi",
-      "contentHash": "a91cde679a3e3589da8bf2a99f932d920686d3a30f80cafcadbbb746b121ec9b"
+      "contentHash": "44047344cb0721e652480edcd8a7eaf2ec88e1a34eecedc72e74753809961bba"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vi/chapter-1",
-      "contentHash": "80fc04a4e80b969590d8346265a749cd8104ca25e18a35672f3fde0a5cd567f9"
+      "contentHash": "9116a023b79a1e35a365b5d87f80a8928d3bd522eb71dce29e12f83028b370e1"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vi/chapter-2",
-      "contentHash": "884ca1bd54a3f311bd10e9be325e237c932031a46788dac2d22fa9773ab9cbfa"
+      "contentHash": "c9bcf2c68df1bcfdd9a495610e82d0d545070cbc84a5fe24797da459c3d8c99e"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vi/chapter-3",
-      "contentHash": "b82925621f2ffa070e8b8e1d510600229d7432850cc948c96db73449b5bf74bc"
+      "contentHash": "7881f0fed11e1754ba51206bcb8d37c724a9226aefccf2ad2b3cd5d4f6afada2"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vi/chapter-4",
-      "contentHash": "ccb712cc7199c3add466862c46174c028792b4d8d0c696e1b2f6e8d508a9342f"
+      "contentHash": "66e5f00454176378f60009650538781a366ba85bc562369f72fab9316e3ad926"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vi/chapter-5",
-      "contentHash": "ca3f4ab5cb2ec05080e8ad479e10be4c1b45aeff3b3aa0433ff7e38298a1ec2f"
+      "contentHash": "b669178ae25bbc9684be90728111cc8fd2d9f3328507a4346dfd91892d450616"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vi/chapter-6",
-      "contentHash": "df23ddda3ee0b71b474676b83720c55f699b811c613f87e8db27b56082f6506a"
+      "contentHash": "301199223da8594c34f5187e96a41e431cffb46815cbc119574d3c994acf37d3"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii",
-      "contentHash": "1e33b611ae2365cf6ebd55018af78699ed94a6f3a69f6185b10cb4fe912a2ab7"
+      "contentHash": "394f3fd77e72e4ed98988aef859ec0fab46ac88b386830b57c40648c7aa40df1"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-1",
-      "contentHash": "6b3ac68cc43bbd3f6dc6ab907cbeb7f9044617b5b63c6e1479479b06b421e95b"
+      "contentHash": "29cf560ee094413ff173393023c23bf8a6c1e61aab83bb6cb192eb0dc904563e"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-2",
-      "contentHash": "6c51e27c20ba7fe9a32572d5e65a93563340df8c15d4d6e349856d297bf5d12a"
+      "contentHash": "d1f04e72c9f9b0e9e83c998ccdcf99b4d8b02e5daf71b571d25ea57ed919a051"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-3",
-      "contentHash": "9a70312777829aa59312843dda4a2ea949a9ffcf4165f7d2ea8e24303443b688"
+      "contentHash": "fef9625e76c077e99f3c3e1ab805fdf0d6aa277577d8dc518494934f8a8c2c7b"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-4",
-      "contentHash": "03501e076cd87f1436124597b328a78c6430d3f24a8fe5176c682fcf35b158e9"
+      "contentHash": "913eb35ad477105795326d5c51b2bc2886f379a7758d32798566a09263bd1386"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-5",
-      "contentHash": "913987a5ed0bac03c2081d460c4fa8bdeca165e9ddaac282ef1ecdd29b8c1d70"
+      "contentHash": "71198d9aea5d37f94e2172cd82d18145882c4bd16090d21d5fa7c121b5b93a3c"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-6",
-      "contentHash": "8a3664b989878c06c13f876a84ea8d45c42307e89ecfca23017422893fde4cae"
+      "contentHash": "8fd1a256badaab251275925899937d9c7f20950c9d088472dacbf0d39a2eccc5"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-7",
-      "contentHash": "dee31a985b48ef9bd9b4fd8eaa60f2dc83f42a21967be23e5451d21103b072c5"
+      "contentHash": "d16fe0d89257513502ac3a566d8b0722f3ead14a64184d3a6c11e053fadb91b1"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-8",
-      "contentHash": "6ed147abf42a39392de87f53e6cb11904c434fde0383082c45edf8a1bbbc29f6"
+      "contentHash": "c45335189cf1910e083847bfe3e9a02d1f7d395ee74ceb0d193ff8bf19da7e6e"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-vii/chapter-9",
-      "contentHash": "3786f26685dbcbc0b12c6ec0a2c18b9f512ec2fdcc0651c39543bd5ff4bbd3f1"
+      "contentHash": "9c19256035bb3391e519a95ad4c94c1cdf5ff4d0e5d5ffae3371dc41e2b86481"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii",
-      "contentHash": "50a7887efffb570cc761c95672a139aab8ea256ee99c6bb83b3d2819cada042d"
+      "contentHash": "046356e9b75a88d19b099abb3e27640f7b2d1ad709556e6fe59edcb70ffdc733"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-1",
-      "contentHash": "2b6d71ae6025dc5b31679609afed0ddd0d74a6d4d2a29fb53df3bb410fa23bcb"
+      "contentHash": "54a828a0c89f6e4b3e15382b39e964676a1a1e278a93d737d2116c66664aa363"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-2",
-      "contentHash": "3468035a5fe79e178218f8b7bc813425f5d93996609b39e9015e5331489c6015"
+      "contentHash": "1bb4ed6e7d9ec3f388a5b397450dd0a37259b5322794bb504821a453727644ab"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-3",
-      "contentHash": "effabd5aa79115f0a60cf2277e762e9053a47e5567d148de59e719675960f976"
+      "contentHash": "86a869947e0e2fe30fe2d40e2404d69b76e4b9e910a5e34587c00dc0276149ef"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-4",
-      "contentHash": "4bca4aa737542d2e623e5f062c43d09ee2c15fbf5020f555fc513b582358454f"
+      "contentHash": "70e3b7fa850a33a4c80e7f3513760df0cc3c55e69b301037b2a9dadacff01696"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-5",
-      "contentHash": "39f66cea204a0f09f1405b97f951ad3b528c306f4cb7f767e19cded1a16221b4"
+      "contentHash": "e615b32f7fc99d169a771d1e5ced5ce30a20c99b7c1fee1e7e503f8ad0049c8d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-6",
-      "contentHash": "ca161151cdf52bc00bce8088a5ff11d69bf6bc1bbeef1ac8bc0a3b660931e5e6"
+      "contentHash": "aa19fd6b40514ad19c57fe9985d47877e6ca7186a0cdfe770223cd4a72497060"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-7",
-      "contentHash": "020e17a1a3bfccd46bb6137d75ca9fd862714661f53f1592085fa99b600ae241"
+      "contentHash": "612e61a1a7996a9dc84d86a7a4c24f6c4140c9f9bb8eae13c4fbb6b2e1953188"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-8",
-      "contentHash": "4783b6a203bd4824d02d05dea762d8c7ec5c31f875fd23a9a6c14cad6878257b"
+      "contentHash": "d3202546aa018adbdb0c76c17e5b02b8857cb5ee8eb65611d1c4a3fce565a420"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-viii/chapter-9",
-      "contentHash": "500e5418043d7ca44f99d3d4af742e55a56daa05de7a60eb4a0d37b9db511d64"
+      "contentHash": "6b954717f3967177ec3afbd37d99f2403f65d697c76b0de4022e5ef9509896eb"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-x",
-      "contentHash": "ae1fcff2ea2c7c3da85653e75bac2425386ac939b95723565d64a33085f3cf90"
+      "contentHash": "0f4a612a10031c1d9af17d17340fa21a10b8cca97da7131c8c0f4c1d54cc5acb"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-1",
-      "contentHash": "baede1e90a04ebdea4eef7daa78014da57aafb594e14c04a0366557096d92592"
+      "contentHash": "fc150cd99944ddd865aa06aa7296af1d296ac979cddc5fe55f940b64bb676a56"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-2",
-      "contentHash": "7010df9d96801b7b99df1901aa7f405aca4dc44ccc40be12545b508d8a3b4b35"
+      "contentHash": "683a3b47d08ed5681e7b66137177d3f58fc4ecfd08c2bb29e4ccd5715a47d513"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-3",
-      "contentHash": "1856e5b188ab0704c308c57069739d8633a342250dfbb7d4864976248cca1300"
+      "contentHash": "ecd915149a167903eb2bc7bb71a3afcfcdf7dbd42de417a59ea3177d671d4495"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-4",
-      "contentHash": "4c330fdcb61a4813f4865cc38b9dc6fee4204577988dda549622e46820df7231"
+      "contentHash": "7fe0d1a2c89b6a40d14466ad65bed20aed002c5de4611d44906be815216586c6"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-5",
-      "contentHash": "3fb7d08151b1e86ae5d270ec787d3264ab57438d69e198c5bc4d222a48d8ab31"
+      "contentHash": "f84efe8483783b3f7b787b0fb813c24174ed6d8fc664197d20b8193cd0ba57f1"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-6",
-      "contentHash": "19409a55db2164dd087c0ea9f947825f53bbbbe27caabbf61204ef79138006b3"
+      "contentHash": "a0b6ffefe05de95b80cce5166cff8f0a5521501fc47eb80e1d90470f4d127f45"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-7",
-      "contentHash": "658d02a8487b9cd96cc57a6c6d0f265ca204711bf4e5658d4627a982d5d7ab4b"
+      "contentHash": "b4669f75aca4ff2e8b96d317310b2aeda58d59f163b9dc7aab28316b6e5ce4d9"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-8",
-      "contentHash": "6a5a7450184bf54f5af5b2ecedfbf765e0d0f7623fd0f311176d24988847cccb"
+      "contentHash": "c5d70fffc86cdfbefd37490764eb5b409ad232c944271a3418190e83faf409bb"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-x/chapter-9",
-      "contentHash": "6c3783148648e79059425a2552f5bf9e10c877cd3807ec6290e9d48850001911"
+      "contentHash": "a0ebbb93d45757d4cd84b269b427f9675c13f6d10a2122ec89b1e58abdc0ee34"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi",
-      "contentHash": "cb8bdcd981c57da97636bbd43b9b5c1f32e94abe217e536108cb83b534891ee5"
+      "contentHash": "f7fa954ea2ef006031e795c5da5490a8a2b2b42714a8206c05d22bd144459f2d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-1",
-      "contentHash": "d499b2d1a3cbae8c6b0c940c9dfd280955a45bcf77b29d6c608f4fcce1ee191f"
+      "contentHash": "b851711e03a67766cf21c1e7b83b87b3b059f492686f88d96ff498966aa008a8"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-2",
-      "contentHash": "289d51d034fe807f046b131eea023e7bbdf2dcb4cd9a65e07a66e5af0aae9281"
+      "contentHash": "b1fd8481603496ae06c7a6008c62903d1b97a6259a4700bc1be1a699d03a22bd"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-3",
-      "contentHash": "7f7afda1c3b33186f36af57ec4fd14bd26ab682329a75b05a8f35f0125b65221"
+      "contentHash": "a6763122e85bd328d288f0ad76b783ff2a5e797c78bc9673c44fb6434f25e50c"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-4",
-      "contentHash": "cf4e7c82aeabb2d13f15c0e6d892a1321cd1547c7d8e25c26ea46b4b517c08f8"
+      "contentHash": "4fa5bcaf200ef8633c19d67a4865ae5eacd0832353a62808c460c85adf17357d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-5",
-      "contentHash": "7328b7063b43e154d7803e9741874e79a40936ad0dc7308d393aea44be49ec26"
+      "contentHash": "7b4c2b653530023a25be22544481ee460e4651ddd89b8652d876b2a095c22d95"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-6",
-      "contentHash": "393f8088494ad95b3d7589111389ab0ff1411dda1d3f1a8b85c612d9158ae0f1"
+      "contentHash": "6d0766184752be0e7d49e56bf4dc4bac37622c0db836b9371168c32bdd469271"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-7",
-      "contentHash": "b87db3178deab0996da0749f02d09d3552ae986187281135aad481afcd96d1f5"
+      "contentHash": "5720dc027a64b1d4b75aa2691abff72cbd8fe6725a460726d0062a6e1617bbcc"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-8",
-      "contentHash": "a683a743e06cd2c9a32f705a3488259d791703d734edbd47ad8079880e1cd5df"
+      "contentHash": "dc28592898387a7df045a9eecf004775c59acd3bacae4fd4f848724ba7c9b518"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xi/chapter-9",
-      "contentHash": "2dca5f27105c5cbe3f0b1ad35f1fffb2df723cf25fe7624aaf1511eb4f4a30fb"
+      "contentHash": "61dec8545d23a518ba760d6711556687f88a3a90b7a733a363737637e7f21aba"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii",
-      "contentHash": "f7696a9630c67486a62b61488c50879e5299440735a63c9d2fa112d499311fa2"
+      "contentHash": "f8188dcda043a06f329ad6ea01b75c9dd60f65f3d04bb0d05372deea2eadb69d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-1",
-      "contentHash": "2d171a40044c8a657fd1abd0a30d8880b8c7f6201572012d9d0f3688bb4708bb"
+      "contentHash": "b53db2c215bfd380f752a4141ea494f1df33b4cc23983d805458e083a933eb6f"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-2",
-      "contentHash": "f168e40df79949df75804438e1dc37fa849358874989958d96946a647a3f200f"
+      "contentHash": "9e30b914edaa54b9d1e0d8c068d5fd2c9b78da6367851a16c2c603324c1c4aee"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-3",
-      "contentHash": "b4b5755618a3ca3aa78317dab1b8b66110008165c2db536ce0408435016e14c4"
+      "contentHash": "38c0f09f74ad7fc594b0ee8bd230b4d7216de82711b4e983eb57396dc5447086"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-4",
-      "contentHash": "ff0d21bf1b72b57275e21fe878f3654533e4fcc9cfe3359831ad28509c887778"
+      "contentHash": "5051b83f34c92950b7d0eb9e3d4998d76aa1c4c7cc6cda473e28072077997372"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-5",
-      "contentHash": "1d3c6da83cd6c00fa76e3de0c5e3ce2dfb2fcaa50dd29c152dcbbb36f897061e"
+      "contentHash": "8ac392373834d87b345d084a6243dd6894e999dfae9f6e3ce2565795b9694fbd"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-6",
-      "contentHash": "e797a654a8e188e16cf902ff86e92b4af2860e7c7691f556d1708d073b007fa1"
+      "contentHash": "eb5bb27dbd9b46f76b91aeef6d364d61b29d305eec38f9dcaa88dfd55217f8aa"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-7",
-      "contentHash": "649d536c97bd03e208b059a50f29c97c4d0405d837460d83f877a6f35033d5fa"
+      "contentHash": "c80502fb0e4cca8ae440ad29978454ce6e83864a5a7f437a19a454e43a47100d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xii/chapter-8",
-      "contentHash": "56b1e22d0aa39d49ec1b2060f9806a37c7a3ab3ed40e6846581b168d1f718360"
+      "contentHash": "7fe0986451173f6f5b95531a81e08f18d308c2715547cce947b5a12380ab9d98"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii",
-      "contentHash": "53d9eba398c4da8ef8ae89ab092a9e39483aed515c14e47924b026af1d928c9f"
+      "contentHash": "d0f7aeaaaac205a0ac3815b12fe5349cc6f7a81690fc062801869a0b30e8d966"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-1",
-      "contentHash": "ba66fac39ccb8daae5b2b0e367bb8f355ded0074f562ddc40f066c084c40afe6"
+      "contentHash": "a7004bfd42795a8f9c5480ef60d9fd2fe42fee5ba1c8721d9d5d1029217bf0ab"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-2",
-      "contentHash": "e548907c8e9d20c968e50e0402299096bdeb7b3b313606d9e68bcae1fff41e21"
+      "contentHash": "5c9a20003fd5d96b5445153c813f0816c9ed2e72c418e99560728abca3da739d"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-3",
-      "contentHash": "4769443e2193c42e0589b07a1024429c3cf85074116b58a6c462b8430f415dac"
+      "contentHash": "e639f9894f3888bea75c9fe6e56f45a5dc0bfe48cf4511db1e668d4d578dcddd"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-4",
-      "contentHash": "4bbdcdcf753cb942ffc072b0342777511456d6f4a1ea7e4ecf0f23b6e1ec2525"
+      "contentHash": "3b7f5df7c5be25646a8c467b4bf2c6d049b7dcc505f435e07419f896ad24b09e"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-5",
-      "contentHash": "e39eb4995a2748cd0e5af7fbdd615e32d1911ed63049f14787c13c7c5e996c60"
+      "contentHash": "0352e2740ffdcbc948089345a2af7b7a6b60421383deccebbf94010d61dd02a8"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-6",
-      "contentHash": "e2cbf98027f0ba50affba351af21ee1f6c5a9e86f384588e5188577ab7717118"
+      "contentHash": "4fb0ec72e961369101a64329922a4e9f4b6750d0aed36f8cf934afb9f1860aba"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-7",
-      "contentHash": "f82451267fb64cf78dddabc4d59289e10f563bcc62852ebf466dd4d57aff0acb"
+      "contentHash": "65209d3e7460f2fe640bc35e656894b26eaf12dc8696fa4c9799eef14a1470c7"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-8",
-      "contentHash": "83aa8f9a87f241d4746e4057fa5b3008bdb5653ee244edca0a2ffb1f9bc3ab97"
+      "contentHash": "595a74b679fed92d096a5d694965ec0c585fe21da3e622d5581602849833477a"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiii/chapter-9",
-      "contentHash": "b5f13fdf17891876b01d0afd8b8da5b3cd17d5912b68e7154063fe569dae7c56"
+      "contentHash": "f2f0103de7a8171b11ba218e3414fbfb3c9383c890ee97bf2f27624611e61871"
     },
     {
       "kind": "article",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiv",
-      "contentHash": "64f65d72ea90a2eb2cd554b13a9bb40226cf3e917f577f2dfed1dd5959f414c3"
+      "contentHash": "4baf582f844fc3bfa7f7cf5cd4f2785d93abc37ab14aee231043d54522784f70"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiv/chapter-1",
-      "contentHash": "b6a99ffaaba5614cfa92db44d4d1d525f3ec130e968f17485940d2c0186e7963"
+      "contentHash": "a0eec4e89535ae54d0c3808fec674fcd658ed70feaf210c06b6600de7d7190be"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiv/chapter-2",
-      "contentHash": "51d1411ccd384c660ec69bcecc76be3ca3c652eeeadddb2d35d7bb98288192a1"
+      "contentHash": "b2aa7dc1188c93bddb037db784b5b797578bf42c6cb5556e3f18132dcb0feec0"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiv/chapter-3",
-      "contentHash": "cad690bcbdda7e4e36181c8e5438427c395ffd98577b9a72e9f4eac4dc39b8cd"
+      "contentHash": "c30ac10ab676dad441a9231f5c67882a7328f3c88db2bb2628370fb05d150d4f"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiv/chapter-4",
-      "contentHash": "320b9a72d35d2a699ff43978491dd8bc59e772139dc6bd6e208f4ee3583b46d3"
+      "contentHash": "ba487a9e4622ce6c6c6706fb36a57b5f9f856a9c85982cf270c5ba391cfe3e11"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiv/chapter-5",
-      "contentHash": "9d3b92ea1d5e106d21767a7b2c5bfb32cbbcebf20bb1222b5c73eaf12ace7298"
+      "contentHash": "6dbbd66631ed5a8f9202a9a133875a5b92ce535390b65667595fcb8a839613a3"
     },
     {
       "kind": "chapter",
       "sourceURL": "https://zr.planning.nyc.gov/article-xiv/chapter-6",
-      "contentHash": "2919b4710b053f306fc22219dc884b7b95923507e73a911bd598d8be6dbc70f0"
+      "contentHash": "c53d0ddf5d791db084eb5c182f5b2b53aba386fad1522c04503d676f93ec1436"
     }
   ],
   "assets": [
@@ -1194,6 +1238,20 @@
       "contentType": "image/png",
       "byteCount": 1689409,
       "contentHash": "2d5d29df6daf2e03413438cd43d8ab262b02364daea7194238732627eb65ebe0"
+    },
+    {
+      "sourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-1#queens-cd6-map-4.jpg",
+      "fileName": "zr-e371455aa677a8cd-queens-cd6-map-4.jpg",
+      "contentType": "image/jpeg",
+      "byteCount": 548876,
+      "contentHash": "e371455aa677a8cd3e20074e3247dc573d679a9cb9d4b3dbd5a99afeadda784c"
+    },
+    {
+      "sourceURL": "https://zr.planning.nyc.gov/appendix-f-mandatory-inclusionary-housing-areas-and-former-inclusionary-housing-designated-areas-1#queens-cd6-map-6.jpg",
+      "fileName": "zr-98e1abacda5dc521-queens-cd6-map-6.jpg",
+      "contentType": "image/jpeg",
+      "byteCount": 436942,
+      "contentHash": "98e1abacda5dc52125d91b3f9376eaacb1c8e79d3580ecbaf47e0246cf77d3e2"
     },
     {
       "sourceURL": "https://zr.planning.nyc.gov/sites/default/files/06%20Hunts%20Point%20Map%203%20Subarea%202-01_0.jpg",
@@ -2678,13 +2736,6 @@
       "contentType": "image/jpeg",
       "byteCount": 378110,
       "contentHash": "a919331723f7d91eb0b349573f066b397f03f7a4088ed062d82a054495029a21"
-    },
-    {
-      "sourceURL": "https://zr.planning.nyc.gov/sites/default/files/APPX%20F_QN_CD6_Map4_MIHa4%2C5%2C7-01_0.jpg",
-      "fileName": "zr-4b735a62cd690f0e-APPX-F_QN_CD6_Map4_MIHa4-5-7-01_0.jpg",
-      "contentType": "image/jpeg",
-      "byteCount": 503325,
-      "contentHash": "4b735a62cd690f0e72df874159ef1959b689556a1451bfcfd58e4c5ea6fc3d52"
     },
     {
       "sourceURL": "https://zr.planning.nyc.gov/sites/default/files/APPX%20F_QN_CD7_Map5_MIHa5-01.jpg",
@@ -5879,9 +5930,9 @@
     "sections": 4156,
     "subsections": 7517,
     "tables": 322,
-    "mapReferences": 290,
-    "amendmentEvents": 13156,
-    "assets": 673
+    "mapReferences": 291,
+    "amendmentEvents": 13160,
+    "assets": 674
   },
   "sectionCompletenessRepairs": [
     {
@@ -5908,6 +5959,13 @@
       "contentType": "image/jpeg",
       "byteCount": 503426,
       "contentHash": "49f385ac990da6577884d0f3eab4f42879c09cc571485bace57b0778817d3536"
+    },
+    {
+      "sourceURL": "https://zr.planning.nyc.gov/sites/default/files/APPX%20F_QN_CD6_Map4_MIHa4%2C5%2C7-01_0.jpg",
+      "fileName": "zr-4b735a62cd690f0e-APPX-F_QN_CD6_Map4_MIHa4-5-7-01_0.jpg",
+      "contentType": "image/jpeg",
+      "byteCount": 503325,
+      "contentHash": "4b735a62cd690f0e72df874159ef1959b689556a1451bfcfd58e4c5ea6fc3d52"
     },
     {
       "sourceURL": "https://zr.planning.nyc.gov/sites/default/files/inline-images/BK-CD04-Map-1.png",

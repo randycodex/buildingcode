@@ -20,15 +20,16 @@ export function evaluateZoningFreshness({ homepageHTML, sourceManifest, retrieve
     throw new Error("The imported Zoning Resolution contract has no valid text-change date.");
   }
 
-  const supplements = sourceManifest?.adoptedAmendments || [];
-  const supplementsComplete = [736, 737].every(resolution => supplements.some(item =>
-    item.resolution === resolution && item.adoptedDate === "2026-11-12" &&
-    /^[a-f0-9]{64}$/.test(item.sourceSHA256 || "") && item.affectedSections?.length));
+  const adoptions = sourceManifest?.adoptedAmendments || [];
+  const evidence = [[736, "sourceSHA256"], [737, "sourceSHA256"], [752, "mapSHA256"], [754, "mapSHA256"]];
+  const adoptionsComplete = evidence.every(([resolution, hashField]) => adoptions.some(item =>
+    item.resolution === resolution && item.incorporatedInConsolidation === true &&
+    validISODate(item.adoptedDate) && /^[a-f0-9]{64}$/.test(item[hashField] || "") && item.affectedSections?.length));
   const expectedSnapshot = importedTextChangesThrough === zoningResolutionContract.textChangesThrough &&
-    consolidatedTextChangesThrough === zoningResolutionContract.consolidatedTextChangesThrough && supplementsComplete;
+    consolidatedTextChangesThrough === zoningResolutionContract.consolidatedTextChangesThrough && adoptionsComplete;
   const status = !expectedSnapshot ? "incomplete-import"
     : officialTextChangesThrough === consolidatedTextChangesThrough
-    ? "current-with-adopted-supplements"
+    ? "current"
     : officialTextChangesThrough > consolidatedTextChangesThrough
       ? "stale"
       : "source-behind-contract";
@@ -41,14 +42,15 @@ export function evaluateZoningFreshness({ homepageHTML, sourceManifest, retrieve
     importedTextChangesThrough,
     consolidatedTextChangesThrough,
     officialTextChangesThrough,
-    adoptedSupplementCount: supplements.length,
+    adoptedSupplementCount: adoptions.filter(item => !item.incorporatedInConsolidation).length,
+    consolidatedAdoptionCount: adoptions.filter(item => item.incorporatedInConsolidation).length,
     status,
-    corpusFresh: status === "current-with-adopted-supplements",
-    requiredAction: status === "current-with-adopted-supplements"
-      ? "DCP consolidation matches the imported baseline; Council Resolutions 736 and 737 supply the November 12 adopted amendments. Continue monitoring both sources."
+    corpusFresh: status === "current",
+    requiredAction: status === "current"
+      ? "DCP consolidation matches the imported snapshot. Continue monitoring DCP and the Council for adopted amendments."
       : status === "stale"
         ? `Refresh and validate the imported corpus through ${officialTextChangesThrough} before any Zoning Research enablement.`
-        : status === "incomplete-import" ? "Refresh and validate the imported snapshot and both adopted Council supplements."
+        : status === "incomplete-import" ? "Refresh and validate the imported snapshot and adopted Council evidence."
         : "Stop and investigate why the official source date is older than the imported consolidation."
   };
 }

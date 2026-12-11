@@ -3701,7 +3701,7 @@
         "isolatedHTMLTableCount: 1"
       ],
       "relativePath" : "2026-zoning-resolution/chapters/APP-F-21424.html",
-      "sourceSHA256" : "e438739078fe2855f457d240611ec9149f052942b7cd24742998fb428910194f",
+      "sourceSHA256" : "dc2e6ad257de0510a9bb38f5f84e15888ac6c1e1e1bc8d32f099c52403e165ee",
       "state" : "nativeWithTableFallback"
     },
     {
@@ -3733,7 +3733,7 @@
 
       ],
       "relativePath" : "2026-zoning-resolution/chapters/APP-F-21768.html",
-      "sourceSHA256" : "9ae26d0338dcf20d077624781a9e69bbb09a11905bdb1aa7ee80979eaa1c775a",
+      "sourceSHA256" : "d22763c1af6c1f7566d4b9a47686fea84b4ca640e10c213036f58409ae856410",
       "state" : "native"
     },
     {
@@ -4593,7 +4593,7 @@
       "state" : "nativeWithTableFallback"
     }
   ],
-  "corpusSHA256" : "9f36ccbb323efe56bd4435b374007c4134cdf36dba360dc06c11dd870a3e4083",
+  "corpusSHA256" : "2700b1d263c6a02071bb10a23d88f34970cd3c6393db1e02166b7ab5a413e437",
   "parserSchemaVersion" : "native-reader-document-v3",
   "schemaVersion" : 3
 }

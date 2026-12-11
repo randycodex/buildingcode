@@ -18,6 +18,68 @@ function uniqueIndex(blocks, predicate, label) {
   return indexes[0];
 }
 
+const queensAdoptionDate = "2026-11-19";
+const queensAdoptions = [
+  {
+    resolution: 754, application: "N 260185 ZRQ", title: "100-12 Queens Boulevard",
+    map: 4, sourceURL: "https://legistar.council.nyc.gov/LegislationDetail.aspx?GUID=52C87E4A-4D22-4CD6-A2FF-8324E158FEB5&ID=8315998"
+  },
+  {
+    resolution: 752, application: "N 260235 ZRQ", title: "108-05 68th Road",
+    map: 6, sourceURL: "https://legistar.council.nyc.gov/LegislationDetail.aspx?GUID=A02A431D-636F-4282-99BA-BFFBCF03A792&ID=8315996"
+  }
+];
+
+/** Record adopted provenance and localize the two DCP inline map images. */
+export async function prepareConsolidatedZoningAdoptions(sections) {
+  const historical = JSON.parse(await readFile(new URL("amendments.json", directory), "utf8"));
+  const adoptions = historical.amendments.map(({ sections: excerpts, maps, ...source }) => ({
+    ...source, incorporatedInConsolidation: true,
+    affectedSections: excerpts.map(section => section.sectionNumber),
+    ...(maps ? { affectedMaps: maps.map(map => map.number) } : {})
+  }));
+  const index = sections.find(section => section.sourceNodeID === 21424);
+  const queens = sections.find(section => section.sourceNodeID === 21768);
+  if (index?.lastAmended !== queensAdoptionDate || !queens) {
+    throw new Error("Missing the November 19 Appendix F index or Queens appendix.");
+  }
+  const embeddedAssets = new Map();
+  for (const { map, ...source } of queensAdoptions) {
+    const heading = uniqueIndex(queens.blocks, block => block.plainText === `Map ${map} - (11/19/26)`, `Queens CD 6 Map ${map}`);
+    const imageBlock = queens.blocks[heading].html.includes("data:image/jpeg") ? queens.blocks[heading] : queens.blocks[heading + 1];
+    const inlineImages = [...(imageBlock?.html || "").matchAll(/<img alt="" src="data:image\/jpeg;base64,([a-z\d+/=]+)"[^>]*>/gi)];
+    if (inlineImages.length !== 1) throw new Error(`Expected one official image for Queens CD 6 Map ${map}.`);
+    const [tag, data] = inlineImages[0];
+    const bytes = Buffer.from(data, "base64");
+    if (bytes.toString("base64") !== data || bytes.subarray(0, 3).toString("hex") !== "ffd8ff") {
+      throw new Error(`Invalid official JPEG for Queens CD 6 Map ${map}.`);
+    }
+    // The source publishes each JPEG inside the appendix HTML, without an individual URL.
+    const assetURL = `${queens.sourceURL}#queens-cd6-map-${map}.jpg`;
+    const label = `Appendix F, Queens Community District 6, Map ${map} — ${source.title}, adopted November 19, 2026`;
+    imageBlock.html = imageBlock.html.replace(tag, `<img src="${escape(assetURL)}" alt="${escape(label)}">`);
+    queens.sourceAssets.push(assetURL);
+    queens.mapReferences.push({ kind: "zoning-map", label, sourceURL: assetURL });
+    embeddedAssets.set(assetURL, { bytes, contentType: "image/jpeg" });
+    adoptions.push({ ...source, adoptedDate: queensAdoptionDate, effectiveDate: queensAdoptionDate,
+      incorporatedInConsolidation: true, affectedSections: ["APPENDIX F"], affectedMaps: [map],
+      sourceSectionIDs: [index.id, queens.id], consolidatedSourceURL: queens.sourceURL,
+      mapSHA256: digest(bytes) });
+    for (const section of [index, queens]) {
+      const reportNumber = source.application.replaceAll(" ", "");
+      section.amendmentHistory = section.amendmentHistory.filter(event => event.reportNumber !== reportNumber);
+      section.amendmentHistory.unshift({
+        effectiveDate: queensAdoptionDate, reportNumber, reportURL: source.sourceURL,
+        projectName: source.title, action: "Amended", notes: `Council Resolution ${source.resolution}, Queens CD 6 Map ${map}.`,
+        description: source.title
+      });
+    }
+  }
+  queens.lastAmended = queensAdoptionDate;
+  queens.effectiveDate = queensAdoptionDate;
+  return { adoptions, embeddedAssets };
+}
+
 function parseReplacement(section, html, title = section.title) {
   return parseZoningChapterHTML(`<article class="node--type-section node--view-mode-default"
     data-node-id="${section.sourceNodeID}" data-section="${escape(section.sectionNumber)}" about="${escape(section.sourcePath)}">
