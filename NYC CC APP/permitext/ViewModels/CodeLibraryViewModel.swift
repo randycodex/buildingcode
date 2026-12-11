@@ -286,7 +286,7 @@ final class CodeLibraryViewModel: ObservableObject {
             storeKitOperationMessage = nil
             externallyLoadedBookmarksByCodeVersion.removeAll()
             dismissSavedRemovalUndo()
-            restoreWorkspaceSelection()
+            restoreWorkspaceSelection(restoringReaderContext: true)
             if oldValue != nil {
                 pendingResearchSelections = []
                 pendingResearchPrompt = nil
@@ -458,7 +458,7 @@ final class CodeLibraryViewModel: ObservableObject {
         )
     }
 
-    private func restoreWorkspaceSelection() {
+    private func restoreWorkspaceSelection(restoringReaderContext: Bool = false) {
         guard ownsAccountSync else { activeResearchConversationID = nil; return }
         isRestoringWorkspaceSelection = true
         defer { isRestoringWorkspaceSelection = false }
@@ -466,16 +466,19 @@ final class CodeLibraryViewModel: ObservableObject {
             NativeWorkspaceSelection.self, accountID: signedInAccount?.appUserID ?? "guest",
             projectID: NativeWorkspaceSelection.cacheProject, scope: NativeWorkspaceSelection.cacheScope
         )
+        // Launch starts on the left, even when another tab is being restored.
+        let readerContext = restoringReaderContext ? (saved?.value.readerContext ?? .primary) : .primary
         guard signedInAccount != nil else {
             activeResearchConversationID = nil
-            selectedTab = saved?.value.readerContext == .secondary ? .browseSecondary : .browse
+            selectedTab = readerContext == .secondary ? .browseSecondary : .browse
             return
         }
         activeResearchConversationID = saved?.value.researchConversationID
         let savedTab = saved?.value.tab ?? .browse
-        selectedTab = savedTab == .notes && openProjectID == nil ? .bookmarks : savedTab
+        let restoredTab: AppTab = !restoringReaderContext && savedTab == .browseSecondary ? .browse : savedTab
+        selectedTab = restoredTab == .notes && openProjectID == nil ? .bookmarks : restoredTab
         if selectedTab != .browse && selectedTab != .browseSecondary {
-            selectedReaderContext = saved?.value.readerContext ?? .primary
+            selectedReaderContext = readerContext
         }
     }
     private let storeKitSubscriptionService = StoreKitSubscriptionService()

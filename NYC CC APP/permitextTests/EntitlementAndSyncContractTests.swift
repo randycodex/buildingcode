@@ -6420,11 +6420,13 @@ final class EntitlementAndSyncContractTests: XCTestCase {
     func testWorkspaceSelectionRestoresForOwnerAndIndependentReaderCannotOverwrite() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        func model(_ id: String, ownsSync: Bool = true) throws -> CodeLibraryViewModel {
+        func model(_ id: String?, ownsSync: Bool = true) throws -> CodeLibraryViewModel {
             let defaults = isolatedEntitlementDefaults()
-            let account = SignedInAccount(appUserID: id, authProvider: .clerk,
-                authProviderUserID: id, appleUserID: "", displayName: id,
-                signedInAt: Date(), backendSessionToken: "test-token")
+            let account = id.map {
+                SignedInAccount(appUserID: $0, authProvider: .clerk,
+                    authProviderUserID: $0, appleUserID: "", displayName: $0,
+                    signedInAt: Date(), backendSessionToken: "test-token")
+            }
             return CodeLibraryViewModel(
                 userContentRepository: try UserDataStore(databaseURL: directory.appendingPathComponent("\(UUID().uuidString).sqlite")),
                 continuityStore: ContinuityStore(defaults: defaults),
@@ -6439,6 +6441,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         first.activeResearchConversationID = "conversation-a"
         first.selectedTab = .browseSecondary
         first.selectedTab = .research
+        XCTAssertEqual(first.selectedReaderContext, .secondary)
         let other = try model("owner-b")
         XCTAssertEqual(other.selectedTab, .browse)
         XCTAssertNil(other.activeResearchConversationID)
@@ -6447,11 +6450,22 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         secondary.activeResearchConversationID = "must-not-replace"
         let reopened = try model("owner-a")
         XCTAssertEqual(reopened.selectedTab, .research)
-        XCTAssertEqual(reopened.selectedReaderContext, .secondary)
+        XCTAssertEqual(reopened.selectedReaderContext, .primary)
         XCTAssertEqual(other.selectedReaderContext, .primary)
         XCTAssertEqual(reopened.activeResearchConversationID, "conversation-a")
         reopened.activeResearchConversationID = nil
         XCTAssertNil(try model("owner-a").activeResearchConversationID)
+
+        reopened.selectedTab = .browseSecondary
+        let reopenedFromReader = try model("owner-a")
+        XCTAssertEqual(reopenedFromReader.selectedTab, .browse)
+        XCTAssertEqual(reopenedFromReader.selectedReaderContext, .primary)
+
+        let guest = try model(nil)
+        guest.selectedTab = .browseSecondary
+        let reopenedGuest = try model(nil)
+        XCTAssertEqual(reopenedGuest.selectedTab, .browse)
+        XCTAssertEqual(reopenedGuest.selectedReaderContext, .primary)
     }
 
     func testProjectResearchCacheRetainsOtherProjectsAndPartialPages() {

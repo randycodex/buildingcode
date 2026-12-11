@@ -4253,11 +4253,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(reader.waitForExistence(timeout: 45))
         reader.tap()
-        XCTAssertTrue(secondary.waitForExistence(timeout: 15))
-        XCTAssertTrue(secondary.isSelected)
+        XCTAssertTrue(primary.wait(for: \.isSelected, toEqual: true, timeout: 15))
+        XCTAssertFalse(secondary.isSelected)
+        keepScreenshot(named: "Left Reader selected after relaunch", from: app)
+        secondary.tap()
         XCTAssertTrue(picker.waitForExistence(timeout: 45))
         XCTAssertEqual(picker.label, secondSource)
-        keepScreenshot(named: "Unified Reader retained after relaunch", from: app)
+        keepScreenshot(named: "Right Reader source retained after relaunch", from: app)
     }
 
     func testNativeLargeTextSavedListCycle() {
@@ -6540,11 +6542,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
         XCTAssertTrue(app.buttons["Open Account"].wait(for: \.isHittable, toEqual: true, timeout: 10))
+        let leftReader = app.buttons["reader-session-primary"]
+        let rightReader = app.buttons["reader-session-secondary"]
+        rightReader.tap()
+        XCTAssertTrue(app.scrollViews["reader-chapter-browser-secondary"].waitForExistence(timeout: 20))
+        XCTAssertTrue(rightReader.isSelected)
         app.terminate()
 
         app.launchArguments = isolatedGuestArguments + ["--native-resume-guest-fixture"]
         app.launch()
         assertGuestReader()
+        XCTAssertTrue(leftReader.wait(for: \.isSelected, toEqual: true, timeout: 10))
+        XCTAssertFalse(rightReader.isSelected)
+        XCTAssertTrue(app.scrollViews["reader-chapter-browser-primary"].isHittable)
         app.buttons["main-tab-search"].tap()
         XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
 #endif
