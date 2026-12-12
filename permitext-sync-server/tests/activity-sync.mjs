@@ -126,3 +126,36 @@ console.log('Activity sync checks passed for foreground, idle, overlap, backoff,
   assert.deepEqual(seen,['one','two']);
   dispose();
 }
+
+// The WKWebView can be first responder while the user is only reading.
+// Exercise the actual focus predicate used before and after downloading a Note.
+{
+  const {runInNewContext} = await import('node:vm');
+  const views = new URL('../../NYC CC APP/permitext/Views/', import.meta.url);
+  const editor = await readFile(new URL('NotebookDocumentEditor.swift', views), 'utf8');
+  const notebook = await readFile(new URL('NotebookView.swift', views), 'utf8');
+  const script = editor.match(/func permitsRemoteRefresh\(\)[\s\S]*?let script = """([\s\S]*?)"""/)[1];
+  const permits = (tag, editable = false, childFocused = false) => runInNewContext(script, {
+    document: {
+      activeElement: tag && {isContentEditable: editable, matches: selector => selector.split(', ').includes(tag)},
+      querySelector: selector => selector === '[contenteditable="true"]:focus-within' && childFocused
+    }
+  });
+  assert.equal(permits('body'), true);
+  assert.equal(permits(null), false);
+  assert.equal(permits('div', true), false);
+  assert.equal(permits('button', false, true), false);
+  for (const tag of ['input', 'textarea', 'select']) assert.equal(permits(tag), false);
+  assert.match(notebook, /remote > original, await documentEditor\.permitsRemoteRefresh\(\)[\s\S]*?await library\.notebookCard\([\s\S]*?if automatic \{\s+guard await documentEditor\.permitsRemoteRefresh\(\)[\s\S]*?!currentDraft\.hasUnsynchronizedChanges/);
+}
+
+// A hardware keyboard can make SwiftUI focus the title on opening a Note.
+// Unchanged titles should not block body refresh or reset the selection.
+{
+  const source = await readFile(new URL('../../NYC CC APP/permitext/Views/NotebookView.swift', import.meta.url), 'utf8');
+  const gate = source.slice(source.indexOf('private var canRefreshCleanNote'), source.indexOf('private func checkRemoteVersion'));
+  assert.match(gate, /!currentDraft\.hasUnsynchronizedChanges/);
+  assert.doesNotMatch(gate, /isTitleFocused/);
+  assert.match(source, /guard !isTitleFocused \|\| card\.title == title else \{ return \}/);
+  assert.match(source, /if title != card\.title \{ title = card\.title \}/);
+}

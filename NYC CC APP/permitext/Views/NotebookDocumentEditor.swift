@@ -11,13 +11,22 @@ final class NotebookDocumentEditorController: ObservableObject {
     @Published fileprivate(set) var inputDiagnostics = ""
     fileprivate weak var coordinator: NotebookDocumentEditor.Coordinator?
 
-    // Hardware keyboards can keep the caret active with no software keyboard.
-    var hasInputFocus: Bool {
-        func focused(_ view: UIView) -> Bool {
-            view.isFirstResponder || view.subviews.contains(where: focused)
-        }
-        guard let webView = coordinator?.webView else { return false }
-        return focused(webView)
+    // WKWebView may retain first responder while the document has no caret.
+    // Ask the mounted editor directly, including for hardware keyboards.
+    func permitsRemoteRefresh() async -> Bool {
+        guard isReady, let mounted = coordinator, let view = mounted.webView else { return false }
+        let script = """
+        (() => {
+            const active = document.activeElement;
+            return !!active && !active.isContentEditable &&
+                !active.matches('input, textarea, select') &&
+                !document.querySelector('[contenteditable="true"]:focus-within');
+        })()
+        """
+        do {
+            let permitted = try await view.evaluateJavaScript(script) as? Bool
+            return permitted == true && isReady && coordinator === mounted && mounted.webView === view
+        } catch { return false }
     }
 
     @discardableResult

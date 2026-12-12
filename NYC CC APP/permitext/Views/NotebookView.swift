@@ -2263,7 +2263,7 @@ private struct NotebookCardEditorView: View {
 
     private var canRefreshCleanNote: Bool {
         scenePhase == .active && isEditorVisible && isCurrentOwner && hasLoaded && !isSaving && !isLoading &&
-        !isLeaving && !isTitleFocused && !isKeyboardPresented && !documentEditor.hasInputFocus && !requiresConflictReview &&
+        !isLeaving && !isKeyboardPresented && !requiresConflictReview &&
         library.isNetworkAvailable && !currentDraft.hasUnsynchronizedChanges
     }
 
@@ -2276,8 +2276,8 @@ private struct NotebookCardEditorView: View {
         do {
             let remote = try await library.notebookCardVersion(projectID: projectID, cardID: id)
             versionGate.finish(success: true)
-            guard !Task.isCancelled, canRefreshCleanNote, id == currentCardID,
-                  version == original, remote > original else { return }
+            guard remote > original, await documentEditor.permitsRemoteRefresh(),
+                  !Task.isCancelled, canRefreshCleanNote, id == currentCardID, version == original else { return }
             await loadCard(forceNetwork: true, automatic: true)
         } catch { versionGate.finish(success: false) }
     }
@@ -2344,8 +2344,15 @@ private struct NotebookCardEditorView: View {
         do {
             let card = try await library.notebookCard(projectID: projectID, cardID: cardID)
             guard isCurrentOwner, !Task.isCancelled, !isLeaving else { return }
-            if automatic && (scenePhase != .active || !isEditorVisible || isKeyboardPresented || documentEditor.hasInputFocus ||
-                             isTitleFocused || currentDraft.hasUnsynchronizedChanges || requiresConflictReview) { return }
+            if automatic {
+                guard await documentEditor.permitsRemoteRefresh(), !Task.isCancelled,
+                      isCurrentOwner, !isLeaving, scenePhase == .active, isEditorVisible,
+                      currentCardID == cardID, card.version > version, !isKeyboardPresented,
+                      !currentDraft.hasUnsynchronizedChanges, !requiresConflictReview else { return }
+                // iOS can focus the title automatically with a hardware keyboard.
+                // A body-only update must leave the focused field and selection intact.
+                guard !isTitleFocused || card.title == title else { return }
+            }
             guard PermitextReleaseSurfaceVisibility.notebookCardIsVisible(card.cardType) else {
                 showUnavailableCoordinationCard()
                 return
@@ -2429,7 +2436,7 @@ private struct NotebookCardEditorView: View {
         saved.document = NotebookAnswerFormat.displayDocument(saved.document)
         currentCardID = card.id
         version = card.version
-        title = card.title
+        if title != card.title { title = card.title }
         document = saved.document
         evidenceLinks = card.evidenceLinks
         openQuestions = card.openQuestions ?? []
