@@ -98,10 +98,18 @@ try {
   // database, provider key, or production service participates in this check.
   process.env.VERCEL = "1";
   process.env.PERMITEXT_INTERNAL_OWNER_USER_IDS = owner.appUserID;
-  for (const path of ["/internal/research-spend/data", "/internal/research-spend/export"]) {
+  for (const path of ["/internal/sync-usage/data", "/internal/research-spend/data", "/internal/research-spend/export"]) {
     assert.equal((await post(path, { auth: { accountUserID: owner.appUserID } })).status, 401);
     assert.equal((await post(path, { filters: spendFixtureMonth }, other)).status, 403);
   }
+  const check = await post("/sync/checkpoint", {sinceEventID:0}, owner);
+  assert.equal(check.status,200);
+  assert.equal(check.headers.get("x-percodes-sync-seconds"),"90");
+  const usage = await post("/internal/sync-usage/data", {}, owner);
+  assert.equal(usage.status,200);
+  const counters = await usage.json();
+  assert.ok(counters.total.checks >= 1 && counters.total.bytes > 0);
+  assert.ok(!JSON.stringify(counters).includes(owner.appUserID));
   const response = await post("/internal/research-spend/data", { filters: spendFixtureMonth }, owner);
   assert.equal(response.status, 200, await response.clone().text());
   assert.match(response.headers.get("cache-control"), /no-store/);

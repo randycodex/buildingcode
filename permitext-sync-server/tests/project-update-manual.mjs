@@ -114,6 +114,11 @@ for(const changed of [false,true]) {
   refreshVisibleSyncedDerivedState(){calls.push('reader');}
  });
  vm.runInContext(['visibleEvidenceSyncPanels','projectEvidenceSyncSnapshot','checkVisibleEvidenceSync','scheduleVisibleEvidenceSync'].map(actual).join('\n'),c);
+ const checkReader = async () => {
+  assert.equal(timers.size,0, "No idle Reader polling");
+  const scope = c.visibleEvidenceSyncScope;
+  return c.checkVisibleEvidenceSync(scope, () => c.accountGeneration === scope.identity);
+ };
  const fire = async delay => {
   assert.equal(timers.size,1);
   const [id,timer]=timers.entries().next().value; assert.equal(timer.delay,delay);timers.delete(id);
@@ -124,22 +129,22 @@ for(const changed of [false,true]) {
 
  checkpoint={...content,latestEventID:8,changed:true};
  nextSummary={...summary,projectSections:[evidence,{...evidence,id:'other',projectID:'other'}]};
- await fire(6000); assert.deepEqual(calls.splice(0),['checkpoint','pull'],'Unrelated changes do not repaint the visible list');
+ await checkReader(); assert.deepEqual(calls.splice(0),['checkpoint','pull'],'Unrelated changes do not repaint the visible list');
 
  checkpoint={...content,latestEventID:9,changed:true};
  nextSummary={...summary,projectSections:[]};
- await fire(6000); assert.deepEqual(calls.splice(0),['checkpoint','pull','reader'],'Removal refreshes the visible Reader');
+ await checkReader(); assert.deepEqual(calls.splice(0),['checkpoint','pull','reader'],'Removal refreshes the visible Reader');
 
  reader.hidden=true;c.scheduleVisibleEvidenceSync();
  checkpoint={...content,projectAvailable:false,changed:true};
- await fire(6000);
+ await checkReader();
  assert.deepEqual(calls.splice(0),['checkpoint','deleted'],'Deletion is reported in Notes without reloading any editor');
  reader.hidden=false;c.scheduleVisibleEvidenceSync();
  checkpoint={...content,latestEventID:10,projectAvailable:true,changed:true}; nextSummary={...summary,projectSections:[evidence]};
  await fire(0); assert.deepEqual(calls.splice(0),['checkpoint','pull','reader'],'Reopening checks immediately and publishes Undo');
 
  let release; allowResponse=new Promise(resolve=>{release=resolve;});
- const checking=fire(6000); await Promise.resolve(); c.accountGeneration++;
+ const checking=checkReader(); await Promise.resolve(); c.accountGeneration++;
  release();await checking;
  assert.deepEqual(calls.splice(0),['checkpoint'],'An old account response cannot pull or paint');
 }

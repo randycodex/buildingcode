@@ -1,6 +1,34 @@
 import Foundation
 import StoreKit
 
+// The server can slow or suspend optional reads. Uploads and explicit opens
+// never consult this gate. A normal API response can re-enable checks.
+struct ActivitySyncGate {
+    static let key = "percodes.activity-sync-seconds.v1"
+    static let activity = Notification.Name("percodes.activity-sync")
+    static var interval: Int { UserDefaults.standard.object(forKey: key) as? Int ?? 90 }
+    static func observe(_ value: String?) {
+        guard let value, let seconds = Int(value), seconds == 0 || (60...3600).contains(seconds),
+              seconds != interval else { return }
+        UserDefaults.standard.set(seconds, forKey: key)
+    }
+    private var last: TimeInterval?
+    private var retryAt: TimeInterval = 0
+    private var failures = 0
+    mutating func begin(returning: Bool, now: TimeInterval = ProcessInfo.processInfo.systemUptime,
+                        interval: Int = Self.interval) -> Bool {
+        guard interval > 0, now >= retryAt else { return false }
+        let spacing = returning ? max(10, interval - 90) : interval
+        if let last, now >= last, now - last < Double(spacing) { return false }
+        last = now
+        return true
+    }
+    mutating func finish(success: Bool, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        failures = success ? 0 : min(5, failures + 1)
+        retryAt = success ? 0 : now + Double(min(900, 30 << (failures - 1)))
+    }
+}
+
 enum BundledCodeContentKind: String, Hashable, Sendable {
     case sqlite
     case authored
@@ -3426,6 +3454,7 @@ struct PermitextBackendHTTPTransport: PermitextBackendTransport {
         guard let httpResponse = response as? HTTPURLResponse else {
             throw PermitextBackendHTTPError.invalidResponse
         }
+        ActivitySyncGate.observe(httpResponse.value(forHTTPHeaderField: "X-PerCodes-Sync-Seconds"))
         guard (200..<300).contains(httpResponse.statusCode) else {
             let backendError = try? decoder.decode(BackendErrorResponse.self, from: data)
             throw PermitextBackendHTTPError.serverStatus(

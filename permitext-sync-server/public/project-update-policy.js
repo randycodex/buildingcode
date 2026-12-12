@@ -1,5 +1,5 @@
-// Content is downloaded on opening a view or explicitly clicking SYNC.
-// Saving local edits remains automatic; no recurring update checks are scheduled.
+// Keep legacy polling disabled. Foreground activity uses the combined checkpoint
+// in return-sync.js and the same editor protections as manual review.
 export const automaticContentUpdatesEnabled = false;
 
 // Local eligibility only. This policy never polls or creates network requests.

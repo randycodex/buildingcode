@@ -1902,7 +1902,7 @@ async function main() {
       !iosSettingsSource.includes("syncCard") &&
         !iosSettingsSource.includes('CodeEyebrow(text: "Sync"') &&
         !iosSettingsSource.includes("Sync Now") &&
-        iosLibraryViewModelSource.includes("private let foregroundAccountSyncInterval: TimeInterval = 30") &&
+        iosLibraryViewModelSource.includes("activityGate.begin(returning: returning)") &&
         iosLibraryViewModelSource.includes("func startForegroundAutomaticSync()") &&
         iosLibraryViewModelSource.includes("func performStartupAccountSyncIfNeeded() async") &&
         iosAppSource.includes("await library.performStartupAccountSyncIfNeeded()") &&

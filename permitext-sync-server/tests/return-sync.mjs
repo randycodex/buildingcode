@@ -26,14 +26,14 @@ document.dispatchEvent(new Event('visibilitychange'));now+=returnSyncIdleMs;
 document.dispatchEvent(new Event('pointerdown'));await settle();assert.equal(checks,1);
 focused=true;document.visibilityState='visible';window.dispatchEvent(new Event('focus'));
 document.dispatchEvent(new Event('visibilitychange'));await settle();assert.equal(checks,2);
-now+=30_000;window.dispatchEvent(new Event('blur'));now+=10_000;window.dispatchEvent(new Event('focus'));
-await settle();assert.equal(checks,2,'Short window switches do not check');
-now+=returnSyncIdleMs;online=false;document.dispatchEvent(new Event('keydown'));await settle();assert.equal(checks,2);
-online=true;window.dispatchEvent(new Event('online'));await settle();assert.equal(checks,3,'Offline return checks once after reconnect');
-now+=returnSyncIdleMs;fail=true;document.dispatchEvent(new Event('wheel'));await settle();assert.equal(checks,4);
-now+=30*60_000;await settle();assert.equal(checks,4,'Failed checks have no background retries');
-account='other:p';document.dispatchEvent(new Event('keydown'));await settle();assert.equal(checks,4,'Account switches reset the idle window');
-dispose();now+=returnSyncIdleMs;document.dispatchEvent(new Event('pointerdown'));await settle();assert.equal(checks,4);
+now+=returnSyncIdleMs;window.dispatchEvent(new Event('blur'));now+=10_000;window.dispatchEvent(new Event('focus'));
+await settle();assert.equal(checks,3,'Returning checks without a five-minute wait');
+now+=returnSyncIdleMs;online=false;document.dispatchEvent(new Event('keydown'));await settle();assert.equal(checks,3);
+online=true;window.dispatchEvent(new Event('online'));await settle();assert.equal(checks,4,'Offline return checks once after reconnect');
+now+=returnSyncIdleMs;fail=true;document.dispatchEvent(new Event('wheel'));await settle();assert.equal(checks,5);
+now+=30*60_000;await settle();assert.equal(checks,5,'Failed checks have no background retries');
+account='other:p';document.dispatchEvent(new Event('keydown'));await settle();assert.equal(checks,6,'A newly active workspace uses its own cursor');
+dispose();now+=returnSyncIdleMs;document.dispatchEvent(new Event('pointerdown'));await settle();assert.equal(checks,6);
 
 let revision=observeReturnRevision(null,10);
 revision=observeReturnRevision(revision,11,{write:true});
@@ -57,7 +57,7 @@ for(const scenario of ['unchanged','cached','own','remote','artifact','research'
     canRunForegroundSync:()=>visible,captureAccountRequest:()=>({userID:'u'}),isCurrentAccountRequest:()=>current,
     activeWorkspaceID:'w',activeWorkspaceRecord:()=>({projectID:'p'}),canonicalUpdateProjectID:x=>x,
     syncedContent:{status:scenario==='cached'?'offline':'connected',latestEventID:3,mutations:[]},
-    currentProjectArtifactScope:()=>({visibleProjectIDs:new Set(['p']),researchVisible:true}),
+    knownActivityRevisions:()=>({}),currentProjectArtifactScope:()=>({visibleProjectIDs:new Set(['p']),researchVisible:true}),
     returnSyncContentReceipts:new Map(scenario==='own'?[['own',{updatedAt:stamp,eventID:4}]]:[]),
     returnSyncArtifactRevisions:new Map([['p',observeReturnRevision(null,2)],['account',observeReturnRevision(null,1)]]),
     returnSyncRevisionKey:e=>e.projectID||'account',returnRevisionIsNewer,hasNewReturnContent,

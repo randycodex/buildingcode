@@ -10,7 +10,7 @@ const end = source.indexOf('    mountState.focusCard = loadCard;', start);
 assert.ok(start > 0 && end > start);
 const implementation = source.slice(start, end);
 const versionStart = source.indexOf('  let checkingVersion = null;');
-const versionEnd = source.indexOf('  const noteVersionTimer = ', versionStart);
+const versionEnd = source.indexOf('  mountState.checkVersion = ', versionStart);
 assert.ok(versionStart > 0 && versionEnd > versionStart);
 const versionImplementation = source.slice(versionStart, versionEnd);
 const identityStart = source.indexOf('  const notebookCardIdentities = new WeakMap();');
@@ -37,7 +37,7 @@ function harness() {
     return value;
   };
   const c = vm.createContext({
-    notebookCardLoadGeneration: 0, activeWorkspaceID: 'workspace', disposed: false,
+    document:{hasFocus:()=>true}, syncInterval:()=>90000, projectUpdateAutoApplyBlocker:()=>false, notebookCardLoadGeneration: 0, activeWorkspaceID: 'workspace', disposed: false,
     notebookReadOnly: false,
     requestIdentity: 'owner', owner: 'owner', accountUserID: 'owner', projectID: 'project',
     activeCard: {id: 'original', title: 'Original', version: 1, document: {cardID: 'original', text: 'Original body'}},

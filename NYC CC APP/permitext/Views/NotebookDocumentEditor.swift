@@ -11,6 +11,15 @@ final class NotebookDocumentEditorController: ObservableObject {
     @Published fileprivate(set) var inputDiagnostics = ""
     fileprivate weak var coordinator: NotebookDocumentEditor.Coordinator?
 
+    // Hardware keyboards can keep the caret active with no software keyboard.
+    var hasInputFocus: Bool {
+        func focused(_ view: UIView) -> Bool {
+            view.isFirstResponder || view.subviews.contains(where: focused)
+        }
+        guard let webView = coordinator?.webView else { return false }
+        return focused(webView)
+    }
+
     @discardableResult
     func flush(finalizeEditing: Bool = false) async throws -> NotebookDocument {
         guard let coordinator else { throw NotebookDocumentEditorError.unavailable }

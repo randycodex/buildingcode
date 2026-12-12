@@ -1,43 +1,65 @@
-// Event-driven only: walking away never schedules work or a network request.
-export const returnSyncIdleMs = 5 * 60_000;
-export const returnSyncCooldownMs = 60_000;
+// No recurring network timer. Activity is the clock, including after idle.
+export const returnSyncIdleMs = 90_000;
+let seconds = 90;
+export function observeSyncPolicy(value) {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) return;
+  const n = Number(value);
+  if (n === 0 || (n >= 60 && n <= 3600)) seconds = n;
+}
+export const syncInterval = () => seconds * 1000;
 
 export function bindReturnSyncChecks({window, document, check, context, eligible,
-  now = Date.now, idleMs = returnSyncIdleMs, cooldownMs = returnSyncCooldownMs}) {
-  let lastActivity = now(), awayAt = null, lastCheck = -Infinity, flight = null, pendingReturn = false;
-  let currentContext = context();
-  function activity() {
-    const time = now(), nextContext = context();
-    if (nextContext !== currentContext) {
-      currentContext = nextContext;
-      lastActivity = time;
-      awayAt = null;
-      lastCheck = -Infinity;
-      pendingReturn = false;
-      return;
+  now = Date.now, interval = syncInterval}) {
+  let current = context(), last = now(), flight, failures = 0, retryAt = 0, disposed = false;
+  let pendingWorkspace = false;
+  async function activity(event) {
+    // Window capture sees focus moving between controls in the same tab.
+    if (event.type === "focus" && event.target !== window) return;
+    const time = now(), key = context(), delay = interval();
+    const switched = current !== key;
+    if (switched) {
+      current = key;
+      last = -Infinity;
+      retryAt = failures = 0;
+      if (flight) pendingWorkspace = true;
     }
-    if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
-    const idleFor = time - Math.min(lastActivity, awayAt ?? time);
-    pendingReturn ||= idleFor >= idleMs;
-    lastActivity = time;
-    awayAt = null;
-    if (!pendingReturn || time - lastCheck < cooldownMs || flight || !eligible()) return;
-    pendingReturn = false;
-    lastCheck = time;
-    const request = Promise.resolve().then(check).catch(() => false)
-      .finally(() => { if (flight === request) flight = null; });
-    flight = request;
+    const returning = switched || ["focus", "pageshow", "visibilitychange", "online", "permitext:sync-project"].includes(event.type);
+    const spacing = returning ? Math.max(10_000, delay - 90_000) : delay;
+    if (disposed || !delay || flight || time < retryAt || time - last < spacing ||
+        document.visibilityState !== "visible" || !document.hasFocus() || !eligible()) return;
+    last = time;
+    // Serialize overlapping checks for this workspace. Each tab keeps its own
+    // cursor, so a newly focused tab must still catch up after a handoff.
+    const run = async () => {
+      if (disposed || key !== context() || !eligible() || !interval() ||
+          document.visibilityState !== "visible" || !document.hasFocus()) return;
+      const success = await check();
+      if (success === false) throw new Error("Sync check deferred");
+    };
+    const locks = window.navigator?.locks;
+    flight = Promise.resolve().then(() => locks
+      ? locks.request("percodes-sync:" + key, {ifAvailable:true}, lock => lock ? run() : undefined)
+      : run());
+    try { await flight; failures = retryAt = 0; }
+    catch {
+      if (key === current) retryAt = now() + Math.min(900_000, 30_000 * 2 ** Math.min(5, failures++));
+    } finally {
+      flight = null;
+      if (pendingWorkspace && !disposed) {
+        pendingWorkspace = false;
+        void activity({type:"permitext:sync-project"});
+      }
+    }
   }
-  function away() { awayAt ??= now(); }
-  function visibility() { if (document.visibilityState === 'visible') activity(); else away(); }
   const bindings = [
-    [window, 'focus', activity], [window, 'blur', away],
-    [window, 'pageshow', activity], [window, 'pagehide', away], [window, 'online', activity],
-    [document, 'visibilitychange', visibility],
-    ...['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].map(type => [document, type, activity])
+    ...["focus", "pageshow", "online"].map(type => [window, type]),
+    ...["visibilitychange", "pointerdown", "keydown", "wheel", "touchstart", "permitext:sync-project"].map(type => [document, type])
   ];
-  for (const [target, type, listener] of bindings) target.addEventListener(type, listener, {capture:true, passive:true});
-  return () => { for (const [target, type, listener] of bindings) target.removeEventListener(type, listener, {capture:true}); };
+  for (const [target, type] of bindings) target.addEventListener(type, activity, {capture:true, passive:true});
+  return () => {
+    disposed = true;
+    for (const [target, type] of bindings) target.removeEventListener(type, activity, {capture:true});
+  };
 }
 
 // Keep a loaded revision and the exact revisions acknowledged by this browser.

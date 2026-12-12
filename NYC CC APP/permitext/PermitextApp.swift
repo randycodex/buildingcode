@@ -597,7 +597,17 @@ struct PermitextApp: App {
                 library.selectedTab = requestedContext == .primary ? .browse : .browseSecondary
                 library.browserTabSwitchRequest = nil
             }
+            .simultaneousGesture(TapGesture().onEnded {
+                if runsNormalLifecycle { library.recordSyncActivity() }
+            })
+            .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { _ in
+                if runsNormalLifecycle { library.recordSyncActivity() }
+            })
+            .onChange(of: library.openProjectID) { _, _ in
+                if runsNormalLifecycle { library.recordSyncActivity(returning: true) }
+            }
             .onChange(of: library.selectedTab) { _, newTab in
+                if runsNormalLifecycle { library.recordSyncActivity() }
                 switch newTab {
                 case .browse:
                     library.syncSelectedCodeSection(from: .primary)

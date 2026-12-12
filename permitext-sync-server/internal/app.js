@@ -971,7 +971,54 @@ function renderResearchSpend() {
   const content = element("div");
   renderResearchSpendBenchmark(content, report);
   benchmark.append(content);
-  panels.spend.append(benchmark);
+  panels.spend.append(renderSyncUsage(), benchmark);
+}
+
+function renderSyncUsage() {
+  const panel = element("details", {className:"spend-benchmark"});
+  panel.append(element("summary", {text:"Sync usage and cost · last 30 UTC days"}));
+  const refresh = element("button", {text:"Refresh usage"});
+  const body = element("div");
+  panel.append(refresh, body);
+  const usd = n => "$" + n.toFixed(6);
+  async function load() {
+    if (refresh.disabled) return;
+    refresh.disabled = true;
+    body.replaceChildren(element("p", {text:"Loading usage…"}));
+    try {
+      const report = await internalRequest("/internal/sync-usage/data");
+      const {total, rates, accounts, seconds} = report;
+      const status = seconds ? "Active checks every " + seconds + " seconds during use" : "Optional checks paused";
+      const coverage = rates.perGB && rates.perMillionQueries ? "Modeled usage" : "Partial estimate";
+      body.replaceChildren(
+        element("p", {text:status + " · " + report.storage + " · since " + report.start}),
+        element("p", {text:`${accounts.length} active account${accounts.length === 1 ? "" : "s"} · ${total.requests} requests · ${total.failures} failures`}),
+        element("p", {text:`${coverage} ${usd(report.estimate)} · average ${usd(report.average)} · highest ${usd(report.maximum)} per active account`}),
+        element("p", {text:`Planning target $0.10 per active account. Rates in USD are ${rates.perMillion} per million requests, ${rates.perGB} per GB and ${rates.perMillionQueries} per million queries. Zero rates exclude that component. Provider credits, fixed fees and unconfigured compute costs are excluded.`}),
+        element("p", {text:"Authenticated sync, project checkpoint and Notes list, read, save and image traffic. Bytes count JSON payloads before compression. Unchanged percentages cover account and activity checks. Account keys are pseudonymous."})
+      );
+      const scroll = element("div", {className:"spend-table-scroll"});
+      const table = element("table", {className:"spend-table"});
+      function row(tag, cells) {
+        const tr = element("tr");
+        for (const value of cells) tr.append(element(tag, {text:String(value)}));
+        table.append(tr);
+      }
+      row("th", ["Account","Requests","Checks","Unchanged","SQL queries","Bytes","Failures","Estimate"]);
+      for (const entry of [{...total, principal:"Total", estimate:report.estimate}, ...accounts]) {
+        row("td", [entry.principal,entry.requests,entry.checks,
+          entry.checks ? (100*entry.unchanged/entry.checks).toFixed(1)+"%" : "—",
+          entry.queries,entry.bytes,entry.failures,usd(entry.estimate)]);
+      }
+      scroll.append(table);
+      body.append(scroll);
+    } catch {
+      body.replaceChildren(element("p", {text:"Sync usage could not be loaded. Refresh to retry."}));
+    } finally { refresh.disabled = false; }
+  }
+  refresh.addEventListener("click", load);
+  panel.addEventListener("toggle", () => { if (panel.open && !body.childElementCount) void load(); });
+  return panel;
 }
 
 function renderResearchSpendBenchmark(parent, report) {

@@ -483,3 +483,17 @@ PermitextBackendConfiguration.setDebugHTTPBaseURL("http://localhost:8787")
 ```
 
 For a physical iPhone, replace `localhost` with the Mac's LAN IP address.
+
+### Activity-based sync and operating costs
+
+The web workspace checks a combined account and project cursor on foreground activity. Web Locks prevent simultaneous checks for the same workspace where supported. A clean view may apply a new revision. A focused editor, an unsaved change, a modal or a conflict blocks replacement. The **Sync project** action stays available. The iPhone uses account checkpoints and a separate version check for an open, clean note. Explicit opens, saves, draft recovery and entitlement checks have independent triggers.
+
+Set `PERMITEXT_ACTIVITY_SYNC_SECONDS` on the server to an integer from 60 through 3600. The default is 90. A return to the foreground can check sooner, with at least 10 seconds between checks in the same context. Set it to `0` to pause optional activity checks. Clients learn the policy on API responses, so an idle client can pick up a change on its next open, save or manual refresh. Older app versions retain their original behavior. Deploy a new server configuration to change the policy without publishing a new iOS binary.
+
+Open **Owner console → Research → Spend → Sync usage and cost** to inspect the last 30 UTC calendar days. Hosted access requires an authenticated owner. The report covers authenticated sync requests, project checkpoints, and Note list, fetch, save and image transfers. Payload sizes exclude headers and count pre-compression response bodies and declared request sizes. SQL counts cover statements dispatched by the server through the Neon driver, including the counter upsert. Project comparisons use client-reported revisions. Failures before authentication, table setup and provider-side background work are outside these totals.
+
+Postgres accumulates daily counters by pseudonymous account in `permitext_sync_usage_daily`. The file adapter uses process memory for local tests. Measurement adds one upsert per tracked request. Counter failures back off for a minute and may leave gaps. No note bodies or project names are written to this table.
+
+The 30-day estimate uses configurable planning rates. `PERMITEXT_SYNC_USD_PER_MILLION_REQUESTS` defaults to 0.60. `PERMITEXT_SYNC_USD_PER_GB` and `PERMITEXT_SYNC_USD_PER_MILLION_QUERIES` default to zero. Calibrate blended rates against attributable provider usage before evaluating the $0.10 target. Neon compute hours cannot be inferred from query counts alone. The target is advisory. The report does not enforce a spending limit.
+
+Run `npm run test:return-sync` and `npm run test:sync-usage:postgres` for the scheduling and disposable Postgres checks.

@@ -99,3 +99,23 @@ assert.equal(projectUpdateNotice(concurrent,'p').reviewRequired,true);
 
 const durable=harness();durable.c.writeProjectUpdateRecords(requireProjectUpdateReview(durable.stored(),'p'));
 await durable.c.applyPendingProjectUpdates({automatic:true});assert.deepEqual(durable.calls,[],'A durable review flag blocks automatic application even before its UI is rendered');
+
+// Detection while a menu is open must retry eligibility locally. A clean editor
+// can refresh after dismissal without a second network checkpoint.
+{
+ const h = harness();
+ let checks=0, timer;
+ Object.assign(h.c, {automaticContentUpdatesEnabled:false,projectUpdateAutoApplyReady:true,
+  deferredActivityUpdate:null,projectUpdateAutoApplyTimer:null,document:{hasFocus:()=>true},syncInterval:()=>90000,
+  checkUpdatesOnReturn:async()=>{checks++;return true;},clearTimeout(){},setTimeout(fn){timer=fn;}});
+ vm.runInContext(['checkAndApplyActivityUpdates','resumeActivityUpdate','scheduleProjectUpdateAutoApply'].map(actual).join('\n'),h.c);
+ h.setBlocker('busy');
+ await h.c.checkAndApplyActivityUpdates();
+ assert(!timer);
+ h.setBlocker('editing');h.c.resumeActivityUpdate();assert(!timer);
+ h.setBlocker('');h.c.resumeActivityUpdate();timer();
+ for(let i=0;i<8;i++)await Promise.resolve();
+ assert.equal(checks,1);
+ assert.equal(h.notice(),null);
+ assert.deepEqual(h.calls,['artifact-read','render','save']);
+}

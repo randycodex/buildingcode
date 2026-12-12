@@ -498,6 +498,7 @@ private struct ProjectNotebookSessionView: View {
     @State private var editorRoute: NativeNotebookEditorRoute?
     @State private var isVisible = false
     @State private var shouldRefreshAfterBackground = false
+    @State private var listGate = ActivitySyncGate()
     @State private var hasPresentedInitialCard = false
     @State private var isSelectingNotes = false
     @State private var selectedNoteIDs: Set<String> = []
@@ -638,8 +639,12 @@ private struct ProjectNotebookSessionView: View {
             if phase == .background { shouldRefreshAfterBackground = true }
             guard phase == .active, shouldRefreshAfterBackground else { return }
             shouldRefreshAfterBackground = false
-            guard isVisible, editorRoute == nil else { return }
-            Task { await loadCards(forceNetwork: true) }
+            guard isVisible, editorRoute == nil, initialCardID == nil, !startNewNote,
+                  !isLoading, library.isNetworkAvailable, listGate.begin(returning: true) else { return }
+            Task {
+                await loadCards(forceNetwork: true)
+                listGate.finish(success: errorMessage == nil)
+            }
         }
         .onAppear {
             isVisible = true
@@ -1332,6 +1337,8 @@ private struct NotebookCardEditorView: View {
     @State private var showingPhotoPicker = false
     @State private var referenceRoute: NativeNotebookReferenceRoute?
     @State private var isLeaving = false
+    @State private var versionGate = ActivitySyncGate()
+    @State private var checkingRemoteVersion = false
     @State private var isEditorVisible = false
     @State private var isKeyboardPresented = false
     @State private var restoreCaretOnReturn = false
@@ -1586,11 +1593,17 @@ private struct NotebookCardEditorView: View {
             .presentationDetents([.medium])
         }
         .onChange(of: library.networkConnectionGeneration) {
-            Task { await retryOfflineSaveIfReady() }
+            Task {
+                await retryOfflineSaveIfReady()
+                await checkRemoteVersion(returning: true)
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                Task { await retryOfflineSaveIfReady() }
+                Task {
+                    await retryOfflineSaveIfReady()
+                    await checkRemoteVersion(returning: true)
+                }
             } else {
                 Task { if await flushEditorDraft(finalizeEditing: true) { await saveNow() } }
             }
@@ -1622,21 +1635,15 @@ private struct NotebookCardEditorView: View {
             }
         }
         .task { await loadCard(); await restoreEditorCaretIfNeeded() }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                if isEditorVisible, isCurrentOwner, hasLoaded, !isSaving, !isLoading,
-                   library.isNetworkAvailable, let id = currentCardID, !currentDraft.hasUnsynchronizedChanges,
-                   let remoteVersion = try? await library.notebookCardVersion(projectID: projectID, cardID: id),
-                   !Task.isCancelled, isCurrentOwner, currentCardID == id, remoteVersion != version {
-                    await loadCard(forceNetwork: true)
-                }
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
-            }
+        .onReceive(NotificationCenter.default.publisher(for: ActivitySyncGate.activity)) { event in
+            guard event.object as? CodeLibraryViewModel === library else { return }
+            Task { await checkRemoteVersion(returning: false) }
         }
         .onAppear {
             isEditorVisible = true
+            let returning = hasLoaded
             Task {
+                if returning { await checkRemoteVersion(returning: true) }
                 await restoreEditorCaretIfNeeded()
                 await retryOfflineSaveIfReady()
             }
@@ -2254,7 +2261,28 @@ private struct NotebookCardEditorView: View {
         throw CancellationError()
     }
 
-    private func loadCard(forceNetwork: Bool = false) async {
+    private var canRefreshCleanNote: Bool {
+        scenePhase == .active && isEditorVisible && isCurrentOwner && hasLoaded && !isSaving && !isLoading &&
+        !isLeaving && !isTitleFocused && !isKeyboardPresented && !documentEditor.hasInputFocus && !requiresConflictReview &&
+        library.isNetworkAvailable && !currentDraft.hasUnsynchronizedChanges
+    }
+
+    private func checkRemoteVersion(returning: Bool) async {
+        guard canRefreshCleanNote, !checkingRemoteVersion, let id = currentCardID,
+              versionGate.begin(returning: returning) else { return }
+        checkingRemoteVersion = true
+        defer { checkingRemoteVersion = false }
+        let original = version
+        do {
+            let remote = try await library.notebookCardVersion(projectID: projectID, cardID: id)
+            versionGate.finish(success: true)
+            guard !Task.isCancelled, canRefreshCleanNote, id == currentCardID,
+                  version == original, remote > original else { return }
+            await loadCard(forceNetwork: true, automatic: true)
+        } catch { versionGate.finish(success: false) }
+    }
+
+    private func loadCard(forceNetwork: Bool = false, automatic: Bool = false) async {
         guard isCurrentOwner, !isLoading, !isSaving, !isLeaving else { return }
         if hasLoaded && documentEditor.isReady { guard await flushEditorDraft() else { return } }
         guard isCurrentOwner, !isLoading, !isSaving, !isLeaving, let accountID = owner?.accountID else { return }
@@ -2316,6 +2344,8 @@ private struct NotebookCardEditorView: View {
         do {
             let card = try await library.notebookCard(projectID: projectID, cardID: cardID)
             guard isCurrentOwner, !Task.isCancelled, !isLeaving else { return }
+            if automatic && (scenePhase != .active || !isEditorVisible || isKeyboardPresented || documentEditor.hasInputFocus ||
+                             isTitleFocused || currentDraft.hasUnsynchronizedChanges || requiresConflictReview) { return }
             guard PermitextReleaseSurfaceVisibility.notebookCardIsVisible(card.cardType) else {
                 showUnavailableCoordinationCard()
                 return

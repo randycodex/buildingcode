@@ -690,11 +690,11 @@ final class CodeLibraryViewModel: ObservableObject {
     private var notebookReconnectNeedsRetry = false
     private var replayingNotebookDraft: NotebookDraftAddress?
     private var didRunStartupAccountSync = false
-    private var lastForegroundAccountSyncAt: Date?
+    private var activityGate = ActivitySyncGate()
+    private var foregroundSyncActive = false
     private var accountAuthorizedStoreKitPlan: AppPlan = .free
     private var activeStoreKitResearch = false
     private var hasActiveBackendProEntitlement = false
-    private let foregroundAccountSyncInterval: TimeInterval = 30
     private let automaticSyncRetryDelays: [TimeInterval] = [5, 10, 20, 40, 80]
     @Published private(set) var bookmarkRevision: Int = 0
     private var externallyLoadedBookmarksByCodeVersion: [String: [BookmarkedSection]] = [:]
@@ -813,7 +813,11 @@ final class CodeLibraryViewModel: ObservableObject {
                    self.isInitialContentLoaded,
                    self.signedInAccount != nil,
                    !self.isAccountBusy {
-                    await self.performAutomaticUserContentSync()
+                    if self.pendingUserContentSyncCount > 0 {
+                        await self.performAutomaticUserContentSync()
+                    } else {
+                        self.recordSyncActivity(returning: true)
+                    }
                 }
             }
         }
@@ -6009,22 +6013,27 @@ final class CodeLibraryViewModel: ObservableObject {
             return
         }
         scheduleNotebookReconnect()
-        guard foregroundAutomaticSyncTask == nil else { return }
+        foregroundSyncActive = true
+    }
+
+    func recordSyncActivity(returning: Bool = false) {
+        guard ownsAccountSync, foregroundSyncActive, isInitialContentLoaded, isNetworkAvailable,
+              signedInAccount != nil, !isAccountBusy, scheduledUploadTask == nil,
+              foregroundAutomaticSyncTask == nil, activityGate.begin(returning: returning) else { return }
+        if notebookReconnectNeedsRetry { scheduleNotebookReconnect() }
+        let identity = privateRequestIdentity
         foregroundAutomaticSyncTask = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                let delay = UInt64(self.foregroundAccountSyncInterval * 1_000_000_000)
-                try? await Task.sleep(nanoseconds: delay)
-                guard !Task.isCancelled, self.signedInAccount != nil else { return }
-                guard self.isNetworkAvailable, !self.isAccountBusy else { continue }
-                if self.notebookReconnectNeedsRetry { self.scheduleNotebookReconnect() }
-                self.lastForegroundAccountSyncAt = Date()
-                await self.performAutomaticUserContentSync()
-            }
+            guard let self, !Task.isCancelled, self.privateRequestIdentity == identity else { return }
+            NotificationCenter.default.post(name: ActivitySyncGate.activity, object: self)
+            await self.performAutomaticUserContentSync()
+            guard !Task.isCancelled, self.privateRequestIdentity == identity else { return }
+            self.activityGate.finish(success: self.userContentSyncCheckpoint?.lastErrorMessage == nil)
+            self.foregroundAutomaticSyncTask = nil
         }
     }
 
     func stopForegroundAutomaticSync() {
+        foregroundSyncActive = false
         if deferredContinuitySyncTask != nil { queueContinuityContextForSync() }
         foregroundAutomaticSyncTask?.cancel()
         foregroundAutomaticSyncTask = nil
@@ -6147,7 +6156,7 @@ final class CodeLibraryViewModel: ObservableObject {
         guard !didRunStartupAccountSync else { return }
         didRunStartupAccountSync = true
         let identity = privateRequestIdentity
-        lastForegroundAccountSyncAt = Date()
+        _ = activityGate.begin(returning: true)
         // A cold launch must refresh the authoritative account state even when
         // the content checkpoint is unchanged. This repairs missing local
         // entitlement data after reinstall, migration, or an interrupted sync.
@@ -6168,13 +6177,7 @@ final class CodeLibraryViewModel: ObservableObject {
             await refreshStoreKitEntitlements()
             guard identity == privateRequestIdentity else { return }
         }
-        let now = Date()
-        if let lastForegroundAccountSyncAt,
-           now.timeIntervalSince(lastForegroundAccountSyncAt) < foregroundAccountSyncInterval {
-            return
-        }
-        lastForegroundAccountSyncAt = now
-        await performAutomaticUserContentSync()
+        recordSyncActivity(returning: true)
     }
 
     func refreshContentTrash() async {
@@ -6322,7 +6325,9 @@ final class CodeLibraryViewModel: ObservableObject {
         }
 
         didRunStartupAccountSync = false
-        lastForegroundAccountSyncAt = nil
+        foregroundAutomaticSyncTask?.cancel()
+        foregroundAutomaticSyncTask = nil
+        activityGate = ActivitySyncGate()
         userContentSyncCheckpoint = syncEngine.checkpoint(account: account)
         userContentSyncConflicts = []
         refreshBookmarks()

@@ -18,13 +18,13 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-sync-v2807";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-activity-sync-v2808";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
 import { automaticContentUpdatesEnabled, projectUpdateApplyBlocker } from "./project-update-policy.js?v=2";
 import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-edits.js?v=1";
-import {bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=1";
+import {observeSyncPolicy, syncInterval, bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=2";
 import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComparison } from "./report-note-review.js?v=3";
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
 import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=22';
@@ -39,7 +39,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-sync-v2807";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-activity-sync-v2808";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261212-notes-sync-v2807";
+} from "./settings-copy.js?v=20261212-activity-sync-v2808";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261212-notes-sync-v2807";
+} from "./offline-storage.js?v=20261212-activity-sync-v2808";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -664,6 +664,7 @@ const projectUpdatesApplying = new Set();
 const projectUpdateAutoGuards = new Map();
 const projectUpdateReviewRequired = new Set();
 let projectUpdateAutoApplyTimer = null;
+let deferredActivityUpdate = null;
 let projectUpdateEditingGeneration = 0;
 var projectUpdateAutoApplyReady = false;
 let syncLoadPromise = null;
@@ -1571,8 +1572,8 @@ function projectUpdateAutoApplyBlocker() {
     interacting: track.classList.contains("is-resizing") || Boolean(track.querySelector('.workspace-panel.is-dragging'))
   });
 }
-function scheduleProjectUpdateAutoApply() {
-  if (!automaticContentUpdatesEnabled) return;
+function scheduleProjectUpdateAutoApply(activity = false) {
+  if (activity ? !syncInterval() || !document.hasFocus() : !automaticContentUpdatesEnabled) return;
   if (!projectUpdateAutoApplyReady || !pendingProjectUpdate()) return;
   const key = projectUpdateRuntimeKey();
   if (projectUpdateReviewRequired.has(key) || projectUpdatesApplying.has(key) || projectUpdateAutoApplyBlocker()) return;
@@ -1580,7 +1581,7 @@ function scheduleProjectUpdateAutoApply() {
   const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
   projectUpdateAutoApplyTimer = setTimeout(() => {
     projectUpdateAutoApplyTimer = null;
-    if (isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID) void applyPendingProjectUpdates({automatic:true});
+    if (isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID) void applyPendingProjectUpdates({automatic:true, activity});
   }, 200);
 }
 function projectUpdateEditingActivity(event) {
@@ -1663,8 +1664,8 @@ function projectSummaryWithPendingUpdates(summary) {
 async function applyProjectUpdatesFromBadge() {
   return applyPendingProjectUpdates({checkForUpdates:true});
 }
-async function applyPendingProjectUpdates({automatic = false, checkForUpdates = false} = {}) {
-  if (automatic && !automaticContentUpdatesEnabled) return false;
+async function applyPendingProjectUpdates({automatic = false, checkForUpdates = false, activity = false} = {}) {
+  if (automatic && !automaticContentUpdatesEnabled && !(activity && syncInterval())) return false;
   const identity = captureAccountRequest();
   const workspaceID = activeWorkspaceID;
   const projectID = canonicalUpdateProjectID(activeWorkspaceRecord()?.projectID);
@@ -1676,6 +1677,7 @@ async function applyPendingProjectUpdates({automatic = false, checkForUpdates = 
   let editingGeneration = projectUpdateEditingGeneration;
   const shouldApply = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID &&
     editingGeneration === projectUpdateEditingGeneration &&
+    (!activity || document.hasFocus() && syncInterval() > 0) &&
     (!automatic || !pendingProjectUpdate(projectID)?.reviewRequired && !projectUpdateReviewRequired.has(key) && !projectUpdateAutoApplyBlocker());
   projectUpdatesApplying.add(key);
   projectUpdateAutoGuards.set(key, shouldApply);
@@ -1713,6 +1715,11 @@ async function applyPendingProjectUpdates({automatic = false, checkForUpdates = 
       }
       if (!pending) return true;
     }
+    if (activity && pending.domains.sync && Number(syncedContent?.latestEventID || 0) < pending.domains.sync.version) {
+      const content = await loadSyncedContent({force:true, skipOutbox:true});
+      if (!shouldApply() || content?.status !== "connected") return false;
+      pending = pendingProjectUpdate(projectID) || pending;
+    }
     if (pending.domains.project || pending.domains.sync) {
       await refreshSyncedWorkspaceInPlace({accountUserID:identity.userID,forceProjectUpdate:true,shouldApply});
     }
@@ -1748,6 +1755,7 @@ async function applyPendingProjectUpdates({automatic = false, checkForUpdates = 
     writeProjectUpdateRecords(acknowledgeProjectUpdates(projectUpdateRecords(), projectID, pending.domains));
     acknowledgeReturnSyncRevisions(pending, projectID);
     projectUpdateReviewRequired.delete(key);
+    if (activity && !pendingProjectUpdate(projectID)) deferredActivityUpdate = null;
     saveWorkspaceState();
     return true;
   } catch (error) {
@@ -8329,6 +8337,7 @@ async function postJSON(path, body, options = {}) {
       body: JSON.stringify(body)
     });
     requireCurrentAccountRequest(identity);
+    observeSyncPolicy(response.headers?.get?.("X-PerCodes-Sync-Seconds"));
     serverReachable = true;
   } catch (error) {
     requireCurrentAccountRequest(identity);
@@ -8374,7 +8383,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-sync-v2807");
+  return import("/web/account-verification-assets/account-verification.js?v=20261212-activity-sync-v2808");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -10591,6 +10600,7 @@ function replaceActiveAccount(nextAccount, options = {}) {
   syncFlushPromise = null;
   foregroundSyncPromise = null;
   returnSyncCheckPromise = null;
+  deferredActivityUpdate = null;
   notebookDraftSyncPromise = null;
   clearTimeout(notebookRetryTimer);
   notebookRetryTimer = null;
@@ -15620,14 +15630,13 @@ async function checkVisibleEvidenceSync(scope, shouldApply) {
   scope.content = verifiedContent;
 }
 
-function scheduleVisibleEvidenceSync(immediate = false) {
+function scheduleVisibleEvidenceSync() {
   renderWorkspaceDeletionWarning();
   const watchProjectID = activeWorkspaceRecord()?.projectID;
   const watching = watchProjectID && canRunForegroundSync() && workspacePrivatePresentationAllowed() && hasCapability("saved-work");
   if (!watching) {
     window.clearTimeout(visibleEvidenceSyncTimer);
     visibleEvidenceSyncTimer = null;
-    if (visibleEvidenceSyncScope) visibleEvidenceSyncScope.paused = true;
     return;
   }
   const project = workspaceProject();
@@ -15642,10 +15651,15 @@ function scheduleVisibleEvidenceSync(immediate = false) {
   }
   const scope = visibleEvidenceSyncScope;
   const evidenceVisible = visibleEvidenceSyncPanels().length > 0;
-  const checkNow = newScope || scope.paused || immediate || (evidenceVisible && !scope.evidenceVisible);
+  const checkNow = newScope || (evidenceVisible && !scope.evidenceVisible);
+  if (newScope && previous && syncInterval()) {
+    document.dispatchEvent(new Event("permitext:sync-project"));
+    // The combined activity checkpoint verifies access and changes together.
+    scope.evidenceVisible = evidenceVisible;
+    return;
+  }
   scope.evidenceVisible = evidenceVisible;
-  scope.paused = false;
-  if (scope.checking || (visibleEvidenceSyncTimer !== null && !checkNow)) return;
+  if (!checkNow || scope.checking) return;
   window.clearTimeout(visibleEvidenceSyncTimer);
   visibleEvidenceSyncTimer = window.setTimeout(async () => {
     visibleEvidenceSyncTimer = null;
@@ -15657,9 +15671,8 @@ function scheduleVisibleEvidenceSync(immediate = false) {
     catch { /* Keep the last rendered Evidence and retry on the next check. */ }
     finally {
       scope.checking = false;
-      if (visibleEvidenceSyncScope === scope) scheduleVisibleEvidenceSync();
     }
-  }, checkNow ? 0 : 6000);
+  }, 0);
 }
 
 function markForegroundSyncActivity() {
@@ -15701,6 +15714,40 @@ function acknowledgeReturnSyncRevisions(pending, projectID) {
   }
 }
 
+function knownActivityRevisions(ids) {
+  const projects = Object.create(null);
+  let account = 0;
+  for (const [key, revision] of returnSyncArtifactRevisions) {
+    if (!key.startsWith(`${activeAccount()?.userID}::${activeWorkspaceID}::`)) continue;
+    const id = key.split("::").at(-1);
+    if (id === "account") account = revision.loaded;
+    else if (ids.includes(id)) projects[id] = revision.loaded;
+  }
+  return {account, projects};
+}
+
+async function checkAndApplyActivityUpdates() {
+  const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
+  if (!await checkUpdatesOnReturn()) return false;
+  if (!syncInterval() || !isCurrentAccountRequest(identity) || workspaceID !== activeWorkspaceID ||
+      !pendingProjectUpdate()) return true;
+  deferredActivityUpdate = {identity, workspaceID};
+  resumeActivityUpdate();
+  return true;
+}
+
+// Retry the local eligibility check after a menu closes or focus moves.
+// A blocked check never starts a second server request.
+function resumeActivityUpdate() {
+  if (!deferredActivityUpdate) return;
+  const {identity, workspaceID} = deferredActivityUpdate;
+  if (!isCurrentAccountRequest(identity) || workspaceID !== activeWorkspaceID || !pendingProjectUpdate()) {
+    deferredActivityUpdate = null;
+    return;
+  }
+  scheduleProjectUpdateAutoApply(true);
+}
+
 async function checkUpdatesOnReturn() {
   if (!canRunForegroundSync() || !["connected", "offline"].includes(syncedContent?.status)) return false;
   if (returnSyncCheckPromise) return returnSyncCheckPromise;
@@ -15717,10 +15764,18 @@ async function checkUpdatesOnReturn() {
     const ids = [...new Set([...scope.visibleProjectIDs,
       ...(activeWorkspaceRecord()?.projectID ? [activeWorkspaceRecord().projectID] : [])])];
     const payload = await postResearch("/projects/artifacts/checkpoint", {
+      activitySync:true,
+      knownRevisions: knownActivityRevisions(ids),
       projectIDs:ids, includeAccountResearch:scope.researchVisible,
       includeContentChanges:true, sinceEventID:Number(syncedContent?.latestEventID || 0)
     });
     if (!shouldApply()) return false;
+    if (payload.activitySyncPaused) return true;
+    if (payload.unavailableProjectIDs?.includes(projectID)) {
+      setWorkspaceProjectAvailability(projectID, false);
+      return true;
+    }
+    if (payload.unavailableProjectIDs && ids.includes(projectID)) setWorkspaceProjectAvailability(projectID, true);
     const known = new Map((syncedContent?.mutations || []).map(mutation => {
       const record = Object.values(mutation)[0];
       return [record?.id || syncMutationRecordID(mutation), record?.updatedAt];
@@ -31511,9 +31566,6 @@ async function renderProjectNotebook(project, options = {}) {
       disposed = true;
       window.clearTimeout(notebookAutosaveTimer);
       window.clearTimeout(noteOpenVersionTimer);
-      window.clearInterval(noteVersionTimer);
-      document.removeEventListener("visibilitychange", checkNoteOnReturn);
-      window.removeEventListener("online", checkNoteOnReturn);
       window.clearTimeout(notebookIdlePrefetchTimer);
       if (notebookIdlePrefetchHandle !== null && typeof window.cancelIdleCallback === "function") {
         window.cancelIdleCallback(notebookIdlePrefetchHandle);
@@ -31557,12 +31609,9 @@ async function renderProjectNotebook(project, options = {}) {
     window.clearTimeout(noteOpenVersionTimer);
     noteOpenVersionTimer = window.setTimeout(() => {
       noteOpenVersionTimer = null;
-      if (activeCard === card && notebookCardLoadGeneration === generation) checkNoteOnReturn();
+      if (syncInterval() && document.hasFocus() && !projectUpdateAutoApplyBlocker() && activeCard === card && notebookCardLoadGeneration === generation) checkNoteOnReturn();
     }, 4000);
   }
-  const noteVersionTimer = window.setInterval(checkNoteOnReturn, 60_000);
-  document.addEventListener("visibilitychange", checkNoteOnReturn);
-  window.addEventListener("online", checkNoteOnReturn);
   mountState.checkVersion = checkNoteVersion;
   notebookColumnRegistry.register(projectID, paneID, mountState);
   const focusThisColumn = () => notebookColumnRegistry.activate(paneID);
@@ -48327,7 +48376,7 @@ async function start() {
     // Reconnect should retry durable Notes even if this tab isn't the foreground sync leader.
     void flushPendingNotebookDrafts({automatic: true}).catch(() => {});
     startForegroundSyncLoop({ immediate: true });
-    scheduleVisibleEvidenceSync(true);
+    scheduleVisibleEvidenceSync();
     void flushCodeQuestionOutbox();
     void flushPendingNotebookImages();
     refreshOpenProjectCalculations();
@@ -48342,7 +48391,7 @@ async function start() {
     scheduleVisibleEvidenceSync();
   });
   document.addEventListener("visibilitychange", () => {
-    scheduleVisibleEvidenceSync(document.visibilityState === "visible");
+    scheduleVisibleEvidenceSync();
     if (document.visibilityState !== "visible") {
       flushSearchQueryPersistence();
       flushResearchDraftPersistence();
@@ -48469,7 +48518,13 @@ async function start() {
   void flushPendingSyncAndRender().catch(() => {});
   void flushCodeQuestionOutbox().catch(() => {});
   startForegroundSyncLoop();
-  bindReturnSyncChecks({window, document, check:checkUpdatesOnReturn,
+  for (const event of ["click", "keyup", "focusout", "visibilitychange"]) {
+    document.addEventListener(event, () => {
+      if (deferredActivityUpdate) setTimeout(resumeActivityUpdate, 0);
+    }, true);
+  }
+  window.addEventListener("focus", resumeActivityUpdate);
+  bindReturnSyncChecks({window, document, check:checkAndApplyActivityUpdates,
     context:() => `${activeAccount()?.userID || ""}:${accountRuntimeGeneration}:${activeWorkspaceID}`,
     eligible:() => canRunForegroundSync() && ["connected", "offline"].includes(syncedContent?.status)});
   await refreshEntitlementAfterCheckoutReturn();

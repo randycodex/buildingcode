@@ -1,3 +1,4 @@
+import {authenticatedSync, finishSyncUsage, instrumentNeon, recordCheck, syncSeconds, syncUsageReport, withSyncUsage} from './sync-usage.mjs';
 import {governingSectionContext} from './assistant-library-navigation.mjs';
 import {restoreAssistantEvidence} from './assistant-evidence-recall.mjs';
 import {runAssistant,assistantVersion} from './assistant-engine.mjs';
@@ -2601,7 +2602,8 @@ function mutationRecordDeletedAt(record) {
 }
 
 async function createPostgresStoreAdapter() {
-  const { neon } = await import("@neondatabase/serverless");
+  const { neon, neonConfig } = await import("@neondatabase/serverless");
+  instrumentNeon(neonConfig);
   const sql = neon(databaseURL);
   const lifecycle = createPostgresAccountLifecycle(sql);
   const organizationRepository = createPostgresOrganizationRepository(sql);
@@ -8040,6 +8042,7 @@ async function authenticatedUserContext(request, response, userID, requestAccoun
       return null;
     }
     if (!await protectAccountOperation(request, response, userID, suppliedToken)) return null;
+    authenticatedSync(userID);
     return { ...context, sessionToken: suppliedToken };
   }
 
@@ -8051,6 +8054,7 @@ async function authenticatedUserContext(request, response, userID, requestAccoun
     return null;
   }
   if (!await protectAccountOperation(request, response, userID, suppliedToken)) return null;
+  authenticatedSync(userID);
   return {
     account: localStore.users[userID] || null,
     entitlement: localStore.entitlements[userID] || null,
@@ -18439,11 +18443,18 @@ async function handleProjectArtifactCheckpoint(request, response) {
     sendError(response, 400, "Provide between 1 and 50 Project IDs, or request the account Research revision.");
     return;
   }
+  const activity = context.body.activitySync === true && includeContentChanges;
+  if (activity && !syncSeconds()) {
+    sendJSON(response, 200, {activitySyncPaused:true});
+    return;
+  }
+  const unavailableProjectIDs = [];
   const accesses = [];
   const projectMutationReads = new Map();
   for (const projectID of projectIDs) {
     const access = await projectAccessForUser(context.userID, projectID, projectMutationReads);
     if (!access?.permissions.includes(organizationPermissions.projectView)) {
+      if (activity) { unavailableProjectIDs.push(projectID); continue; }
       sendError(response, 404, "Project not found.");
       return;
     }
@@ -18473,7 +18484,14 @@ async function handleProjectArtifactCheckpoint(request, response) {
       storageOwnerUserID: state.storageOwnerUserID
     }])
   ));
+  if (activity) {
+    const known = context.body.knownRevisions;
+    recordCheck(unavailableProjectIDs.length > 0 || contentChanges.truncated || contentChanges.records.length ||
+      [...revisionsByProjectID.values()].some(p => p.revision > (known?.projects?.[p.projectID] || 0)) ||
+      (accountState?.account?.revision || 0) > (known?.account || 0));
+  }
   sendJSON(response, 200, {
+    ...(activity ? {unavailableProjectIDs} : {}),
     schemaVersion: 1,
     checkedAt: new Date().toISOString(),
     ...(includeContentChanges ? {contentChanges} : {}),
@@ -18482,7 +18500,7 @@ async function handleProjectArtifactCheckpoint(request, response) {
         ? { ...accountState.account, storageOwnerUserID: context.userID }
         : { revision: 0, domains: [], updatedAt: null, storageOwnerUserID: context.userID }
     } : {}),
-    projects: projectIDs.map((projectID) => revisionsByProjectID.get(projectID))
+    projects: accesses.map(({projectID}) => revisionsByProjectID.get(projectID))
   });
 }
 
@@ -30078,6 +30096,7 @@ async function handleSyncCheckpoint(request, response) {
     Number(body.sinceEventID || 0) !== latestEventID ||
     Number(body.contentMapVersion || 0) !== contentMapVersion ||
     String(body.entitlementFingerprint || "") !== entitlementFingerprint;
+  recordCheck(changed);
   logSyncTelemetry({
     mode: "checkpoint",
     userID,
@@ -35744,6 +35763,10 @@ const handlers = {
   "reports/files/render": handleReportFileRender,
   "internal/evaluations/data": handleInternalEvaluationData,
   "internal/evaluations/archive/export": (request, response) => handleInternalEvaluationData(request, response, true),
+  "internal/sync-usage/data": async (request, response) => {
+    if (!await authenticatedInternalBody(request, response)) return;
+    sendJSON(response, 200, await syncUsageReport(databaseURL));
+  },
   "internal/research-spend/data": handleInternalResearchSpend,
   "internal/research-spend/export": (request, response) => handleInternalResearchSpend(request, response, true),
   "internal/evaluations/review": handleInternalEvaluationReview,
@@ -36127,7 +36150,9 @@ async function handleRequestWithStoreLock(request, response) {
 }
 
 export function handleRequest(request, response) {
-  return runPublicCodeTiming(request, response, () => handleTimedRequest(request, response));
+  if (request.method === "POST") response.setHeader?.("X-PerCodes-Sync-Seconds", String(syncSeconds()));
+  return withSyncUsage(normalizePath(request.url), request, () =>
+    runPublicCodeTiming(request, response, () => handleTimedRequest(request, response)));
 }
 
 async function handleTimedRequest(request, response) {
@@ -36142,6 +36167,7 @@ async function handleTimedRequest(request, response) {
   } finally {
     try {
       await finishAccountRequest(response);
+      await finishSyncUsage(request, response, endArguments?.[0], databaseURL);
     } finally {
       // Finish storage work before the response completes. Besides avoiding a
       // false busy result on an immediate next request, this keeps serverless

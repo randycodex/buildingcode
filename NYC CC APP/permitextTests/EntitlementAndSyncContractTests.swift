@@ -3420,7 +3420,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         let body = source[foreground.upperBound..<nextMethod.lowerBound]
         XCTAssertTrue(body.contains("currentEntitlementSource.isAppleManagedSubscription && !isStoreKitBusy"))
         let refresh = try XCTUnwrap(body.range(of: "await refreshStoreKitEntitlements()"))
-        let throttle = try XCTUnwrap(body.range(of: "if let lastForegroundAccountSyncAt"))
+        let throttle = try XCTUnwrap(body.range(of: "recordSyncActivity(returning: true)"))
         XCTAssertLessThan(refresh.lowerBound, throttle.lowerBound)
     }
 

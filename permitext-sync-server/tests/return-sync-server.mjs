@@ -30,17 +30,22 @@ for(const kind of ['file','postgres']) {
 
 const start=source.indexOf('async function handleProjectArtifactCheckpoint(');
 const handler=source.slice(start,source.indexOf('\n}',start)+2);
-for(const scenario of ['allowed','unauthenticated','foreign-project','invalid-cursor','legacy']) {
+for(const scenario of ['activity','paused','revoked','allowed','unauthenticated','foreign-project','invalid-cursor','legacy']) {
   const reads=[];
   const c=vm.createContext({
-    authenticatedResearchBody:async()=>scenario==='unauthenticated'?null:{userID:'u',body:{projectIDs:['p'],
+    syncSeconds:()=>scenario==='paused'?0:90,
+    recordCheck:changed=>assert.equal(!!changed,scenario==='revoked'),
+    authenticatedResearchBody:async()=>scenario==='unauthenticated'?null:{userID:'u',body:{projectIDs:['p'],activitySync:['activity','paused','revoked'].includes(scenario),knownRevisions:{projects:{p:2}},
       ...(scenario==='legacy'?{}:{includeContentChanges:true,sinceEventID:scenario==='invalid-cursor'?-1:3})}},
-    projectAccessForUser:async userID=>{assert.equal(userID,'u');return scenario==='foreign-project'?null:{projectID:'p',storageOwnerUserID:'owner',permissions:['view']};},
+    projectAccessForUser:async userID=>{assert.equal(userID,'u');return ['foreign-project','revoked'].includes(scenario)?null:{projectID:'p',storageOwnerUserID:'owner',permissions:['view']};},
     organizationPermissions:{projectView:'view'},
     storedArtifactRevisionState:async(userID,options)=>{reads.push(['artifacts',userID]);assert.deepEqual(Array.from(options.projectIDs),['p']);return {storageOwnerUserID:userID,projects:[{projectID:'p',revision:2}]};},
     storeAdapter:async()=>({contentChangeVersions:async(userID,cursor)=>{reads.push(['content',userID,cursor]);return {latestEventID:8,records:[]};}}),
     sendJSON:(res,status,body)=>Object.assign(res,{status,body}),sendError:(res,status)=>Object.assign(res,{status})});
   vm.runInContext(handler,c);const response={};await c.handleProjectArtifactCheckpoint({},response);
+  if(scenario==='paused'){assert.equal(response.body.activitySyncPaused,true);assert.deepEqual(reads,[]);}
+  if(scenario==='revoked'){assert.deepEqual(Array.from(response.body.unavailableProjectIDs),['p']);assert.equal(response.body.projects.length,0);assert.deepEqual(reads,[['content','u',3]]);}
+  if(scenario==='activity')assert.deepEqual(Array.from(response.body.unavailableProjectIDs),[]);
   if(scenario==='allowed'){assert.equal(response.status,200);assert.deepEqual(reads,[['artifacts','owner'],['content','u',3]]);assert.equal(response.body.contentChanges.latestEventID,8);}
   if(scenario==='legacy'){assert.equal(response.status,200);assert.equal(response.body.contentChanges,undefined);assert.deepEqual(reads,[['artifacts','owner']]);}
   if(scenario==='invalid-cursor'){assert.equal(response.status,400);assert.deepEqual(reads,[]);}
