@@ -6600,6 +6600,80 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testSignOutConfirmsAndShowsSignedOutWelcome() throws {
+#if !DEBUG
+        throw XCTSkip("Sign-out acceptance uses an isolated test account.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--native-access-flow-fixture", "--native-access-free"]
+        app.launch()
+        let signOut = try openSignOutConfirmation(in: app)
+        let confirmation = app.alerts["Sign out of Per Codes?"]
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(signOut.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertFalse(app.staticTexts["You’re signed out"].exists)
+
+        signOut.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 10))
+        confirmation.buttons["Sign Out"].tap()
+        let signIn = app.buttons["signed-out-sign-in"]
+        XCTAssertTrue(signIn.wait(for: \.isHittable, toEqual: true, timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["You’re signed out"].isHittable)
+        XCTAssertFalse(app.buttons["account-close"].exists)
+        let browse = app.buttons["Browse codes"]
+        let create = app.buttons["Create account"]
+        XCTAssertLessThan(signIn.frame.midY, browse.frame.midY)
+        XCTAssertLessThan(signIn.frame.midY, create.frame.midY)
+        keepScreenshot(named: "Signed-out welcome", from: app)
+
+        for mode in ["Sign in", "Create account"] {
+            (mode == "Sign in" ? signIn : create).tap()
+            let sheet = app.navigationBars[mode]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+            sheet.buttons["Close"].tap()
+            XCTAssertTrue(signIn.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        }
+        browse.tap()
+        XCTAssertTrue(app.staticTexts["screen-title-Chapters"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["main-tab-saved"].exists)
+#endif
+    }
+
+    func testSignOutWarnsAboutUnsyncedWork() throws {
+#if !DEBUG
+        throw XCTSkip("Unsynced sign-out acceptance uses an isolated test account.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--native-access-flow-fixture", "--native-access-free",
+                               "--native-unsynced-sign-out-fixture"]
+        app.launch()
+        _ = try openSignOutConfirmation(in: app)
+        let confirmation = app.alerts["Sign out of Per Codes?"]
+        let warning = confirmation.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                        "waiting to sync", "when you sign back in to this account")
+        ).firstMatch
+        XCTAssertTrue(warning.exists, confirmation.debugDescription)
+        confirmation.buttons["Sign Out Anyway"].tap()
+        XCTAssertTrue(app.buttons["signed-out-sign-in"].wait(for: \.isHittable, toEqual: true, timeout: 15))
+#endif
+    }
+
+    private func openSignOutConfirmation(in app: XCUIApplication) throws -> XCUIElement {
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 45), launchFailureDescription(in: app))
+        account.tap()
+        XCTAssertTrue(app.buttons["account-close"].waitForExistence(timeout: 10))
+        let signOut = app.buttons["account-sign-out"]
+        reveal(signOut, in: app, swipingDown: true)
+        XCTAssertTrue(signOut.isHittable, app.debugDescription)
+        signOut.tap()
+        XCTAssertTrue(app.alerts["Sign out of Per Codes?"].waitForExistence(timeout: 10))
+        return signOut
+    }
+
     func testSectionLinkBypassesFirstUseWelcome() throws {
 #if !DEBUG
         throw XCTSkip("First-use routing uses the isolated guest fixture.")

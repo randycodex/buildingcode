@@ -497,11 +497,13 @@ struct PermitextApp: App {
                 guard runsNormalLifecycle || PermitextFirstUseGate.isDebugPresentationForced() else { return }
                 if let link = SharedReaderLink(url: url) {
                     openedExternalDestination = true
+                    library.dismissSignedOutWelcome()
                     sharedReaderLink = link
                     return
                 }
                 if let report = SavedProjectReportLink(url: url) {
                     openedExternalDestination = true
+                    library.dismissSignedOutWelcome()
                     savedReportLink = report
                     return
                 }
@@ -509,6 +511,7 @@ struct PermitextApp: App {
                     (PermitextReleaseSurfaceVisibility.firmCollaboration &&
                      CodeLibraryViewModel.organizationInvitationToken(from: url) != nil) {
                     openedExternalDestination = true
+                    library.dismissSignedOutWelcome()
                 }
                 Task {
                     if await library.handleClerkOpenURL(url, clerk: clerk) { return }
@@ -777,6 +780,14 @@ private struct Phase3EntitledResearchConfiguration {
             let repository = try UserDataStore(
                 databaseURL: testDirectory.appendingPathComponent("user_data.sqlite")
             )
+            let keepsUnsyncedWork = ProcessInfo.processInfo.arguments.contains("--native-unsynced-sign-out-fixture")
+            if keepsUnsyncedWork {
+                _ = try repository.createFolder(
+                    name: "Unsynced Project", address: "", description: "",
+                    structuredFacts: [], colorHex: CodeFolder.defaultColorHex,
+                    folderType: .project, codeVersion: "2022 CONSTRUCTION CODES"
+                )
+            }
             let localTransport = LocalPermitextBackendTransport(
                 phase3ResearchFixtureEnabled: true,
                 phase3ResearchFailureCode: ProcessInfo.processInfo.arguments.contains("--research-verification-failure-fixture")
@@ -844,7 +855,8 @@ private struct Phase3EntitledResearchConfiguration {
                 lifetimeGrantLookupClient: LocalLifetimeGrantLookupClient(defaults: defaults),
                 accountBackendClient: PermitextBackendClient(transport: transport),
                 syncBackend: ProcessInfo.processInfo.arguments.contains("--native-entitlement-delayed-fixture")
-                    ? NativeDelayedEntitlementBackend() : NoOpUserContentSyncBackend(),
+                    ? NativeDelayedEntitlementBackend()
+                    : NoOpUserContentSyncBackend(pushError: keepsUnsyncedWork ? URLError(.notConnectedToInternet) : nil),
                 loadsPersistedAccount: false,
                 initialSignedInAccount: ProcessInfo.processInfo.arguments.contains("--native-access-guest") ? nil : account,
                 privateCacheDirectoryURL: testDirectory.appendingPathComponent("research-cache", isDirectory: true)
@@ -1920,12 +1932,21 @@ private struct PermitextRootNavigation: View {
     }
 
     var body: some View {
+        let signedOut = library.signedInAccount == nil && library.showsSignedOutWelcome
         Group {
-            if presentsWelcome {
+            if signedOut || presentsWelcome {
                 PermitextWelcomeView(
+                    signedOut: signedOut,
                     accountMessage: library.accountAuthenticationMessage,
                     isAccountBusy: library.isAccountBusy,
-                    onBrowse: completeFirstUse,
+                    onBrowse: {
+                        if signedOut {
+                            library.dismissSignedOutWelcome()
+                            library.selectedTab = .browse
+                        } else {
+                            completeFirstUse()
+                        }
+                    },
                     onAuthenticate: { createsAccount in
                         library.requestClerkAuthentication(createAccount: createsAccount)
                     }
@@ -1936,7 +1957,9 @@ private struct PermitextRootNavigation: View {
         }
         .onAppear { library.recordStartupRootAppeared() }
         .onChange(of: library.signedInAccount?.appUserID, initial: true) { _, userID in
-            if offersFirstUseExperience, userID != nil { completeFirstUse() }
+            guard userID != nil else { return }
+            library.dismissSignedOutWelcome()
+            if offersFirstUseExperience { completeFirstUse() }
         }
     }
 
@@ -2135,6 +2158,7 @@ private struct SavedRemovalUndoBar: View {
 
 private struct PermitextWelcomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let signedOut: Bool
     let accountMessage: String?
     let isAccountBusy: Bool
     let onBrowse: () -> Void
@@ -2148,11 +2172,13 @@ private struct PermitextWelcomeView: View {
                         .font(.headline)
                     Spacer(minLength: 0)
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Find the section you need.")
+                        Text(signedOut ? "You’re signed out" : "Find the section you need.")
                             .font(.largeTitle.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
-                        Text("Browse chapters, search, and follow references as you read.")
-                            .foregroundStyle(.secondary)
+                        if !signedOut {
+                            Text("Browse chapters, search, and follow references as you read.")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Spacer(minLength: 0)
                     VStack(spacing: 8) {
@@ -2165,14 +2191,17 @@ private struct PermitextWelcomeView: View {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        Button(action: onBrowse) {
-                            Text("Browse codes")
+                        Button {
+                            if signedOut { onAuthenticate(false) }
+                            else { onBrowse() }
+                        } label: {
+                            Text(signedOut ? "Sign in" : "Browse codes")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .foregroundStyle(Color(uiColor: .systemBackground))
                                 .background(Color.primary, in: RoundedRectangle(cornerRadius: 16))
                         }
-                        .accessibilityIdentifier("first-use-browse")
+                        .accessibilityIdentifier(signedOut ? "signed-out-sign-in" : "first-use-browse")
                         let layout = dynamicTypeSize.isAccessibilitySize
                             ? AnyLayout(VStackLayout(spacing: 4))
                             : AnyLayout(HStackLayout(spacing: 20))
@@ -2187,12 +2216,15 @@ private struct PermitextWelcomeView: View {
             }
         }
         .background(Color(uiColor: .systemBackground).ignoresSafeArea())
-        .accessibilityIdentifier("first-use-welcome")
+        .accessibilityIdentifier(signedOut ? "signed-out-welcome" : "first-use-welcome")
     }
 
     @ViewBuilder private var accountActions: some View {
-        Button { onAuthenticate(false) } label: {
-            Text("Sign in")
+        Button {
+            if signedOut { onBrowse() }
+            else { onAuthenticate(false) }
+        } label: {
+            Text(signedOut ? "Browse codes" : "Sign in")
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         Button { onAuthenticate(true) } label: {

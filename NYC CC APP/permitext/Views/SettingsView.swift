@@ -84,6 +84,9 @@ struct PermitextAccountEntryView: View {
         .onChange(of: library.accountAuthenticationCompletionID) { _, completionID in
             if completionID != nil { dismiss() }
         }
+        .onChange(of: library.showsSignedOutWelcome) { _, showsWelcome in
+            if showsWelcome { dismiss() }
+        }
     }
     private var welcomeContent: some View {
         VStack(spacing: 0) {
@@ -248,7 +251,7 @@ struct SettingsView: View {
     @State private var deletionClerkSessionID: String?
     @State private var accountDeletionOperationInProgress = false
     @StateObject private var deletionVerification = AccountDeletionVerificationModel()
-    @State private var showsSignOutWarning = false
+    @State private var showsSignOutConfirmation = false
     @State private var showsSyncOfflineAlert = false
     @State private var didScrollToInitialSection = false
     @State private var pendingSyncConflictResolution: PendingSyncConflictResolution?
@@ -862,11 +865,7 @@ struct SettingsView: View {
                     }
 
                     Button {
-                        if library.requiresSignOutConfirmation {
-                            showsSignOutWarning = true
-                        } else {
-                            signOut()
-                        }
+                        showsSignOutConfirmation = true
                     } label: {
                         Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
                             .font(.subheadline.weight(.semibold))
@@ -879,13 +878,19 @@ struct SettingsView: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .popover(
-                        isPresented: $showsSignOutWarning,
-                        attachmentAnchor: .rect(.bounds),
-                        arrowEdge: .bottom
-                    ) {
-                        signOutWarningPopover
-                            .presentationCompactAdaptation(.popover)
+                    .accessibilityIdentifier("account-sign-out")
+                    .disabled(library.isAccountBusy || library.isStoreKitBusy)
+                    .alert("Sign out of Per Codes?", isPresented: $showsSignOutConfirmation) {
+                        Button("Cancel", role: .cancel) {}
+                        if !library.userContentSyncConflicts.isEmpty {
+                            // The conflict review is already visible in this account section.
+                            Button("Review Conflicts") {}
+                        }
+                        Button(library.hasUnresolvedWorkBeforeSignOut ? "Sign Out Anyway" : "Sign Out", role: .destructive) {
+                            signOut()
+                        }
+                    } message: {
+                        Text(signOutConfirmationMessage)
                     }
 
                     Text("Signing out keeps your account and saved work. It does not cancel a subscription.")
@@ -1663,51 +1668,20 @@ struct SettingsView: View {
         }
     }
 
-    private var signOutWarningPopover: some View {
+    private var signOutConfirmationMessage: String {
+        guard library.hasUnresolvedWorkBeforeSignOut else {
+            return "You can still browse codes as a guest."
+        }
+
         let pendingCount = library.pendingUserContentSyncCount
         let conflictCount = library.userContentSyncConflicts.count
         let pendingText = pendingCount == 1 ? "1 local change is waiting to sync" : "\(pendingCount) local changes are waiting to sync"
         let conflictText = conflictCount == 1 ? "1 conflict needs review" : "\(conflictCount) conflicts need review"
-        let detail: String
-        if pendingCount > 0, conflictCount > 0 {
-            detail = "\(pendingText), and \(conflictText)."
-        } else if pendingCount > 0 {
-            detail = "\(pendingText)."
-        } else {
-            detail = "\(conflictText)."
-        }
+        let detail = pendingCount > 0 && conflictCount > 0
+            ? "\(pendingText), and \(conflictText)."
+            : (pendingCount > 0 ? "\(pendingText)." : "\(conflictText).")
 
-        return VStack(alignment: .leading, spacing: 18) {
-            Text("Sign out before syncing?")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.primary)
-
-            Text("\(detail) Your work remains on this iPhone under this account and reappears when this same account signs in again. It will not be shown to another account.")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if conflictCount > 0 {
-                Button("Review Conflicts") {
-                    showsSignOutWarning = false
-                }
-                .buttonStyle(.borderedProminent)
-            }
-
-            Button("Sign Out Anyway", role: .destructive) {
-                showsSignOutWarning = false
-                signOut()
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
-
-            Button("Cancel", role: .cancel) {
-                showsSignOutWarning = false
-            }
-            .buttonStyle(.plain)
-        }
-        .frame(width: 320, alignment: .leading)
-        .padding(24)
+        return "\(detail) Your work stays on this iPhone and reappears when you sign back in to this account."
     }
 
     private func signOut() {

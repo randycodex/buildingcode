@@ -314,6 +314,7 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
     @Published private(set) var isAccountBusy = false
+    @Published private(set) var showsSignedOutWelcome = false
     @Published private(set) var accountAuthenticationMessage: String?
     @Published private(set) var accountAuthenticationCompletionID: UUID?
     @Published var isClerkAuthenticationPresented = false
@@ -6396,6 +6397,8 @@ final class CodeLibraryViewModel: ObservableObject {
         isClerkAuthenticationPresented = false
         clerkAuthenticationPresentationOwnerID = nil
         isResumingClerkAuthenticationCallback = false
+        accountAuthenticationMessage = nil
+        showsSignedOutWelcome = signedInAccount != nil
         completeLocalSignOut()
 
         isAccountBusy = true
@@ -6417,6 +6420,10 @@ final class CodeLibraryViewModel: ObservableObject {
                 }
             }
         }
+    }
+
+    func dismissSignedOutWelcome() {
+        if showsSignedOutWelcome { showsSignedOutWelcome = false }
     }
 
     func signOut() {
@@ -6454,7 +6461,7 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    var requiresSignOutConfirmation: Bool {
+    var hasUnresolvedWorkBeforeSignOut: Bool {
         pendingUserContentSyncCount > 0 || !userContentSyncConflicts.isEmpty
     }
 

@@ -146,6 +146,7 @@ protocol UserContentSyncBackend {
 
 struct NoOpUserContentSyncBackend: UserContentSyncBackend {
     let name = "noop"
+    var pushError: URLError? = nil
 
     func preview(items: [SyncQueueItem]) throws -> UserContentSyncPreviewReport {
         UserContentSyncPreviewReport(
@@ -156,6 +157,7 @@ struct NoOpUserContentSyncBackend: UserContentSyncBackend {
     }
 
     func push(batch: UserContentSyncBatch, account: SignedInAccount) async throws -> UserContentSyncPushReport {
+        if let pushError { throw pushError }
         let serverBatch = try ServerUserContentBatch(account: account, syncQueueItems: batch.items)
         return UserContentSyncPushReport(
             attemptedCount: batch.items.count,
