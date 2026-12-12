@@ -225,6 +225,7 @@ struct PermitextApp: App {
     @StateObject private var library: CodeLibraryViewModel
     @State private var sharedReaderLink: SharedReaderLink?
     @State private var savedReportLink: SavedProjectReportLink?
+    @State private var openedExternalDestination = false
     @Environment(\.scenePhase) private var scenePhase
     private let offersFirstUseExperience: Bool
     private let clerk: Clerk?
@@ -353,7 +354,10 @@ struct PermitextApp: App {
                         NativeDelayedEntitlementHarness()
                     } else if ProcessInfo.processInfo.arguments.contains("--native-access-flow-fixture") {
                         if library.isInitialContentLoaded {
-                            PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience)
+                            PermitextRootNavigation(
+                                offersFirstUseExperience: PermitextFirstUseGate.isDebugPresentationForced() && !openedExternalDestination,
+                                firstUseDefaults: phase3ResearchConfiguration.defaults
+                            )
                                 .task { await library.performStartupAccountSyncIfNeeded() }
                         } else {
                             AppLaunchLoadingView(progress: library.initialLoadProgress, message: "Loading code library...")
@@ -386,7 +390,7 @@ struct PermitextApp: App {
                 } else if let snapshotConfiguration = NativeReaderPhase9SnapshotConfiguration.active {
                     NativeReaderPhase9SnapshotHarness(configuration: snapshotConfiguration)
                 } else if library.isInitialContentLoaded {
-                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience)
+                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience && !openedExternalDestination)
                 } else {
                     AppLaunchLoadingView(
                         progress: library.initialLoadProgress,
@@ -395,7 +399,7 @@ struct PermitextApp: App {
                 }
 #else
                 if library.isInitialContentLoaded {
-                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience)
+                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience && !openedExternalDestination)
                 } else {
                     AppLaunchLoadingView(
                         progress: library.initialLoadProgress,
@@ -490,14 +494,21 @@ struct PermitextApp: App {
                 os_log(.info, log: AppSignpost.memory, "memoryWarningHandled")
             }
             .onOpenURL { url in
-                guard runsNormalLifecycle else { return }
+                guard runsNormalLifecycle || PermitextFirstUseGate.isDebugPresentationForced() else { return }
                 if let link = SharedReaderLink(url: url) {
+                    openedExternalDestination = true
                     sharedReaderLink = link
                     return
                 }
                 if let report = SavedProjectReportLink(url: url) {
+                    openedExternalDestination = true
                     savedReportLink = report
                     return
+                }
+                if CodeLibraryViewModel.deepLinkedSectionID(from: url) != nil ||
+                    (PermitextReleaseSurfaceVisibility.firmCollaboration &&
+                     CodeLibraryViewModel.organizationInvitationToken(from: url) != nil) {
+                    openedExternalDestination = true
                 }
                 Task {
                     if await library.handleClerkOpenURL(url, clerk: clerk) { return }
@@ -1725,6 +1736,21 @@ struct PermitextClerkAuthenticationPresentation: ViewModifier {
                         PermitextClerkAuthenticationView(createsAccount: library.clerkCreatesAccount)
                             .environment(clerk)
                     }
+                } else {
+                    NavigationStack {
+                        ContentUnavailableView(
+                            "Account access unavailable",
+                            systemImage: "person.crop.circle.badge.exclamationmark",
+                            description: Text("Try again later. You can still browse codes.")
+                        )
+                        .navigationTitle(library.clerkCreatesAccount ? "Create account" : "Sign in")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Close") { library.isClerkAuthenticationPresented = false }
+                            }
+                        }
+                    }
                 }
             }
             .environment(\.clerkTheme, authenticationTheme)
@@ -1875,28 +1901,49 @@ enum PermitextFirstUseGate {
 }
 
 private struct PermitextRootNavigation: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @EnvironmentObject private var library: CodeLibraryViewModel
+    @State private var completedFirstUse = false
     let offersFirstUseExperience: Bool
+    var firstUseDefaults: UserDefaults = .standard
+
+    private var presentsWelcome: Bool {
+        library.signedInAccount == nil &&
+            !completedFirstUse &&
+            PermitextFirstUseGate.canPresent(
+                wasOffered: offersFirstUseExperience,
+                completedVersion: firstUseDefaults.integer(forKey: PermitextFirstUseGate.completionVersionKey),
+                selectedTab: library.selectedTab,
+                pendingDeepLinkedSectionID: library.pendingDeepLinkedSectionID,
+                pendingInvitationToken: library.pendingOrganizationInvitationToken,
+                pendingResearchSelectionCount: library.pendingResearchSelections.count
+            )
+    }
 
     var body: some View {
         Group {
-            switch layoutMode {
-            case .compactTabs, .regularPreparedTabs:
+            if presentsWelcome {
+                PermitextWelcomeView(
+                    accountMessage: library.accountAuthenticationMessage,
+                    isAccountBusy: library.isAccountBusy,
+                    onBrowse: completeFirstUse,
+                    onAuthenticate: { createsAccount in
+                        library.requestClerkAuthentication(createAccount: createsAccount)
+                    }
+                )
+            } else {
                 PermitextTabNavigation()
             }
         }
         .onAppear { library.recordStartupRootAppeared() }
+        .onChange(of: library.signedInAccount?.appUserID, initial: true) { _, userID in
+            if offersFirstUseExperience, userID != nil { completeFirstUse() }
+        }
     }
 
-    private var layoutMode: PermitextRootLayoutMode {
-        horizontalSizeClass == .regular ? .regularPreparedTabs : .compactTabs
+    private func completeFirstUse() {
+        PermitextFirstUseGate.complete(defaults: firstUseDefaults)
+        completedFirstUse = true
     }
-}
-
-private enum PermitextRootLayoutMode {
-    case compactTabs
-    case regularPreparedTabs
 }
 
 private struct PermitextTabNavigation: View {
@@ -2086,46 +2133,72 @@ private struct SavedRemovalUndoBar: View {
     }
 }
 
-private enum FirstUseDestination {
-    case reader
-    case account
-    case citation(sectionID: Int64, codeVersion: String?)
-}
-
-private struct PermitextFirstUseSheet: View {
-    let onContinue: (FirstUseDestination) -> Void
+private struct PermitextWelcomeView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let accountMessage: String?
+    let isAccountBusy: Bool
+    let onBrowse: () -> Void
+    let onAuthenticate: (Bool) -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("per codes")
-                    .font(.system(size: 38, weight: .semibold))
-                    .foregroundStyle(.primary)
-                Text("Explore NYC construction codes and read the enacted text.")
-                    .font(.title2.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Browse codes, follow references, and search. No account needed.")
-                    .foregroundStyle(.secondary)
-                Button { onContinue(.reader) } label: {
-                    Text("Explore per codes")
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    Text("per codes")
                         .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
-                        .background(Color.primary, in: Capsule())
+                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Find the section you need.")
+                            .font(.largeTitle.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Browse chapters, search, and follow references as you read.")
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    VStack(spacing: 8) {
+                        if let accountMessage {
+                            HStack(spacing: 8) {
+                                if isAccountBusy { ProgressView() }
+                                Text(accountMessage)
+                            }
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Button(action: onBrowse) {
+                            Text("Browse codes")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .foregroundStyle(Color(uiColor: .systemBackground))
+                                .background(Color.primary, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        .accessibilityIdentifier("first-use-browse")
+                        let layout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(spacing: 4))
+                            : AnyLayout(HStackLayout(spacing: 20))
+                        layout { accountActions }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isAccountBusy)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phase5-first-use-explore")
-                Button("Sign in") { onContinue(.account) }
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("phase5-first-use-sign-in")
+                .padding(24)
+                .frame(maxWidth: 440, minHeight: geometry.size.height)
+                .frame(maxWidth: .infinity)
             }
-            .padding(24)
         }
-        .background(CodeAppBackdrop(accent: Color.appChrome).ignoresSafeArea())
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .accessibilityIdentifier("phase5-first-use-sheet")
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .accessibilityIdentifier("first-use-welcome")
+    }
+
+    @ViewBuilder private var accountActions: some View {
+        Button { onAuthenticate(false) } label: {
+            Text("Sign in")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        Button { onAuthenticate(true) } label: {
+            Text("Create account")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
     }
 }
 

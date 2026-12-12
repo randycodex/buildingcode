@@ -6545,20 +6545,35 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
-    func testFirstAndReturningGuestOpenDirectlyInReader() throws {
+    func testFirstUseWelcomeOffersAccountActionsAndReturningGuestOpensReader() throws {
 #if !DEBUG
         throw XCTSkip("Guest launch acceptance uses the isolated Debug fixture.")
 #else
         let app = XCUIApplication()
         app.launchArguments = isolatedGuestArguments + ["--phase5-first-use-fixture"]
         app.launch()
+        let browse = app.buttons["first-use-browse"]
+        XCTAssertTrue(browse.waitForExistence(timeout: 45), launchFailureDescription(in: app))
+        XCTAssertEqual(browse.label, "Browse codes")
+        XCTAssertTrue(app.staticTexts["Find the section you need."].isHittable)
+        XCTAssertFalse(app.staticTexts["screen-title-Chapters"].exists)
+        keepScreenshot(named: "First-use welcome", from: app)
+        for mode in ["Sign in", "Create account"] {
+            app.buttons[mode].tap()
+            let accountSheet = app.navigationBars[mode]
+            XCTAssertTrue(accountSheet.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(app.staticTexts["Account access unavailable"].isHittable)
+            accountSheet.buttons["Close"].tap()
+            XCTAssertTrue(browse.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        }
+        browse.tap()
 
         func assertGuestReader() {
             let chapters = app.staticTexts["screen-title-Chapters"]
             XCTAssertTrue(chapters.waitForExistence(timeout: 45), launchFailureDescription(in: app))
             XCTAssertTrue(app.buttons["main-tab-reader"].isSelected)
             XCTAssertTrue(app.buttons["Open Account"].isHittable)
-            XCTAssertFalse(element(in: app, identifier: "phase5-first-use-sheet").exists)
+            XCTAssertFalse(browse.exists)
         }
 
         assertGuestReader()
@@ -6574,7 +6589,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(rightReader.isSelected)
         app.terminate()
 
-        app.launchArguments = isolatedGuestArguments + ["--native-resume-guest-fixture"]
+        app.launchArguments += ["--native-resume-guest-fixture"]
         app.launch()
         assertGuestReader()
         XCTAssertTrue(leftReader.wait(for: \.isSelected, toEqual: true, timeout: 10))
@@ -6582,6 +6597,24 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.scrollViews["reader-chapter-browser-primary"].isHittable)
         app.buttons["main-tab-search"].tap()
         XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
+#endif
+    }
+
+    func testSectionLinkBypassesFirstUseWelcome() throws {
+#if !DEBUG
+        throw XCTSkip("First-use routing uses the isolated guest fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = isolatedGuestArguments + ["--phase5-first-use-fixture"]
+        let confirm = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if confirm.exists { confirm.tap() }
+        app.open(try XCTUnwrap(URL(string: "percodes-reader://per.codes/open/section/nyc-building-code-2022/chapter/1/administration?ref=2#101.2")))
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let keep = app.buttons["Keep Reading"]
+        if keep.waitForExistence(timeout: 3) { keep.tap() }
+        let heading = passageHeading(for: "101.2", in: app)
+        XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 45), app.debugDescription)
+        XCTAssertFalse(app.buttons["first-use-browse"].exists)
 #endif
     }
 
