@@ -538,24 +538,31 @@ struct SettingsView: View {
             CodeEyebrow(text: "Plan", accent: settingsChromeColor)
                 .accessibilityIdentifier("settings-plan-heading")
 
-            if library.defersEntitlementPresentation {
-                NativeEntitlementStatusView()
-            } else {
-              VStack(alignment: .leading, spacing: 8) {
-                Label(currentPlanTitle, systemImage: "checkmark.circle.fill")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-
-                Text(planSummaryText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("Billing: \(library.planBillingLabel)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+            if let plan = verifiedSettingsPlan ?? library.lastSettingsPlanSummary {
+                VStack(alignment: .leading, spacing: 8) {
+                    if library.defersEntitlementPresentation {
+                        Text("Last verified plan")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if library.defersEntitlementPresentation {
+                        Text(plan.title).font(.headline)
+                    } else {
+                        Label(plan.title, systemImage: "checkmark.circle.fill").font(.headline)
+                    }
+                    Text(plan.details)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Billing: \(plan.billing)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
+            if library.defersEntitlementPresentation &&
+                (library.lastSettingsPlanSummary == nil || library.initialEntitlementPresentation == .unavailable) {
+                NativeEntitlementStatusView(showsProgress: false)
             }
 
             if library.currentPlan == .free && !library.defersEntitlementPresentation {
@@ -714,9 +721,17 @@ struct SettingsView: View {
             #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: verifiedSettingsPlan, initial: true) { _, summary in
+            if let summary { library.rememberSettingsPlan(summary) }
+        }
         .task {
             await library.refreshStoreKitEntitlements()
         }
+    }
+
+    private var verifiedSettingsPlan: SettingsPlanSummary? {
+        guard !library.defersEntitlementPresentation else { return nil }
+        return SettingsPlanSummary(title: currentPlanTitle, details: planSummaryText, billing: library.planBillingLabel)
     }
 
     private var researchTurnPurchaseSection: some View {
@@ -839,6 +854,7 @@ struct SettingsView: View {
             } else if let account = library.signedInAccount {
                 VStack(spacing: 10) {
                     SharedAccountProfileView()
+                        .id(library.privateSessionID)
 
                     if clerk != nil, account.authProvider != .clerk {
                         Button {
@@ -2229,8 +2245,7 @@ private struct AccountOperationFeedback: View {
 
 private struct SharedAccountProfileView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
-    @State private var profile: AccountProfile?
-    @State private var isEditing = false
+    @State private var draftProfile: AccountProfile?
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -2244,8 +2259,8 @@ private struct SharedAccountProfileView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let profile {
-                if isEditing {
+            if let profile = draftProfile ?? library.settingsAccountProfile {
+                if draftProfile != nil {
                     TextField("Name", text: textBinding(\.displayName))
                         .textContentType(.name)
                     Text(profile.email ?? "Email unavailable").foregroundStyle(.secondary)
@@ -2256,11 +2271,11 @@ private struct SharedAccountProfileView: View {
                         TextField("Describe your role", text: textBinding(\.professionalRoleOther))
                     }
                     Toggle("Product updates, tips, and announcements", isOn: Binding(
-                        get: { self.profile?.productEmailOptIn ?? false },
-                        set: { self.profile?.productEmailOptIn = $0 }
+                        get: { draftProfile?.productEmailOptIn ?? false },
+                        set: { draftProfile?.productEmailOptIn = $0 }
                     ))
                     HStack {
-                        Button("Cancel") { isEditing = false; Task { await load() } }
+                        Button("Cancel") { draftProfile = nil }
                         Spacer()
                         Button(isSaving ? "Saving…" : "Save changes") { Task { await save() } }
                             .disabled((profile.displayName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -2273,43 +2288,48 @@ private struct SharedAccountProfileView: View {
                         Text(role == "other" ? (profile.professionalRoleOther ?? "Other") : (roles.first { $0.0 == role }?.1 ?? role))
                             .foregroundStyle(.secondary)
                     }
-                    Button("Edit profile") { isEditing = true }
+                    Button("Edit profile") { draftProfile = profile }
                 }
                 if profile.policiesAccepted {
                     Text("Terms and Privacy Policy accepted.").font(.footnote).foregroundStyle(.secondary)
                 }
-            } else if errorMessage == nil {
-                ProgressView("Loading profile")
+            } else {
+                Text(library.signedInAccount?.displayName ?? "Your profile").font(.headline)
+                Text(library.signedInAccount?.email ?? "Email unavailable").foregroundStyle(.secondary)
             }
             if let errorMessage {
                 Text(errorMessage).font(.footnote).foregroundStyle(.red)
-                if profile == nil { Button("Retry") { Task { await load() } } }
+                if library.settingsAccountProfile == nil { Button("Retry") { Task { await load() } } }
             }
         }
         .disabled(isSaving)
-        .task(id: library.signedInAccount?.appUserID) { profile = nil; await load() }
+        .task { await load() }
     }
 
     private func textBinding(_ keyPath: WritableKeyPath<AccountProfile, String?>) -> Binding<String> {
-        Binding(get: { profile?[keyPath: keyPath] ?? "" }, set: { profile?[keyPath: keyPath] = $0 })
+        Binding(get: { draftProfile?[keyPath: keyPath] ?? "" }, set: { draftProfile?[keyPath: keyPath] = $0 })
     }
 
     private func load() async {
         errorMessage = nil
-        do { profile = try await library.readAccountProfile() }
+        do { try await library.refreshSettingsAccountProfile() }
         catch is CancellationError { }
-        catch { errorMessage = error.localizedDescription }
+        catch {
+            if library.settingsAccountProfile == nil, draftProfile == nil {
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 
     private func save() async {
-        guard var profile else { return }
+        guard var profile = draftProfile else { return }
         isSaving = true
         errorMessage = nil
         defer { isSaving = false }
         if profile.professionalRole != "other" { profile.professionalRoleOther = "" }
         do {
             try await library.saveAccountProfile(profile)
-            isEditing = false
+            draftProfile = nil
             await load()
         } catch is CancellationError { }
         catch { errorMessage = error.localizedDescription }

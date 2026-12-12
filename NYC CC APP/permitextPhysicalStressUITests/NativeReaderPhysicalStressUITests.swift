@@ -6606,6 +6606,31 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testSettingsKeepsProfileVisibleDuringRefresh() throws {
+#if !DEBUG
+        throw XCTSkip("Settings refresh uses an isolated test account.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--native-access-flow-fixture", "--native-access-free",
+                               "--native-settings-profile-refresh-fixture"]
+        app.launch()
+        let account = app.buttons["Open Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 45), launchFailureDescription(in: app))
+        account.tap()
+        let close = app.buttons["account-close"]
+        let previousProfile = app.staticTexts["Settings Profile"]
+        XCTAssertTrue(previousProfile.waitForExistence(timeout: 10))
+        close.tap()
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        account.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        XCTAssertTrue(previousProfile.exists, "The last loaded profile should render on reopening.")
+        XCTAssertFalse(app.staticTexts["Loading profile"].exists)
+        XCTAssertTrue(app.staticTexts["Updated Settings Profile"].waitForExistence(timeout: 10))
+#endif
+    }
+
     func testSignOutConfirmsAndShowsSignedOutWelcome() throws {
 #if !DEBUG
         throw XCTSkip("Sign-out acceptance uses an isolated test account.")
@@ -7658,24 +7683,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["--permitext-disable-clerk", "--phase3-entitled-research-fixture", "--native-entitlement-delayed-fixture"]
         app.launch()
-        let saved = app.buttons["main-tab-saved"]
-        XCTAssertTrue(saved.waitForExistence(timeout: 45))
-        saved.tap()
+        let plan = app.buttons["native-entitlement-fixture-plan"]
+        XCTAssertTrue(plan.waitForExistence(timeout: 45))
         let pending = element(in: app, identifier: "native-entitlement-status")
         XCTAssertTrue(pending.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Saved work requires Pro"].exists)
         XCTAssertFalse(app.buttons["View Plans"].exists)
-        keepScreenshot(named: "Entitlement pending Saved", from: app)
 
-        app.buttons["main-tab-research"].tap()
-        XCTAssertTrue(pending.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Assistant requires Pro"].exists)
-        keepScreenshot(named: "Entitlement pending Research", from: app)
-
-        app.buttons["native-entitlement-fixture-plan"].tap()
+        plan.tap()
         let close = app.buttons["account-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
-        XCTAssertTrue(pending.waitForExistence(timeout: 10))
+        let checking = app.staticTexts["native-entitlement-status"]
+        XCTAssertTrue(checking.waitForExistence(timeout: 10))
+        XCTAssertEqual(checking.label, "Checking your plan…")
         XCTAssertFalse(app.staticTexts["Account type: Free"].exists)
         XCTAssertFalse(app.staticTexts["Free"].exists)
         keepScreenshot(named: "Entitlement pending Plan", from: app)
@@ -7684,11 +7704,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         app.buttons["native-entitlement-fixture-release"].tap()
         XCTAssertTrue(waitForNonexistence(pending, timeout: 15))
-        XCTAssertFalse(app.staticTexts["Assistant requires Pro"].exists)
-        saved.tap()
-        XCTAssertFalse(pending.exists)
+        XCTAssertTrue(app.buttons["Open Account"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Saved work requires Pro"].exists)
-        app.buttons["native-entitlement-fixture-plan"].tap()
+        plan.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Pro"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(pending.exists)

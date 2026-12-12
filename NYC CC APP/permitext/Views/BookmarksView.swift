@@ -30,11 +30,16 @@ private struct ReferenceCardEditMenu: ViewModifier {
 
 struct NativeEntitlementStatusView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
+    var showsProgress = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if library.initialEntitlementPresentation == .checking {
-                ProgressView("Checking your plan…")
+                if showsProgress {
+                    ProgressView("Checking your plan…")
+                } else {
+                    Text("Checking your plan…").font(.footnote).foregroundStyle(.secondary)
+                }
             } else {
                 Text("Your plan could not be checked").font(.headline)
                 Text("Connect and try again. Your saved work is preserved.")

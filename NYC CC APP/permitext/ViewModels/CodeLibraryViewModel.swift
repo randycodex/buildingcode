@@ -48,6 +48,12 @@ enum InitialEntitlementPresentation: Equatable {
     }
 }
 
+struct SettingsPlanSummary: Equatable {
+    let title: String
+    let details: String
+    let billing: String
+}
+
 func permitextUpgradeCallToActionTitle(
     isStoreKitTestProActive: Bool,
     currentPlan: AppPlan,
@@ -264,6 +270,8 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published private(set) var signedInAccount: SignedInAccount? {
         didSet {
             guard oldValue?.appUserID != signedInAccount?.appUserID else { return }
+            settingsAccountProfile = nil
+            lastSettingsPlanSummary = nil
             deferredContinuitySyncTask?.cancel()
             deferredContinuitySyncTask = nil
             readerSaveDestinationChoice = NativeReaderSaveDestination.load(accountID: signedInAccount?.appUserID, defaults: preferencesDefaults)
@@ -302,6 +310,9 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
     @Published private(set) var privateSessionID = UUID()
+    @Published private(set) var settingsAccountProfile: AccountProfile?
+    @Published private(set) var lastSettingsPlanSummary: SettingsPlanSummary?
+    private var settingsProfileRequestID = UUID()
     private var researchSelectionID = UUID()
 
     var privateRequestIdentity: NativePrivateRequestIdentity? {
@@ -6287,17 +6298,34 @@ final class CodeLibraryViewModel: ObservableObject {
         return nil
     }
 
-    func readAccountProfile() async throws -> AccountProfile {
-        guard let account = signedInAccount else { throw URLError(.userAuthenticationRequired) }
+    func rememberSettingsPlan(_ summary: SettingsPlanSummary) {
+        guard signedInAccount != nil, !defersEntitlementPresentation,
+              lastSettingsPlanSummary != summary else { return }
+        lastSettingsPlanSummary = summary
+    }
+
+    func refreshSettingsAccountProfile() async throws {
+        guard let account = signedInAccount, let identity = privateRequestIdentity else {
+            throw URLError(.userAuthenticationRequired)
+        }
+        let requestID = UUID()
+        settingsProfileRequestID = requestID
         let profile = try await accountBackendClient.readProfile(account: account)
-        guard signedInAccount?.appUserID == account.appUserID else { throw CancellationError() }
-        return profile
+        try Task.checkCancellation()
+        guard privateRequestIdentity == identity, settingsProfileRequestID == requestID else {
+            throw CancellationError()
+        }
+        settingsAccountProfile = profile
     }
 
     func saveAccountProfile(_ profile: AccountProfile) async throws {
-        guard let account = signedInAccount else { throw URLError(.userAuthenticationRequired) }
+        guard let account = signedInAccount, let identity = privateRequestIdentity else {
+            throw URLError(.userAuthenticationRequired)
+        }
         let updated = try await accountBackendClient.saveProfile(account: account, profile: profile)
-        guard signedInAccount?.appUserID == account.appUserID else { throw CancellationError() }
+        guard privateRequestIdentity == identity else { throw CancellationError() }
+        settingsProfileRequestID = UUID()
+        settingsAccountProfile = profile
         signedInAccount = updated
         Self.saveSignedInAccount(updated)
     }

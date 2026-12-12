@@ -5185,10 +5185,15 @@ final class EntitlementAndSyncContractTests: XCTestCase {
 
         let pro = AppEntitlement(plan: .pro, source: .webSubscription, grantedUserID: "entitlement-owner")
         let rechecking = try entitlementPresentationModel(cached: pro)
+        let previousPlan = SettingsPlanSummary(title: "Pro", details: "Previously verified", billing: "Web")
+        rechecking.rememberSettingsPlan(previousPlan)
         XCTAssertNotNil(rechecking.prepareSignInEntitlementForStoreKitCheck(.free))
         XCTAssertTrue(rechecking.defersEntitlementPresentation,
             "A newly returned Free result still waits for Apple after replacing a cached backend grant")
         XCTAssertFalse(rechecking.hasCapability(.savedWork))
+        XCTAssertEqual(rechecking.lastSettingsPlanSummary, previousPlan)
+        rechecking.synchronizeIndependentReaderSession(from: try entitlementPresentationModel(accountID: "another-owner"))
+        XCTAssertNil(rechecking.lastSettingsPlanSummary)
         let verified = try entitlementPresentationModel()
         XCTAssertNotNil(verified.prepareSignInEntitlementForStoreKitCheck(pro))
         XCTAssertEqual(verified.initialEntitlementPresentation, .resolved)

@@ -3476,6 +3476,7 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
     private var notebookFixtureCard: NotebookCard?
     private var notebookReferenceTarget: NotebookCard?
     private var notebookRefreshDelayRemaining = NativeNotebookRefreshFixtureDiagnostics.delaysRefresh
+    private var settingsProfileReadCount = 0
 
     init(phase3ResearchFixtureEnabled: Bool = false, phase3ResearchFailureCode: String? = nil, notebookListFailureOnce: Bool = false, researchResponseDelay: Bool = false, notebookConflictFixture: Bool = false, notebookReferenceFixture: Bool = false, notebookSaveFailureOnce: Bool = false, projectPartialLookupFixture: Bool = false) {
         self.projectPartialLookupFixture = projectPartialLookupFixture
@@ -3564,6 +3565,25 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
     func signOut(_ request: BackendSignOutRequest) async throws -> BackendSignOutResponse {
         BackendSignOutResponse(signedOut: true)
     }
+
+#if DEBUG
+    func readProfile(_ request: BackendProfileReadRequest) async throws -> BackendProfileReadResponse {
+        guard phase3ResearchFixtureEnabled,
+              ProcessInfo.processInfo.arguments.contains("--native-settings-profile-refresh-fixture") else {
+            throw URLError(.unsupportedURL)
+        }
+        settingsProfileReadCount += 1
+        let isRefresh = settingsProfileReadCount > 1
+        if isRefresh { try await Task.sleep(for: .seconds(4)) }
+        return BackendProfileReadResponse(account: AccountProfile(
+            displayName: isRefresh ? "Updated Settings Profile" : "Settings Profile",
+            email: "settings-profile@example.test",
+            professionalRole: "architect_designer",
+            productEmailOptIn: false,
+            policiesAccepted: false
+        ))
+    }
+#endif
 
     func deleteAccount(_ request: BackendAccountDeleteRequest) async throws -> BackendAccountDeleteResponse {
         accountsByUserID.removeValue(forKey: request.auth.accountUserID)
