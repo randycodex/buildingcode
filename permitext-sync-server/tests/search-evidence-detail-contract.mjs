@@ -135,6 +135,11 @@ for(const surface of ['search','saved']) for(const change of ['account','workspa
     ['table','Business areas 100 gross square feet per occupant.'],['unfinished','Laundry facilities shall be provided.']]
     .map(([id,textContent])=>({dataset:{annotationBlockId:id},textContent}));
   const target=detail=>f.c.searchDetailPassageBlock({children:blocks},detail)?.dataset.annotationBlockId;
+  blocks.push({dataset:{annotationBlockId:'ref'},textContent:'See Table 1607.1'},
+    {dataset:{annotationBlockId:'other'},textContent:'Table 1607.11 Other'},
+    {dataset:{annotationBlockId:'caption'},textContent:'Table 1607.1 Minimum Uniformly Distributed Live Loads'});
+  assert.equal(target({searchQuery:'Table 1607.1',title:'General'}),'caption');
+  assert.equal(target({searchQuery:'Table 1607.1',blockID:'intro'}),'intro');
   assert.equal(target({definitionTerm:'WATERPROOFING',searchQuery:'water'}),'definition');
   assert.equal(target({searchQuery:'occupant business',searchMatchMode:'words'}),'table');
   assert.equal(target({searchQuery:'Laundry Facilit',searchMatchMode:'words'}),'unfinished');

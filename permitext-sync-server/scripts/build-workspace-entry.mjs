@@ -2,6 +2,16 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
+import { transform } from "lightningcss";
+
+export async function buildWorkspaceStyles(source, output) {
+  const filename = "styles.css";
+  const input = await readFile(join(source, filename));
+  const { code } = transform({ filename, code: input, minify: true });
+  await mkdir(output, { recursive: true });
+  await writeFile(join(output, filename), code);
+  return { sourceBytes: input.length, bundleBytes: code.length, gzipBytes: gzipSync(code).length };
+}
 
 // Keep the authored modules available for development and existing offline
 // manifests. Only the deployable entry is bundled: its URL and shell generation
@@ -22,7 +32,9 @@ export async function buildWorkspaceEntry(source, output) {
       lib: { entry, formats: ["es"], fileName: () => "app.js" },
       rolldownOptions: {
         external: (id) => id.startsWith("/web/"),
-        output: { codeSplitting: false }
+        // This ES module is the final browser entry. Vite's library default
+        // preserves whitespace for consumers that would bundle it again.
+        output: { codeSplitting: false, minify: true }
       }
     }
   });

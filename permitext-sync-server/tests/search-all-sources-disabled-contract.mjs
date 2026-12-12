@@ -15,8 +15,8 @@ function fixture(count,queryScoped=false){
  updateSearchDock:(_panel,_instance,_count,options)=>statuses.push(options.status),renderSearchPlaceholder:(_results,message)=>messages.push(message),clear(){},searchResultMatchesExactQuery:()=>true,
  document:{createElement:()=>({addEventListener(_event,callback){this.click=callback;}})},openSearchCodeSourceSettings(){dialogs++;},
  api:async()=>{requests++;return {results:[],hasMore:false};}};
- context.fetchCodeSearch=context.api;
- vm.createContext(context);vm.runInContext(actual('cancelSearchPanelRequest')+'\n'+actual('renderSearchResults'),context);
+ context.fetchCodeSearch=context.api;context.saveWorkspaceState=()=>{};
+ vm.createContext(context);vm.runInContext(actual('resetSearchGroupExpansionForQuery')+'\n'+actual('cancelSearchPanelRequest')+'\n'+actual('renderSearchResults'),context);
  return {context,panel,instance,results,messages,buttons,statuses,requests:()=>requests,dialogs:()=>dialogs,stale(){current=false;}};
 }
 {

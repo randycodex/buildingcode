@@ -29,7 +29,21 @@ context.applyLinkedPanePlacements(['note','reader'],true);
 assert.equal(context.pendingLinkedPanePlacements.size,0,'discard placement from another workspace');
 context.requestLinkedPanePlacement('note','note');
 assert.equal(context.pendingLinkedPanePlacements.size,0);
-assert.match(source,/openResearchConversation\(answer.conversationID, \{ anchorPaneID \}\)/);
+const linkedSource = source.slice(source.indexOf('async function openCoordinationTarget('),source.indexOf('async function renderProjectCoordination('));
+const opens = [];
+const target = vm.runInNewContext('(' + linkedSource.slice(0,linkedSource.indexOf('\n}')+2) + ')', {
+  paneIDForProjectCoordinationThread: (identity,id) => identity.id + '/' + id,
+  openResearchConversation: async (id,opts) => opens.push([id,opts.anchorPaneID,opts.focusAnswerID]),
+  projectCollaborationArtifacts: () => [{id:'review',answerID:'middle'}],
+  showWebNotice: async () => {}
+});
+for (const targetKind of ['researchAnswer','evidenceReview']) {
+  for (const sharedOnly of [false,true]) {
+    await target({id:'project',sharedOnly},{researchAnswers:[{id:'middle',conversationID:'chat'}]},
+      {id:'thread',targetKind,targetID:targetKind==='researchAnswer'?'middle':'review'});
+  }
+}
+assert.deepEqual(opens,[['chat','project/thread','middle'],['chat','project/thread','middle']]);
 assert.match(source,/applyLinkedPanePlacements\(pairSavedEvidenceDetails\(\[\.\.\.panesByID.keys\(\)\]\), true\)/);
 console.log('Linked columns open after their origin after layout normalization; pending mounts, workspace switches, and later user moves passed.');
 

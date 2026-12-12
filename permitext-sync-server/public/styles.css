@@ -5865,7 +5865,7 @@ body.is-resizing-search-history * {
   min-width: 0;
   color: var(--text-secondary);
   font-size: calc(var(--chrome-font-size) * 0.9);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.4;
 }
 .search-jump-time { flex: 0 0 auto; color: var(--text-secondary); font-size: calc(var(--chrome-font-size) * 0.85); line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -19201,7 +19201,14 @@ html body .column-group-menu-button:focus-visible {
 .search-options[hidden] { display: none !important; }
 .search-sources-button { display: inline-flex; align-items: center; box-sizing: border-box; line-height: 1.4; padding: 4px 0; min-height: 30px; border: 0; background: transparent; color: var(--text-secondary); font: inherit; cursor: pointer; }
 .search-sources-button:hover { color: var(--text-primary); }
-.search-panel .result-title { color: var(--text-primary); font-weight: 550; }
+.search-panel .result-title { color: var(--text-primary); font-weight: 600; }
+.search-panel .result-parent {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.search-panel .result-row[data-source-result-open] .result-parent { color: inherit; }
 .search-panel .result-row-main > p { color: var(--text-secondary); line-height: 1.55; }
 .search-panel .result-row-main {
   display: block;

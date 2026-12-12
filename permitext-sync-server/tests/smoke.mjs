@@ -1027,9 +1027,14 @@ async function main() {
         iosLibraryViewModelSource.includes('name: "firstUsableContent"') &&
         iosLibraryViewModelSource.includes('name: "backgroundWarmup"') &&
         iosSyncEngineSource.includes('category: "Startup"') &&
-        Array.from(iosLibraryViewModelSource.matchAll(
-          /self\.isInitialContentLoaded = true\s+self\.startupWarmupTask = Task/g
-        )).length === 2,
+        ["prewarmSQLiteContent", "prewarmAuthoredContent"].every(method => {
+          const call = iosLibraryViewModelSource.indexOf(`await self.${method}(`);
+          const task = iosLibraryViewModelSource.lastIndexOf("self.startupWarmupTask = Task", call);
+          const ready = iosLibraryViewModelSource.lastIndexOf("self.isInitialContentLoaded = true", call);
+          return ready >= 0 && ready < task && task < call;
+        }) &&
+        iosLibraryViewModelSource.includes("owner.authoredCodeStore === snapshot.store") &&
+        iosLibraryViewModelSource.includes("owner.selectedTab != .browseSecondary"),
       "iOS startup no longer measures first usable content before cancellable authored or SQLite prewarming."
     );
     const projectMutationSource = workspaceScript.text.slice(

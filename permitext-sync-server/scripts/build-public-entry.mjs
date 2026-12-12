@@ -1,6 +1,6 @@
 import { cp, copyFile, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { buildWorkspaceEntry } from './build-workspace-entry.mjs';
+import { buildWorkspaceEntry, buildWorkspaceStyles } from './build-workspace-entry.mjs';
 import { buildPublicCodeRevision } from './build-public-code-revision.mjs';
 
 export async function buildPublicEntry(source, output) {
@@ -15,5 +15,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const source = fileURLToPath(new URL('../public', import.meta.url));
   const output = fileURLToPath(new URL('../deployment-public', import.meta.url));
   await buildPublicEntry(source, output);
+  console.log('Workspace stylesheet:', await buildWorkspaceStyles(source, output));
   console.log('Workspace startup bundle:', await buildWorkspaceEntry(source, output));
 }

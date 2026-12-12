@@ -5,6 +5,12 @@ struct NativeSearchCitation: Equatable {
     let query: String
     let codePrefix: String?
 
+    static func tableNumber(in value: String) -> String? {
+        let parts = value.lowercased().split(whereSeparator: \.isWhitespace)
+        guard parts.count == 2, parts[0] == "table", parts[1].first?.isNumber == true else { return nil }
+        return String(parts[1]).trimmingCharacters(in: CharacterSet(charactersIn: "."))
+    }
+
     init(_ value: String) {
         let raw = value.trimmingCharacters(in: .whitespacesAndNewlines)
         let pattern = #"^(?:(?:section|table)\s+)?(AC|BC|EBC|ECC|EC|FC|FGC|MC|PC|ZR|HMC|T24|T25|T26|T28)\s*(?:(?:section|table)\s+|§+\s*)?([A-Z]?\d+(?:[-.]\d+[A-Z]?)*(?:\([\dA-Z]+\))*)\.?$"#
@@ -85,7 +91,7 @@ struct NativeSearchResultPresentation: Equatable {
         let number = Self.normalized(sectionNumber)
         let cleanTitle = Self.normalized(title)
         let titleWithoutNumber = number.isEmpty ? cleanTitle : Self.removingPrefix(number, from: cleanTitle, isSectionNumber: true)
-        context = Self.needsParentContext(sectionNumber: number, isParagraph: isParagraph)
+        context = Self.needsParentContext(sectionNumber: number, isParagraph: isParagraph, title: title)
             ? parentLabel.map(Self.normalized) ?? "" : ""
         if isParagraph {
             heading = number.isEmpty ? "Passage" : "Passage \(number)"
@@ -114,8 +120,14 @@ struct NativeSearchResultPresentation: Equatable {
         excerpt = text
     }
 
-    static func needsParentContext(sectionNumber: String, isParagraph: Bool) -> Bool {
-        guard isParagraph else { return false }
+    static func needsParentContext(sectionNumber: String, isParagraph: Bool, title: String = "") -> Bool {
+        if !isParagraph {
+            let label = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let bare = !sectionNumber.isEmpty && label.hasPrefix(sectionNumber)
+                ? String(label.dropFirst(sectionNumber.count)) : label
+            return ["general", "scope", "applicability", "requirements", "exceptions"].contains(
+                bare.trimmingCharacters(in: CharacterSet(charactersIn: ". ")).lowercased())
+        }
         return sectionNumber.range(of: #"^(?:[A-Z]+\s+)?(?:\d+-)?[A-Z]?\d{3,}"#,
                                    options: [.regularExpression, .caseInsensitive]) == nil
     }

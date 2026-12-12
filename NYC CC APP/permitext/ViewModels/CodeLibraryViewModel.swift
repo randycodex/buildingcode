@@ -7623,8 +7623,16 @@ final class CodeLibraryViewModel: ObservableObject {
                     self.statusMessage = nil
                     self.initialLoadProgress = 1
                     self.isInitialContentLoaded = true
-                    self.startupWarmupTask = Task { [weak self] in
-                        guard let self else { return }
+                    // The owning library already warms this shared store. An independent
+                    // Reader still preloads its own last chapter above and schedules its
+                    // own visible chapters when its tab becomes active.
+                    if let owner = self.sharedAccountLibrary,
+                       owner.authoredCodeStore === snapshot.store,
+                       owner.selectedTab != .browseSecondary {
+                        return
+                    }
+                    self.startupWarmupTask = Task(priority: .utility) { [weak self] in
+                        guard let self, !Task.isCancelled else { return }
                         await self.prewarmAuthoredContent(
                             version: selectedVersion,
                             chapters: snapshot.chapters,

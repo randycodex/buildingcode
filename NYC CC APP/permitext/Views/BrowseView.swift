@@ -63,7 +63,7 @@ struct BrowseView: View {
     @State private var browseCodeSectionID: Int64?
     @State private var hasSeededBrowseSection = false
     @State private var pendingReaderCodeSectionName: String?
-    private let tabBarClearance: CGFloat = 104
+    private let tabBarClearance = CodeScreenMetrics.tabBarClearance
 
     private struct ChapterOpening: Hashable {
         let chapter: CodeChapter
@@ -629,7 +629,7 @@ struct BrowseView: View {
                 .foregroundStyle(.primary)
                 .frame(width: 156, alignment: .leading)
 
-            Text(chapter.title)
+            Text(chapter.browseTitle)
                 .font(.system(size: 17, weight: .regular))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -949,7 +949,7 @@ struct ChapterSectionsView: View {
                 .foregroundStyle(.primary)
                 .tracking(0.2)
 
-            Text(chapter.title)
+            Text(chapter.browseTitle)
                 .font(.system(size: 17, weight: .regular))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -1253,10 +1253,11 @@ extension View {
 
     @ViewBuilder
     func cardDetailTransition<ID: Hashable>(sourceID: ID?, in namespace: Namespace.ID, reduceMotion: Bool,
-                                            isBackSwipeEnabled: Bool = true) -> some View {
+                                            isBackSwipeEnabled: Bool = true,
+                                            usesInteractiveSlideBack: Bool = false) -> some View {
         if let sourceID, CardDetailNavigation.supportsZoom(reduceMotion: reduceMotion) {
             cardZoomDestination(id: sourceID, in: namespace, reduceMotion: reduceMotion, cornerFill: .duringZoom)
-                .background { DetailBackSwipe(isEnabled: isBackSwipeEnabled) }
+                .background { DetailBackSwipe(isEnabled: isBackSwipeEnabled, usesSlideFade: usesInteractiveSlideBack) }
         } else {
             background { DetailNavigationOpening() }
                 .background { DetailBackSwipe(isEnabled: isBackSwipeEnabled, usesSlideFade: true) }
@@ -1345,6 +1346,37 @@ private struct CardZoomBackdrop: UIViewControllerRepresentable {
     }
 }
 
+func tileGradient(_ tint: Color) -> LinearGradient {
+    LinearGradient(colors: [tint, tint.opacity(0.70)], startPoint: .bottom, endPoint: .top)
+}
+
+// The grid already shows the identifier. Keep authored headings intact in the Reader.
+private extension CodeChapter {
+    var browseTitle: String {
+        let heading = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefix = Self.browsePrefix.firstMatch(in: heading, range: NSRange(heading.startIndex..., in: heading))
+        let text = prefix.flatMap { Range($0.range, in: heading) }.map { String(heading[$0.upperBound...]) } ?? heading
+        guard !text.isEmpty else { return heading }
+        guard text == text.uppercased() else { return text }
+
+        return text.split(separator: " ").enumerated().map { index, word in
+            if index > 0, Self.minorWords.contains(word) { return word.lowercased() }
+            switch word {
+            case "NYC", "ASHRAE", "B+NYC": return String(word)
+            case "RIGHT-OF-WAY": return "Right-of-Way"
+            case "INDIRECT/SPECIAL": return "Indirect/special"
+            default: return word.capitalized
+            }
+        }.joined(separator: " ")
+    }
+
+    private static let minorWords: Set<Substring> = ["AN", "AND", "FOR", "IN", "OF", "ON", "OR", "THE", "TO"]
+    private static let browsePrefix = try! NSRegularExpression(
+        pattern: #"^(?:(?:AC|BC|PC|MC|FGC)\s+|Article\s+[IVXLCDM]+,\s*)?(?:Chapter|Subchapter|Appendix)\s+[A-Z0-9.]+(?:\s*[:–—-]\s*|,\s*(?=Table\s))(?=\S)"#,
+        options: .caseInsensitive
+    )
+}
+
 private struct ChapterTile: View {
     let chapter: CodeChapter
     let palette: ChapterTilePalette
@@ -1352,14 +1384,14 @@ private struct ChapterTile: View {
     @ScaledMetric(relativeTo: .title2) private var chapterNumberSize: CGFloat = 28
     @ScaledMetric(relativeTo: .subheadline) private var chapterTitleSize: CGFloat = 14
     private let cardPadding: CGFloat = 14
-    private let numberTitleSpacing: CGFloat = 8
-    private let titleLineLimit = 5
+    private let numberTitleSpacing: CGFloat = 6
+    private let minimumTitleLines = 4
 
     private var cardHeight: CGFloat {
         let numberLineHeight = UIFont.systemFont(ofSize: chapterNumberSize, weight: .bold).lineHeight
         let titleLineHeight = UIFont.systemFont(ofSize: chapterTitleSize, weight: .medium).lineHeight
         return cardPadding * 2 + ceil(numberLineHeight) + numberTitleSpacing
-            + ceil(titleLineHeight) * CGFloat(titleLineLimit)
+            + ceil(titleLineHeight) * CGFloat(minimumTitleLines)
     }
 
     var body: some View {
@@ -1374,18 +1406,24 @@ private struct ChapterTile: View {
 
             Spacer(minLength: 0)
 
-            Text(chapter.title)
+            Text(chapter.browseTitle)
                 .font(.system(size: chapterTitleSize, weight: .medium))
                 .foregroundStyle(tileTitleColor)
-                .lineLimit(titleLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
         }
         .padding(cardPadding)
         .frame(maxWidth: .infinity)
-        .frame(height: cardHeight)
-        .codeTileSurface(fill: tileFill)
+        .frame(minHeight: cardHeight)
+        .codeTileSurface(fill: tileGradient(tileFill))
+        // Monochrome chapters use white lettering even in light mode.
+        .background {
+            if palette == .monochrome, kind == .chapter {
+                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.black)
+            }
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(chapter.displayLabel): \(chapter.title)"))
+        .accessibilityLabel(Text("\(chapter.displayLabel): \(chapter.browseTitle)"))
     }
 
     private var tileFill: Color {

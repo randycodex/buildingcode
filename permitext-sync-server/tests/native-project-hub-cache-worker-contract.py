@@ -77,6 +77,7 @@ enum UserContentProjectIdentity { static func stable(_ id: String, userID: Strin
 enum ProjectHubLoadError: Error { case projectUnavailable, signInRequired }
 enum Failure: Error { case offline, denied }
 struct ProjectHubSnapshot: Codable, Sendable {
+ static let personalCacheScope = "personal"
  let value: String
  var cachedAt: String?
  func cachedCopy(at timestamp: String) -> Self { var copy = self; copy.cachedAt = timestamp; return copy }

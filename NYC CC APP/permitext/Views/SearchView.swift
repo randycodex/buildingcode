@@ -975,18 +975,24 @@ struct SearchView: View {
         codeSections: [CodeSectionCategory],
         query: String
     ) -> [SearchResultGroup] {
+        let tableNumber = NativeSearchCitation.tableNumber(in: query)
         let grouped = Dictionary(grouping: results) { $0.searchFilterID }
         let groups: [SearchResultGroup] = grouped.map { id, results in
             let name = id.flatMap { codeSectionID in
                 codeSections.first(where: { $0.id == codeSectionID })?.name
             }
+            var ordered = results
+            if let tableNumber, let index = ordered.firstIndex(where: { $0.sectionNumber.lowercased() == tableNumber }), index > 0 {
+                let exact = ordered.remove(at: index)
+                ordered.insert(exact, at: 0)
+            }
             return SearchResultGroup(
                 id: id.map(String.init) ?? "other",
                 codeSectionName: name ?? "Other",
-                results: results
+                results: ordered
             )
         }
-        let needle = NativeSearchCitation(query).query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let needle = tableNumber ?? NativeSearchCitation(query).query.trimmingCharacters(in: .whitespacesAndNewlines)
         let terms = needle.split(whereSeparator: \.isWhitespace).map(String.init)
         func rank(_ group: SearchResultGroup) -> Int {
             guard let result = group.results.first, !needle.isEmpty else { return 3 }
@@ -1479,7 +1485,7 @@ struct SearchView: View {
             let needsPreview = result.snippet.isEmpty && resultPreviews[result.searchIdentity] == nil
             let needsParent = resultParentLabels[result.searchIdentity] == nil &&
                 NativeSearchResultPresentation.needsParentContext(sectionNumber: result.sectionNumber,
-                                                                   isParagraph: result.kind == .textBlock)
+                                                                   isParagraph: result.kind == .textBlock, title: result.displayTitle)
             guard previewsEnabled, expandedSearchGroups.contains(groupID), needsPreview || needsParent else { return }
             guard await previewLimiter.acquire() else { return }
             guard !Task.isCancelled, previewRequestID == requestedContext else {
@@ -1833,7 +1839,9 @@ struct SearchView: View {
             snippet: resultPreviews[result.searchIdentity] ?? result.snippet,
             matchedSubsection: result.fireSubsection)
         return VStack(alignment: .leading, spacing: 5) {
-            Text(presentation.heading)
+            let tableMatch = NativeSearchCitation.tableNumber(in: query) == result.sectionNumber.lowercased()
+                && result.snippet.localizedCaseInsensitiveContains("Table " + result.sectionNumber)
+            Text(tableMatch ? "Table " + result.sectionNumber : presentation.heading)
                 .font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
             if !presentation.context.isEmpty {
                 Text(presentation.context).font(.caption).foregroundStyle(.secondary).lineLimit(2)

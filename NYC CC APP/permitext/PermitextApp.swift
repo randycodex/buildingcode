@@ -1,4 +1,5 @@
 import AuthenticationServices
+import Security
 import SwiftUI
 import UIKit
 import os.signpost
@@ -310,8 +311,20 @@ struct PermitextApp: App {
             !publishableKey.isEmpty,
             !publishableKey.contains("$(")
         else { return nil }
-        Clerk.configure(publishableKey: publishableKey)
-        return Clerk.shared
+#if DEBUG && targetEnvironment(simulator)
+        // Unsigned QA installs lack Keychain access. Clerk asserts during setup
+        // in that environment. Keep local browsing available as in guest mode.
+        let probe: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.randycodex.permitext.entitlement-check",
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        if SecItemCopyMatching(probe as CFDictionary, nil) == errSecMissingEntitlement {
+            NSLog("Per Codes simulator requires a signed build for Clerk Keychain access.")
+            return nil
+        }
+#endif
+        return Clerk.configure(publishableKey: publishableKey)
     }
 
     var body: some Scene {

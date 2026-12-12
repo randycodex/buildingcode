@@ -1622,7 +1622,7 @@ struct ReaderDefinitionCardOverlay: View {
                 ReaderDefinitionContent(entries: entries)
                     .padding(.top, 16)
             } surface: {
-                ReaderSheetSurface()
+                Color.clear.codeLiquidGlassRoundedRectangle(cornerRadius: ReaderSheetSurface.cornerRadius)
             }
             .id(presentationID)
         }
@@ -1674,15 +1674,11 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
 
 private struct ReaderCardBackdrop: View {
     let onDismiss: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.tabNavigationHorizontalInset) private var horizontalInset
 
     var body: some View {
-        let tint = colorScheme == .dark
-            ? Color(red: 35 / 255, green: 43 / 255, blue: 55 / 255).opacity(0.42)
-            : Color.black.opacity(0.28)
-
-        tint
+        // Keep outside taps dismissible without dimming the passage.
+        Color.clear
             .contentShape(Rectangle())
             .onTapGesture(perform: onDismiss)
             .accessibilityHidden(true)
@@ -1697,7 +1693,6 @@ private struct ReaderCardViewport<Content: View>: View {
     var body: some View {
         ZStack(alignment: .top, content: content)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .clipped()
     }
 }
 
@@ -2228,13 +2223,12 @@ struct ProjectView: View {
             isProjectHubVisible = false
         }
         .task(id: "\(library.privateSessionID):\(folder?.clientID ?? "missing")") {
-            // This task starts again when a section pops back to the overview.
-            // Keep the current Project's previews visible during reconciliation.
-            await loadProjectHub()
+            // Returning from a card restarts this task, including interactive pops.
+            await refreshProjectHubIfNeeded()
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, isProjectHubVisible else { return }
-            Task { await refreshProjectHubAfterForegroundingIfNeeded() }
+            Task { await refreshProjectHubIfNeeded() }
         }
         .onChange(of: projectBookmarks) { _, _ in
             selectedBookmarkRowIDs = selectedBookmarkRowIDs.intersection(Set(projectBookmarks.map(\.rowID)))
@@ -2477,9 +2471,9 @@ struct ProjectView: View {
     }
 
     @MainActor
-    private func refreshProjectHubAfterForegroundingIfNeeded() async {
+    private func refreshProjectHubIfNeeded() async {
         let now = Date()
-        if let lastProjectHubLoadAt,
+        if projectHubSnapshot != nil, projectHubError == nil, let lastProjectHubLoadAt,
            now.timeIntervalSince(lastProjectHubLoadAt) < automaticProjectHubRefreshInterval {
             return
         }
@@ -2687,7 +2681,8 @@ struct ProjectView: View {
 
     private func projectCardDestination(_ route: ProjectSectionRoute) -> some View {
         projectSectionDestination(route.section)
-            .cardDetailTransition(sourceID: route, in: sectionTileNamespace, reduceMotion: reduceMotion)
+            .cardDetailTransition(sourceID: route, in: sectionTileNamespace, reduceMotion: reduceMotion,
+                                  usesInteractiveSlideBack: true)
     }
 
     @ViewBuilder
@@ -3140,12 +3135,7 @@ private enum ProjectFolderEditorTarget: Identifiable {
 #endif
 
 private func projectTileGradient(for hex: String) -> LinearGradient {
-    LinearGradient(
-        colors: [projectTileBackgroundColor(for: hex, colorWeight: 0.35),
-                 projectTileBackgroundColor(for: hex, colorWeight: 0.49)],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    tileGradient(projectTileBackgroundColor(for: hex, colorWeight: 0.49))
 }
 
 private func projectTileBackgroundColor(for hex: String, colorWeight: CGFloat = 0.42) -> Color {

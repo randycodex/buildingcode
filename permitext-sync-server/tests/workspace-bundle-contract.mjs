@@ -3,7 +3,7 @@ import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { buildWorkspaceEntry } from "../scripts/build-workspace-entry.mjs";
+import { buildWorkspaceEntry, buildWorkspaceStyles } from "../scripts/build-workspace-entry.mjs";
 
 const root = await mkdtemp(join(tmpdir(), "permitext-workspace-bundle-"));
 try {
@@ -19,11 +19,18 @@ try {
   assert.deepEqual(built.result, {same: true, distinctVersion: true, values: ["shared", "feature"], otherValues: ["shared"]});
   assert.equal(await readFile(join(root, "app.js"), "utf8"), source, "Authored source is never overwritten");
   const code = await readFile(join(output, "app.js"), "utf8");
-  assert.match(code, /import\("\/web\/notebook-assets\/notebook\.js\?v=fixture-1"\)/);
+  assert.match(code, /import\((["\x27`])\/web\/notebook-assets\/notebook\.js\?v=fixture-1\1\)/);
   assert.match(built.loadVersionedEditor.toString(), /import\(/, "Template-versioned editors must stay lazy");
   assert.match(built.loadVersionedEditor.toString(), /\/web\/account-verification-assets\/account-verification\.js\?v=/);
   assert.equal(report.eagerRequests, 1);
   assert.ok(report.bundledModules >= 4);
+  const css = "/* author comment */\n.example { color: red; --name: 'A B'; background-image: url(/web/icon.svg); }";
+  await writeFile(join(root, "styles.css"), css);
+  const styles = await buildWorkspaceStyles(root, output);
+  assert.ok(styles.bundleBytes < styles.sourceBytes);
+  assert.equal(await readFile(join(root, "styles.css"), "utf8"), css);
+  const deployed = await readFile(join(output, "styles.css"), "utf8");
+  assert.ok(deployed.includes("A B") && deployed.includes("/web/icon.svg"));
   await writeFile(join(root, "style.css"), ".example { color: red; }");
   await writeFile(join(root, "app.js"), 'import "./style.css"; export const value = "requires an asset";');
   await assert.rejects(buildWorkspaceEntry(root, output), /emitted additional assets/,

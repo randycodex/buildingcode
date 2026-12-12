@@ -16,6 +16,11 @@ assert.equal(reportEvidenceEdition({codeEdition:zoningEdition,sourceLibraryVersi
 assert.equal(reportEvidenceEdition({sourceLibraryVersion:zoningEdition}),zoningEdition);
 assert.equal(reportEvidenceEdition({sourceLibraryVersion:zoningVersion}),'NYC Zoning Resolution');
 assert(reportCodeBasisLines(manifest).some(x=>x.includes('2014')&&x.includes('2022')));
+assert(reportCodeBasisLines(manifest).includes('Review cited 2014 provisions against the 2022 project default.'));
+for (const sourceLibraryVersion of [zoningVersion, 'unknown', items[1].sourceLibraryVersion]) {
+  const basis = reportCodeBasisLines({...manifest,items:[{...items[0],sourceLibraryVersion}]});
+  assert(!basis.some(line=>line.startsWith('Review cited')));
+}
 const before=JSON.stringify(manifest);
 const pdf=await renderReportPDF(manifest);
 assert.equal(JSON.stringify(manifest),before,'Rendering must not rewrite an immutable snapshot.');

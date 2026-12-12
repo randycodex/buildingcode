@@ -828,7 +828,9 @@ final class AuthoredCodeStore: CodeReferenceLookup, @unchecked Sendable {
     /// Metadata only: no chapter body decoding for a visible Search row.
     func searchParentLabels(sectionID: Int64) -> [String] {
         guard let indexed = sectionIndex[sectionID] else { return [] }
-        return parentSectionLabels(for: indexed)
+        let labels = parentSectionLabels(for: indexed)
+        if labels.isEmpty, let heading = indexed.group.headingLine, !heading.isEmpty { return [heading] }
+        return labels
     }
 
     private func parentSectionLabels(for indexed: IndexedSection) -> [String] {

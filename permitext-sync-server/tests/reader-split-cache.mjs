@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {rewritePublishedLocalLawLinks} from '../public/code-reference-resolution.js';
 import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const start=source.indexOf('const readerSplitHTMLCache'),end=source.indexOf('\nfunction splitAnnotatedCodeBlock',start);
 let parses=0;
-const context=vm.createContext({annotatedBlocksForSection(section){parses++;return [{id:'stable-id',plainText:section.blocks[0].html}];}});
+const context=vm.createContext({rewritePublishedLocalLawLinks,annotatedBlocksForSection(section){parses++;return [{id:'stable-id',plainText:section.blocks[0].html}];}});
 vm.runInContext(source.slice(start,end),context);
 const block={kind:'html',id:'s1',html:'Exact enacted text'.repeat(2300),assetRevision:'rev1'};
 const section={id:'section',blocks:[block]};

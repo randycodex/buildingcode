@@ -65,9 +65,20 @@ export function reportCodeBasisLines(manifest) {
   ]).map(text).filter(Boolean))];
   const evidence = (manifest.items || []).filter(item => item.kind === 'evidence');
   const evidenceEditions = [...new Set(evidence.map(reportEvidenceEdition))];
+  // Compare construction editions only. Zoning revision dates and separately
+  // enacted sources are independent of the project's construction code year.
+  const projectYear = text(manifest.codeEdition).match(/^(1968|2008|2014|2022) (?:NYC )?(?:Construction Codes|Building Code|Codes)$/i)?.[1];
+  const otherYears = new Set();
+  if (projectYear) {
+    for (const item of evidence) {
+      const year = text(item.sourceLibraryVersion).match(/(?:^|\/)(1968|2008|2014|2022)-(?:construction|building)-codes?\b/i)?.[1];
+      if (year && year !== projectYear) otherYears.add(year);
+    }
+  }
   return [
     ...(evidence.length ? [`Included code passages: ${evidenceEditions.join('; ')}`] : []),
     manifest.codeEdition ? `Project default: ${manifest.codeEdition}` : 'Project default: not recorded',
+    ...(otherYears.size ? [`Review cited ${[...otherYears].sort().join(' and ')} provisions against the ${projectYear} project default.`] : []),
     ...(research.length ? [
       `Included Research basis: ${editions.length ? editions.join('; ') : 'not recorded; review the original sources'}`,
       'Source applicability must be verified for this Project.'

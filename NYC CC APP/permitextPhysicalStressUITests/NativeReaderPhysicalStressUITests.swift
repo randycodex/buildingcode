@@ -1130,11 +1130,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(card.waitForExistence(timeout: 10))
             reveal(card, in: app)
             guard card.isHittable else { return XCTFail("\(title) card is missing from the dashboard.") }
-            card.tap()
-            let destination = app.navigationBars[title]
-            guard destination.waitForExistence(timeout: 10) else { return XCTFail("\(title) did not open.") }
-            swipeBackFromBody(in: app)
-            XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 10), "Swipe back from \(title)")
+            for fromEdge in [false, true] {
+                card.tap()
+                let destination = app.navigationBars[title]
+                guard destination.waitForExistence(timeout: 10) else { return XCTFail("\(title) did not open.") }
+                if fromEdge { swipeBackFromLeftEdge(in: app) } else { swipeBackFromBody(in: app) }
+                guard card.wait(for: \.isHittable, toEqual: true, timeout: 5) else {
+                    return XCTFail("Swipe back from \(title), edge swipe = \(fromEdge)")
+                }
+            }
         }
 #endif
     }

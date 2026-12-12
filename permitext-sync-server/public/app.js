@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261211-reader-search-v2803";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261211-search-polish-v2804";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261211-reader-search-v2803";
+} from "./settings-copy.js?v=20261211-search-polish-v2804";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261211-reader-search-v2803";
+} from "./offline-storage.js?v=20261211-search-polish-v2804";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8350,7 +8350,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261211-reader-search-v2803");
+  return import("/web/account-verification-assets/account-verification.js?v=20261211-search-polish-v2804");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -9420,6 +9420,16 @@ function searchResultPresentation(result, query = "", { workspaceSearch = false 
   const matchedNumber = workspaceSearch && clean(result.matchedSubsection?.number);
   if (matchedNumber && !new RegExp(`(^|[^\\w.])${escapeRegExp(matchedNumber)}(?![\\w(]|[.-]\\d)`, "i").test(excerpt)) {
     excerpt = [clean(result.matchedSubsection.heading) || matchedNumber, excerpt].filter(Boolean).join(" ");
+  }
+  const parent = clean(result.headingLine);
+  const generic = /^(?:general|scope|applicability|requirements|exceptions?)\.?$/i.test(heading);
+  const table = workspaceSearch && number && /\btable\s+/i.test(query) &&
+    new RegExp(`^table\\s+${escapeRegExp(number)}\\.?$`, "i").test(query.trim()) &&
+    new RegExp(`\\btable\\s+${escapeRegExp(number)}(?![\\w.]|[-]\\d)`, "i").test(clean(result.snippet));
+  if (table) return { heading: parent || heading, excerpt, number: `Table ${number}` };
+  if (workspaceSearch && generic && parent && parent.length <= 90 &&
+      parent.toLowerCase().replace(/\.$/, "") !== heading.toLowerCase().replace(/\.$/, "")) {
+    return { heading: heading.replace(/\.$/, ""), context: parent, excerpt, number };
   }
   return { heading, excerpt, number };
 }
@@ -21833,7 +21843,6 @@ async function renderSearchHistory(panel, instance, options = {}) {
     heading.textContent = 'Recently viewed';
     list.append(heading);
     const now = new Date();
-    let ordinal = 0;
     recentViewHistoryGroups(recentSections, now).forEach((group, index) => {
       const groupSection = document.createElement('section');
       groupSection.className = 'search-recent-group';
@@ -21860,13 +21869,12 @@ async function renderSearchHistory(panel, instance, options = {}) {
         title.textContent = entry.isNestedListParagraph
           ? String(entry.sectionNumber || "Paragraph").trim()
           : sectionDisplayTitle(entry.sectionNumber, entry.title, "Section");
-        const position = ++ordinal;
         const preview = document.createElement("span");
         preview.className = "search-jump-preview";
         preview.textContent = entry.previewText || "";
         if (entry.previewText) markResearchSelectable(preview, entry);
         preview.id = `recent-preview-${crypto.randomUUID()}`;
-        openButton.setAttribute("aria-label", `${position}. ${title.textContent}, ${code.textContent}`);
+        openButton.setAttribute("aria-label", `${title.textContent}, ${code.textContent}`);
         openButton.setAttribute("aria-describedby", preview.id);
         const metadata = document.createElement('span');
         metadata.className = 'search-jump-meta';
@@ -21880,7 +21888,6 @@ async function renderSearchHistory(panel, instance, options = {}) {
           time.textContent = viewed.label;
           metadata.append(time);
         }
-        title.prepend(resultOrdinal(position));
         openButton.append(title, metadata, preview);
         openButton.addEventListener("click", () => {
           if (window.getSelection && String(window.getSelection()).trim()) return;
@@ -22659,7 +22666,7 @@ function searchResultSourceKey(result) {
 function bestExactSearchResult(matches, query) {
   const citation = searchCitationQuery(query);
   const number = value => String(value || "").trim().replace(/^FC\s+/i, "").replace(/\.$/, "").toLowerCase();
-  const sectionNumber = number(citation.query.replace(/^(?:section\s+|§+\s*)/i, ""));
+  const sectionNumber = number(citation.query.replace(/^(?:(?:section|table)\s+|§+\s*)/i, ""));
   if (!sectionNumber) return null;
   const exact = matches.filter(result => (!citation.codePrefix || result.codePrefix === citation.codePrefix) &&
     [result.sectionNumber, result.matchedSubsection?.number].some(value => number(value) === sectionNumber));
@@ -22715,7 +22722,7 @@ function createSearchResultDisclosure(label, open) {
   return {group, rows, countLabel};
 }
 
-function createSearchResultRow({heading, number, excerpt}, query, ordinal) {
+function createSearchResultRow({heading, number, excerpt, context}, query, ordinal) {
   const row = document.createElement("article");
   row.className = "result-row";
   const button = document.createElement("button");
@@ -22734,6 +22741,13 @@ function createSearchResultRow({heading, number, excerpt}, query, ordinal) {
   title.className = "result-title";
   appendHighlighted(title, heading, query);
   titleLine.append(title);
+  if (context) {
+    const parent = document.createElement("span");
+    parent.className = "result-parent";
+    parent.append(textNode(" · "));
+    appendHighlighted(parent, context, query);
+    titleLine.append(parent);
+  }
   button.append(titleLine);
   const snippet = document.createElement("p");
   if (excerpt) {
@@ -23551,6 +23565,15 @@ function searchDetailPassageBlock(body, detail) {
   const blockID = normalizeAnnotationBlockID(detail.blockID);
   if (blockID) return blocks.find(block => block.dataset.annotationBlockId === blockID) || null;
   const normalized = value => String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  const table = normalized(detail.searchQuery).match(/^table\s+([a-z]?\d+(?:[.-]\d+[a-z]?)*(?:\([a-z0-9]+\))*)\.?$/);
+  if (table) {
+    const target = blocks.find(block => {
+      const caption = normalized(block.querySelector?.("caption")?.textContent || block.textContent);
+      const identifier = caption.match(/^table\s+([a-z]?\d+(?:[.-]\d+[a-z]?)*(?:\([a-z0-9]+\))*)/);
+      return identifier?.[1] === table[1];
+    });
+    if (target) return target;
+  }
   const label = normalized(detail.definitionTerm || detail.title).replace(/^\d+(?:\.\d+)*\.?\s+/, "");
   const titled = label.length >= 4 && blocks.find(block => normalized(block.textContent)
     .replace(/^[“"\s]+/, "").startsWith(label));
@@ -36015,11 +36038,10 @@ async function openCoordinationTarget(identity, foundation, thread) {
     }
     if (answer?.conversationID) {
       try {
-        const payload = await postResearch("/research/conversations/get", {
-          conversationID: answer.conversationID
+        await openResearchConversation(answer.conversationID, {
+          anchorPaneID: paneIDForProjectCoordinationThread(identity, thread.id),
+          focusAnswerID: answer.id
         });
-        activeResearchConversation = payload.conversation;
-        await openResearchConversation(answer.conversationID);
         return;
       } catch {
         await showWebNotice(

@@ -78,7 +78,7 @@ final class Repository {
  var userContentRepository:Repository? = Repository()
  var folders:[CodeFolder] = []; var folderMembership:[Int64:[Int64]] = [:]
  var activeProjectID:Int64?; var continuityCalls=0
- var openProjectID:Int64?; var projectWorkspaceSessionID=UUID()
+ var notebookCardOpening: UUID?; var openProjectID:Int64?; var projectWorkspaceSessionID=UUID()
  var activeResearchConversationID:String?; var pendingResearchSelections:[String]=[]
  var pendingResearchPrompt:String?
  var researchHistoryProjectFilter="all"; var researchHistoryIsPresented=false
@@ -156,6 +156,10 @@ ${handoff}
   let secondary=CodeLibraryViewModel(defaults);secondary.sharedAccountLibrary=library
   secondary.selectReaderSaveDestination(.project("p2"))
   precondition(library.readerSaveDestinationChoice == .project("p2") && secondary.readerSaveDestination == .project("p2"),"Secondary selection updates the shared Project choice")
+  precondition(NativeSearchCitation.tableNumber(in:"TABLE 1607.1") == "1607.1")
+  precondition(NativeSearchCitation.tableNumber(in:"1607.1") == nil)
+  let scope=NativeSearchResultPresentation(sectionNumber:"1609.6.1",title:"1609.6.1 Scope.",isParagraph:false,parentLabel:"Wind Loads",snippet:"Scope.")
+  precondition(scope.context == "Wind Loads")
   let p=NativeSearchResultPresentation(sectionNumber:"403.1.1",title:"The building shall comply with section 403.1.1.",isParagraph:true,parentLabel:"403 High-rise buildings",snippet:"The building shall comply with section 403.1.1.")
   precondition(p.heading == "Passage 403.1.1" && p.context.isEmpty)
   precondition(!p.heading.contains("shall") && p.excerpt.contains("shall"),"Paragraph text appears once as excerpt, never duplicated as heading")
