@@ -126,7 +126,7 @@ console.log('Search expansion passed: collapsed defaults, manual expansion acros
   const project={id:'qa'};
   const instance={query:''};
   const open=(choice,id)=>{opened.push([choice,id]);return true;};
-  const context=vm.createContext({document, textNode:text=>Object.assign(document.createElement('text'),{textContent:text}), clearTimeout(){},
+  const context=vm.createContext({document, textNode:text=>Object.assign(document.createElement('text'),{textContent:text}), setTimeout,clearTimeout,notebookCatalogs:new Map(),syncNotebookNoteTabs(){},
     captureAccountRequest:()=>1,activeWorkspaceID:'qa',isCurrentAccountRequest:()=>true,activeAccount:()=>({}),
     workspaceProject:()=>project,workspacePrivatePresentationAllowed:()=>true,hasCapability:()=>true,
     setSearchRecentPopoverOpen(){},projectDetailKey:item=>item.id,releaseSurfaceVisibility:{coordination:false},
@@ -161,6 +161,7 @@ console.log('Search expansion passed: collapsed defaults, manual expansion acros
   releaseAssistant();
   pendingAssistant=undefined;
   await pending;
+  assert.equal(context.notebookCatalogs.get("qa")[0].id,"note","Search refreshes the Notes list");
   const cards=nodes.results.querySelectorAll('.project-search-result-card');
   assert.deepEqual(cards.map(card=>card.querySelector('.search-chapter-title').textContent),['Notes','Assistant','Saved passages']);
   cards.forEach((card,index)=>{
@@ -189,10 +190,21 @@ console.log('Search expansion passed: collapsed defaults, manual expansion acros
   nodes.project.dispatch('click');
   assert.equal(projectSearches,2,'A partial failure retains usable results until an explicit refresh or query change.');
 
-  nodes.input.value=instance.query='exit';
+  assistantUnavailable=false;
+  pendingAssistant=new Promise(()=>{});
+  context.setTimeout=fn=>setTimeout(fn,5);
+  nodes.input.value=instance.query='slow';
   await projectSearch.search();
+  assert.match(nodes.status.textContent,/Assistant could not be searched/);
+  pendingAssistant=undefined;
+  context.setTimeout=setTimeout;
+  nodes.input.value=instance.query='exit';
+  const changing=projectSearch.search();
+  context.initialProjectFoundationRevisions.set('qa',1);
+  await changing;
+  assert.doesNotMatch(nodes.status.textContent,/Searching project/);
   nodes.codes.dispatch('click');
-  assert.equal(projectSearches,3,'Editing the query submits a fresh Project search.');
+  assert.equal(projectSearches,5,'Editing the query submits a fresh Project search.');
   assert.equal(codesSearches,2,'Codes loads the updated query once on return.');
 }
 console.log('Project Search cards passed: grouped rows, result destinations, and in-flight and completed result reuse across scopes.');

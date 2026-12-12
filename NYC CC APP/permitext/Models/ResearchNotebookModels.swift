@@ -1258,6 +1258,20 @@ struct NotebookReferenceProps: Codable, Hashable, Sendable {
     var citationID: String? = nil
 }
 
+// Older WebKit snapshots supplied an empty conversation ID for every
+// reference. A missing ID and an empty ID represent the same saved link.
+extension NotebookReferenceProps {
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        referenceKind = try fields.decode(String.self, forKey: .referenceKind)
+        referenceID = try fields.decode(String.self, forKey: .referenceID)
+        label = try fields.decode(String.self, forKey: .label)
+        let conversation = try fields.decodeIfPresent(String.self, forKey: .conversationID)
+        conversationID = conversation == "" ? nil : conversation
+        citationID = try fields.decodeIfPresent(String.self, forKey: .citationID)
+    }
+}
+
 struct NotebookEvidenceLink: Codable, Hashable, Identifiable, Sendable {
     let id: String
     let label: String

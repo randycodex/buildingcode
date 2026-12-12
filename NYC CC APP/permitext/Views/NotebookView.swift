@@ -246,6 +246,7 @@ struct NotebookSourceHandoffSheet: View {
                 }
             }
             .onChange(of: selectedNoteID) { _, _ in
+                errorMessage = nil
                 mutationID = UUID().uuidString.lowercased()
             }
             .onChange(of: projectID) { _, _ in
@@ -276,7 +277,7 @@ struct NotebookSourceHandoffSheet: View {
             if answer != nil, let existing, let owner {
                 let drafts = try ProjectHubOfflineCache().entries(NativeNotebookDraft.self, accountID: owner.accountID,
                     projectID: projectID, scopePrefix: "native-notebook-draft:")
-                if drafts.contains(where: { $0.value.cardID == existing.id && $0.value.hasUnsynchronizedChanges }) {
+                if drafts.contains(where: { $0.value.blocksAnswerAppend(to: existing) }) {
                     errorMessage = "This Note has unsynced edits. Open it to sync your changes before adding the answer."
                     return
                 }
@@ -1229,6 +1230,13 @@ struct NativeNotebookDraft: Codable, Hashable, Sendable {
     var baseContent: NativeNotebookEditableContent? = nil
     var retryAfterReconnect: Bool? = nil
 
+    // Compare with the fresh card as well as the draft base. Never discard
+    // an in-flight receipt, even if the current text matches the server.
+    func blocksAnswerAppend(to card: NotebookCard) -> Bool {
+        guard cardID == card.id, hasUnsynchronizedChanges else { return false }
+        return pendingSave != nil || editableContent != .savedCard(card)
+    }
+
     var hasUnsynchronizedChanges: Bool {
         pendingSave != nil || baseContent != NativeNotebookEditableContent(title: title, document: document, evidenceLinks: evidenceLinks, openQuestions: openQuestions)
     }
@@ -1672,7 +1680,7 @@ private struct NotebookCardEditorView: View {
                         }
                     }
                 }
-                .navigationTitle(picker == .notes ? "Other Notes" : "Link to Note")
+                .navigationTitle(picker == .notes ? "Other Notes" : "Assistant answer")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { referencePicker = nil }
@@ -1747,18 +1755,32 @@ private struct NotebookCardEditorView: View {
             .accessibilityIdentifier("native-notebook-back")
     }
 
+    @State private var showingTrailingTools = false
+
     private func formattingBar(keyboardIsVisible: Bool) -> some View {
         HStack(spacing: 0) {
-            ScrollView(.horizontal) {
-                formattingTools
-                    .padding(.horizontal, 6)
-                    .frame(height: CodeScreenMetrics.bottomControlHeight)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    formattingTools
+                        .padding(.horizontal, 6)
+                        .frame(height: CodeScreenMetrics.bottomControlHeight)
+                }
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.never)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .accessibilityIdentifier("native-notebook-formatting-toolbar")
+                Button {
+                    showingTrailingTools.toggle()
+                    proxy.scrollTo(showingTrailingTools ? "last-note-tool" : "first-note-tool",
+                                   anchor: showingTrailingTools ? .trailing : .leading)
+                } label: {
+                    formattingItem(Image(systemName: showingTrailingTools ? "chevron.left" : "chevron.right")
+                        .font(.system(size: 14, weight: .semibold)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showingTrailingTools ? "Show text styles" : "Show more note tools")
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.never)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .disabled(!documentEditor.isReady || isLeaving || !isCurrentOwner)
-            .accessibilityIdentifier("native-notebook-formatting-toolbar")
 
             if keyboardIsVisible {
                 Button {
@@ -1814,6 +1836,7 @@ private struct NotebookCardEditorView: View {
             } label: { formattingItem(Text("Aa").font(.system(size: 19, weight: .medium))) }
             .accessibilityLabel("Text formatting")
             .accessibilityValue(formatting.blockType)
+            .id("first-note-tool")
             styleButton("Bold", icon: "bold", style: "bold", isActive: formatting.bold)
             styleButton("Italic", icon: "italic", style: "italic", isActive: formatting.italic)
             styleButton("Underline", icon: "underline", style: "underline", isActive: formatting.underline)
@@ -1854,7 +1877,7 @@ private struct NotebookCardEditorView: View {
             .accessibilityLabel(isUploadingImage ? "Uploading image" : "Insert image")
             .disabled(isUploadingImage || !canPerformNetworkWrites)
             Menu {
-                Button("Evidence or Assistant answer", systemImage: "text.quote") { Task { await prepareReferencePicker() } }
+                Button("Assistant answer", systemImage: "text.quote") { Task { await prepareReferencePicker() } }
                     .disabled(pickerCandidates(for: .sources).isEmpty)
                 Button("Other Note", systemImage: "note.text") { Task { await prepareReferencePicker(.notes) } }
                     .disabled(pickerCandidates(for: .notes).isEmpty)
@@ -1888,6 +1911,7 @@ private struct NotebookCardEditorView: View {
             }
             .accessibilityLabel("Redo")
             .disabled(!formatting.canRedo)
+            .id("last-note-tool")
         }
         .font(.system(size: 18))
     }
@@ -1987,7 +2011,7 @@ private struct NotebookCardEditorView: View {
             if picker == .notes {
                 return candidate.kind == "notebookCard" && candidate.referenceID != (currentCardID ?? cardID)
             }
-            return candidate.kind != "notebookCard"
+            return candidate.kind == "researchAnswer"
         }
     }
 
@@ -2001,7 +2025,8 @@ private struct NotebookCardEditorView: View {
         await performEditorCommand {
             guard candidate.kind == "canonicalSection" else {
                 try await documentEditor.insertReference(NotebookReferenceProps(
-                    referenceKind: candidate.kind, referenceID: candidate.referenceID, label: candidate.label))
+                    referenceKind: candidate.kind, referenceID: candidate.referenceID, label: candidate.label,
+                    conversationID: candidate.conversationID))
                 return
             }
             // A bookmark preview is not an exact quotation. Read the saved edition

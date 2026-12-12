@@ -28,6 +28,7 @@ import Foundation
 }
 @MainActor final class Coordinator {
     let parent: Parent
+    func setTableResizing(_ active: Bool) { precondition(!active) }
     private var ready = false
     private var configuring = false
     private var detached = false

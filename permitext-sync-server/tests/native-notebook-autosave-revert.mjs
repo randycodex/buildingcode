@@ -26,7 +26,7 @@ const methods = ['private func scheduleAutosave()', 'private func retryOfflineSa
  'private func normalizedTitle(', 'private func apply(_ card:', 'private func apply(_ draft:', 'private func editableContent(for draft:', 'private func completeSave(']
  .map(marker => (marker === 'private func cacheDraft()' ? '    @discardableResult\n' : '') + block(editor, `    ${marker}`, '    ')).join('\n');
 const fixture = await read('./fixtures/native-notebook-autosave-revert.swift');
-const source = cache.slice(0, cache.indexOf('/// Serial disk/serialization work')) + '\n' + declarations + '\n' +
+const source = 'import JavaScriptCore\nenum NotebookDocumentEditorError: Error { case unavailable, invalidDocument }\n'+block(editor,'private enum NotebookAnswerFormat')+'\n'+block(editor,'struct NativeNotebookDisclosureState')+'\n'+cache.slice(0, cache.indexOf('/// Serial disk/serialization work')) + '\n' + declarations + '\n' +
  block(cache, 'struct NativePrivateRequestIdentity:') + '\n' + block(viewModel, 'private struct NotebookDraftAddress') + '\n' +
  fixture.replace('// PRODUCTION_METHODS', methods).replace('// CLOSED_REPLAY_METHOD',
   block(viewModel, '    private func replayClosedNotebookDraft(at address:', '    ').replace('private func', 'fileprivate func'));

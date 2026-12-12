@@ -484,3 +484,17 @@ assert.equal((await fixture({ type: "inputDiagnostics" })).length, 100, "fixture
 await new Promise(resolve => setTimeout(resolve, 180));
 assert.equal(messages.at(-1).type, "inputDiagnostics", "fixture trace is published after its debounce for XCTest AX retrieval");
 console.log("PASS: native note bridge preserves rich links, queued-refresh keystrokes, composed text and stale-selection safety; bounded input tracing requires the synthetic fixture.");
+
+{
+  const {nativeNotebookDocumentSnapshot} = await import('../src/native-notebook-state.js');
+  const link = conversationID => ({type:'permitextReference',props:{conversationID,referenceID:'a'}});
+  const raw = {document:[{type:'paragraph',content:[link(''),link('chat')]}]};
+  const [passage, answer] = nativeNotebookDocumentSnapshot(raw).document[0].content;
+  assert.deepEqual(passage.props,{referenceID:'a'});
+  assert.equal(answer.props.conversationID,'chat');
+  assert.equal(raw.document[0].content[0].props.conversationID,'');
+  const table = {type:'table',content:{rows:[{cells:[[link('')],{type:'tableCell',content:[link('')]}]}]}};
+  const [legacy,cell] = nativeNotebookDocumentSnapshot({document:[table]}).document[0].content.rows[0].cells;
+  assert.deepEqual(legacy[0],passage);
+  assert.deepEqual(cell.content[0],passage);
+}

@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261211-search-polish-v2804";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-sync-v2805";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -39,7 +39,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261109-notebook-desk-v1299";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-sync-v2805";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261211-search-polish-v2804";
+} from "./settings-copy.js?v=20261212-notes-sync-v2805";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261211-search-polish-v2804";
+} from "./offline-storage.js?v=20261212-notes-sync-v2805";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -1589,7 +1589,10 @@ function projectUpdateEditingActivity(event) {
   if (event.type === "focusout") { setTimeout(() => renderProjectUpdateBadge(), 0); return; }
   if (event.type === "focusin" && event.target?.closest?.("#project-update-badge") && pendingProjectUpdate()) requirePendingProjectUpdateReview();
   const editor = event.target?.closest?.('input, textarea, select, [contenteditable="true"]');
-  if (editor && ["input", "change", "focusin"].includes(event.type)) {
+  // Remounting the Assistant during manual sync restores focus. Focus
+  // alone must not cancel that same sync. Real edits still invalidate it.
+  if (editor && (["input", "change"].includes(event.type) ||
+      event.type === "focusin" && automaticContentUpdatesEnabled)) {
     projectUpdateEditingGeneration += 1;
     if (event.type !== "focusin" && pendingProjectUpdate()) requirePendingProjectUpdateReview();
   }
@@ -3487,6 +3490,7 @@ async function toggleNotebookList() {
       track.inert || !sharedNotesOpen() || state.notebookListHidden !== hidden) return false;
   track.querySelector('.notebook-index-panel:not(.is-workflow-hidden) .notebook-list-toggle')?.focus({preventScroll:true});
   if (!hidden) {
+    void ensureNotebookTabCatalog({refresh:true});
     const note = selectedNotebookColumn(workspaceProject());
     const paneID = note && notebookColumnPaneID(note);
     if (paneID && !paneIsCollapsed(paneID)) scrollPaneIntoView(paneID, 'smooth', {includeCollapsedToRight:true});
@@ -3589,6 +3593,7 @@ function openNotebookListMenu(panel, anchor) {
     syncNotebookLanding();
     (enabled ? panel.querySelector('[role="checkbox"]') : anchor)?.focus({preventScroll:true});
   };
+  if (!selection.enabled) add('Refresh notes', () => ensureNotebookTabCatalog({refresh:true}));
   if (!selection.enabled) add('Select notes', () => changeSelection(true), {disabled:!cards.length});
   const allSelected = cards.length > 0 && cards.every(card => selection.ids.has(card.id));
   add(allSelected ? 'Deselect all' : 'Select all', () => changeSelection(true, !allSelected), {disabled:!cards.length});
@@ -3681,7 +3686,8 @@ function syncNotebookNoteTabs() {
   for (const column of columns) {
     const live = notebookColumnMounts.get(notebookColumnPaneID(column))?.summary?.();
     const note = notes.find(card => card.id === (live?.id || column.cardID));
-    if (note && live) note.title = live.title;
+    if (note && live && (Number(live.version || 0) >= Number(note.version || 0) ||
+        notebookColumnMounts.get(notebookColumnPaneID(column))?.hasPendingEdits?.())) note.title = live.title;
     if (column.open && !note && (live || column.cardID || column.newNote || column.title)) notes.push({
       id: live?.id || column.cardID || '', title: live?.title || column.title || 'Untitled', column,
       createdAt: live?.createdAt, updatedAt: live?.updatedAt
@@ -3966,22 +3972,36 @@ function syncNotebookLanding(notes = null, panel = track.querySelector('.noteboo
   notebookIndexTitleScroll?.refresh();
 }
 
-async function ensureNotebookTabCatalog({ refresh = false } = {}) {
+async function ensureNotebookTabCatalog({ refresh = false, strict = false } = {}) {
   const project = workspacePrivatePresentationAllowed() ? workspaceProject() : null;
   if (!project || !hasCapability('notebook')) return;
   const projectID = projectDetailKey(project), identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
-  if (notebookCatalogRequests.has(projectID)) return notebookCatalogRequests.get(projectID);
+  if (notebookCatalogRequests.has(projectID)) {
+    const running = notebookCatalogRequests.get(projectID);
+    if (!strict) return running.catch(() => false);
+    await running.catch(() => false);
+    if (!isCurrentAccountRequest(identity) || workspaceID !== activeWorkspaceID ||
+        projectDetailKey(workspaceProject()) !== projectID) throw accountContextChangedError();
+    return ensureNotebookTabCatalog({refresh, strict});
+  }
   if (!refresh && notebookCatalogs.get(projectID)) return;
   const current = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID;
-  const request = postResearch('/notebook/cards/list', {projectID}).catch(async error => {
+  const previous = notebookCatalogs.get(projectID);
+  const request = loadInitialNotebookCardList(project).catch(async error => {
+    if (previous || strict) throw error;
     if (!privateCacheFallbackAllowed(error)) throw error;
     const cached = await loadNotebookProjectSnapshot(identity.userID, projectID).catch(() => null);
     if (!cached?.cardPayload) throw error;
     return cached.cardPayload;
   }).then(payload => {
-    if (!current()) return;
+    if (!current() || notebookCatalogs.get(projectID) !== previous ||
+        !workspacePrivatePresentationAllowed() || !hasCapability('notebook') ||
+        projectDetailKey(workspaceProject()) !== projectID) return;
     notebookCatalogs.set(projectID, payload.cards || []); syncNotebookNoteTabs();
-  }).catch(() => {}).finally(() => {
+  }).catch(error => {
+    if (strict) throw error;
+    if (refresh && current() && previous) void showWebNotice('Notes could not be refreshed', error.message);
+  }).finally(() => {
     if (notebookCatalogRequests.get(projectID) === request) notebookCatalogRequests.delete(projectID);
     if (current()) syncNotebookLanding();
   });
@@ -8350,7 +8370,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261211-search-polish-v2804");
+  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-sync-v2805");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -15662,6 +15682,9 @@ function hasNewReturnArtifact(envelope) {
     rememberReturnSyncRevision(envelope);
     return false;
   }
+  // A first-seen remote revision needs a slot so the manual sync can
+  // acknowledge it. Keep it unacknowledged until every consumer finishes.
+  if (!prior) returnSyncArtifactRevisions.set(key, observeReturnRevision(undefined, 0));
   return returnRevisionIsNewer(prior, envelope.revision);
 }
 
@@ -15938,7 +15961,9 @@ async function refreshProjectArtifactConsumers(projectID, domains, options = {})
   invalidateInitialProjectFoundation(projectID);
   const plan = projectArtifactRefreshPlan(domains);
   if (plan.notebookCards) {
-    const refresh = notebookMounts.get(projectID)?.refreshCards?.(options);
+    const refresh = notebookMounts.get(projectID)?.refreshCards?.(options) ??
+      (sharedNotesOpen() && projectDetailKey(workspaceProject()) === projectID
+        ? ensureNotebookTabCatalog({refresh:true, strict:options.strict}) : undefined);
     await (options.strict ? refresh : refresh?.catch(() => false));
   }
   if (options.shouldApply && !options.shouldApply()) return false;
@@ -22114,7 +22139,7 @@ function installProjectSearch(panel, paneID, searchInstance) {
     return JSON.stringify([projectID, query, project.sharedOrganizationID,
       hasCapability("notebook"), hasCapability("research"), initialProjectFoundationRevisions.get(projectID)]);
   };
-  const search = async ({refresh = false} = {}) => {
+  const search = async ({refresh = false, retry = true} = {}) => {
     if (!panel.isConnected || !projectAvailable() || !isSelected()) return;
     clearTimeout(timer);
     const query = input.value.trim().slice(0, 200);
@@ -22125,16 +22150,19 @@ function installProjectSearch(panel, paneID, searchInstance) {
     const project = workspaceProject();
     const projectID = projectDetailKey(project);
     const key = requestKey(project, query);
-    if (projectSearchRequest?.key === key && (projectSearchRequest.pending || !refresh)) return;
+    if (projectSearchRequest?.key === key && !refresh) return;
     reset();
     projectSearchRequest = {key, pending: true};
     const attempt = generation;
     const current = () => panel.isConnected && attempt === generation &&
       projectAvailable() && requestKey(workspaceProject(), input.value.trim().slice(0, 200)) === key;
     const sources = [];
+    const previousCatalog = notebookCatalogs.get(projectID);
+    let freshCatalog;
     if (hasCapability("notebook")) {
       sources.push({ title: "Notes", load: () => loadInitialNotebookCardList(project).then(payload => {
         if (payload.projectID !== projectID) throw accountContextChangedError();
+        freshCatalog = payload.cards;
         const needle = query.toLowerCase();
         return (payload.cards || []).filter(card => !card.archivedAt &&
           (releaseSurfaceVisibility.coordination || card.cardType !== "coordination-item") &&
@@ -22153,8 +22181,26 @@ function installProjectSearch(panel, paneID, searchInstance) {
       heading: item => sectionTitleWithoutNumber(item) || "Saved passage", number: item => item.sectionNumber,
       preview: projectSearchEvidenceText });
     status.textContent = "Searching project…";
-    const responses = await Promise.allSettled(sources.map(async source => source.load()));
-    if (!current()) return;
+    const responses = await Promise.allSettled(sources.map(async source => {
+      let timeout;
+      try {
+        return await Promise.race([source.load(), new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error("Project search timed out")), 12000);
+        })]);
+      } finally { clearTimeout(timeout); }
+    }));
+    if (!current()) {
+      if (attempt !== generation) return;
+      reset();
+      if (!panel.isConnected || !isSelected() || !projectAvailable()) return;
+      if (retry) return search({retry:false});
+      status.textContent = "Project changed during search. Press Enter to retry.";
+      return;
+    }
+    if (freshCatalog && notebookCatalogs.get(projectID) === previousCatalog) {
+      notebookCatalogs.set(projectID, freshCatalog);
+      syncNotebookNoteTabs();
+    }
     const unavailable = [];
     let count = 0;
     responses.forEach((response, index) => {
@@ -31566,6 +31612,7 @@ async function renderProjectNotebook(project, options = {}) {
     }
 
     const noteMenu = createNotebookNoteMenu({
+      cardIdentity: notebookCardIdentity,
       onSelect(card) {
         if (selectingCards) {
           if (selectedCardIDs.has(card.id)) selectedCardIDs.delete(card.id);
@@ -32314,47 +32361,6 @@ async function renderProjectNotebook(project, options = {}) {
           editorMount.setDocument(draftDocument);
           markNotebookDirty();
         });
-        const evidenceGroup = document.createElement("details");
-        evidenceGroup.className = "notebook-insert-group";
-        const evidenceSummary = document.createElement("summary");
-        evidenceSummary.textContent = "Evidence";
-        evidenceGroup.append(evidenceSummary);
-        referenceList.append(evidenceGroup);
-        const canonicalGroups = new Map();
-        candidates.forEach((reference, index) => {
-          if (reference.referenceKind !== "canonicalSection") return;
-          const codePrefix = reference.codePrefix || "BC";
-          const chapterNumber = String(reference.chapterNumber || "Other").trim() || "Other";
-          if (!canonicalGroups.has(codePrefix)) canonicalGroups.set(codePrefix, new Map());
-          const chapters = canonicalGroups.get(codePrefix);
-          if (!chapters.has(chapterNumber)) chapters.set(chapterNumber, []);
-          chapters.get(chapterNumber).push({ reference, index });
-        });
-        canonicalGroups.forEach((chapters, codePrefix) => {
-          const codeGroup = document.createElement("details");
-          codeGroup.className = `notebook-reference-code-group code-theme-${codeTheme(codePrefix)}`;
-          codeGroup.open = true;
-          const codeSummary = document.createElement("summary");
-          codeSummary.className = "notebook-reference-group-title";
-          codeSummary.textContent = notebookReferenceCodeTitle(codePrefix);
-          const codeBody = document.createElement("div");
-          codeBody.className = "notebook-reference-code-body";
-          chapters.forEach((entries, chapterNumber) => {
-            const chapterGroup = document.createElement("details");
-            chapterGroup.className = "notebook-reference-chapter-group";
-            chapterGroup.open = true;
-            const chapterSummary = document.createElement("summary");
-            chapterSummary.className = "notebook-reference-chapter-title";
-            chapterSummary.textContent = chapterNumber === "Other" ? "Other provisions" : `Chapter ${chapterNumber}`;
-            const chapterBody = document.createElement("div");
-            chapterBody.className = "notebook-reference-chapter-body";
-            entries.forEach(({ reference, index }) => appendReferenceOption(reference, index, chapterBody));
-            chapterGroup.append(chapterSummary, chapterBody);
-            codeBody.append(chapterGroup);
-          });
-          codeGroup.append(codeSummary, codeBody);
-          evidenceGroup.append(codeGroup);
-        });
         let activeReferenceKind = "";
         let referenceGroup = null;
         candidates.forEach((reference, index) => {
@@ -32375,12 +32381,6 @@ async function renderProjectNotebook(project, options = {}) {
           }
           appendReferenceOption(reference, index, referenceGroup);
         });
-        if (!canonicalGroups.size) {
-          const empty = document.createElement("p");
-          empty.className = "notebook-reference-empty";
-          empty.textContent = "Save a passage in Evidence to insert it here.";
-          evidenceGroup.append(empty);
-        }
         if (!candidates.some(reference => reference.referenceKind === "researchAnswer")) {
           const assistantGroup = document.createElement("details");
           assistantGroup.className = "notebook-insert-group";

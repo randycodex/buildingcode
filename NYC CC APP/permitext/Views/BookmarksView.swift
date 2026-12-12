@@ -1889,7 +1889,10 @@ private struct ProjectFactsView: View {
     private var recordedFacts: [ProjectStructuredFact] {
         guard let folder else { return [] }
         var facts = folder.structuredFacts
-        if !facts.contains(where: { FactPresentation.presentationKey(for: $0) == "address" }) {
+        // Display the same project address as the dashboard and web editor.
+        // Retain the imported lot match separately without rewriting its provenance.
+        if !folder.address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            facts.removeAll { FactPresentation.presentationKey(for: $0) == "address" }
             facts.append(ProjectStructuredFact(id: "project-fact:address", key: "address", label: "Address",
                 value: folder.address, status: "stated", source: "", sourceText: "", updatedAt: nil))
         }
@@ -1945,6 +1948,13 @@ private struct ProjectFactsView: View {
                         factHeading(section)
                     }
                     ProjectStructuredFactRow(fact: fact)
+                    if fact.key == "address", let matched = folder?.structuredFacts.first(where: {
+                        $0.key == "address" && $0.source == "nyc-planning" && $0.value != fact.value && FactPresentation.hasRecordedValue($0)
+                    }) {
+                        Text("Matched lot address · \(matched.value)")
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if index + 1 < ordered.count { Divider() }
                 }
                 ProjectStructuredFactsSources(facts: facts)
@@ -2045,7 +2055,8 @@ private struct ProjectFactsView: View {
         pinsDraft = initialPins
         let existingKeys = Set(folder.structuredFacts.map(FactPresentation.presentationKey(for:)))
         factsDraft = folder.structuredFacts.map { fact in
-            let value = FactPresentation.hasRecordedValue(fact) ? fact.value : ""
+            let value = fact.key == "address" && !folder.address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? folder.address : (FactPresentation.hasRecordedValue(fact) ? fact.value : "")
             return ProjectFactDraft(id: fact.id, key: FactPresentation.presentationKey(for: fact), label: fact.label,
                                     value: value, original: fact)
         }

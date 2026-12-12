@@ -130,6 +130,8 @@ final class DraftCache {
  func storeServerCard(_ card: NotebookCard) {}
  func onSaved() {}
  func reconcileVersionConflict(_ error: PermitextBackendHTTPError) async { fatalError("Unexpected conflict") }
+ var cardID: String? = "note"
+ var disclosureState: NativeNotebookDisclosureState?
  // PRODUCTION_METHODS
 }
 func check(_ condition: @autoclosure () -> Bool, _ message: String) {
@@ -138,6 +140,15 @@ func check(_ condition: @autoclosure () -> Bool, _ message: String) {
 @main struct Verify {
  @MainActor static func main() async throws {
   let path = CommandLine.arguments[1]
+  let savedCard = NotebookCard(id: "note", version: 2, createdAt: "", updatedAt: "", title: "Saved", document: .empty)
+  var cached = NativeNotebookDraft(cardID: "note", version: 1, title: "Saved", document: savedCard.document, evidenceLinks: [])
+  check(!cached.blocksAnswerAppend(to: savedCard), "Matching server content should allow append despite missing base")
+  cached.title = "Unsaved"
+  check(cached.blocksAnswerAppend(to: savedCard), "Local edits must block append")
+  cached.cardID = "other"
+  check(!cached.blocksAnswerAppend(to: savedCard), "Other drafts must not interfere")
+  let ref = try JSONDecoder().decode(NotebookReferenceProps.self, from: Data(#"{"referenceKind":"selectedPassage","referenceID":"a","label":"A","conversationID":""}"#.utf8))
+  check(ref.conversationID == nil, "An empty conversation ID must compare equal to an omitted ID")
   let editor = Editor(path)
   editor.edit("Changed")
   check(editor.autosaveDebounceTask != nil && editor.hasLocalDraft, "Edit must queue a save after caching the draft")
@@ -159,6 +170,7 @@ func check(_ condition: @autoclosure () -> Bool, _ message: String) {
   check(!active.saved && active.pendingSave == pending, "Reverting cannot declare an uncertain write synced")
   check(active.autosaveDebounceTask == nil, "The debounce task handle must be cleared before the request starts")
   let disk = try active.cache.reopen()
+  check(disk.blocksAnswerAppend(to: savedCard), "In-flight save blocks append even when reverted")
   check(disk.title == "Saved" && disk.pendingSave == pending && disk.hasUnsynchronizedChanges, "Disk must retain reverted text and original pending receipt")
   active.library.acknowledge()
   try await Task.sleep(for: .milliseconds(30))

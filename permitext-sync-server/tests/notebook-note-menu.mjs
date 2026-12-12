@@ -42,7 +42,7 @@ globalThis.document = { activeElement: null, createElement: tag => new Element(t
 const cards = [{id:'second',title:'Project note 2',version:1}, {id:'first',title:'Project note 1',version:3},
   {id:'archived',title:'Archived note',version:2,archivedAt:'2026-10-12'}];
 let activeCard = cards[1], selected = [], created = 0;
-const menu = createNotebookNoteMenu({ onSelect: card => selected.push(card.id),
+const menu = createNotebookNoteMenu({ cardIdentity: card => card.draftID || card, onSelect: card => selected.push(card.id),
   onTitleChange: value => { activeCard.title = value; } });
 menu.createButton.addEventListener('click',()=>{created++});
 menu.render({cards,activeCard});
@@ -91,7 +91,12 @@ menu.titleEditor.dispatch('keydown',{key:'Enter'});
 assert.equal(menu.titleEditor.hidden,true);
 assert.equal(menu.element.children[0].textContent,'Edited note title');
 
-activeCard = {id:'',title:'Unsaved note',version:0};
+menu.render({cards,activeCard:{id:'',title:'Untitled',version:0}});
+menu.editTitle();
+menu.render({cards,activeCard:cards[0]});
+assert.equal(menu.titleEditor.hidden,true,'A restored note replaces the blank editor');
+assert.equal(menu.element.children[0].textContent,cards[0].title);
+activeCard = {id:'',draftID:'draft',title:'Unsaved note',version:0};
 menu.render({cards:[{...activeCard},...cards],activeCard});
 assert.equal(choices().length,3,'Refreshing an unsaved Note cannot duplicate its menu entry');
 assert.equal(choices()[0].getAttribute('aria-current'),'true','The unsaved Note remains selectable');
@@ -158,7 +163,7 @@ const managementEnd = source.indexOf('    refreshNotebookCards = async',manageme
 assert(setupStart>0 && setupEnd>setupStart && managementStart>setupEnd && managementEnd>managementStart);
 const appCards=[{id:'a',title:'First Note',version:2},{id:'b',title:'Second Note',version:1},
   {id:'archived',title:'Archived Note',version:1,archivedAt:'2026-10-12'}];
-const c=vm.createContext({ createNotebookNoteMenu, notebookReadOnly:false, document,
+const c=vm.createContext({ createNotebookNoteMenu, notebookCardIdentity:card=>card, notebookReadOnly:false, document,
   shell:new Element('div'),panel:new Element('article'),header:new Element('header'),draftStatus:new Element('p'),mountState:{},
   identity:{id:'project'},projectID:'project',paneID:'note-a',publishNotebookColumn(){},
   cards:appCards,activeCard:appCards[0],disposed:false,requestIdentity:'account',

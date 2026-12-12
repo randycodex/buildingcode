@@ -109,3 +109,17 @@ for(const scenario of ['unchanged','cached','own','remote','artifact','research'
  assert.equal(projectUpdateNotice(stored,'p').domains.research.version,2);
 }
 console.log('Return sync passed: idle/no polling, first interaction and tab return, cooldown/coalescing, offline/failure/account resets, own receipts, concurrent remote saves, metadata-only detection, and account/workspace/visibility fences.');
+
+{
+  const app = await readFile(new URL('../public/app.js', import.meta.url),'utf8');
+  const ctx = vm.createContext({activeAccount:()=>({userID:'u'}),activeWorkspaceID:'w',
+    returnSyncArtifactRevisions:new Map(),syncedContent:{pulledAt:'2026-01-01'},
+    observeReturnRevision,returnRevisionIsNewer,acknowledgeReturnRevision});
+  vm.runInContext(app.slice(app.indexOf('function returnSyncRevisionKey('),app.indexOf('async function checkUpdatesOnReturn(')),ctx);
+  const remote = {storageOwnerUserID:'u',projectID:'p',updatedAt:'2026-01-02',revision:9};
+  assert.equal(ctx.hasNewReturnArtifact(remote),true);
+  assert.equal(ctx.hasNewReturnArtifact(remote),true);
+  ctx.acknowledgeReturnSyncRevisions({domains:{artifacts:{version:9}}},'p');
+  assert.equal(ctx.hasNewReturnArtifact(remote),false);
+  assert.equal(ctx.hasNewReturnArtifact({...remote,revision:10}),true);
+}

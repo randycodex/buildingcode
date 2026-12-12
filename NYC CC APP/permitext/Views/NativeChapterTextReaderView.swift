@@ -1100,7 +1100,9 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func initialTargetY(for blockID: String) -> CGFloat {
-        guard !explicitNavigation, let view = scrollState.scrollView else { return 0 }
+        guard let view = scrollState.scrollView else { return 0 }
+        let toolbarInset = detailOpeningInset(from: view.convert(view.bounds.origin, to: view.window).y)
+        if explicitNavigation { return toolbarInset }
         if isInitialEvidenceOpen {
             return opening?.revealsPositioningPreview == true
                 ? detailOpeningInset(from: view.convert(view.bounds.origin, to: view.window).y)
@@ -1110,7 +1112,13 @@ struct NativeChapterTextReaderView: View {
             // Notes pushes a full Reader with navigation controls above the excerpt.
             return view.bounds.height * ReaderEvidenceOpeningPosition.viewportFraction
         }
-        return rememberedViewportY(for: blockID, width: view.bounds.width) ?? 0
+        if let saved = rememberedViewportY(for: blockID, width: view.bounds.width) { return saved }
+        // New section jumps start below the floating controls. A saved
+        // reading position may intentionally include a partially clipped line.
+        if rememberedBlockID.wrappedValue == nil && !opensAtChapterTop {
+            return max(toolbarInset, view.adjustedContentInset.top + CodeScreenMetrics.topTitlePadding)
+        }
+        return 0
     }
 
     private func detailOpeningInset(from viewportTop: CGFloat) -> CGFloat {
@@ -1475,12 +1483,12 @@ struct NativeChapterTextReaderView: View {
             for _ in 0..<24 {
                 guard !Task.isCancelled, let view = scrollState.scrollView,
                       !view.isDragging, !view.isTracking else { return }
-                let viewport = keepsReadingContext ? findViewport(in: view) : nil
+                let viewport = findViewport(in: view)
                 let matchRect = scrollState.chapterSelection.findTextRect(at: start, in: view)
                 let blockY = !isTextMatch && keepsReadingContext
                     ? scrollState.viewportY(for: scrollID).map { view.bounds.minY + $0 } : nil
                 if let matchY = matchRect?.minY ?? blockY {
-                    if let viewport, !didReposition {
+                    if let viewport, keepsReadingContext, !didReposition {
                         let endY = end == start ? matchRect?.maxY : scrollState.chapterSelection.findTextRect(at: end, in: view)?.maxY
                         let margin = min(24, (viewport.upperBound - viewport.lowerBound) / 6)
                         if matchY >= viewport.lowerBound + margin, (endY ?? matchY) <= viewport.upperBound - margin {
@@ -1514,7 +1522,8 @@ struct NativeChapterTextReaderView: View {
     }
 
     private func findViewport(in view: UIScrollView) -> ClosedRange<CGFloat>? {
-        var top = view.bounds.minY + view.adjustedContentInset.top
+        var top = view.bounds.minY + max(view.adjustedContentInset.top,
+            detailOpeningInset(from: view.convert(view.bounds.origin, to: view.window).y))
         var bottom = view.bounds.maxY - view.adjustedContentInset.bottom
         if isSearchPresented, let findBar = scrollState.findBar {
             let bar = view.convert(findBar.frame, from: view.window)

@@ -31,7 +31,9 @@ class Element {
 const project = {id:'project'}, state = {notebookListHidden:false};
 const editorID = 'project:notebook:project:note:editor';
 let notesOpen = true, allowed = true, saves = 0, transitions = 0;
+let refreshed = 0;
 const context = vm.createContext({
+  async ensureNotebookTabCatalog({refresh}) { if(refresh) refreshed++; },
   state, document:{createElement:tag => new Element(tag), querySelector:() => null},
   // Deferred panels are built before they belong to the workspace track.
   track:{querySelector:() => null,querySelectorAll:()=>[],getAnimations:()=>[]}, applyPaneWeight() {},
@@ -87,6 +89,7 @@ assert.equal(context.workflowPaneIsVisible(indexID), true);
 assert.equal(context.paneIsCollapsed(indexID), false);
 assert.equal(saves, 2); assert.equal(transitions, 2);
 allowed = false;
+assert.equal(refreshed,1,'Expanding Notes refreshes a cached list');
 assert.equal(await context.toggleNotebookList(), false);
 allowed = true; notesOpen = false;
 assert.equal(await context.toggleNotebookList(), false);
@@ -220,3 +223,16 @@ assert.deepEqual(Array.from(groups.slice(0,3),group=>Array.from(group.cards,card
 assert.equal(groups[0].cards[0],notes[0]);assert.equal(JSON.stringify(notes),before,'Presentation grouping preserves original Note records and creation dates.');
 assert.equal(context.notebookHistoryGroups([{id:'fallback',updatedAt:'invalid',createdAt:'2026-11-10T12:00:00'}],now)[0].id,'last-7-days');
 console.log('Notebook date groups passed: Assistant buckets, latest edit dates, creation fallback, day boundaries, month/year groups, undated Notes and local drafts.');
+
+const catalog = vm.createContext({
+  ...context, workspacePrivatePresentationAllowed:()=>true,hasCapability:()=>true,
+  notebookCatalogRequests:new Map(),notebookCatalogs:new Map([['project',[{id:'old'}]]]),
+  loadInitialNotebookCardList:async()=>{throw new Error('offline')},
+  syncNotebookLanding(){},syncNotebookNoteTabs(){},showWebNotice(){}
+});
+vm.runInContext(actual('ensureNotebookTabCatalog'),catalog);
+await assert.rejects(catalog.ensureNotebookTabCatalog({refresh:true,strict:true}),/offline/);
+assert.equal(catalog.notebookCatalogs.get('project')[0].id,'old');
+catalog.loadInitialNotebookCardList=async()=>({cards:[{id:'new'}]});
+await catalog.ensureNotebookTabCatalog({refresh:true,strict:true});
+assert.equal(catalog.notebookCatalogs.get('project')[0].id,'new');

@@ -1,4 +1,4 @@
-export function createNotebookNoteMenu({ onSelect, onTitleChange, keepMenuVisible = false, selectCurrent = false, includeArchived = false }) {
+export function createNotebookNoteMenu({ onSelect, onTitleChange, cardIdentity = card => card, keepMenuVisible = false, selectCurrent = false, includeArchived = false }) {
   const element = document.createElement('div');
   element.className = 'notebook-title-control';
   const title = document.createElement('button');
@@ -97,8 +97,11 @@ export function createNotebookNoteMenu({ onSelect, onTitleChange, keepMenuVisibl
   const render = ({ cards, activeCard, showingArchivedCards = false, selectingCards = false,
     selectedCardIDs = new Set(), readOnly = false }) => {
     const previousCard = state.activeCard;
-    const keepTitleEditing = !titleEditor.hidden && activeCard && (previousCard === activeCard ||
-      previousCard?.id === activeCard.id || previousCard && !previousCard.id && activeCard.id);
+    // First-save acknowledgements carry the same draft identity. Opening a
+    // restored card from a blank editor is a navigation, not an acknowledgement.
+    const keepTitleEditing = !titleEditor.hidden && !readOnly && previousCard && activeCard &&
+      (cardIdentity(previousCard) === cardIdentity(activeCard) ||
+       Boolean(activeCard.id && previousCard.id === activeCard.id && previousCard.title === activeCard.title));
     state = { cards, activeCard, showingArchivedCards, selectedCardIDs, readOnly, selectingCards };
     const hasNotes = cards.length > 0 || Boolean(activeCard);
     element.hidden = !hasNotes;
