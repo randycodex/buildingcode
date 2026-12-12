@@ -75,29 +75,36 @@ try {
   const web = edit("web", "Web edit", 100);
   const phone = edit("phone", "Later phone edit", 200);
   assert.equal((await request("/notebook/cards/save", web)).json.card.version, 2);
-  assert.equal((await request("/notebook/cards/save", phone)).json.card.version, 3);
-  assert.equal((await request("/notebook/cards/save", phone)).json.replayed, true);
-  const delayed = await request("/notebook/cards/save", web);
-  assert.equal(delayed.json.superseded, true);
-  assert.equal(delayed.json.card.title, phone.title);
-  const laterWeb = edit("web-again", "Latest web edit", 300);
-  assert.equal((await request("/notebook/cards/save", laterWeb)).json.card.version, 4);
-  assert.equal((await request("/notebook/cards/save", phone)).json.card.title, laterWeb.title);
+  const expectConflict = async (attempt, title, version) => {
+    const response = await request("/notebook/cards/save", attempt);
+    assert.equal(response.status,409);
+    assert.equal(response.json.code,"NOTEBOOK_VERSION_CONFLICT");
+    assert.equal(response.json.card.title,title);
+    assert.equal(response.json.card.version,version);
+    return response.json.card;
+  };
+  await expectConflict(phone, web.title, 2);
+  const reviewedPhone = edit("phone-reviewed",phone.title,200,2);
+  assert.equal((await request("/notebook/cards/save",reviewedPhone)).json.card.version,3);
+  assert.equal((await request("/notebook/cards/save",reviewedPhone)).json.replayed,true);
+  await expectConflict(web, phone.title, 3);
+  await expectConflict(edit("web-again","Stale client with fast clock",300),phone.title,3);
+  const laterWeb = edit("web-reviewed","Latest web edit",300,3);
+  assert.equal((await request("/notebook/cards/save",laterWeb)).json.card.version,4);
+  await expectConflict(phone,laterWeb.title,4);
   const probe = await request("/notebook/cards/get", {projectID, cardID: clockedID, versionOnly: true});
   assert.deepEqual(probe.json, {version: 4, archivedAt: null});
   assert.equal((await request("/notebook/cards/get", {projectID: "other-project", cardID, versionOnly: true})).status, 404);
   assert.equal((await request("/notebook/cards/save", {...draft, clientMutationID: "clocked-create", editedAtMS})).json.card.version, 4);
-  const equalTimeWinner = edit("z-last", "Winner at same millisecond", 300);
-  assert.equal((await request("/notebook/cards/save", equalTimeWinner)).json.card.version, 5);
-  assert.equal((await request("/notebook/cards/save", laterWeb)).json.card.title, equalTimeWinner.title);
-
-  const simultaneous = [edit("newer", "Newest concurrent edit", 500), edit("older", "Older concurrent edit", 400)];
+  await expectConflict(edit("z-last", "Same millisecond", 300,3),laterWeb.title,4);
+  const simultaneous = [edit("newer","Concurrent web",500,4),edit("older","Concurrent phone",400,4)];
   const responses = await Promise.all(simultaneous.map(body => request("/notebook/cards/save", body)));
-  for (const [index, response] of responses.entries()) {
-    if (response.status === 503) assert.equal((await request("/notebook/cards/save", simultaneous[index])).status, 200);
-    else assert.equal(response.status, 200);
-  }
-  assert.equal((await request("/notebook/cards/get", {projectID, cardID: clockedID})).json.card.title, simultaneous[0].title);
+  assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
+  const winner = responses.findIndex(r=>r.status === 200);
+  const accepted = simultaneous[winner];
+  await expectConflict(simultaneous[1-winner],accepted.title,5);
+  assert.equal((await request("/notebook/cards/save",accepted)).json.replayed,true);
+  assert.equal((await request("/notebook/cards/get", {projectID, cardID: clockedID})).json.card.title,accepted.title);
 
   const bodyDocument = text => ({ ...document, document: [
     { type: "paragraph", content: [{ type: "text", text, styles: {} }] },
@@ -118,8 +125,8 @@ try {
   assert.equal(savedWebDocument.document[0].content[0].text, "Newer web body text");
   assert.deepEqual(savedWebDocument.document.slice(1), bodyNote.json.card.document.document.slice(1));
   const phoneReconnect = await request("/notebook/cards/save", offlinePhone);
-  assert.equal(phoneReconnect.status, 200);
-  assert.equal(phoneReconnect.json.superseded, true);
+  assert.equal(phoneReconnect.status, 409);
+  assert.equal(phoneReconnect.json.code, "NOTEBOOK_VERSION_CONFLICT");
   assert.equal(phoneReconnect.json.card.version, webSave.json.card.version);
   assert.deepEqual(phoneReconnect.json.card.document, savedWebDocument,
     "The reconnecting iPhone receives the newer web body on its first upload of the older edit.");
@@ -136,9 +143,12 @@ try {
     document: bodyDocument("Newer offline iPhone text"), editedAtMS: editedAtMS + 400 };
   const savedPhone = await request("/notebook/cards/save", newerOfflinePhone);
   assert.equal(savedPhone.status, 200);
+  const fastClockWeb = {...olderOfflineWeb, clientMutationID:"later-web-stale-body", editedAtMS:editedAtMS+900};
+  const current = await expectConflict(fastClockWeb,bodyDraft.title,savedPhone.json.card.version);
+  assert.deepEqual(current.document,savedPhone.json.card.document,"A later timestamp cannot erase a different phone body");
   const webReconnect = await request("/notebook/cards/save", olderOfflineWeb);
-  assert.equal(webReconnect.status, 200);
-  assert.equal(webReconnect.json.superseded, true);
+  assert.equal(webReconnect.status, 409);
+  assert.equal(webReconnect.json.code, "NOTEBOOK_VERSION_CONFLICT");
   assert.equal(webReconnect.json.card.version, savedPhone.json.card.version);
   assert.deepEqual(webReconnect.json.card.document, savedPhone.json.card.document);
   const afterWebReconnect = await request("/notebook/cards/get", { projectID, cardID: sharedBase.cardID });

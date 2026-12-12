@@ -16815,23 +16815,11 @@ async function handleNotebookCardSave(request, response) {
     sendJSON(response, 200, {card: notebookCardForClient(existing, [projectID]), superseded: true});
     return;
   }
-  // Untimestamped callers keep their version precondition. A delayed editor
-  // save competes by its original edit time across both clients.
-  const orderedEdit = editedAtMS != null && requestedCardID && existing &&
-    !existing.envelope.deletedAt && !existing.envelope.archivedAt &&
-    Number.isSafeInteger(expectedVersion) && expectedVersion >= 0 && expectedVersion <= existing.envelope.version &&
-    existing.payload?._saveReceipt?.clientMutationID !== clientMutationID;
-  if (orderedEdit) {
-    const savedTime = existing.payload._saveReceipt?.editedAtMS ?? Date.parse(existing.envelope.updatedAt);
-    if (editedAtMS < savedTime || (editedAtMS === savedTime && clientMutationID <= (existing.payload._saveReceipt?.clientMutationID || ""))) {
-      sendJSON(response, 200, {card: notebookCardForClient(existing, [projectID]), superseded: true});
-      return;
-    }
-  }
-  const commitVersion = orderedEdit ? existing.envelope.version : expectedVersion;
+  // Edit times describe when the user typed, not which version they saw.
+  // A stale full-document save must enter conflict review on either client.
   if ((clientMutationID && existing?.payload?._saveReceipt?.clientMutationID === clientMutationID) ||
       !Number.isSafeInteger(expectedVersion) || expectedVersion < 0 ||
-      (existing ? existing.envelope.deletedAt || commitVersion !== existing.envelope.version : expectedVersion !== 0)) {
+      (existing ? existing.envelope.deletedAt || expectedVersion !== existing.envelope.version : expectedVersion !== 0)) {
     sendJSON(response, 409, {
       error: "This Notebook card changed after you opened it. Review the current version before saving.",
       code: "NOTEBOOK_VERSION_CONFLICT",
@@ -16853,7 +16841,7 @@ async function handleNotebookCardSave(request, response) {
       createdBy: existing?.payload?.createdBy || context.userID,
       updatedBy: context.userID
     });
-    if (receipt) payload._saveReceipt = {...receipt, revisionCommitted: true, committedVersion: commitVersion + 1,
+    if (receipt) payload._saveReceipt = {...receipt, revisionCommitted: true, committedVersion: expectedVersion + 1,
       ...(editedAtMS != null ? {editedAtMS} : {})};
     await validateNotebookReferences(storageOwnerUserID, payload.references, payload.evidenceLinks);
     await validateNotebookImageAssets(storageOwnerUserID, projectID, payload.imageAssets);
@@ -16907,7 +16895,7 @@ async function handleNotebookCardSave(request, response) {
     const artifactRevisions = await commitStoredNotebookCardMutation(storageOwnerUserID, {
       revisionChanges,
       requiredProjectRecordID: access.project.id,
-      artifact, expectedVersion: commitVersion,
+      artifact, expectedVersion,
       links: activeProjectLink ? [] : [link],
       expectedLinks: activeProjectLink ? [activeProjectLink] : [],
       events: [event]
@@ -16931,10 +16919,6 @@ async function handleNotebookCardSave(request, response) {
       if (await replaySavedMutation(current)) return;
       const currentIsLinked = current && (await listStoredProjectLinks(storageOwnerUserID, { projectID, targetKind: "notebookCard", targetIDs: [cardID] })).some((link) =>
         !link.deletedAt && link.projectID === projectID && link.targetKind === "notebookCard" && link.targetID === cardID);
-      if (editedAtMS != null && currentIsLinked && !current.envelope.deletedAt && !current.envelope.archivedAt) {
-        sendJSON(response, 503, {error: "Another Note save completed. Retry the same edit.", code: "NOTEBOOK_SAVE_UNAVAILABLE"});
-        return;
-      }
       sendJSON(response, 409, { error: error.message, code: error.code,
         ...(currentIsLinked ? { card: notebookCardForClient(current, [projectID]) } : {}) });
       return;
