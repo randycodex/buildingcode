@@ -70,6 +70,7 @@ const environment = {
   nativeNotebookDocumentSnapshot,
   notebookTextColor,
   notebookTableActions: () => [],
+  applyNotebookTableAction: (_editor, action) => action === "addRowBelow",
   createNotebookPassageDisclosure(_mount, options) {
     passageOptions = options;
     const collapsedIDs = new Set(options.collapsedIDs);
@@ -458,6 +459,24 @@ assert.equal(createdLinks.length, staleLinkCount);
 await dispatch({ type: "undo" });
 await dispatch({ type: "redo" });
 restoreSucceeds = true;
+// WebKit can finish a local cell edit without a second selection event.
+note = structuredClone(renderedTable);
+focused = true;
+selection = {from: 10, to: 10, document: "before-cell-commit"};
+selectionListener();
+selection = {from: 11, to: 11, document: "after-cell-commit"};
+options.onChange();
+const oldRestore = controller.restoreEditingPosition;
+controller.restoreEditingPosition = position => position.document === selection.document && oldRestore(position);
+await assert.rejects(dispatch({type:"link",url:"https://example.com/stale"}), /The Note changed/);
+await dispatch({type:"table",value:"addRowBelow"});
+assert.deepEqual(structuredClone(restored), selection);
+focused = false;
+selection = {...selection, document:"different-document"};
+options.onChange();
+await assert.rejects(dispatch({type:"table",value:"addRowBelow"}), /The Note changed/);
+controller.restoreEditingPosition = oldRestore;
+note = structuredClone(document);
 assert.equal(await dispatch({ type: "diagnostics" }), null, "layout diagnostics stay disabled in ordinary sessions");
 assert.equal(await dispatch({ type: "inputDiagnostics" }), null);
 assert.equal(messages.some(message => message.type === "inputDiagnostics"), false,

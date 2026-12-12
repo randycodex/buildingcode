@@ -65,6 +65,7 @@ function harness() {
     emptyNotebookDocument: () => ({ text: "" }),
     async reconcileNotebookDocumentAssets(document) { return documentTransform ? documentTransform(clone(document)) : clone(document); },
     notebookDocumentAssetURLs: () => [],
+    resumeActivityUpdate() {},
     async refreshNotebookPendingStatus() { pendingStatusRefreshes += 1; pendingStatusSamples.push(records.size); },
     async saveNotebookCardSnapshot(_account, _project, card) { snapshots.push(clone(card)); if (snapshotDelay) { const delay = snapshotDelay; snapshotDelay = null; await delay.promise; } },
     async saveNotebookProjectSnapshot(snapshot) { snapshots.push(clone(snapshot)); },

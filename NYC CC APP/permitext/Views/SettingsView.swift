@@ -1154,7 +1154,7 @@ struct SettingsView: View {
                     Label("Trash", systemImage: "trash")
                 }
                 .sheet(isPresented: $showsContentTrash) { ContentTrashView().environmentObject(library) }
-                Text("You can restore deleted projects for 30 days.")
+                Text("You can restore deleted notes and projects for 30 days.")
                     .font(.footnote).foregroundStyle(.secondary)
                 if let message = library.contentTrashMessage {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -2387,6 +2387,10 @@ private struct ContentTrashView: View {
     @State private var permanentEntryID: String?
     @State private var confirmation = ""
 
+    private var noteEntries: [ContentTrashEntry] {
+        library.contentTrashEntries.filter { $0.id.hasPrefix("notebook:") }
+    }
+
     private var projectEntries: [ContentTrashEntry] {
         library.contentTrashEntries.filter { $0.projectNames?.isEmpty == false }
     }
@@ -2395,13 +2399,25 @@ private struct ContentTrashView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Restore a deleted project and its contents within 30 days.")
+                    Text("Restore notes and projects within 30 days.")
                         .font(.footnote).foregroundStyle(.secondary)
                     if let message = library.contentTrashMessage { Text(message).font(.footnote) }
                     if library.isContentTrashBusy { ProgressView("Syncing…") }
                 }
-                if projectEntries.isEmpty {
-                    Text("No deleted projects.").foregroundStyle(.secondary)
+                if projectEntries.isEmpty && noteEntries.isEmpty {
+                    Text("No deleted notes or projects.").foregroundStyle(.secondary)
+                }
+                if !noteEntries.isEmpty {
+                    Section("Notes") {
+                        ForEach(noteEntries) { entry in
+                            VStack(alignment: .leading) {
+                                Text(entry.title).font(.headline)
+                                Text("Available until \(String(entry.expiresAt.prefix(10)))").font(.caption).foregroundStyle(.secondary)
+                                Button("Restore") { Task { await library.updateContentTrash(action: "restore", id: entry.id) } }
+                                    .accessibilityLabel("Restore \(entry.title)")
+                            }
+                        }
+                    }
                 }
                 ForEach(projectEntries) { entry in
                     Section {

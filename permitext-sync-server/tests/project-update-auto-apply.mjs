@@ -119,3 +119,35 @@ await durable.c.applyPendingProjectUpdates({automatic:true});assert.deepEqual(du
  assert.equal(h.notice(),null);
  assert.deepEqual(h.calls,['artifact-read','render','save']);
 }
+
+// Typing during a pending refresh invalidates an in-flight response. After
+// blur and a successful save the same version can be applied without polling.
+{
+ const h=harness();
+ let timer, checks=0;
+ Object.assign(h.c,{automaticContentUpdatesEnabled:false,projectUpdateAutoApplyReady:true,
+  deferredActivityUpdate:null,projectUpdateAutoApplyTimer:null,document:{hasFocus:()=>true},syncInterval:()=>90000,
+  checkUpdatesOnReturn:async()=>{checks++;return true;},clearTimeout(){},setTimeout(fn){timer=fn;}});
+ vm.runInContext(['checkAndApplyActivityUpdates','resumeActivityUpdate','scheduleProjectUpdateAutoApply','projectUpdateEditingActivity'].map(actual).join('\n'),h.c);
+ const editor={closest:selector=>selector==='.notebook-panel'?editor:null};
+ h.setBlocker('editing');
+ await h.c.checkAndApplyActivityUpdates();
+ h.c.projectUpdateEditingActivity({type:'input',target:{closest:()=>editor}});
+ assert.equal(h.c.projectUpdateEditingGeneration,1);
+ assert.equal(h.notice().reviewRequired,false);
+ h.setBlocker('review');
+ h.c.resumeActivityUpdate();
+ assert(!timer,'An unresolved draft must continue to block refresh');
+ h.setBlocker('');
+ h.c.resumeActivityUpdate();
+ timer();
+ for(let i=0;i<8;i++)await Promise.resolve();
+ assert.equal(checks,1);
+ assert.equal(h.notice(),null);
+ assert.deepEqual(h.calls,['artifact-read','render','save']);
+ const other=harness();
+ other.c.projectUpdateAutoApplyReady=true;
+ vm.runInContext(actual('projectUpdateEditingActivity'),other.c);
+ other.c.projectUpdateEditingActivity({type:'input',target:{closest:()=>({closest:()=>null})}});
+ assert.equal(other.notice().reviewRequired,true,'Other project editors retain manual review');
+}

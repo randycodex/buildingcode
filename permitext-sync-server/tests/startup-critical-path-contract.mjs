@@ -55,7 +55,7 @@ async function sample(start, { chapterMs = 120, trustMs = 200, failCatalogs = fa
     },
     document: { visibilityState:'visible', addEventListener: noop, querySelector: (selector) => ["#collapse-all-columns", "#expand-all-columns"].includes(selector) ? node() : null, querySelectorAll: () => [] },
     window: { navigator:{onLine:true}, setInterval() { assert.fail('Startup must not restore idle version polling'); }, addEventListener: noop, matchMedia: () => ({ addEventListener: noop }) },
-    bindPublicCodeRevisionChecks, bindReturnSyncChecks:noop, checkUpdatesOnReturn:noop, projectUpdateEditingActivity:noop, retireWorkspaceLayoutSyncState:noop,
+    bindPublicCodeRevisionChecks, bindReturnSyncChecks:noop, checkAndApplyActivityUpdates:noop, resumeActivityUpdate:noop, deferredActivityUpdate:null, projectUpdateEditingActivity:noop, retireWorkspaceLayoutSyncState:noop,
     localStorage: { getItem: () => null, removeItem: noop },
     api: async (path) => { catalogLoads += 1; await delay(path.includes("libraries") ? trustMs : chapterMs); if (failCatalogs) throw new Error("Synthetic public catalog failure"); return { chapters: [{ id: "chapter", codePrefix: "BC" }], codeTrustProfiles: [{ codePrefix: "BC" }] }; },
     bindImmediateUtilityControls: () => events.push("bind"),

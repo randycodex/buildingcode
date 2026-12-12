@@ -15,6 +15,7 @@ let ready;
 let replacing = false;
 let readOnly = false;
 let insertionPosition;
+let tableEditPosition;
 let referencePress;
 let passageDisclosure;
 let passageLinks = [];
@@ -165,8 +166,8 @@ function layoutDiagnostics() {
   };
 }
 
-function restoreInsertionPosition() {
-  if (insertionPosition && !controller.restoreEditingPosition(insertionPosition)) {
+function restoreInsertionPosition(position = insertionPosition) {
+  if (position && !controller.restoreEditingPosition(position)) {
     throw new Error("The Note changed. Close this tool and select the insertion point again.");
   }
 }
@@ -268,6 +269,11 @@ async function configure(command) {
       onChange() {
         if (!controller || !editor) return;
         if (replacing) { traceInput("replacement-transaction-suppressed"); return; }
+        // WebKit may commit cell text after the selection event. Keep the
+        // resulting position for inline table actions only. A picker must
+        // still validate the document it captured before opening.
+        tableEditPosition = editor.isFocused() && editor.getTextCursorPosition().block.type === "table"
+          ? controller.getEditingPosition() : undefined;
         revision += 1;
         if (inputTracingEnabled) {
           traceInput("transaction", { beforeText: previousTransactionText });
@@ -304,6 +310,7 @@ async function configure(command) {
   if (inputTracingEnabled) previousTransactionText = fixtureDocumentText(controller.getDocument());
   traceInput("mounted");
   editor.onSelectionChange(() => {
+    tableEditPosition = undefined;
     if (!replacing) insertionPosition = controller.getEditingPosition();
     post("formatting", { formatting: formattingSnapshot() });
     measure(true);
@@ -370,6 +377,7 @@ window.PermitextNativeNotebook = {
           return { ...snapshot(), replacementRejected: true };
         }
         replacing = true;
+        tableEditPosition = undefined;
         try { controller.setDocument(command.document); } finally { replacing = false; }
         revision += 1;
         traceInput("replace-accepted", { beforeText: previousTransactionText });
@@ -409,7 +417,15 @@ window.PermitextNativeNotebook = {
             throw new Error("Links must use HTTPS, HTTP, or mailto.");
           }
         }
-        if (!["undo", "redo"].includes(command.type)) restoreInsertionPosition();
+        if (command.type === "table" && tableEditPosition) {
+          const live = controller.getEditingPosition();
+          if (live?.from === tableEditPosition.from && live.to === tableEditPosition.to &&
+              editor.getTextCursorPosition().block.type === "table") {
+            restoreInsertionPosition(tableEditPosition);
+          } else {
+            restoreInsertionPosition();
+          }
+        } else if (!["undo", "redo"].includes(command.type)) restoreInsertionPosition();
         if (command.type === "format") {
           if (!["bold", "italic", "strike", "underline"].includes(command.style)) throw new Error("Unsupported text style.");
           editor.toggleStyles({ [command.style]: true });
@@ -470,6 +486,7 @@ window.PermitextNativeNotebook = {
         } else if (command.type === "undo") controller.undo();
         else controller.redo();
         controller.focus();
+        tableEditPosition = undefined;
         insertionPosition = controller.getEditingPosition();
         post("formatting", { formatting: formattingSnapshot() });
         measure(true);

@@ -6249,6 +6249,11 @@ final class CodeLibraryViewModel: ObservableObject {
             guard session == privateSessionID else { return }
             contentTrashEntries = result.entries
             if action == "restore" {
+                if id?.hasPrefix("notebook:") == true, result.restoredCount == 1 {
+                    notebookReconnectRevision &+= 1
+                    contentTrashMessage = "Note restored."
+                    return
+                }
                 await pullRemoteUserContentIfPossible(skipIfUnchanged: false)
                 guard session == privateSessionID else { return }
                 refreshFolders()

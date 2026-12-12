@@ -785,7 +785,7 @@ private struct ProjectNotebookSessionView: View {
                     } label: {
                         ToolbarActionIcon(systemImage: "trash")
                     }
-                    .accessibilityLabel("Delete selected notes permanently")
+                    .accessibilityLabel("Move selected notes to Trash")
                     .disabled(isLoading)
                 }
             } else if #available(iOS 26.0, *) {
@@ -832,15 +832,15 @@ private struct ProjectNotebookSessionView: View {
             }
             .disabled(renameTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || renameTitle.utf16.count > 300)
         }
-        .alert(selectedNoteIDs.count == 1 ? "Delete this note permanently?" : "Delete \(selectedNoteIDs.count) notes permanently?",
+        .alert(selectedNoteIDs.count == 1 ? "Move this note to Trash?" : "Move \(selectedNoteIDs.count) notes to Trash?",
                isPresented: $showingMoveConfirmation) {
-            Button("Delete Permanently", role: .destructive) { Task { await deleteSelectedNotes() } }
+            Button("Move to Trash", role: .destructive) { Task { await deleteSelectedNotes() } }
                 .disabled(selectedNoteIDs.isEmpty)
             Button("Cancel", role: .cancel) { }
         } message: {
             Text(noteDeletionMessage)
         }
-        .alert("Could not delete all selected notes", isPresented: Binding(get: { moveError != nil }, set: { if !$0 { moveError = nil } })) {
+        .alert("Could not move all selected notes to Trash", isPresented: Binding(get: { moveError != nil }, set: { if !$0 { moveError = nil } })) {
             Button("OK", role: .cancel) { moveError = nil }
         } message: {
             Text(moveError ?? "")
@@ -912,15 +912,20 @@ private struct ProjectNotebookSessionView: View {
     private func deleteSelectedNotes() async {
         guard isCurrentOwner, !isMovingNotes, !isLoading else { return }
         let targets = cards.filter { selectedNoteIDs.contains($0.id) && selectableNoteIDs.contains($0.id) }
-        guard !targets.isEmpty else { return }
+        guard !targets.isEmpty, let owner else { return }
         isMovingNotes = true
         defer { isMovingNotes = false }
         var movedIDs: Set<String> = []
         do {
+            let ids = Set(targets.map(\.id))
+            guard try notebookTrashIsSafe(cache: cache, accountID: owner.accountID, projectID: projectID, ids: ids) else {
+                moveError = noteTrashBlockedMessage
+                return
+            }
             for card in targets {
                 guard isCurrentOwner else { return }
                 try await library.deleteNotebookCard(projectID: projectID, cardID: card.id,
-                    expectedVersion: card.version, recoverable: false)
+                    expectedVersion: card.version, recoverable: true)
                 guard isCurrentOwner else { return }
                 movedIDs.insert(card.id)
             }
@@ -930,7 +935,7 @@ private struct ProjectNotebookSessionView: View {
             guard isCurrentOwner else { return }
             removeDeletedNotes(movedIDs)
             let detail = nativeNotebookRequestErrorMessage(error)
-            moveError = movedIDs.isEmpty ? detail : "\(movedIDs.count) deleted. \(detail)"
+            moveError = movedIDs.isEmpty ? detail : "\(movedIDs.count) moved to Trash. \(detail)"
             await loadCards(forceNetwork: true)
             if selectableNoteIDs.isEmpty { finishSelectingNotes() }
         }
@@ -1105,7 +1110,17 @@ private struct ProjectNotebookSessionView: View {
     }
 }
 
-private let noteDeletionMessage = "This cannot be undone. Any unsynced edits on this iPhone will also be deleted."
+private let noteTrashBlockedMessage = "Sync your edits or resolve conflicts before moving these notes to Trash."
+
+private func notebookTrashIsSafe(cache: ProjectHubOfflineCache, accountID: String, projectID: String, ids: Set<String>) throws -> Bool {
+    let drafts = try cache.entries(NativeNotebookDraft.self, accountID: accountID,
+                                   projectID: projectID, scopePrefix: "native-notebook-draft:")
+    return !drafts.contains { entry in
+        entry.value.cardID.map(ids.contains) == true && entry.value.hasUnsynchronizedChanges
+    }
+}
+
+private let noteDeletionMessage = "Restore from Trash in Settings within 30 days."
 
 struct NativeNotebookDisclosureState {
     let cache: ProjectHubOfflineCache
@@ -1505,6 +1520,7 @@ private struct NotebookCardEditorView: View {
                 .codeTransparentBottomScrollEdge()
             }
         }
+        .disabled(isDeleting)
         .navigationTitle("Note")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
@@ -1519,9 +1535,9 @@ private struct NotebookCardEditorView: View {
                 backButton
             }
             ToolbarItem(placement: .topBarTrailing) {
-                if canPerformNetworkWrites && hasLoaded && currentCardID != nil {
+                if canPerformNetworkWrites && (freshWriteRole ?? notebookRole) == "owner" && hasLoaded && currentCardID != nil {
                     Menu {
-                        Button("Delete Permanently", systemImage: "trash", role: .destructive) {
+                        Button("Move to Trash", systemImage: "trash", role: .destructive) {
                             showingDeleteConfirmation = true
                         }
                         .accessibilityIdentifier("native-notebook-delete")
@@ -1732,8 +1748,8 @@ private struct NotebookCardEditorView: View {
                 }
             }
         }
-        .alert("Delete this note permanently?", isPresented: $showingDeleteConfirmation) {
-            Button("Delete Permanently", role: .destructive) {
+        .alert("Move this note to Trash?", isPresented: $showingDeleteConfirmation) {
+            Button("Move to Trash", role: .destructive) {
                 Task { await deleteCard() }
             }
             Button("Cancel", role: .cancel) {}
@@ -2263,7 +2279,7 @@ private struct NotebookCardEditorView: View {
 
     private var canRefreshCleanNote: Bool {
         scenePhase == .active && isEditorVisible && isCurrentOwner && hasLoaded && !isSaving && !isLoading &&
-        !isLeaving && !isKeyboardPresented && !requiresConflictReview &&
+        !isLeaving && !isDeleting && !isKeyboardPresented && !requiresConflictReview &&
         library.isNetworkAvailable && !currentDraft.hasUnsynchronizedChanges
     }
 
@@ -2346,7 +2362,7 @@ private struct NotebookCardEditorView: View {
             guard isCurrentOwner, !Task.isCancelled, !isLeaving else { return }
             if automatic {
                 guard await documentEditor.permitsRemoteRefresh(), !Task.isCancelled,
-                      isCurrentOwner, !isLeaving, scenePhase == .active, isEditorVisible,
+                      isCurrentOwner, !isLeaving, !isDeleting, scenePhase == .active, isEditorVisible,
                       currentCardID == cardID, card.version > version, !isKeyboardPresented,
                       !currentDraft.hasUnsynchronizedChanges, !requiresConflictReview else { return }
                 // iOS can focus the title automatically with a hardware keyboard.
@@ -2629,7 +2645,19 @@ private struct NotebookCardEditorView: View {
 
     private func deleteCard() async {
         guard isCurrentOwner, canPerformNetworkWrites, !isSaving, !isDeleting, !isLeaving else { return }
-        guard let currentCardID else { return }
+        guard let currentCardID, let accountID = owner?.accountID, (freshWriteRole ?? notebookRole) == "owner",
+              !isLoading, !isUploadingImage, await flushEditorDraft(finalizeEditing: true),
+              isCurrentOwner, !isSaving, !isLoading, !isLeaving, !isDeleting else { return }
+        do {
+            guard !requiresConflictReview, !currentDraft.hasUnsynchronizedChanges,
+                  try notebookTrashIsSafe(cache: cache, accountID: accountID, projectID: projectID, ids: [currentCardID]) else {
+                errorMessage = noteTrashBlockedMessage
+                return
+            }
+        } catch {
+            errorMessage = nativeNotebookRequestErrorMessage(error)
+            return
+        }
         isDeleting = true
         autosaveDebounceTask?.cancel()
         defer { if !isLeaving { isDeleting = false } }
@@ -2638,7 +2666,7 @@ private struct NotebookCardEditorView: View {
                 projectID: projectID,
                 cardID: currentCardID,
                 expectedVersion: version,
-                recoverable: false
+                recoverable: true
             )
             guard isCurrentOwner, !Task.isCancelled else { return }
             // Keep the editor rendered through the navigation pop and suppress

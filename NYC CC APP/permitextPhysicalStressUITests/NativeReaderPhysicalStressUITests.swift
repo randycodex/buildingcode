@@ -3690,7 +3690,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         try verifyNotebookDeletionAfterConflict(fromEditor: false)
     }
 
-    func testNativeNotebookCanDeleteSavedNoteWithUnsyncedEdits() throws {
+    func testNativeNotebookProtectsUnsyncedEditsFromTrash() throws {
 #if !DEBUG
         throw XCTSkip("Unsynced Note deletion uses the isolated Debug fixture.")
 #else
@@ -3704,23 +3704,20 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         select.tap()
         XCTAssertTrue(draft.isEnabled)
         draft.tap()
-        let delete = app.buttons["Delete selected notes permanently"]
+        let delete = app.buttons["Move selected notes to Trash"]
         XCTAssertTrue(delete.isEnabled)
         delete.tap()
-        let alert = app.alerts["Delete this note permanently?"]
-        XCTAssertTrue(alert.staticTexts["This cannot be undone. Any unsynced edits on this iPhone will also be deleted."]
+        let alert = app.alerts["Move this note to Trash?"]
+        XCTAssertTrue(alert.staticTexts["Restore from Trash in Settings within 30 days."]
             .waitForExistence(timeout: 5))
         alert.buttons["Cancel"].tap()
         XCTAssertTrue(draft.exists)
         delete.tap()
-        alert.buttons["Delete Permanently"].tap()
+        alert.buttons["Move to Trash"].tap()
 
-        XCTAssertTrue(app.buttons["New Note"].waitForExistence(timeout: 10))
-        XCTAssertTrue(waitForNonexistence(draft, timeout: 10))
-        XCUIDevice.shared.press(.home)
-        app.activate()
-        XCTAssertTrue(waitForNonexistence(app.staticTexts["Loading Notebook…"], timeout: 10))
-        XCTAssertFalse(draft.exists, "A refresh must not restore the deleted Note's unsynced edits.")
+        let warning = app.alerts["Could not move all selected notes to Trash"]
+        XCTAssertTrue(warning.staticTexts["Sync your edits or resolve conflicts before moving these notes to Trash."].waitForExistence(timeout: 10))
+        XCTAssertTrue(draft.exists, "The unsynchronized draft must survive the blocked operation.")
 #endif
     }
 
@@ -3775,11 +3772,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         selectNotes.tap()
         savedNote.tap()
         XCTAssertEqual(app.staticTexts["list-selection-count"].label, "1 selected")
-        XCTAssertTrue(app.buttons["Delete selected notes permanently"].isEnabled)
+        XCTAssertTrue(app.buttons["Move selected notes to Trash"].isEnabled)
         keepScreenshot(named: "Notes displays the shared selection controls", from: app)
-        app.buttons["Delete selected notes permanently"].tap()
-        let selectionConfirmation = app.alerts["Delete this note permanently?"]
-        let deletionMessage = "This cannot be undone. Any unsynced edits on this iPhone will also be deleted."
+        app.buttons["Move selected notes to Trash"].tap()
+        let selectionConfirmation = app.alerts["Move this note to Trash?"]
+        let deletionMessage = "Restore from Trash in Settings within 30 days."
         XCTAssertTrue(selectionConfirmation.staticTexts[deletionMessage].waitForExistence(timeout: 5))
         if fromEditor {
             selectionConfirmation.buttons["Cancel"].tap()
@@ -3793,17 +3790,17 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             let deleteAction = app.buttons["native-notebook-delete"]
             XCTAssertTrue(deleteAction.waitForExistence(timeout: 5) && deleteAction.isHittable)
             deleteAction.tap()
-            let deletionAlert = app.alerts["Delete this note permanently?"]
+            let deletionAlert = app.alerts["Move this note to Trash?"]
             XCTAssertTrue(deletionAlert.waitForExistence(timeout: 5),
                           "Delete must present a separate explicit confirmation.\n\(app.debugDescription)")
             XCTAssertTrue(deletionAlert.staticTexts[deletionMessage].exists)
-            let confirmDelete = deletionAlert.buttons["Delete Permanently"]
+            let confirmDelete = deletionAlert.buttons["Move to Trash"]
             XCTAssertTrue(confirmDelete.isHittable && deletionAlert.buttons["Cancel"].isHittable, app.debugDescription)
             XCTAssertTrue(title.exists, "Opening confirmation must keep the current note open.")
             keepScreenshot(named: "Native Notebook deletion requires confirmation after reviewed conflict", from: app)
             confirmDelete.tap()
         } else {
-            selectionConfirmation.buttons["Delete Permanently"].tap()
+            selectionConfirmation.buttons["Move to Trash"].tap()
         }
         let newNote = app.buttons["New Note"]
         XCTAssertTrue(newNote.waitForExistence(timeout: 10))
