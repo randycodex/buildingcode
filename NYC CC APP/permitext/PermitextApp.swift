@@ -18,193 +18,303 @@ extension EnvironmentValues {
     }
 }
 
-private struct PermitextClerkAuthenticationView: View {
+private struct PermitextAuthenticationView: View {
+    let clerk: Clerk?
     var createsAccount = false
-    var onFirstUseAuthenticated: (() -> Void)? = nil
-    private enum PreparationState {
-        case preparing
-        case ready
-        case failed(String)
-    }
-
-    @Environment(Clerk.self) private var clerk
+    var onBrowse: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
-    @State private var preparationState: PreparationState = .preparing
-    @State private var preparationAttempt = 0
-    @State private var staleSessionID: String?
-    @State private var switchesAuthenticationMode = false
-    @State private var alternateGoogleTask: Task<Void, Never>?
-    @State private var alternateGoogleError: String?
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @State private var step: Step = .methods
+    @State private var email = ""
+    @State private var secret = ""
+    @State private var resetting = false
+    @State private var switched = false
+    @State private var busy = false
+    @State private var prepared = false
+    @State private var message: String?
+    @State private var recovery = false
+    @State private var signIn: SignIn?
+    @State private var signUp: SignUp?
+    @State private var factor: SignIn.MfaType?
 
-    private var isCreatingAccount: Bool { createsAccount != switchesAuthenticationMode }
-    private var isFirstUse: Bool { onFirstUseAuthenticated != nil }
-    private var googleSignInEnabled: Bool {
-        clerk.environment?.userSettings.social.values.contains {
-            $0.strategy == OAuthProvider.google.strategy && $0.enabled && $0.authenticatable
-        } == true
+    private enum Step { case methods, email, password, code }
+    private var registering: Bool { createsAccount != switched }
+    private var welcome: Bool { onBrowse != nil }
+    private var title: String {
+        switch step {
+        case .methods where welcome: "Welcome to per codes"
+        case .methods: registering ? "Create account" : "Sign in"
+        case .email: registering ? "Create your account" : "Sign in with email"
+        case .password: resetting ? "Choose a new password" : (signUp == nil ? "Enter your password" : "Create a password")
+        case .code: "Enter verification code"
+        }
     }
 
     var body: some View {
-        Group {
-            switch preparationState {
-            case .ready:
-                if isFirstUse {
-                    AuthView(mode: .signInOrUp, isDismissible: false)
-                } else {
-                    VStack(spacing: 0) {
-                        AuthView(mode: isCreatingAccount ? .signUp : .signIn)
-                            .id(isCreatingAccount)
-                        if isCreatingAccount { OnboardingPolicyLinks().padding(.vertical, 8) }
-                        if googleSignInEnabled {
-                            if let alternateGoogleError {
-                                Text(alternateGoogleError)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.center)
-                                    .padding(.horizontal, 20)
-                            }
-                            Button("Use another Google account", action: chooseAnotherGoogleAccount)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .accessibilityIdentifier("authentication-choose-google-account")
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 16) {
+                    if !welcome || step != .methods {
+                        HStack {
+                            Button {
+                                if step == .methods { dismiss() }
+                                else { reset() }
+                            } label: {
+                                Image(systemName: step == .methods ? "xmark" : "chevron.left")
+                                    .frame(width: 44, height: 44)
+                                    .background(.quaternary, in: Circle())
+                            }.accessibilityLabel(step == .methods ? "Close" : "Back")
+                            Spacer()
                         }
-                        Button(isCreatingAccount ? "Already have an account? Sign in" : "New to per codes? Create account") {
-                            alternateGoogleError = nil
-                            switchesAuthenticationMode.toggle()
+                    }
+                    if step == .methods {
+                        Spacer(minLength: 12)
+                        Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 16)
+                        action("Continue with email", icon: "envelope.fill", primary: true) { step = .email }
+                        action("Continue with Apple", icon: "apple.logo") {
+                            run { try await advance($0.auth.signInWithApple()) }
                         }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 12)
+                        action("Continue with Google") {
+                            run { try await advance($0.auth.signInWithOAuth(provider: .google, prefersEphemeralWebBrowserSession: true)) }
+                        }
+                    } else {
+                        Text(title).font(.title.bold()).frame(maxWidth: .infinity, alignment: .leading)
+                        fields
+                        Spacer(minLength: 12)
+                    }
+                    if let error = message ?? (welcome ? library.accountAuthenticationMessage : nil) {
+                        Text(error).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if welcome, let clerk, prepared, clerk.isAuthFlowComplete, library.accountAuthenticationMessage != nil, !library.isAccountBusy {
+                        Button("Finish signing in") { Task { await library.finishFirstUseAuthentication(clerk: clerk) } }
+                    }
+                    if recovery {
+                        Button("More sign-in options") {
+                            run { try await $0.auth.startHostedAuth(mode: registering ? .signUp : .signIn, prefersEphemeralWebBrowserSession: true) }
+                        }
+                    }
+                    if busy || library.isAccountBusy { ProgressView() }
+                    if step != .methods {
+                        action(step == .code ? "Verify" : "Continue", primary: true, perform: submit)
+                            .disabled(step == .email ? email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty : secret.isEmpty)
+                    }
+                    if step == .email || (!welcome && step == .methods) {
+                        Button(registering ? "Already have an account? Sign in" : "New to per codes? Create account") {
+                            switched.toggle()
+                            message = nil
+                            recovery = false
+                        }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
                         .accessibilityIdentifier("authentication-switch-mode")
                     }
-                    .disabled(alternateGoogleTask != nil)
-                    .background(Color(uiColor: .systemBackground))
+                    if let onBrowse, step == .methods {
+                        Button("Browse codes", action: onBrowse).font(.headline).frame(minHeight: 44)
+                    }
+                    OnboardingPolicyLinks()
                 }
-            case .preparing:
-                authenticationPreparationContent()
-            case .failed(let message):
-                authenticationPreparationContent(message: message)
+                .multilineTextAlignment(.center)
+                .buttonStyle(.plain)
+                .padding(24)
+                .frame(maxWidth: 460, minHeight: proxy.size.height)
+                .frame(maxWidth: .infinity)
+                .disabled(busy || library.isAccountBusy)
+            }.scrollDismissesKeyboard(.interactively)
+        }
+        .interactiveDismissDisabled(busy)
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .onChange(of: clerk?.isAuthFlowComplete) { _, complete in
+            guard prepared, complete == true, let clerk else { return }
+            if welcome { Task { await library.finishFirstUseAuthentication(clerk: clerk) } }
+            else { dismiss() }
+        }
+    }
+
+    private func action(_ label: String, icon: String? = nil, primary: Bool = false, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            HStack {
+                if let icon { Image(systemName: icon) }
+                Text(label)
+            }
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .foregroundStyle(primary ? Color(uiColor: .systemBackground) : Color.primary)
+            .background(primary ? Color.primary : Color(uiColor: .secondarySystemBackground), in: Capsule())
+        }
+    }
+
+    @ViewBuilder private var fields: some View {
+        Group {
+            switch step {
+            case .email, .methods:
+                TextField("Email address", text: $email).textContentType(.emailAddress)
+                    .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+            case .password:
+                SecureField("Password", text: $secret).textContentType(signUp == nil && !resetting ? .password : .newPassword)
+            case .code:
+                TextField("Verification code", text: $secret).textContentType(.oneTimeCode).keyboardType(.numberPad)
             }
         }
-            .onChange(of: clerk.isAuthFlowComplete, initial: true) { _, isComplete in
-                guard isComplete, case .ready = preparationState, let sessionID = clerk.session?.id else { return }
-                guard sessionID != staleSessionID else {
-                    preparationState = .preparing
-                    preparationAttempt += 1
+        .multilineTextAlignment(.leading).padding(16)
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .onSubmit(submit)
+        if step == .code {
+            if factor == .totp {
+                Text("Use your authenticator app.")
+            } else {
+                Button("Resend code") {
+                    run { _ in
+                        if let signUp { self.signUp = try await signUp.sendEmailCode() }
+                        if let signIn {
+                            if resetting && factor == nil {
+                                self.signIn = try await signIn.sendResetPasswordEmailCode()
+                                message = "A new code was sent."
+                                return
+                            }
+                            switch factor {
+                            case .phoneCode: self.signIn = try await signIn.sendMfaPhoneCode()
+                            case .emailCode: self.signIn = try await signIn.sendMfaEmailCode()
+                            default: self.signIn = try await signIn.sendEmailCode()
+                            }
+                        }
+                        message = "A new code was sent."
+                    }
+                }.frame(minHeight: 44)
+            }
+        }
+        if step == .password && signUp == nil && !resetting {
+            Button("Forgot password?") {
+                run { _ in
+                    self.signIn = try await signIn?.sendResetPasswordEmailCode()
+                    resetting = true
+                    secret = ""
+                    step = .code
+                }
+            }
+        }
+    }
+
+    private func reset() {
+        step = .methods
+        secret = ""
+        signIn = nil
+        signUp = nil
+        factor = nil
+        resetting = false
+        message = nil
+        recovery = false
+    }
+
+    private func run(_ operation: @escaping @MainActor (Clerk) async throws -> Void) {
+        guard !busy else { return }
+        guard let clerk else { message = "Sign-in is unavailable. Try again later."; return }
+        busy = true
+        message = nil
+        recovery = false
+        Task {
+            defer { busy = false }
+            do {
+                if !prepared {
+                    // Wait for persisted sessions before accepting any new authentication.
+                    for _ in 0..<40 where !clerk.isLoaded {
+                        try await Task.sleep(for: .milliseconds(100))
+                    }
+                    guard clerk.isLoaded else {
+                        message = "Sign-in is unavailable. Check your connection and try again."
+                        return
+                    }
+                    if clerk.session != nil {
+                        do { try await clerk.auth.signOut() }
+                        catch { try await Clerk.clearAllKeychainItemsAndWait() }
+                        guard clerk.session == nil else { throw PermitextAuthenticationPreparationError.staleSessionRemains }
+                    }
+                    prepared = true
+                }
+                try await operation(clerk)
+            } catch is CancellationError {
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            } catch let error as ASAuthorizationError where error.code == .canceled {
+            } catch {
+                message = (error as? ClerkAPIError)?.longMessage ?? "Couldn’t continue. Please try again."
+                recovery = true
+            }
+        }
+    }
+
+    private func submit() {
+        run { clerk in
+            switch step {
+            case .methods: break
+            case .email:
+                let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                if registering {
+                    try await advance(.signUp(clerk.auth.signUp(emailAddress: address)))
+                } else {
+                    do {
+                        try await advance(.signIn(clerk.auth.signIn(address)))
+                    } catch let error as ClerkAPIError where error.code == "form_identifier_not_found" {
+                        switched.toggle()
+                        message = "No account found. Continue to create one with this email."
+                    }
+                }
+            case .password:
+                if let signUp { try await advance(.signUp(signUp.update(password: secret))) }
+                else if let signIn {
+                    if resetting { try await advance(.signIn(signIn.resetPassword(newPassword: secret))) }
+                    else { try await advance(.signIn(signIn.authenticateWithPassword(secret))) }
+                }
+            case .code:
+                if let signUp { try await advance(.signUp(signUp.verifyEmailCode(secret))) }
+                else if let signIn {
+                    if let factor { try await advance(.signIn(signIn.verifyMfaCode(secret, type: factor))) }
+                    else { try await advance(.signIn(signIn.verifyCode(secret))) }
+                }
+            }
+        }
+    }
+
+    private func advance(_ result: TransferFlowResult) async throws {
+        secret = ""
+        switch result {
+        case .signUp(let attempt):
+            signUp = attempt
+            signIn = nil
+            if attempt.status == .complete { return }
+            if attempt.missingFields.contains(.password) { step = .password; return }
+            if attempt.unverifiedFields.contains(.emailAddress) {
+                signUp = try await attempt.sendEmailCode()
+                step = .code
+                return
+            }
+        case .signIn(let attempt):
+            signIn = attempt
+            signUp = nil
+            switch attempt.status {
+            case .complete: return
+            case .needsNewPassword: resetting = true; step = .password; return
+            case .needsFirstFactor:
+                let methods = attempt.supportedFirstFactors?.map(\.strategy) ?? []
+                if methods.contains(.emailCode) {
+                    signIn = try await attempt.sendEmailCode()
+                    step = .code
                     return
                 }
-                // A session can exist while verification still needs another step.
-                // Let Clerk retain its verification/recovery screen until it is complete.
-                if let onFirstUseAuthenticated { onFirstUseAuthenticated() }
-                else { dismiss() }
-            }
-            .task(id: preparationAttempt) {
-                await prepareForAuthentication()
-            }
-            .onDisappear { alternateGoogleTask?.cancel() }
-    }
-
-    private func chooseAnotherGoogleAccount() {
-        guard alternateGoogleTask == nil else { return }
-        alternateGoogleError = nil
-        let mode: HostedAuthMode = isCreatingAccount ? .signUp : .signIn
-        alternateGoogleTask = Task {
-            defer { alternateGoogleTask = nil }
-            do {
-                try await clerk.auth.startHostedAuth(
-                    mode: mode,
-                    prefersEphemeralWebBrowserSession: true
-                )
-            } catch is CancellationError {
-                return
-            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
-                return
-            } catch {
-                alternateGoogleError = "Could not open secure sign-in. Try again."
+                if methods.contains(.password) { step = .password; return }
+            case .needsSecondFactor, .needsClientTrust:
+                let methods = attempt.supportedSecondFactors?.map(\.strategy) ?? []
+                if methods.contains(.emailCode) {
+                    signIn = try await attempt.sendMfaEmailCode()
+                    factor = .emailCode
+                } else if methods.contains(.totp) { factor = .totp }
+                else if methods.contains(.phoneCode) {
+                    signIn = try await attempt.sendMfaPhoneCode()
+                    factor = .phoneCode
+                }
+                if factor != nil { step = .code; return }
+            default: break
             }
         }
-    }
-
-    private func authenticationPreparationContent(message: String? = nil) -> some View {
-        VStack(spacing: 24) {
-            if !isFirstUse {
-                HStack {
-                    Spacer()
-                    Button { dismiss() } label: {
-                        ToolbarActionIcon(systemImage: "xmark")
-                            .codeLiquidGlassCircle()
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close sign-in")
-                }
-            }
-            Spacer()
-            Text(isFirstUse ? "Welcome to per codes" : "per codes")
-                .font(.title2.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            if let message {
-                Text("Unable to start sign-in")
-                    .font(.title2.weight(.semibold))
-                Text(message)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                Button("Try again") {
-                    preparationState = .preparing
-                    preparationAttempt += 1
-                }
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(Color(uiColor: .systemBackground))
-                .background(Color.primary, in: Capsule())
-            } else if !isFirstUse {
-                ProgressView(createsAccount ? "Preparing your account…" : "Preparing secure sign-in…")
-            }
-            Spacer()
-        }
-        .padding(24)
-        .background(Color(uiColor: .systemBackground))
-    }
-
-    private func prepareForAuthentication() async {
-        // Give Clerk's persisted client a moment to hydrate so an old session
-        // cannot arrive immediately after AuthView is mounted.
-        try? await Task.sleep(for: .milliseconds(250))
-        guard !Task.isCancelled else { return }
-        staleSessionID = clerk.session?.id
-
-        do {
-            if clerk.session != nil {
-                do {
-                    try await clerk.auth.signOut()
-                } catch {
-                    // Network sign-out can fail while the device is offline.
-                    // Clearing Clerk's durable local state is still required
-                    // before another account may authenticate.
-                    try await Clerk.clearAllKeychainItemsAndWait()
-                }
-            } else {
-                // Also remove a client/session record left by an older build.
-                try await Clerk.clearAllKeychainItemsAndWait()
-            }
-
-            try? await Task.sleep(for: .milliseconds(150))
-            if clerk.session != nil {
-                try await Clerk.clearAllKeychainItemsAndWait()
-            }
-            guard clerk.session == nil else {
-                throw PermitextAuthenticationPreparationError.staleSessionRemains
-            }
-            guard !Task.isCancelled else { return }
-            preparationState = .ready
-        } catch {
-            guard !Task.isCancelled else { return }
-            preparationState = .failed(
-                "per codes could not safely clear the previous sign-in. Check your connection and try again."
-            )
-        }
+        message = "Your account needs another verification step."
+        recovery = true
     }
 }
 
@@ -237,7 +347,6 @@ struct PermitextApp: App {
     @State private var savedReportLink: SavedProjectReportLink?
     @State private var openedExternalDestination = false
     @Environment(\.scenePhase) private var scenePhase
-    private let offersFirstUseExperience: Bool
     private let clerk: Clerk?
 
 #if DEBUG
@@ -246,12 +355,16 @@ struct PermitextApp: App {
     private let freshInstallTestDefaults: UserDefaults?
 
     init() {
-        let freshInstallTestDefaults = Self.consumeFreshInstallTestRequest()
+        if ProcessInfo.processInfo.arguments.contains("--permitext-end-fresh-install-test") {
+            UserDefaults.standard.removeObject(forKey: "permitext.debug.pendingFreshSignIn")
+        }
+        let requestedFreshStart = Self.consumeFreshInstallTestRequest()
+        if requestedFreshStart { UserDefaults.standard.set(true, forKey: "permitext.debug.pendingFreshSignIn") }
+        let freshInstallTestDefaults = UserDefaults.standard.bool(forKey: "permitext.debug.pendingFreshSignIn")
             ? UserDefaults(suiteName: "com.randycodex.permitext.fresh-install-test") : nil
         self.freshInstallTestDefaults = freshInstallTestDefaults
-        freshInstallTestDefaults?.removePersistentDomain(forName: "com.randycodex.permitext.fresh-install-test")
+        if requestedFreshStart { freshInstallTestDefaults?.removePersistentDomain(forName: "com.randycodex.permitext.fresh-install-test") }
         clerk = Self.configuredClerkIfAvailable(isolatesCredentials: freshInstallTestDefaults != nil)
-        offersFirstUseExperience = PermitextFirstUseGate.evaluateBeforeLibraryStartup(defaults: freshInstallTestDefaults ?? .standard)
         if let preparedResearchHarness = Phase3EntitledResearchConfiguration.prepareIfRequested() {
             phase3ResearchConfiguration = preparedResearchHarness.configuration
             physicalStressConfiguration = nil
@@ -289,7 +402,7 @@ struct PermitextApp: App {
         let files = FileManager.default
         guard let documents = files.urls(for: .documentDirectory, in: .userDomainMask).first else { return false }
         let request = documents.appendingPathComponent(".permitext-fresh-install-test")
-        // A staged request applies to one launch and never clears the app's main profile.
+        // Keep the isolated profile through relaunch until authentication succeeds.
         do {
             guard try request.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { return false }
             try files.removeItem(at: request)
@@ -301,7 +414,6 @@ struct PermitextApp: App {
 #else
     init() {
         clerk = Self.configuredClerkIfAvailable()
-        offersFirstUseExperience = PermitextFirstUseGate.evaluateBeforeLibraryStartup()
         _library = StateObject(wrappedValue: CodeLibraryViewModel())
         Self.configureTabBarAppearance()
     }
@@ -402,8 +514,7 @@ struct PermitextApp: App {
                     } else if ProcessInfo.processInfo.arguments.contains("--native-access-flow-fixture") {
                         if library.isInitialContentLoaded {
                             PermitextRootNavigation(
-                                offersFirstUseExperience: PermitextFirstUseGate.isDebugPresentationForced() && !openedExternalDestination,
-                                firstUseDefaults: phase3ResearchConfiguration.defaults
+                                offersFirstUseExperience: PermitextFirstUseGate.isDebugPresentationForced() && !openedExternalDestination
                             )
                                 .task { await library.performStartupAccountSyncIfNeeded() }
                         } else {
@@ -437,8 +548,7 @@ struct PermitextApp: App {
                 } else if let snapshotConfiguration = NativeReaderPhase9SnapshotConfiguration.active {
                     NativeReaderPhase9SnapshotHarness(configuration: snapshotConfiguration)
                 } else if library.isInitialContentLoaded {
-                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience && !openedExternalDestination,
-                                            firstUseDefaults: freshInstallTestDefaults ?? .standard)
+                    PermitextRootNavigation(offersFirstUseExperience: !openedExternalDestination)
                 } else {
                     AppLaunchLoadingView(
                         progress: library.initialLoadProgress,
@@ -447,7 +557,7 @@ struct PermitextApp: App {
                 }
 #else
                 if library.isInitialContentLoaded {
-                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience && !openedExternalDestination)
+                    PermitextRootNavigation(offersFirstUseExperience: !openedExternalDestination)
                 } else {
                     AppLaunchLoadingView(
                         progress: library.initialLoadProgress,
@@ -1797,8 +1907,8 @@ struct PermitextClerkAuthenticationPresentation: ViewModifier {
                         AuthView()
                             .environment(clerk)
                     } else {
-                        PermitextClerkAuthenticationView(createsAccount: library.clerkCreatesAccount)
-                            .environment(clerk)
+                        PermitextAuthenticationView(clerk: clerk, createsAccount: library.clerkCreatesAccount)
+                            .environmentObject(library)
                     }
                 } else {
                     NavigationStack {
@@ -1886,8 +1996,6 @@ struct PermitextAccountFlowPresentation: ViewModifier {
 }
 
 enum PermitextFirstUseGate {
-    static let currentVersion = 1
-    static let completionVersionKey = "permitext.firstUseExperience.completedVersion"
     static let debugLaunchArgument = "--phase5-first-use-fixture"
 
     static func isDebugPresentationForced(
@@ -1900,84 +2008,28 @@ enum PermitextFirstUseGate {
 #endif
     }
 
-    /// This runs before `CodeLibraryViewModel` writes a default continuity
-    /// payload, which lets an upgraded installation bypass first-use UI while
-    /// a genuinely new installation receives it.
-    static func evaluateBeforeLibraryStartup(
-        defaults: UserDefaults = .standard,
-        arguments: [String] = ProcessInfo.processInfo.arguments
-    ) -> Bool {
-#if DEBUG
-        if isDebugPresentationForced(arguments: arguments) {
-            return true
-        }
-#endif
-        guard defaults.integer(forKey: completionVersionKey) < currentVersion else {
-            return false
-        }
-        if legacyUsageKeys.contains(where: { defaults.object(forKey: $0) != nil }) {
-            complete(defaults: defaults)
-            return false
-        }
-        return true
-    }
-
+    // Browsing is a choice for this launch only. Reader continuity is independent.
     static func canPresent(
         wasOffered: Bool,
-        isDebugPresentationForced: Bool = false,
-        completedVersion: Int,
-        selectedTab: AppTab,
         pendingDeepLinkedSectionID: Int64?,
         pendingInvitationToken: String?,
         pendingResearchSelectionCount: Int
     ) -> Bool {
-        wasOffered &&
-            (isDebugPresentationForced || completedVersion < currentVersion) &&
-            selectedTab == .browse &&
-            pendingDeepLinkedSectionID == nil &&
-            pendingInvitationToken == nil &&
-            pendingResearchSelectionCount == 0
+        wasOffered && pendingDeepLinkedSectionID == nil &&
+            pendingInvitationToken == nil && pendingResearchSelectionCount == 0
     }
-
-    static func complete(defaults: UserDefaults = .standard) {
-        defaults.set(currentVersion, forKey: completionVersionKey)
-    }
-
-    static func shouldPersistCompletionAfterDismissal(
-        dismissedForExternalIntent: Bool
-    ) -> Bool {
-        !dismissedForExternalIntent
-    }
-
-    private static let legacyUsageKeys = [
-        "continuityContext",
-        "selectedCodeVersionFileName",
-        "selectedJurisdictionKey",
-        "selectedCodeSectionID",
-        "lastOpenedChapterID",
-        "recentSearches",
-        "recentlyViewedSections",
-        "readerTheme",
-        "permitext.account.signedIn",
-        "browseLeftCodeSectionID",
-        "browseRightCodeSectionID"
-    ]
 }
 
 private struct PermitextRootNavigation: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.permitextClerk) private var clerk
-    @State private var completedFirstUse = false
     let offersFirstUseExperience: Bool
-    var firstUseDefaults: UserDefaults = .standard
 
     private var presentsWelcome: Bool {
         library.signedInAccount == nil &&
-            !completedFirstUse &&
+            !library.enteredAppThisLaunch &&
             PermitextFirstUseGate.canPresent(
                 wasOffered: offersFirstUseExperience,
-                completedVersion: firstUseDefaults.integer(forKey: PermitextFirstUseGate.completionVersionKey),
-                selectedTab: library.selectedTab,
                 pendingDeepLinkedSectionID: library.pendingDeepLinkedSectionID,
                 pendingInvitationToken: library.pendingOrganizationInvitationToken,
                 pendingResearchSelectionCount: library.pendingResearchSelections.count
@@ -1993,6 +2045,7 @@ private struct PermitextRootNavigation: View {
                     accountMessage: library.accountAuthenticationMessage,
                     isAccountBusy: library.isAccountBusy,
                     onBrowse: {
+                        library.enteredAppThisLaunch = true
                         library.dismissSignedOutWelcome()
                         library.selectedTab = .browse
                     },
@@ -2000,8 +2053,13 @@ private struct PermitextRootNavigation: View {
                         library.requestClerkAuthentication(createAccount: createsAccount)
                     }
                 )
-            } else if presentsWelcome, !library.isClerkAuthenticationPresented {
-                FirstUseWelcomeView(clerk: clerk, onBrowse: completeFirstUse)
+            } else if presentsWelcome {
+                PermitextAuthenticationView(clerk: clerk, onBrowse: {
+                    library.enteredAppThisLaunch = true
+                    library.selectedTab = .browse
+                })
+                .onAppear { library.isFirstUseAuthenticationPresented = true }
+                .onDisappear { library.isFirstUseAuthenticationPresented = false }
             } else if library.hasPendingPlanChoice {
                 NewAccountPlanChoiceView()
             } else {
@@ -2012,13 +2070,11 @@ private struct PermitextRootNavigation: View {
         .onChange(of: library.signedInAccount?.appUserID, initial: true) { _, userID in
             guard userID != nil else { return }
             library.dismissSignedOutWelcome()
-            if offersFirstUseExperience { completeFirstUse() }
+            library.enteredAppThisLaunch = true
+#if DEBUG
+            UserDefaults.standard.removeObject(forKey: "permitext.debug.pendingFreshSignIn")
+#endif
         }
-    }
-
-    private func completeFirstUse() {
-        PermitextFirstUseGate.complete(defaults: firstUseDefaults)
-        completedFirstUse = true
     }
 }
 
@@ -2029,55 +2085,6 @@ private struct OnboardingPolicyLinks: View {
             .foregroundStyle(.secondary)
             .tint(.primary)
             .multilineTextAlignment(.center)
-    }
-}
-
-private struct FirstUseWelcomeView: View {
-    @EnvironmentObject private var library: CodeLibraryViewModel
-    let clerk: Clerk?
-    let onBrowse: () -> Void
-
-    var body: some View {
-        Group {
-            if let clerk {
-                PermitextClerkAuthenticationView(onFirstUseAuthenticated: {
-                    Task { await library.finishFirstUseAuthentication(clerk: clerk) }
-                })
-                .environment(clerk)
-                .environment(\.clerkTheme, PermitextClerkAuthenticationPresentation.authenticationTheme)
-                .onAppear { library.isFirstUseAuthenticationPresented = true }
-                .onDisappear { library.isFirstUseAuthenticationPresented = false }
-            } else {
-                ContentUnavailableView {
-                    Text("Welcome to per codes").font(.title2.weight(.semibold))
-                } description: {
-                    Text("Sign-in is unavailable. You can still browse codes.")
-                }
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) {
-                if let message = library.accountAuthenticationMessage {
-                    Text(message).font(.footnote).foregroundStyle(.secondary)
-                    if let clerk, clerk.isAuthFlowComplete, !library.isAccountBusy {
-                        Button("Try again") { Task { await library.finishFirstUseAuthentication(clerk: clerk) } }
-                    }
-                }
-                if clerk != nil { OnboardingPolicyLinks() }
-                Button("Browse codes", action: onBrowse)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("first-use-browse")
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 8)
-            .frame(maxWidth: .infinity)
-            .background(Color(uiColor: .systemBackground))
-            .disabled(library.isAccountBusy)
-        }
-        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
-        .accessibilityIdentifier("first-use-welcome")
     }
 }
 

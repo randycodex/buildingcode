@@ -1161,81 +1161,16 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertFalse(browseSource.contains("ReaderProjectMenu()"))
     }
 
-    func testPhase5FirstUseGateOffersOnlyGenuinelyNewInstallations() {
-        let freshDefaults = isolatedEntitlementDefaults()
-        XCTAssertTrue(
-            PermitextFirstUseGate.evaluateBeforeLibraryStartup(
-                defaults: freshDefaults,
-                arguments: ["permitext-tests"]
-            )
-        )
-        XCTAssertEqual(
-            freshDefaults.integer(forKey: PermitextFirstUseGate.completionVersionKey),
-            0
-        )
-
-        let returningDefaults = isolatedEntitlementDefaults()
-        returningDefaults.set(Data([0x01]), forKey: "continuityContext")
-        XCTAssertFalse(
-            PermitextFirstUseGate.evaluateBeforeLibraryStartup(
-                defaults: returningDefaults,
-                arguments: ["permitext-tests"]
-            )
-        )
-        XCTAssertEqual(
-            returningDefaults.integer(forKey: PermitextFirstUseGate.completionVersionKey),
-            PermitextFirstUseGate.currentVersion
-        )
-
-        let completedDefaults = isolatedEntitlementDefaults()
-        PermitextFirstUseGate.complete(defaults: completedDefaults)
-        XCTAssertFalse(
-            PermitextFirstUseGate.evaluateBeforeLibraryStartup(
-                defaults: completedDefaults,
-                arguments: ["permitext-tests"]
-            )
-        )
-    }
-
-    func testPhase5FirstUsePresentationBypassesInterruptedIntent() {
-        let eligible: (AppTab, Int64?, String?, Int) -> Bool = { tab, sectionID, invitation, selectionCount in
-            PermitextFirstUseGate.canPresent(
-                wasOffered: true,
-                completedVersion: 0,
-                selectedTab: tab,
-                pendingDeepLinkedSectionID: sectionID,
-                pendingInvitationToken: invitation,
-                pendingResearchSelectionCount: selectionCount
-            )
+    func testWelcomeIsIndependentOfReaderContinuityAndRespectsExternalIntents() {
+        func eligible(_ sectionID: Int64?, _ invitation: String?, _ count: Int) -> Bool {
+            PermitextFirstUseGate.canPresent(wasOffered: true,
+                pendingDeepLinkedSectionID: sectionID, pendingInvitationToken: invitation,
+                pendingResearchSelectionCount: count)
         }
-
-        XCTAssertTrue(eligible(.browse, nil, nil, 0))
-        XCTAssertFalse(eligible(.search, 101, nil, 0))
-        XCTAssertFalse(eligible(.research, nil, "invite-token", 0))
-        XCTAssertFalse(eligible(.research, nil, nil, 1))
-
-        // The route can consume its pending section before the sheet finishes
-        // dismissing. Completion depends on the captured dismissal cause, not
-        // on re-reading transient route state at onDismiss time.
-        XCTAssertFalse(
-            PermitextFirstUseGate.shouldPersistCompletionAfterDismissal(
-                dismissedForExternalIntent: true
-            )
-        )
-    }
-
-    func testPhase5FirstUseFixtureOverridesPersistedCompletion() {
-        XCTAssertTrue(
-            PermitextFirstUseGate.canPresent(
-                wasOffered: true,
-                isDebugPresentationForced: true,
-                completedVersion: PermitextFirstUseGate.currentVersion,
-                selectedTab: .browse,
-                pendingDeepLinkedSectionID: nil,
-                pendingInvitationToken: nil,
-                pendingResearchSelectionCount: 0
-            )
-        )
+        XCTAssertTrue(eligible(nil, nil, 0))
+        XCTAssertFalse(eligible(101, nil, 0))
+        XCTAssertFalse(eligible(nil, "invite-token", 0))
+        XCTAssertFalse(eligible(nil, nil, 1))
     }
 
     private func isolatedEntitlementDefaults() -> UserDefaults {
@@ -3730,9 +3665,12 @@ final class EntitlementAndSyncContractTests: XCTestCase {
             encoding: .utf8
         )
 
-        XCTAssertTrue(appSource.contains("PermitextClerkAuthenticationView(createsAccount:"))
-        XCTAssertTrue(appSource.contains(".onChange(of: clerk.session?.id)"))
-        XCTAssertTrue(appSource.contains("Preparing secure sign-in…"))
+        XCTAssertTrue(appSource.contains("PermitextAuthenticationView(clerk: clerk, createsAccount:"))
+        XCTAssertTrue(appSource.contains(".onChange(of: clerk?.isAuthFlowComplete)"))
+        XCTAssertTrue(appSource.contains("guard clerk.session == nil"))
+        XCTAssertFalse(appSource.contains("AuthView(mode:"))
+        XCTAssertTrue(appSource.contains("clerk.auth.signIn(address)"))
+        XCTAssertTrue(appSource.contains("clerk.auth.signUp(emailAddress: address)"))
         XCTAssertTrue(appSource.contains("Clerk.clearAllKeychainItemsAndWait()"))
         XCTAssertFalse(appSource.contains("try? await clerk.auth.signOut()"))
         XCTAssertTrue(settingsSource.contains("await library.signOut(clerk: clerk)"))

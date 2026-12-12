@@ -330,6 +330,8 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published private(set) var accountAuthenticationCompletionID: UUID?
     @Published var isClerkAuthenticationPresented = false
     @Published private(set) var pendingPlanChoiceAccountID: String?
+    // Survives a Reader reload but deliberately resets on each process launch.
+    @Published var enteredAppThisLaunch = false
     var isFirstUseAuthenticationPresented = false
     private var newClerkSignUpSessionID: String?
     private let persistsSignedInAccount: Bool
@@ -5538,9 +5540,6 @@ final class CodeLibraryViewModel: ObservableObject {
         else {
             return false
         }
-
-        // The embedded AuthView owns the callback during first use.
-        if isFirstUseAuthenticationPresented { return true }
 
         let createdCallbackAttempt = clerkAuthenticationAttemptID == nil
         if createdCallbackAttempt {

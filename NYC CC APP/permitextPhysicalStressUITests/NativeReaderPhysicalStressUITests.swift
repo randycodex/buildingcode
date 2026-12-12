@@ -6384,9 +6384,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(account.waitForExistence(timeout: 10))
     }
 
-    func testSignInFromAccountPresentsClerkAfterDismissingSettings() throws {
+    func testSignInFromAccountPresentsMethodsAfterDismissingSettings() throws {
         let app = XCUIApplication()
         app.launch()
+        if app.buttons["Browse codes"].waitForExistence(timeout: 10) { app.buttons["Browse codes"].tap() }
 
         let account = app.buttons["Open Account"]
         XCTAssertTrue(account.waitForExistence(timeout: 45))
@@ -6406,7 +6407,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(closeAccount.exists, "The Account sheet must be dismissed before presenting sign-in.")
         XCTAssertEqual(switchMode.label, "New to per codes? Create account")
 
-        let alternateGoogle = app.buttons["authentication-choose-google-account"]
+        let alternateGoogle = app.buttons["Continue with Google"]
         XCTAssertTrue(alternateGoogle.waitForExistence(timeout: 15))
         XCTAssertTrue(alternateGoogle.isHittable, "Sign-in should offer a different Google account.")
 
@@ -6564,6 +6565,21 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Welcome to per codes"].isHittable)
         XCTAssertFalse(app.staticTexts["screen-title-Chapters"].exists)
         keepScreenshot(named: "First-use welcome", from: app)
+        XCTAssertTrue(app.buttons["Continue with Apple"].exists)
+        XCTAssertTrue(app.buttons["Continue with Google"].exists)
+        app.buttons["Continue with email"].tap()
+        XCTAssertTrue(app.textFields["Email address"].waitForExistence(timeout: 5))
+        keepScreenshot(named: "Email sign in", from: app)
+        app.buttons["authentication-switch-mode"].tap()
+        XCTAssertTrue(app.staticTexts["Create your account"].waitForExistence(timeout: 5))
+        app.buttons["Back"].tap()
+        XCTAssertTrue(browse.waitForExistence(timeout: 5))
+        app.buttons["Continue with email"].tap()
+        XCTAssertTrue(app.textFields["Email address"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments += ["--native-resume-guest-fixture"]
+        app.launch()
+        XCTAssertTrue(browse.waitForExistence(timeout: 45))
         browse.tap()
 
         func assertGuestReader() {
@@ -6587,8 +6603,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(rightReader.isSelected)
         app.terminate()
 
-        app.launchArguments += ["--native-resume-guest-fixture"]
         app.launch()
+        XCTAssertTrue(browse.waitForExistence(timeout: 45))
+        browse.tap()
         assertGuestReader()
         XCTAssertTrue(leftReader.wait(for: \.isSelected, toEqual: true, timeout: 10))
         XCTAssertFalse(rightReader.isSelected)
@@ -6729,7 +6746,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         if keep.waitForExistence(timeout: 3) { keep.tap() }
         let heading = passageHeading(for: "101.2", in: app)
         XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 45), app.debugDescription)
-        XCTAssertFalse(app.buttons["first-use-browse"].exists)
+        XCTAssertFalse(app.buttons["Browse codes"].exists)
 #endif
     }
 
