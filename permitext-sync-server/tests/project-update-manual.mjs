@@ -261,3 +261,23 @@ for (const scenario of ['open', 'closed', 'refresh-failed']) {
  assert.equal(Boolean(projectUpdateNotice(stored,'p')),scenario==='refresh-failed');
 }
 console.log('Manual content updates: no periodic or cross-tab downloads, durable local uploads, one explicit version check, first-use refresh, unchanged fast path, double-click coalescing, cancellation, errors, newer revisions and account/workspace/editor races passed.');
+
+// A foreground user can explicitly check for phone edits before the idle window.
+{
+ const menu = actual('openWorkspaceContextMenu');
+ const start = menu.indexOf('    if (!actionLabel && !onSelected && !detachedProjectWindow');
+ assert.ok(start >= 0);
+ const action = menu.slice(start,menu.indexOf('    appendMenuAction(projectSection, { label: "Manage workspaces"',start));
+ const actions=[], requests=[];
+ const c=vm.createContext({actionLabel:'',onSelected:null,detachedProjectWindow:false,activeWorkspaceRecord:()=>({projectID:'p'}),
+   projectSection:{},appendMenuAction:(_,a)=>actions.push(a),canRunForegroundSync:()=>true,
+   applyPendingProjectUpdates:options=>requests.push(options)});
+ vm.runInContext(actual('applyProjectUpdatesFromBadge')+action,c);
+ assert.equal(actions[0].label,'Sync project');
+ assert.equal(requests.length,0);
+ actions[0].run();
+ assert.equal(requests[0].checkForUpdates,true);
+ c.actionLabel='Add to Note';
+ vm.runInContext(action,c);
+ assert.equal(actions.length,1);
+}
