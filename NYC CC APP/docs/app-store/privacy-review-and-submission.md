@@ -1,5 +1,28 @@
 # per codes App Store Review and Privacy Checklist
 
+## December 12 candidate · 1.0 (596)
+
+**Hold for verification.** This is a local preparation checklist. Older receipts below apply to their original builds.
+
+- [x] Build Release 596 for iPhone. Local development signature, bundle ID, production backend, live Clerk key prefix, Apple sign-in entitlement, associated domain and app manifest checks passed. No installation, archive or upload in this pass.
+- [x] Inspect both packaged privacy manifests. Together they declare 13 collected data types and three required-reason API categories, with no tracking declared. This only measures declarations.
+- [x] Capture and visually review the [guest flow](screenshots/README.md) on the Release simulator. Across this pass, 28 focused unit tests and 11 isolated Debug UI tests passed, including sign-out, deletion, plan consent, Settings refresh and interrupted onboarding. After the final guards, the deletion fixture passed again and the restored Assistant retry fixture verified zero requests after declining and one after accepting. Real Clerk reverification remains a device check. No purchase or real account deletion was executed.
+- [x] Check public marketing, support, privacy, terms and refund links for successful responses and matching page titles. The privacy page names OpenAI.
+- [x] Revise [listing and reviewer instructions](metadata-en-US.md) for the current guest, email, Pro and deletion paths.
+- [ ] Confirm commercial redistribution permission for each included source and any attribution requirements. The [Administrative Code import](../../permitext/Resources/CodeContent/authored/new-york-city/2026-enacted-administrative-code/SOURCE.md) explicitly flags republication review. Document the basis for reuse of the American Legal XML archive or replace the affected text with a verified source. See the [source review](../../../docs/PERMITEXT_APP_STORE_FORMS_2026-09-07.md#content-rights-declaration-remains-open).
+- [ ] Check App Store Connect agreements, tax and banking status, availability, price, subscription localization and review screenshot. Recheck the Paid Applications Schedule.
+- [ ] Validate a distribution archive and compare its aggregate privacy report, SDKs and actual server processing with the published policy and [Apple privacy disclosures](https://developer.apple.com/app-store/app-privacy-details/). Include prompts, selected images, project context and third-party processing. Check that declining AI sharing sends no question.
+- [ ] Test on a clean iPhone through TestFlight. Verify the dedicated reviewer account without an owner-only challenge, Apple and Google return, password recovery, guest relaunch, and the one-time plan choice for new accounts.
+- [ ] With isolated accounts, exercise cancellation, pending purchase, purchase, restore on a second device, expiration, and wrong-account restore. Verify server access to a real Pro operation in the matching environment. Verify renewal notification handling separately. Keep Sandbox transactions isolated from production grants.
+- [ ] Test offline edits and conflict recovery across devices. Delete a disposable account and verify remote deletion, local cleanup, identity removal and the Apple billing reminder.
+- [ ] Reconcile the listing, current screenshots, privacy answers and review credentials against the exact build. Check the [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) and retain manual release.
+
+Run the local bundle checks from the iOS project directory after a signed device build.
+
+```sh
+python3 Tools/check-release-bundle.py "$HOME/Library/Developer/Xcode/DerivedData/PermitextShared/Build/Products/Release-iphoneos/permitext.app" --build 596
+```
+
 ## November 10 domain migration
 
 The current app brand is **per codes** and the canonical site is **https://per.codes**. Draft app/subscription names, description, review-note branding and support/marketing/privacy URLs were saved in the existing App Store Connect app. Production Server Notifications now use `https://per.codes/billing/apple/notifications`; bundle/product IDs and the isolated Sandbox backend are unchanged. See [current metadata and remote draft receipt](./metadata-en-US.md) and [migration verification](../../../docs/PER_CODES_MIGRATION_2026-11-10.md).

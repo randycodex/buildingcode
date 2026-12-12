@@ -745,6 +745,12 @@ private struct ProjectNotebookSessionView: View {
                         NativeNotebookLoadFailureView(message: errorMessage) {
                             Task { await loadCards(forceNetwork: true) }
                         }
+                    } else if !didLoseConnection && hasResolvedAccess {
+                        if canCreateNote {
+                            EmptyWorkspaceAction(title: "No notes yet", actionTitle: "Create a note", action: openNewNote)
+                        } else {
+                            Text("No notes yet").foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .transition(.opacity)

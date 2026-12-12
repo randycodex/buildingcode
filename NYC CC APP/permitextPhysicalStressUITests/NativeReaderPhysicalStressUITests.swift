@@ -1173,7 +1173,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         composer.tap()
         composer.typeText("Show the source in Assistant")
         app.buttons["Send message"].tap()
-        let disclosure = app.buttons["Continue to Assistant"]
+        let disclosure = app.buttons["Allow sharing with OpenAI"]
         if disclosure.waitForExistence(timeout: 3) { disclosure.tap() }
 
         let citation = app.links["[S1]"]
@@ -1211,7 +1211,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         composer.tap()
         composer.typeText("Synthetic note capture")
         app.buttons["Send message"].tap()
-        let disclosure = app.buttons["Continue to Assistant"]
+        let disclosure = app.buttons["Allow sharing with OpenAI"]
         if disclosure.waitForExistence(timeout: 3) { disclosure.tap() }
 
         let addToNote = app.buttons["Add to Notebook"].firstMatch
@@ -2677,88 +2677,62 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        let savedTab = navigationButton(in: app, title: "Saved")
-        let guestAccount = app.buttons["Open Account"]
-        if guestAccount.waitForExistence(timeout: 45), app.buttons["main-tab-reader"].isSelected, !savedTab.exists {
-            XCTFail("The four-image Release set requires Saved. Anonymous Reader cannot create that image. The entitled synthetic account fixture requires Debug.")
+        let browse = app.buttons["Browse codes"]
+        guard browse.waitForExistence(timeout: 45) else {
+            XCTFail("Capture requires an anonymous simulator at Welcome.")
             return
         }
-        XCTAssertTrue(savedTab.waitForExistence(timeout: 10))
-        for label in ["First reader", "Second reader", "Search", "Assistant"] {
-            XCTAssertTrue(navigationButton(in: app, title: label).exists, "The tab must expose its destination name: \(label).")
+        browse.tap()
+        let browser = app.scrollViews["reader-chapter-browser-primary"]
+        guard browser.waitForExistence(timeout: 30), !app.buttons["main-tab-saved"].exists else {
+            XCTFail("Capture requires the guest chapter browser.")
+            return
         }
-        savedTab.tap()
-        app.buttons["Open Account"].tap()
-        XCTAssertTrue(app.buttons["Sign in or create an account"].waitForExistence(timeout: 15),
-                      "Capture must use an anonymous Simulator, without customer account data.")
-        app.terminate()
-        app.launch()
-
-        let readerTab = navigationButton(in: app, title: "First reader")
-        XCTAssertTrue(readerTab.waitForExistence(timeout: 20))
-        readerTab.tap()
-        let sourceEdition = app.staticTexts["reader-source-edition"]
-        XCTAssertTrue(sourceEdition.waitForExistence(timeout: 45))
-        XCTAssertEqual(sourceEdition.label, "2022 Construction Codes")
-        XCTAssertTrue(app.buttons["Building Code"].exists)
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter Chapter")).firstMatch.exists)
-        keepAppStoreScreenshot(named: "01-code-library", from: app)
-
-        let chapter = app.buttons.matching(NSPredicate(
-            format: "label BEGINSWITH %@", "Chapter 7:"
-        )).firstMatch
-        for _ in 0..<5 where !chapter.isHittable { app.swipeUp() }
-        XCTAssertTrue(chapter.isHittable, "Building Code Chapter 7 must be reachable.")
+        keepAppStoreScreenshot(named: "01-chapters", from: app)
+        let chapter = browser.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter 1:")).firstMatch
+        XCTAssertTrue(chapter.waitForExistence(timeout: 10))
         chapter.tap()
         XCTAssertTrue(app.staticTexts["reader-chapter-title"].waitForExistence(timeout: 45))
-        XCTAssertFalse(app.buttons["Internal reader mode"].exists,
-                       "Release captures must not contain the Reader debug control.")
-        keepAppStoreScreenshot(named: "02-code-reader", from: app)
-
-        let bookmark = app.buttons[bookmarkIdentifier]
-        XCTAssertTrue(bookmark.waitForExistence(timeout: 10))
-        if bookmark.value as? String != "Saved" {
-            bookmark.tap()
-            if app.alerts["Saved"].waitForExistence(timeout: 3) {
-                app.alerts["Saved"].buttons["Done"].tap()
-            }
-        }
-
-        app.buttons["Search"].tap()
+        XCTAssertFalse(app.buttons["Internal reader mode"].exists)
+        keepAppStoreScreenshot(named: "02-reader", from: app)
+        app.buttons["main-tab-search"].tap()
         let search = app.textFields["Search codes"]
-        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        XCTAssertTrue(search.waitForExistence(timeout: 15))
+        if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
         search.tap()
         search.typeText("fire resistance\n")
-        let results = app.buttons.matching(NSPredicate(
-            format: "label CONTAINS[c] %@", "fire resistance"
-        )).firstMatch
-        XCTAssertTrue(results.waitForExistence(timeout: 45))
+        expandSearchEdition(labelPrefix: "Building Code", in: app)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
-        keepAppStoreScreenshot(named: "03-search-results", from: app)
-        app.buttons["Close search"].tap()
-
-        navigationButton(in: app, title: "Saved").tap()
-        element(in: app, identifier: "all-saved-link").tap()
-        let savedPassage = app.buttons.matching(NSPredicate(
-            format: "identifier BEGINSWITH %@", savedRowIdentifierPrefix
-        )).firstMatch
-        XCTAssertTrue(savedPassage.waitForExistence(timeout: 10))
-        keepAppStoreScreenshot(named: "04-saved-section", from: app)
+        keepAppStoreScreenshot(named: "03-search", from: app)
 #endif
     }
 
     private func keepAppStoreScreenshot(named name: String, from app: XCUIApplication) {
-        // The keyboard and system tab-bar animations can continue after the
-        // accessibility tree reports its final state. Capture the settled UI.
         Thread.sleep(forTimeInterval: 1)
-        if app.buttons["Close search"].exists {
-            XCTAssertTrue(app.buttons["Close search"].isHittable)
-        } else {
-            for label in ["Saved", "First reader", "Second reader", "Assistant"] {
-                XCTAssertTrue(navigationButton(in: app, title: label).isHittable)
-            }
-        }
+        XCTAssertTrue(app.buttons["main-tab-reader"].isHittable)
+        XCTAssertTrue(app.buttons["main-tab-search"].isHittable)
         keepScreenshot(named: name, from: app)
+    }
+
+    func testFirstProjectAndEmptyLists() throws {
+#if DEBUG
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-access-flow-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        let first = app.buttons["Create your first project"]
+        XCTAssertTrue(first.waitForExistence(timeout: 45))
+        first.tap()
+        let name = app.textFields["e.g. Bronx R-2 Passive House"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Onboarding Project")
+        app.navigationBars["New project"].buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["project-workspace-name"].waitForExistence(timeout: 15))
+        app.buttons["main-tab-research"].tap()
+        XCTAssertTrue(app.buttons["Ask a question"].waitForExistence(timeout: 15))
+        app.buttons["main-tab-notes"].tap()
+        XCTAssertTrue(app.buttons["Create a note"].waitForExistence(timeout: 15))
+#endif
     }
 
     func testAccountDeletionResultsRemainVisibleAfterSignOut() throws {
@@ -2766,10 +2740,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         throw XCTSkip("Account deletion acceptance uses the isolated Debug transport.")
 #else
         let app = XCUIApplication()
-        app.launchArguments += ["--phase3-entitled-research-fixture", "--permitext-disable-clerk"]
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-access-flow-fixture", "--permitext-disable-clerk"]
         app.launch()
-        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
-        navigationButton(in: app, title: "Saved").tap()
+        XCTAssertTrue(app.buttons["Open Account"].waitForExistence(timeout: 45))
         app.buttons["Open Account"].tap()
         app.buttons["settings-Profile"].tap()
         let deleteAccount = app.buttons["Delete Account"]
@@ -2789,12 +2762,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         let done = app.buttons["Done"]
         XCTAssertTrue(done.waitForExistence(timeout: 15), "Signing out must retain the cleanup results sheet.")
-        XCTAssertTrue(app.staticTexts["Removing Permitext sign-in identity"].exists)
+        XCTAssertTrue(app.staticTexts["Removing per codes sign-in identity"].exists)
         XCTAssertTrue(app.staticTexts["No separate Clerk identity needed removal."].exists)
         XCTAssertFalse(app.buttons["Retry cleanup"].exists, "The isolated account's device cleanup must finish.")
         keepScreenshot(named: "Synthetic account deletion results after sign-out", from: app)
         done.tap()
-        XCTAssertTrue(app.staticTexts["Sync status: Not signed in"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Welcome to per codes"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Delete Account"].exists)
 #endif
     }
@@ -3863,7 +3836,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         composer.tap()
         composer.typeText(question)
         app.buttons["Send message"].tap()
-        let disclosure = app.buttons["Continue to Assistant"]
+        let disclosure = app.buttons["Allow sharing with OpenAI"]
         if disclosure.waitForExistence(timeout: 1) { disclosure.tap() }
         let stop = app.buttons["research-cancel-request"]
         XCTAssertTrue(stop.waitForExistence(timeout: 3))
@@ -3899,7 +3872,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         composer.tap()
         composer.typeText("Synthetic delayed private question")
         app.buttons["Send message"].tap()
-        let disclosure = app.buttons["Continue to Assistant"]
+        let disclosure = app.buttons["Allow sharing with OpenAI"]
         if disclosure.waitForExistence(timeout: 2) { disclosure.tap() }
         XCTAssertTrue(app.buttons["research-cancel-request"].waitForExistence(timeout: 3))
         app.buttons["Assistant history"].tap()
@@ -3927,7 +3900,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
             composer.typeText("Synthetic keyboard behavior question")
             app.buttons["Send message"].tap()
-            let disclosure = app.buttons["Continue to Assistant"]
+            let disclosure = app.buttons["Allow sharing with OpenAI"]
             if disclosure.waitForExistence(timeout: 1) {
                 disclosure.tap()
                 composer.tap()
@@ -3983,7 +3956,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         composer.tap()
         composer.typeText("Synthetic next-step guidance question")
         app.buttons["Send message"].tap()
-        let disclosure = app.buttons["Continue to Assistant"]
+        let disclosure = app.buttons["Allow sharing with OpenAI"]
         if disclosure.waitForExistence(timeout: 2) { disclosure.tap() }
         XCTAssertTrue(element(in: app, identifier: "research-answer").waitForExistence(timeout: 15))
         XCTAssertFalse(app.staticTexts["research-answer-authority-status"].exists)
@@ -6848,7 +6821,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "research-composer").waitForExistence(timeout: 45))
         let text = "Server-only retained question?"
         let questions = app.staticTexts.matching(NSPredicate(format: "label == %@", text))
-        let failures = app.staticTexts.matching(NSPredicate(format: "label == %@", "Research could not finish generating a complete answer. Your question is still here."))
+        let failures = app.staticTexts.matching(NSPredicate(format: "label == %@", "Assistant could not finish generating a complete answer. Your question is still here."))
         XCTAssertTrue(failures.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertEqual(questions.count, 1)
         XCTAssertEqual(failures.count, 1)
@@ -6863,8 +6836,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(diagnostics.value as? String, "requests:0:none")
         keepScreenshot(named: "Server-only Research failure restored once without request", from: app)
         app.buttons["Try again"].tap()
-        let disclosure = app.buttons["Continue to Assistant"]
-        if disclosure.waitForExistence(timeout: 2) { disclosure.tap() }
+        let disclosure = app.buttons["Allow sharing with OpenAI"]
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Try again"].wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertEqual(diagnostics.value as? String, "requests:0:none")
+        app.buttons["Try again"].tap()
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
+        disclosure.tap()
         let completed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             (diagnostics.value as? String) == "requests:1:server-original-request" && failures.count == 0 && questions.count == 1
         }, object: nil)
@@ -6885,7 +6864,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         composer.tap()
         composer.typeText("Accessible ramp requirements?")
         app.buttons["Send message"].tap()
-        let disclosure = app.buttons["Continue to Assistant"]
+        let disclosure = app.buttons["Allow sharing with OpenAI"]
         if disclosure.waitForExistence(timeout: 2) { disclosure.tap() }
         let failure = app.staticTexts.matching(NSPredicate(
             format: "label == %@",

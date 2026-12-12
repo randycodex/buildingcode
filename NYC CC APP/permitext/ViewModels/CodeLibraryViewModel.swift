@@ -237,9 +237,50 @@ final class CodeLibraryViewModel: ObservableObject {
         var evidencePreviews: [BookmarkedSection] = []
     }
     @Published private(set) var projectSaveRequest: ProjectSaveRequest?
+    // Only the originating account can resume a protected action. Never persist
+    // typed notes or excerpts in preferences while waiting for checkout.
+    enum ProjectIntent {
+        case create
+        case open(Int64)
+        case select(ProjectSaveRequest)
+    }
+    private var pendingProjectIntent: ProjectIntent?
+    @Published var presentNewProject = false
+    @Published var proActivationNotice = false
+    @Published var completingAccountDeletion = false
+    @Published var showsPostDeletionWelcome = false
+    @Published var sessionExpired = false
+    @Published private(set) var hasNetworkReading = false
+
+    func requestProjectAfterUpgrade(_ intent: ProjectIntent) {
+        guard signedInAccount != nil, !defersEntitlementPresentation, !hasProjectAccess else {
+            requireProjectAccess()
+            return
+        }
+        cancelPendingProAction()
+        pendingProjectIntent = intent
+        requireProjectAccess()
+    }
+
+    func resumeProjectAfterUpgrade() {
+        guard ownsAccountSync, signedInAccount != nil, currentPlan == .pro, hasProjectAccess,
+              !isProSubscriptionStorePresented, !isClerkAuthenticationPresented else { return }
+        let intent = pendingProjectIntent
+        pendingProjectIntent = nil
+        switch intent {
+        case .create: presentNewProject = true
+        case .open(let id): openProjectWorkspace(id)
+        case .select(let request):
+            if request.accountID == signedInAccount?.appUserID { projectSaveRequest = request }
+        case nil: resumePendingProSave()
+        }
+    }
+
     @Published private(set) var currentPlan: AppPlan {
         didSet {
-            if currentPlan == .pro { Task { @MainActor [weak self] in self?.resumePendingProSave() } }
+            if currentPlan == .pro {
+                Task { @MainActor [weak self] in self?.resumeProjectAfterUpgrade() }
+            }
         }
     }
     @Published var accountPresentationOwnerID: UUID?
@@ -270,6 +311,11 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published private(set) var signedInAccount: SignedInAccount? {
         didSet {
             guard oldValue?.appUserID != signedInAccount?.appUserID else { return }
+            pendingProjectIntent = nil
+            presentNewProject = false
+            proActivationNotice = false
+            showsPostDeletionWelcome = false
+            sessionExpired = false
             settingsAccountProfile = nil
             lastSettingsPlanSummary = nil
             deferredContinuitySyncTask?.cancel()
@@ -460,6 +506,34 @@ final class CodeLibraryViewModel: ObservableObject {
     private let continuityStore: ContinuityStore
     private let readerThemeStore: ReaderThemeStore
     private let preferencesDefaults: UserDefaults
+
+    // Release notes are per installation. The recovery prompt is only for this account.
+    func hasUnreadAppChanges(version: String) -> Bool {
+        let key = "percodes.lastOpenedVersion"
+        guard let previous = preferencesDefaults.string(forKey: key) else {
+            markAppChangesRead(version: version)
+            return false
+        }
+        return previous != version
+    }
+
+    func markAppChangesRead(version: String) {
+        preferencesDefaults.set(version, forKey: "percodes.lastOpenedVersion")
+    }
+
+    func shouldOfferPlanRecovery() -> Bool {
+        guard let account = signedInAccount, !defersEntitlementPresentation else { return false }
+        let key = "percodes.hadPro." + account.appUserID
+        if currentPlan == .pro {
+            preferencesDefaults.set(true, forKey: key)
+            return false
+        }
+        return preferencesDefaults.bool(forKey: key)
+    }
+
+    func dismissPlanRecovery() {
+        if let id = signedInAccount?.appUserID { preferencesDefaults.removeObject(forKey: "percodes.hadPro." + id) }
+    }
     private let entitlementService: EntitlementService
     private let lifetimeGrantLookupClient: LifetimeGrantLookupClient
     private let accountBackendClient: AccountBackendClient
@@ -607,7 +681,7 @@ final class CodeLibraryViewModel: ObservableObject {
     private var researchTurnStoreKitUpdatesTask: Task<Void, Never>?
     private let networkMonitor = NWPathMonitor()
     private let networkMonitorQueue = DispatchQueue(label: "com.permitext.foreground-sync-network")
-    private(set) var isNetworkAvailable = false
+    @Published private(set) var isNetworkAvailable = false
     @Published private(set) var networkConnectionGeneration: UInt = 0
     @Published private(set) var notebookReconnectRevision: UInt = 0
     private var notebookDraftEditors: [ObjectIdentifier: NotebookDraftEditorRegistration] = [:]
@@ -730,6 +804,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 guard let self else { return }
                 let becameAvailable = !self.isNetworkAvailable && path.status == .satisfied
                 self.isNetworkAvailable = path.status == .satisfied
+                self.hasNetworkReading = true
                 if becameAvailable {
                     self.networkConnectionGeneration &+= 1
                     self.scheduleNotebookReconnect()
@@ -3870,7 +3945,7 @@ final class CodeLibraryViewModel: ObservableObject {
         if destinations.contains(where: {
             $0.folderType == .project && newlyAddedFolderIDs.contains($0.id)
         }) && !hasProjectAccess {
-            requireProjectAccess()
+            requestProjectSelection(sectionID: sectionID)
             return false
         }
         if currentPlan != .pro {
@@ -4725,6 +4800,7 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func cancelPendingProAction() {
+        pendingProjectIntent = nil
         pendingProSave = nil
         entitlementPrompt = nil
     }
@@ -4870,13 +4946,14 @@ final class CodeLibraryViewModel: ObservableObject {
     private func preservePendingProSave(sectionID: Int64) {
         guard let selectedVersion else { return }
         let owner = sharedAccountLibrary ?? self
+        owner.pendingProjectIntent = nil
         owner.pendingProSave = PendingProSaveIntent(sectionID: sectionID,
             codeVersion: selectedVersion.codeVersion, accountID: signedInAccount?.appUserID,
             expiresAt: Date().addingTimeInterval(7200))
     }
 
     private func resumePendingProSave() {
-        guard ownsAccountSync, let pending = pendingProSave else { return }
+        guard ownsAccountSync, !isProSubscriptionStorePresented, let pending = pendingProSave else { return }
         guard pending.expiresAt > Date() else { pendingProSave = nil; return }
         guard currentPlan == .pro, signedInAccount != nil,
               pending.permits(accountID: signedInAccount?.appUserID) else { return }
@@ -4977,6 +5054,7 @@ final class CodeLibraryViewModel: ObservableObject {
     func requestProSubscriptionStore(clerk: Clerk? = nil, showsErrorAlert: Bool = true) async {
         guard await requireSignedInBillingAccount(clerk: clerk, then: .purchasePro) else { return }
         guard currentPlan != .pro else {
+            resumeProjectAfterUpgrade()
             statusMessage = "Pro is already active for this per codes account."
             return
         }
@@ -5096,7 +5174,10 @@ final class CodeLibraryViewModel: ObservableObject {
                         allowsNewTestBinding: true
                     )
                     if authorized, currentPlan == .pro {
+                        let purchasedSession = privateSessionID
                         await storeKitSubscriptionService.finishActiveProTransactions()
+                        guard purchasedSession == privateSessionID, currentPlan == .pro else { return }
+                        proActivationNotice = true
                         isProSubscriptionStorePresented = false
                         if isStoreKitTestProActive {
                             statusMessage = "Pro (Test) is active on this device."
@@ -5146,7 +5227,7 @@ final class CodeLibraryViewModel: ObservableObject {
 
                 case .userCancelled:
                     statusMessage = "Purchase cancelled."
-                    storeKitOperationMessage = "Apple cancelled the purchase. No charge was made."
+                    storeKitOperationMessage = "Purchase canceled. You can try again or close this screen."
                     Self.storeKitPurchaseLogger.info("Native StoreKit purchase was cancelled by the user.")
                     return
 
@@ -5662,7 +5743,9 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func reconcileClerkSessionIfNeeded(clerk: Clerk?) async {
-        guard signedInAccount == nil,
+        // Identity cleanup may still need the Clerk session after backend deletion.
+        guard !completingAccountDeletion,
+              signedInAccount == nil,
               !isAccountBusy,
               !isFirstUseAuthenticationPresented,
               !isClerkAuthenticationPresented,
@@ -6584,6 +6667,7 @@ final class CodeLibraryViewModel: ObservableObject {
             return nil
         }
 
+        preferencesDefaults.removeObject(forKey: "percodes.hadPro." + account.appUserID)
         let deviceCleanupError = retryDeletedAccountDeviceCleanup(accountID: account.appUserID, knownProjectIDs: knownProjectIDs)
         // Deletion still purges its original owner after an account switch, but
         // its completion cannot sign out or reset another active account.
@@ -6669,6 +6753,8 @@ final class CodeLibraryViewModel: ObservableObject {
         userContentSyncCheckpoint = nil
         userContentSyncConflicts = []
         refreshPendingUserContentSyncCount()
+        sessionExpired = true
+        enteredAppThisLaunch = false
         statusMessage = "Your sync session expired. Sign in again to reconnect saved work."
         return true
     }
@@ -6697,7 +6783,7 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func setDebugPlan(_ plan: AppPlan) {
-        LocalEntitlementService.setDebugPlan(plan)
+        LocalEntitlementService.setDebugPlan(plan, defaults: preferencesDefaults)
         let entitlement = entitlementService.currentEntitlement
         currentPlan = entitlement.plan
         currentEntitlementSource = entitlement.source
@@ -7216,10 +7302,15 @@ final class CodeLibraryViewModel: ObservableObject {
 
     func requestProjectSelection(sectionID: Int64? = nil, blockID: String = "", noteBody: String? = nil) {
         let owner = sharedAccountLibrary ?? self
-        guard owner.requireProjectAccess() else { return }
-        owner.projectSaveRequest = ProjectSaveRequest(accountID: owner.signedInAccount?.appUserID,
+        let request = ProjectSaveRequest(accountID: owner.signedInAccount?.appUserID,
             codeVersion: sectionID == nil ? nil : selectedVersion?.codeVersion,
             sectionID: sectionID, blockID: blockID, noteBody: noteBody)
+        if !owner.hasProjectAccess, owner.signedInAccount != nil {
+            owner.requestProjectAfterUpgrade(.select(request))
+            return
+        }
+        guard owner.requireProjectAccess() else { return }
+        owner.projectSaveRequest = request
     }
 
     func cancelProjectSelection() {
@@ -7229,8 +7320,7 @@ final class CodeLibraryViewModel: ObservableObject {
 
     func saveReaderSelectionToEvidence(_ passages: [ResearchSelectionRequest], occurrences: [Int64: [String: [Int]]] = [:]) -> Bool {
         let owner = sharedAccountLibrary ?? self
-        guard owner.requireSavedWorkAccess(), owner.requireProjectAccess(),
-              let codeVersion = selectedVersion?.codeVersion else { return false }
+        guard let codeVersion = selectedVersion?.codeVersion else { return false }
         var excerpts: [Int64: [String]] = [:]
         for passage in passages {
             guard let sectionID = Int64(passage.sectionID), !passage.selectedText.isEmpty else { continue }
@@ -7238,6 +7328,13 @@ final class CodeLibraryViewModel: ObservableObject {
         }
         guard !excerpts.isEmpty else { return false }
         let previews = excerpts.keys.sorted().compactMap { makeBookmarkedSection(sectionID: $0, codeVersion: codeVersion) }
+        if !owner.hasProjectAccess, owner.signedInAccount != nil {
+            owner.requestProjectAfterUpgrade(.select(ProjectSaveRequest(accountID: owner.signedInAccount?.appUserID,
+                codeVersion: codeVersion, sectionID: nil, blockID: "", noteBody: nil,
+                selectedExcerpts: excerpts, excerptOccurrences: occurrences, evidencePreviews: previews)))
+            return false
+        }
+        guard owner.requireSavedWorkAccess(), owner.requireProjectAccess() else { return false }
         guard let project = readerSaveDestinationProject else {
             owner.projectSaveRequest = ProjectSaveRequest(accountID: owner.signedInAccount?.appUserID,
                 codeVersion: codeVersion, sectionID: nil, blockID: "", noteBody: nil, selectedExcerpts: excerpts,

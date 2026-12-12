@@ -1,5 +1,15 @@
 # App Store Screenshot Package
 
+## December 12 · Build 596 guest candidates
+
+The Release simulator test `testAppStoreReleaseScreenshots` started at Welcome and selected Browse codes. The original opaque 1320 × 2868 PNGs were visually reviewed. They show the guest experience on iPhone 18 Pro Max. The signed-in plan recovery change made during capture is outside these screens.
+
+1. [Chapters](build596-candidate/iphone-6.9/01-chapters.png)
+2. [Reader](build596-candidate/iphone-6.9/02-reader.png)
+3. [Search](build596-candidate/iphone-6.9/03-search.png)
+
+Check against the final candidate and [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications). Capture Pro features separately using synthetic data and identify paid features clearly. These files have not been uploaded.
+
 ## November 10 migration status
 
 The App Store draft is now **per codes**. The inspected iPhone screenshot slot has no uploaded screenshots or previews. The retained candidates below document older builds; recapture and inspect a set from the selected rebranded release candidate before a future submission. No screenshot package was uploaded or App Store release submitted during this migration.

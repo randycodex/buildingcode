@@ -23,10 +23,9 @@ is account-owned server metadata shared with the web; pinned chats precede date
 groups, including older chats beyond the first ordinary history page. Full original questions and saved answers remain
 intact. Preserve manual titles and generated summary titles on follow-ups.
 
-Free includes reading, search, recent history, bounded saved sections and notes,
-continuity, and cross-device sync. Pro adds unlimited saved work, Projects,
-Notebook, Report Draft, professional exports, tags, and offline access. Research
-requires Pro and uses the account’s included or purchased Research turns.
+Guest and Free users can browse and search codes. Projects, project notes,
+professional exports and offline access require Pro. Assistant requires
+Pro and uses the account’s included or purchased Research turns.
 
 ## Project and build
 
@@ -101,7 +100,7 @@ structural/title-only entries may not have an independent body.
   email.
 - Preserve pending local deletes until they upload or become an explicit
   conflict; a pull must not silently consume them.
-- Free saved-section and note limits are account-wide across code versions.
+- Check the current project entitlement before starting a protected save.
 - StoreKit verification and backend entitlement/package metadata are separate
   sources; StoreKit refresh must not erase backend package or add-on fields.
 - Continuity histories merge per entry on the server. Pending iOS continuity

@@ -1173,6 +1173,69 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertFalse(eligible(nil, nil, 1))
     }
 
+    #if DEBUG
+    @MainActor
+    private func upgradeLibrary(defaults: UserDefaults, id: String) -> CodeLibraryViewModel {
+        LocalEntitlementService.setDebugPlan(.pro, defaults: defaults)
+        return CodeLibraryViewModel(continuityStore: ContinuityStore(defaults: defaults),
+            readerThemeStore: ReaderThemeStore(defaults: defaults), preferencesDefaults: defaults,
+            entitlementService: LocalEntitlementService(defaults: defaults),
+            loadsInitialContent: false, loadsPersistedAccount: false, persistsSignedInAccount: false,
+            initialSignedInAccount: SignedInAccount(appUserID: id, appleUserID: id,
+                displayName: "Test", signedInAt: Date()))
+    }
+
+    @MainActor
+    func testUpgradeResumesSelectionOnceAfterDismissal() {
+        let library = upgradeLibrary(defaults: isolatedEntitlementDefaults(), id: UUID().uuidString)
+        library.setDebugPlan(.free)
+        library.requestProjectSelection(sectionID: 42, blockID: "anchor", noteBody: "Draft")
+        XCTAssertNil(library.projectSaveRequest)
+        library.isProSubscriptionStorePresented = true
+        library.setDebugPlan(.pro)
+        library.resumeProjectAfterUpgrade()
+        XCTAssertNil(library.projectSaveRequest)
+        library.dismissProSubscriptionStore()
+        library.resumeProjectAfterUpgrade()
+        XCTAssertEqual(library.projectSaveRequest?.sectionID, 42)
+        XCTAssertEqual(library.projectSaveRequest?.blockID, "anchor")
+        XCTAssertEqual(library.projectSaveRequest?.noteBody, "Draft")
+        library.cancelProjectSelection()
+        library.resumeProjectAfterUpgrade()
+        XCTAssertNil(library.projectSaveRequest)
+    }
+
+    @MainActor
+    func testCancelledUpgradeDoesNotReopenCreation() {
+        let library = upgradeLibrary(defaults: isolatedEntitlementDefaults(), id: UUID().uuidString)
+        library.setDebugPlan(.free)
+        library.requestProjectAfterUpgrade(.create)
+        XCTAssertNotNil(library.entitlementPrompt)
+        library.dismissProSubscriptionStore()
+        library.setDebugPlan(.pro)
+        library.resumeProjectAfterUpgrade()
+        XCTAssertFalse(library.presentNewProject)
+    }
+
+    @MainActor
+    func testRecoveryIsAccountScopedAndNewsIsVersionScoped() {
+        let defaults = isolatedEntitlementDefaults()
+        let first = upgradeLibrary(defaults: defaults, id: UUID().uuidString)
+        XCTAssertFalse(first.shouldOfferPlanRecovery())
+        first.setDebugPlan(.free)
+        XCTAssertTrue(first.shouldOfferPlanRecovery())
+        XCTAssertFalse(first.hasUnreadAppChanges(version: "1.0"))
+        let second = upgradeLibrary(defaults: defaults, id: UUID().uuidString)
+        second.setDebugPlan(.free)
+        XCTAssertFalse(second.shouldOfferPlanRecovery())
+        XCTAssertTrue(second.hasUnreadAppChanges(version: "1.1"))
+        second.markAppChangesRead(version: "1.1")
+        XCTAssertFalse(first.hasUnreadAppChanges(version: "1.1"))
+        first.dismissPlanRecovery()
+        XCTAssertFalse(first.shouldOfferPlanRecovery())
+    }
+    #endif
+
     private func isolatedEntitlementDefaults() -> UserDefaults {
         let suiteName = "permitext-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -3864,7 +3927,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertTrue(settingsSource.contains("Removing per codes sign-in identity"))
         XCTAssertTrue(settingsSource.contains("Retry cleanup"))
         XCTAssertTrue(settingsSource.contains("Contact Support"))
-        XCTAssertTrue(settingsSource.contains(".sheet(isPresented: $showsAccountDeleteWarning)"))
+        XCTAssertTrue(settingsSource.contains(".sheet(isPresented: $showsAccountDeleteWarning,"))
         XCTAssertTrue(settingsSource.contains(".presentationDetents([.large])"))
         XCTAssertFalse(settingsSource.contains("try? await clerk.user?.delete()"))
         XCTAssertTrue(settingsSource.contains("guard user.id == account.authProviderUserID"))

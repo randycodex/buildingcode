@@ -69,7 +69,7 @@ struct PermitextAccountEntryView: View {
 
     var body: some View {
         Group {
-        if library.signedInAccount != nil {
+        if library.signedInAccount != nil || library.completingAccountDeletion {
             SettingsView(initialSection: initialSection)
         } else {
             GeometryReader { geometry in
@@ -215,6 +215,28 @@ private struct AppleSubscriptionManagementButton<Label: View>: View {
     }
 }
 
+struct AppChanges: View {
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+    }
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Label("Create your first project from Projects.", systemImage: "folder.badge.plus")
+                Label("Start a note or conversation directly from an empty list.", systemImage: "list.bullet.clipboard")
+                Label("Review sync problems and manage your plan in Settings.", systemImage: "gearshape")
+            }
+            .navigationTitle("What’s new")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.colorScheme) private var colorScheme
@@ -230,6 +252,9 @@ struct SettingsView: View {
     @State private var sourceOptionsRequestID: String?
     @State private var sourceOptionsLoadedCatalog: String?
     @State private var showsContentTrash = false
+    @State private var showsChanges = false
+    @State private var syncFeedback: String?
+    @State private var deletionIncludedAppleBilling = false
     @State private var pendingClearAction: ClearSettingsAction?
     @State private var selectedProjectIDs = Set<Int64>()
     @State private var showsProjectDeleteWarning = false
@@ -465,8 +490,14 @@ struct SettingsView: View {
                 }
                 if !library.userContentSyncConflicts.isEmpty {
                     syncConflictReviewCard
-                } else if library.userContentSyncCheckpoint?.lastErrorMessage != nil {
+                } else if library.hasNetworkReading && !library.isNetworkAvailable {
+                    Text(library.pendingUserContentSyncCount > 0 ? "Offline. Changes will sync when you reconnect." : "Offline")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if library.userContentSyncCheckpoint?.lastErrorMessage != nil || library.pendingUserContentSyncCount > 0 {
                     syncRecoveryControls
+                }
+                if let syncFeedback {
+                    Text(syncFeedback).font(.footnote).foregroundStyle(.secondary)
                 }
                 signOutButton
             }
@@ -492,6 +523,11 @@ struct SettingsView: View {
                 case .data:
                     dataAndStorageCard
                 case .help:
+                    Button("What’s new") {
+                        library.markAppChangesRead(version: AppChanges.version)
+                        showsChanges = true
+                    }
+                        .sheet(isPresented: $showsChanges) { AppChanges() }
                     Link("Support", destination: supportURL)
                     Link("Send feedback", destination: feedbackURL)
                     CodeHairline()
@@ -580,14 +616,26 @@ struct SettingsView: View {
         .onChange(of: library.folders.map(\.id)) { _, folderIDs in
             selectedProjectIDs.formIntersection(folderIDs)
         }
-        .onChange(of: library.privateSessionID) { _, _ in deletionVerification.invalidateIfNeeded() }
+        .onChange(of: library.privateSessionID) { _, _ in
+            syncFeedback = nil
+            deletionVerification.invalidateIfNeeded()
+        }
         .onChange(of: clerk?.session?.id) { _, _ in deletionVerification.invalidateIfNeeded() }
         .onChange(of: showsAccountDeleteWarning) { _, visible in
             if !visible { deletionVerification.cancel() }
         }
         .onDisappear { deletionVerification.cancel() }
         // Keep the cleanup surface mounted after backend deletion signs out.
-        .sheet(isPresented: $showsAccountDeleteWarning) {
+        .sheet(isPresented: $showsAccountDeleteWarning, onDismiss: {
+            guard library.completingAccountDeletion else { return }
+            if library.signedInAccount == nil {
+                library.enteredAppThisLaunch = false
+                library.sessionExpired = false
+                library.showsPostDeletionWelcome = true
+                dismiss()
+            }
+            library.completingAccountDeletion = false
+        }) {
             accountDeletePopover
                 .presentationDetents([.large])
                 .interactiveDismissDisabled(accountDeletionOperationInProgress && !deletionVerification.isPresented)
@@ -1272,7 +1320,10 @@ struct SettingsView: View {
     private var accountDeletePopover: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(accountDeletionHasStarted ? "Deleting per codes account" : "Delete per codes account?")
+                Text(accountDeletionResultMessage != nil
+                     ? (library.signedInAccount == nil && accountDeletionDeviceError == nil && accountDeletionIdentityError == nil
+                        ? "Account deleted" : "Deletion needs attention")
+                     : (accountDeletionHasStarted ? "Deleting per codes account" : "Delete per codes account?"))
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
 
@@ -1539,7 +1590,10 @@ struct SettingsView: View {
         updateAccountDeletionStage("device", status: .waiting)
         updateAccountDeletionStage("identity", status: .waiting)
 
+        deletionIncludedAppleBilling = library.hasAppleManagedBillingForAccountDeletion
+        library.completingAccountDeletion = true
         guard let result = await library.deleteAccount() else {
+            library.completingAccountDeletion = false
             let billingCompletedBeforeFailure = library.accountDeletionServerCode.map {
                 ["PRIVATE_ASSET_DELETION_FAILED", "ACCOUNT_DATA_DELETION_FAILED"].contains($0)
             } ?? false
@@ -1657,7 +1711,9 @@ struct SettingsView: View {
 
     private func finishAccountDeletionResult() {
         if accountDeletionDeviceError == nil && accountDeletionIdentityError == nil {
-            accountDeletionResultMessage = "Your per codes account, synchronized data, device data, and per codes sign-in identity were handled as shown above."
+            accountDeletionResultMessage = deletionIncludedAppleBilling
+                ? "Your account was deleted. Cancel your subscription in Apple’s subscription settings to stop billing."
+                : "Your per codes account and synced data were deleted."
         } else {
             accountDeletionResultMessage = "per codes data was deleted, but the stages marked Needs attention remain. Retry cleanup or contact support."
         }
@@ -1687,14 +1743,19 @@ struct SettingsView: View {
 
     private var syncRecoveryControls: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Label("Sync paused", systemImage: "arrow.triangle.2.circlepath")
+            Label(library.userContentSyncCheckpoint?.lastErrorMessage == nil ? library.syncStatusTitle : "Sync paused", systemImage: "arrow.triangle.2.circlepath")
                 .font(.subheadline.weight(.semibold))
-            Button("Retry sync") {
+            Button(library.userContentSyncCheckpoint?.lastErrorMessage == nil ? "Sync now" : "Retry sync") {
                 guard library.isNetworkAvailable else {
                     showsSyncOfflineAlert = true
                     return
                 }
-                Task { await library.syncNow() }
+                let session = library.privateSessionID
+                Task {
+                    await library.syncNow()
+                    guard library.privateSessionID == session else { return }
+                    syncFeedback = library.syncStatusTitle
+                }
             }
             .font(.subheadline.weight(.semibold))
             .frame(minHeight: 44)
@@ -1827,7 +1888,10 @@ struct SettingsView: View {
             Button(request.keepLocal ? "Keep This iPhone" : "Use Server Copy", role: request.keepLocal ? nil : .destructive) {
                 pendingSyncConflictResolution = nil
                 Task {
+                    let session = library.privateSessionID
                     await library.resolveUserContentSyncConflict(request.conflict, keepLocal: request.keepLocal)
+                    guard library.privateSessionID == session else { return }
+                    syncFeedback = library.statusMessage
                 }
             }
             .buttonStyle(.borderedProminent)
@@ -1990,7 +2054,7 @@ struct ProSubscriptionStoreView: View {
 
                         VStack(alignment: .leading, spacing: 14) {
                             benefit("Unlimited saved passages and notes", systemImage: "bookmark")
-                            benefit("Projects, Notebook, and reports", systemImage: "folder")
+                            benefit("Projects, Notes, and reports", systemImage: "folder")
                             benefit("Professional exports, sync, and offline access", systemImage: "arrow.down.document")
                             benefit("100 Assistant turns each month", systemImage: "sparkle")
                         }
@@ -2053,7 +2117,7 @@ struct ProSubscriptionStoreView: View {
             .font(.title2.weight(.semibold))
             .accessibilityIdentifier("pro-monthly-price")
 
-            Text("Billed when you subscribe. Renews monthly until canceled. Cancel in Apple subscription settings before the next renewal.")
+            Text("Billed when you subscribe. Renews monthly until canceled. Manage or cancel in Apple subscription settings.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Text("Reading and search are free.")

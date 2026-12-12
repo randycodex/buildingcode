@@ -1,5 +1,26 @@
 import SwiftUI
 
+struct EmptyWorkspaceAction: View {
+    let title: String
+    let actionTitle: String
+    let action: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text(title).font(.headline).multilineTextAlignment(.center)
+            Button(action: action) {
+                Text(actionTitle).font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 20).frame(minHeight: 44)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .background(Color.primary, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding()
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct NoInternetRetry: View {
     let retry: () -> Void
 

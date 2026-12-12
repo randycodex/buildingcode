@@ -68,6 +68,10 @@ struct BookmarksView: View {
     @State private var cachedBookmarksByFolderID: [Int64: [BookmarkedSection]] = [:]
     @State private var pendingExport: BookmarkExportRequest?
     @State private var showingSettings = false
+    @State private var showPlanRecovery = false
+    @State private var showChanges = false
+    @State private var showingNews = false
+    @State private var openingPlan = false
     @State private var showingAccessSettings = false
     @State private var projectCardDrag: ProjectCardDrag?
     @State private var projectCardFrames: [Int64: CGRect] = [:]
@@ -167,6 +171,7 @@ struct BookmarksView: View {
 
     private var accountButton: some View {
         Button {
+            openingPlan = false
             showingSettings = true
         } label: {
             ToolbarActionIcon(systemImage: library.signedInAccount == nil ? "person.crop.circle" : "person.crop.circle.fill")
@@ -246,7 +251,12 @@ struct BookmarksView: View {
 
     private var savedContent: some View {
         ScrollView {
-            savedScreenContent
+            VStack(spacing: 16) {
+                if onOpenProject != nil {
+                    workspaceNotices
+                }
+                savedScreenContent
+            }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.horizontal, contentHorizontalInset)
                 .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle)
@@ -258,17 +268,24 @@ struct BookmarksView: View {
                 .padding(.horizontal, contentHorizontalInset)
                 .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
         }
-        .overlay {
-            if showsProjectsSection && projectFolders.isEmpty {
-                Text("Use + to create a Project for your notes, evidence, and Assistant conversations.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, contentHorizontalInset)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ignoresSafeArea(.container, edges: .vertical)
+        .onChange(of: library.presentNewProject, initial: true) { _, requested in
+            guard requested, onOpenProject != nil, library.hasProjectAccess else { return }
+            library.presentNewProject = false
+            openNewProject()
+        }
+        .onChange(of: library.currentPlan, initial: true) { _, _ in
+            if onOpenProject != nil { showPlanRecovery = library.shouldOfferPlanRecovery() }
+        }
+        .onChange(of: library.initialEntitlementPresentation) { _, state in
+            if onOpenProject != nil, state == .resolved {
+                showPlanRecovery = library.shouldOfferPlanRecovery()
             }
         }
+        .onAppear {
+            guard onOpenProject != nil else { return }
+            showChanges = library.hasUnreadAppChanges(version: AppChanges.version)
+        }
+        .sheet(isPresented: $showingNews) { AppChanges() }
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -287,6 +304,7 @@ struct BookmarksView: View {
         }
         .onDisappear { projectCardDrag = nil }
         .onChange(of: library.privateSessionID) { _, _ in
+            showPlanRecovery = false
             projectCardDrag = nil
             projectCardTapBlockedUntil = nil
             selectedProjectCardID = nil
@@ -369,8 +387,53 @@ struct BookmarksView: View {
             }
         }
         .permitextAccountSheet(isPresented: $showingSettings) {
-            SettingsView()
+            SettingsView(initialSection: openingPlan ? .plan : .account)
                 .environmentObject(library)
+        }
+    }
+
+    @ViewBuilder
+    private var workspaceNotices: some View {
+        if library.proActivationNotice && library.currentPlan == .pro {
+            dismissibleNotice("Pro is active") { library.proActivationNotice = false }
+        }
+        if showPlanRecovery && library.currentPlan == .free {
+            VStack(spacing: 8) {
+                dismissibleNotice("Your plan is now Free.") {
+                    library.dismissPlanRecovery()
+                    showPlanRecovery = false
+                }
+                Button("View plan or restore purchases") {
+                    openingPlan = true
+                    showingSettings = true
+                }
+            }
+        }
+        if library.hasNetworkReading && !library.isNetworkAvailable {
+            Text(library.pendingUserContentSyncCount > 0 ? "Offline. Changes will sync when you reconnect." : "Offline. You can still read downloaded codes.")
+                .font(.footnote).foregroundStyle(.secondary)
+        } else if !library.userContentSyncConflicts.isEmpty || library.userContentSyncCheckpoint?.lastErrorMessage != nil {
+            Button(library.userContentSyncConflicts.isEmpty ? "Sync paused. Review in Settings" : "Review sync conflicts") {
+                openingPlan = false
+                showingSettings = true
+            }.font(.subheadline)
+        }
+        if showChanges {
+            Button("What’s new in per codes") {
+                library.markAppChangesRead(version: AppChanges.version)
+                showChanges = false
+                showingNews = true
+            }.font(.subheadline).frame(minHeight: 44)
+        }
+    }
+
+    private func dismissibleNotice(_ text: String, dismiss: @escaping () -> Void) -> some View {
+        HStack {
+            Text(text).font(.subheadline)
+            Spacer()
+            Button(action: dismiss) {
+                Image(systemName: "xmark").frame(width: 44, height: 44)
+            }.accessibilityLabel("Dismiss")
         }
     }
 
@@ -380,7 +443,7 @@ struct BookmarksView: View {
 
     private func openNewProject() {
         if library.hasProjectAccess { folderEditorTarget = .new }
-        else { library.requireProjectAccess() }
+        else { library.requestProjectAfterUpgrade(.create) }
     }
 
     private var savedHeaderActions: some View {
@@ -403,7 +466,14 @@ struct BookmarksView: View {
 
     @ViewBuilder
     private var savedScreenContent: some View {
-        if showsProjectsSection { folderGrid(projectFolders) }
+        if showsProjectsSection && projectFolders.isEmpty {
+            EmptyWorkspaceAction(title: "No projects yet", actionTitle: "Create your first project", action: openNewProject)
+                .padding(.top, 70)
+        } else if showsProjectsSection { folderGrid(projectFolders) }
+        else if let onOpenLibrary, projectFolders.isEmpty {
+            EmptyWorkspaceAction(title: "Read and search for free", actionTitle: "Browse codes", action: onOpenLibrary)
+                .padding(.top, 70)
+        }
         else if let onOpenLibrary, !projectFolders.isEmpty {
             Button(action: onOpenLibrary) {
                 CodeSurface(accent: accentColor, showsBorder: false) {
@@ -768,7 +838,7 @@ private var filteredSavedEmptyState: some View {
             .modifier(ReferenceCardEditMenu(isReference: folder.folderType == .reference,
                 edit: { folderEditorTarget = .edit(folder) }))
         } else {
-            Button { library.requireProjectAccess() } label: { projectTile(folder, tileHeight: tileHeight) }
+            Button { library.requestProjectAfterUpgrade(.open(folder.id)) } label: { projectTile(folder, tileHeight: tileHeight) }
                 .buttonStyle(.plain)
         }
     }

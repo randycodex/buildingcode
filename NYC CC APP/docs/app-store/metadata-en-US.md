@@ -1,6 +1,6 @@
 # per codes App Store Metadata — English (U.S.)
 
-Rebrand metadata updated November 10, 2026. The remote draft fields saved during the migration are listed in the receipt below. Bundle and product IDs remain unchanged. No submission or release is authorized by this metadata.
+Local candidate updated December 12, 2026. The remote draft fields saved during the migration are listed in the receipt below. Bundle and product IDs remain unchanged. No submission or release is authorized by this metadata.
 
 Prepared for App Store version 1.0. The prior `permitext` listing was saved in
 App Store Connect on September 7. Those historical checks do not establish that
@@ -25,7 +25,7 @@ existing bundle ID, subscription group, products, and account identities.
 
 ## Promotional text
 
-Read and search New York City codes free. Save sections, add notes, organize project references, and upgrade to Pro for an expanded professional workspace.
+Read and search NYC codes for free. With Pro, organize passages by project, write notes, and follow citations from Assistant answers back to the code.
 
 ## Keywords
 
@@ -37,17 +37,17 @@ per codes is a professional workspace for reading, searching, and organizing New
 
 READ AND SEARCH FREE
 
-Browse supported New York City code libraries, search across code text, return to recent sections, and keep your reading continuity. Code reading and search remain free.
+Choose Browse codes to start without an account. Open a chapter, jump to a section, or search for a phrase across the available codes.
 
-SAVE THE SECTIONS THAT MATTER
+WORK BY PROJECT WITH PRO
 
-Save sections, add notes, and organize references around your Projects. Sign in with Apple, Google, Microsoft, or passwordless email to keep account-owned work separate and sync supported data across devices.
+Keep project details, saved passages, notes, and reports together. Ask the Assistant a question, follow citations to the source text, and add an answer to your notes. Verify answers against the cited sources.
 
-UPGRADE TO PER CODES PRO
+Sign in with email, Apple, or Google to access your workspace. Pro includes 100 Assistant turns per UTC calendar month. A turn counts when an answer is completed and saved.
 
-per codes Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 Research turns per UTC calendar month. Research answers use identified evidence and citations. A turn is counted when an answer is completed and saved. Requests that fail without a saved answer do not use an included turn.
+SUBSCRIPTION
 
-Pro is $20.00 per month. There is no trial. Payment is charged to your Apple Account when the purchase is confirmed. The subscription renews monthly unless canceled at least 24 hours before the end of the current billing period. You can manage or cancel the subscription in your Apple Account settings. Code reading and search remain free after cancellation.
+The App Store shows the monthly price before you confirm. Apple charges your account at confirmation. Pro renews monthly unless canceled at least 24 hours before the end of the current billing period. Manage or cancel in your Apple Account subscription settings. Reading and code search remain free.
 
 IMPORTANT SOURCE BOUNDARY
 
@@ -61,33 +61,25 @@ Subscription and Refund Policy: https://per.codes/refunds
 
 ## App Review notes
 
-Reading and search can be reviewed without an account:
+1. Select Browse codes on the welcome screen to read chapters and use Search without signing in.
+2. For the Pro workspace, start at Welcome and continue with the reviewer email and password provided in the secure review fields. This account has complimentary Pro access. Open Projects, create a project, and explore Notes and Assistant. The Assistant asks for permission before sharing data with OpenAI.
+3. From Projects, tap the account icon to open Settings. Plan shows access and Restore Purchases. Sign Out is in Settings. Open Profile for Delete Account. Deletion requires confirmation and does not cancel Apple billing.
+4. To test the monthly subscription separately, use a signed-in Free account. Open Settings → Plan, choose the upgrade, review the terms and price, then tap Subscribe. Apple handles confirmation. The complimentary Pro account will already have access.
 
-1. Launch the app.
-2. Use the library or search tabs to read and search code text.
-3. Open the account control from Saved (accessibility label: Open Account) and inspect the Plan section.
+## Internal checks before copying review notes
 
-Account-based workspace, sync, and Pro features also require review. A dedicated synthetic reviewer identity and independently tested access instructions must be supplied before submission. The app supports Apple, Google, Microsoft, and passwordless email through its sign-in UI. Do not substitute an instruction to create an account for the verified access plan, disclose the owner's credentials, or add a hidden authentication/entitlement bypass.
-
-Preparation checkpoint, updated September 7: the owner-set password passed standard web sign-in without an email code, the owner sees credentials in Apple's form, and the designated account now has explicit no-charge Pro access verified on web. App version and subscription review notes are saved and retained after reload. Native login and backend-feature acceptance remain step 2; no final submission claim is made. See the [forms/grant receipt](../../../docs/PERMITEXT_APP_STORE_FORMS_2026-09-07.md) and [reviewer-access checkpoint](../../../docs/PERMITEXT_REVIEWER_ACCESS_2026-09-07.md). Reconcile final device instructions before submission. Keep the reviewer grant active through acceptance/review, then revoke when no longer needed.
-
-Subscription review flow to verify before submission:
-
-1. Open the account control and the Plan section.
-2. Sign in through the approved reviewer-access route.
-3. Open the Pro upgrade flow.
-4. Select per codes Pro Monthly and confirm with the App Store test account supplied by Apple.
+Verify the reviewer credentials on a clean Release device without access to the owner's inbox. Confirm a separate Free subscription review path. Avoid deleting the reviewer account. Use disposable accounts for destructive tests. See the [historical reviewer checkpoint](../../../docs/PERMITEXT_REVIEWER_ACCESS_2026-09-07.md).
 
 The iOS app uses StoreKit. Production transactions require per codes backend verification and account binding. On the current Production-targeted build, Sandbox transactions bind to the signed-in account on the device; they do not create a Production backend Pro entitlement. A local Pro display therefore does not demonstrate access to backend Pro features. Sandbox backend verification is enabled only for the separately configured isolated staging host.
 
 **Internal submission blocker:** verify the reviewer subscription and backend-feature path on the actual final candidate. The supplied account's complimentary backend Pro grant is now explicit and disclosed in Apple notes; it is separate from a purchase. Do not describe a Sandbox purchase as activating Production backend Pro or weaken the transaction-environment guard. The completed staging Sandbox lifecycle does not establish this final-candidate path.
 
-Restore Subscription is available on the upgrade screen. Delete Account is available in the Account section and requires confirmation. Confirm these instructions on the final candidate before copying them to App Store Connect.
+Confirm the actual price, trial configuration, turn allowance and payment terms in the final storefront before publication.
 
 per codes Pro Monthly:
 
 - Product ID: `com.randycodex.permitext.pro.monthly`
-- Price: `$20.00/month` in the United States
+- Price: verify the U.S. storefront in App Store Connect
 - Trial: none
 - Auto-renewal: monthly until canceled
 
@@ -101,7 +93,7 @@ Support: `support@per.codes`
 ## Subscription localization
 
 - Display name: `per codes Pro Monthly`
-- Description: `Pro workspace and up to 100 Research turns`
+- Description: `Pro workspace and up to 100 Assistant turns`
 
 ## Release control
 
@@ -114,6 +106,6 @@ submission remains after the outstanding acceptance and reviewer-access work.
 
 ## Remote draft receipt — November 10, 2026
 
-Saved to the existing App Store Connect app 6774385434: name **per codes**, the description and support/marketing/privacy URLs above, and rebranded review notes. Reviewer credentials and contact details were retained. The existing subscription group 22140923 now displays **per codes Pro**; subscription 6777744460 displays **per codes Pro Monthly**, retaining product ID `com.randycodex.permitext.pro.monthly`, duration and pricing.
+Saved to the existing App Store Connect app 6774385434: name **per codes**, the November description and support/marketing/privacy URLs, and rebranded review notes. Reviewer credentials and contact details were retained. The existing subscription group 22140923 now displays **per codes Pro**; subscription 6777744460 displays **per codes Pro Monthly**, retaining product ID `com.randycodex.permitext.pro.monthly`, duration and pricing.
 
 Production Server Notifications now use `https://per.codes/billing/apple/notifications`. The isolated sandbox notification URL is unchanged. The inspected iPhone screenshot slot contains no uploaded previews or screenshots. The app remains Prepare for Submission with manual release selected. No build was uploaded and no App Store submission or release was performed.

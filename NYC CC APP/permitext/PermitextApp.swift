@@ -70,6 +70,10 @@ private struct PermitextAuthenticationView: View {
                     if step == .methods {
                         Spacer(minLength: 12)
                         Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        if welcome && library.sessionExpired {
+                            Text("Your session expired. Sign in again to reconnect your saved work.")
+                                .foregroundStyle(.secondary)
+                        }
                         Spacer(minLength: 16)
                         action("Continue with email", icon: "envelope.fill", primary: true) { step = .email }
                         action("Continue with Apple", icon: "apple.logo") {
@@ -161,6 +165,8 @@ private struct PermitextAuthenticationView: View {
             if factor == .totp {
                 Text("Use your authenticator app.")
             } else {
+                Text(factor == .phoneCode ? "Check your text messages." : "Check your email for a code.")
+                    .font(.subheadline).foregroundStyle(.secondary)
                 Button("Resend code") {
                     run { _ in
                         if let signUp { self.signUp = try await signUp.sendEmailCode() }
@@ -182,6 +188,15 @@ private struct PermitextAuthenticationView: View {
             }
         }
         if step == .password && signUp == nil && !resetting {
+            if let attempt = signIn, attempt.supportedFirstFactors?.contains(where: { $0.strategy == .emailCode }) == true {
+                Button("Email me a code instead") {
+                    run { _ in
+                        signIn = try await attempt.sendEmailCode()
+                        secret = ""
+                        step = .code
+                    }
+                }.frame(minHeight: 44)
+            }
             Button("Forgot password?") {
                 run { _ in
                     self.signIn = try await signIn?.sendResetPasswordEmailCode()
@@ -293,12 +308,12 @@ private struct PermitextAuthenticationView: View {
             case .needsNewPassword: resetting = true; step = .password; return
             case .needsFirstFactor:
                 let methods = attempt.supportedFirstFactors?.map(\.strategy) ?? []
+                if methods.contains(.password) { step = .password; return }
                 if methods.contains(.emailCode) {
                     signIn = try await attempt.sendEmailCode()
                     step = .code
                     return
                 }
-                if methods.contains(.password) { step = .password; return }
             case .needsSecondFactor, .needsClientTrust:
                 let methods = attempt.supportedSecondFactors?.map(\.strategy) ?? []
                 if methods.contains(.emailCode) {
@@ -1001,7 +1016,9 @@ private struct Phase3EntitledResearchConfiguration {
                 migrationState: .localDataAttached,
                 backendSessionToken: fixtureToken
             )
-            if ProcessInfo.processInfo.arguments.contains("--research-notice-fixture") {
+            if ProcessInfo.processInfo.arguments.contains("--research-server-failure-fixture") {
+                UserDefaults.standard.set(1, forKey: ResearchDisclosureGate.defaultsKey(accountID: account.appUserID))
+            } else if ProcessInfo.processInfo.arguments.contains("--research-notice-fixture") {
                 UserDefaults.standard.removeObject(forKey: ResearchDisclosureGate.defaultsKey(accountID: account.appUserID))
             }
             let library = CodeLibraryViewModel(
@@ -1987,7 +2004,8 @@ struct PermitextAccountFlowPresentation: ViewModifier {
                             library.dismissProSubscriptionStore()
                         }
                     }
-                )
+                ),
+                onDismiss: { library.resumeProjectAfterUpgrade() }
             ) {
                 ProSubscriptionStoreView()
                     .environmentObject(library)
@@ -2053,8 +2071,10 @@ private struct PermitextRootNavigation: View {
                         library.requestClerkAuthentication(createAccount: createsAccount)
                     }
                 )
-            } else if presentsWelcome {
+            } else if presentsWelcome || library.sessionExpired || library.showsPostDeletionWelcome {
                 PermitextAuthenticationView(clerk: clerk, onBrowse: {
+                    library.showsPostDeletionWelcome = false
+                    library.sessionExpired = false
                     library.enteredAppThisLaunch = true
                     library.selectedTab = .browse
                 })
@@ -2170,7 +2190,7 @@ private struct PermitextTabNavigation: View {
 
     var body: some View {
         Group {
-            if library.signedInAccount == nil {
+            if library.signedInAccount == nil && !library.completingAccountDeletion {
                 workspaceTabs(project: nil, isGuest: true)
                     .modifier(GlobalSearchPresentation())
             } else {

@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 enum ResearchDisclosureGate {
-    static let currentVersion = 1
+    static let currentVersion = 2
     private static let defaultsKeyPrefix = "permitext.research.disclosure.accepted-version"
 
     static func requiresAcknowledgement(completedVersion: Int) -> Bool {
@@ -676,7 +676,6 @@ private struct ResearchSessionView: View {
                             accountID: library.signedInAccount?.appUserID
                         )
                         pendingDisclosureAttempt = nil
-                        question = ""
                         startQuestionRequest(attempt)
                     }
                 )
@@ -1191,6 +1190,17 @@ private struct ResearchSessionView: View {
                     Button("Retry history") { Task { await loadHistory(forceNetwork: true) } }
                         .listRowBackground(Color.clear)
                 }
+            }
+
+            if orderedSummaries.isEmpty, !isLoading, errorMessage == nil, historyErrorMessage == nil,
+               projectFolderID != nil || historyProjectID == nil {
+                EmptyWorkspaceAction(title: "No conversations yet", actionTitle: "Ask a question") {
+                    Task { await createConversation(selections: []) }
+                }
+                .disabled(isCreatingConversation)
+                .padding(.top, 70)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
 
             if projectFolderID == nil, historyProjectID != nil, orderedSummaries.isEmpty,
@@ -2298,14 +2308,6 @@ private struct ResearchSessionView: View {
         let normalized = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard normalized.count >= 3 else { return }
         let attempt = ResearchQuestionAttempt(id: UUID().uuidString, question: normalized, contextRevision: conversation?.contextRevision ?? 0, startedAt: ISO8601DateFormatter().string(from: Date()))
-        let completedDisclosureVersion = ResearchDisclosureGate.completedVersion(
-            accountID: library.signedInAccount?.appUserID
-        )
-        if ResearchDisclosureGate.requiresAcknowledgement(completedVersion: completedDisclosureVersion) {
-            pendingDisclosureAttempt = attempt
-            return
-        }
-        question = ""
         startQuestionRequest(attempt)
     }
 
@@ -2345,6 +2347,17 @@ private struct ResearchSessionView: View {
     private func startQuestionRequest(_ attempt: ResearchQuestionAttempt) {
         guard let identity = requestIdentity(), identity.conversationID == conversation?.id,
               activeResearchRequestTask == nil, !researchSendIsBlocked else { return }
+        // Restored attempts can predate this account’s current consent.
+        let completedDisclosureVersion = ResearchDisclosureGate.completedVersion(
+            accountID: library.signedInAccount?.appUserID
+        )
+        if ResearchDisclosureGate.requiresAcknowledgement(completedVersion: completedDisclosureVersion) {
+            pendingDisclosureAttempt = attempt
+            return
+        }
+        if question.trimmingCharacters(in: .whitespacesAndNewlines) == attempt.question {
+            question = ""
+        }
         activeResearchRequestTask = Task {
             await sendQuestion(attempt, identity: identity)
         }
@@ -2832,28 +2845,30 @@ private struct ResearchDisclosureAcknowledgementSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Before you use Assistant")
-                    .font(.title2.weight(.bold))
-                Label("What is sent", systemImage: "arrow.up.doc")
-                    .font(.headline)
-                Text(ResearchTrustCopy.firstUseDisclosure)
-                    .foregroundStyle(.secondary)
-                Label("How to rely on it", systemImage: "checkmark.shield")
-                    .font(.headline)
-                Text("per codes is AI-assisted research, not an official interpretation or professional opinion. Verify cited sources, source status, and Project facts before filing, design, permitting, or construction reliance.")
-                    .foregroundStyle(.secondary)
-                Link("Read the Privacy Policy", destination: URL(string: "https://per.codes/privacy")!)
-                Spacer()
-                Button("Continue to Assistant", action: onContinue)
-                    .buttonStyle(.borderedProminent)
-                    .tint(.blue)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                Button("Cancel", role: .cancel, action: onCancel)
-                    .frame(maxWidth: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("Before you use Assistant")
+                        .font(.title2.weight(.bold))
+                    Label("What is sent", systemImage: "arrow.up.doc")
+                        .font(.headline)
+                    Text(ResearchTrustCopy.firstUseDisclosure)
+                        .foregroundStyle(.secondary)
+                    Label("How to rely on it", systemImage: "checkmark.shield")
+                        .font(.headline)
+                    Text("per codes is AI-assisted research, not an official interpretation or professional opinion. Verify cited sources, source status, and Project facts before filing, design, permitting, or construction reliance.")
+                        .foregroundStyle(.secondary)
+                    Link("Read the Privacy Policy", destination: URL(string: "https://per.codes/privacy")!)
+                    Spacer()
+                    Button("Allow sharing with OpenAI", action: onContinue)
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                    Button("Cancel", role: .cancel, action: onCancel)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(20)
             }
-            .padding(20)
             .navigationTitle("Assistant Notice")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled()
