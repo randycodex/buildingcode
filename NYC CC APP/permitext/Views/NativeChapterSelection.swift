@@ -43,6 +43,29 @@ struct NativeChapterSelectedText {
     var citations: [ResearchSelectionRequest]
 }
 
+// A pointer menu can remain visible with its original UIActions after Select
+// Passage. Every action in that menu must follow the same expanded citation.
+final class NativePassageMenuSelection {
+    private(set) var range: NativeChapterSelectionRange
+    private(set) var content: NativeChapterSelectedText?
+
+    init(range: NativeChapterSelectionRange, content: NativeChapterSelectedText?) {
+        self.range = range
+        self.content = content
+    }
+
+    func expand(to range: NativeChapterSelectionRange, content: NativeChapterSelectedText) {
+        self.range = range
+        self.content = content
+    }
+
+    var noteContent: NativeChapterSelectedText? {
+        guard let content, !content.citations.isEmpty,
+              content.citations.map(\.selectedText).joined(separator: "\n") == content.text else { return nil }
+        return content
+    }
+}
+
 struct NativeChapterSelectionTarget: Equatable {
     let controller: NativeChapterSelectionController
     var address: NativeChapterSelectionAddress
@@ -222,14 +245,14 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
     func nativeSelectionMenu(for range: NativeChapterSelectionRange, in view: RichTextView,
                              selectedText: String, suggestedActions: [UIMenuElement],
                              fallbackResearch: @escaping (String) -> Void) -> UIMenu {
-        let selection = resolveText?(range)
-        let citations = selection?.citations ?? []
+        let target = NativePassageMenuSelection(range: range, content: resolveText?(range))
         var actions: [UIMenuElement] = []
-        if let selection, let add = noteAction(for: selection, range: range) { actions.append(add) }
-        if let expand = selectPassageAction(for: range, nativeView: view) { actions.append(expand) }
+        if let add = noteAction(for: target) { actions.append(add) }
+        if let expand = selectPassageAction(for: target, nativeView: view) { actions.append(expand) }
         return ReaderSelectionMenuBuilder.menu(selectedText: selectedText, suggestedActions: actions + suggestedActions) { [weak self] text in
+            let citations = target.content?.citations ?? []
             guard !citations.isEmpty, let self, let ask = self.askAssistant else {
-                fallbackResearch(text)
+                fallbackResearch(target.content?.text ?? text)
                 return
             }
             self.clear()
@@ -237,11 +260,13 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         }
     }
 
-    private func selectPassageAction(for range: NativeChapterSelectionRange, nativeView: RichTextView? = nil) -> UIAction? {
+    private func selectPassageAction(for menuSelection: NativePassageMenuSelection, nativeView: RichTextView? = nil) -> UIAction? {
+        let range = menuSelection.range
         guard let expanded = passageRange?(range), expanded != range else { return nil }
         return UIAction(title: "Select Passage", image: UIImage(systemName: "text.alignleft"),
                         attributes: .keepsMenuPresented) { [weak self, weak nativeView] _ in
-            guard let self else { return }
+            guard let self, let content = self.resolveText?(expanded), !content.text.isEmpty else { return }
+            menuSelection.expand(to: expanded, content: content)
             if let nativeView, let target = nativeView.chapterSelectionTarget,
                let start = target.localOffset(expanded.start), let end = target.localOffset(expanded.end), end > start {
                 nativeView.selectedRange = NSRange(location: start, length: end - start)
@@ -250,7 +275,7 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
                 return
             }
             if self.menuID != nil {
-                guard let content = self.resolveText?(expanded), !content.text.isEmpty, let scrollView = self.scrollView else { return }
+                guard let scrollView = self.scrollView else { return }
                 self.applySelection(expanded)
                 self.finalText = content
                 self.prepareMenuText(content.text, in: scrollView)
@@ -285,11 +310,10 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
         presentSelectionMenu()
     }
 
-    private func noteAction(for text: NativeChapterSelectedText, range: NativeChapterSelectionRange) -> UIAction? {
-        guard addToNote != nil, !text.citations.isEmpty,
-              text.citations.map(\.selectedText).joined(separator: "\n") == text.text else { return nil }
+    private func noteAction(for target: NativePassageMenuSelection) -> UIAction? {
+        guard addToNote != nil, target.noteContent != nil else { return nil }
         return UIAction(title: "Add to Note", image: UIImage(systemName: "note.text.badge.plus")) { [weak self] _ in
-            guard let self, self.addToNote?(text, range) == true else { return }
+            guard let self, let text = target.noteContent, self.addToNote?(text, target.range) == true else { return }
             self.clear()
         }
     }
@@ -759,21 +783,23 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
                              suggestedActions: [UIMenuElement]) -> UIMenu? {
         guard let menuID, configuration.identifier as? NSUUID == menuID as NSUUID else { return nil }
         guard let finalText else { return nil }
+        guard let selection else { return nil }
+        let target = NativePassageMenuSelection(range: selection, content: finalText)
         var actions = menuTextView?.isFirstResponder == true ? suggestedActions : []
         if !containsCopy(in: actions) {
             let copy = UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in
-                UIPasteboard.general.string = finalText.text
+                UIPasteboard.general.string = target.content?.text
                 self?.clear()
             }
             actions.insert(copy, at: 0)
         }
         guard !finalText.citations.isEmpty else { return UIMenu(children: actions) }
-        if let selection, let add = noteAction(for: finalText, range: selection) { actions.append(add) }
-        if let selection, let expand = selectPassageAction(for: selection) { actions.append(expand) }
+        if let add = noteAction(for: target) { actions.append(add) }
+        if let expand = selectPassageAction(for: target) { actions.append(expand) }
         return ReaderSelectionMenuBuilder.menu(selectedText: finalText.text, suggestedActions: actions) { [weak self] _ in
             let send = self?.askAssistant
             self?.clear()
-            send?(finalText.citations)
+            send?(target.content?.citations ?? [])
         }
     }
 

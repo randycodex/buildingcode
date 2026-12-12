@@ -6,18 +6,35 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const source = await readFile(new URL('../../NYC CC APP/permitext/ViewModels/CodeLibraryViewModel.swift', import.meta.url), 'utf8');
 const start = source.indexOf('    func sendToResearch(');
+const prompt = source.indexOf('    func askAssistant(', start);
+const ack = source.indexOf('    func acknowledgePendingResearchSelections(', prompt);
 const end = source.indexOf('    private func performPrivateAccountRequest', start);
-assert.ok(start >= 0 && end > start);
+assert.ok(start >= 0 && end > ack && ack > prompt && prompt > start);
+const selection = await readFile(new URL('../../NYC CC APP/permitext/Views/NativeChapterSelection.swift', import.meta.url), 'utf8');
+const model = selection.slice(selection.indexOf('struct NativeChapterSelectionAddress:'),selection.indexOf('struct NativeChapterSelectionTarget:'));
+assert.ok(model.includes('final class NativePassageMenuSelection'));
 const fixture = `
 import Foundation
-struct ResearchSelectionRequest: Equatable { let text: String }
+struct ResearchSelectionRequest: Hashable { let text: String; var selectedText: String { text } }
+${model}
+let address = NativeChapterSelectionAddress(block: 1)
+func pos(_ n: Int) -> NativeChapterSelectionPosition { .init(address: address, offset: n) }
+let word = NativeChapterSelectionRange(pos(4),pos(8))
+let full = NativeChapterSelectionRange(pos(0),pos(16))
+let target = NativePassageMenuSelection(range: word, content: .init(text: "word", citations: [.init(text: "word")]))
+let originalAction = { (target.range, target.noteContent?.text, target.content?.citations.first?.selectedText) }
+precondition(originalAction().1 == "word")
+target.expand(to: full, content: .init(text:"One word or more", citations:[.init(text:"One word or more")]))
+precondition(originalAction() == (full, "One word or more", "One word or more"))
+target.expand(to: full, content: .init(text:"One word or more", citations:[.init(text:"word")]))
+precondition(target.noteContent == nil, "Never insert an excerpt whose citations disagree with the highlighted text")
 enum Tab { case reader, research }
 final class Library {
  weak var sharedAccountLibrary: Library?
  var activeResearchConversationID: String?
  var selectedTab = Tab.reader
  var pendingResearchSelections: [ResearchSelectionRequest] = []
- ${source.slice(start, end)}
+ ${source.slice(start, prompt) + source.slice(ack, end)}
 }
 let owner = Library()
 let first = ResearchSelectionRequest(text: "First paragraph")
