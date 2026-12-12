@@ -1760,25 +1760,27 @@ private struct NotebookCardEditorView: View {
     private func formattingBar(keyboardIsVisible: Bool) -> some View {
         HStack(spacing: 0) {
             ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    formattingTools
-                        .padding(.horizontal, 6)
-                        .frame(height: CodeScreenMetrics.bottomControlHeight)
+                HStack(spacing: 0) {
+                    ScrollView(.horizontal) {
+                        formattingTools
+                            .padding(.horizontal, 6)
+                            .frame(height: CodeScreenMetrics.bottomControlHeight)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.never)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .accessibilityIdentifier("native-notebook-formatting-toolbar")
+                    Button {
+                        showingTrailingTools.toggle()
+                        proxy.scrollTo(showingTrailingTools ? "last-note-tool" : "first-note-tool",
+                                       anchor: showingTrailingTools ? .trailing : .leading)
+                    } label: {
+                        formattingItem(Image(systemName: showingTrailingTools ? "chevron.left" : "chevron.right")
+                            .font(.system(size: 14, weight: .semibold)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(showingTrailingTools ? "Show text styles" : "Show more note tools")
                 }
-                .scrollIndicators(.hidden)
-                .scrollDismissesKeyboard(.never)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .accessibilityIdentifier("native-notebook-formatting-toolbar")
-                Button {
-                    showingTrailingTools.toggle()
-                    proxy.scrollTo(showingTrailingTools ? "last-note-tool" : "first-note-tool",
-                                   anchor: showingTrailingTools ? .trailing : .leading)
-                } label: {
-                    formattingItem(Image(systemName: showingTrailingTools ? "chevron.left" : "chevron.right")
-                        .font(.system(size: 14, weight: .semibold)))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(showingTrailingTools ? "Show text styles" : "Show more note tools")
             }
             .disabled(!documentEditor.isReady || isLeaving || !isCurrentOwner)
 
