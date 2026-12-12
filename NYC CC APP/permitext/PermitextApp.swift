@@ -334,7 +334,7 @@ struct PermitextApp: App {
 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--native-pro-presentation-fixture") {
                     // Presentation-only verification; no purchase or account mutation is started.
-                    ProSubscriptionStoreView()
+                    ProSubscriptionStoreView(previewPrice: "$20.00")
                 } else if ProcessInfo.processInfo.arguments.contains("--native-project-facts-fixture") {
                     NavigationStack {
                         ScrollView {

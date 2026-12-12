@@ -6344,12 +6344,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                                "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Pro Monthly"].waitForExistence(timeout: 30))
+        let price = app.staticTexts["pro-monthly-price"]
+        XCTAssertTrue(price.isHittable)
+        XCTAssertEqual(price.label, "$20.00 per month")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@",
+            "Renews monthly until canceled.")).firstMatch.exists)
         let consent = app.switches["I have reviewed and agree to the current policies."]
         reveal(consent, in: app)
         let subscribe = app.buttons["Subscribe"]
         XCTAssertFalse(subscribe.isEnabled)
         consent.tap()
         XCTAssertTrue(subscribe.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        keepScreenshot(named: "Redesigned Pro Monthly subscription", from: app)
         consent.tap()
         XCTAssertFalse(subscribe.isEnabled)
         let restore = app.buttons["Restore Purchases"]

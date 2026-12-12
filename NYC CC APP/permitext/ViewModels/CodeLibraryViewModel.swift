@@ -4973,7 +4973,8 @@ final class CodeLibraryViewModel: ObservableObject {
                 throw PurchasePolicyError.unavailable
             }
             currentPolicyConfiguration = policyConfiguration
-            _ = try await storeKitSubscriptionService.proProductForPurchase(refresh: true)
+            let product = try await storeKitSubscriptionService.proProductForPurchase(refresh: true)
+            proProductDisplayPrice = product.displayPrice
             Self.storeKitPurchaseLogger.info("Presenting Apple's native subscription store.")
             isProSubscriptionStorePresented = true
         } catch {

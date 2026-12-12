@@ -1950,7 +1950,10 @@ struct ProSubscriptionStoreView: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.purchase) private var purchase
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+#if DEBUG
+    var previewPrice: String? = nil
+#endif
     @State private var policiesAccepted = false
     private let defaultTermsURL = URL(string: "https://per.codes/terms")!
     private let defaultPrivacyPolicyURL = URL(string: "https://per.codes/privacy")!
@@ -1968,116 +1971,46 @@ struct ProSubscriptionStoreView: View {
         URL(string: library.currentPolicyConfiguration?.documents?.subscriptionsAndRefunds.url ?? "") ?? defaultRefundsURL
     }
 
+    private var displayPrice: String? {
+#if DEBUG
+        if let previewPrice { return previewPrice }
+#endif
+        return library.proProductDisplayPrice
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 18) {
-                    Text("per codes")
-                        .font(.system(size: 38, weight: .semibold))
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        Text("per codes")
+                            .font(.headline)
 
-                    Text("Pro")
-                        .font(.title2.weight(.bold))
+                        Text("Pro Monthly")
+                            .font(.largeTitle.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
 
-                    Text("Unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 Assistant turns each month.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text("Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Code reading and search remain free.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-
-                    CodeSurface(accent: .secondary, showsBorder: false) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Pro Monthly")
-                                .font(.headline)
-                            Text("\(library.proProductDisplayPrice ?? "$20.00")/month")
-                                .font(.title3.weight(.semibold))
-                            Text("Pro: unlimited saves, notes, Projects, Notebook, Report, exports, continuity, sync, and 100 Assistant turns each month.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 14) {
+                            benefit("Unlimited saved passages and notes", systemImage: "bookmark")
+                            benefit("Projects, Notebook, and reports", systemImage: "folder")
+                            benefit("Professional exports, sync, and offline access", systemImage: "arrow.down.document")
+                            benefit("100 Assistant turns each month", systemImage: "sparkle")
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Spacer(minLength: 0)
+
+                        VStack(alignment: .leading, spacing: 16) {
+                            billingDetails
+                            policyControls
+                            purchaseControls
+                        }
                     }
-
-                    CodeSurface(accent: .secondary, showsBorder: false) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Toggle("I have reviewed and agree to the current policies.", isOn: $policiesAccepted)
-                                .font(.subheadline.weight(.medium))
-
-                            HStack(spacing: 5) {
-                                Link("Terms", destination: termsURL)
-                                Text("·")
-                                    .foregroundStyle(.secondary)
-                                Link("Privacy", destination: privacyPolicyURL)
-                                Text("·")
-                                    .foregroundStyle(.secondary)
-                                Link("Subscription and Refunds", destination: refundsURL)
-                            }
-                            .font(.caption)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-
-                    Button {
-                        Task {
-                            await library.purchasePro(
-                                using: purchase,
-                                acceptedPolicyVersions: policiesAccepted
-                                    ? library.currentPolicyConfiguration?.versions
-                                    : nil
-                            )
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            if library.isStoreKitBusy && !library.isStoreKitRestoreInProgress {
-                                ProgressView()
-                                    .tint(subscribeButtonForegroundColor)
-                            }
-                            Text(library.isStoreKitBusy ? "Contacting Apple..." : "Subscribe")
-                                .font(.headline)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .contentShape(Capsule(style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(subscribeButtonForegroundColor)
-                    .background(subscribeButtonBackgroundColor, in: Capsule(style: .continuous))
-                    .disabled(library.isStoreKitBusy || !policiesAccepted)
-                    .opacity(library.isStoreKitBusy || !policiesAccepted ? 0.7 : 1)
-
-                    AccountOperationFeedback(message: library.storeKitOperationMessage)
-
-                    Button {
-                        Task {
-                            await library.restorePurchases()
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            if library.isStoreKitRestoreInProgress {
-                                ProgressView()
-                            }
-                            Text(library.isStoreKitRestoreInProgress ? "Checking purchases..." : "Restore Purchases")
-                                .font(.headline)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .contentShape(Capsule(style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.primary)
-                    .background(Color.primary.opacity(0.10), in: Capsule(style: .continuous))
-                    .disabled(library.isStoreKitBusy)
-                    .opacity(library.isStoreKitBusy ? 0.7 : 1)
+                    .padding(24)
+                    .frame(maxWidth: 440, minHeight: geometry.size.height, alignment: .topLeading)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
-                .padding(.vertical, CodeScreenMetrics.contentSpacingBelowTitle)
             }
-            .background(CodeAppBackdrop(accent: .secondary).ignoresSafeArea())
+            .background(Color(uiColor: .systemBackground).ignoresSafeArea())
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
@@ -2094,28 +2027,115 @@ struct ProSubscriptionStoreView: View {
                     .accessibilityLabel("Close Pro")
                 }
             }
-            .codePinnedTopBar {
-                CodeScreenTitleRow(title: "Pro", minimumHeight: CodeScreenMetrics.mainHeaderHeight)
-                .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
-                .padding(.top, CodeScreenMetrics.mainHeaderTopPadding)
-                .padding(.bottom, CodeScreenMetrics.contentSpacingBelowTitle)
-            }
             .interactiveDismissDisabled(library.isStoreKitBusy)
         }
     }
 
-    private var subscribeButtonBackgroundColor: Color {
-        if library.isStoreKitBusy || !policiesAccepted {
-            return Color(uiColor: .tertiarySystemGroupedBackground)
+    private func benefit(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        Label {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: systemImage)
+                .frame(width: 25)
+                .foregroundStyle(.secondary)
         }
-        return colorScheme == .dark ? Color.white.opacity(0.96) : Color.appChrome
+        .font(.subheadline)
+    }
+
+    private var billingDetails: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Group {
+                if let displayPrice {
+                    Text("\(displayPrice) per month")
+                } else {
+                    Text("See the price in the App Store")
+                }
+            }
+            .font(.title2.weight(.semibold))
+            .accessibilityIdentifier("pro-monthly-price")
+
+            Text("Billed when you subscribe. Renews monthly until canceled. Cancel in Apple subscription settings before the next renewal.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text("Reading and search are free.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var policyControls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("I have reviewed and agree to the current policies.", isOn: $policiesAccepted)
+                .font(.footnote.weight(.medium))
+
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 14))
+            layout {
+                Link("Terms", destination: termsURL)
+                Link("Privacy", destination: privacyPolicyURL)
+                Link("Subscription and Refunds", destination: refundsURL)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var purchaseControls: some View {
+        VStack(spacing: 6) {
+            Button {
+                Task {
+                    await library.purchasePro(
+                        using: purchase,
+                        acceptedPolicyVersions: policiesAccepted
+                            ? library.currentPolicyConfiguration?.versions
+                            : nil
+                    )
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    if library.isStoreKitBusy && !library.isStoreKitRestoreInProgress {
+                        ProgressView()
+                            .tint(subscribeButtonForegroundColor)
+                    }
+                    Text(library.isStoreKitBusy && !library.isStoreKitRestoreInProgress ? "Contacting Apple…" : "Subscribe")
+                        .font(.headline)
+                }
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .foregroundStyle(subscribeButtonForegroundColor)
+                .background(subscribeButtonBackgroundColor, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+            .disabled(library.isStoreKitBusy || !policiesAccepted)
+
+            AccountOperationFeedback(message: library.storeKitOperationMessage)
+
+            Button {
+                Task { await library.restorePurchases() }
+            } label: {
+                HStack(spacing: 10) {
+                    if library.isStoreKitRestoreInProgress { ProgressView() }
+                    Text(library.isStoreKitRestoreInProgress ? "Checking purchases…" : "Restore Purchases")
+                        .font(.subheadline.weight(.medium))
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .disabled(library.isStoreKitBusy)
+        }
+    }
+
+    private var subscribeButtonBackgroundColor: Color {
+        if library.isStoreKitBusy || !policiesAccepted { return Color(uiColor: .secondarySystemBackground) }
+        return Color.primary
     }
 
     private var subscribeButtonForegroundColor: Color {
-        if library.isStoreKitBusy || !policiesAccepted {
-            return Color.secondary
-        }
-        return colorScheme == .dark ? Color.black.opacity(0.9) : Color.white
+        if library.isStoreKitBusy || !policiesAccepted { return Color.secondary }
+        return Color(uiColor: .systemBackground)
     }
 }
 
