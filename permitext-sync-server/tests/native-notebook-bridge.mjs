@@ -218,6 +218,14 @@ for (const endEvent of ["pointerup", "pointercancel", "lostpointercapture"]) {
     [true, false], `The native note resumes scrolling exactly once after ${endEvent}`);
 }
 
+const beforeResize = selection;
+await dispatch({ type: "captureSelection" });
+selection = {...selection, document:"resized-table"};
+fireMountEvent("pointerup", {target: tableHandle, pointerId:7});
+vm.runInContext("restoreInsertionPosition()", context);
+assert.deepEqual(restored,selection,"Resize refreshes the document identity even when the caret stays in one cell");
+selection = beforeResize;
+await dispatch({ type: "captureSelection" });
 const cellPoint = { clientX: 300, clientY: 834 };
 const tablePosition = 27;
 let firstTapSelection;

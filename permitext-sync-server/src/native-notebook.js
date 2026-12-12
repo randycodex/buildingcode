@@ -522,6 +522,15 @@ let firstCellTap = null;
 let firstCellCaret = null;
 let cellSelectionTap = null;
 let tableResizePointer = null;
+// The handle changes dimensions at the target phase without a selection
+// transaction. Capture the new document at bubble time, after applySize.
+function rememberResizedTablePosition(event) {
+  if (controller && !readOnly && !replacing && event.target.closest(".notebook-resize-handle")) {
+    insertionPosition = controller.getEditingPosition();
+  }
+}
+mount.addEventListener("pointerup", rememberResizedTablePosition);
+mount.addEventListener("keydown", rememberResizedTablePosition);
 function endTableResize(event) {
   if (event.pointerId !== tableResizePointer) return;
   tableResizePointer = null;
