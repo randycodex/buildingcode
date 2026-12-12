@@ -38,7 +38,7 @@ function harness() {
   let reportSourceRefreshes = 0;
   let pendingStatusRefreshes = 0;
   const pendingStatusSamples = [];
-  const createElement = () => { const element = { textContent: "", style: {}, callbacks: new Map(), setAttribute() {}, append() {}, replaceChildren() {}, addEventListener(name, action) { this.callbacks.set(name, action); } }; elements.push(element); return element; };
+  const createElement = () => { const element = { textContent: "", style: {}, callbacks: new Map(), setAttribute() {}, children: [], append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; }, addEventListener(name, action) { this.callbacks.set(name, action); } }; elements.push(element); return element; };
   let confirmed = false;
   const identity = { userID: "synthetic-a", generation: 1 };
   const sandbox = {
@@ -91,7 +91,7 @@ function harness() {
     activeCard = { id: "", version: 0, cardType: "finding", title: "First draft", evidenceLinks: [] };
     draftDocument = { text: "First bytes" }; dirty = true; notebookRevision = 1;
     globalThis.api = {
-      persist: persistFocusedDraft, save: saveActiveNotebookCard,
+      draftStatus, persist: persistFocusedDraft, save: saveActiveNotebookCard,
       sync: synchronizeNotebookDraft,
       edit(title, text) { activeCard.title = title; draftDocument = { text }; dirty = true; notebookRevision += 1; return persistFocusedDraft(); },
       dispose() { disposed = true; },
@@ -360,8 +360,8 @@ function harness() {
   test.requests[0].reject(Object.assign(new Error("Another editor saved first"), { payload: { code: "NOTEBOOK_VERSION_CONFLICT", card: { id: "saved-card", version: 3, title: "Server title", plainText: "Server bytes" } } }));
   await first;
   await test.api.edit("Reviewed local title", "Reviewed local bytes");
-  const review = test.elements.find((element) => element.textContent === "Review save conflict");
-  assert.ok(review);
+  const review = test.api.draftStatus.children.find((element) => element.textContent === "Review save conflict");
+  assert.ok(review, "Editing the preserved draft must leave the review button mounted");
   test.confirmReview();
   await review.callbacks.get("click")();
   const retry = test.api.save();
