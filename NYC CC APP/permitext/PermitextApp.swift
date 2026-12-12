@@ -20,6 +20,7 @@ extension EnvironmentValues {
 
 private struct PermitextClerkAuthenticationView: View {
     var createsAccount = false
+    var onFirstUseAuthenticated: (() -> Void)? = nil
     private enum PreparationState {
         case preparing
         case ready
@@ -36,6 +37,7 @@ private struct PermitextClerkAuthenticationView: View {
     @State private var alternateGoogleError: String?
 
     private var isCreatingAccount: Bool { createsAccount != switchesAuthenticationMode }
+    private var isFirstUse: Bool { onFirstUseAuthenticated != nil }
     private var googleSignInEnabled: Bool {
         clerk.environment?.userSettings.social.values.contains {
             $0.strategy == OAuthProvider.google.strategy && $0.enabled && $0.authenticatable
@@ -46,44 +48,49 @@ private struct PermitextClerkAuthenticationView: View {
         Group {
             switch preparationState {
             case .ready:
-                VStack(spacing: 0) {
-                    AuthView(mode: isCreatingAccount ? .signUp : .signIn)
-                        .id(isCreatingAccount)
-                    if googleSignInEnabled {
-                        if let alternateGoogleError {
-                            Text(alternateGoogleError)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 20)
+                if isFirstUse {
+                    AuthView(mode: .signInOrUp, isDismissible: false)
+                } else {
+                    VStack(spacing: 0) {
+                        AuthView(mode: isCreatingAccount ? .signUp : .signIn)
+                            .id(isCreatingAccount)
+                        if isCreatingAccount { OnboardingPolicyLinks().padding(.vertical, 8) }
+                        if googleSignInEnabled {
+                            if let alternateGoogleError {
+                                Text(alternateGoogleError)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 20)
+                            }
+                            Button("Use another Google account", action: chooseAnotherGoogleAccount)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .accessibilityIdentifier("authentication-choose-google-account")
                         }
-                        Button("Use another Google account", action: chooseAnotherGoogleAccount)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .accessibilityIdentifier("authentication-choose-google-account")
+                        Button(isCreatingAccount ? "Already have an account? Sign in" : "New to per codes? Create account") {
+                            alternateGoogleError = nil
+                            switchesAuthenticationMode.toggle()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 12)
+                        .accessibilityIdentifier("authentication-switch-mode")
                     }
-                    Button(isCreatingAccount ? "Already have an account? Sign in" : "New to per codes? Create account") {
-                        alternateGoogleError = nil
-                        switchesAuthenticationMode.toggle()
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 12)
-                    .accessibilityIdentifier("authentication-switch-mode")
+                    .disabled(alternateGoogleTask != nil)
+                    .background(Color(uiColor: .systemBackground))
                 }
-                .disabled(alternateGoogleTask != nil)
-                .background(Color(uiColor: .systemBackground))
             case .preparing:
                 authenticationPreparationContent()
             case .failed(let message):
                 authenticationPreparationContent(message: message)
             }
         }
-            .onChange(of: clerk.session?.id) { _, sessionID in
-                guard case .ready = preparationState, let sessionID else { return }
+            .onChange(of: clerk.isAuthFlowComplete, initial: true) { _, isComplete in
+                guard isComplete, case .ready = preparationState, let sessionID = clerk.session?.id else { return }
                 guard sessionID != staleSessionID else {
                     preparationState = .preparing
                     preparationAttempt += 1
@@ -91,8 +98,8 @@ private struct PermitextClerkAuthenticationView: View {
                 }
                 // A session can exist while verification still needs another step.
                 // Let Clerk retain its verification/recovery screen until it is complete.
-                guard clerk.isAuthFlowComplete else { return }
-                dismiss()
+                if let onFirstUseAuthenticated { onFirstUseAuthenticated() }
+                else { dismiss() }
             }
             .task(id: preparationAttempt) {
                 await prepareForAuthentication()
@@ -123,18 +130,21 @@ private struct PermitextClerkAuthenticationView: View {
 
     private func authenticationPreparationContent(message: String? = nil) -> some View {
         VStack(spacing: 24) {
-            HStack {
-                Spacer()
-                Button { dismiss() } label: {
-                    ToolbarActionIcon(systemImage: "xmark")
-                        .codeLiquidGlassCircle()
+            if !isFirstUse {
+                HStack {
+                    Spacer()
+                    Button { dismiss() } label: {
+                        ToolbarActionIcon(systemImage: "xmark")
+                            .codeLiquidGlassCircle()
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close sign-in")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close sign-in")
             }
             Spacer()
-            Text("per codes")
-                .font(.system(size: 38, weight: .semibold))
+            Text(isFirstUse ? "Welcome to per codes" : "per codes")
+                .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
             if let message {
                 Text("Unable to start sign-in")
                     .font(.title2.weight(.semibold))
@@ -149,7 +159,7 @@ private struct PermitextClerkAuthenticationView: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .foregroundStyle(Color(uiColor: .systemBackground))
                 .background(Color.primary, in: Capsule())
-            } else {
+            } else if !isFirstUse {
                 ProgressView(createsAccount ? "Preparing your account…" : "Preparing secure sign-in…")
             }
             Spacer()
@@ -233,10 +243,15 @@ struct PermitextApp: App {
 #if DEBUG
     private let physicalStressConfiguration: NativeReaderPhysicalStressConfiguration?
     private let phase3ResearchConfiguration: Phase3EntitledResearchConfiguration?
+    private let freshInstallTestDefaults: UserDefaults?
 
     init() {
-        clerk = Self.configuredClerkIfAvailable()
-        offersFirstUseExperience = PermitextFirstUseGate.evaluateBeforeLibraryStartup()
+        let freshInstallTestDefaults = Self.consumeFreshInstallTestRequest()
+            ? UserDefaults(suiteName: "com.randycodex.permitext.fresh-install-test") : nil
+        self.freshInstallTestDefaults = freshInstallTestDefaults
+        freshInstallTestDefaults?.removePersistentDomain(forName: "com.randycodex.permitext.fresh-install-test")
+        clerk = Self.configuredClerkIfAvailable(isolatesCredentials: freshInstallTestDefaults != nil)
+        offersFirstUseExperience = PermitextFirstUseGate.evaluateBeforeLibraryStartup(defaults: freshInstallTestDefaults ?? .standard)
         if let preparedResearchHarness = Phase3EntitledResearchConfiguration.prepareIfRequested() {
             phase3ResearchConfiguration = preparedResearchHarness.configuration
             physicalStressConfiguration = nil
@@ -251,9 +266,37 @@ struct PermitextApp: App {
             if UserDefaults.standard.string(forKey: PermitextBackendConfiguration.apiBaseURLDefaultsKey) == nil {
                 PermitextBackendConfiguration.setDebugHTTPBaseURL("https://per.codes")
             }
-            _library = StateObject(wrappedValue: CodeLibraryViewModel())
+            if let defaults = freshInstallTestDefaults {
+                _library = StateObject(wrappedValue: CodeLibraryViewModel(
+                    locator: BundleDatabaseLocator(defaults: defaults),
+                    continuityStore: ContinuityStore(defaults: defaults),
+                    readerThemeStore: ReaderThemeStore(defaults: defaults),
+                    preferencesDefaults: defaults,
+                    entitlementService: LocalEntitlementService(defaults: defaults),
+                    lifetimeGrantLookupClient: LocalLifetimeGrantLookupClient(defaults: defaults),
+                    loadsPersistedAccount: false,
+                    persistsSignedInAccount: false
+                ))
+            } else {
+                _library = StateObject(wrappedValue: CodeLibraryViewModel())
+            }
         }
         Self.configureTabBarAppearance()
+    }
+
+    private static func consumeFreshInstallTestRequest() -> Bool {
+        if ProcessInfo.processInfo.arguments.contains("--permitext-fresh-install-test") { return true }
+        let files = FileManager.default
+        guard let documents = files.urls(for: .documentDirectory, in: .userDomainMask).first else { return false }
+        let request = documents.appendingPathComponent(".permitext-fresh-install-test")
+        // A staged request applies to one launch and never clears the app's main profile.
+        do {
+            guard try request.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { return false }
+            try files.removeItem(at: request)
+            return true
+        } catch {
+            return false
+        }
     }
 #else
     init() {
@@ -301,7 +344,7 @@ struct PermitextApp: App {
         UITabBar.appearance().scrollEdgeAppearance = appearance
     }
 
-    private static func configuredClerkIfAvailable() -> Clerk? {
+    private static func configuredClerkIfAvailable(isolatesCredentials: Bool = false) -> Clerk? {
 #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--permitext-disable-clerk") {
             return nil
@@ -325,6 +368,10 @@ struct PermitextApp: App {
             return nil
         }
 #endif
+        if isolatesCredentials {
+            return Clerk.configure(publishableKey: publishableKey,
+                                   options: .init(keychainConfig: .init(service: "com.randycodex.permitext.clerk-fresh-install-test")))
+        }
         return Clerk.configure(publishableKey: publishableKey)
     }
 
@@ -390,7 +437,8 @@ struct PermitextApp: App {
                 } else if let snapshotConfiguration = NativeReaderPhase9SnapshotConfiguration.active {
                     NativeReaderPhase9SnapshotHarness(configuration: snapshotConfiguration)
                 } else if library.isInitialContentLoaded {
-                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience && !openedExternalDestination)
+                    PermitextRootNavigation(offersFirstUseExperience: offersFirstUseExperience && !openedExternalDestination,
+                                            firstUseDefaults: freshInstallTestDefaults ?? .standard)
                 } else {
                     AppLaunchLoadingView(
                         progress: library.initialLoadProgress,
@@ -418,6 +466,7 @@ struct PermitextApp: App {
             }
             .tint(Color.appChrome)
             .modifier(PermitextAccountFlowPresentation(library: library, ownerID: nil))
+            .task { if let clerk { await library.observeClerkSignUp(clerk: clerk) } }
             .onChange(of: library.browserTabSwitchRequest) { _, requestedContext in
                 guard let requestedContext else { return }
                 library.selectedTab = requestedContext == .primary ? .browse : .browseSecondary
@@ -861,6 +910,9 @@ private struct Phase3EntitledResearchConfiguration {
                 initialSignedInAccount: ProcessInfo.processInfo.arguments.contains("--native-access-guest") ? nil : account,
                 privateCacheDirectoryURL: testDirectory.appendingPathComponent("research-cache", isDirectory: true)
             )
+            if ProcessInfo.processInfo.arguments.contains("--native-new-account-plan-fixture") {
+                library.offerNewAccountPlanChoice(accountID: account.appUserID)
+            }
             if ProcessInfo.processInfo.arguments.contains("--native-notebook-cold-offline-fixture") {
                 let viewer = ProcessInfo.processInfo.arguments.contains("--native-notebook-cold-viewer")
                 let cached = NotebookCardListResponse(schemaVersion: 1, projectID: "native-notebook-fixture", cards: [], access: NotebookAccess(role: viewer ? "viewer" : "owner", readOnly: viewer))
@@ -1710,7 +1762,7 @@ struct PermitextClerkAuthenticationPresentation: ViewModifier {
     let isOwner: () -> Bool
     @Environment(\.permitextClerk) private var clerk
 
-    @State private var authenticationTheme = ClerkTheme(
+    fileprivate static let authenticationTheme = ClerkTheme(
         colors: .init(
             primary: Color(uiColor: .label),
             background: Color(uiColor: .systemBackground),
@@ -1765,7 +1817,7 @@ struct PermitextClerkAuthenticationPresentation: ViewModifier {
                     }
                 }
             }
-            .environment(\.clerkTheme, authenticationTheme)
+            .environment(\.clerkTheme, Self.authenticationTheme)
         }
     }
 }
@@ -1914,6 +1966,7 @@ enum PermitextFirstUseGate {
 
 private struct PermitextRootNavigation: View {
     @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.permitextClerk) private var clerk
     @State private var completedFirstUse = false
     let offersFirstUseExperience: Bool
     var firstUseDefaults: UserDefaults = .standard
@@ -1934,23 +1987,23 @@ private struct PermitextRootNavigation: View {
     var body: some View {
         let signedOut = library.signedInAccount == nil && library.showsSignedOutWelcome
         Group {
-            if signedOut || presentsWelcome {
+            if signedOut {
                 PermitextWelcomeView(
-                    signedOut: signedOut,
+                    signedOut: true,
                     accountMessage: library.accountAuthenticationMessage,
                     isAccountBusy: library.isAccountBusy,
                     onBrowse: {
-                        if signedOut {
-                            library.dismissSignedOutWelcome()
-                            library.selectedTab = .browse
-                        } else {
-                            completeFirstUse()
-                        }
+                        library.dismissSignedOutWelcome()
+                        library.selectedTab = .browse
                     },
                     onAuthenticate: { createsAccount in
                         library.requestClerkAuthentication(createAccount: createsAccount)
                     }
                 )
+            } else if presentsWelcome, !library.isClerkAuthenticationPresented {
+                FirstUseWelcomeView(clerk: clerk, onBrowse: completeFirstUse)
+            } else if library.hasPendingPlanChoice {
+                NewAccountPlanChoiceView()
             } else {
                 PermitextTabNavigation()
             }
@@ -1966,6 +2019,118 @@ private struct PermitextRootNavigation: View {
     private func completeFirstUse() {
         PermitextFirstUseGate.complete(defaults: firstUseDefaults)
         completedFirstUse = true
+    }
+}
+
+private struct OnboardingPolicyLinks: View {
+    var body: some View {
+        Text("[Terms of Use](https://per.codes/terms) and [Privacy Policy](https://per.codes/privacy)")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .tint(.primary)
+            .multilineTextAlignment(.center)
+    }
+}
+
+private struct FirstUseWelcomeView: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    let clerk: Clerk?
+    let onBrowse: () -> Void
+
+    var body: some View {
+        Group {
+            if let clerk {
+                PermitextClerkAuthenticationView(onFirstUseAuthenticated: {
+                    Task { await library.finishFirstUseAuthentication(clerk: clerk) }
+                })
+                .environment(clerk)
+                .environment(\.clerkTheme, PermitextClerkAuthenticationPresentation.authenticationTheme)
+                .onAppear { library.isFirstUseAuthenticationPresented = true }
+                .onDisappear { library.isFirstUseAuthenticationPresented = false }
+            } else {
+                ContentUnavailableView {
+                    Text("Welcome to per codes").font(.title2.weight(.semibold))
+                } description: {
+                    Text("Sign-in is unavailable. You can still browse codes.")
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 8) {
+                if let message = library.accountAuthenticationMessage {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                    if let clerk, clerk.isAuthFlowComplete, !library.isAccountBusy {
+                        Button("Try again") { Task { await library.finishFirstUseAuthentication(clerk: clerk) } }
+                    }
+                }
+                if clerk != nil { OnboardingPolicyLinks() }
+                Button("Browse codes", action: onBrowse)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("first-use-browse")
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity)
+            .background(Color(uiColor: .systemBackground))
+            .disabled(library.isAccountBusy)
+        }
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .accessibilityIdentifier("first-use-welcome")
+    }
+}
+
+private struct NewAccountPlanChoiceView: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.permitextClerk) private var clerk
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("per codes").font(.headline)
+                    Spacer(minLength: 24)
+                    Text("Choose your plan").font(.largeTitle.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Read and search for free. Pro adds Projects, Notes, Assistant, and more.")
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 24)
+                    if let message = library.storeKitOperationMessage, !library.isProSubscriptionStorePresented {
+                        Text(message).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if library.defersEntitlementPresentation {
+                        NativeEntitlementStatusView(showsProgress: false)
+                    }
+                    Button {
+                        Task { await library.requestProSubscriptionStore(clerk: clerk, showsErrorAlert: false) }
+                    } label: {
+                        Text("Choose Pro")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .foregroundStyle(Color(uiColor: .systemBackground))
+                            .background(Color.primary, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .disabled(library.isAccountBusy || library.isStoreKitBusy || library.defersEntitlementPresentation)
+                    .accessibilityIdentifier("new-account-choose-pro")
+                    Button { library.finishNewAccountPlanChoice() } label: {
+                        Text("Continue Free")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .disabled(library.isStoreKitBusy)
+                    .accessibilityIdentifier("new-account-continue-free")
+                }
+                .buttonStyle(.plain)
+                .padding(24)
+                .frame(maxWidth: 440, minHeight: geometry.size.height)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .onChange(of: library.currentPlan, initial: true) { _, plan in
+            if plan == .pro { library.finishNewAccountPlanChoice() }
+        }
     }
 }
 

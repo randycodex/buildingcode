@@ -329,6 +329,11 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published private(set) var accountAuthenticationMessage: String?
     @Published private(set) var accountAuthenticationCompletionID: UUID?
     @Published var isClerkAuthenticationPresented = false
+    @Published private(set) var pendingPlanChoiceAccountID: String?
+    var isFirstUseAuthenticationPresented = false
+    private var newClerkSignUpSessionID: String?
+    private let persistsSignedInAccount: Bool
+    private static let pendingPlanChoiceKey = "permitext.account.pendingPlanChoice"
     @Published private(set) var clerkAuthenticationPresentationOwnerID: UUID?
     @Published private(set) var clerkCreatesAccount = false
     @Published private(set) var isResumingClerkAuthenticationCallback = false
@@ -636,6 +641,7 @@ final class CodeLibraryViewModel: ObservableObject {
         syncBackend: UserContentSyncBackend? = nil,
         loadsInitialContent: Bool = true,
         loadsPersistedAccount: Bool = true,
+        persistsSignedInAccount: Bool = true,
         initialSignedInAccount: SignedInAccount? = nil,
         ownsAccountSync: Bool = true,
         privateCacheDirectoryURL: URL? = nil
@@ -689,6 +695,8 @@ final class CodeLibraryViewModel: ObservableObject {
         self.continuityStore = continuityStore
         self.readerThemeStore = readerThemeStore
         self.preferencesDefaults = preferencesDefaults
+        self.persistsSignedInAccount = persistsSignedInAccount
+        self.pendingPlanChoiceAccountID = preferencesDefaults.string(forKey: Self.pendingPlanChoiceKey)
         self.entitlementService = entitlementService
         self.lifetimeGrantLookupClient = lifetimeGrantLookupClient
         self.accountBackendClient = accountBackendClient
@@ -4964,7 +4972,7 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    func requestProSubscriptionStore(clerk: Clerk? = nil) async {
+    func requestProSubscriptionStore(clerk: Clerk? = nil, showsErrorAlert: Bool = true) async {
         guard await requireSignedInBillingAccount(clerk: clerk, then: .purchasePro) else { return }
         guard currentPlan != .pro else {
             statusMessage = "Pro is already active for this per codes account."
@@ -4991,11 +4999,13 @@ final class CodeLibraryViewModel: ObservableObject {
         } catch {
             statusMessage = error.localizedDescription
             storeKitOperationMessage = error.localizedDescription
-            entitlementPrompt = EntitlementRequirement(
-                feature: .unlimitedSavedItems,
-                requiredPlan: .pro,
-                message: error.localizedDescription
-            )
+            if showsErrorAlert {
+                entitlementPrompt = EntitlementRequirement(
+                    feature: .unlimitedSavedItems,
+                    requiredPlan: .pro,
+                    message: error.localizedDescription
+                )
+            }
         }
     }
 
@@ -5467,6 +5477,38 @@ final class CodeLibraryViewModel: ObservableObject {
         requestClerkAuthentication(then: .none, createAccount: createAccount, presentationOwnerID: presentationOwnerID)
     }
 
+    var hasPendingPlanChoice: Bool {
+        guard let userID = signedInAccount?.appUserID else { return false }
+        return pendingPlanChoiceAccountID == userID
+    }
+
+    func offerNewAccountPlanChoice(accountID: String) {
+        pendingPlanChoiceAccountID = accountID
+        preferencesDefaults.set(accountID, forKey: Self.pendingPlanChoiceKey)
+    }
+
+    func finishNewAccountPlanChoice() {
+        guard hasPendingPlanChoice else { return }
+        pendingPlanChoiceAccountID = nil
+        preferencesDefaults.removeObject(forKey: Self.pendingPlanChoiceKey)
+    }
+
+    func observeClerkSignUp(clerk: Clerk) async {
+        for await event in clerk.auth.events {
+            if case .signUpCompleted(let signUp) = event {
+                newClerkSignUpSessionID = signUp.createdSessionId
+            }
+        }
+    }
+
+    func finishFirstUseAuthentication(clerk: Clerk) async {
+        guard signedInAccount == nil, clerkAuthenticationAttemptID == nil,
+              clerk.isAuthFlowComplete else { return }
+        accountMutationGeneration &+= 1
+        clerkAuthenticationAttemptID = UUID()
+        await handleClerkAuthenticationFinished(clerk: clerk)
+    }
+
     private func requestClerkAuthentication(
         then action: PostClerkAuthenticationAction,
         createAccount: Bool = false,
@@ -5496,6 +5538,9 @@ final class CodeLibraryViewModel: ObservableObject {
         else {
             return false
         }
+
+        // The embedded AuthView owns the callback during first use.
+        if isFirstUseAuthenticationPresented { return true }
 
         let createdCallbackAttempt = clerkAuthenticationAttemptID == nil
         if createdCallbackAttempt {
@@ -5571,6 +5616,8 @@ final class CodeLibraryViewModel: ObservableObject {
 
         let pendingAction = postClerkAuthenticationAction
         postClerkAuthenticationAction = .none
+        let inlineSignUpSession = clerk.client?.signUp?.createdSessionId
+        let isNewAccount = session.id == newClerkSignUpSessionID || session.id == inlineSignUpSession
 
         do {
             // Every completed sign-in exchanges the fresh provider session, including
@@ -5585,7 +5632,8 @@ final class CodeLibraryViewModel: ObservableObject {
                 try await completeClerkBackendSignIn(
                     session: session,
                     linkFrom: sourceAccount,
-                    expectedAccountGeneration: expectedGeneration
+                    expectedAccountGeneration: expectedGeneration,
+                    offersPlanChoice: isNewAccount && sourceAccount == nil && pendingAction == .none
                 )
             } catch {
                 let message = Self.accountAuthenticationFailureMessage(for: error)
@@ -5600,6 +5648,7 @@ final class CodeLibraryViewModel: ObservableObject {
             }
             isAccountBusy = false
         }
+        if newClerkSignUpSessionID == session.id { newClerkSignUpSessionID = nil }
         clerkAuthenticationAttemptID = nil
 
         guard signedInAccount != nil else { return }
@@ -5616,6 +5665,7 @@ final class CodeLibraryViewModel: ObservableObject {
     func reconcileClerkSessionIfNeeded(clerk: Clerk?) async {
         guard signedInAccount == nil,
               !isAccountBusy,
+              !isFirstUseAuthenticationPresented,
               !isClerkAuthenticationPresented,
               clerkAuthenticationAttemptID == nil,
               let clerk,
@@ -5641,7 +5691,8 @@ final class CodeLibraryViewModel: ObservableObject {
     private func completeClerkBackendSignIn(
         session: Session,
         linkFrom sourceAccount: SignedInAccount?,
-        expectedAccountGeneration: UInt64
+        expectedAccountGeneration: UInt64,
+        offersPlanChoice: Bool = false
     ) async throws {
         guard let userID = session.user?.id ?? session.publicUserData?.userId else {
             throw PermitextBackendHTTPError.invalidResponse
@@ -5662,6 +5713,7 @@ final class CodeLibraryViewModel: ObservableObject {
         guard expectedAccountGeneration == accountMutationGeneration else {
             throw CancellationError()
         }
+        if offersPlanChoice { offerNewAccountPlanChoice(accountID: backendRecord.account.appUserID) }
         await completeBackendSignIn(backendRecord)
     }
 
@@ -5677,7 +5729,7 @@ final class CodeLibraryViewModel: ObservableObject {
         signedInAccount = account
         if let guestTab { selectedTab = guestTab }
         accountAuthenticationMessage = nil
-        Self.saveSignedInAccount(account)
+        saveSignedInAccount(account)
         prepareCanonicalCodeVersionMigration(for: account)
         refreshUserContentSyncCheckpoint()
         let presentationRequestID = prepareSignInEntitlementForStoreKitCheck(backendRecord.entitlement)
@@ -5751,7 +5803,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 backendSessionToken: signedInAccount.backendSessionToken
             )
             self.signedInAccount = migratedAccount
-            Self.saveSignedInAccount(migratedAccount)
+            saveSignedInAccount(migratedAccount)
             refreshUserContentSyncCheckpoint()
         } catch {
             if handleBackendSessionFailureIfNeeded(error) { return }
@@ -6327,7 +6379,7 @@ final class CodeLibraryViewModel: ObservableObject {
         settingsProfileRequestID = UUID()
         settingsAccountProfile = profile
         signedInAccount = updated
-        Self.saveSignedInAccount(updated)
+        saveSignedInAccount(updated)
     }
 
     func updateAccountProfile(publicUsername: String) async {
@@ -6352,7 +6404,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 displayName: signedInAccount.displayName
             )
             self.signedInAccount = updatedAccount
-            Self.saveSignedInAccount(updatedAccount)
+            saveSignedInAccount(updatedAccount)
             refreshUserContentSyncCheckpoint()
             statusMessage = normalizedUsername == nil ? "Public username cleared." : "Public username saved."
         } catch {
@@ -6475,7 +6527,7 @@ final class CodeLibraryViewModel: ObservableObject {
         signedInAccount = nil
         organizations = []
         userContentSyncConflicts = []
-        Self.clearSignedInAccount()
+        clearSignedInAccount()
         currentCapabilityContract = nil
         LocalEntitlementService.clearLifetimeGrant(defaults: preferencesDefaults)
         clearAccountAuthorizedStoreKitState()
@@ -6548,7 +6600,7 @@ final class CodeLibraryViewModel: ObservableObject {
         userContentSyncConflicts = []
         userContentSyncCheckpoint = nil
         currentCapabilityContract = nil
-        Self.clearSignedInAccount()
+        clearSignedInAccount()
         LocalEntitlementService.clearLifetimeGrant(defaults: preferencesDefaults)
         clearAccountAuthorizedStoreKitState()
         clearResearchTurnState()
@@ -6608,7 +6660,7 @@ final class CodeLibraryViewModel: ObservableObject {
         // Its original owner must sign in before it can be replayed.
         pendingProSave = interruptedSave
         organizations = []
-        Self.clearSignedInAccount()
+        clearSignedInAccount()
         currentCapabilityContract = nil
         LocalEntitlementService.clearLifetimeGrant(defaults: preferencesDefaults)
         clearAccountAuthorizedStoreKitState()
@@ -6925,7 +6977,8 @@ final class CodeLibraryViewModel: ObservableObject {
         )
     }
 
-    private static func saveSignedInAccount(_ account: SignedInAccount) {
+    private func saveSignedInAccount(_ account: SignedInAccount) {
+        guard persistsSignedInAccount else { return }
         guard AccountSessionTokenStore.saveToken(
             account.backendSessionToken,
             accountUserID: account.appUserID
@@ -6936,8 +6989,9 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    private static func clearSignedInAccount() {
-        if let account = loadSignedInAccount() {
+    private func clearSignedInAccount() {
+        guard persistsSignedInAccount else { return }
+        if let account = Self.loadSignedInAccount() {
             AccountSessionTokenStore.deleteToken(accountUserID: account.appUserID)
         }
         UserDefaults.standard.removeObject(forKey: AccountDefaults.signedInAccountKey)

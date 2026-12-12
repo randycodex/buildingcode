@@ -6551,27 +6551,19 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
-    func testFirstUseWelcomeOffersAccountActionsAndReturningGuestOpensReader() throws {
+    func testFirstUseWelcomeAndReturningGuestOpensReader() throws {
 #if !DEBUG
         throw XCTSkip("Guest launch acceptance uses the isolated Debug fixture.")
 #else
         let app = XCUIApplication()
         app.launchArguments = isolatedGuestArguments + ["--phase5-first-use-fixture"]
         app.launch()
-        let browse = app.buttons["first-use-browse"]
+        let browse = app.buttons["Browse codes"]
         XCTAssertTrue(browse.waitForExistence(timeout: 45), launchFailureDescription(in: app))
         XCTAssertEqual(browse.label, "Browse codes")
-        XCTAssertTrue(app.staticTexts["Find the section you need."].isHittable)
+        XCTAssertTrue(app.staticTexts["Welcome to per codes"].isHittable)
         XCTAssertFalse(app.staticTexts["screen-title-Chapters"].exists)
         keepScreenshot(named: "First-use welcome", from: app)
-        for mode in ["Sign in", "Create account"] {
-            app.buttons[mode].tap()
-            let accountSheet = app.navigationBars[mode]
-            XCTAssertTrue(accountSheet.waitForExistence(timeout: 10), app.debugDescription)
-            XCTAssertTrue(app.staticTexts["Account access unavailable"].isHittable)
-            accountSheet.buttons["Close"].tap()
-            XCTAssertTrue(browse.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        }
         browse.tap()
 
         func assertGuestReader() {
@@ -6603,6 +6595,24 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(app.scrollViews["reader-chapter-browser-primary"].isHittable)
         app.buttons["main-tab-search"].tap()
         XCTAssertTrue(app.textFields["Search codes"].waitForExistence(timeout: 15))
+#endif
+    }
+
+    func testNewAccountCanChooseFreeAndEnterTheApp() throws {
+#if !DEBUG
+        throw XCTSkip("Plan choice uses an isolated test account.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--native-access-flow-fixture", "--native-access-free",
+                               "--native-new-account-plan-fixture"]
+        app.launch()
+        let continueFree = app.buttons["new-account-continue-free"]
+        XCTAssertTrue(continueFree.waitForExistence(timeout: 45), launchFailureDescription(in: app))
+        XCTAssertTrue(app.buttons["new-account-choose-pro"].exists)
+        continueFree.tap()
+        XCTAssertTrue(app.buttons["Open Account"].waitForExistence(timeout: 15))
+        XCTAssertFalse(continueFree.exists)
 #endif
     }
 
