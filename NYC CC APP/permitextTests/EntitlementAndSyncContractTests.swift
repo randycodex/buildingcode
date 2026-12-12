@@ -3812,7 +3812,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertFalse(bookmarksSource.contains("Label(\"Sync: \\(library.syncStatusTitle)\""))
         XCTAssertFalse(bookmarksSource.contains("Label(\"Settings\", systemImage: \"gearshape\")"))
         XCTAssertTrue(settingsSource.contains("CodeMainScreenToolbarTitle(title: screenTitle)"))
-        XCTAssertTrue(settingsSource.contains("isSourcesScreen ? \"Active Code Sources\" : \"Account\""))
+        XCTAssertTrue(settingsSource.contains("isSourcesScreen ? \"Active Code Sources\" : \"Settings\""))
         XCTAssertFalse(settingsSource.contains("Label(library.syncStatusTitle, systemImage: syncStatusSystemImage)"))
         XCTAssertTrue(bookmarksSource.contains(".permitextAccountSheet(isPresented: $showingSettings)"))
     }
@@ -3972,7 +3972,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
 
         XCTAssertTrue(settingsSource.contains("dataAndStorageCard"))
-        XCTAssertTrue(settingsSource.contains("CodeEyebrow(text: \"Data & Storage\""))
+        XCTAssertTrue(settingsSource.contains("case data = \"Data & Storage\""))
         XCTAssertTrue(settingsSource.contains("Text(\"Projects and saved collections\")"))
         XCTAssertTrue(settingsSource.contains("Text(\"No Projects or saved collections yet.\")"))
         XCTAssertTrue(settingsSource.contains("title: \"Delete All Projects and Saved Collections\""))

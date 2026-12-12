@@ -124,11 +124,6 @@ struct PermitextAccountEntryView: View {
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                 .frame(height: 50)
             }
-            Text("Already have Pro? Sign in to your existing account.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.top, 8)
             if let message = library.accountAuthenticationMessage {
                 HStack(spacing: 8) {
                     if library.isAccountBusy { ProgressView() }
@@ -253,7 +248,7 @@ struct SettingsView: View {
     @StateObject private var deletionVerification = AccountDeletionVerificationModel()
     @State private var showsSignOutConfirmation = false
     @State private var showsSyncOfflineAlert = false
-    @State private var didScrollToInitialSection = false
+    @State private var path: [Page]
     @State private var pendingSyncConflictResolution: PendingSyncConflictResolution?
     private let tabBarClearance: CGFloat = CodeScreenMetrics.tabBarClearance
     private let privacyPolicyURL = URL(string: "https://per.codes/privacy")!
@@ -264,10 +259,11 @@ struct SettingsView: View {
 
     init(initialSection: SettingsSection? = nil) {
         self.initialSection = initialSection
+        _path = State(initialValue: initialSection == .plan ? [.plan] : [])
     }
 
     private var isSourcesScreen: Bool { initialSection == .sources }
-    private var screenTitle: String { isSourcesScreen ? "Active Code Sources" : "Account" }
+    private var screenTitle: String { isSourcesScreen ? "Active Code Sources" : "Settings" }
 
     private var sourceOptionsCatalogID: String {
         let versions = library.availableVersions.map {
@@ -393,75 +389,142 @@ struct SettingsView: View {
         return components.url ?? URL(string: "mailto:support@per.codes")!
     }
 
-    private var accountSettingsSections: some View {
-        Group {
-            CodeSurface(accent: settingsChromeColor, showsBorder: false) {
-                accountCard
+    private enum Page: String, Hashable {
+        case profile = "Profile"
+        case plan = "Plan"
+        case reader = "Reader"
+        case data = "Data & Storage"
+        case help = "Help & Legal"
+
+        var icon: String {
+            switch self {
+            case .profile: "person.crop.circle"
+            case .plan: "creditcard"
+            case .reader: "book"
+            case .data: "internaldrive"
+            case .help: "questionmark.circle"
             }
-            .id(SettingsSection.account)
-
-            CodeSurface(accent: settingsChromeColor, showsBorder: false) {
-                planCard
-            }
-            .id(SettingsSection.plan)
-
-            CodeSurface(accent: settingsChromeColor, showsBorder: false) {
-                themePreviewCard
-
-                CodeHairline()
-
-                fontSizeSlider
-
-                CodeHairline()
-
-                lineSpacingSlider
-            }
-
-            CodeSurface(accent: settingsChromeColor, showsBorder: false) {
-                dataAndStorageCard
-            }
-
-            Text("per codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Link("Privacy", destination: privacyPolicyURL)
-                    Text("·")
-                    Link("Terms", destination: termsURL)
-                    Text("·")
-                    Link("Subscriptions & Refunds", destination: refundsURL)
-                }
-                HStack(spacing: 8) {
-                    Link("Support", destination: supportURL)
-                    Text("·")
-                    Link("Send feedback / Report a problem", destination: feedbackURL)
-                }
-            }
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(Color.appChrome)
-            .padding(.horizontal, 6)
-
-            if let statusMessage = library.statusMessage {
-                Text(statusMessage)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-            }
-
-            Text(appVersionLabel)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
         }
     }
 
+    private func menuRow(_ page: Page, detail: String? = nil) -> some View {
+        NavigationLink(value: page) {
+            HStack(spacing: 12) {
+                Image(systemName: page.icon).frame(width: 24).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(page.rawValue)
+                    if page == .profile, let account = library.signedInAccount {
+                        if let name = normalizedAccountIdentityValue(library.settingsAccountProfile?.displayName ?? account.displayName) {
+                            Text(name).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        if let email = library.settingsAccountProfile?.email ?? signedInPrimaryEmail(for: account) {
+                            Text(email).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+                if let detail {
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-\(page.rawValue)")
+    }
+
+    private var planLabel: String? {
+        if let plan = verifiedSettingsPlan { return plan.title }
+        return library.lastSettingsPlanSummary.map { "\($0.title) · Last verified" }
+    }
+
+    private var accountSettingsSections: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if library.signedInAccount == nil {
+                accountCard
+            }
+            VStack(spacing: 0) {
+                if library.signedInAccount != nil {
+                    menuRow(.profile).padding(.vertical, 8)
+                    CodeHairline()
+                }
+                menuRow(.plan, detail: planLabel)
+                CodeHairline()
+                menuRow(.reader)
+                CodeHairline()
+                menuRow(.data)
+                CodeHairline()
+                menuRow(.help)
+            }
+            if library.signedInAccount != nil {
+                if let message = library.accountAuthenticationMessage {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                }
+                if !library.userContentSyncConflicts.isEmpty {
+                    syncConflictReviewCard
+                } else if library.userContentSyncCheckpoint?.lastErrorMessage != nil {
+                    syncRecoveryControls
+                }
+                signOutButton
+            }
+        }
+        .onChange(of: verifiedSettingsPlan, initial: true) { _, summary in
+            if let summary { library.rememberSettingsPlan(summary) }
+        }
+    }
+
+    private func detailPage(_ page: Page) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                switch page {
+                case .profile:
+                    accountCard
+                case .plan:
+                    planCard
+                case .reader:
+                    themePreviewCard
+                    CodeHairline()
+                    fontSizeSlider
+                    lineSpacingSlider
+                case .data:
+                    dataAndStorageCard
+                case .help:
+                    Link("Support", destination: supportURL)
+                    Link("Send feedback", destination: feedbackURL)
+                    CodeHairline()
+                    Link("Privacy Policy", destination: privacyPolicyURL)
+                    Link("Terms of Use", destination: termsURL)
+                    Link("Subscriptions & Refunds", destination: refundsURL)
+                    CodeHairline()
+                    Text("per codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Text(appVersionLabel).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(CodeScreenMetrics.screenHorizontalPadding)
+        }
+        .navigationTitle(page.rawValue)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { closeButton }
+        }
+    }
+
+    private var closeButton: some View {
+        Button { dismiss() } label: {
+            ToolbarActionIcon(systemImage: "xmark")
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close Settings")
+        .accessibilityIdentifier("account-close")
+    }
+
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { scrollProxy in
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: CodeScreenMetrics.contentSpacingBelowTitle) {
                     if isSourcesScreen {
@@ -493,24 +556,22 @@ struct SettingsView: View {
                 } else {
                     CodeMainScreenToolbarTitle(title: screenTitle)
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { dismiss() } label: {
-                            ToolbarActionIcon(systemImage: "xmark")
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Close \(screenTitle)")
-                        .accessibilityIdentifier("account-close")
+                        closeButton
                     }
                 }
             }
             .contentMargins(.top, CodeScreenMetrics.contentSpacingBelowTitle, for: .scrollContent)
             .tint(Color.appChrome)
-            .task(id: initialSection) {
-                guard initialSection == .plan, !didScrollToInitialSection else { return }
-                didScrollToInitialSection = true
-                await Task.yield()
-                scrollProxy.scrollTo(SettingsSection.plan, anchor: .top)
-            }
-            }
+            .navigationDestination(for: Page.self) { page in detailPage(page) }
+        }
+        .task {
+            guard !isSourcesScreen else { return }
+            await library.refreshStoreKitEntitlements()
+        }
+        .task(id: library.privateSessionID) {
+            guard !isSourcesScreen, library.signedInAccount != nil else { return }
+            // Keep the previous value on screen. Profile offers retry if unavailable.
+            try? await library.refreshSettingsAccountProfile()
         }
         .task(id: sourceOptionsTaskID) {
             guard isSourcesScreen else { return }
@@ -535,9 +596,6 @@ struct SettingsView: View {
 
     private var planCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            CodeEyebrow(text: "Plan", accent: settingsChromeColor)
-                .accessibilityIdentifier("settings-plan-heading")
-
             if let plan = verifiedSettingsPlan ?? library.lastSettingsPlanSummary {
                 VStack(alignment: .leading, spacing: 8) {
                     if library.defersEntitlementPresentation {
@@ -588,16 +646,6 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .disabled(library.isStoreKitBusy)
                 .opacity(library.isStoreKitBusy ? 0.55 : 1)
-
-                Text("Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 Assistant turns each month. Code reading and search remain free.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("By upgrading, you agree to the [Terms](https://per.codes/terms) and [Subscription and Refund Policy](https://per.codes/refunds).")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if library.currentPlan == .pro {
@@ -619,8 +667,6 @@ struct SettingsView: View {
                 Link("Manage Subscription on web", destination: URL(string: "https://per.codes/")!)
                     .font(.footnote.weight(.semibold))
                     .frame(maxWidth: .infinity)
-                Text("Open Account on permitext.com to manage your web subscription.")
-                    .font(.footnote).foregroundStyle(.secondary)
             }
 
             if library.canRequestAppleRefund {
@@ -683,50 +729,35 @@ struct SettingsView: View {
             AccountOperationFeedback(message: library.storeKitOperationMessage)
 
             #if DEBUG
-            Text(library.accountSyncDebugSummary)
-                .font(.caption2)
+            DisclosureGroup("Diagnostics") {
+                Text(library.accountSyncDebugSummary)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(storeKitDebugText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    Task { await library.runDebugRestoreCheck() }
+                } label: {
+                    Label("Run Restore Check", systemImage: "arrow.clockwise.circle")
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(.secondary.opacity(0.12))
+                        )
+                }
+                .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text(storeKitDebugText)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            #endif
-
-            if !library.defersEntitlementPresentation {
-              Text(library.currentPlan.label)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .background(.secondary.opacity(0.12), in: Capsule())
-                .accessibilityLabel("Account type: \(library.currentPlan.label)")
             }
-
-            #if DEBUG
-            Button {
-                Task { await library.runDebugRestoreCheck() }
-            } label: {
-                Label("Run Restore Check", systemImage: "arrow.clockwise.circle")
-                    .font(.caption.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(
-                        Capsule(style: .continuous)
-                            .fill(.secondary.opacity(0.12))
-                    )
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
             #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: verifiedSettingsPlan, initial: true) { _, summary in
-            if let summary { library.rememberSettingsPlan(summary) }
-        }
-        .task {
-            await library.refreshStoreKitEntitlements()
-        }
     }
 
     private var verifiedSettingsPlan: SettingsPlanSummary? {
@@ -801,9 +832,6 @@ struct SettingsView: View {
 
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CodeEyebrow(text: "Account", accent: settingsChromeColor)
-                .accessibilityIdentifier("settings-account-heading")
-
             if library.signedInAccount == nil {
                 Text("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.")
                     .font(.subheadline)
@@ -860,7 +888,7 @@ struct SettingsView: View {
                         Button {
                             beginClerkAuthentication()
                         } label: {
-                            Label("Connect email, Apple, Google, or Microsoft", systemImage: "person.crop.circle.badge.plus")
+                            Label("Link a sign-in method", systemImage: "person.crop.circle.badge.plus")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
@@ -873,46 +901,6 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                         .disabled(library.isAccountBusy)
                     }
-
-                    if !library.userContentSyncConflicts.isEmpty {
-                        syncConflictReviewCard
-                    } else if library.userContentSyncCheckpoint?.lastErrorMessage != nil {
-                        syncRecoveryControls
-                    }
-
-                    Button {
-                        showsSignOutConfirmation = true
-                    } label: {
-                        Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .foregroundStyle(.primary)
-                            .background(
-                                Capsule(style: .continuous)
-                                    .fill(Color.primary.opacity(0.08))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("account-sign-out")
-                    .disabled(library.isAccountBusy || library.isStoreKitBusy)
-                    .alert("Sign out of Per Codes?", isPresented: $showsSignOutConfirmation) {
-                        Button("Cancel", role: .cancel) {}
-                        if !library.userContentSyncConflicts.isEmpty {
-                            // The conflict review is already visible in this account section.
-                            Button("Review Conflicts") {}
-                        }
-                        Button(library.hasUnresolvedWorkBeforeSignOut ? "Sign Out Anyway" : "Sign Out", role: .destructive) {
-                            signOut()
-                        }
-                    } message: {
-                        Text(signOutConfirmationMessage)
-                    }
-
-                    Text("Signing out keeps your account and saved work. It does not cancel a subscription.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
 
                     Button(role: .destructive) {
                         resetAccountDeletionFlow()
@@ -936,45 +924,35 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func signedInAccountIdentityCard(_ account: SignedInAccount) -> some View {
-        accountIdentityRow(
-            label: "Signed in as",
-            value: signedInPrimaryEmail(for: account) ?? "Email unavailable",
-            systemImage: "envelope.fill"
-        )
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.primary.opacity(0.06))
-        )
-    }
-
-    private func accountIdentityRow(
-        label: String,
-        value: String,
-        systemImage: String
-    ) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.appChrome)
-                .frame(width: 20, height: 20)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(value)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    private var signOutButton: some View {
+        Button {
+            showsSignOutConfirmation = true
+        } label: {
+            Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .foregroundStyle(.primary)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(Color.primary.opacity(0.08))
+                )
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(value)")
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("account-sign-out")
+        .disabled(library.isAccountBusy || library.isStoreKitBusy)
+        .alert("Sign out of Per Codes?", isPresented: $showsSignOutConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            if !library.userContentSyncConflicts.isEmpty {
+                // The conflict review is already visible in this account section.
+                Button("Review Conflicts") {}
+            }
+            Button(library.hasUnresolvedWorkBeforeSignOut ? "Sign Out Anyway" : "Sign Out", role: .destructive) {
+                signOut()
+            }
+        } message: {
+            Text(signOutConfirmationMessage)
+        }
     }
 
     private func signedInPrimaryEmail(for account: SignedInAccount) -> String? {
@@ -1005,9 +983,9 @@ struct SettingsView: View {
             if library.currentEntitlementSource == .lifetimeGrant {
                 return "Lifetime Pro is active, including Assistant. This gifted account does not need an App Store subscription."
             }
-            return "Pro is active. Projects, Notebook, Report, professional exports, offline access, and Assistant are unlocked."
+            return "Includes Projects, Notes, Reports, offline access, and Assistant."
         }
-        return "Browse enacted codes, read the text, follow code references, and search. Saving, Projects, Assistant, Notebook, and Reports require Pro."
+        return "Read and search for free. Upgrade to save work and use Assistant."
     }
 
     private var currentPlanTitle: String {
@@ -1121,29 +1099,30 @@ struct SettingsView: View {
 
     private var dataAndStorageCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CodeEyebrow(text: "Data & Storage", accent: settingsChromeColor)
             settingsDangerButton(title: "Clear Recent Searches", systemImage: "magnifyingglass.circle", action: .clearSearches)
-            CodeHairline()
-            Button { showsContentTrash = true } label: {
-                Label("Trash / Undo deletion", systemImage: "trash")
+            if library.signedInAccount != nil {
+                CodeHairline()
+                Button { showsContentTrash = true } label: {
+                    Label("Trash", systemImage: "trash")
+                }
+                .sheet(isPresented: $showsContentTrash) { ContentTrashView().environmentObject(library) }
+                Text("You can restore deleted projects for 30 days.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if let message = library.contentTrashMessage {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                }
+                CodeHairline()
+                DisclosureGroup("Delete saved content…") {
+                    VStack(alignment: .leading, spacing: 14) {
+                        projectManagementSection
+                        CodeHairline()
+                        settingsDangerButton(title: "Delete All Projects and Saved Collections", systemImage: "minus.circle", action: .clearProjects, disabled: library.folders.isEmpty)
+                        settingsDangerButton(title: "Delete All Saved Passages", systemImage: "bookmark.slash", action: .clearBookmarks)
+                        settingsDangerButton(title: "Delete All Notes", systemImage: "note.text", action: .clearNotes)
+                    }.padding(.top, 14)
+                }.disabled(library.isContentTrashBusy)
+                if library.isContentTrashBusy { ProgressView("Verifying recovery and syncing…") }
             }
-            .sheet(isPresented: $showsContentTrash) { ContentTrashView().environmentObject(library) }
-            Text("Deleted saved content can be restored for 30 days across your synced devices.")
-                .font(.footnote).foregroundStyle(.secondary)
-            if let message = library.contentTrashMessage {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
-            }
-            CodeHairline()
-            DisclosureGroup("Delete saved content…") {
-                VStack(alignment: .leading, spacing: 14) {
-                    projectManagementSection
-                    CodeHairline()
-                    settingsDangerButton(title: "Delete All Projects and Saved Collections", systemImage: "minus.circle", action: .clearProjects, disabled: library.folders.isEmpty)
-                    settingsDangerButton(title: "Delete All Saved Passages", systemImage: "bookmark.slash", action: .clearBookmarks)
-                    settingsDangerButton(title: "Delete All Notes", systemImage: "note.text", action: .clearNotes)
-                }.padding(.top, 14)
-            }.disabled(library.isContentTrashBusy)
-            if library.isContentTrashBusy { ProgressView("Verifying recovery and syncing…") }
         }
     }
 
@@ -1686,7 +1665,7 @@ struct SettingsView: View {
 
     private var signOutConfirmationMessage: String {
         guard library.hasUnresolvedWorkBeforeSignOut else {
-            return "You can still browse codes as a guest."
+            return "Your saved work stays in your account. Signing out won’t cancel a subscription."
         }
 
         let pendingCount = library.pendingUserContentSyncCount
@@ -1934,7 +1913,10 @@ struct SettingsView: View {
         case .clearProjects: count = library.folders.count
         case .clearBookmarks: count = library.settingsSavedPassageCount
         case .clearNotes: count = library.settingsNoteCount
-        case .clearSearches: return action.message
+        case .clearSearches:
+            return library.signedInAccount == nil
+                ? "This removes recent searches and recently viewed sections on this device."
+                : action.message
         }
         let recovery = action == .clearProjects
             ? " Projects can be restored from Trash within 30 days. Saved collections are deleted permanently."
@@ -2290,9 +2272,6 @@ private struct SharedAccountProfileView: View {
                     }
                     Button("Edit profile") { draftProfile = profile }
                 }
-                if profile.policiesAccepted {
-                    Text("Terms and Privacy Policy accepted.").font(.footnote).foregroundStyle(.secondary)
-                }
             } else {
                 Text(library.signedInAccount?.displayName ?? "Your profile").font(.headline)
                 Text(library.signedInAccount?.email ?? "Email unavailable").foregroundStyle(.secondary)
@@ -2303,7 +2282,7 @@ private struct SharedAccountProfileView: View {
             }
         }
         .disabled(isSaving)
-        .task { await load() }
+        .task { if library.settingsAccountProfile == nil { await load() } }
     }
 
     private func textBinding(_ keyPath: WritableKeyPath<AccountProfile, String?>) -> Binding<String> {
@@ -2364,7 +2343,7 @@ private struct ContentTrashView: View {
                     Section {
                         Text(entry.projectNames?.joined(separator: ", ") ?? entry.title).font(.headline)
                         Text("Available until \(String(entry.expiresAt.prefix(10)))").font(.caption).foregroundStyle(.secondary)
-                        Button("Restore / Undo") { Task { await library.updateContentTrash(action: "restore", id: entry.id) } }
+                        Button("Restore") { Task { await library.updateContentTrash(action: "restore", id: entry.id) } }
                         Button("Delete Permanently…", role: .destructive) {
                             permanentEntryID = entry.id; permanentAction = "purge"; confirmation = ""
                         }

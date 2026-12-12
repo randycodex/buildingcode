@@ -369,7 +369,7 @@ struct BookmarksView: View {
             }
         }
         .permitextAccountSheet(isPresented: $showingSettings) {
-            NavigationStack { SettingsView() }
+            SettingsView()
                 .environmentObject(library)
         }
     }

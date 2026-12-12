@@ -2191,7 +2191,7 @@ private struct PermitextTabNavigation: View {
         }
         .permitextAccountSheet(isPresented: $presentsLibraryAccount) {
             if library.signedInAccount == nil {
-                NavigationStack { SettingsView() }
+                SettingsView()
                     .environmentObject(library)
             } else {
                 PermitextAccountEntryView(initialSection: .plan)

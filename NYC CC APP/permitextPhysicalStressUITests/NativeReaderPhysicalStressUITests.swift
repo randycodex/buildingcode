@@ -1015,6 +1015,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(close.isHittable)
         XCTAssertEqual(close.frame.minY, closeY, accuracy: 2)
         keepScreenshot(named: "Account scroll edge and pinned close", from: app)
+        XCTAssertFalse(app.buttons["Delete Account"].exists)
+        app.buttons["settings-Reader"].tap()
         for id in ["settings-reader-font-size", "settings-reader-line-spacing"] {
             let slider = app.sliders[id]
             reveal(slider, in: app)
@@ -1025,7 +1027,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertNotNil(low)
             XCTAssertNotEqual(slider.value as? String, low)
         }
-        let trash = app.buttons["Trash / Undo deletion"]
+        app.navigationBars["Reader"].buttons.firstMatch.tap()
+        app.buttons["settings-Data & Storage"].tap()
+        let trash = app.buttons["Trash"]
         reveal(trash, in: app)
         trash.tap()
         let trashBar = app.navigationBars["Trash"]
@@ -1037,11 +1041,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
     }
 
     private func assertAccountAbovePlan(in app: XCUIApplication) {
-        let account = app.staticTexts["settings-account-heading"]
-        let plan = app.staticTexts["settings-plan-heading"]
-        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
-        XCTAssertTrue(plan.exists)
-        XCTAssertLessThan(account.frame.midY, plan.frame.midY)
+        let plan = app.buttons["settings-Plan"]
+        XCTAssertTrue(plan.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        let account = app.buttons["settings-Profile"]
+        if account.exists {
+            XCTAssertLessThan(account.frame.midY, plan.frame.midY)
+        } else {
+            XCTAssertFalse(app.buttons["account-sign-out"].exists)
+        }
+        XCTAssertTrue(app.buttons["settings-Help & Legal"].exists)
     }
 
     func testProjectFactPinsAreSavedPerProject() throws {
@@ -2763,6 +2771,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         navigationButton(in: app, title: "Saved").tap()
         app.buttons["Open Account"].tap()
+        app.buttons["settings-Profile"].tap()
         let deleteAccount = app.buttons["Delete Account"]
         reveal(deleteAccount, in: app)
         XCTAssertTrue(deleteAccount.isHittable)
@@ -6633,6 +6642,46 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testSettingsDetailsAndGuestDataControls() throws {
+#if !DEBUG
+        throw XCTSkip("Settings navigation uses isolated test accounts.")
+#else
+        let app = XCUIApplication()
+        func openSettings() {
+            app.launch()
+            let account = app.buttons["Open Account"]
+            XCTAssertTrue(account.waitForExistence(timeout: 45))
+            account.tap()
+            XCTAssertTrue(app.buttons["settings-Plan"].waitForExistence(timeout: 10))
+        }
+        func openPage(_ title: String) {
+            app.buttons["settings-" + title].tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10))
+        }
+
+        app.launchArguments = isolatedGuestArguments
+        openSettings()
+        XCTAssertFalse(app.buttons["settings-Profile"].exists)
+        openPage("Data & Storage")
+        XCTAssertTrue(app.buttons["Clear Recent Searches"].exists)
+        XCTAssertFalse(app.buttons["Trash"].exists)
+        app.terminate()
+
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--native-access-flow-fixture", "--native-access-free"]
+        openSettings()
+        openPage("Profile")
+        XCTAssertTrue(app.buttons["Delete Account"].exists)
+        app.navigationBars["Profile"].buttons.firstMatch.tap()
+        openPage("Plan")
+        XCTAssertTrue(app.buttons["account-restore-purchases"].exists)
+        app.navigationBars["Plan"].buttons.firstMatch.tap()
+        openPage("Help & Legal")
+        XCTAssertTrue(app.descendants(matching: .any)["Privacy Policy"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Terms of Use"].exists)
+#endif
+    }
+
     func testSettingsKeepsProfileVisibleDuringRefresh() throws {
 #if !DEBUG
         throw XCTSkip("Settings refresh uses an isolated test account.")
@@ -6646,15 +6695,15 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(account.waitForExistence(timeout: 45), launchFailureDescription(in: app))
         account.tap()
         let close = app.buttons["account-close"]
-        let previousProfile = app.staticTexts["Settings Profile"]
+        let previousProfile = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "settings-Profile", "Settings Profile")).firstMatch
         XCTAssertTrue(previousProfile.waitForExistence(timeout: 10))
         close.tap()
         XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 10))
         account.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 10))
-        XCTAssertTrue(previousProfile.exists, "The last loaded profile should render on reopening.")
+        XCTAssertTrue(previousProfile.exists && !previousProfile.label.contains("Updated"), "The last loaded profile should render on reopening.")
         XCTAssertFalse(app.staticTexts["Loading profile"].exists)
-        XCTAssertTrue(app.staticTexts["Updated Settings Profile"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Updated Settings Profile")).firstMatch.waitForExistence(timeout: 10))
 #endif
     }
 
@@ -7691,7 +7740,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             account.tap()
             let closeAccount = app.buttons["account-close"]
             XCTAssertTrue(closeAccount.waitForExistence(timeout: 10))
-            let exactPro = app.staticTexts.matching(NSPredicate(format: "label == %@", "Account type: Pro")).firstMatch
+            let exactPro = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "settings-Plan", "Pro")).firstMatch
             reveal(exactPro, in: app)
             XCTAssertTrue(exactPro.exists && exactPro.isHittable, "The real Account plan must explicitly identify Account type: Pro")
             XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label == %@", "Free")).firstMatch.exists)
