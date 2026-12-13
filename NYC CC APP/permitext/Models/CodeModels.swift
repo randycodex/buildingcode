@@ -2819,6 +2819,38 @@ struct BackendHealthStatus: Codable, Hashable, Sendable {
     let storage: String?
 }
 
+struct CalculationWrite: Codable, Sendable {
+    let calculationID: String
+    let expectedVersion: Int
+    let context: String
+    let input: [String: NotebookJSONValue]
+    let savedNote: [String: String]?
+    let savedFingerprint: String?
+}
+
+struct CalculationResponse: Codable, Sendable {
+    let revision: String?
+    let unchanged: Bool?
+    let calculations: [NotebookJSONValue]?
+    let calculation: NotebookJSONValue?
+}
+
+struct CalculationRequest: Encodable {
+    let auth: BackendAuthContext
+    let projectID: String
+    let knownRevision: String?
+    let write: CalculationWrite?
+
+    enum Keys: String, CodingKey { case auth, projectID, knownRevision }
+    func encode(to encoder: Encoder) throws {
+        var body = encoder.container(keyedBy: Keys.self)
+        try body.encode(auth, forKey: .auth)
+        try body.encode(projectID, forKey: .projectID)
+        try body.encodeIfPresent(knownRevision, forKey: .knownRevision)
+        try write?.encode(to: encoder)
+    }
+}
+
 protocol PermitextBackendTransport {
     var name: String { get }
     func health() async throws -> BackendHealthStatus
@@ -2843,6 +2875,7 @@ protocol PermitextBackendTransport {
     func projectFoundation(_ request: BackendProjectFoundationRequest) async throws -> BackendProjectFoundationResponse
     func projectPropertyLookup(_ request: BackendProjectPropertyLookupRequest) async throws -> BackendProjectPropertyLookupResponse
     func projectHubBootstrap(_ request: BackendProjectHubBootstrapRequest) async throws -> BackendProjectHubBootstrapResponse
+    func calculations(_ request: CalculationRequest) async throws -> CalculationResponse
     func projectNotebookCards(_ request: BackendProjectNotebookCardsRequest) async throws -> BackendProjectNotebookCardsResponse
     func researchConversationList(_ request: ResearchConversationListRequest) async throws -> ResearchConversationListResponse
     func researchConversationGet(_ request: ResearchConversationGetRequest) async throws -> ResearchConversationResponse
@@ -3180,6 +3213,11 @@ struct PermitextBackendHTTPTransport: PermitextBackendTransport {
 
     func projectHubBootstrap(_ request: BackendProjectHubBootstrapRequest) async throws -> BackendProjectHubBootstrapResponse {
         try await post("projects/hub/bootstrap", body: request, bearerToken: request.auth.bearerToken)
+    }
+
+    func calculations(_ request: CalculationRequest) async throws -> CalculationResponse {
+        try await post(request.write == nil ? "projects/calculations/list" : "projects/calculations/save",
+                       body: request, bearerToken: request.auth.bearerToken)
     }
 
     func projectNotebookCards(_ request: BackendProjectNotebookCardsRequest) async throws -> BackendProjectNotebookCardsResponse {
@@ -3799,6 +3837,10 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
                 BackendProjectReportHistoryRequest(auth: request.auth, projectID: request.projectID)
             )
         )
+    }
+
+    func calculations(_ request: CalculationRequest) async throws -> CalculationResponse {
+        throw PermitextBackendHTTPError.invalidResponse
     }
 
     func projectNotebookCards(_ request: BackendProjectNotebookCardsRequest) async throws -> BackendProjectNotebookCardsResponse {
@@ -5870,6 +5912,7 @@ protocol AccountBackendClient {
         confirmMove: Bool
     ) async throws -> ResearchConversation
     func deleteResearchConversation(account: SignedInAccount, conversationID: String) async throws
+    func calculations(account: SignedInAccount, projectID: String, revision: String?, write: CalculationWrite?) async throws -> CalculationResponse
     func notebookCards(account: SignedInAccount, projectID: String) async throws -> NotebookCardListResponse
     func notebookCard(account: SignedInAccount, projectID: String, cardID: String) async throws -> NotebookCard
     func notebookCardVersion(account: SignedInAccount, projectID: String, cardID: String) async throws -> Int

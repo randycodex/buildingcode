@@ -4478,6 +4478,12 @@ final class CodeLibraryViewModel: ObservableObject {
         researchTitleUpdates.removeValue(forKey: id)
     }
 
+    func calculations(projectID: String, revision: String? = nil, write: CalculationWrite? = nil) async throws -> CalculationResponse {
+        try await performPrivateAccountRequest { account in
+            try await accountBackendClient.calculations(account: account, projectID: projectID, revision: revision, write: write)
+        }
+    }
+
     func notebookCards(projectID: String) async throws -> NotebookCardListResponse {
         try await performPrivateAccountRequest { account in
             try await accountBackendClient.notebookCards(

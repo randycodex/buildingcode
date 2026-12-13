@@ -344,6 +344,14 @@ private struct CalculatorNotePicker: View {
 }
 
 private struct CalculatorForm: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var revision: String?
+    @State private var syncing = false
+    @State private var visible = false
+    @State private var upload: Task<Void, Never>?
+    @State private var syncFailed = false
+    @State private var lastEdit = Date.distantPast
     let page: CalculatorPage
     let onDrafts: (String) throws -> Void
     let onSave: (ProjectCalculatorNote) async throws -> ProjectCalculatorDraft.SavedNote?
@@ -398,7 +406,100 @@ private struct CalculatorForm: View {
                 newCalculationToolbarItem
             }
         }
-        .onAppear { storeDrafts() }
+        .onAppear {
+            visible = true
+            storeDrafts()
+        }
+        .onDisappear {
+            visible = false
+            upload?.cancel()
+            // A quick Back should still send the last persisted edit.
+            if scenePhase == .active && page.canSave && library.privateSessionID == page.sessionID,
+               (try? page.engine.pending().isEmpty) == false {
+                Task { await synchronize(pull: false, leaving: true) }
+            }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active, page.canSave else { return }
+            var delay = 30
+            while !Task.isCancelled {
+                if ActivitySyncGate.interval > 0 || revision == nil {
+                    await synchronize(pull: true)
+                }
+                delay = syncFailed ? min(900, delay * 2) : 30
+                do { try await Task.sleep(for: .seconds(max(delay, ActivitySyncGate.interval - 60))) }
+                catch { return }
+            }
+        }
+    }
+
+    private var current: Bool {
+        visible && scenePhase == .active && library.privateSessionID == page.sessionID && !Task.isCancelled
+    }
+
+    private func apply(_ response: CalculationResponse) throws {
+        let next = try page.engine.receive(response)
+        if next.record.id != calculation.record.id || next.record.revision != calculation.record.revision {
+            input = next.record.input
+            savedTitle = next.savedTitle
+            pendingSave = nil
+        }
+        calculation = next
+        if next.raw != storedDrafts {
+            try onDrafts(next.raw)
+            storedDrafts = next.raw
+        }
+    }
+
+    private func synchronize(pull: Bool, leaving: Bool = false) async {
+        guard !syncing, page.canSave, library.privateSessionID == page.sessionID,
+              current || leaving else { return }
+        syncing = true
+        defer { syncing = false }
+        do {
+            if pull && !isSaving && Date().timeIntervalSince(lastEdit) > 2 {
+                let response = try await library.calculations(projectID: page.projectID, revision: revision)
+                guard current, !isSaving, Date().timeIntervalSince(lastEdit) > 2 else { return }
+                if response.unchanged != true { try apply(response) }
+                revision = response.revision
+            }
+            for write in try page.engine.pending() {
+                guard library.privateSessionID == page.sessionID, current || leaving else { return }
+                let receipt = try await library.calculations(projectID: page.projectID, write: write)
+                // A dismissed form must never write over a newly opened one.
+                guard current && !leaving else { return }
+                try apply(receipt)
+            }
+            syncFailed = false
+        } catch {
+            guard current else { return }
+            syncFailed = true
+            if (error as? PermitextBackendHTTPError)?.statusCode == 409 {
+                revision = nil
+                do {
+                    let remote = try await library.calculations(projectID: page.projectID)
+                    guard current, !isSaving else { return }
+                    try apply(remote)
+                    revision = remote.revision
+                    scheduleUpload()
+                } catch { return }
+            }
+        }
+    }
+
+    private func scheduleUpload() {
+        guard page.canSave else { return }
+        upload?.cancel()
+        upload = Task {
+            do {
+                try await Task.sleep(for: .milliseconds(750))
+                while syncing && current { try await Task.sleep(for: .milliseconds(150)) }
+                // A subsequent edit may cancel the delay but must not cancel
+                // a save that has already reached the server.
+                upload = nil
+                if current { await synchronize(pull: false) }
+            } catch { return }
+        }
     }
 
     private var newCalculationToolbarItem: some ToolbarContent {
@@ -572,6 +673,9 @@ private struct CalculatorForm: View {
             .codeLiquidGlassCapsule()
             .disabled(!calculation.result.valid || !page.canSave || isSaving)
             .accessibilityIdentifier("calculator-save")
+            if syncFailed {
+                Text("Calculation sync pending. Retrying automatically.").font(.footnote).foregroundStyle(.secondary)
+            }
             if let savedTitle {
                 Text("Saved to \(savedTitle)").font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityIdentifier("calculator-saved-note")
@@ -644,6 +748,7 @@ private struct CalculatorForm: View {
         var next = input
         change(&next)
         do {
+            lastEdit = Date()
             calculation = try page.engine.update(calculation.record, input: next)
             // Keep the exact spelling being typed. The shared engine handles calculation and Note normalization.
             input = next
@@ -668,6 +773,7 @@ private struct CalculatorForm: View {
             if calculation.raw != storedDrafts {
                 try onDrafts(calculation.raw)
                 storedDrafts = calculation.raw
+                if (try? page.engine.pending().isEmpty) == false { scheduleUpload() }
             }
             error = nil
         } catch { self.error = error.localizedDescription }

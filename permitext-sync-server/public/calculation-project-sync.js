@@ -3,15 +3,21 @@ import {calculationDraftContent} from './calculation-drafts.js?v=4';
 // The durable local store is the outbox. Requests are serialized per project;
 // acknowledgements never erase edits made while a save was in flight.
 export function calculationProjectSync({store, projectID, request, isCurrent, visible = () => false,
-  onChange = () => {}, debounceMs = 500, pollMs = 15000}) {
+  onChange = () => {}, debounceMs = 500, pollMs = 30000, interval = () => pollMs}) {
   let flight = null, debounce = null, poll = null, rerun = false, stopped = false;
   let knownRevision = '', localVersions = '';
   const versions = () => JSON.stringify(store.projectRecords(projectID).map(item => [item.id,item.serverVersion || 0]).sort());
+  let failures = 0;
   let state = 'pending', error = '';
   const notify = () => onChange({state, error});
   const schedulePoll = () => {
     clearTimeout(poll);
-    if (!stopped && isCurrent() && visible()) poll = setTimeout(() => {poll = null; if (visible()) void refresh();}, pollMs);
+    if (stopped || !isCurrent() || !visible()) return;
+    const delay = interval();
+    if (delay > 0) poll = setTimeout(() => {
+      poll = null;
+      if (visible() && interval() > 0) void refresh();
+    }, Math.max(delay, Math.min(900000, delay * 2 ** failures)));
   };
   async function run(pull) {
     if (stopped || !isCurrent()) return;
@@ -45,9 +51,11 @@ export function calculationProjectSync({store, projectID, request, isCurrent, vi
         }
         notify();
       }
+      failures = 0;
       state = store.pending(projectID).length ? 'pending' : 'saved'; notify();
     })().catch(failure => {
       if (!current()) return;
+      failures = Math.min(5, failures + 1);
       state = 'error'; error = failure.message || 'Calculation sync is unavailable.'; notify();
     }).finally(() => {
       flight = null;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {mkdtemp, rm} from 'node:fs/promises';
+import vm from 'node:vm';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {calculationDraftStore, calculationDraftContent} from '../public/calculation-drafts.js';
@@ -118,6 +119,43 @@ try {
   const changed = await owner.post('/projects/calculations/list', {projectID, knownRevision:snapshot.revision});
   assert.notEqual(changed.revision,snapshot.revision);
   assert.ok(changed.calculations.length);
+  // Run the bundled iOS bridge against this same HTTP store. Stub only
+  // table extraction and arithmetic, which have their own source fixtures.
+  const bridge = await readFile(new URL('../../NYC CC APP/permitext/Resources/ProjectCalculator.js',import.meta.url),'utf8');
+  const runtime = vm.createContext({calculationDraftStore, calculationDraftContent,
+    occupantLoadTable:()=>({rows:[]}), occupantLoadTableInput:input=>input,
+    calculateOccupantLoad:input=>({input})});
+  vm.runInContext(bridge,runtime);
+  const phone = drafts => {
+    const run = runtime.makeProjectCalculator(JSON.stringify({projectID,drafts,
+      source:{sectionID:'2152',codeVersion:defaultSyncCodeVersion}}));
+    return (op,body={})=>JSON.parse(run(op,JSON.stringify(body)));
+  };
+  const ios = phone();
+  ios('open');
+  const received = ios('receive',changed);
+  assert.equal(received.recent.find(item=>item.id===office.id).input.area,"2300");
+  assert.deepEqual(ios('pending'),[]);
+  const picked=ios('open',{id:office.id}).record;
+  const edited=ios('update',{record:picked,input:{...picked.input,area:'2600'}});
+  const restart=phone(edited.raw);
+  const [write]=restart('pending');
+  assert.equal(write.calculationID,office.id);
+  const receipt=await owner.post('/projects/calculations/save',{projectID,...write});
+  restart('update',{record:edited.record,input:{...edited.record.input,area:'2700'}});
+  const latest=restart('receive',receipt);
+  assert.equal(latest.record.input.area,'2700');
+  assert.equal(restart('pending')[0].expectedVersion,receipt.calculation.version);
+  await deviceB.refresh();
+  assert.equal(b.get(office.id).input.area,'2600');
+  b.update(b.get(office.id),{...b.get(office.id).input,area:'2800'});
+  await deviceB.flush();
+  await assert.rejects(owner.post('/projects/calculations/save',{projectID,...restart('pending')[0]}),e=>e.status===409);
+  const reconciled=restart('receive',await owner.post('/projects/calculations/list',{projectID}));
+  assert.equal(reconciled.record.input.area,'2700');
+  assert.notEqual(reconciled.record.id,office.id);
+  assert.equal(reconciled.recent.find(r=>r.id===office.id).input.area,'2800');
+  assert.equal(restart('pending').length,1);
   const dormant = controller(a, () => {throw Error('Wrong account request');}, () => false); await dormant.refresh();
   console.log('Project calculation sync passed: three legacy drafts, independent devices, reload, offline recovery, concurrent copies, delayed acknowledgements, lost responses, account switches, project/account isolation, version guards, and no Notes/provider calls.');
 } finally {

@@ -1,4 +1,4 @@
-export const webAppVersion = "20261212-notes-v2817";
+export const webAppVersion = "20261213-calculator-v2818";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";

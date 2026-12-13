@@ -120,6 +120,14 @@ final class ProjectCalculatorEngine {
         try run("open", payload: DraftSelection(id: id))
     }
 
+    func pending() throws -> [CalculationWrite] {
+        try run("pending", payload: DraftSelection(id: nil))
+    }
+
+    func receive(_ response: CalculationResponse) throws -> ProjectCalculatorSnapshot {
+        try run("receive", payload: response)
+    }
+
     func create() throws -> ProjectCalculatorSnapshot {
         try run("create", payload: DraftSelection(id: nil))
     }

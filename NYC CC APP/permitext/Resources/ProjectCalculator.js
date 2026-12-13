@@ -22,6 +22,20 @@ globalThis.makeProjectCalculator = (configuration, parseHTML) => {
     record, recent: store.list(context), raw, result: calculate(record.input)
   });
   const actions = {
+    pending: () => store.pending(projectID).filter(item => item.context === context)
+      .map(item => ({calculationID:item.id, expectedVersion:item.serverVersion || 0, ...calculationDraftContent(item)})),
+    receive: ({calculations, calculation}) => {
+      if (calculation) {
+        const prior = store.get(calculation.id);
+        if (!prior || prior.context !== context || calculation.context !== context) throw new Error('Invalid calculation receipt.');
+        store.acknowledge(prior, calculation);
+      } else {
+        // Assistant answers and other code editions have separate draft lists.
+        store.merge(projectID, calculations.filter(item => item.context === context &&
+          Object.values(item.input).every(value => typeof value === 'string')));
+      }
+      return snapshot(store.open(context));
+    },
     rows: () => table.rows,
     open: ({id}) => snapshot(store.open(context, {}, id || null)),
     create: () => snapshot(store.create(context)),

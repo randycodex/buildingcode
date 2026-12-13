@@ -665,6 +665,11 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         )
     }
 
+    func calculations(account: SignedInAccount, projectID: String, revision: String?, write: CalculationWrite?) async throws -> CalculationResponse {
+        try await transport.calculations(CalculationRequest(auth: authContext(for: account),
+            projectID: projectID, knownRevision: revision, write: write))
+    }
+
     func notebookCards(account: SignedInAccount, projectID: String) async throws -> NotebookCardListResponse {
         try await transport.notebookCardList(
             NotebookCardListRequest(auth: authContext(for: account), projectID: projectID)
