@@ -452,3 +452,33 @@ console.log('Existing Note passage loading passed: restored snapshots, guarded a
   await fire(120000);
   assert.equal(h.timers.size, 0);
 }
+
+{
+  const {c} = harness();
+  let time = 20000, collapsed = true;
+  const doc = new EventTarget();
+  doc.activeElement = {isContentEditable:true, matches:()=>true};
+  doc.getSelection = () => ({isCollapsed:collapsed});
+  c.document = doc;
+  c.performance = {now:()=>time};
+  c.panel.contains = () => true;
+  c.projectUpdateAutoApplyBlocker = () => 'editing';
+  const stop = c.trackNoteCaret();
+  const send = name => doc.dispatchEvent(new Event(name));
+  send('input');
+  assert.equal(c.passiveNoteReady(), false);
+  time += 11000;
+  assert.equal(c.passiveNoteReady(), true);
+  collapsed = false;
+  assert.equal(c.passiveNoteReady(), false);
+  collapsed = true;
+  send('compositionstart');
+  time += 20000;
+  assert.equal(c.passiveNoteReady(), false);
+  send('compositionend');
+  time += 10001;
+  assert.equal(c.passiveNoteReady(), true);
+  c.projectUpdateAutoApplyBlocker = () => 'review';
+  assert.equal(c.passiveNoteReady(), false);
+  stop();
+}

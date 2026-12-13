@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-v2814";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-v2815";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -39,7 +39,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-v2814";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-v2815";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261212-notes-v2814";
+} from "./settings-copy.js?v=20261212-notes-v2815";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261212-notes-v2814";
+} from "./offline-storage.js?v=20261212-notes-v2815";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8393,7 +8393,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-v2814");
+  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-v2815");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -31662,6 +31662,7 @@ async function renderProjectNotebook(project, options = {}) {
       window.clearTimeout(notebookAutosaveTimer);
       window.clearTimeout(noteOpenVersionTimer);
       window.clearTimeout(visibleNoteTimer);
+      stopCaretTracking();
       window.clearTimeout(notebookIdlePrefetchTimer);
       if (notebookIdlePrefetchHandle !== null && typeof window.cancelIdleCallback === "function") {
         window.cancelIdleCallback(notebookIdlePrefetchHandle);
@@ -31678,13 +31679,37 @@ async function renderProjectNotebook(project, options = {}) {
   };
   let checkingVersion = null;
   let visibleNoteTimer = null;
+  let lastCaretActivity = 0, composingNote = false, draggingNote = false;
+  function trackNoteCaret() {
+    const events = ["focusin","focusout","keydown","beforeinput","input","pointerdown","pointerup",
+      "pointercancel","compositionstart","compositionend","selectionchange"];
+    function observe(event) {
+      if (!panel.contains(event.target) && !panel.contains(document.activeElement) && !draggingNote) return;
+      lastCaretActivity = performance.now();
+      if (event.type === "compositionstart") composingNote = true;
+      if (event.type === "compositionend" || event.type === "focusout") composingNote = false;
+      if (event.type === "pointerdown") draggingNote = true;
+      if (["pointerup","pointercancel","focusout"].includes(event.type)) draggingNote = false;
+    }
+    for (const type of events) document.addEventListener(type, observe, true);
+    return () => { for (const type of events) document.removeEventListener(type, observe, true); };
+  }
+  function passiveNoteReady() {
+    const blocker = projectUpdateAutoApplyBlocker();
+    if (!blocker) return true;
+    const active = document.activeElement;
+    return blocker === "editing" && active?.isContentEditable && panel.contains(active) &&
+      active.matches('[contenteditable="true"][role="textbox"]') &&
+      !composingNote && !draggingNote && performance.now() - lastCaretActivity >= 10000 &&
+      document.getSelection()?.isCollapsed === true;
+  }
   function watchVisibleNote(failures = 0) {
     if (disposed) return;
     const delay = Math.max(30000, syncInterval() - 60000, Math.min(900000, 30000 * 2 ** failures));
     visibleNoteTimer = window.setTimeout(async () => {
       if (disposed) return;
       try {
-        if (syncInterval() && activeCard?.id && canRunForegroundSync() && !projectUpdateAutoApplyBlocker()) {
+        if (syncInterval() && activeCard?.id && canRunForegroundSync() && passiveNoteReady()) {
           await checkNoteVersion(true);
           failures = 0;
         }
@@ -31700,7 +31725,7 @@ async function renderProjectNotebook(project, options = {}) {
     const revision = notebookRevision;
     const generation = notebookCardLoadGeneration;
     const current = () => !disposed && canRunForegroundSync() && isCurrentAccountRequest(requestIdentity) &&
-      (!passive || (syncInterval() && !projectUpdateAutoApplyBlocker())) &&
+      (!passive || (syncInterval() && passiveNoteReady())) &&
       activeWorkspaceID === returnScrollContext.workspaceID && activeCard === card &&
       notebookRevision === revision && !dirty && !saveConflict && panel.isConnected;
     if (!card?.id || !current() || panel.classList.contains("is-collapsed") || !panel.getClientRects().length) return;
@@ -31728,6 +31753,7 @@ async function renderProjectNotebook(project, options = {}) {
     }, 4000);
   }
   mountState.checkVersion = checkNoteVersion;
+  const stopCaretTracking = trackNoteCaret();
   notebookColumnRegistry.register(projectID, paneID, mountState);
   const focusThisColumn = () => notebookColumnRegistry.activate(paneID);
   panel.addEventListener('pointerdown', focusThisColumn, {capture:true});

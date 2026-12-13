@@ -166,3 +166,26 @@ console.log('Activity sync checks passed for foreground, idle, overlap, backoff,
   assert.match(watcher, /Task.sleep[\s\S]*!Task.isCancelled, scenePhase == .active, isEditorVisible[\s\S]*ActivitySyncGate.interval > 0, canRefreshCleanNote[\s\S]*permitsRemoteRefresh[\s\S]*checkRemoteVersion/);
   assert.match(source, /private var canRefreshCleanNote: Bool \{\s*scenePhase == .active && UIApplication.shared.isProtectedDataAvailable/);
 }
+
+{
+  const {runInNewContext} = await import('node:vm');
+  const src = await readFile(new URL('../../NYC CC APP/permitext/Views/NotebookDocumentEditor.swift',import.meta.url),'utf8');
+  let time=0, collapsed=true;
+  const document=new EventTarget();
+  document.activeElement={isContentEditable:true};
+  document.getSelection=()=>({isCollapsed:collapsed});
+  const context={document,performance:{now:()=>time}};
+  runInNewContext(src.match(/let idleCaretScript = """([\s\S]*?)"""/)[1],context);
+  const check=()=>runInNewContext(src.match(/func permitsRemoteRefresh\(\)[\s\S]*?let script = """([\s\S]*?)"""/)[1],context);
+  assert.equal(check(),false);
+  time+=10001;
+  assert.equal(check(),true);
+  for (const [start,end] of [['compositionstart','compositionend'],['pointerdown','pointerup']]) {
+    document.dispatchEvent(new Event(start));time+=20000;
+    assert.equal(check(),false);
+    document.dispatchEvent(new Event(end));time+=11000;
+    assert.equal(check(),true);
+  }
+  collapsed=false;
+  assert.equal(check(),false);
+}

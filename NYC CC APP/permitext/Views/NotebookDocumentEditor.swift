@@ -18,6 +18,7 @@ final class NotebookDocumentEditorController: ObservableObject {
         let script = """
         (() => {
             const active = document.activeElement;
+            if (active?.isContentEditable) return globalThis.permitextIdleCaret?.() === true;
             return !!active && !active.isContentEditable &&
                 !active.matches('input, textarea, select') &&
                 !document.querySelector('[contenteditable="true"]:focus-within');
@@ -675,6 +676,27 @@ private final class NotebookDocumentWebView: WKWebView, WKNavigationDelegate {
     private static func makePage() -> NotebookDocumentWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = dataStore
+        // A saved body can keep its caret indefinitely. Defer while typing,
+        // composing, dragging, or selecting, including with a hardware keyboard.
+        let idleCaretScript = """
+        (() => {
+            let last = performance.now(), composing = false, dragging = false;
+            for (const name of ["focusin","selectionchange","keydown","beforeinput","input","pointerdown",
+                                "pointerup","pointercancel","compositionstart","compositionend","focusout"]) {
+                document.addEventListener(name, () => {
+                    last = performance.now();
+                    if (name === "compositionstart") composing = true;
+                    if (name === "compositionend" || name === "focusout") composing = false;
+                    if (name === "pointerdown") dragging = true;
+                    if (["pointerup","pointercancel","focusout"].includes(name)) dragging = false;
+                }, true);
+            }
+            globalThis.permitextIdleCaret = () => !composing && !dragging &&
+                performance.now() - last >= 10000 && document.getSelection()?.isCollapsed === true;
+        })()
+        """
+        configuration.userContentController.addUserScript(WKUserScript(
+            source: idleCaretScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return NotebookDocumentWebView(frame: .zero, configuration: configuration)
     }
 
