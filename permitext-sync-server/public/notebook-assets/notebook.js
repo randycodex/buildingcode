@@ -51597,7 +51597,9 @@ function cQ({ editor: e, options: t }) {
 			return;
 		}
 		let a = u.current, s = o.trim();
-		e.focus(), e.createLink(n.href, a.from === a.to ? s || n.href : s && s !== a.text ? s : void 0), r(!1);
+		e.focus(), e.createLink(n.href, a.from === a.to ? s || n.href : s && s !== a.text ? s : void 0);
+		let c = e._tiptapEditor, { from: d, to: f } = c.state.selection;
+		d !== f && c.commands.setTextSelection(f), r(!1);
 	}, E = (e, t, n) => _.createElement("button", {
 		key: e,
 		type: "button",

@@ -462,6 +462,11 @@ function PermitextFormattingToolbar({ editor, options }) {
     // Mark existing selected text without replacing its mixed formatting.
     // At an empty caret a label is required or createLink would mark no text.
     editor.createLink(parsed.href, selected.from === selected.to ? text || parsed.href : text && text !== selected.text ? text : undefined);
+    // Applying a mark retains the selection. Collapse it before the next keystroke
+    // so Enter or typing cannot replace the newly linked text.
+    const tiptap = editor._tiptapEditor;
+    const {from, to} = tiptap.state.selection;
+    if (from !== to) tiptap.commands.setTextSelection(to);
     setLinkOpen(false);
   };
   const listButton = (type, label, glyph) => React.createElement("button", {

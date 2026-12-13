@@ -123,6 +123,7 @@ named(renderToolbar(),'Link URL').props.onChange({target:{value:'https://example
 let linkForm = descendants(renderToolbar()).find(node=>node.type==='form');
 linkForm.props.onSubmit({preventDefault(){}});
 assert.deepEqual(createdLinks.at(-1),{url:'https://example.com/record',text:undefined},'Link marks selected content without flattening existing styles');
+assert.equal(editor._tiptapEditor.state.selection,9,"Apply link leaves caret after the selected text");
 editor._tiptapEditor.state.selection = {from:9,to:9};
 selectedText='';
 named(renderToolbar(),'Link').props.onClick();
@@ -131,10 +132,11 @@ descendants(renderToolbar()).find(node=>node.type==='form').props.onSubmit({prev
 assert.deepEqual(createdLinks.at(-1),{url:'https://example.com/new',text:'https://example.com/new'},'Empty-caret Link inserts visible URL text');
 named(renderToolbar(),'Link').props.onClick();
 named(renderToolbar(),'Link URL').props.onChange({target:{value:'https://'}});
+const writesBeforeInvalid = selectionWrites;
 const beforeInvalid = createdLinks.length;
 descendants(renderToolbar()).find(node=>node.type==='form').props.onSubmit({preventDefault(){}});
 assert.equal(createdLinks.length,beforeInvalid);
-assert.equal(selectionWrites,0,'Invalid link leaves the current caret untouched');
+assert.equal(selectionWrites,writesBeforeInvalid,'Invalid link leaves the current caret untouched');
 console.log('Persistent formatting passed: bold toggles, selection link preserves styles, empty-caret link inserts text, invalid URL retains selection.');
 
 const choose=(control,label)=>{
