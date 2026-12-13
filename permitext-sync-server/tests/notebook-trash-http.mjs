@@ -31,6 +31,8 @@ try{
   assert.equal((await post('/notebook/cards/delete',{projectID,cardID:a.id,expectedVersion:a.version,recoverable:true})).status,200);
   let entries=(await trash()).body.entries;assert.equal(entries.length,1);let id=entries[0].id;
   assert.match(entries[0].title,/Disposable Note A/);
+  assert.deepEqual(entries[0].kinds,['notebookCard']);
+  assert.deepEqual(entries[0].projectIDs,[projectID]);
   assert.equal((await post('/notebook/cards/get',{projectID,cardID:a.id})).status,404);
   assert.deepEqual((await post('/notebook/cards/list',{projectID})).body.cards.map(card=>card.id),[b.id]);
   const inspected=await trash('inspect',id);assert.equal(inspected.status,200);assert.equal(inspected.body.entry.items[0].kind,'notebookCard');

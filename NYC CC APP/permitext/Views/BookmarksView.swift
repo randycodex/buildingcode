@@ -1854,7 +1854,7 @@ extension BookmarkedSection {
     }
 }
 
-private struct ProjectEditableSection<Content: View>: View {
+struct ProjectEditableSection<Content: View>: View {
     let title: String
     let accentColor: Color
     @ViewBuilder let content: (Binding<Bool>) -> Content
@@ -1870,7 +1870,81 @@ private struct ProjectEditableSection<Content: View>: View {
     }
 }
 
-private struct ProjectFactsView: View {
+struct ProjectFactsView: View {
+    @State private var fetchingProperty = false
+    @State private var propertyStatus = ""
+    @State private var pendingProperty: BackendProjectPropertyContext?
+    @State private var originalProperty: CodeFolder?
+    @State private var lookupSession: UUID?
+    @State private var changeLot = false
+
+    private func fetchProperty(_ original: CodeFolder, bbl: String?) async {
+        guard !fetchingProperty, !isEditing else { return }
+        let session = library.privateSessionID
+        fetchingProperty = true
+        propertyStatus = ""
+        defer { fetchingProperty = false }
+        do {
+            let property: BackendProjectPropertyContext
+            if let bbl { property = try await library.refreshProperty(address: original.address, bbl: bbl) }
+            else { property = try await library.projectPropertyContext(address: original.address) }
+            guard !Task.isCancelled, session == library.privateSessionID, folder == original, !isEditing else { return }
+            guard !property.structuredFacts.isEmpty, !property.isPartialImport else {
+                propertyStatus = "Incomplete property data. Saved facts were kept."
+                return
+            }
+            lookupSession = session
+            originalProperty = original
+            pendingProperty = property
+        } catch {
+            if session == library.privateSessionID { propertyStatus = "Unable to verify the lot. Saved facts were kept." }
+        }
+    }
+
+    private func applyProperty(_ property: BackendProjectPropertyContext) {
+        guard let session = lookupSession, let original = originalProperty, folder == original, !isEditing else {
+            propertyStatus = "Project changed. Look up the property again."
+            return
+        }
+        let manual = original.structuredFacts.filter { $0.source != "nyc-planning" || $0.status != "sourced" }
+        let facts = manual + property.structuredFacts.filter { incoming in !manual.contains { $0.key == incoming.key } }
+        let saved = library.updateProjectFacts(folderID: folderID, facts: facts, expectedClientID: original.clientID,
+                                               expectedFacts: original.structuredFacts, sessionID: session)
+        propertyStatus = saved ? "Property data updated." : "Project changed. Review the latest facts."
+    }
+
+    @ViewBuilder private var propertyControls: some View {
+        if let folder, !folder.address.isEmpty {
+            let bbl = folder.structuredFacts.first { $0.key == "bbl" }?.value
+            let date = folder.structuredFacts.filter { $0.source == "nyc-planning" }.compactMap { $0.updatedAt }.max()
+            if let bbl {
+                Text("BBL " + bbl + " · NYC Planning" + (date.map { " · " + $0.formatted(date: .abbreviated, time: .omitted) } ?? ""))
+                    .font(.footnote)
+                Text("Existing property. Review for proposed work.").font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Button(bbl == nil ? "Look up address" : "Refresh property data") { Task { await fetchProperty(folder, bbl: bbl) } }
+                if bbl != nil {
+                    Spacer()
+                    Menu { Button("Change matched lot") { changeLot = true } } label: { Image(systemName: "ellipsis.circle") }
+                        .accessibilityLabel("Property options")
+                }
+                if fetchingProperty { ProgressView() }
+            }.disabled(fetchingProperty)
+            .confirmationDialog("Look up the project address again?", isPresented: $changeLot, titleVisibility: .visible) {
+                Button("Look up address") { Task { await fetchProperty(folder, bbl: nil) } }
+            }
+            .alert("Review property data", isPresented: Binding(get: { pendingProperty != nil },
+                set: { if !$0 { pendingProperty = nil } }), presenting: pendingProperty) { property in
+                Button("Apply updates") { applyProperty(property) }
+                Button("Cancel", role: .cancel) {}
+            } message: { property in
+                Text([folder.address, property.normalizedAddress, "BBL " + property.bbl,
+                      "Replace imported data with this lot’s facts? Manual values are kept."].joined(separator: "\n"))
+            }
+            if !propertyStatus.isEmpty { Text(propertyStatus).font(.footnote) }
+        }
+    }
     let folderID: Int64
     @Binding var isEditing: Bool
 
@@ -1905,6 +1979,7 @@ private struct ProjectFactsView: View {
                 if isEditing {
                     LazyVStack(alignment: .leading, spacing: 0) { factsEditor }
                 } else {
+                    propertyControls
                     savedFacts
                 }
             }
@@ -2170,6 +2245,7 @@ struct ProjectView: View {
     @State private var selectedBookmarkRowIDs: Set<String> = []
     @State private var folderEditorTarget: ProjectFolderEditorTarget?
     @State private var pendingExport: BookmarkExportRequest?
+    @State private var latestCalculation: String?
     @State private var projectHubSnapshot: ProjectHubSnapshot?
     @State private var projectHubLoadTask: Task<Void, Never>?
     @State private var projectHubError: Error?
@@ -2248,6 +2324,12 @@ struct ProjectView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-folder-root")
+        .task(id: library.privateSessionID) {
+            latestCalculation = nil
+            guard let owner = library.privateRequestIdentity, let projectID = library.backendProjectID(for: folderID) else { return }
+            let drafts = try? await ProjectCalculatorDraft.localDrafts(accountID: owner.accountID, projectID: projectID)
+            if !Task.isCancelled && library.privateRequestIdentity == owner { latestCalculation = drafts?.first?.title }
+        }
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -2386,6 +2468,8 @@ struct ProjectView: View {
     private var projectReportSummary: some View {
         let reports = projectHubSnapshot?.reports ?? []
         VStack(alignment: .leading, spacing: 8) {
+            Text(reports.isEmpty ? "No saved versions. Create a report on the web." : "Saved versions · Create and edit reports on the web.")
+                .font(.footnote).foregroundStyle(.secondary)
             ForEach(reports) { report in
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(alignment: .firstTextBaseline) {
@@ -2717,14 +2801,30 @@ struct ProjectView: View {
         .tint(Color.appChrome)
     }
 
+    private func tileSummary(_ section: ProjectOverviewSection) -> String {
+        switch section {
+        case .context: return folder?.address.isEmpty == false ? folder?.address ?? "" : "No address"
+        case .zoning:
+            guard let lot = folder?.structuredFacts.first(where: { $0.key == "bbl" }) else { return "No matched lot" }
+            return "BBL " + lot.value + (lot.updatedAt.map { " · " + $0.formatted(date: .abbreviated, time: .omitted) } ?? "")
+        case .calculator: return latestCalculation ?? "No drafts on this iPhone"
+        case .reports:
+            guard let snapshot = projectHubSnapshot else { return isProjectHubLoading ? "Loading…" : "Version history" }
+            return snapshot.reports.max(by: { $0.createdAt < $1.createdAt }).map { "V\($0.reportVersion) · \($0.title)" } ?? "No saved versions"
+        }
+    }
+
     private func projectSectionLink(_ route: ProjectSectionRoute, compact: Bool) -> some View {
         let label = route.section.cardLabel
         let minimumHeight: CGFloat = dynamicTypeSize.isAccessibilitySize ? 140 : (compact ? 64 : 104)
-        let tile = HStack(spacing: 8) {
-            Image(systemName: label.systemImage)
+        let tile = VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
+                Image(systemName: label.systemImage)
                 .font(.body.weight(.medium))
                 .accessibilityHidden(true)
-            Text(label.title).font(.headline)
+                Text(label.title).font(.headline)
+            }
+            Text(tileSummary(route.section)).font(.caption).foregroundStyle(.secondary).lineLimit(compact ? 1 : 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(.primary)

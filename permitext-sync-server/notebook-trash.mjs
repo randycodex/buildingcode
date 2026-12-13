@@ -11,7 +11,8 @@ export function isNotebookTrashArtifact(artifact, now = new Date()) {
 
 export function notebookTrashSummary(artifact) {
   return {id: `notebook:${encodeURIComponent(artifact.envelope.id)}:${artifact.envelope.version}`,
-    title: artifact.payload.title || 'Untitled Note', description: 'Notebook note', count: 1,
+    title: artifact.payload.title || 'Untitled Note', description: 'Note', count: 1, kinds: ['notebookCard'],
+    projectIDs: [...new Set(artifact.payload._notebookTrash.links.map(link => link.projectID).filter(Boolean))],
     deletedAt: artifact.envelope.deletedAt, expiresAt: artifact.payload._notebookTrash.expiresAt};
 }
 

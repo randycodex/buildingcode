@@ -1989,11 +1989,30 @@ private struct NativeProjectSearchView: View {
         let notes: [ProjectNotebookCardSummary]
         let conversations: [ResearchConversationSummary]
         let evidence: [BookmarkedSection]
+        var records: [ProjectMatch] = []
+    }
+
+    private struct ProjectMatch: Identifiable, Hashable {
+        let section: ProjectOverviewSection
+        let key: String
+        let title: String
+        let text: String
+        var id: String { section.rawValue + ":" + key }
+    }
+
+    private struct VersionList {
+        let owner: NativePrivateRequestIdentity
+        let projectID: String
+        let generation: UInt
+        let date: Date
+        let reports: [ProjectReportSummary]
     }
 
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var requestedSearch: Request?
     @State private var results: Results?
+    @State private var openedRecord: ProjectMatch?
+    @State private var versions: VersionList?
     @State private var openedNote: ProjectNotebookCardSummary?
     @State private var openedEvidence: BookmarkedSection?
 
@@ -2020,6 +2039,18 @@ private struct NativeProjectSearchView: View {
                 if let status = currentResults?.status, !status.isEmpty {
                     Text(status).font(.footnote).foregroundStyle(.secondary)
                         .accessibilityIdentifier("project-search-status")
+                }
+                if let records = currentResults?.records, !records.isEmpty {
+                    ForEach(ProjectOverviewSection.allCases, id: \.self) { section in
+                        let matches = records.filter { $0.section == section }
+                        if !matches.isEmpty {
+                            Text(section == .reports ? "Report versions" : section.rawValue.capitalized)
+                                .font(.headline).accessibilityAddTraits(.isHeader)
+                            ForEach(matches.prefix(30)) { match in
+                                result(title: match.title, text: match.text) { openedRecord = match }
+                            }
+                        }
+                    }
                 }
                 if let notes = currentResults?.notes, !notes.isEmpty {
                     Text("Notes").font(.headline).accessibilityAddTraits(.isHeader)
@@ -2064,6 +2095,24 @@ private struct NativeProjectSearchView: View {
         .scrollIndicators(.hidden)
         .codeNavigationTopScrollEdge()
         .background(CodeAppBackdrop(accent: Color(uiColor: library.accentColor())).ignoresSafeArea())
+        .navigationDestination(item: $openedRecord) { match in
+            if library.activeBackendProjectID == projectID && library.hasProjectAccess {
+                switch match.section {
+                case .context:
+                    ProjectEditableSection(title: "Context", accentColor: .appChrome) { editing in
+                        ProjectContextView(folderID: project.id, isEditing: editing)
+                    }
+                case .zoning:
+                    ProjectEditableSection(title: "Zoning", accentColor: .appChrome) { editing in
+                        ProjectFactsView(folderID: project.id, isEditing: editing)
+                    }
+                case .calculator:
+                    ProjectCalculatorView(initialDraftID: match.key, folderID: project.id, accentColor: .appChrome)
+                case .reports:
+                    SearchReportPreview(projectID: projectID, reportID: match.key)
+                }
+            }
+        }
         .navigationDestination(item: $openedNote) { note in
             if library.activeBackendProjectID == projectID && library.hasProjectAccess {
                 ProjectSearchNotebookDestination(project: project, projectID: projectID, noteID: note.id)
@@ -2106,7 +2155,20 @@ private struct NativeProjectSearchView: View {
         async let notebook = request.searchNotes ? try? library.notebookCards(projectID: projectID) : nil
         async let assistant = request.searchAssistant ?
             try? library.searchProjectConversations(projectID: projectID, query: text) : nil
-        let (notebookPage, assistantPage) = await (notebook, assistant)
+        async let local = try? ProjectCalculatorDraft.localDrafts(accountID: request.owner.accountID, projectID: projectID)
+        let reports: [ProjectReportSummary]?
+        if let versions, versions.owner == request.owner, versions.projectID == projectID,
+           versions.generation == request.connectionGeneration, Date().timeIntervalSince(versions.date) < 60 {
+            reports = versions.reports
+        } else {
+            reports = try? await library.searchReportVersions(projectID: projectID)
+            guard isCurrent() else { return }
+            if let reports {
+                versions = VersionList(owner: request.owner, projectID: projectID, generation: request.connectionGeneration,
+                                       date: Date(), reports: reports)
+            }
+        }
+        let (notebookPage, assistantPage, drafts) = await (notebook, assistant, local)
         guard isCurrent() else { return }
         let notes = Array(PermitextReleaseSurfaceVisibility.visibleNotebookCards(notebookPage?.cards ?? []).lazy.filter {
             $0.archivedAt == nil && ($0.title.localizedCaseInsensitiveContains(text) ||
@@ -2117,12 +2179,37 @@ private struct NativeProjectSearchView: View {
                 ($0.searchSnippet != nil || $0.title.localizedCaseInsensitiveContains(text) ||
                  ($0.starterQuestion?.localizedCaseInsensitiveContains(text) ?? false))
         }.prefix(30))
+        var records = [ProjectMatch(section: .context, key: "context", title: project.name,
+                                    text: [project.address, project.description].joined(separator: " · "))]
+        records += project.structuredFacts.map {
+            ProjectMatch(section: .zoning, key: $0.id, title: $0.label, text: $0.value)
+        }
+        records += (drafts ?? []).map { draft in
+            let values = ["spaceFunction", "spaceLocation", "area", "factor", "seating", "customReason"].compactMap { draft.input[$0] }
+            return ProjectMatch(section: .calculator, key: draft.id, title: draft.title,
+                                text: (values + [draft.savedNote?.title ?? ""]).filter { !$0.isEmpty }.joined(separator: " · "))
+        }
+        records += (reports ?? []).map {
+            ProjectMatch(section: .reports, key: $0.id, title: "\($0.title) · V\($0.reportVersion)",
+                         text: $0.author.displayName + " · " + $0.reportDate)
+        }
+        records.removeAll { !$0.title.localizedCaseInsensitiveContains(text) && !$0.text.localizedCaseInsensitiveContains(text) }
         let unavailable = [request.searchNotes && notebookPage == nil ? "Notes" : nil,
-                           request.searchAssistant && assistantPage == nil ? "Assistant" : nil].compactMap { $0 }
-        let status = unavailable.isEmpty
-            ? (notes.isEmpty && conversations.isEmpty && evidence.isEmpty ? "No matches in this project." : "")
-            : "\(unavailable.joined(separator: " and ")) could not be searched."
-        results = Results(request: request, status: status, notes: notes, conversations: conversations, evidence: evidence)
+                           request.searchAssistant && assistantPage == nil ? "Assistant" : nil,
+                           drafts == nil ? "Calculations" : nil, reports == nil ? "Report versions" : nil].compactMap { $0 }
+        let categories = [request.searchNotes ? "Notes" : nil, request.searchAssistant ? "Assistant" : nil,
+                          "saved passages", "context", "zoning", "local calculations", "report versions"].compactMap { $0 }
+        var notices: [String] = []
+        if !unavailable.isEmpty { notices.append(unavailable.joined(separator: ", ") + " could not be searched.") }
+        else if notes.isEmpty && conversations.isEmpty && evidence.isEmpty && records.isEmpty {
+            notices.append("No matches in " + categories.joined(separator: ", ") + ".")
+        }
+        if [notes.count, conversations.count, evidence.count].contains(30) ||
+            Dictionary(grouping: records, by: \.section).values.contains(where: { $0.count > 30 }) {
+            notices.append("Showing up to 30 matches per category.")
+        }
+        results = Results(request: request, status: notices.joined(separator: " "), notes: notes,
+                          conversations: conversations, evidence: evidence, records: records)
     }
 
     private func evidenceText(_ item: BookmarkedSection) -> String {
@@ -2151,6 +2238,26 @@ private struct NativeProjectSearchView: View {
         let start = value.index(match, offsetBy: -48, limitedBy: value.startIndex) ?? value.startIndex
         let end = value.index(start, offsetBy: 200, limitedBy: value.endIndex) ?? value.endIndex
         return (start == value.startIndex ? "" : "…") + String(value[start..<end]) + (end == value.endIndex ? "" : "…")
+    }
+}
+
+private struct SearchReportPreview: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.dismiss) private var dismiss
+    let projectID: String
+    let reportID: String
+    @State private var url: URL?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let url { ProjectReportPDFPreviewSheet(fileURL: url) { dismiss() } }
+            else if failed { Text("This report PDF could not be opened.") }
+            else { ProgressView("Opening report…") }
+        }.task(id: reportID) {
+            do { url = try await library.projectReportPDF(manifestID: reportID, expectedProjectID: projectID) }
+            catch { failed = true }
+        }
     }
 }
 

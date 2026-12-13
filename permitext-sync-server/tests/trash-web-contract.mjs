@@ -109,7 +109,7 @@ entries[0]={...entries[0],title:'Fresh recovery copy'};
 await panel.__refreshSettingsTrash();
 entries[0]={...entries[0],description:'Project · 2 passage links'};
 await panel.__refreshSettingsTrash();
-assert.match(list.children[0].querySelector('p').textContent,/^2 passage links · Expires /,'Included link counts stay beside expiry without a redundant Project prefix.');
+assert.match(list.children[0].querySelector('p').textContent,/^Project · 2 passage links · Expires /,'Included link counts stay beside expiry with the project type.');
 holdInspection=true;
 const staleContents=list.children[0].querySelector('.settings-trash-contents');
 const pendingInspection=list.children[0].querySelector('.settings-trash-title').fire('click');
@@ -212,3 +212,34 @@ await panel.__refreshSettingsTrash();
 assert.equal(requests.length,beforeNoWorkspace,'No workspace never falls back to account-wide Trash.');
 assert.equal(list.children.length,0);
 console.log('Workspace Trash fencing passed: late responses, detached actions and no-workspace guard.');
+
+// The production controls start account-wide. Type changes reuse the same response.
+const scope = nodes[".trash-scope"] = new Element("select");
+scope.options = [{},{}]; scope.value = "all";
+const type = nodes[".trash-kind"] = new Element("select");
+const reset = nodes[".trash-reset"] = new Element("button");
+chosenWorkspace={id:"project-one"};
+const recoveryRows=[{id:"workspace",title:"Office",kinds:["project"],containsWorkspaces:true},
+  {id:"note",title:"Shared note",kinds:["notebookCard"],projectIDs:["one","two"]},
+  {id:"passage",title:"Evidence",kinds:["savedItem","projectSection"]}].map(row=>({...row,expiresAt:"2026-12-31"}));
+const catalogCalls=[];
+const catalogValues={...trashValues,currentContentSummary:()=>({projects:[]}),postResearch:async(path,body)=>{
+  catalogCalls.push(body);return {entries:body.projectID ? [] : recoveryRows};
+}};
+new Function(...Object.keys(catalogValues),'panel',between('function attachSettingsTrash(', 'async function clearSettingsBookmarks(')+';attachSettingsTrash(panel);')(...Object.values(catalogValues),panel);
+await panel.__refreshSettingsTrash();
+assert.equal(list.children.length,3);
+assert.equal(catalogCalls[0].projectID,null);
+nodes['.settings-trash'].openWorkspaces();
+assert.equal(list.children.length,1);
+assert.equal(list.querySelector('.settings-trash-title').textContent,'Office');
+type.value="notebookCard"; await type.fire("change");
+assert.equal(list.children.length,1);
+assert.equal(catalogCalls.length,1);
+type.value="";scope.value="project";await scope.fire("change");
+assert.equal(list.children.length,0);
+assert.equal(nodes[".settings-trash-status"].textContent,"No deleted items in this project.");
+assert.equal(reset.hidden,false);
+await reset.fire("click");
+assert.equal(list.children.length,3);
+assert.equal(catalogCalls.at(-1).projectID,null);

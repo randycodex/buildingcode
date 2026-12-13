@@ -48,7 +48,7 @@ function harness({ editing = false, inline = false, beforeSave, alwaysVisible = 
   const name = panel.querySelector(".project-name-input"), address = panel.querySelector(".project-address-input"), description = panel.querySelector(".project-description-input");
   const cancel = form.querySelectorAll("button").find(button => button.textContent === "Cancel");
   const save = form.querySelectorAll("button").find(button => button.textContent === "Save");
-  const propertyImport = form.querySelectorAll("button").find(button => button.textContent === "Import ZOLA property records (Optional)");
+  const propertyImport = form.querySelectorAll("button").find(button => button.textContent === "Look up address");
   if (!autoSave) {
     name.value = "Typed project"; address.value = "Synthetic address";
     if (description) description.value = "Typed description";

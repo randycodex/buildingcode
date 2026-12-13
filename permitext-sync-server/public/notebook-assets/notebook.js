@@ -51610,7 +51610,7 @@ function cQ({ editor: e, options: t }) {
 		onClick: () => x(y?.type === e ? "paragraph" : e)
 	}, n), D = [
 		["evidence", "Evidence"],
-		["research", "Assistant answer"],
+		["research", "Link to answer"],
 		["image", "Image"],
 		["template", "Finding template"]
 	].filter(([e]) => !t.insertItems || t.insertItems.includes(e)), O = (t, n, r, i, a = !1) => _.createElement(aJ, {

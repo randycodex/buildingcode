@@ -89,7 +89,7 @@ export function trashSummary(batch) {
     oneFolder ? (counts.collection ? 'Saved collection' : 'Project') : names.slice(0,2).join(', '),
     counts.projectSection ? label(counts.projectSection,'passage link') : ''
   ].filter(Boolean).join(' · ');
-  return {...summary, title, description, count:records.length, containsWorkspaces: folders.length > 0,
+  return {...summary, title, description, kinds:Object.keys(counts), count:records.length, containsWorkspaces: folders.length > 0,
     projectNames: folders.filter(item => item.record.folderType !== 'reference')
       .map(item => String(item.record.name || item.record.title || 'Project').replace(/\s+/g,' ').trim().slice(0,200)),
     projectIDs: [...new Set(records.flatMap(item => trashRecordProjectIDs(item, batch)))]};

@@ -471,7 +471,7 @@ function PermitextFormattingToolbar({ editor, options }) {
     onMouseDown: event => event.preventDefault(),
     onClick: () => setBlockType(first?.type === type ? "paragraph" : type)
   }, glyph);
-  const insertActions = [["evidence", "Evidence"], ["research", "Assistant answer"], ["image", "Image"], ["template", "Finding template"]]
+  const insertActions = [["evidence", "Evidence"], ["research", "Link to answer"], ["image", "Image"], ["template", "Finding template"]]
     .filter(([kind]) => !options.insertItems || options.insertItems.includes(kind));
   const formatMenu = (label, trigger, choices, apply, disabled = false) => React.createElement(Menu,
     {position:'bottom-start',offset:8,withinPortal:false,width:190,loop:true,returnFocus:false},

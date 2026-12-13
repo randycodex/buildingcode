@@ -31,7 +31,7 @@ for(let n=0;n<5;n++){
     postResearch:async(_path,body)=>{assert.equal(body.include,true);applied++;return saving.promise;},
     openResearchConversation:async(_id,{conversation})=>{await publishing.promise;loaded=conversation;}
   });
-  vm.runInContext(actual('function renderResearchProjectContext(','function researchEvidenceSplitRatio('),c);
+  vm.runInContext(actual('function renderResearchProjectContext(','function researchMessageCaptureBasis('),c);
   const makeView=()=>{
     const panel=new Element('article');panel.className='workspace-panel';panel.dataset.paneId='analysis';
     const view=createResearchV2View({conversation:{id:'chat',primaryProjectID:'project',sources:[source],messages:[]},initialDraft:'Keep my question',onDraft(){},

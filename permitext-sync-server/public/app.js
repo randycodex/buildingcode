@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-recovery-v2809";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-workspace-v2810";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -39,7 +39,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-recovery-v2809";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-workspace-v2810";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261212-notes-recovery-v2809";
+} from "./settings-copy.js?v=20261212-workspace-v2810";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261212-notes-recovery-v2809";
+} from "./offline-storage.js?v=20261212-workspace-v2810";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -392,7 +392,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261210-note-citations-v20";
+const notebookClientVersion = "20261212-note-links-v21";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -806,6 +806,7 @@ let notebookStylesPromise = null;
 const notebookMounts = new Map();
 const notebookCatalogs = createNotebookCatalogCache(() => syncProjectIdentity(activeWorkspaceRecord()?.projectID));
 const notebookCatalogRequests = new Map();
+const staleNoteLists = new WeakSet();
 let notebookIndexTitleScroll = null;
 let notebookNoteOpeningGeneration = 0;
 const notebookColumnRegistry = createNotebookMountRegistry(notebookMounts, {openCard: async (projectID, cardID) => {
@@ -3610,10 +3611,10 @@ function openNotebookListMenu(panel, anchor) {
     syncNotebookLanding();
     (enabled ? panel.querySelector('[role="checkbox"]') : anchor)?.focus({preventScroll:true});
   };
-  if (!selection.enabled) add('Refresh notes', () => ensureNotebookTabCatalog({refresh:true}));
+  if (!selection.enabled && staleNoteLists.has(notebookCatalogs.get(projectDetailKey(project)))) add('Retry loading notes', () => ensureNotebookTabCatalog({refresh:true}));
   if (!selection.enabled) add('Select notes', () => changeSelection(true), {disabled:!cards.length});
   const allSelected = cards.length > 0 && cards.every(card => selection.ids.has(card.id));
-  add(allSelected ? 'Deselect all' : 'Select all', () => changeSelection(true, !allSelected), {disabled:!cards.length});
+  if (selection.enabled) add(allSelected ? 'Deselect all' : 'Select all', () => changeSelection(true, !allSelected), {disabled:!cards.length});
   if (selection.enabled) {
     const divider = document.createElement('div');
     divider.className = 'column-menu-divider'; divider.setAttribute('role', 'separator'); menu.append(divider);
@@ -4009,6 +4010,7 @@ async function ensureNotebookTabCatalog({ refresh = false, strict = false } = {}
     if (!privateCacheFallbackAllowed(error)) throw error;
     const cached = await loadNotebookProjectSnapshot(identity.userID, projectID).catch(() => null);
     if (!cached?.cardPayload) throw error;
+    if (cached.cardPayload.cards) staleNoteLists.add(cached.cardPayload.cards);
     return cached.cardPayload;
   }).then(payload => {
     if (!current() || notebookCatalogs.get(projectID) !== previous ||
@@ -4016,6 +4018,7 @@ async function ensureNotebookTabCatalog({ refresh = false, strict = false } = {}
         projectDetailKey(workspaceProject()) !== projectID) return;
     notebookCatalogs.set(projectID, payload.cards || []); syncNotebookNoteTabs();
   }).catch(error => {
+    if (current() && previous) staleNoteLists.add(previous);
     if (strict) throw error;
     if (refresh && current() && previous) void showWebNotice('Notes could not be refreshed', error.message);
   }).finally(() => {
@@ -8388,7 +8391,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-recovery-v2809");
+  return import("/web/account-verification-assets/account-verification.js?v=20261212-workspace-v2810");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -19960,7 +19963,7 @@ function renderOccupantLoadCalculation(source, {anchor, conversationID = "", ans
       const requireAction = () => {if (!actionCurrent()) throw new Error("The view changed. Reopen this calculation before saving.");};
       if (!project) throw new Error("Create a Project before saving a calculation.");
       const destination = await chooseResearchNoteDestination(project, card, actionCurrent, {
-        message: "Choose a Note for this calculation."
+        message: [draft.spaceName || draft.spaceFunction || "Occupant load", sourceLabel].join(" · ")
       });
       if (!destination || !actionCurrent()) return null;
       const {resolved, section} = await loadSource(actionCurrent);
@@ -20016,7 +20019,11 @@ function renderOccupantLoadCalculation(source, {anchor, conversationID = "", ans
     }
   });
   const refresh = () => card.refreshDraftChoices?.(store.list(context));
-  const draftView = {card, context, projectID, identity, recordID: record.id, revision: record.revision, userID: identity.userID, refresh,
+  const draftView = {card, context, projectID, identity, choose: id => {
+      card.open = true;
+      card.scrollIntoView({block:"nearest", inline:"nearest"});
+      replaceDraftView(() => store.open(context, {}, id));
+    }, recordID: record.id, revision: record.revision, userID: identity.userID, refresh,
     reload: () => replaceDraftView(() => store.open(context)),
     adopt: next => {record = next; draftView.revision = next.revision;}};
   calculationDraftViews.add(draftView);
@@ -20034,7 +20041,10 @@ async function addReaderSelectionToNotebook(anchor, selection) {
   const current = () => isReaderSelectionCurrent(selection) && isCurrentAccountRequest(identity) &&
     hasCapability("notebook") && readerPrivateContentAllowed(selection.panel) &&
     researchProjectID(workspaceProject()) === projectID;
-  const destination = await chooseResearchNoteDestination(project, selection.panel, current);
+  const destination = await chooseResearchNoteDestination(project, selection.panel, current, {
+    message:selection.passages.map(({source, selectedText}) => [source.codePrefix, researchCodeEdition(source),
+      "§ " + source.sectionNumber, String(selectedText).slice(0, 180)].filter(Boolean).join(" · ")).join("\n")
+  });
   if (!destination || !current()) return;
   const sources = selection.passages.map(({source, selectedText}) => ({
     source, selectedText, comments: evidenceComments(detailNoteValueForTarget(source)).filter(comment => comment.trim())
@@ -22144,6 +22154,7 @@ function installProjectSearch(panel, paneID, searchInstance) {
   let generation = 0;
   let timer;
   let projectSearchRequest = null;
+  let reportCatalog;
   const collapsedGroups = new Set();
   const isSelected = () => !projectPane.hidden;
   const projectAvailable = () => isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID &&
@@ -22163,6 +22174,7 @@ function installProjectSearch(panel, paneID, searchInstance) {
     projectButton.setAttribute("aria-pressed", String(projectSelected));
     codes.setAttribute("aria-pressed", String(!projectSelected));
     const title = projectSelected ? "Search project" : "Search codes";
+    input.setAttribute("aria-label", title);
     input.placeholder = title;
     label.textContent = title;
     if (projectSelected) {
@@ -22244,6 +22256,61 @@ function installProjectSearch(panel, paneID, searchInstance) {
       open: item => openSavedItemInReader(item, paneID),
       heading: item => sectionTitleWithoutNumber(item) || "Saved passage", number: item => item.sectionNumber,
       preview: projectSearchEvidenceText });
+    const matches = values => values.some(value => String(value || "").toLowerCase().includes(query.toLowerCase()));
+    const context = [project.name, project.address, project.description].filter(Boolean);
+    sources.push({title:"Context", load:() => matches(context) ? [project] : [],
+      heading:item => item.name, preview:() => context.join(" · "), open:() => openProjectDetailsScreen("context")});
+    sources.push({title:"Zoning", load:() => projectStructuredFacts(project).filter(f => matches([f.label, f.value])),
+      heading:f => f.label || f.key, preview:f => f.value, open:() => openProjectDetailsScreen("facts")});
+    sources.push({title:"Calculations", load:() => projectCalculationStore().projectRecords(projectID)
+      .filter(record => calculationHasInput(record) && matches([...Object.values(record.input),record.savedNote?.title])),
+      heading:record => record.input.spaceName || record.input.spaceFunction || "Occupant load",
+      preview:record => [record.input.spaceFunction,record.input.spaceLocation,record.input.area,record.savedNote?.title].filter(Boolean).join(" · "),
+      open:async record => {
+        const findView = () => [...calculationDraftViews].find(v =>
+          v.card.isConnected && v.projectID === projectID && v.context === record.context);
+        const live = projectCalculationStore().get(record.id);
+        if (!live || live.context !== record.context) return false;
+        const contextParts = JSON.parse(live.context);
+        if (contextParts[0] !== projectID) return false;
+        if (contextParts[3] === "manual") await openCalculatorColumn();
+        if (!current()) return false;
+        const view = findView();
+        if (!view) {
+          // A calculation attached to an answer must keep its original source and edition.
+          const values = live.input;
+          const details = [values.spaceFunction, values.spaceLocation, values.area && values.area + " ft²",
+            values.factor && "Factor " + values.factor, values.seating, values.customReason, live.savedNote?.title];
+          await showWebNotice(values.spaceName || "Occupant load", [...details.filter(Boolean),
+            "Open the original answer or Reader section to edit this calculation."].join(" · "));
+          return true;
+        }
+        view.choose(record.id);
+        return true;
+      }});
+    sources.push({title:"Report versions", load:async () => {
+      const identity = captureAccountRequest();
+      const revision = initialProjectFoundationRevisions.get(projectID);
+      if (!reportCatalog || reportCatalog.projectID !== projectID || !isCurrentAccountRequest(reportCatalog.identity) ||
+          reportCatalog.revision !== revision || Date.now() - reportCatalog.time > 60000) {
+        const request = postResearch("/reports/history/list", {projectID});
+        reportCatalog = {projectID, identity, revision, time:Date.now(), request};
+        request.catch(() => { if (reportCatalog?.request === request) reportCatalog = null; });
+      }
+      const result = await reportCatalog.request;
+      requireCurrentAccountRequest(identity);
+      return result.reports.filter(report => report.projectID === projectID && matches([report.title, "V" + report.reportVersion, report.author?.displayName]));
+    }, heading:r => r.title + " · V" + r.reportVersion, preview:r => [r.author?.displayName, r.createdAt].filter(Boolean).join(" · "),
+      open:async report => {
+        if (!report.files?.length) {
+          await showWebNotice(report.title, "Version " + report.reportVersion + " · " + report.itemCount + " items · No saved PDF available.");
+          return true;
+        }
+        const packet = await readSavedProjectPDF(projectID, report);
+        if (!current()) return false;
+        showSavedProjectPDF(report, packet);
+        return true;
+      }});
     status.textContent = "Searching project…";
     const responses = await Promise.allSettled(sources.map(async source => {
       let timeout;
@@ -22279,7 +22346,7 @@ function installProjectSearch(panel, paneID, searchInstance) {
       const card = document.createElement("section");
       card.className = "search-family-card project-search-result-card";
       card.append(group);
-      countLabel.textContent = searchGroupCountText(items.length, false);
+      countLabel.textContent = searchGroupCountText(items.length, response.value.length > 30 || (source.title === "Assistant" && items.length === 30));
       countLabel.title = `${countLabel.textContent} ${items.length === 1 ? "match" : "matches"}`;
       group.addEventListener("toggle", () => {
         if (group.open) collapsedGroups.delete(source.title);
@@ -22307,7 +22374,7 @@ function installProjectSearch(panel, paneID, searchInstance) {
     });
     projectSearchRequest = {key, pending: false};
     status.textContent = unavailable.length ? `${unavailable.join(" and ")} could not be searched.`
-      : count === 0 ? "No matches in this project." : "";
+      : count === 0 ? "No matches in " + sources.map(source => source.title).join(", ") + "." : responses.some(r => r.status === "fulfilled" && r.value.length >= 30) ? "Showing up to 30 matches per category." : "";
   };
   const queryChanged = (composing = false) => {
     const query = input.value.trim().slice(0, 200);
@@ -29386,6 +29453,20 @@ function renderResearchProjectContext(container, conversation, {onUpdated = null
       } finally { finish(); }
     }
   };
+  if (section._projectContextOptions.available) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "rv2-text-action";
+    toggle.setAttribute("role", "switch");
+    toggle.setAttribute("aria-checked", String(enabled()));
+    toggle.setAttribute("aria-label", "Include project context and facts");
+    toggle.textContent = enabled() ? "Project context and facts · On" : "Project context and facts · Off";
+    toggle.addEventListener("click", () => {
+      void section._projectContextOptions.setEnabled(!enabled()).catch(error => presentWorkspaceIssue(error.message));
+    });
+    section.append(toggle);
+    section.hidden = false;
+  }
   container.append(section);
   return section;
 }
@@ -29427,7 +29508,7 @@ function rememberWorkingResearchNote(projectID, card, resume = null) {
 }
 
 function setResearchNoteActionLabel(button, note) {
-  const action = button.dataset.noteDestination === 'section' ? 'Add whole section to' : 'Add to';
+  const action = button.dataset.noteDestination === 'section' ? 'Add section to' : 'Add to';
   const label = `${action} ${note?.title || 'note'}`;
   button.setAttribute('aria-label', label);
   button.title = label;
@@ -29467,10 +29548,12 @@ async function chooseResearchNoteDestination(project, container, current, {messa
   if (!current()) return null;
   if (payload.access?.readOnly) throw new Error("This Project's Notes are read-only.");
   const cards = (payload.cards || []).filter(card => !card.deletedAt && !card.archivedAt);
-  const choices = cards.map(card => ({value:card.id, label:card.title || 'Untitled Note'}));
+  cards.sort((a,b) => Number(b.id === column?.cardID) - Number(a.id === column?.cardID) ||
+    String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  const choices = cards.map(card => ({value:card.id, label:(card.id === column?.cardID ? "Current · " : "") + (card.title || "Untitled Note")}));
   choices.push({value:'new', label:'New Note'});
-  const destination = await openWebWarning({title:'Add to note', message,
-    choiceLabel:'Destination Note', choices, confirmLabel:'Add to note', container});
+  const destination = await openWebWarning({title:'Add to Note', message:[project.name, message].filter(Boolean).join(' · '),
+    choiceLabel:'Destination Note', choices, confirmLabel:'Add to Note', container});
   if (!destination || !current()) return null;
   if (destination === 'new') return {kind:'new'};
   const card = cards.find(item => item.id === destination);
@@ -29573,7 +29656,7 @@ function renderResearchNotebookHandoff(conversation, message) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "rv2-text-action research-notebook-handoff";
-  button.textContent = "Add to Note";
+  button.textContent = "Add answer and source";
   const mutations = new Map();
   button.addEventListener("click", async () => {
     const identity = captureAccountRequest();
@@ -29586,7 +29669,7 @@ function renderResearchNotebookHandoff(conversation, message) {
     button.disabled = true;
     try {
       const destination = await chooseResearchNoteDestination(project, button.closest(".workspace-panel") || button.parentElement, current,
-        {offerChoices:true, message:"Choose a Note for this answer."});
+        {offerChoices:true, message:"Insert the formatted answer and a link to its source."});
       if (!destination || !current()) return;
       if (navigator.onLine === false) throw new Error("Reconnect to save this answer to Notes.");
 
@@ -32446,7 +32529,7 @@ async function renderProjectNotebook(project, options = {}) {
           const assistantGroup = document.createElement("details");
           assistantGroup.className = "notebook-insert-group";
           const summary = document.createElement("summary");
-          summary.textContent = "Assistant answer";
+          summary.textContent = "Link to answer";
           const empty = document.createElement("p");
           empty.className = "notebook-reference-empty";
           empty.textContent = "Assistant answers linked to this Project will appear here.";
@@ -36602,9 +36685,7 @@ function openWorkspaceManager() {
   panel.innerHTML = `<header class="workspace-manager-header"><h2>Workspaces</h2><button type="button" class="settings-secondary-button">Done</button></header>
     <section class="settings-card settings-data-card workspace-manager-body settings-account-column">
       <div class="settings-project-manager-content"></div>
-      <details class="settings-trash"><summary><span>Deleted workspaces</span><span class="settings-trash-toolbar"></span></summary>
-        <p class="settings-trash-help">Restore a workspace and its contents within 30 days.</p><p class="settings-trash-status" role="status"></p><div class="settings-trash-list"></div>
-      </details>
+      <button type="button" class="settings-secondary-button deleted-workspaces">Deleted workspaces</button>
     </section>`;
   document.body.append(panel);
   const host = panel.querySelector('.settings-project-manager-content');
@@ -36612,7 +36693,14 @@ function openWorkspaceManager() {
   panel.__refreshSettingsContent = refresh;
   panel.__refreshSettingsWorkspace = refresh;
   renderProjectManager(host, {onChange: async () => { refresh(); await panel.__refreshSettingsTrash?.(); }});
-  attachSettingsTrash(panel, {global: true, workspacesOnly: true});
+  panel.querySelector(".deleted-workspaces").addEventListener("click", async () => {
+    if (!isCurrentAccountRequest(identity)) return;
+    close();
+    selectedSettingsTab = "recovery";
+    await openWorkspaceMenu("settings");
+    if (!isCurrentAccountRequest(identity) || workspaceMenu?.tab !== "settings") return;
+    workspaceMenu.panels.settings.querySelector(".settings-trash")?.openWorkspaces?.();
+  });
   let binding;
   const contextCheck = setInterval(() => { if (!isCurrentAccountRequest(identity)) close(); }, 200);
   const close = () => { clearInterval(contextCheck); binding?.dispose(); panel.remove(); workspaceActionsButton?.focus({preventScroll: true}); };
@@ -36849,10 +36937,21 @@ function showProjectCreateSheet(panel, project = null, options = {}) {
   propertyLookupStatus.setAttribute("aria-live", "polite");
   const propertyImport = document.createElement("button");
   propertyImport.type = "button"; propertyImport.className = "ghost-button project-property-import";
-  propertyImport.textContent = "Import ZOLA property records (Optional)";
+  let savedLot = project?.structuredFacts?.find(fact => fact.key === "bbl")?.value;
+  let matchedAddress = String(identity?.address || "").trim();
+  const updateLookupAction = () => {
+    const matched = savedLot && addressInput.value.trim() === matchedAddress;
+    propertyImport.textContent = matched ? "Change matched lot" : "Look up address";
+    propertyImport.hidden = selectedFolderType !== "project" || (!autoSave && isEditing && addressInput.value.trim() === String(identity?.address || "").trim());
+  };
+  updateLookupAction();
   propertyImport.addEventListener("click", async () => {
     propertyImport.disabled = true;
     try {
+      const changing = savedLot && addressInput.value.trim() === matchedAddress;
+      if (changing && !await openWebWarning({title:"Change matched lot?", message:"Look up this address again and replace imported property facts for BBL " + savedLot + ". Manual values will be kept.", confirmLabel:"Change matched lot", container:sheet})) return;
+      if (!isCurrent()) return;
+      if (changing) resetPropertyLookup();
       const property = await lookupPropertyContext();
       if (autoSave && property) await saveAutomatic();
     } catch { /* Autosave keeps the draft and exposes Retry in the form. */ }
@@ -36986,6 +37085,7 @@ function showProjectCreateSheet(panel, project = null, options = {}) {
     saveButton.disabled = submitting || !nameInput.value.trim();
   });
   addressInput.addEventListener("input", () => {
+    updateLookupAction();
     if (addressInput.value.trim() !== propertyLookupAddress) {
       propertyLookupRequestID += 1;
       resetPropertyLookup();
@@ -37120,6 +37220,23 @@ function showProjectCreateSheet(panel, project = null, options = {}) {
           const snapshot = { ...desired };
           const property = propertyToSave();
           const addressChanged = snapshot.address !== saved.address;
+          if (addressChanged && savedLot) {
+            const approved = await openWebWarning({title:"Change matched lot?",
+              message:"Changing the project address clears the saved facts for BBL " + savedLot + ", including manual values. Documents in Notes are kept.",
+              confirmLabel:"Change address", container:sheet});
+            if (!isCurrent()) return;
+            if (!approved) {
+              if (desired.address === snapshot.address) {
+                desired.address = saved.address;
+                addressInput.value = saved.address;
+                propertyLookupRequestID++;
+                resetPropertyLookup();
+                updateLookupAction();
+              }
+              continue;
+            }
+            if (desired.address !== snapshot.address) continue;
+          }
           const factsChanged = addressChanged || Boolean(property);
           options.onSubmitting?.(true);
           try {
@@ -37127,9 +37244,12 @@ function showProjectCreateSheet(panel, project = null, options = {}) {
             if (!isCurrent()) return;
             const details = Object.fromEntries(Object.keys(saved).filter(key => snapshot[key] !== saved[key]).map(key => [key, snapshot[key]]));
             if (factsChanged) {
-              const existing = addressChanged ? [] : projectStructuredFacts(workspaceProject());
+              const prior = projectStructuredFacts(workspaceProject());
+              const newLot = property?.bbl && prior.some(fact => fact.key === "bbl" && fact.value !== property.bbl);
+              const protectedFact = fact => fact.source !== "nyc-planning" || fact.status === "confirmed";
+              const existing = addressChanged ? [] : newLot ? prior.filter(protectedFact) : prior;
               const imported = property?.structuredFacts || [];
-              const manualKeys = new Set(existing.filter(fact => fact.source !== "nyc-planning").map(fact => fact.key));
+              const manualKeys = new Set(existing.filter(protectedFact).map(fact => fact.key));
               const importedKeys = new Set(imported.map(fact => fact.key));
               details.structuredFacts = [...existing.filter(fact => manualKeys.has(fact.key) || !importedKeys.has(fact.key)), ...imported.filter(fact => !manualKeys.has(fact.key))];
             }
@@ -37139,6 +37259,11 @@ function showProjectCreateSheet(panel, project = null, options = {}) {
             if (!isCurrent()) return;
             saved = snapshot;
             if (property) savedProperty = property;
+            if (factsChanged) {
+              savedLot = details.structuredFacts.find(fact => fact.key === "bbl")?.value;
+              matchedAddress = snapshot.address;
+              updateLookupAction();
+            }
             saveStatus.hidden = true; retry.hidden = true;
             options.onSaved?.({ factsChanged });
           } finally {
@@ -37591,21 +37716,29 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
   };
   renderStructuredFacts();
   let refreshFacts = null;
+  let updateRefreshDate = () => {};
   if (!identity.sharedOnly) {
     refreshFacts = document.createElement("button");
     refreshFacts.type = "button";
     refreshFacts.className = "saved-project-refresh-facts";
     refreshFacts.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
-    refreshFacts.setAttribute("aria-label", "Refresh ZoLa data");
-    refreshFacts.title = "Refresh ZoLa data";
+    const refreshLabel = () => structuredFacts.some(f => f.key === "bbl" && f.value) ? "Refresh property data" : "Look up address";
+    refreshFacts.setAttribute("aria-label", refreshLabel());
+    refreshFacts.title = refreshLabel();
     const refreshHeading = factsOnly ? structuredBody.querySelector(".saved-project-structured-group-heading") : structuredHeading;
     refreshHeading.append(refreshFacts);
     const refreshedStatus = document.createElement("p");
     refreshedStatus.className = "project-refresh-status";
     refreshedStatus.setAttribute("role", "status");
-    const updateRefreshDate = () => {
+    updateRefreshDate = () => {
       const dates = structuredFacts.filter(f => f.source === "nyc-planning").map(f => f.updatedAt).filter(Boolean).sort();
-      refreshedStatus.textContent = dates.length ? `Last fetched ${new Date(dates.at(-1)).toLocaleString()}` : "";
+      const lot = structuredFacts.find(f => f.key === "bbl")?.value;
+      refreshFacts.hidden = factsOnly && !lot;
+      refreshFacts.title = refreshLabel();
+      refreshFacts.setAttribute("aria-label",refreshLabel());
+      const matched = structuredFacts.find(f => f.key === "address" && f.source === "nyc-planning")?.value;
+      refreshedStatus.textContent = [address.value && "Project · " + address.value, matched && "Matched lot · " + matched, lot && "BBL " + lot,
+        dates.length && "NYC Planning · Existing property · Review for proposed work", dates.length ? `Last fetched ${new Date(dates.at(-1)).toLocaleString()}` : ""].filter(Boolean).join(" · ");
     };
     structuredBody.prepend(refreshedStatus);
     updateRefreshDate();
@@ -37731,7 +37864,8 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
       } finally {
         refreshFacts.disabled = false;
         refreshFacts.removeAttribute("aria-busy");
-        refreshFacts.setAttribute("aria-label", "Refresh ZoLa data");
+        refreshFacts.setAttribute("aria-label", refreshLabel());
+        refreshFacts.title = refreshLabel();
       }
     });
   }
@@ -37793,10 +37927,9 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
         structuredFacts = migratedProjectStructuredFacts({ structuredFacts: projectStructuredFacts(next) });
         saved = { address: address.value, description: description.value, structuredFacts: projectStructuredFacts(next) };
         renderStructuredFacts();
+        updateRefreshDate();
         return true;
-      },
-      refreshZoLa: refreshFacts ? () => refreshFacts.click() : null,
-      isRefreshing: () => Boolean(refreshFacts?.disabled)
+      }
     };
   }
   container.append(factsSection, structuredSection);
@@ -38775,13 +38908,17 @@ async function prepareRecoverableDeletion() {
   requireCurrentAccountRequest(identity);
 }
 
-function attachSettingsTrash(panel, {global = false, workspacesOnly = false} = {}) {
+function attachSettingsTrash(panel) {
+  const scopePicker = panel.querySelector(".trash-scope");
+  const typePicker = panel.querySelector(".trash-kind");
+  const reset = panel.querySelector(".trash-reset");
+  const accountWide = () => scopePicker?.value === "all";
   const details = panel.querySelector(".settings-trash");
   const list = panel.querySelector(".settings-trash-list");
   const status = panel.querySelector(".settings-trash-status");
   const toolbar = panel.querySelector(".settings-trash-toolbar");
   const identity = captureAccountRequest();
-  const scopeID = () => global ? null : syncProjectIdentity(workspaceProject()?.clientID || workspaceProject()?.id, activeAccount()?.userID);
+  const scopeID = () => accountWide() ? null : syncProjectIdentity(workspaceProject()?.clientID || workspaceProject()?.id, activeAccount()?.userID);
   let scope = scopeID();
   const current = captured => isCurrentAccountRequest(identity) && captured === scopeID();
   let busy = false, selecting = false, refreshPending = false, entries = [];
@@ -38923,7 +39060,7 @@ function attachSettingsTrash(panel, {global = false, workspacesOnly = false} = {
           for (const item of detail.entry.items) {
             const row = document.createElement("li");
             const kind = item.kind === "project" ? (item.folderType === "reference" ? "Saved collection" : "Project")
-              : item.kind === "annotation" ? "Section note" : item.kind === "notebookCard" ? "Notebook note" : item.kind === "projectSection" ? "Project passage link" : "Saved passage";
+              : item.kind === "annotation" ? "Section note" : item.kind === "notebookCard" ? "Note" : item.kind === "projectSection" ? "Project passage link" : "Saved passage";
             const meta = document.createElement("p");
             meta.className = "settings-trash-item-meta";
             meta.textContent = [kind, item.codeLabel, item.editionLabel].filter(Boolean).join(" · ");
@@ -38955,7 +39092,10 @@ function attachSettingsTrash(panel, {global = false, workspacesOnly = false} = {
         if (!contents.hidden && !loaded) return loadContents();
       });
       const date = document.createElement("p");
-      const description = String(entry.description || "").replace(/^Project(?: · |$)/, "");
+      const parents = entry.projectIDs?.length ? (currentContentSummary().projects || [])
+        .filter(project => !project.deletedAt && project.name !== entry.title && entry.projectIDs.includes(syncProjectIdentity(project.clientID || project.id, identity.userID)))
+        .map(project => project.name) : [];
+      const description = [entry.description, ...new Set(parents)].filter(Boolean).join(" · ");
       date.textContent = [description, `Expires ${new Date(entry.expiresAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`].filter(Boolean).join(" · ");
       copy.append(title, date);
       const actions = document.createElement("div");
@@ -38970,12 +39110,55 @@ function attachSettingsTrash(panel, {global = false, workspacesOnly = false} = {
     if (selecting) list.append(bulkActions);
     syncSelection();
   };
+  let catalog = null;
+  function showEntries(records) {
+    catalog = records;
+    const type = typePicker?.value;
+    entries = records.filter(entry => !type || (type === "workspaces" ? entry.containsWorkspaces : entry.kinds?.includes(type)));
+    status.textContent = entries.length ? "" : type ? "No deleted items of this type." :
+      accountWide() ? "Trash is empty." : "No deleted items in this project.";
+    if (reset) reset.hidden = !!entries.length || (!type && accountWide());
+  }
+  function changeFilter() {
+    selecting = false;
+    selected.clear();
+    retainedRows.clear();
+    if (scope === scopeID() && catalog && !busy) {
+      showEntries(catalog);
+      render();
+    } else {
+      catalog = null;
+      return panel.__refreshSettingsTrash();
+    }
+  }
+  scopePicker?.addEventListener("change", changeFilter);
+  typePicker?.addEventListener("change", changeFilter);
+  reset?.addEventListener("click", () => {
+    scopePicker.value = "all";
+    typePicker.value = "";
+    return changeFilter();
+  });
+  details.openWorkspaces = () => {
+    scopePicker.value = "all";
+    typePicker.value = "workspaces";
+    if (details.open) changeFilter();
+    else details.open = true;
+    typePicker.focus();
+  };
   const update = async (action = "list", id, confirmation, expectedScope = scopeID()) => {
     if (busy || !isCurrentAccountRequest(identity)) return;
     if (!current(expectedScope)) return;
     const capturedScope = scopeID();
     if (scope !== capturedScope) { scope = capturedScope; entries = []; selected.clear(); selecting = false; retainedRows.clear(); }
-    if (!global && !capturedScope) { entries = []; status.textContent = ''; render(); return; }
+    if (!accountWide() && !capturedScope) {
+      entries = [];
+      if (reset) reset.hidden = false;
+      status.textContent = "Choose a project or view all Trash.";
+      render();
+      return;
+    }
+    if (reset) reset.hidden = true;
+    if (scopePicker) scopePicker.disabled = typePicker.disabled = true;
     const settingsScroller = details.closest?.(".settings-account-column");
     const settingsScrollTop = settingsScroller?.scrollTop;
     busy = true;
@@ -38995,8 +39178,7 @@ function attachSettingsTrash(panel, {global = false, workspacesOnly = false} = {
         if (action !== "list") changed = true;
       }
       if (!result) return;
-      entries = result.entries.filter(entry => !workspacesOnly || entry.containsWorkspaces);
-      status.textContent = entries.length ? "" : "Trash is empty.";
+      showEntries(result.entries);
       if (action !== "list") { selecting = false; selected.clear(); }
       if (action === "restore") {
         render();
@@ -39017,13 +39199,16 @@ function attachSettingsTrash(panel, {global = false, workspacesOnly = false} = {
         if (!isCurrentAccountRequest(identity)) return;
         const remaining = await postResearch("/content/trash", {action: "list", projectID: capturedScope}).catch(() => null);
         if (!current(capturedScope)) return;
-        if (remaining) { entries = remaining.entries.filter(entry => !workspacesOnly || entry.containsWorkspaces); render(); }
+        if (remaining) { showEntries(remaining.entries); render(); }
         panel.__refreshSettingsContent?.();
         if (action === "restore") panel.__refreshSettingsWorkspace?.();
       }
+      catalog = null;
       status.textContent = error.message || "Trash is unavailable. Please reconnect and retry.";
+      status.append(button("Retry", () => update()));
     } finally {
       busy = false;
+      if (scopePicker) scopePicker.disabled = typePicker.disabled = false;
       // A retry must not enable an unconfirmed permanent deletion.
       list.querySelectorAll("button, input").forEach(control => { if (!control.classList.contains("settings-trash-confirm-button")) control.disabled = false; });
       syncSelection();
@@ -39036,7 +39221,8 @@ function attachSettingsTrash(panel, {global = false, workspacesOnly = false} = {
   };
   syncSelection();
   panel.__refreshSettingsTrash = () => {
-    if (scope !== scopeID()) { scope = scopeID(); entries = []; selecting = false; selected.clear(); retainedRows.clear(); render(); }
+    if (scopePicker) scopePicker.options[1].disabled = !workspaceProject();
+    if (scope !== scopeID()) { catalog = null; scope = scopeID(); entries = []; selecting = false; selected.clear(); retainedRows.clear(); render(); }
     if (!details.open) return;
     if (busy) { refreshPending = true; return; }
     return update();
@@ -42619,7 +42805,7 @@ function openColumnGroupMenu(panel, anchor) {
   };
   if (pro && !isResultReader) {
     const expansion = columnExpansionController();
-    add(expansion.isExpanded(panel) ? 'Restore width' : 'Expand', () => {
+    add(expansion.isExpanded(panel) ? 'Restore width' : 'Widen column', () => {
       if (expansion.isExpanded(panel)) expansion.restore();
       else expansion.expand(panel);
     });
@@ -42631,28 +42817,11 @@ function openColumnGroupMenu(panel, anchor) {
   if (evidenceSelection && !evidenceSelection.hidden) add(
     evidenceSelection.getAttribute('aria-pressed') === 'true' ? 'Cancel selection' : 'Select saved evidence',
     () => evidenceSelection.click(), evidenceSelection.disabled);
-  const factEditor = panel.classList.contains("project-facts-panel") ? projectInformationMounts.get(panel.dataset.paneId) : null;
-  if (factEditor?.refreshZoLa) add("Refresh ZoLa data", factEditor.refreshZoLa, factEditor.isRefreshing());
   if (panel.classList.contains("search-panel")) add("New search column", () => void openNewSearchColumn());
   if (panel.classList.contains("research-list-panel")) add("New research column", () => void openNewResearchColumn());
-  const projectContext = panel.querySelector('.research-project-context')?._projectContextOptions;
-  if (projectContext?.available) {
-    separate();
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.setAttribute('role', 'menuitemcheckbox');
-    toggle.setAttribute('aria-label', 'Include Project context and facts');
-    toggle.setAttribute('aria-checked', String(projectContext.enabled()));
-    toggle.textContent = 'Include Project context and facts';
-    toggle.disabled = projectContext.pending();
-    toggle.addEventListener('click', () => {
-      close();
-      void projectContext.setEnabled(!projectContext.enabled()).catch(error => presentWorkspaceIssue(error.message));
-    });
-    menu.append(toggle);
-  }
   separate();
-  if (paneCanCollapse(panel.dataset.paneId) && !columnGroupIsCollapsed(group)) {
+  const headerToggle = panel.querySelector(':scope > header [data-collapse-title-bound="true"][role="button"][aria-expanded="true"]');
+  if (!headerToggle && paneCanCollapse(panel.dataset.paneId) && !columnGroupIsCollapsed(group)) {
     add(paneIsCollapsed(panel.dataset.paneId) ? 'Reopen column' : 'Collapse', () => {
       if (paneIsCollapsed(panel.dataset.paneId)) void revealWorkspacePane(panel.dataset.paneId, undefined, { focus: true });
       else setPaneCollapsed(panel, true, { focus: true });

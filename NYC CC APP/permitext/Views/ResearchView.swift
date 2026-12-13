@@ -1084,25 +1084,6 @@ private struct ResearchSessionView: View {
                 .accessibilityLabel("Project context: \(projectName(for: conversation.primaryProjectID))")
                 .accessibilityIdentifier("research-project-context-menu")
             }
-            if conversation.primaryProjectID != nil {
-                Toggle("Include project context and facts", isOn: Binding(
-                    get: { conversation.assistantScope?.projectContextMode != "excluded" },
-                    set: { include in
-                        Task { await setProjectContextIncluded(include, conversationID: conversation.id) }
-                    }
-                ))
-                .disabled(isLoadingConversation || isSending || isRefreshingSources || isConfirmingProjectContext)
-            }
-            Button("Rename", systemImage: "pencil") {
-                renameConversationID = conversation.id
-                draftTitle = library.displayedResearchTitle(id: conversation.id, summary: conversation.summary) ?? conversation.title
-                showingRename = true
-            }
-            .disabled(library.isRenamingResearchConversation(conversation.id))
-            Button("Delete", systemImage: "trash", role: .destructive) {
-                requestDeletion(id: conversation.id)
-            }
-            .disabled(deletingConversationID != nil)
         } label: {
             ToolbarActionIcon(systemImage: "ellipsis")
         }
@@ -1132,7 +1113,7 @@ private struct ResearchSessionView: View {
         HStack {
             researchHistoryBackButton
             Spacer(minLength: 0)
-            researchConversationMenu(conversation).codeLiquidGlassCircle()
+            if projectFolderID == nil { researchConversationMenu(conversation).codeLiquidGlassCircle() }
         }
         .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
         .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
@@ -1242,6 +1223,10 @@ private struct ResearchSessionView: View {
                                 Task { await pinConversation(id: item.id, isPinned: item.isPinned != true) }
                             }
                             .disabled(pendingHistoryPins[item.id] != nil || isSending)
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                requestDeletion(id: item.id)
+                            }
+                            .disabled(deletingConversationID != nil || isSending || isDeletingHistoryBatch)
                         } label: {
                             HistoryListOptionsIcon()
                         }
@@ -1400,6 +1385,17 @@ private struct ResearchSessionView: View {
     private var researchComposer: some View {
         let isGenerating = pendingQuestionAttempt != nil
         return VStack(alignment: .leading, spacing: 8) {
+            if let conversation = currentConversation, conversation.primaryProjectID != nil {
+                Toggle("Include project context and facts", isOn: Binding(
+                    get: { conversation.assistantScope?.projectContextMode != "excluded" },
+                    set: { include in
+                        Task { await setProjectContextIncluded(include, conversationID: conversation.id) }
+                    }
+                ))
+                .font(.footnote)
+                .controlSize(.small)
+                .disabled(isUpdatingProjectContext || isLoadingConversation || isSending || isRefreshingSources || isConfirmingProjectContext)
+            }
             if let composerBlockMessage {
                 Text(composerBlockMessage)
                     .font(.caption)
@@ -3378,7 +3374,7 @@ private struct ResearchAnswerView: View {
                              action: onReportProblem)
                     .accessibilityAddTraits(reportedProblem ? .isSelected : [])
                     .disabled(isSavingFeedback)
-                answerAction("Add to Notebook", systemImage: "note.text.badge.plus", action: onAddToNotebook)
+                answerAction("Add answer and source", systemImage: "note.text.badge.plus", action: onAddToNotebook)
                     .accessibilityIdentifier(notebookActionID)
             }
             .foregroundStyle(.secondary)

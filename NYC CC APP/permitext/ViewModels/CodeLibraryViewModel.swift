@@ -216,6 +216,7 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published private(set) var removedSavedPassages: [SavedPassageRemoval] = []
     @Published private(set) var savedRemovalUndoFailed = false
     @Published private(set) var projectBookmarksByFolderID: [Int64: [BookmarkedSection]] = [:]
+    @Published private(set) var recoveryEvidenceByFolderID: [Int64: RecoveryEvidence] = [:]
     @Published private(set) var projectEvidenceRecordCountByFolderID: [Int64: Int] = [:]
     @Published private(set) var exportState: BookmarkExportState = .idle
     @Published private(set) var folders: [CodeFolder] = []
@@ -3438,6 +3439,7 @@ final class CodeLibraryViewModel: ObservableObject {
         externallyLoadedBookmarksByCodeVersion.removeAll()
         projectBookmarksByFolderID = [:]
         projectEvidenceRecordCountByFolderID = [:]
+        recoveryEvidenceByFolderID = [:]
         guard let selectedVersion, let userContentRepository else {
             bookmarkedSectionIDs = []
             refreshFolders(scheduleProjectPresentation: false)
@@ -3581,6 +3583,7 @@ final class CodeLibraryViewModel: ObservableObject {
             folderMembership = [:]
             projectBookmarksByFolderID = [:]
             projectEvidenceRecordCountByFolderID = [:]
+            recoveryEvidenceByFolderID = [:]
             activeProjectID = nil
             return
         }
@@ -3639,6 +3642,7 @@ final class CodeLibraryViewModel: ObservableObject {
             folderMembership = [:]
             projectBookmarksByFolderID = [:]
             projectEvidenceRecordCountByFolderID = [:]
+            recoveryEvidenceByFolderID = [:]
             activeProjectID = nil
         }
     }
@@ -3695,6 +3699,9 @@ final class CodeLibraryViewModel: ObservableObject {
                 }
                 if self.projectBookmarksByFolderID != presentation.rowsByFolderID {
                     self.projectBookmarksByFolderID = presentation.rowsByFolderID
+                }
+                if self.recoveryEvidenceByFolderID != presentation.recoveryEvidence {
+                    self.recoveryEvidenceByFolderID = presentation.recoveryEvidence
                 }
                 if self.projectEvidenceRecordCountByFolderID != presentation.recordCountByFolderID {
                     self.projectEvidenceRecordCountByFolderID = presentation.recordCountByFolderID
@@ -3857,6 +3864,22 @@ final class CodeLibraryViewModel: ObservableObject {
         }
         return updateFolder(folder, name: folder.name, address: address,
                             description: folder.description, structuredFacts: facts, colorHex: folder.colorHex)
+    }
+
+    func searchReportVersions(projectID: String) async throws -> [ProjectReportSummary] {
+        let owner = privateRequestIdentity
+        guard activeBackendProjectID == projectID, hasProjectAccess, let signedInAccount,
+              let backend = accountBackendClient as? PermitextBackendClient else { throw ProjectHubLoadError.projectUnavailable }
+        let results = try await backend.savedReportVersions(account: signedInAccount, projectID: projectID)
+        guard owner == privateRequestIdentity, activeBackendProjectID == projectID else { throw CancellationError() }
+        return results
+    }
+
+    func refreshProperty(address: String, bbl: String) async throws -> BackendProjectPropertyContext {
+        guard let signedInAccount, let backend = accountBackendClient as? PermitextBackendClient else {
+            throw ProjectHubLoadError.signInRequired
+        }
+        return try await backend.refreshProperty(account: signedInAccount, address: address, bbl: bbl)
     }
 
     func projectPropertyContext(address: String) async throws -> BackendProjectPropertyContext {
@@ -6180,19 +6203,33 @@ final class CodeLibraryViewModel: ObservableObject {
         recordSyncActivity(returning: true)
     }
 
-    func refreshContentTrash() async {
+    func dismissTrashNotice() { contentTrashMessage = nil }
+
+    func inspectTrash(_ id: String, projectID: String?) async throws -> [ContentTrashItem] {
+        guard let account = signedInAccount, let backend = accountBackendClient as? PermitextBackendClient else {
+            throw PermitextBackendHTTPError.invalidResponse
+        }
+        let session = privateSessionID
+        let result = try await backend.contentTrash(account: account, action: "inspect", id: id, projectID: projectID)
+        guard session == privateSessionID, result.entry?.id == id, let items = result.entry?.items else {
+            throw PermitextBackendHTTPError.invalidResponse
+        }
+        return items
+    }
+
+    func refreshContentTrash(projectID: String? = nil) async {
         guard let account = signedInAccount, let backend = accountBackendClient as? PermitextBackendClient else {
             contentTrashMessage = "Sign in and connect to manage Trash."
             return
         }
         let session = privateSessionID
         do {
-            let result = try await backend.contentTrash(account: account)
-            guard session == privateSessionID else { return }
+            let result = try await backend.contentTrash(account: account, projectID: projectID)
+            guard !Task.isCancelled, session == privateSessionID else { return }
             contentTrashEntries = result.entries
             contentTrashMessage = nil
         } catch {
-            guard session == privateSessionID else { return }
+            guard !Task.isCancelled, session == privateSessionID else { return }
             contentTrashMessage = (error as? PermitextBackendHTTPError)?.statusCode == 404
                 ? "Trash will be available after the next per codes update. Saved-content deletion is paused."
                 : "Trash could not be reached. Check your connection and try again. Nothing was permanently deleted."
@@ -6224,7 +6261,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 contentTrashEntries = result.entries
             }
             contentTrashMessage = pendingUserContentSyncCount == 0 && userContentSyncConflicts.isEmpty
-                ? (requireTrash ? "Deleted projects are available in Trash." : "Saved content was permanently deleted.")
+                ? (requireTrash ? "Deleted items are available in Trash." : "Saved content was permanently deleted.")
                 : "Deletion is waiting to sync. Reconnect to finish."
         } catch {
             guard session == privateSessionID else { return }
@@ -6232,7 +6269,7 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    func updateContentTrash(action: String, id: String? = nil, confirmation: String? = nil) async {
+    func updateContentTrash(action: String, id: String? = nil, confirmation: String? = nil, projectID: String? = nil) async {
         guard !isContentTrashBusy, let account = signedInAccount,
               let backend = accountBackendClient as? PermitextBackendClient else { return }
         let session = privateSessionID
@@ -6245,7 +6282,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 contentTrashMessage = "Finish syncing or resolve conflicts before changing Trash."
                 return
             }
-            let result = try await backend.contentTrash(account: account, action: action, id: id, confirmation: confirmation)
+            let result = try await backend.contentTrash(account: account, action: action, id: id, confirmation: confirmation, projectID: projectID)
             guard session == privateSessionID else { return }
             contentTrashEntries = result.entries
             if action == "restore" {
@@ -8689,7 +8726,21 @@ struct ProjectPresentationSnapshot: Sendable {
     let catalog: [BundledCodeVersion]
 }
 
+struct RecoveryEvidence: Sendable, Equatable {
+    var passages = Set<String>()
+    var notes = Set<String>()
+
+    static func summary(_ folders: [CodeFolder], evidence: [Int64: RecoveryEvidence]) -> String {
+        guard folders.allSatisfy({ evidence[$0.id] != nil }) else { return "Evidence counts unavailable." }
+        let rows = folders.compactMap { evidence[$0.id] }
+        let passages = Set(rows.flatMap { $0.passages }).count
+        let notes = Set(rows.flatMap { $0.notes }).count
+        return "\(passages) saved \(passages == 1 ? "passage" : "passages") · \(notes) section \(notes == 1 ? "note" : "notes")"
+    }
+}
+
 struct ProjectPresentationResult: Sendable, Equatable {
+    let recoveryEvidence: [Int64: RecoveryEvidence]
     let rowsByFolderID: [Int64: [BookmarkedSection]]
     let recordCountByFolderID: [Int64: Int]
 }
@@ -8916,6 +8967,7 @@ actor ProjectPresentationBuilder {
     func build(_ snapshot: ProjectPresentationSnapshot) throws -> ProjectPresentationResult {
         var rowsByFolderID: [Int64: [BookmarkedSection]] = [:]
         var recordCountByFolderID: [Int64: Int] = [:]
+        var recoveryEvidence: [Int64: RecoveryEvidence] = [:]
         let catalogByCanonicalVersion = Dictionary(
             snapshot.catalog.map {
                 (UserContentSyncCodeVersion.server($0.codeVersion), $0)
@@ -8982,6 +9034,10 @@ actor ProjectPresentationBuilder {
 
             var seenRowIDs = Set<String>()
             let evidenceRecords = resolved.filter { seenRowIDs.insert($0.rowID).inserted }
+            recoveryEvidence[folder.id] = RecoveryEvidence(
+                passages: Set(evidenceRecords.filter(\.isBookmarked).map(\.rowID)),
+                notes: Set(evidenceRecords.filter { !$0.noteBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.map(\.rowID))
+            )
             recordCountByFolderID[folder.id] = evidenceRecords.count
             rowsByFolderID[folder.id] = ProjectEvidenceConsolidator.consolidated(evidenceRecords).map { row in
                 var row = row
@@ -8992,6 +9048,7 @@ actor ProjectPresentationBuilder {
         }
 
         return ProjectPresentationResult(
+            recoveryEvidence: recoveryEvidence,
             rowsByFolderID: rowsByFolderID,
             recordCountByFolderID: recordCountByFolderID
         )

@@ -1848,6 +1848,7 @@ struct BackendProjectFoundationRequest: Codable, Hashable, Sendable {
 struct BackendProjectPropertyLookupRequest: Codable, Hashable, Sendable {
     let auth: BackendAuthContext
     let address: String
+    var bbl: String? = nil
 }
 
 struct BackendProjectPropertyLookupSource: Codable, Hashable, Sendable {
@@ -2776,7 +2777,7 @@ struct BackendUserContentPushRequest: Codable, Hashable, Sendable {
     let batch: ServerUserContentBatch
     var syncSchemaVersion: Int = 2
     var clientCapabilities: [String] = PermitextCapabilityID.allCases.map(\.rawValue)
-    var projectTrashOnly: Bool? = true
+    var projectTrashOnly: Bool? = false
 }
 
 struct BackendUserContentRejection: Codable, Hashable, Sendable {
@@ -7148,8 +7149,31 @@ struct ContentTrashEntry: Codable, Identifiable, Equatable {
     let expiresAt: String
     let count: Int
     var projectNames: [String]? = nil
+    var projectIDs: [String]? = nil
+    var kinds: [String]? = nil
+    var description: String? = nil
+    var items: [ContentTrashItem]? = nil
+}
+struct ContentTrashItem: Codable, Equatable {
+    let kind: String
+    let name, folderType, codeLabel, editionLabel, sectionNumber, title, excerpt: String?
 }
 struct ContentTrashResponse: Decodable {
+    let entry: ContentTrashEntry?
+    enum Keys: String, CodingKey { case entry, entries, restoredCount, skippedCount }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: Keys.self)
+        entry = try values.decodeIfPresent(ContentTrashEntry.self, forKey: .entry)
+        if entry != nil {
+            entries = []
+            restoredCount = 0
+            skippedCount = 0
+        } else {
+            entries = try values.decode([ContentTrashEntry].self, forKey: .entries)
+            restoredCount = try values.decode(Int.self, forKey: .restoredCount)
+            skippedCount = try values.decode(Int.self, forKey: .skippedCount)
+        }
+    }
     let entries: [ContentTrashEntry]
     let restoredCount: Int
     let skippedCount: Int
@@ -7159,6 +7183,7 @@ struct ContentTrashRequest: Encodable {
     let action: String
     let id: String?
     let confirmation: String?
+    var projectID: String? = nil
 }
 protocol ContentTrashTransport {
     func contentTrash(_ request: ContentTrashRequest) async throws -> ContentTrashResponse

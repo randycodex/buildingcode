@@ -18820,6 +18820,9 @@ body.is-account-redirect-loading > :not(.account-redirect-loading) { visibility:
 .search-panel .result-heading { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* Keep routine cleanup separate from deliberate, recoverable content removal. */
+.trash-filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.trash-filters select { max-width:100%; padding:7px; font:inherit; font-size:14px; background:var(--surface); color:inherit; border:0; border-radius:8px; }
+.trash-filters [hidden] { display:none; }
 .settings-trash, .settings-delete-content { margin-top: 18px; }
 .settings-trash > summary, .settings-delete-content > summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
 .settings-trash p { font-size: 13px; line-height: 1.5; }
@@ -21839,3 +21842,13 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 .public-citation article p { white-space: pre-line; }
 .public-citation button { padding: .5rem .75rem; color: inherit; }
 .public-citation .workspace-context-menu { position: static; inset: auto; }
+
+[data-collapse-title-bound="true"][role="button"][aria-expanded="true"]::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-start: 9px;
+  border-inline-end: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-3px) rotate(45deg);
+}
+.rv2-composer .research-project-context:not([hidden]) {
+  display: flex; grid-column: 1 / -1; padding: 0; margin: 0; border: 0; background: transparent;
+}
+.rv2-composer .research-project-context button { padding: 6px 0; font-size: 12px; }

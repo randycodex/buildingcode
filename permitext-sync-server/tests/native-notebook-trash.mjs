@@ -13,17 +13,37 @@ for (const method of ['deleteSelectedNotes','deleteCard']) {
   const path = notes.slice(start,notes.indexOf('\n    }',start));
   assert.match(path,/notebookTrashIsSafe[\s\S]+library\.deleteNotebookCard[\s\S]+expectedVersion:[\s\S]+recoverable: true/);
 }
-assert.match(settings,/id\.hasPrefix\("notebook:"\)/);
-assert.match(settings,/ForEach\(noteEntries\)[\s\S]+updateContentTrash\(action: "restore", id: entry.id\)/);
+assert.match(settings,/"notebookCard": "Notes"/);
+assert.match(settings,/entry.kinds.*contains/);
+assert.doesNotMatch(settings,/clearProjects|Delete All Notes/);
+assert.match(settings,/ForEach\(visibleEntries\)/);
+assert.match(settings,/updateContentTrash\(action: "restore", id: entry.id, projectID: projectID\)/);
 assert.match(library,/if id\?\.hasPrefix\("notebook:"\) == true, result\.restoredCount == 1 \{\s+notebookReconnectRevision &\+= 1[\s\S]*?return\s+\}\s+await pullRemoteUserContentIfPossible/);
 assert.match(notes,/onChange\(of: library\.notebookReconnectRevision\)[\s\S]*?loadCards\(forceNetwork: true\)/);
 if (process.platform === 'darwin') {
   const dir = await mkdtemp(join(tmpdir(),'pc-trash-'));
   try {
+    const models = await readFile(new URL('../../NYC CC APP/permitext/Models/CodeModels.swift',import.meta.url),'utf8');
+    assert.match(models,/var projectTrashOnly: Bool\? = false/);
+    const recovery = models.slice(models.indexOf("struct ContentTrashEntry:"), models.indexOf("struct ContentTrashRequest:"));
+    const summary = library.slice(library.indexOf("struct RecoveryEvidence:"),library.indexOf("struct ProjectPresentationResult:"));
     const start = notes.indexOf('private func notebookTrashIsSafe(');
     const policy = notes.slice(start,notes.indexOf('\n}',start)+2);
     const file = join(dir,'main.swift');
     await writeFile(file,`
+import Foundation
+${recovery}
+struct CodeFolder { let id: Int64 }
+${summary}
+let first = RecoveryEvidence(passages:["one","two"],notes:["note"])
+let second = RecoveryEvidence(passages:["two"],notes:["note"])
+precondition(RecoveryEvidence.summary([CodeFolder(id:1),CodeFolder(id:2)],evidence:[1:first,2:second]) == "2 saved passages · 1 section note")
+let decoder = JSONDecoder()
+let preview = try decoder.decode(ContentTrashResponse.self,from: Data(#"{"entry":{"id":"a","title":"Office","count":1,"deletedAt":"x","expiresAt":"y","kinds":["annotation"],"items":[{"kind":"annotation","excerpt":"text"}]}}"#.utf8))
+precondition(preview.entry?.items?.first?.excerpt == "text" && preview.entry?.kinds == ["annotation"])
+let list = try decoder.decode(ContentTrashResponse.self,from:Data(#"{"entries":[],"restoredCount":1,"skippedCount":0}"#.utf8))
+precondition(list.entry == nil && list.restoredCount == 1)
+precondition((try? decoder.decode(ContentTrashResponse.self,from:Data("{}".utf8))) == nil)
 struct NativeNotebookDraft { let cardID: String?; let hasUnsynchronizedChanges: Bool }
 struct Entry { let value: NativeNotebookDraft }
 struct ProjectHubOfflineCache {

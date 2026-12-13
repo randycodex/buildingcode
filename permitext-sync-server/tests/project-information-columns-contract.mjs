@@ -309,14 +309,18 @@ assert.deepEqual(patches[0], { description: "Changed context" });
 assert.deepEqual(Object.keys(patches[1]).sort(), ["structuredFactKeys", "structuredFacts"]);
 assert.deepEqual(patches[1].structuredFactKeys, ["occupancy"]);
 assert.equal(patches[1].structuredFacts[0].value, "R-2");
-assert.equal(typeof factsEditor.refreshZoLa, "function");
-assert.equal(factsEditor.isRefreshing(), false);
+assert.equal(factsEditor.refreshZoLa,undefined,"Column menu has no second property refresh command.");
+const propertyButton=find(factsRoot,node=>node.className==="saved-project-refresh-facts");
+assert.equal(propertyButton.hidden,true,"Initial address lookup belongs to Context.");
 assert.equal(factsEditor.refresh({ ...alpha, address: "Updated address", structuredFacts: [
+  {key:"bbl",label:"BBL",value:"1000010001",status:"sourced",source:"nyc-planning"},
   { key: "occupancy", label: "Occupancy", value: "R-2", status: "stated" },
   { key: "building-height", label: "Building Height", value: "85", status: "stated", source: "manual" },
   { key: "zoning-districts", label: "Zoning Districts", value: "R7A", status: "unknown" }
 ] }), true, "Identity address changes refresh Facts in place.");
 assert.equal(addressDisplay(factsRoot).textContent, "Updated address");
+assert.equal(propertyButton.hidden,false);
+assert.equal(propertyButton.title,"Refresh property data");
 for (const [key, value] of [["occupancy", "R-2"], ["building-height", "85"]]) {
   const row = find(factsRoot, node => node.dataset.factKey === key);
   assert.equal(find(row, node => node.tag === "textarea").value, value);

@@ -12,6 +12,6 @@ for (const project of [null, {id:'p',sharedRole:'viewer'}, {id:'p'}]) {
  });
  vm.runInContext(code,c);
  const action=c.renderResearchNotebookHandoff({id:'conversation'},{id:'answer',answer:{}});
- assert.equal(action?.textContent,project && project.sharedRole !== 'viewer' ? 'Add to Note' : undefined);
+ assert.equal(action?.textContent,project && project.sharedRole !== 'viewer' ? 'Add answer and source' : undefined);
 }
 console.log('Assistant answers offer the Note handoff in writable Projects only.');

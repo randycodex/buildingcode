@@ -123,7 +123,9 @@ console.log('Search expansion passed: collapsed defaults, manual expansion acros
   const opened=[];
   let codesSearches=0, projectSearches=0, assistantUnavailable=false;
   let pendingAssistant;
-  const project={id:'qa'};
+  const project={id:'qa',name:'Egress project'};
+  const calcContext=JSON.stringify(["qa","2152","2022","manual"]);
+  let historyReads=0;
   const instance={query:''};
   const open=(choice,id)=>{opened.push([choice,id]);return true;};
   const context=vm.createContext({document, textNode:text=>Object.assign(document.createElement('text'),{textContent:text}), setTimeout,clearTimeout,notebookCatalogs:new Map(),syncNotebookNoteTabs(){},
@@ -137,7 +139,15 @@ console.log('Search expansion passed: collapsed defaults, manual expansion acros
     },
     loadInitialNotebookCardList:async()=>({projectID:'qa',cards:[{id:'note',title:'Egress note',plainText:'Check egress width.'},
       {id:'archived',title:'Egress archive',archivedAt:'2026-01-01'}]}),
-    postResearch:async()=>{
+    requireCurrentAccountRequest(){},
+    projectStructuredFacts:()=>[{label:"Egress zone",value:"A"}],
+    openProjectDetailsScreen:kind=>open("Project",kind),
+    calculationHasInput:()=>true,projectCalculationStore:()=>({projectRecords:()=>[{id:"calc",context:calcContext,input:{spaceName:"Egress area"}}],get:()=>({context:calcContext})}),
+    openCalculatorColumn:async()=>{},calculationDraftViews:new Set([{card:{isConnected:true},projectID:"qa",context:calcContext,choose:id=>open("Calculator",id)}]),
+    readSavedProjectPDF:async()=>({}),showSavedProjectPDF:report=>open("Report",report.id),
+    postResearch:async path=>{
+      if(path === "/reports/history/list"){historyReads++;return {reports:[{id:"v1",title:"Egress report",projectID:"qa",reportVersion:1,files:[{}]},
+        {id:"other",title:"Egress",projectID:"foreign"}]};}
       projectSearches++;
       if(assistantUnavailable) throw new Error('Assistant unavailable');
       if(pendingAssistant) await pendingAssistant;
@@ -163,14 +173,14 @@ console.log('Search expansion passed: collapsed defaults, manual expansion acros
   await pending;
   assert.equal(context.notebookCatalogs.get("qa")[0].id,"note","Search refreshes the Notes list");
   const cards=nodes.results.querySelectorAll('.project-search-result-card');
-  assert.deepEqual(cards.map(card=>card.querySelector('.search-chapter-title').textContent),['Notes','Assistant','Saved passages']);
+  assert.deepEqual(cards.map(card=>card.querySelector('.search-chapter-title').textContent),['Notes','Assistant','Saved passages','Context','Zoning','Calculations','Report versions']);
   cards.forEach((card,index)=>{
     assert.equal(card.querySelector('.search-chapter-count').textContent,'1');
     assert.equal(card.querySelector('.result-ordinal').textContent,`${index+1}.`);
     assert.ok(card.querySelector('mark'), 'Each source highlights the matching text.');
   });
   for(const card of cards) await card.querySelector('.result-row-main').handlers.click[0]();
-  assert.deepEqual(opened,[['Notes','note'],['Assistant','chat'],['Saved passages','passage']]);
+  assert.deepEqual(opened,[['Notes','note'],['Assistant','chat'],['Saved passages','passage'],['Project','context'],['Project','facts'],['Calculator','calc'],['Report','v1']]);
   const notes=cards[0].querySelector('details');
   notes.open=false;
   notes.dispatch('toggle');
@@ -188,6 +198,7 @@ console.log('Search expansion passed: collapsed defaults, manual expansion acros
   assert.equal(nodes.results.querySelector('details').open,false,'Refreshing preserves a manually collapsed group.');
   nodes.codes.dispatch('click');
   nodes.project.dispatch('click');
+  assert.equal(historyReads,1,'Changing scopes and retrying Assistant reuse the project report catalog.');
   assert.equal(projectSearches,2,'A partial failure retains usable results until an explicit refresh or query change.');
 
   assistantUnavailable=false;

@@ -226,7 +226,7 @@ console.log('Notebook date groups passed: Assistant buckets, latest edit dates, 
 
 const catalog = vm.createContext({
   ...context, workspacePrivatePresentationAllowed:()=>true,hasCapability:()=>true,
-  notebookCatalogRequests:new Map(),notebookCatalogs:new Map([['project',[{id:'old'}]]]),
+  staleNoteLists:new WeakSet(),notebookCatalogRequests:new Map(),notebookCatalogs:new Map([['project',[{id:'old'}]]]),
   loadInitialNotebookCardList:async()=>{throw new Error('offline')},
   syncNotebookLanding(){},syncNotebookNoteTabs(){},showWebNotice(){}
 });

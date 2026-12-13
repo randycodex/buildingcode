@@ -82,6 +82,9 @@ struct FolderEditorSheet: View {
     @State private var description: String = ""
     @State private var colorHex: String = CodeFolder.defaultColorHex
     @State private var showsDeleteConfirm = false
+    @State private var deletionError: String?
+    @State private var confirmedAddress: String?
+    @State private var showLotChange = false
     @State private var isSaving = false
     @State private var propertyLookupStatus = ""
     @State private var propertyLookupSucceeded = false
@@ -174,15 +177,18 @@ struct FolderEditorSheet: View {
                         Button(role: .destructive) {
                             showsDeleteConfirm = true
                         } label: {
-                            Label("Delete \(folderType == .project ? "project" : "reference")", systemImage: "trash")
+                            Label("Move \(folderType == .project ? "project" : "collection") to Trash", systemImage: "trash")
                         }
                     } footer: {
-                        Text("Saved sections in this folder keep their saved records.")
+                        if let deletionError { Text(deletionError) }
+                        else if let existing {
+                            Text(RecoveryEvidence.summary([existing], evidence: library.recoveryEvidenceByFolderID))
+                        }
                     }
                 }
             }
             .disabled(isSaving)
-            .navigationTitle(isEditing ? "Edit \(folderType.rawValue)" : "New \(folderType.rawValue)")
+            .navigationTitle((isEditing ? "Edit " : "New ") + (folderType == .project ? "project" : "saved collection"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -196,20 +202,43 @@ struct FolderEditorSheet: View {
                     .fontWeight(.semibold)
                 }
             }
+            .interactiveDismissDisabled(isSaving)
+            .alert("Change matched lot?", isPresented: $showLotChange) {
+                Button("Change matched lot") {
+                    confirmedAddress = address.trimmingCharacters(in: .whitespacesAndNewlines)
+                    Task { await save() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Changing the address replaces the previous lot’s imported facts. Review the new address and property match before saving.")
+            }
             .confirmationDialog(
-                existing?.folderType == .project ? "Move this project to Trash?" : "Delete this saved collection?",
+                existing?.folderType == .project ? "Move this project to Trash?" : "Move this saved collection to Trash?",
                 isPresented: $showsDeleteConfirm,
                 titleVisibility: .visible
             ) {
-                Button(existing?.folderType == .project ? "Move to Trash" : "Delete Permanently", role: .destructive) {
-                    onDelete()
-                    dismiss()
+                Button("Move to Trash", role: .destructive) {
+                    guard let existing, !isSaving else { return }
+                    isSaving = true
+                    Task {
+                        defer { isSaving = false }
+                        await library.performRecoverableSettingsDeletion {
+                            guard library.folder(id: existing.id)?.clientID == existing.clientID else { return }
+                            onDelete()
+                        }
+                        if library.folder(id: existing.id) == nil {
+                            library.dismissTrashNotice()
+                            dismiss()
+                        } else {
+                            deletionError = library.contentTrashMessage ?? "The item could not be moved. Try again."
+                        }
+                    }
                 }
                 Button("Cancel", role: .cancel) { }
             } message: {
                 Text(existing?.folderType == .project
-                     ? "You can restore this project and its contents within 30 days."
-                     : "This permanently removes the collection.")
+                     ? "Unshared project evidence moves with this project. Documents in Notes are kept. Restore within 30 days."
+                     : "You can restore this collection within 30 days.")
             }
             .onAppear {
                 if let existing {
@@ -307,7 +336,12 @@ struct FolderEditorSheet: View {
         if !partialResultWasVisible && property?.isPartialImport == true { return }
         let addressChanged = enteredAddress != (existing?.address.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
         let existingFacts = existing?.structuredFacts ?? []
-        let retainedFacts = addressChanged ? existingFacts.filter { $0.source != "nyc-planning" } : existingFacts
+        if addressChanged, existingFacts.contains(where: { $0.key == "bbl" && $0.value != property?.bbl }),
+           confirmedAddress != enteredAddress {
+            showLotChange = true
+            return
+        }
+        let retainedFacts = addressChanged ? existingFacts.filter { $0.source != "nyc-planning" || $0.status == "confirmed" } : existingFacts
         let retainedKeys = Set(retainedFacts.map(\.key))
         let savedFacts = retainedFacts + (property?.structuredFacts ?? []).filter { !retainedKeys.contains($0.key) }
         let savedDescription = folderType == .project

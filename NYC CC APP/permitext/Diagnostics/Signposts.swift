@@ -430,6 +430,20 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         )
     }
 
+    func savedReportVersions(account: SignedInAccount, projectID: String) async throws -> [ProjectReportSummary] {
+        let page = try await transport.projectReportHistory(BackendProjectReportHistoryRequest(
+            auth: authContext(for: account), projectID: projectID))
+        guard page.projectID == projectID else { throw PermitextBackendHTTPError.invalidResponse }
+        return page.reports.filter { $0.projectID == projectID }
+    }
+
+    func refreshProperty(account: SignedInAccount, address: String, bbl: String) async throws -> BackendProjectPropertyContext {
+        let property = try await transport.projectPropertyLookup(BackendProjectPropertyLookupRequest(
+            auth: authContext(for: account), address: address, bbl: bbl)).property
+        guard property.bbl == bbl else { throw PermitextBackendHTTPError.invalidResponse }
+        return property
+    }
+
     func projectPropertyContext(account: SignedInAccount, address: String) async throws -> BackendProjectPropertyContext {
         try await transport.projectPropertyLookup(
             BackendProjectPropertyLookupRequest(
@@ -881,11 +895,11 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         )
     }
 
-    func contentTrash(account: SignedInAccount, action: String = "list", id: String? = nil, confirmation: String? = nil) async throws -> ContentTrashResponse {
+    func contentTrash(account: SignedInAccount, action: String = "list", id: String? = nil, confirmation: String? = nil, projectID: String? = nil) async throws -> ContentTrashResponse {
         guard let recovery = transport as? ContentTrashTransport else {
             throw PermitextBackendHTTPError.invalidResponse
         }
-        return try await recovery.contentTrash(ContentTrashRequest(auth: authContext(for: account), action: action, id: id, confirmation: confirmation))
+        return try await recovery.contentTrash(ContentTrashRequest(auth: authContext(for: account), action: action, id: id, confirmation: confirmation, projectID: projectID))
     }
 
     private func authContext(for account: SignedInAccount) -> BackendAuthContext {

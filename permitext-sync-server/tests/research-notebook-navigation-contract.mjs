@@ -62,7 +62,7 @@ for (const mode of ['new', 'existing', 'leave-dialog', 'leave-save', 'retry']) {
     ].join('\n\n'), citations:[{codePrefix:'BC',sectionNumber:'101.1'}]}}
   );
   assert.equal(action.tag, 'button', 'Only the Note action is rendered');
-  assert.equal(action.textContent, 'Add to Note');
+  assert.equal(action.textContent, 'Add answer and source');
   const click = action.click();
   if (mode.startsWith('leave-')) {
     await tick();

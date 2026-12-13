@@ -74,7 +74,27 @@ struct ProjectCalculatorNote: Decodable, Identifiable, Sendable {
     }
 }
 
+extension ProjectCalculatorDraft {
+    private struct Archive: Decodable { let records: [ProjectCalculatorDraft] }
+
+    static func localDrafts(accountID: String, projectID: String) async throws -> [ProjectCalculatorDraft] {
+        try await Task.detached(priority: .utility) {
+            guard let raw = try ProjectHubOfflineCache().load(String.self, accountID: accountID,
+                projectID: projectID, scope: ProjectCalculatorView.draftScope)?.value else { return [] }
+            let archive = try JSONDecoder().decode(Archive.self, from: Data(raw.utf8))
+            return archive.records.filter { item in
+                guard let context = try? JSONDecoder().decode([String].self, from: Data(item.context.utf8)),
+                      context.first == projectID else { return false }
+                return item.savedNote != nil || item.input["factorMode"] == "custom" ||
+                    ["spaceName", "spaceFunction", "area", "factor", "spaceLocation", "seating", "customReason"]
+                    .contains { !(item.input[$0] ?? "").isEmpty }
+            }.sorted { $0.updatedAt > $1.updatedAt }
+        }.value
+    }
+}
+
 struct ProjectCalculatorView: View {
+    var initialDraftID: String? = nil
     let folderID: Int64
     let accentColor: Color
     @EnvironmentObject private var library: CodeLibraryViewModel
@@ -84,7 +104,7 @@ struct ProjectCalculatorView: View {
     @State private var noteRequest: ProjectCalculatorNote?
     @State private var noteReply: CheckedContinuation<ProjectCalculatorDraft.SavedNote?, Error>?
 
-    private static let draftScope = "native-occupant-load-drafts"
+    nonisolated static let draftScope = "native-occupant-load-drafts"
     private let cache = ProjectHubOfflineCache()
 
     var body: some View {
@@ -167,7 +187,7 @@ struct ProjectCalculatorView: View {
             guard !Task.isCancelled, library.privateSessionID == sessionID,
                   library.folder(id: folderID)?.clientID == folder.clientID else { return }
             let engine = try ProjectCalculatorEngine(source: source, projectID: projectKey, drafts: drafts)
-            let initialState = try engine.open()
+            let initialState = try engine.open(initialDraftID)
             page = CalculatorPage(sessionID: sessionID, accountID: accountID, projectID: projectKey,
                 folderID: folder.clientID, source: source, engine: engine, initialState: initialState,
                 storedDrafts: drafts, canSave: canSave)
@@ -217,21 +237,24 @@ private struct CalculatorNotePicker: View {
     @State private var loadError: String?
     @State private var saveError: String?
     @State private var pendingDestination: String?
+    @State private var selectedNoteID = ""
+    private var preferenceKey: String { "research.destination.\(library.privateRequestIdentity?.accountID ?? "").\(projectID)" }
 
     var body: some View {
         NavigationStack {
             List {
                 if let cards {
-                    Button("New Note", systemImage: "square.and.pencil") { choose(nil) }
-                        .accessibilityIdentifier("calculator-new-note")
-                    if !cards.isEmpty {
-                        Section("Existing Notes") {
-                            ForEach(cards) { card in
-                                Button(card.title.isEmpty ? "Untitled Note" : card.title) { choose(card.id) }
-                                    .accessibilityIdentifier("calculator-existing-note-\(card.id)")
-                            }
-                        }
+                    Section("Destination") {
+                        LabeledContent("Project", value: library.folder(forBackendProjectID: projectID)?.name ?? "Project")
+                        NoteDestinationPicker(cards: cards, selection: $selectedNoteID,
+                                              recentID: UserDefaults.standard.string(forKey: preferenceKey))
                     }
+                    Section("Calculation and source") {
+                        Text(request.title)
+                        Text(request.label).font(.footnote)
+                    }
+                    Button("Add to Note") { choose(selectedNoteID.isEmpty ? nil : selectedNoteID) }
+                        .disabled(saveError != nil)
                 } else if let loadError {
                     Text(loadError).foregroundStyle(.secondary)
                     Button("Retry", action: reload)
@@ -244,6 +267,7 @@ private struct CalculatorNotePicker: View {
                 }
             }
             .disabled(isSaving)
+            .onChange(of: selectedNoteID) { _, _ in saveError = nil }
             .navigationTitle("Add to Note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -266,6 +290,9 @@ private struct CalculatorNotePicker: View {
             guard isCurrent(), !Task.isCancelled else { return }
             guard result.access?.readOnly != true else { throw ProjectCalculatorError.readOnly }
             cards = PermitextReleaseSurfaceVisibility.visibleNotebookCards(result.cards).sorted { $0.updatedAt > $1.updatedAt }
+            if let last = UserDefaults.standard.string(forKey: preferenceKey), cards?.contains(where: { $0.id == last }) == true {
+                selectedNoteID = last
+            }
         } catch is CancellationError {
         } catch {
             if isCurrent() { loadError = error.localizedDescription }
@@ -306,6 +333,7 @@ private struct CalculatorNotePicker: View {
                 evidenceLinks: content.links, clientMutationID: "occupant-load:\(referenceID):\(cardID ?? "new")",
                 openQuestions: existing?.openQuestions)
             if isCurrent(), !Task.isCancelled {
+                UserDefaults.standard.set(saved.id, forKey: preferenceKey)
                 onFinish(ProjectCalculatorDraft.SavedNote(id: saved.id, title: saved.title))
             }
         } catch is CancellationError {

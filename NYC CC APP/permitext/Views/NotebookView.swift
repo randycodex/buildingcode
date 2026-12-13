@@ -83,6 +83,24 @@ struct ReaderNotebookSelectionHandoff: Identifiable {
 }
 
 /// Choose a Note for an Assistant citation or Reader text.
+struct NoteDestinationPicker: View {
+    let cards: [ProjectNotebookCardSummary]
+    @Binding var selection: String
+    let recentID: String?
+
+    var body: some View {
+        Picker("Note", selection: $selection) {
+            Text("New note").tag("")
+            if let recent = cards.first(where: { $0.id == recentID }) {
+                Text("Last used · \(recent.title.isEmpty ? "Untitled" : recent.title)").tag(recent.id)
+            }
+            ForEach(cards.filter { $0.id != recentID }.sorted { $0.updatedAt > $1.updatedAt }) { note in
+                Text(note.title.isEmpty ? "Untitled" : note.title).tag(note.id)
+            }
+        }
+    }
+}
+
 struct NotebookSourceHandoffSheet: View {
     private enum Source {
         case answer(ResearchNotebookHandoff)
@@ -134,7 +152,7 @@ struct NotebookSourceHandoffSheet: View {
         return nil
     }
 
-    private var addTitle: String { readerSelection == nil ? "Add to Notebook" : "Add to Note" }
+    private var addTitle: String { answer != nil ? "Add answer and source" : readerSelection == nil ? "Add section" : "Add to Note" }
 
     private var isCurrentOwner: Bool {
         owner != nil && owner == library.privateRequestIdentity &&
@@ -156,7 +174,9 @@ struct NotebookSourceHandoffSheet: View {
                 } else {
                     Form {
                         Section("Destination") {
-                            if answer == nil {
+                            if hasProject && (answer != nil || library.activeBackendProjectID == projectID) {
+                                LabeledContent("Project", value: projectName)
+                            } else if answer == nil {
                                 Picker("Project", selection: $projectID) {
                                     Text("Choose a Project").tag("")
                                     ForEach(library.folders.filter { $0.folderType == .project }) { folder in
@@ -169,12 +189,8 @@ struct NotebookSourceHandoffSheet: View {
                             }
                             if hasProject {
                                 if loadedProject == projectID {
-                                    Picker("Note", selection: $selectedNoteID) {
-                                        Text("Create new note").tag("")
-                                        ForEach(destinations) { note in
-                                            Text(note.title.isEmpty ? "Untitled" : note.title).tag(note.id)
-                                        }
-                                    }
+                                    NoteDestinationPicker(cards: destinations, selection: $selectedNoteID,
+                                                          recentID: UserDefaults.standard.string(forKey: preferenceKey))
                                     .disabled(isSaving || readOnly)
                                     if readOnly { Text("This project’s notes are read-only.") }
                                 } else if errorMessage != nil {
@@ -185,7 +201,7 @@ struct NotebookSourceHandoffSheet: View {
                             }
                         }
                         if let answer {
-                            Section("Assistant reference") {
+                            Section("Answer and source") {
                                 Text(answer.question)
                             }
                         } else if let readerSelection {
@@ -217,7 +233,7 @@ struct NotebookSourceHandoffSheet: View {
                     }
                 }
             }
-            .navigationTitle(savedCardID == nil ? addTitle : "Notebook")
+            .navigationTitle(savedCardID == nil ? "Add to Note" : "Notes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1042,7 +1058,7 @@ private struct ProjectNotebookSessionView: View {
                 showingRename = true
             }
             .disabled(!canRenameNote || (access.readOnly && row.draftScope == nil))
-            Button(row.isPinned ? "Unpin" : "Pin", systemImage: row.isPinned ? "pin.slash" : "pin") {
+            Button(row.isPinned ? "Unpin on this iPhone" : "Pin on this iPhone", systemImage: row.isPinned ? "pin.slash" : "pin") {
                 if let cardID = row.cardID { togglePin(cardID) }
             }
             .disabled(row.cardID == nil)
@@ -1393,6 +1409,7 @@ private struct NotebookCardEditorView: View {
     @State private var errorMessage: String?
     @State private var autosaveDebounceTask: Task<Void, Never>?
     @State private var referencePicker: NotebookReferencePicker?
+    @State private var editingLinkedNote = false
     @State private var linkedNoteRoute: NativeNotebookEditorRoute?
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var imageUploadCount = 0
@@ -1567,14 +1584,32 @@ private struct NotebookCardEditorView: View {
         }
         #endif
         .tint(accentColor)
+        .onChange(of: currentCardID, initial: true) { _, id in
+            if let id, let owner, isCurrentOwner, !readOnly, !localDraftOnly {
+                UserDefaults.standard.set(id, forKey: "research.destination.\(owner.accountID).\(projectID)")
+            }
+        }
         .navigationDestination(item: $linkedNoteRoute) { route in
             Group {
                 NotebookCardEditorView(
                     projectID: projectID, projectName: projectName,
-                    routeID: route.id, cardID: route.cardID, readOnly: true,
+                    routeID: route.id, cardID: route.cardID, readOnly: !editingLinkedNote,
+                    notebookRole: notebookRole,
                     accentColor: accentColor, referenceCandidates: referenceCandidates,
-                    owner: owner, onSaved: {}, cache: cache
+                    owner: owner, onSaved: onSaved, onDeleted: onDeleted, cache: cache
                 )
+                .id(editingLinkedNote)
+                .safeAreaInset(edge: .top) {
+                    if !editingLinkedNote {
+                        HStack {
+                            Text("Preview").foregroundStyle(.secondary)
+                            Spacer()
+                            if !readOnly && !localDraftOnly && isCurrentOwner && route.cardID != cardID {
+                                Button("Open in Notes") { editingLinkedNote = true }
+                            }
+                        }.padding(.horizontal).padding(.vertical, 6).background(.regularMaterial)
+                    }
+                }
                 .environmentObject(library)
                 .background { DetailNavigationOpening() }
             }
@@ -1703,7 +1738,7 @@ private struct NotebookCardEditorView: View {
                         }
                     }
                 }
-                .navigationTitle(picker == .notes ? "Other Notes" : "Assistant answer")
+                .navigationTitle(picker == .notes ? "Other Notes" : "Link to answer")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { referencePicker = nil }
@@ -1902,7 +1937,7 @@ private struct NotebookCardEditorView: View {
             .accessibilityLabel(isUploadingImage ? "Uploading image" : "Insert image")
             .disabled(isUploadingImage || !canPerformNetworkWrites)
             Menu {
-                Button("Assistant answer", systemImage: "text.quote") { Task { await prepareReferencePicker() } }
+                Button("Link to answer", systemImage: "text.quote") { Task { await prepareReferencePicker() } }
                     .disabled(pickerCandidates(for: .sources).isEmpty)
                 Button("Other Note", systemImage: "note.text") { Task { await prepareReferencePicker(.notes) } }
                     .disabled(pickerCandidates(for: .notes).isEmpty)
@@ -2141,6 +2176,7 @@ private struct NotebookCardEditorView: View {
         restoreCaretOnReturn = mayRestoreCaret
         if reference.referenceKind == "notebookCard" {
             DetailOpeningMotion.open {
+                editingLinkedNote = false
                 linkedNoteRoute = NativeNotebookEditorRoute(cardID: reference.referenceID)
             }
             return

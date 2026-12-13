@@ -132,7 +132,14 @@ assert.equal((await repo.push(user,[lateLink])).rejectedMutationIDs.length,0);
 const permanent=record('savedItem',{id:'permanent-save',sectionID:404});
 await repo.push(user,[permanent]);
 await nativePush([{savedItem:{...permanent.savedItem,updatedAt:new Date(Date.now()+8000).toISOString(),deletedAt:new Date().toISOString()}}]);
-assert.equal((await repo.trashAction(user,'list')).entries.length,0,'Standalone iOS deletes are permanent');
+assert.equal((await repo.trashAction(user,'list')).entries.length,0,'Legacy project-only mode omits standalone deletes');
+const recoverable=record('savedItem',{id:'recoverable-save',sectionID:405});
+await repo.push(user,[recoverable]);
+const deletedAt603=new Date(Date.now()+8000).toISOString();
+await repo.push(user,[{savedItem:{...recoverable.savedItem,updatedAt:deletedAt603,deletedAt:deletedAt603}}],null,null,null,null,{projectTrashOnly:false});
+const savedPassage=(await repo.trashAction(user,'list')).entries[0];
+assert.deepEqual(savedPassage.kinds,['savedItem']);
+assert.equal((await repo.trashAction(user,'restore',savedPassage.id)).restoredCount,1);
 const zoningProject = record('project', {
  id: 'ws-zoning', clientID: 'ws-zoning', name: 'Zoning Project',
  structuredFacts: [{ key: 'borough', value: 'Queens' }]
