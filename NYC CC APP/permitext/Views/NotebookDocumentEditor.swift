@@ -181,6 +181,7 @@ struct NotebookDocumentEditor: UIViewRepresentable {
     var onRequestInsertReference: () -> Void = {}
     var onRequestInsertImage: () -> Void = {}
     var onError: (String) -> Void = { _ in }
+    var onProcessExit: () -> Void = {}
     var onReplacementConflict: (NotebookDocument, NotebookDocument) -> Void = { _, _ in }
     var resolveAsset: (String) async throws -> Data
     var uploadImage: ((Data, String, String) async throws -> String)? = nil
@@ -661,10 +662,12 @@ struct NotebookDocumentEditor: UIViewRepresentable {
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            setTableResizing(false)
-            ready = false
-            publishReadinessAfterViewUpdate()
-            report("The note editor stopped. Your latest received changes are kept on this device. Reopen the note to continue.")
+            guard !detached, self.webView === webView, parent.controller.coordinator === self else { return }
+            // Retire the failed bridge before mounting a replacement. Ignore a
+            // late callback from a note that has since been closed or replaced.
+            let recover = parent.onProcessExit
+            detach()
+            recover()
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,

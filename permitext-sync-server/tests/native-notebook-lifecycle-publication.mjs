@@ -12,9 +12,13 @@ function method(marker) {
   assert.ok(start >= 0 && end > start);
   return source.slice(start, end);
 }
-const methods = ['private func publishReadinessAfterViewUpdate()', 'private func report(', 'func detach()'].map(method).join('\n');
+const view = await readFile(new URL('../../NYC CC APP/permitext/Views/NotebookView.swift', import.meta.url), 'utf8');
+const methods = ['func webViewWebContentProcessDidTerminate(', 'private func publishReadinessAfterViewUpdate()', 'private func report(', 'func detach()'].map(method).join('\n');
 const fixture = `
 import Foundation
+${view.slice(view.indexOf('struct NotebookEditorRecovery {')).split('\n}')[0]}
+}
+final class WKWebView {}
 @MainActor final class Controller {
     weak var coordinator: Coordinator?
     var isReady = false { didSet { writes.append(isReady) } }
@@ -22,12 +26,15 @@ import Foundation
 }
 @MainActor final class Parent {
     let controller: Controller
+    var exits = 0
+    func onProcessExit() { exits += 1 }
     var errors: [String] = []
     init(_ controller: Controller) { self.controller = controller }
     func onError(_ message: String) { errors.append(message) }
 }
 @MainActor final class Coordinator {
     let parent: Parent
+    let webView = WKWebView()
     func setTableResizing(_ active: Bool) { precondition(!active) }
     private var ready = false
     private var configuring = false
@@ -71,7 +78,24 @@ ${methods}
         loading.error("current failure")
         await settle()
         precondition(loading.parent.errors == ["current failure"])
-        loading.detach()
+        loading.webViewWebContentProcessDidTerminate(WKWebView())
+        precondition(loading.parent.exits == 0)
+        loading.webViewWebContentProcessDidTerminate(loading.webView)
+        loading.webViewWebContentProcessDidTerminate(loading.webView)
+        precondition(loading.parent.exits == 1 && controller.coordinator == nil)
+        var recovery = NotebookEditorRecovery()
+        for tick in 0...1 {
+            recovery.pending = true
+            precondition(recovery.resume(manual: false, now: Double(tick)))
+            precondition(!recovery.resume(manual: false, now: Double(tick)))
+        }
+        recovery.pending = true
+        precondition(!recovery.resume(manual: false, now: 2))
+        precondition(recovery.needsRetry && recovery.generation == 2)
+        precondition(recovery.resume(manual: true, now: 3))
+        recovery.pending = true
+        precondition(recovery.resume(manual: false, now: 63))
+        precondition(!recovery.needsRetry && recovery.generation == 4)
         await settle()
         precondition(controller.isReady == false, "Final teardown must publish unready after rendering")
         print("PASS: deferred readiness/error publication, stale teardown isolation and configuring replacement readiness.")

@@ -150,5 +150,8 @@ await durable.c.applyPendingProjectUpdates({automatic:true});assert.deepEqual(du
  other.c.projectUpdateAutoApplyReady=true;
  vm.runInContext(actual('projectUpdateEditingActivity'),other.c);
  other.c.projectUpdateEditingActivity({type:'input',target:{closest:()=>({closest:()=>null})}});
- assert.equal(other.notice().reviewRequired,true,'Other project editors retain manual review');
+ other.c.projectUpdateEditingActivity({type:'change',target:{closest:()=>({})}});
+ assert.equal(other.c.projectUpdateEditingGeneration,2);
+ other.c.projectUpdateEditingActivity({type:'focusin',target:{closest:s=>s==='#project-update-badge'?{}:null}});
+ assert.equal(other.notice().reviewRequired,false,'Calculator input, filter changes and badge focus must not persist manual review');
 }

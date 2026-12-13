@@ -1363,6 +1363,7 @@ private struct NotebookCardEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var documentEditor = NotebookDocumentEditorController()
+    @State private var editorRecovery = NotebookEditorRecovery()
     @FocusState private var isTitleFocused: Bool
     @State private var editorHeight: CGFloat = 360
     @State private var showingPhotoPicker = false
@@ -1471,6 +1472,9 @@ private struct NotebookCardEditorView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.red)
                         }
+                        if editorRecovery.needsRetry {
+                            Button("Retry note editor") { recoverEditorIfNeeded(manual: true) }
+                        }
                         if requiresConflictReview {
                             Button("Review latest version") { Task { await reviewLatestVersion() } }
                                 .accessibilityIdentifier("native-notebook-review-conflict")
@@ -1509,6 +1513,12 @@ private struct NotebookCardEditorView: View {
                             onRequestInsertReference: { Task { await prepareReferencePicker() } },
                             onRequestInsertImage: { showingPhotoPicker = true },
                             onError: { errorMessage = $0 },
+                            onProcessExit: {
+                                guard isCurrentOwner, !isLeaving, !isDeleting else { return }
+                                if hasLoaded && !editingReadOnly && currentDraft.hasUnsynchronizedChanges { cacheDraft() }
+                                editorRecovery.pending = true
+                                recoverEditorIfNeeded()
+                            },
                             onReplacementConflict: { retained, _ in
                                 guard isCurrentOwner else { return }
                                 autosaveDebounceTask?.cancel()
@@ -1651,6 +1661,7 @@ private struct NotebookCardEditorView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                recoverEditorIfNeeded()
                 Task {
                     await retryOfflineSaveIfReady()
                     await checkRemoteVersion(returning: true)
@@ -1704,6 +1715,7 @@ private struct NotebookCardEditorView: View {
         }
         .onAppear {
             isEditorVisible = true
+            recoverEditorIfNeeded()
             let returning = hasLoaded
             Task {
                 if returning { await checkRemoteVersion(returning: true) }
@@ -1817,7 +1829,16 @@ private struct NotebookCardEditorView: View {
         }
     }
 
-    private var editorSessionID: String { "\(owner?.accountID ?? ""):\(projectID):\(routeID)" }
+    private var editorSessionID: String { "\(owner?.accountID ?? ""):\(projectID):\(routeID):\(editorRecovery.generation)" }
+
+    private func recoverEditorIfNeeded(manual: Bool = false) {
+        guard isCurrentOwner, !isDeleting, !isLeaving, scenePhase == .active, isEditorVisible else { return }
+        guard editorRecovery.resume(manual: manual) else { return }
+        // Rebuild only the WebKit view. SwiftUI owns the document, receipt,
+        // draft queue and conflict state. Never reload a server copy here.
+        restoreCaretOnReturn = false
+        isKeyboardPresented = false
+    }
 
     private var backButton: some View {
         Button { Task { await leaveEditor() } } label: { Label("Back", systemImage: "chevron.left") }
@@ -3175,5 +3196,27 @@ private enum NotebookReferenceEvidencePreparer {
             passages: [passage],
             createdAt: createdAt,
             noteTarget: NotebookEvidenceNoteTarget(scope: "card", blockID: "", exact: ""))
+    }
+}
+
+
+struct NotebookEditorRecovery {
+    var pending = false
+    private(set) var generation = 0
+    private(set) var needsRetry = false
+    private var attempts: [TimeInterval] = []
+
+    mutating func resume(manual: Bool, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard pending else { return false }
+        attempts.removeAll { now - $0 >= 60 }
+        guard manual || attempts.count < 2 else {
+            needsRetry = true
+            return false
+        }
+        attempts.append(now)
+        needsRetry = false
+        pending = false
+        generation += 1
+        return true
     }
 }
