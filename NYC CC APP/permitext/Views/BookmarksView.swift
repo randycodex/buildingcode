@@ -54,6 +54,7 @@ struct NativeEntitlementStatusView: View {
 }
 
 struct BookmarksView: View {
+    @Environment(\.stagingProjectEntrance) private var stagingEntrance
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -499,6 +500,7 @@ struct BookmarksView: View {
         if onOpenProject != nil {
             ZStack {
                 CodeMainScreenTitleLabel(title: screenTitle, animatesChanges: false, alignment: .center)
+                    .modifier(ProjectArrival(staged: stagingEntrance, direction: .init(width: 0, height: -130)))
 
                 HStack {
                     Button(action: openNewProject) {
@@ -508,6 +510,7 @@ struct BookmarksView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(newProjectLabel)
                     .codeLiquidGlassCircle()
+                    .modifier(ProjectArrival(staged: stagingEntrance, direction: .init(width: -105, height: -100)))
 
                     Spacer(minLength: 0)
 
@@ -524,6 +527,7 @@ struct BookmarksView: View {
 
                     accountButton
                         .codeLiquidGlassCircle()
+                        .modifier(ProjectArrival(staged: stagingEntrance, direction: .init(width: 105, height: -100)))
                 }
             }
             .frame(height: CodeScreenMetrics.mainHeaderHeight)
@@ -708,7 +712,7 @@ private var filteredSavedEmptyState: some View {
             count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
         )
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-            ForEach(projectDragOrder(folders)) { folder in
+            ForEach(Array(projectDragOrder(folders).enumerated()), id: \.element.id) { index, folder in
                 if folder.folderType == .project && library.hasProjectAccess {
                     projectTileSlot(folder, tileHeight: tileHeight)
                         .contentShape(.interaction, RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -723,6 +727,7 @@ private var filteredSavedEmptyState: some View {
                         .accessibilityHint("Open Project. Touch and hold, then drag to reorder.")
                         .accessibilityAction(named: "Move earlier") { moveProject(folder, offset: -1) }
                         .accessibilityAction(named: "Move later") { moveProject(folder, offset: 1) }
+                        .modifier(ProjectArrival(staged: stagingEntrance, index: index, columns: columns.count))
                 } else {
                     projectTileSlot(folder)
                 }
@@ -3340,4 +3345,33 @@ private func projectTileBackgroundColor(for hex: String, colorWeight: CGFloat = 
             alpha: 1
         )
     })
+}
+
+
+private struct ProjectArrival: ViewModifier {
+    let staged: Bool
+    let direction: CGSize
+    var delay: Double = 0
+
+    init(staged: Bool, direction: CGSize) {
+        self.staged = staged
+        self.direction = direction
+    }
+
+    init(staged: Bool, index: Int, columns: Int) {
+        self.staged = staged
+        let row = index / columns
+        direction = CGSize(width: index.isMultiple(of: 2) ? -320 : 320,
+                           height: row == 0 ? -250 : (row == 1 ? -25 : 380))
+        delay = min(Double(row), 3) * 0.032
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(staged ? 1.38 : 1)
+            .offset(staged ? direction : .zero)
+            .animation(.spring(duration: 0.53, bounce: 0.12).delay(0.14 + delay), value: staged)
+            .opacity(staged ? 0 : 1)
+            .animation(.easeOut(duration: 0.13).delay(0.14 + delay), value: staged)
+    }
 }

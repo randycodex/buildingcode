@@ -524,7 +524,9 @@ struct PermitextApp: App {
                         }.navigationTitle("Project facts fixture")
                     }
                 } else if let phase3ResearchConfiguration {
-                    if ProcessInfo.processInfo.arguments.contains("--native-entitlement-delayed-fixture") {
+                    if ProcessInfo.processInfo.arguments.contains("--native-launch-grid-fixture") {
+                        LaunchRoot(externalDestination: false)
+                    } else if ProcessInfo.processInfo.arguments.contains("--native-entitlement-delayed-fixture") {
                         NativeDelayedEntitlementHarness()
                     } else if ProcessInfo.processInfo.arguments.contains("--native-access-flow-fixture") {
                         if library.isInitialContentLoaded {
@@ -533,7 +535,7 @@ struct PermitextApp: App {
                             )
                                 .task { await library.performStartupAccountSyncIfNeeded() }
                         } else {
-                            AppLaunchLoadingView(progress: library.initialLoadProgress, message: "Loading code library...")
+                            ProgressView("Loading code library...")
                         }
                     } else if ProcessInfo.processInfo.arguments.contains("--native-project-partial-lookup-fixture") {
                         NativeProjectPartialLookupHarness()
@@ -562,33 +564,14 @@ struct PermitextApp: App {
                     NativeReaderPhysicalStressHarness(configuration: physicalStressConfiguration)
                 } else if let snapshotConfiguration = NativeReaderPhase9SnapshotConfiguration.active {
                     NativeReaderPhase9SnapshotHarness(configuration: snapshotConfiguration)
-                } else if library.isInitialContentLoaded {
-                    PermitextRootNavigation(offersFirstUseExperience: !openedExternalDestination)
                 } else {
-                    AppLaunchLoadingView(
-                        progress: library.initialLoadProgress,
-                        message: library.statusMessage ?? "Loading code library..."
-                    )
+                    LaunchRoot(externalDestination: openedExternalDestination)
                 }
 #else
-                if library.isInitialContentLoaded {
-                    PermitextRootNavigation(offersFirstUseExperience: !openedExternalDestination)
-                } else {
-                    AppLaunchLoadingView(
-                        progress: library.initialLoadProgress,
-                        message: library.statusMessage ?? "Loading code library..."
-                    )
-                }
+                LaunchRoot(externalDestination: openedExternalDestination)
 #endif
             }
             .codeSoftTopScrollEdges()
-            .onChange(of: library.isInitialContentLoaded, initial: true) { _, isReady in
-                guard isReady else { return }
-                // The existing loading screen yields directly to navigation.
-                // Keep PERF-01's cover-dismissal milestone, without a timed
-                // splash or animation that can delay an already-ready screen.
-                library.recordStartupSplashDismissed()
-            }
             .tint(Color.appChrome)
             .modifier(PermitextAccountFlowPresentation(library: library, ownerID: nil))
             .task { if let clerk { await library.observeClerkSignUp(clerk: clerk) } }
@@ -965,6 +948,14 @@ private struct Phase3EntitledResearchConfiguration {
                 databaseURL: testDirectory.appendingPathComponent("user_data.sqlite")
             )
             let keepsUnsyncedWork = ProcessInfo.processInfo.arguments.contains("--native-unsynced-sign-out-fixture")
+            if ProcessInfo.processInfo.arguments.contains("--native-launch-grid-fixture") {
+                for (index, color) in ["#505a99", "#328477", "#c45525", "#953c88", "#748750", "#967464"].enumerated() {
+                    _ = try repository.createFolder(
+                        name: "Project \(index + 1)", address: "Queens, NY", description: "",
+                        structuredFacts: [], colorHex: color, folderType: .project, codeVersion: "2022 CONSTRUCTION CODES"
+                    )
+                }
+            }
             if keepsUnsyncedWork {
                 _ = try repository.createFolder(
                     name: "Unsynced Project", address: "", description: "",
@@ -2591,55 +2582,157 @@ private struct IndependentReaderContent: View {
     }
 }
 
-private struct AppLaunchLoadingView: View {
-    let progress: Double
-    let message: String
+private struct ProjectEntranceKey: EnvironmentKey {
+    static let defaultValue = false
+}
 
-    var body: some View {
-        VStack(spacing: 22) {
-            VStack(spacing: 8) {
-                Text("per codes")
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(.primary)
-
-                Text(message)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            }
-
-            VStack(spacing: 9) {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule(style: .continuous)
-                            .fill(Color.secondary.opacity(0.18))
-
-                        Capsule(style: .continuous)
-                            .fill(Color.appChrome)
-                            .frame(width: max(12, proxy.size.width * min(max(progress, 0), 1)))
-                    }
-                }
-                .frame(height: 8)
-
-                Text("\(Int((min(max(progress, 0), 1) * 100).rounded()))%")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-            .frame(maxWidth: 260)
-        }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CodeAppBackdrop(accent: Color.appChrome).ignoresSafeArea())
+extension EnvironmentValues {
+    var stagingProjectEntrance: Bool {
+        get { self[ProjectEntranceKey.self] }
+        set { self[ProjectEntranceKey.self] = newValue }
     }
 }
 
-#if DEBUG
-#Preview("App Launch Loading") {
-    AppLaunchLoadingView(progress: 0.64, message: "Preparing chapters...")
+/// The system launch image uses the same P and C outlines as the animated wordmark.
+private struct LaunchWordmark: View {
+    let time: Double
+    @Environment(\.colorScheme) private var scheme
+
+    private func ease(_ start: Double, _ end: Double) -> Double {
+        let x = min(1, max(0, (time - start) / (end - start)))
+        return x * x * (3 - 2 * x)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let unit = min(0.15, proxy.size.width / 3000)
+            let scale = 104.0 / 480 + (unit - 104.0 / 480) * ease(170, 970)
+            let spread = ease(205, 1070)
+            ZStack {
+                ForEach(0..<8, id: \.self) { index in
+                    glyph(index, spread: spread, scale: scale)
+                }
+            }
+            .foregroundStyle(scheme == .dark
+                ? Color(red: 198/255, green: 1, blue: 184/255)
+                : Color(red: 33/255, green: 103/255, blue: 64/255))
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+        .accessibilityLabel("Per Codes")
+    }
+
+    private func glyph(_ i: Int, spread: Double, scale: Double) -> some View {
+        // Positions in the original 2172 × 724 wordmark coordinate system.
+        let x = [164.0, 404, 635, 890, 1129, 1364, 1603, 1830][i]
+        let left = 164 + 712 * (1 - spread)
+        let right = 890 + 206 * (1 - spread)
+        let anchor = i == 0 || i == 3
+        let width = anchor ? 1 : (i < 3 ? spread : 0.74 + 0.26 * spread)
+        let position: Double
+        switch i {
+        case 0: position = left
+        case 3: position = right
+        case 1, 2: position = left + 233 + (x - 397) * width
+        default: position = right + 224 + (x - 1114) * width
+        }
+        let reveal = anchor ? 1 : ease([0,425,530,0,435,535,635,735][i], [1,930,1020,1,940,1030,1120,1210][i])
+        return Image("LaunchGlyph\(i)").resizable()
+            .frame(width: 2172 * scale, height: 724 * scale)
+            .scaleEffect(x: width, y: 0.78 + 0.22 * reveal)
+            .offset(x: (position - 1090 + (1086 - x) * width) * scale, y: scale)
+            .opacity(reveal)
+            .accessibilityHidden(true)
+    }
 }
-#endif
+
+private struct LaunchRoot: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    let externalDestination: Bool
+    @State private var started: Date?
+    @State private var acceleratedAt: Date?
+    @State private var expanded = false
+    @State private var exiting = false
+    @State private var finished = false
+    @State private var showProgress = false
+
+    private func elapsedMilliseconds(at date: Date) -> Double {
+        guard !expanded else { return 1210 }
+        guard let started else { return 0 }
+        let extra = acceleratedAt.map { max(0, date.timeIntervalSince($0)) * 0.65 } ?? 0
+        return min(1210, max(0, date.timeIntervalSince(started) + extra) * 1000)
+    }
+
+    var body: some View {
+        let ready = library.isInitialContentLoaded
+        ZStack {
+            if ready {
+                PermitextRootNavigation(offersFirstUseExperience: !externalDestination)
+                    .environment(\.stagingProjectEntrance, !exiting && !finished && !reduceMotion)
+                    .opacity(exiting || finished ? 1 : 0)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: exiting)
+                    .allowsHitTesting(exiting || finished)
+                    .accessibilityHidden(!exiting && !finished)
+            }
+            if !finished || !ready {
+                ZStack {
+                    if finished || reduceMotion {
+                        Image("LaunchPC")
+                    } else {
+                        TimelineView(.animation(paused: expanded || started == nil)) { frame in
+                            LaunchWordmark(time: elapsedMilliseconds(at: frame.date))
+                        }
+                            .scaleEffect(exiting ? 0.05 : 1)
+                            .opacity(exiting ? 0 : 1)
+                            .animation(.easeInOut(duration: 0.36), value: exiting)
+                    }
+                    if !ready && (showProgress || finished) {
+                        ProgressView(value: library.initialLoadProgress)
+                            .accessibilityLabel(Text(library.statusMessage ?? "Loading code library"))
+                            .frame(width: 150).offset(y: 84)
+                    }
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(exiting && ready)
+            }
+        }
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .task {
+            guard !finished else { return }
+            started = Date()
+            try? await Task.sleep(for: .milliseconds(1210))
+            guard !Task.isCancelled, !finished else { return }
+            expanded = true
+            try? await Task.sleep(for: .milliseconds(790))
+            if !Task.isCancelled && !finished { showProgress = true }
+        }
+        .task(id: ready) {
+            guard ready, !finished else { return }
+            if !reduceMotion && !externalDestination && scenePhase != .background {
+                let now = Date()
+                let elapsed = elapsedMilliseconds(at: now)
+                if elapsed < 1210 {
+                    acceleratedAt = now
+                    try? await Task.sleep(for: .milliseconds((1210 - elapsed) / 1.65 + 100))
+                    guard !Task.isCancelled else { return }
+                    expanded = true
+                }
+                exiting = true
+                try? await Task.sleep(for: .milliseconds(390))
+                guard !Task.isCancelled else { return }
+            }
+            finished = true
+        }
+        .onChange(of: finished && ready) { _, visible in
+            if visible { library.recordStartupSplashDismissed() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { finished = true }
+        }
+    }
+}
 
 #if DEBUG
 #Preview("App Shell") {
