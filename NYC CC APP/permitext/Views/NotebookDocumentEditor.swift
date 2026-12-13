@@ -30,6 +30,26 @@ final class NotebookDocumentEditorController: ObservableObject {
         } catch { return false }
     }
 
+    // Replacing every block maps the old caret to the document end. Release
+    // only a dormant caret, immediately before applying a newer saved body.
+    func releaseIdleCaretForUpdate() async -> Bool {
+        guard isReady, let mounted = coordinator, let view = mounted.webView else { return false }
+        let script = """
+        (() => {
+            const active = document.activeElement;
+            if (!active || active.matches('input, textarea, select')) return false;
+            if (!active.isContentEditable) return !document.querySelector('[contenteditable="true"]:focus-within');
+            if (!globalThis.permitextIdleCaret?.()) return false;
+            active.blur();
+            return !document.querySelector('[contenteditable="true"]:focus-within');
+        })()
+        """
+        do {
+            let released = try await view.evaluateJavaScript(script) as? Bool
+            return released == true && isReady && coordinator === mounted && mounted.webView === view
+        } catch { return false }
+    }
+
     @discardableResult
     func flush(finalizeEditing: Bool = false) async throws -> NotebookDocument {
         guard let coordinator else { throw NotebookDocumentEditorError.unavailable }

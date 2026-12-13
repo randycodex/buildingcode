@@ -189,3 +189,19 @@ console.log('Activity sync checks passed for foreground, idle, overlap, backoff,
   collapsed=false;
   assert.equal(check(),false);
 }
+
+// A whole-document replacement maps an active caret to the end and can
+// scroll the editor. Only a previously confirmed idle caret may be released.
+{
+  const {runInNewContext} = await import('node:vm');
+  const src = await readFile(new URL('../../NYC CC APP/permitext/Views/NotebookDocumentEditor.swift',import.meta.url),'utf8');
+  const script = src.match(/func releaseIdleCaretForUpdate\(\)[\s\S]*?let script = """([\s\S]*?)"""/)[1];
+  let idle=false, focused=true;
+  const document={activeElement:{isContentEditable:true,matches:()=>false,blur(){focused=false;}},querySelector:()=>focused};
+  const release=()=>runInNewContext(script,{document,permitextIdleCaret:()=>idle});
+  assert.equal(release(),false);
+  assert.equal(focused,true);
+  idle=true;
+  assert.equal(release(),true);
+  assert.equal(focused,false);
+}

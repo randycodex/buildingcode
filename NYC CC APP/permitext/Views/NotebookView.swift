@@ -2445,6 +2445,12 @@ private struct NotebookCardEditorView: View {
             case .preserveDraft:
                 break
             case .applyServer:
+                if automatic {
+                    guard await documentEditor.releaseIdleCaretForUpdate(), !Task.isCancelled,
+                          isCurrentOwner, isEditorVisible, scenePhase == .active, !isLeaving, !isDeleting,
+                          currentCardID == cardID, card.version > version, !isKeyboardPresented,
+                          !currentDraft.hasUnsynchronizedChanges, !requiresConflictReview else { return }
+                }
                 apply(card)
                 errorMessage = nil
                 if draft?.hasUnsynchronizedChanges == true { _ = cacheDraft() }
