@@ -32,12 +32,6 @@ for (const parameter of ["checkout", "session_id", "package", "appleSignIn", "cl
   assert.deepEqual(entry(`?${parameter}=example`, "#explore"), [`/workspace?${parameter}=example#explore`]);
 }
 assert.deepEqual(entry("", "#cq/example"), ["/workspace#cq/example"]);
-const downloadPreview = { hidden: true };
-entry("", "", false, { appStorePreview: downloadPreview });
-assert.equal(downloadPreview.hidden, true, "Keep the App Store placeholder off the public page");
-entry("", "", false, { hostname: "127.0.0.1", appStorePreview: downloadPreview });
-assert.equal(downloadPreview.hidden, false, "Show the placeholder in the local preview");
-
 const temp = await mkdtemp(join(tmpdir(), "permitext-marketing-test-"));
 process.env.PERMITEXT_SYNC_DATA_PATH = join(temp, "store.json");
 const { handleRequest } = await import("../app.mjs");
@@ -62,9 +56,9 @@ try {
   assert.doesNotMatch(home, /home-intro\.js|workspace-overview-carousel|showcase-evidence|127\.0\.0\.1:/);
   assert.doesNotMatch(home, /construction-notice|This site is still under construction/);
   assert.match(home, /<html lang="en">/);
-  const styles = await (await request("/marketing/home-columns.css?v=20261209-home-columns")).text();
-  assert.match(styles, /:root\s*\{\s*color-scheme:light;/);
-  assert.match(styles, /@media\s*\(prefers-color-scheme:dark\)\s*\{\s*:root\s*\{\s*color-scheme:dark;/);
+  const styles = await (await request("/marketing/home.css?v=20261213-scroll")).text();
+  assert.match(styles, /:root\s*\{\s*color-scheme:\s*light;/);
+  assert.match(styles, /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{\s*color-scheme:\s*dark;/);
   assert.doesNotMatch(home, /data-theme="dark"|id="theme"|theme-toggle|permitext-norma-theme/);
   assert.doesNotMatch(source, /themeButton|localStorage/);
   assert.doesNotMatch(home, /noindex|homepage preview/);
@@ -82,23 +76,14 @@ try {
   walk(parse(home));
   const attrs = element => Object.fromEntries(element.attrs.map(({ name, value }) => [name, value]));
   const heroHeading = elements.find(element => element.tagName === "h1");
-  const heroHeadingText = heroHeading.childNodes
-    .flatMap(node => node.childNodes ?? [node])
-    .map(node => node.value)
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim();
-  assert.equal(heroHeadingText, "Find your way through NYC codes");
-  const appStorePreview = elements.find(element => attrs(element).class === "app-store-preview");
-  assert.equal(attrs(appStorePreview).hidden, "");
+  assert.equal(attrs(heroHeading)["aria-label"], "NYC codes, in context.");
   const header = elements.find(element => element.tagName === "header");
-  const [pricing, wordmark] = header.childNodes.filter(element => element.tagName === "a");
-  assert.equal(pricing.childNodes[0].value, "Pricing");
-  assert.equal(attrs(pricing).href, "#plans");
+  const [wordmark,openWorkspaceLink] = header.childNodes.filter(element => element.tagName === "a");
   assert.equal(wordmark.childNodes[0].tagName, "img");
   assert.equal(attrs(wordmark.childNodes[0]).alt, "Per Codes");
   assert.equal(attrs(wordmark.childNodes[0]).src, "/marketing/wordmark.svg");
-  for (const html of [home, workspace, ...await Promise.all(
+  assert.equal(home.split('src="/marketing/wordmark.svg"').length - 1, 1);
+  for (const html of [workspace, ...await Promise.all(
     ["/privacy", "/support", "/terms", "/refunds"].map(async path => (await request(path)).text())
   )]) {
     assert.equal(html.split('src="/marketing/wordmark.svg"').length - 1, 2);
@@ -108,23 +93,30 @@ try {
     const svg = await (await request(`/marketing/${asset}.svg`)).text();
     assert.match(svg, /#216740/);
     assert.match(svg, /#C6FFB8/);
-    assert.match(svg, /prefers-color-scheme:dark/);
+    assert.match(svg, /prefers-color-scheme:\s*dark/);
   }
-  assert.equal(attrs(wordmark).href, "#overview");
-  const headerActions = elements.find(element => element.tagName === "nav" && attrs(element).class === "header-actions");
-  const headerLinks = headerActions?.childNodes.filter(element => element.tagName === "a") ?? [];
-  assert.deepEqual(headerLinks.map(link => link.childNodes[0].value), ["Workspace", "Explore Per Codes"]);
-  const [openWorkspaceLink] = headerLinks;
+  assert.equal(attrs(wordmark).href, "#top");
   assert.equal(attrs(openWorkspaceLink).href, "/workspace");
+  const nav = header.childNodes.find(e => e.tagName === "nav");
+  assert.deepEqual(nav.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
+    ["#library", "#features", "#plans", "#details"]);
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
-  const columnControls = elements.filter(element => element.tagName === "button" && attrs(element).class === "column-control");
-  assert.deepEqual(columnControls.map(control => attrs(control)["aria-controls"]), ["column-overview", "column-tour", "column-pricing"]);
-  assert.deepEqual(columnControls.map(control => attrs(control)["aria-expanded"]), ["true", "false", "false"]);
-  const tourTabs = elements.filter(element => attrs(element)["data-tour-view"]);
-  assert.deepEqual(tourTabs.map(tab => attrs(tab)["aria-controls"]), ["how", "close-ups", "ios"]);
-  const sample = elements.find(element => attrs(element).class === "workspace-sample");
-  assert.equal(await (await request(attrs(sample).href)).text(), workspace);
+  assert.doesNotMatch(home, /homepage-columns|column-control|combined\.html|vertical\.html|localhost/);
+  for (const id of ["overview","tour","how","ios","pricing","plans","details"]) assert(ids.includes(id));
+  assert.equal(elements.filter(e => attrs(e).class === "task-switch").length, 6);
+  assert.equal(elements.filter(e => attrs(e).name === "support4").length, 9);
+  assert.equal(elements.filter(e => attrs(e)["data-gallery"]).length, 5);
+  const files = new Set(elements.map(attrs).map(a => a["data-shot"] || a["data-gallery"]).filter(Boolean));
+  for (const size of ["", "1164/", "3104/"]) {
+    for (const name of ["search","reader","assistant","notes","report-sheet","desktop","zoning","chapter"])
+      files.add(size + name + ".webp");
+  }
+  for (const theme of ["", "light/"]) for (const file of files) {
+    const image = await request("/marketing/screens/" + theme + file);
+    assert.match(image.headers.get("content-type"), /^image\/webp/);
+    await image.arrayBuffer();
+  }
   for (const element of elements) {
     const a = attrs(element);
     if (a.href?.startsWith("#")) assert(ids.includes(a.href.slice(1)), `Missing anchor ${a.href}`);
@@ -141,20 +133,8 @@ try {
   assert.equal(manifest.start_url, "/workspace");
   assert.equal(manifest.id, "/");
   assert.equal(elements.filter(e => e.tagName === "h1").length, 1);
-  const mobileLinks = elements.filter(e => e.tagName === "a" && Object.hasOwn(attrs(e), "data-ios-app-link"));
-  assert.equal(mobileLinks.length, 2);
-  for (const device of [
-    { userAgent: "Mozilla/5.0 (iPhone)", opensApp: true },
-    { userAgent: "Mozilla/5.0 (Macintosh)", platform: "MacIntel", maxTouchPoints: 5, opensApp: true },
-    { userAgent: "Mozilla/5.0 (Linux; Android)", opensApp: false }
-  ]) {
-    const appLinks = mobileLinks.map(link => ({ href: attrs(link).href, textContent: link.childNodes[0].value }));
-    entry("", "", false, { device, appLinks });
-    for (const link of appLinks) {
-      assert.equal(link.href, device.opensApp ? "percodes-reader://per.codes/" : "#how");
-      assert.equal(link.textContent, device.opensApp ? "Open Per Codes" : "Explore Per Codes");
-    }
-  }
+  assert.equal(elements.filter(e => attrs(e).class?.includes("phone-copy")).length, 2);
+  assert.match(home, /href="#ios" aria-label="Per Codes on iPhone"/);
   assert.doesNotMatch(home, /apps\.apple\.com|mailto:|Book a demo|Start free trial/);
   console.log("Permitext marketing entry passed: live HTTP routes, assets, anchors, legacy callbacks, and installed-app entry.");
 } finally {
