@@ -802,6 +802,8 @@ struct BrowseView: View {
             .uppercased()
 
         switch normalizedName {
+        case let name where name.contains("EXISTING"):
+            return .existingBuilding
         case let name where name.contains("BUILDING"):
             return .building
         case let name where name.contains("PLUMBING"):
@@ -818,8 +820,6 @@ struct BrowseView: View {
             return .energy
         case let name where name.contains("FIRE"):
             return .fire
-        case let name where name.contains("EXISTING"):
-            return .existingBuilding
         case let name where name.contains("RESIDENTIAL"):
             return .residential
         case let name where name.contains("ZONING"):
@@ -1099,58 +1099,58 @@ private enum ChapterTilePalette {
 
     var chapterFill: Color {
         switch self {
-        case .monochrome: return Self.dynamicColor(light: 0x6A6A73, dark: 0x1E1E20)
-        case .administrative: return Self.dynamicColor(light: 0xE3D8FF, dark: 0x1F1533)
-        case .building: return Self.dynamicColor(light: 0xFFD8C7, dark: 0x2A170A)
-        case .plumbing: return Self.dynamicColor(light: 0xD6F6FF, dark: 0x08252D)
-        case .fuelGas: return Self.dynamicColor(light: 0xF7D7DD, dark: 0x2A0F12)
-        case .electrical: return Self.dynamicColor(light: 0xD8C0A4, dark: 0x352215)
-        case .mechanical: return Self.dynamicColor(light: 0xD9F2DE, dark: 0x102418)
-        case .energy: return Self.dynamicColor(light: 0xC7D5A1, dark: 0x263016)
-        case .fire: return Self.dynamicColor(light: 0xDDB29E, dark: 0x301816)
-        case .existingBuilding: return Self.dynamicColor(light: 0xC9C8B6, dark: 0x2B2A22)
-        case .residential: return Self.dynamicColor(light: 0xD8C1AA, dark: 0x332217)
-        case .zoning: return Self.dynamicColor(light: 0xD9EFEC, dark: 0x0D2523)
+        case .monochrome: return Self.dynamicColor(light: 0xBCBDC1, dark: 0x3A3B3F)
+        case .administrative: return Self.dynamicColor(light: 0xB8ADE5, dark: 0x362B62)
+        case .building: return Self.dynamicColor(light: 0xF9BEA9, dark: 0x773C27)
+        case .plumbing: return Self.dynamicColor(light: 0x86C9D9, dark: 0x044757)
+        case .fuelGas: return Self.dynamicColor(light: 0xEBB1BE, dark: 0x692F3C)
+        case .electrical: return Self.dynamicColor(light: 0xE5B38A, dark: 0x623108)
+        case .mechanical: return Self.dynamicColor(light: 0x99C8A8, dark: 0x174626)
+        case .energy: return Self.dynamicColor(light: 0xC4CEB7, dark: 0x424B35)
+        case .fire: return Self.dynamicColor(light: 0xEFA9A1, dark: 0x6D271F)
+        case .existingBuilding: return Self.dynamicColor(light: 0xCEBFB8, dark: 0x4C3D36)
+        case .residential: return Self.dynamicColor(light: 0xDEC1AA, dark: 0x5C3F28)
+        case .zoning: return Self.dynamicColor(light: 0xAED7D2, dark: 0x2C5550)
         }
     }
 
     var appendixFill: Color {
         switch self {
-        case .monochrome: return Self.dynamicColor(light: 0xB9B8BF, dark: 0x363636)
-        case .administrative: return Self.dynamicColor(light: 0xE7E2F1, dark: 0x241C32)
-        case .building: return Self.dynamicColor(light: 0xD9ECFF, dark: 0x0D1D2A)
-        case .plumbing: return Self.dynamicColor(light: 0xFFE4C8, dark: 0x2A1808)
-        case .fuelGas: return Self.dynamicColor(light: 0xD6F7F2, dark: 0x082A2D)
-        case .electrical: return Self.dynamicColor(light: 0xB8C3D9, dark: 0x1C2536)
-        case .mechanical: return Self.dynamicColor(light: 0xFFD7EA, dark: 0x2A1020)
-        case .energy: return Self.dynamicColor(light: 0xC3C1DB, dark: 0x26243A)
-        case .fire: return Self.dynamicColor(light: 0xBFD2B2, dark: 0x1F2F1A)
-        case .existingBuilding: return Self.dynamicColor(light: 0xC9BED9, dark: 0x2A2435)
-        case .residential: return Self.dynamicColor(light: 0xBFD0DC, dark: 0x1E2B37)
-        case .zoning: return Self.dynamicColor(light: 0xD7E6EF, dark: 0x10212D)
+        case .monochrome: return Self.dynamicColor(light: 0xBCBDC1, dark: 0x3A3B3F)
+        case .administrative: return Self.dynamicColor(light: 0xC3B4DD, dark: 0x41325B)
+        case .building: return Self.dynamicColor(light: 0xA2C2DD, dark: 0x20405B)
+        case .plumbing: return Self.dynamicColor(light: 0xEAC69C, dark: 0x684419)
+        case .fuelGas: return Self.dynamicColor(light: 0x9CCED4, dark: 0x194B52)
+        case .electrical: return Self.dynamicColor(light: 0xA9BCD9, dark: 0x273A57)
+        case .mechanical: return Self.dynamicColor(light: 0xDDABC7, dark: 0x5B2945)
+        case .energy: return Self.dynamicColor(light: 0xBAB5DD, dark: 0x38335B)
+        case .fire: return Self.dynamicColor(light: 0xB4C5AD, dark: 0x32432B)
+        case .existingBuilding: return Self.dynamicColor(light: 0xC1B4D5, dark: 0x3F3153)
+        case .residential: return Self.dynamicColor(light: 0xA5BECF, dark: 0x233C4D)
+        case .zoning: return Self.dynamicColor(light: 0xA5C8D4, dark: 0x234652)
         }
     }
 
     var chapterNumberColor: Color {
         switch self {
-        case .monochrome: return Self.dynamicColor(light: 0xFFFFFF, dark: 0xE0E0E4)
-        case .administrative: return Self.dynamicColor(light: 0x7C3AED, dark: 0xC4A1FF)
-        case .building: return Self.dynamicColor(light: 0xB7570E, dark: 0xFFB067)
-        case .plumbing: return Self.dynamicColor(light: 0x0891B2, dark: 0x67E8F9)
-        case .fuelGas: return Self.dynamicColor(light: 0xC62828, dark: 0xFF7B7B)
+        case .monochrome: return Self.dynamicColor(light: 0x4D4D4D, dark: 0xE0E0E4)
+        case .administrative: return Self.dynamicColor(light: 0x5628A4, dark: 0xC4A1FF)
+        case .building: return Self.dynamicColor(light: 0x89410B, dark: 0xFFB067)
+        case .plumbing: return Self.dynamicColor(light: 0x055467, dark: 0x67E8F9)
+        case .fuelGas: return Self.dynamicColor(light: 0x981F1F, dark: 0xFF8C8C)
         case .electrical: return Self.dynamicColor(light: 0x352215, dark: 0xD8C0A4)
-        case .mechanical: return Self.dynamicColor(light: 0x2F8F4E, dark: 0x6EDC8C)
+        case .mechanical: return Self.dynamicColor(light: 0x1D5730, dark: 0x6EDC8C)
         case .energy: return Self.dynamicColor(light: 0x263016, dark: 0xC7D5A1)
         case .fire: return Self.dynamicColor(light: 0x301816, dark: 0xDDB29E)
         case .existingBuilding: return Self.dynamicColor(light: 0x2B2A22, dark: 0xC9C8B6)
         case .residential: return Self.dynamicColor(light: 0x332217, dark: 0xD8C1AA)
-        case .zoning: return Self.dynamicColor(light: 0x2F6F68, dark: 0x6BC0B5)
+        case .zoning: return Self.dynamicColor(light: 0x29615A, dark: 0x87CCC3)
         }
     }
 
     var chapterTitleColor: Color {
         switch self {
-        case .monochrome: return Self.dynamicColor(light: 0xFFFFFF, dark: 0xF5F5F7)
+        case .monochrome: return Self.dynamicColor(light: 0x4D4D4D, dark: 0xF5F5F7)
         case .administrative: return Self.dynamicColor(light: 0x341A5A, dark: 0xF1E8FF)
         case .building: return Self.dynamicColor(light: 0x5C2E0A, dark: 0xFFE9D6)
         case .plumbing: return Self.dynamicColor(light: 0x123B46, dark: 0xE6FAFF)
@@ -1158,9 +1158,9 @@ private enum ChapterTilePalette {
         case .electrical: return Self.dynamicColor(light: 0x352215, dark: 0xD2A16A)
         case .mechanical: return Self.dynamicColor(light: 0x163524, dark: 0xE7F7EC)
         case .energy: return Self.dynamicColor(light: 0x263016, dark: 0xB9D06D)
-        case .fire: return Self.dynamicColor(light: 0x301816, dark: 0xD58F86)
+        case .fire: return Self.dynamicColor(light: 0x301816, dark: 0xD99991)
         case .existingBuilding: return Self.dynamicColor(light: 0x2B2A22, dark: 0xBCB69E)
-        case .residential: return Self.dynamicColor(light: 0x332217, dark: 0xD0A577)
+        case .residential: return Self.dynamicColor(light: 0x332217, dark: 0xD3AB81)
         case .zoning: return Self.dynamicColor(light: 0x17433F, dark: 0xE0F6F3)
         }
     }
@@ -1168,17 +1168,17 @@ private enum ChapterTilePalette {
     var appendixNumberColor: Color {
         switch self {
         case .monochrome: return Self.dynamicColor(light: 0x3B3B40, dark: 0xD8D8DD)
-        case .administrative: return Self.dynamicColor(light: 0x69548E, dark: 0xD3C3F1)
-        case .building: return Self.dynamicColor(light: 0x1E6BA8, dark: 0x8FCBFF)
-        case .plumbing: return Self.dynamicColor(light: 0xC96A10, dark: 0xFFB067)
-        case .fuelGas: return Self.dynamicColor(light: 0x0E7490, dark: 0x67E8F9)
+        case .administrative: return Self.dynamicColor(light: 0x534270, dark: 0xD3C3F1)
+        case .building: return Self.dynamicColor(light: 0x17507E, dark: 0x8FCBFF)
+        case .plumbing: return Self.dynamicColor(light: 0x85460B, dark: 0xFFB067)
+        case .fuelGas: return Self.dynamicColor(light: 0x0B596F, dark: 0x67E8F9)
         case .electrical: return Self.dynamicColor(light: 0x1C2536, dark: 0xB8C3D9)
-        case .mechanical: return Self.dynamicColor(light: 0xB83280, dark: 0xF472B6)
+        case .mechanical: return Self.dynamicColor(light: 0x83245B, dark: 0xF579BA)
         case .energy: return Self.dynamicColor(light: 0x26243A, dark: 0xC3C1DB)
         case .fire: return Self.dynamicColor(light: 0x1F2F1A, dark: 0xBFD2B2)
         case .existingBuilding: return Self.dynamicColor(light: 0x2A2435, dark: 0xC9BED9)
         case .residential: return Self.dynamicColor(light: 0x1E2B37, dark: 0xBFD0DC)
-        case .zoning: return Self.dynamicColor(light: 0x1E6B78, dark: 0x8DD3DD)
+        case .zoning: return Self.dynamicColor(light: 0x195862, dark: 0x8DD3DD)
         }
     }
 
@@ -1191,9 +1191,9 @@ private enum ChapterTilePalette {
         case .fuelGas: return Self.dynamicColor(light: 0x0F3F46, dark: 0xDFFBFF)
         case .electrical: return Self.dynamicColor(light: 0x1C2536, dark: 0x90A8D6)
         case .mechanical: return Self.dynamicColor(light: 0x5A183F, dark: 0xFFE5F2)
-        case .energy: return Self.dynamicColor(light: 0x26243A, dark: 0xA297D2)
+        case .energy: return Self.dynamicColor(light: 0x26243A, dark: 0xA499D3)
         case .fire: return Self.dynamicColor(light: 0x1F2F1A, dark: 0x96C17E)
-        case .existingBuilding: return Self.dynamicColor(light: 0x2A2435, dark: 0xA695CB)
+        case .existingBuilding: return Self.dynamicColor(light: 0x2A2435, dark: 0xA998CD)
         case .residential: return Self.dynamicColor(light: 0x1E2B37, dark: 0x89AEC8)
         case .zoning: return Self.dynamicColor(light: 0x173F4A, dark: 0xE3F6FA)
         }
@@ -1416,12 +1416,6 @@ private struct ChapterTile: View {
         .frame(maxWidth: .infinity)
         .frame(minHeight: cardHeight)
         .codeTileSurface(fill: tileGradient(tileFill))
-        // Monochrome chapters use white lettering even in light mode.
-        .background {
-            if palette == .monochrome, kind == .chapter {
-                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.black)
-            }
-        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(chapter.displayLabel): \(chapter.browseTitle)"))
     }
