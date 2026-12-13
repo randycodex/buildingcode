@@ -3370,7 +3370,7 @@ private struct ProjectArrival: ViewModifier {
         content
             .scaleEffect(staged ? 1.38 : 1)
             .offset(staged ? direction : .zero)
-            .animation(.spring(duration: 0.53, bounce: 0.12).delay(0.14 + delay), value: staged)
+            .animation(.timingCurve(0.16, 0.78, 0.28, 1, duration: 0.48).delay(0.14 + delay), value: staged)
             .opacity(staged ? 0 : 1)
             .animation(.easeOut(duration: 0.13).delay(0.14 + delay), value: staged)
     }
