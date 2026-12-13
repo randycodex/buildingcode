@@ -410,15 +410,7 @@ struct BookmarksView: View {
                 }
             }
         }
-        if library.hasNetworkReading && !library.isNetworkAvailable {
-            Text(library.pendingUserContentSyncCount > 0 ? "Offline. Changes will sync when you reconnect." : "Offline. You can still read downloaded codes.")
-                .font(.footnote).foregroundStyle(.secondary)
-        } else if !library.userContentSyncConflicts.isEmpty || library.userContentSyncCheckpoint?.lastErrorMessage != nil {
-            Button(library.userContentSyncConflicts.isEmpty ? "Sync paused. Review in Settings" : "Review sync conflicts") {
-                openingPlan = false
-                showingSettings = true
-            }.font(.subheadline)
-        }
+        // Keep sync status in Settings so startup checks cannot shift the project grid.
         if showChanges {
             Button("What’s new in per codes") {
                 library.markAppChangesRead(version: AppChanges.version)
