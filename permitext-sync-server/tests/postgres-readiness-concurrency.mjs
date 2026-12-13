@@ -79,9 +79,9 @@ const serverSource = await readFile(new URL("../app.mjs", import.meta.url), "utf
 const postgresSource = serverSource.slice(serverSource.indexOf("async function createPostgresStoreAdapter()"));
 function actualMethod(name) {
   const start = postgresSource.indexOf(`    async ${name}(`);
-  const end = postgresSource.indexOf("\n    async ", start + 1);
+  const end = postgresSource.indexOf("\n    },", start + 1);
   assert.ok(start >= 0 && end > start, `Missing actual PostgreSQL method ${name}`);
-  return postgresSource.slice(start, end).trim().replace(/,$/, "");
+  return postgresSource.slice(start, end + 6).trim();
 }
 const actualJSONHelpers = serverSource.slice(serverSource.indexOf("function safeJSON("), serverSource.indexOf("const researchUsageLocks ="));
 const { safeJSON, canonicalJSONString } = runInNewContext(`${actualJSONHelpers}; ({ safeJSON, canonicalJSONString })`);

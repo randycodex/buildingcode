@@ -22,7 +22,9 @@ let requests = 0;
 neonConfig.fetchEndpoint = "http://127.0.0.1/permitext-rate-limit-test";
 neonConfig.fetchFunction = async (url, options) => {
   assert.equal(url, neonConfig.fetchEndpoint);
-  assert.equal(options.headers["Neon-Connection-String"], connectionString);
+  const routedDatabase = new URL(options.headers["Neon-Connection-String"]);
+  routedDatabase.searchParams.delete("application_name");
+  assert.equal(routedDatabase.href, connectionString);
   const query = JSON.parse(options.body);
   assert.ok(!query.queries, "Each rate-limit statement must commit independently.");
   const client = new pg.Client({ connectionString, application_name: "permitext-rate-limit-test",
