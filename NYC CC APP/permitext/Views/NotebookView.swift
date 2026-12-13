@@ -1686,6 +1686,18 @@ private struct NotebookCardEditorView: View {
             }
         }
         .task { await loadCard(); await restoreEditorCaretIfNeeded() }
+        .task(id: scenePhase == .active && isEditorVisible) {
+            guard scenePhase == .active, isEditorVisible else { return }
+            // SwiftUI cancels this sleep on lock, backgrounding or navigation.
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(max(30, ActivitySyncGate.interval - 60))) }
+                catch { return }
+                guard !Task.isCancelled, scenePhase == .active, isEditorVisible else { return }
+                guard ActivitySyncGate.interval > 0, canRefreshCleanNote,
+                      await documentEditor.permitsRemoteRefresh(), !Task.isCancelled else { continue }
+                await checkRemoteVersion(returning: true)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: ActivitySyncGate.activity)) { event in
             guard event.object as? CodeLibraryViewModel === library else { return }
             Task { await checkRemoteVersion(returning: false) }
@@ -2314,7 +2326,7 @@ private struct NotebookCardEditorView: View {
     }
 
     private var canRefreshCleanNote: Bool {
-        scenePhase == .active && isEditorVisible && isCurrentOwner && hasLoaded && !isSaving && !isLoading &&
+        scenePhase == .active && UIApplication.shared.isProtectedDataAvailable && isEditorVisible && isCurrentOwner && hasLoaded && !isSaving && !isLoading &&
         !isLeaving && !isDeleting && !isKeyboardPresented && !requiresConflictReview &&
         library.isNetworkAvailable && !currentDraft.hasUnsynchronizedChanges
     }

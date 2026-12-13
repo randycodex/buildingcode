@@ -159,3 +159,10 @@ console.log('Activity sync checks passed for foreground, idle, overlap, backoff,
   assert.match(source, /guard !isTitleFocused \|\| card\.title == title else \{ return \}/);
   assert.match(source, /if title != card\.title \{ title = card\.title \}/);
 }
+
+{
+  const source = await readFile(new URL('../../NYC CC APP/permitext/Views/NotebookView.swift', import.meta.url), 'utf8');
+  const watcher = source.slice(source.indexOf('.task(id: scenePhase == .active && isEditorVisible)'), source.indexOf('.onReceive(NotificationCenter.default.publisher(for: ActivitySyncGate.activity))'));
+  assert.match(watcher, /Task.sleep[\s\S]*!Task.isCancelled, scenePhase == .active, isEditorVisible[\s\S]*ActivitySyncGate.interval > 0, canRefreshCleanNote[\s\S]*permitsRemoteRefresh[\s\S]*checkRemoteVersion/);
+  assert.match(source, /private var canRefreshCleanNote: Bool \{\s*scenePhase == .active && UIApplication.shared.isProtectedDataAvailable/);
+}

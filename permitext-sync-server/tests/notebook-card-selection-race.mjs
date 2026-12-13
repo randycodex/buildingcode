@@ -402,3 +402,53 @@ for(const readOnly of [false,true]) {
   assert.equal(original.evidenceLinks[0].noteTextVersion,undefined);
 }
 console.log('Existing Note passage loading passed: restored snapshots, guarded autosave and read-only display without mutation.');
+
+// Exercise the production timer without any input, visibility or focus events.
+{
+  const h = harness();
+  await h.c.load('A', {followUpVersionCheck:false});
+  h.c.document.hasFocus = () => false; // visible alongside a mirrored phone
+  h.c.watchVisibleNote();
+  async function fire(ms = 30000) {
+    assert.equal(h.timers.size, 1);
+    const [id, {callback,delay}] = h.timers.entries().next().value;
+    assert.equal(delay, ms);
+    h.timers.delete(id);
+    await callback();
+  }
+  const probes = () => h.calls.filter(k => k.startsWith('version:')).length;
+  h.c.canRunForegroundSync = () => false;
+  await fire();
+  h.c.canRunForegroundSync = () => true;
+  h.c.syncInterval = () => 0;
+  await fire();
+  h.c.syncInterval = () => 90000;
+  h.c.projectUpdateAutoApplyBlocker = () => 'editing';
+  await fire();
+  h.c.projectUpdateAutoApplyBlocker = () => '';
+  h.c.dirty = true;
+  await fire();
+  h.c.dirty = false;
+  assert.equal(probes(), 0);
+  await fire();
+  assert.equal(probes(), 1);
+  assert.equal(h.responses.length, 1);
+  h.remoteVersions.set('A', 2);
+  const release = h.hold('version', 'A', 2);
+  const pending = fire();
+  await h.reached('version','A',2);
+  assert.equal(h.timers.size, 0);
+  h.c.projectUpdateAutoApplyBlocker = () => 'editing';
+  release();
+  await pending;
+  assert.equal(h.responses.length, 1);
+  h.c.projectUpdateAutoApplyBlocker = () => '';
+  await fire();
+  assert.equal(h.c.draftDocument.text, 'Body A 2');
+  h.c.notebookRequest = async () => { throw new Error('offline'); };
+  await fire();
+  await fire(60000);
+  h.c.disposed = true;
+  await fire(120000);
+  assert.equal(h.timers.size, 0);
+}
