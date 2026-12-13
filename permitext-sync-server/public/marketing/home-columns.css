@@ -1368,3 +1368,17 @@ body#top:has(.homepage-columns:not([data-enhanced])) {
 .homepage-columns:not([data-enhanced]) :is(.web-tour, #ios.section)[hidden] { display: block; }
 .homepage-columns:not([data-enhanced]) .tour-scenes { block-size: 340px; }
 .workspace-sample { display: inline-block; margin-block-start: 4px; }
+
+/* The public landing page uses dark surfaces in both system modes. */
+.brand img { display: block; color-scheme: dark; }
+.column-content .footer > .brand {
+  writing-mode: horizontal-tb;
+  rotate: none;
+  opacity: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 1.35em;
+  height: 4.05em;
+}
+.footer > .brand img { width: 4.05em; height: auto; transform: rotate(-90deg); }

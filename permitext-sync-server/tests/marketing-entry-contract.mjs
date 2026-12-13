@@ -95,7 +95,21 @@ try {
   const [pricing, wordmark] = header.childNodes.filter(element => element.tagName === "a");
   assert.equal(pricing.childNodes[0].value, "Pricing");
   assert.equal(attrs(pricing).href, "#plans");
-  assert.equal(wordmark.childNodes[0].value, "Per Codes");
+  assert.equal(wordmark.childNodes[0].tagName, "img");
+  assert.equal(attrs(wordmark.childNodes[0]).alt, "Per Codes");
+  assert.equal(attrs(wordmark.childNodes[0]).src, "/marketing/wordmark.svg");
+  for (const html of [home, workspace, ...await Promise.all(
+    ["/privacy", "/support", "/terms", "/refunds"].map(async path => (await request(path)).text())
+  )]) {
+    assert.equal(html.split('src="/marketing/wordmark.svg"').length - 1, 2);
+    assert.ok(html.includes('href="/marketing/pc.svg"'));
+  }
+  for (const asset of ["wordmark", "pc"]) {
+    const svg = await (await request(`/marketing/${asset}.svg`)).text();
+    assert.match(svg, /#216740/);
+    assert.match(svg, /#C6FFB8/);
+    assert.match(svg, /prefers-color-scheme:dark/);
+  }
   assert.equal(attrs(wordmark).href, "#overview");
   const headerActions = elements.find(element => element.tagName === "nav" && attrs(element).class === "header-actions");
   const headerLinks = headerActions?.childNodes.filter(element => element.tagName === "a") ?? [];
