@@ -37,3 +37,20 @@ try {
     "One transaction must not hold its counter lock while acquiring cleanup locks.");
 } finally { console.warn = originalWarn; }
 console.log("Rate-limit cleanup contract passed: committed exact allowance survives maintenance failure; counter errors remain fail-closed; sanitized warnings.");
+
+// Production amortizes only housekeeping, never increments or rejection.
+{
+  let increments = 0, sweeps = 0;
+  const repository = createPostgresRateLimitRepository(async strings => {
+    const query = strings.join("?");
+    if (query.includes("INSERT INTO")) return [{request_count: ++increments, reset_at_ms: now+60000}];
+    if (query.includes("DELETE FROM")) sweeps++;
+    return [];
+  }, {cleanupEvery:16});
+  for (let i=1; i<=33; i++) {
+    const result = await repository.consume({scope:"test", principal:"local", limit:2, windowMs:60000, now});
+    assert.equal(result.count,i);
+    assert.equal(result.allowed,i<=2);
+  }
+  assert.equal(sweeps,3);
+}

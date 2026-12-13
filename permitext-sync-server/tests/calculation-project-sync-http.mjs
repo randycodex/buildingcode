@@ -59,6 +59,12 @@ try {
   await deviceA.refresh(); assert.equal(a.pending(projectID).length, 0, deviceA.status().error);
   await deviceB.refresh(); assert.equal(b.list(context).length, 3);
   assert.deepEqual(b.list(context).map(record => record.input.spaceName).sort(), a.list(context).map(record => record.input.spaceName).sort());
+  const snapshot = await owner.post('/projects/calculations/list', {projectID});
+  assert.ok(snapshot.revision);
+  const same = await owner.post('/projects/calculations/list', {projectID, knownRevision:snapshot.revision});
+  assert.equal(same.unchanged,true);
+  assert.equal('calculations' in same,false);
+  await assert.rejects(other.post('/projects/calculations/list', {projectID, knownRevision:snapshot.revision}), error => [403,404].includes(error.status));
   const office = a.list(context).find(record => record.input.spaceName === 'Example · Office');
   let offline = true;
   const offlineDevice = controller(a, (path, body) => offline ? Promise.reject(new Error('Offline')) : owner.post(path, body));
@@ -109,6 +115,9 @@ try {
   await assert.rejects(owner.post('/projects/calculations/save', {...payload, input: {...payload.input, area: '1'}}), error => error.status === 409);
   assert.equal((await owner.post('/projects/calculations/list', {projectID: secondProjectID})).calculations.length, 0);
   assert.equal((await owner.post('/notebook/cards/list', {projectID})).cards.length, 0, 'Auto-save creates no Notebook cards.');
+  const changed = await owner.post('/projects/calculations/list', {projectID, knownRevision:snapshot.revision});
+  assert.notEqual(changed.revision,snapshot.revision);
+  assert.ok(changed.calculations.length);
   const dormant = controller(a, () => {throw Error('Wrong account request');}, () => false); await dormant.refresh();
   console.log('Project calculation sync passed: three legacy drafts, independent devices, reload, offline recovery, concurrent copies, delayed acknowledgements, lost responses, account switches, project/account isolation, version guards, and no Notes/provider calls.');
 } finally {

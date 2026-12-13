@@ -12,7 +12,9 @@ function positiveInteger(value, name) {
   return value;
 }
 
-export function createPostgresRateLimitRepository(sql) {
+export function createPostgresRateLimitRepository(sql, {cleanupEvery = 1} = {}) {
+  positiveInteger(cleanupEvery, "Cleanup interval");
+  let untilCleanup = 0;
   let initializationPromise = null;
 
   async function initialize() {
@@ -90,23 +92,28 @@ export function createPostgresRateLimitRepository(sql) {
       // The increment must commit before maintenance acquires any other bucket
       // locks. Combining both writes lets two expired buckets deadlock as each
       // request deletes the other's bucket and then upserts its own.
-      try {
-        await sql`
-          WITH expired AS (
-            SELECT bucket_key FROM permitext_rate_limit_buckets
-            WHERE reset_at <= ${observedAt} AND bucket_key <> ${bucketKey}
-            ORDER BY reset_at ASC, bucket_key ASC
-            LIMIT 32
-            FOR UPDATE SKIP LOCKED
-          )
-          DELETE FROM permitext_rate_limit_buckets AS buckets
-          USING expired
-          WHERE buckets.bucket_key = expired.bucket_key
-        `;
-      } catch (error) {
-        // Cleanup is best effort; the authoritative count above already committed.
-        // Counter failures still reject the request. Do not log private bucket IDs.
-        console.warn("Rate-limit bucket cleanup failed.", { code: String(error?.code || "UNKNOWN") });
+      // Expiry is enforced by the upsert on every request. Only physical
+      // removal of unused rows is amortized (32 rows per sweep).
+      if (untilCleanup-- <= 0) {
+        untilCleanup = cleanupEvery - 1;
+        try {
+          await sql`
+            WITH expired AS (
+              SELECT bucket_key FROM permitext_rate_limit_buckets
+              WHERE reset_at <= ${observedAt} AND bucket_key <> ${bucketKey}
+              ORDER BY reset_at ASC, bucket_key ASC
+              LIMIT 32
+              FOR UPDATE SKIP LOCKED
+            )
+            DELETE FROM permitext_rate_limit_buckets AS buckets
+            USING expired
+            WHERE buckets.bucket_key = expired.bucket_key
+          `;
+        } catch (error) {
+          // Cleanup is best effort; the authoritative count above already committed.
+          // Counter failures still reject the request. Do not log private bucket IDs.
+          console.warn("Rate-limit bucket cleanup failed.", { code: String(error?.code || "UNKNOWN") });
+        }
       }
       const count = Number(rows[0]?.request_count || 0);
       const returnedResetAt = Number(rows[0]?.reset_at_ms || resetAt.getTime());

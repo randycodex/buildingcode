@@ -86,7 +86,7 @@ for (const kind of ["file", "postgres"]) {
   assert.equal(queries.length, priorQueries, "Empty IDs must never expand to an all-owner SQL read");
   sandbox.listStoredProjectLinks = async () => projectLinks;
   sandbox.listStoredFoundationArtifacts = (_userID, options) => adapter.listFoundationArtifacts(owner, options);
-  vm.runInContext(actual("notebookCardSummariesForProject"), sandbox);
+  vm.runInContext(actual("notebookSummaries") + "\n" + actual("notebookCardSummariesForProject"), sandbox);
   const projectedSummary = await sandbox.notebookCardSummariesForProject(owner, "project");
   sandbox.listStoredFoundationArtifacts = () => full;
   assert.deepEqual(clone(projectedSummary), clone(await sandbox.notebookCardSummariesForProject(owner, "project")),

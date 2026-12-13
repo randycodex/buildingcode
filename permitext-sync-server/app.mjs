@@ -2607,7 +2607,7 @@ async function createPostgresStoreAdapter() {
   const sql = neon(databaseURL);
   const lifecycle = createPostgresAccountLifecycle(sql);
   const organizationRepository = createPostgresOrganizationRepository(sql);
-  const rateLimitRepository = createPostgresRateLimitRepository(sql);
+  const rateLimitRepository = createPostgresRateLimitRepository(sql, {cleanupEvery: 16});
   const accountRepository = createPostgresAccountRepository(sql, {
     mergeUserQueries: (sourceUserID, targetUserID) => [
       ...organizationRepository.mergeUserQueries(sourceUserID, targetUserID),
@@ -4050,6 +4050,30 @@ async function createPostgresStoreAdapter() {
       `;
       return rows.map((row) => safeJSON(row.mutation, {}));
     },
+    async foundationMigrationInputs(userID) {
+      await ensureSchema();
+      await migrateLegacyStateIfNeeded();
+      // Migration needs reference identities and link keys, never project
+      // context, workbook contents, conversation bodies or report payloads.
+      const [records, links] = await sql.transaction([
+        sql`SELECT jsonb_build_object(kind, (
+          SELECT jsonb_object_agg(key,value) FROM jsonb_each(mutation->kind)
+          WHERE key IN ('id','clientID','folderType','deletedAt','localFolderID','folderClientID',
+                        'sectionID','scope','blockID','updatedAt','projectID')
+        )) AS mutation FROM (
+          SELECT mutation, record_id, 'project'::text AS kind FROM permitext_projects
+            WHERE user_id = ${userID} AND mutation->'project'->>'folderType' = 'reference'
+          UNION ALL
+          SELECT mutation, record_id, 'projectSection' FROM permitext_project_items WHERE user_id = ${userID}
+          UNION ALL
+          SELECT mutation, record_id, 'workboard' FROM permitext_user_content_records
+            WHERE user_id = ${userID} AND entity_kind = 'workboard'
+        ) AS sources ORDER BY record_id`,
+        sql`SELECT project_id AS "projectID", target_kind AS "targetKind", target_id AS "targetID"
+          FROM permitext_project_links WHERE user_id = ${userID} AND target_kind IN ('canonicalSection','workboard')`
+      ]);
+      return {mutations:records.map(row => safeJSON(row.mutation, {})), links};
+    },
     async listFoundationMigrationMutations(userID) {
       await ensureSchema();
       await migrateLegacyStateIfNeeded();
@@ -4081,6 +4105,88 @@ async function createPostgresStoreAdapter() {
         displayName: row.display_name,
         publicUsername: row.public_username
       }]));
+    },
+    // SQL narrows candidates only. JS still checks canonical, legacy and
+    // nested IDs, deleted/reference records and permissions in the same order.
+    async projectCandidates(userID, projectID, summaryOnly = false) {
+      await ensureSchema();
+      await migrateLegacyStateIfNeeded();
+      const rows = await sql`
+        SELECT CASE WHEN ${summaryOnly} THEN jsonb_build_object('project',
+          (SELECT jsonb_object_agg(key, value) FROM jsonb_each(mutation->'project')
+           WHERE key IN ('id','clientID','localFolderID','folderType','name','title',
+                         'updatedAt','createdAt','deletedAt','address','description','colorHex','archivedAt')))
+          ELSE mutation END AS mutation
+        FROM permitext_projects
+        WHERE user_id = ${userID} AND (
+          ${projectID === null} OR
+          strpos(mutation->'project'->>'id', ${projectID}::text) > 0 OR
+          strpos(mutation->'project'->>'clientID', ${projectID}::text) > 0 OR
+          'legacy-project-' || (mutation->'project'->>'localFolderID') = ${projectID})
+        ORDER BY record_id
+      `;
+      return rows.map(row => safeJSON(row.mutation, {}));
+    },
+    async projectOwnershipMap(ids) {
+      await ensureSchema();
+      if (!ids.length) return new Map();
+      const rows = await sql`SELECT project_id, ownership FROM permitext_project_ownerships
+        WHERE project_id = ANY(${ids})`;
+      return new Map(rows.map(row => [row.project_id, safeJSON(row.ownership, null)]));
+    },
+    async calculationSnapshot(userID, projectID, knownRevision) {
+      await ensureSchema();
+      // Compare and fetch within one snapshot so a simultaneous save cannot
+      // advance the client token beyond the data actually returned.
+      const rows = await sql`
+        WITH live AS (
+          SELECT a.id, a.envelope FROM permitext_foundation_artifacts a
+          WHERE a.user_id = ${userID} AND a.artifact_type = 'projectCalculation'
+            AND a.envelope->>'type' = 'projectCalculation'
+            AND NULLIF(a.envelope->>'deletedAt','') IS NULL
+            AND a.payload->>'projectID' = ${projectID}
+            AND EXISTS (SELECT 1 FROM permitext_project_links l
+              WHERE l.user_id = a.user_id AND l.project_id = ${projectID}
+                AND l.target_kind = 'projectCalculation' AND l.target_id = a.id
+                AND NULLIF(l.link->>'deletedAt','') IS NULL)
+        ), stamp AS (
+          SELECT md5(COALESCE(jsonb_agg(jsonb_build_array(id, envelope->'version', envelope->'updatedAt')
+            ORDER BY id)::text, '[]')) AS revision FROM live
+        )
+        SELECT revision, CASE WHEN revision = ${knownRevision} THEN NULL ELSE (
+          SELECT jsonb_agg(jsonb_build_object('envelope', live.envelope, 'payload', a.payload)
+            ORDER BY a.updated_at DESC) FROM live JOIN permitext_foundation_artifacts a
+            ON a.id = live.id AND a.user_id = ${userID}
+        ) END AS items FROM stamp
+      `;
+      return {revision: rows[0].revision, artifacts: safeJSON(rows[0].items, []) || []};
+    },
+    async linkedNotebookVersion(userID, projectID, cardID) {
+      await ensureSchema();
+      const rows = await sql`
+        SELECT a.envelope->'version' AS version, a.envelope->>'archivedAt' AS archived
+        FROM permitext_foundation_artifacts a
+        WHERE a.user_id = ${userID} AND a.id = ${cardID}
+          AND a.envelope->>'id' = a.id AND a.envelope->>'type' = 'notebookCard'
+          AND NULLIF(a.envelope->>'deletedAt','') IS NULL
+          AND EXISTS (SELECT 1 FROM permitext_project_links l WHERE l.user_id = a.user_id
+            AND l.target_id = a.id AND l.target_kind = 'notebookCard' AND l.project_id = ${projectID}
+            AND l.link->>'projectID' = l.project_id AND l.link->>'targetID' = a.id
+            AND l.link->>'targetKind' = l.target_kind AND NULLIF(l.link->>'deletedAt','') IS NULL)
+      `;
+      return rows[0] ? {version: Number(rows[0].version), archivedAt: rows[0].archived || null} : null;
+    },
+    async notebookTrashRows(userID, full, entryID) {
+      await ensureSchema();
+      const rows = await sql`
+        SELECT envelope, CASE WHEN ${full} THEN payload ELSE jsonb_build_object(
+          'title',payload->'title','_notebookTrash',payload->'_notebookTrash') END AS payload
+        FROM permitext_foundation_artifacts WHERE user_id = ${userID}
+          AND envelope->>'type' = 'notebookCard' AND envelope->>'deletedAt' IS NOT NULL
+          AND payload ? '_notebookTrash' AND (${entryID === null} OR id = ${entryID})
+        ORDER BY updated_at DESC
+      `;
+      return rows.map(row => ({envelope:safeJSON(row.envelope, {}), payload:safeJSON(row.payload, {})}));
     },
     async listOwnedProjectMutations(userID) {
       await ensureSchema();
@@ -4868,6 +4974,17 @@ async function createPostgresStoreAdapter() {
         ? options.ids.map((value) => String(value || "").trim()).filter(Boolean)
         : null;
       if (ids && ids.length === 0) return [];
+      if (options.imageReferences) {
+        const rows = await sql`SELECT envelope, jsonb_build_object('imageAssets', payload->'imageAssets',
+          '_notebookTrash', payload->'_notebookTrash') AS payload FROM permitext_foundation_artifacts
+          WHERE user_id = ${userID} AND envelope->>'type' IN ('notebookCard','projectNote')`;
+        return rows.map(row => ({envelope:safeJSON(row.envelope, {}), payload:safeJSON(row.payload, {})}));
+      }
+      if (options.imageAssetsOnly) {
+        const rows = await sql`SELECT envelope, payload FROM permitext_foundation_artifacts
+          WHERE user_id = ${userID} AND envelope->>'type' = 'notebookImageAsset' ORDER BY updated_at DESC`;
+        return rows.map(row => ({envelope:safeJSON(row.envelope, {}), payload:safeJSON(row.payload, {})}));
+      }
       if (options.envelopeOnly && ids) {
         const rows = await sql`SELECT envelope FROM permitext_foundation_artifacts
           WHERE user_id = ${userID} AND id = ANY(${ids})`;
@@ -13388,11 +13505,17 @@ async function userContentMutations(userID) {
   return adapter.listUserContentMutations(userID);
 }
 
-async function ownedProjectRecord(userID, projectID, projectMutationReads = null) {
+async function ownedProjectRecord(userID, projectID, projectMutationReads = null, summaryOnly = false) {
   const normalizedProjectID = String(projectID || "").trim();
   // The optional map belongs to one checkpoint request, never to an account
   // session or global cache. Rejections remain failures; no stale fallback.
-  const read = async () => (await storeAdapter()).listOwnedProjectMutations(userID);
+  const read = async () => {
+    const adapter = await storeAdapter();
+    if (adapter.projectCandidates) {
+      return adapter.projectCandidates(userID, projectMutationReads ? null : normalizedProjectID, summaryOnly || Boolean(projectMutationReads));
+    }
+    return adapter.listOwnedProjectMutations(userID);
+  };
   let mutations;
   if (projectMutationReads) {
     if (!projectMutationReads.has(userID)) projectMutationReads.set(userID, read());
@@ -13626,12 +13749,14 @@ async function organizationAccessForUser(userID, organizationID) {
   };
 }
 
-async function projectAccessForUser(userID, projectID, projectMutationReads = null) {
+async function projectAccessForUser(userID, projectID, projectMutationReads = null, summaryOnly = false) {
   const normalizedProjectID = String(projectID || "").trim();
   if (!normalizedProjectID) return null;
-  const ownership = await storedProjectOwnership(normalizedProjectID);
+  const ownership = projectMutationReads?.ownerships
+    ? projectMutationReads.ownerships.get(normalizedProjectID)
+    : await storedProjectOwnership(normalizedProjectID);
   if (!ownership) {
-    const project = await ownedProjectRecord(userID, normalizedProjectID, projectMutationReads);
+    const project = await ownedProjectRecord(userID, normalizedProjectID, projectMutationReads, summaryOnly);
     return project ? {
       projectID: projectIdentityForRecord(project, userID) || normalizedProjectID,
       project,
@@ -13653,7 +13778,7 @@ async function projectAccessForUser(userID, projectID, projectMutationReads = nu
 
   if (ownership.owner?.kind === "user") {
     if (ownership.owner.id !== userID) return null;
-    const project = await ownedProjectRecord(ownership.storageOwnerUserID, normalizedProjectID, projectMutationReads);
+    const project = await ownedProjectRecord(ownership.storageOwnerUserID, normalizedProjectID, projectMutationReads, summaryOnly);
     return project ? {
       projectID: normalizedProjectID,
       project,
@@ -13684,7 +13809,7 @@ async function projectAccessForUser(userID, projectID, projectMutationReads = nu
     ? activeOrganizationMembership
     : activeProjectMembership || activeOrganizationMembership;
   if (!membership) return null;
-  const project = await ownedProjectRecord(ownership.storageOwnerUserID, normalizedProjectID, projectMutationReads);
+  const project = await ownedProjectRecord(ownership.storageOwnerUserID, normalizedProjectID, projectMutationReads, summaryOnly);
   if (!project) return null;
   return {
     projectID: normalizedProjectID,
@@ -13699,8 +13824,8 @@ async function projectAccessForUser(userID, projectID, projectMutationReads = nu
   };
 }
 
-async function requireProjectPermission(response, userID, projectID, permission) {
-  const access = await projectAccessForUser(userID, projectID);
+async function requireProjectPermission(response, userID, projectID, permission, summaryOnly = false) {
+  const access = await projectAccessForUser(userID, projectID, null, summaryOnly);
   if (!access) {
     sendError(response, 404, "Project not found.");
     return null;
@@ -13852,7 +13977,9 @@ async function migrateLegacyProjectFoundation(userID) {
   const checkpointName = `project-foundation-v${projectFoundationSchemaVersion}`;
   const existingCheckpoint = await storedMigrationCheckpoint(userID, checkpointName);
 
-  const mutations = await (await storeAdapter()).listFoundationMigrationMutations(userID);
+  const adapter = await storeAdapter();
+  const inputs = await adapter.foundationMigrationInputs?.(userID);
+  const mutations = inputs?.mutations ?? await adapter.listFoundationMigrationMutations(userID);
   const referenceProjectIDs = new Set(mutations
     .map((mutation) => mutationKindAndRecord(mutation))
     .filter(({ kind, record }) =>
@@ -13862,9 +13989,8 @@ async function migrateLegacyProjectFoundation(userID) {
     )
     .map(({ record }) => projectIdentityForRecord(record, userID))
     .filter(Boolean));
-  const existingLinks = await listStoredProjectLinks(userID);
-  const existingAnswers = await listStoredResearchAnswers(userID, { idsOnly: true });
-  const answerIDs = new Set(existingAnswers.map((answer) => answer.id));
+  const existingLinks = inputs?.links ?? await listStoredProjectLinks(userID);
+  let answerIDs;
   const knownKeys = new Set(existingLinks
     .map((link) => [link.projectID, link.targetKind, link.targetID].join("\u001f")));
   let migratedProjectSections = 0;
@@ -13921,6 +14047,7 @@ async function migrateLegacyProjectFoundation(userID) {
     }
   }
   for await (const conversation of pendingLegacyResearchConversations(userID)) {
+    answerIDs ??= new Set((await listStoredResearchAnswers(userID, {idsOnly:true})).map(answer => answer.id));
     const messages = conversation.messages || [];
     for (let index = 0; index < messages.length; index += 1) {
       const message = messages[index];
@@ -13996,7 +14123,10 @@ async function projectFoundationStateForStorageOwner(
   options = {}
 ) {
   const checkpoint = await migrateLegacyProjectFoundation(storageOwnerUserID);
-  const allProjects = (await (await storeAdapter()).listOwnedProjectMutations(storageOwnerUserID))
+  const projectStore = await storeAdapter();
+  const allProjects = (projectStore.projectCandidates
+    ? await projectStore.projectCandidates(storageOwnerUserID, options.includeAllProjects === false && projectID ? projectID : null, true)
+    : await projectStore.listOwnedProjectMutations(storageOwnerUserID))
     .map((mutation) => mutationKindAndRecord(mutation))
     .filter(({ kind, record }) =>
       kind === "project" &&
@@ -14089,7 +14219,10 @@ async function projectFoundationStateForStorageOwner(
     .map(researchConversationSummary);
   const activity = await listStoredActivityEvents(storageOwnerUserID, scopeOptions);
   const workboardPreview = scopedProjectID
-    ? workboardPreviewSummary((await projectWorkboardPreviews(storageOwnerUserID, scopedProjectID))[0])
+    ? workboardPreviewSummary(artifacts.filter(item => item.envelope?.type === 'workboardPreview' &&
+        !item.envelope.deletedAt && links.some(link => !link.deletedAt && link.targetKind === 'workboardPreview' &&
+          link.targetID === item.envelope.id && link.projectID === scopedProjectID))
+      .sort((a,b) => String(b.envelope.createdAt).localeCompare(String(a.envelope.createdAt)))[0])
     : null;
   const coordinationAssignees = scopedProjectID
     ? await coordinationAssigneesForProject(storageOwnerUserID, scopedProjectID)
@@ -14113,6 +14246,15 @@ function notebookListArtifact(artifact) {
   return { ...artifact, payload };
 }
 
+// The dashboard already fetched these links and artifacts. Reuse only the
+// matching live link kind, inside this authorized project request.
+function foundationTargets(foundation, kind) {
+  const ids = new Set(foundation.links.filter(link => !link.deletedAt && link.targetKind === kind)
+    .map(link => link.targetID));
+  return foundation.artifacts.filter(item => item.envelope?.type === kind &&
+    !item.envelope.deletedAt && ids.has(item.envelope.id));
+}
+
 async function notebookCardSummariesForProject(storageOwnerUserID, projectID) {
   const links = await listStoredProjectLinks(storageOwnerUserID, {
     projectID,
@@ -14122,7 +14264,11 @@ async function notebookCardSummariesForProject(storageOwnerUserID, projectID) {
     links.filter((link) => !link.deletedAt).map((link) => link.targetID).filter(Boolean)
   ));
   if (linkedCardIDs.length === 0) return [];
-  return (await listStoredFoundationArtifacts(storageOwnerUserID, { ids: linkedCardIDs, notebookSummaryOnly: true }))
+  return notebookSummaries(await listStoredFoundationArtifacts(storageOwnerUserID, { ids: linkedCardIDs, notebookSummaryOnly: true }));
+}
+
+function notebookSummaries(artifacts) {
+  return artifacts
     .filter((artifact) =>
       artifact.envelope?.type === "notebookCard" &&
       !artifact.envelope?.deletedAt
@@ -14146,6 +14292,10 @@ async function notebookCardSummariesForProject(storageOwnerUserID, projectID) {
 async function reportHistorySummariesForProject(storageOwnerUserID, projectID) {
   const manifests = await projectReportManifests(storageOwnerUserID, projectID);
   const files = await reportFilesForProject(storageOwnerUserID, projectID);
+  return reportSummaries(manifests, files);
+}
+
+function reportSummaries(manifests, files) {
   return manifests.map((artifact) => ({
     ...reportManifestSummary(artifact.payload),
     deletable: !artifact.payload.questionSnapshot,
@@ -15200,12 +15350,19 @@ async function handleProjectURLs(request, response) {
     sendError(response, 400, 'Choose valid Projects.');return;
   }
   const adapter = await storeAdapter();
-  const owned = await adapter.listOwnedProjectMutations(context.userID);
+  const owned = adapter.projectCandidates
+    ? await adapter.projectCandidates(context.userID, null, true)
+    : await adapter.listOwnedProjectMutations(context.userID);
   const projects = new Map();
   const reads = new Map([[context.userID, Promise.resolve(owned)]]);
+  if (adapter.projectOwnershipMap) {
+    reads.ownerships = await adapter.projectOwnershipMap([...new Set([
+      ...owned.map(({project}) => projectIdentityForRecord(project, context.userID)), ...requested.map(id => id.trim())
+    ].filter(Boolean))]);
+  }
   for (const {project} of owned) {
     const id = projectIdentityForRecord(project,context.userID);
-    const ownership = await storedProjectOwnership(id);
+    const ownership = reads.ownerships ? reads.ownerships.get(id) : await storedProjectOwnership(id);
     if (ownership && !(ownership.owner?.kind === 'user' && ownership.owner.id === context.userID)) {
       const access = await projectAccessForUser(context.userID,id,reads);
       if (!access?.permissions.includes(organizationPermissions.projectView)) continue;
@@ -16420,7 +16577,7 @@ async function authenticatedNotebookBody(request, response) {
   return context;
 }
 
-async function notebookProjectAccess(context, response, permission) {
+async function notebookProjectAccess(context, response, permission, summaryOnly = false) {
   const projectID = String(context.body.projectID || "").trim();
   if (!projectID) {
     sendError(response, 400, "Missing Notebook Project identity.");
@@ -16430,7 +16587,7 @@ async function notebookProjectAccess(context, response, permission) {
     response,
     context.userID,
     projectID,
-    permission
+    permission, summaryOnly
   );
   if (!access) return null;
   if (
@@ -16472,7 +16629,7 @@ async function notebookArtifactWithIdentity(userID, artifactID) {
 }
 
 async function notebookImageWithStorageKey(userID, pathname) {
-  return (await listStoredFoundationArtifacts(userID)).find((artifact) =>
+  return (await listStoredFoundationArtifacts(userID, {imageAssetsOnly:true})).find((artifact) =>
     artifact.envelope?.type === "notebookImageAsset" && !artifact.envelope.deletedAt &&
     artifact.payload?.storageKey === pathname
   ) || null;
@@ -16530,7 +16687,7 @@ async function validateNotebookImageAssets(userID, projectID, imageAssets) {
 async function deleteOrphanedNotebookImageAssets(userID, projectID, candidateIDs) {
   const candidates = new Set(candidateIDs || []);
   if (!candidates.size) return;
-  const artifacts = await listStoredFoundationArtifacts(userID);
+  const artifacts = await listStoredFoundationArtifacts(userID, {imageReferences:true});
   for (const artifact of artifacts) {
     if (!['notebookCard', 'projectNote'].includes(artifact.envelope?.type) || artifact.envelope?.deletedAt && !isNotebookTrashArtifact(artifact)) continue;
     for (const identity of artifact.payload?.imageAssets || []) candidates.delete(identity);
@@ -16575,7 +16732,7 @@ async function deleteOrphanedNotebookImageAssets(userID, projectID, candidateIDs
 }
 
 async function retryPendingNotebookImageDeletions(userID) {
-  const pendingAssetIDs = (await listStoredFoundationArtifacts(userID))
+  const pendingAssetIDs = (await listStoredFoundationArtifacts(userID, {imageAssetsOnly:true}))
     .filter((artifact) =>
       artifact.envelope?.type === "notebookImageAsset" &&
       !artifact.envelope?.deletedAt &&
@@ -16638,7 +16795,7 @@ async function handleNotebookCardList(request, response) {
 async function projectCalculationAccess(request, response, permission) {
   const context = await authenticatedNotebookBody(request, response);
   if (!context) return null;
-  const access = await notebookProjectAccess(context, response, permission);
+  const access = await notebookProjectAccess(context, response, permission, true);
   return access ? {context, access} : null;
 }
 
@@ -16646,12 +16803,22 @@ async function handleProjectCalculationList(request, response) {
   const scope = await projectCalculationAccess(request, response, organizationPermissions.projectView);
   if (!scope) return;
   const {access} = scope;
-  const links = await listStoredProjectLinks(access.storageOwnerUserID, {projectID: access.projectID, targetKind: 'projectCalculation'});
-  const ids = links.filter(link => !link.deletedAt).map(link => link.targetID);
-  const artifacts = ids.length ? await listStoredFoundationArtifacts(access.storageOwnerUserID, {ids}) : [];
-  sendJSON(response, 200, {projectID: access.projectID, calculations: artifacts.filter(artifact =>
-    artifact.envelope?.type === 'projectCalculation' && !artifact.envelope.deletedAt &&
-    artifact.payload?.projectID === access.projectID).map(projectCalculationForClient).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))});
+  const adapter = await storeAdapter();
+  const known = typeof scope.context.body.knownRevision === 'string' ? scope.context.body.knownRevision : '';
+  let revision, artifacts;
+  if (adapter.calculationSnapshot) {
+    ({revision, artifacts} = await adapter.calculationSnapshot(access.storageOwnerUserID, access.projectID, known));
+  } else {
+    const links = await listStoredProjectLinks(access.storageOwnerUserID, {projectID: access.projectID, targetKind: 'projectCalculation'});
+    const ids = links.filter(link => !link.deletedAt).map(link => link.targetID);
+    artifacts = ids.length ? await listStoredFoundationArtifacts(access.storageOwnerUserID, {ids}) : [];
+    artifacts = artifacts.filter(artifact => artifact.envelope?.type === 'projectCalculation' &&
+      !artifact.envelope.deletedAt && artifact.payload?.projectID === access.projectID);
+    revision = createHash('sha256').update(JSON.stringify(artifacts.map(item => item.envelope))).digest('hex');
+  }
+  if (revision === known) return sendJSON(response, 200, {projectID: access.projectID, revision, unchanged: true});
+  sendJSON(response, 200, {projectID: access.projectID, revision,
+    calculations: artifacts.map(projectCalculationForClient).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))});
 }
 
 async function handleProjectCalculationSave(request, response) {
@@ -16702,9 +16869,18 @@ async function handleNotebookCardGet(request, response) {
   const access = await notebookProjectAccess(
     context,
     response,
-    organizationPermissions.projectView
+    organizationPermissions.projectView, context.body.versionOnly === true
   );
   if (!access) return;
+  if (context.body.versionOnly === true) {
+    const adapter = await storeAdapter();
+    if (adapter.linkedNotebookVersion) {
+      const version = await adapter.linkedNotebookVersion(access.storageOwnerUserID, access.projectID,
+        String(context.body.cardID || "").trim());
+      if (!version) return sendError(response, 404, "Notebook card not found.");
+      return sendJSON(response, 200, version);
+    }
+  }
   const artifact = await ownedNotebookArtifact(
     access.storageOwnerUserID,
     context.body.cardID, {envelopeOnly: context.body.versionOnly === true}
@@ -18371,18 +18547,8 @@ async function handleProjectHubBootstrap(request, response) {
     hasActiveProEntitlement(context.authContext.entitlement);
   const canDownloadReports = access.permissions.includes(organizationPermissions.reportDownload);
 
-  const [foundation, cards, reports, artifactRevisions] = await Promise.all([
-    projectFoundationStateForStorageOwner(
-      access.storageOwnerUserID,
-      access.projectID,
-      { includeAllProjects: false }
-    ),
-    canReadNotebook
-      ? notebookCardSummariesForProject(access.storageOwnerUserID, access.projectID)
-      : Promise.resolve([]),
-    canDownloadReports
-      ? reportHistorySummariesForProject(access.storageOwnerUserID, access.projectID)
-      : Promise.resolve([]),
+  const [foundation, artifactRevisions] = await Promise.all([
+    projectFoundationStateForStorageOwner(access.storageOwnerUserID, access.projectID, {includeAllProjects: false}),
     storedArtifactRevisionState(access.storageOwnerUserID, { projectIDs: [access.projectID] })
   ]);
   if (!foundation) {
@@ -18390,6 +18556,12 @@ async function handleProjectHubBootstrap(request, response) {
     return;
   }
 
+  const cards = canReadNotebook ? notebookSummaries(foundationTargets(foundation, "notebookCard")) : [];
+  const reports = canDownloadReports ? reportSummaries(
+    foundationTargets(foundation, "reportManifest").sort((a,b) => Number(b.payload?.reportVersion || 0) - Number(a.payload?.reportVersion || 0)),
+    foundationTargets(foundation, "generatedReport").map(generatedReportFileDescriptor).filter(Boolean)
+      .sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  ) : [];
   sendJSON(response, 200, {
     schemaVersion: 1,
     projectID: access.projectID,
@@ -18451,6 +18623,8 @@ async function handleProjectArtifactCheckpoint(request, response) {
   const unavailableProjectIDs = [];
   const accesses = [];
   const projectMutationReads = new Map();
+  const adapter = await storeAdapter();
+  if (adapter.projectOwnershipMap) projectMutationReads.ownerships = await adapter.projectOwnershipMap(projectIDs);
   for (const projectID of projectIDs) {
     const access = await projectAccessForUser(context.userID, projectID, projectMutationReads);
     if (!access?.permissions.includes(organizationPermissions.projectView)) {
@@ -29896,9 +30070,15 @@ async function handleContentTrash(request, response) {
   if (["inspect","restore","purge"].includes(action) && typeof body.id !== "string") return sendError(response,400,"Choose a Trash entry.");
   try {
     const adapter = await storeAdapter();
-    const notes = (await listStoredFoundationArtifacts(userID)).filter(artifact => isNotebookTrashArtifact(artifact) &&
-      (!projectID || (artifact.payload._notebookTrash.links.length > 0 && artifact.payload._notebookTrash.links.every(link => syncProjectIdentity(link.projectID, userID) === projectID))));
     const noteID = typeof body.id === 'string' && body.id.startsWith('notebook:');
+    const inScope = artifact => isNotebookTrashArtifact(artifact) &&
+      (!projectID || (artifact.payload._notebookTrash.links.length > 0 &&
+        artifact.payload._notebookTrash.links.every(link => syncProjectIdentity(link.projectID, userID) === projectID)));
+    const trashNotes = async (full, id = null) => (adapter.notebookTrashRows
+      ? await adapter.notebookTrashRows(userID, full, id)
+      : await listStoredFoundationArtifacts(userID)).filter(inScope);
+    const notes = action === 'empty' ? await trashNotes(true)
+      : noteID ? await trashNotes(true, decodeURIComponent(body.id.split(':')[1])) : [];
     const note = noteID ? notes.find(artifact => notebookTrashSummary(artifact).id === body.id) : null;
     if (noteID && !note) throw new Error('This Note is unavailable or its Trash entry has expired.');
     if (note && action === 'inspect') {
@@ -29926,8 +30106,7 @@ async function handleContentTrash(request, response) {
     }
     if (action === 'inspect') await enrichTrashContents(result.entry);
     else {
-      const remaining = (await listStoredFoundationArtifacts(userID)).filter(artifact => isNotebookTrashArtifact(artifact) &&
-        (!projectID || (artifact.payload._notebookTrash.links.length > 0 && artifact.payload._notebookTrash.links.every(link => syncProjectIdentity(link.projectID, userID) === projectID))));
+      const remaining = await trashNotes(false);
       result.entries = [...result.entries, ...remaining.map(notebookTrashSummary)]
         .sort((a,b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
     }
@@ -30088,7 +30267,7 @@ async function handleSyncCheckpoint(request, response) {
   const [latestEventID, watchedProject] = await Promise.all([
     latestSyncEventID(userID),
     watchedProjectID && watchedProjectID.length <= maxSyncRecordIDCharacters
-      ? projectAccessForUser(userID, watchedProjectID) : null
+      ? projectAccessForUser(userID, watchedProjectID, null, true) : null
   ]);
   const contentMapVersion = Number((await canonicalSectionIDs()).schemaVersion || 0);
   const entitlementFingerprint = syncEntitlementFingerprint(context.entitlement);

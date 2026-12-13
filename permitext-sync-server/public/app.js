@@ -13,12 +13,12 @@ import {createRequestRateLimit} from "./request-rate-limit.js?v=2";
 import {linkedResearchAnswerID} from "./research-answer-links.js?v=1";
 import { researchReaderPassageTarget } from "./research-reader-target.js?v=3";
 import { calculationDraftStore, calculationHasInput } from "./calculation-drafts.js?v=4";
-import { calculationProjectSync } from "./calculation-project-sync.js?v=2";
+import { calculationProjectSync } from "./calculation-project-sync.js?v=3";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-v2815";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-v2816";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -39,7 +39,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-v2815";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-v2816";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261212-notes-v2815";
+} from "./settings-copy.js?v=20261212-notes-v2816";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261212-notes-v2815";
+} from "./offline-storage.js?v=20261212-notes-v2816";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8393,7 +8393,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-v2815");
+  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-v2816");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -19636,6 +19636,27 @@ function readerPassagePayload(section, reader, target) {
 }
 
 const calculationDraftViews = new Set();
+function visibleCalculation(view) {
+  if (!view.card.isConnected || document.visibilityState !== 'visible' || view.intersecting === false) return false;
+  const rect = view.card.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 &&
+    rect.top < window.innerHeight && rect.left < window.innerWidth;
+}
+const calculationObserver = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+  const resumed = new Set();
+  for (const entry of entries) {
+    if (!entry.target.isConnected) { calculationObserver.unobserve(entry.target); continue; }
+    for (const view of calculationDraftViews) {
+      if (view.card !== entry.target) continue;
+      const prior = view.intersecting;
+      view.intersecting = entry.isIntersecting;
+      if (!prior && visibleCalculation(view) && view.projectID && isCurrentAccountRequest(view.identity)) {
+        resumed.add(view.projectID);
+      }
+    }
+  }
+  for (const id of resumed) void syncedProjectCalculations(id).refresh();
+});
 // Calculations auto-sync independently of the manual updates used by other project tools.
 const calculationProjectSyncs = new Map();
 
@@ -19652,7 +19673,7 @@ function syncedProjectCalculations(projectID, store = projectCalculationStore())
   const sync = calculationProjectSync({store, projectID,
     isCurrent: () => isCurrentAccountRequest(identity),
     visible: () => document.visibilityState === 'visible' && [...calculationDraftViews].some(view =>
-      view.projectID === projectID && view.userID === identity.userID && view.card.isConnected && view.card.getBoundingClientRect().width > 0),
+      view.projectID === projectID && view.userID === identity.userID && visibleCalculation(view)),
     request: async (path, body) => {
       requireCurrentAccountRequest(identity);
       await ensureResearchProjectSynced(projectID);
@@ -19661,7 +19682,7 @@ function syncedProjectCalculations(projectID, store = projectCalculationStore())
     },
     onChange: status => {
       for (const view of calculationDraftViews) {
-        if (!view.card.isConnected) {calculationDraftViews.delete(view); continue;}
+        if (!view.card.isConnected) {calculationObserver?.unobserve(view.card); calculationDraftViews.delete(view); continue;}
         if (view.projectID !== projectID || view.userID !== identity.userID || !isCurrentAccountRequest(view.identity)) continue;
         const current = store.get(view.recordID);
         const active = store.open(view.context);
@@ -19700,8 +19721,7 @@ async function flushPendingProjectCalculations() {
 
 function refreshOpenProjectCalculations() {
   const refreshed = new Set();
-  for (const view of calculationDraftViews) if (document.visibilityState === 'visible' && view.card.isConnected &&
-      view.card.getBoundingClientRect().width > 0 && view.projectID && !refreshed.has(view.projectID) && isCurrentAccountRequest(view.identity)) {
+  for (const view of calculationDraftViews) if (visibleCalculation(view) && view.projectID && !refreshed.has(view.projectID) && isCurrentAccountRequest(view.identity)) {
     refreshed.add(view.projectID);
     void syncedProjectCalculations(view.projectID).refresh();
   }
@@ -19944,7 +19964,7 @@ function renderOccupantLoadCalculation(source, {anchor, conversationID = "", ans
       record = store.update(record, input);
       for (const view of calculationDraftViews) if (view.card === card) view.revision = record.revision;
       for (const view of calculationDraftViews) {
-        if (!view.card.isConnected) {calculationDraftViews.delete(view); continue;}
+        if (!view.card.isConnected) {calculationObserver?.unobserve(view.card); calculationDraftViews.delete(view); continue;}
         if (view.context === context && view.userID === identity.userID) {
           view.refresh();
           if (view.card !== card && view.recordID === record.id && view.revision !== record.revision) view.card.markDraftChanged?.();
@@ -20034,7 +20054,10 @@ function renderOccupantLoadCalculation(source, {anchor, conversationID = "", ans
     reload: () => replaceDraftView(() => store.open(context)),
     adopt: next => {record = next; draftView.revision = next.revision;}};
   calculationDraftViews.add(draftView);
-  if (projectSync && !storageError) queueMicrotask(() => {if (current()) void projectSync.refresh();});
+  if (projectSync && !storageError) {
+    if (calculationObserver) calculationObserver.observe(card);
+    else queueMicrotask(() => {if (current()) void projectSync.refresh();});
+  }
   card.addEventListener("focusin", () => {if (!storageError) refresh();});
   if (storageError) card.querySelector(".calculation-status").textContent = `Device draft unavailable: ${storageError.message} Inputs are not being persisted.`;
   return card;

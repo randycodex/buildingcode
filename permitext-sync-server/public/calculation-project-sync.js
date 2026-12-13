@@ -5,11 +5,13 @@ import {calculationDraftContent} from './calculation-drafts.js?v=4';
 export function calculationProjectSync({store, projectID, request, isCurrent, visible = () => false,
   onChange = () => {}, debounceMs = 500, pollMs = 15000}) {
   let flight = null, debounce = null, poll = null, rerun = false, stopped = false;
+  let knownRevision = '', localVersions = '';
+  const versions = () => JSON.stringify(store.projectRecords(projectID).map(item => [item.id,item.serverVersion || 0]).sort());
   let state = 'pending', error = '';
   const notify = () => onChange({state, error});
   const schedulePoll = () => {
     clearTimeout(poll);
-    if (!stopped && isCurrent() && visible()) poll = setTimeout(() => {poll = null; void refresh();}, pollMs);
+    if (!stopped && isCurrent() && visible()) poll = setTimeout(() => {poll = null; if (visible()) void refresh();}, pollMs);
   };
   async function run(pull) {
     if (stopped || !isCurrent()) return;
@@ -18,9 +20,15 @@ export function calculationProjectSync({store, projectID, request, isCurrent, vi
     flight = (async () => {
       state = store.pending(projectID).length ? 'saving' : 'saved'; error = ''; notify();
       if (pull) {
-        const result = await request('/projects/calculations/list', {projectID});
+        const token = knownRevision && localVersions === versions() ? knownRevision : '';
+        const result = await request('/projects/calculations/list', {projectID, ...(token ? {knownRevision:token} : {})});
         if (!current()) return;
-        store.merge(projectID, result.calculations || []); notify();
+        if (!result.unchanged) {
+          store.merge(projectID, result.calculations || []);
+          knownRevision = result.revision || '';
+          localVersions = versions();
+          notify();
+        }
       }
       for (const sent of store.pending(projectID)) {
         if (!current()) return;
