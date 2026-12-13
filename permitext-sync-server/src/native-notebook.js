@@ -282,7 +282,8 @@ async function configure(command) {
         post("change", snapshot());
         measure(true);
       },
-      resolveFileUrl: (url) => requestNative("asset", { url }),
+      // An empty image block is a pending picker, not a missing remote asset.
+      resolveFileUrl: async (url) => url?.trim() ? requestNative("asset", { url }) : "",
       uploadFile: async (file) => {
         if (file.size > 8 * 1024 * 1024) throw new Error("Choose an image smaller than 8 MB.");
         const dataURL = await new Promise((resolve, reject) => {

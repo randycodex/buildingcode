@@ -2409,7 +2409,10 @@ private struct ContentTrashView: View {
                     Text(entry.title).font(.headline)
                     let detail = [entry.description ?? "", parentNames(entry)].filter { !$0.isEmpty }.joined(separator: " · ")
                     if !detail.isEmpty { Text(detail).font(.subheadline) }
-                    Text("Expires \(String(entry.expiresAt.prefix(10)))").font(.caption).foregroundStyle(.secondary)
+                    if let expiry = ListTimestamp.date(from: entry.expiresAt) {
+                        Text("Expires \(expiry.formatted(date: .abbreviated, time: .omitted))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             .contextMenu {

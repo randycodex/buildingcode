@@ -350,6 +350,9 @@ context.setTimeout = (callback, delay) => {
   return setTimeout(callback, delay);
 };
 const beforeAsset = await dispatch({ type: "snapshot" });
+const beforePlaceholder = messages.length;
+assert.equal(await options.resolveFileUrl(""), "");
+assert.equal(messages.length, beforePlaceholder, "empty image blocks must not issue asset requests");
 const asset = options.resolveFileUrl("permitext-notebook-asset:asset1");
 const assetRequest = messages.at(-1);
 assert.equal(assetRequest.type, "asset");

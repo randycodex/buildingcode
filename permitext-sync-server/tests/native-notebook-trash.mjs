@@ -23,6 +23,10 @@ assert.match(notes,/onChange\(of: library\.notebookReconnectRevision\)[\s\S]*?lo
 if (process.platform === 'darwin') {
   const dir = await mkdtemp(join(tmpdir(),'pc-trash-'));
   try {
+    const controls = await readFile(new URL('../../NYC CC APP/permitext/Views/ListControls.swift',import.meta.url),'utf8');
+    const timestamp = controls.slice(controls.indexOf("enum ListTimestamp {"), controls.indexOf("enum ListSelectionMotion"));
+    assert.ok(settings.includes("ListTimestamp.date(from: entry.expiresAt)"));
+    assert.ok(!settings.includes("entry.expiresAt.prefix"));
     const models = await readFile(new URL('../../NYC CC APP/permitext/Models/CodeModels.swift',import.meta.url),'utf8');
     assert.match(models,/var projectTrashOnly: Bool\? = false/);
     const recovery = models.slice(models.indexOf("struct ContentTrashEntry:"), models.indexOf("struct ContentTrashRequest:"));
@@ -32,6 +36,12 @@ if (process.platform === 'darwin') {
     const file = join(dir,'main.swift');
     await writeFile(file,`
 import Foundation
+${timestamp}
+var local = Calendar(identifier: .gregorian)
+local.timeZone = TimeZone(identifier: "America/New_York")!
+for raw in ["2027-01-12T02:47:00.000Z","2027-01-12T02:47:00Z"] {
+    precondition(local.component(.day, from: ListTimestamp.date(from:raw)!) == 11)
+}
 ${recovery}
 struct CodeFolder { let id: Int64 }
 ${summary}
