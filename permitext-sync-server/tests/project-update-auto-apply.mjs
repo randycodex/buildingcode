@@ -112,6 +112,7 @@ await durable.c.applyPendingProjectUpdates({automatic:true});assert.deepEqual(du
  h.setBlocker('busy');
  await h.c.checkAndApplyActivityUpdates();
  assert(!timer);
+ h.c.deferredActivityUpdate=null; // return with a persisted notice during cooldown
  h.setBlocker('editing');h.c.resumeActivityUpdate();assert(!timer);
  h.setBlocker('');h.c.resumeActivityUpdate();timer();
  for(let i=0;i<8;i++)await Promise.resolve();

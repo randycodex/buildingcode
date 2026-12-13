@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-v2812";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261212-notes-v2813";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -39,7 +39,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-v2812";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261212-notes-v2813";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261212-notes-v2812";
+} from "./settings-copy.js?v=20261212-notes-v2813";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261212-notes-v2812";
+} from "./offline-storage.js?v=20261212-notes-v2813";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -1578,11 +1578,12 @@ function scheduleProjectUpdateAutoApply(activity = false) {
   if (!projectUpdateAutoApplyReady || !pendingProjectUpdate()) return;
   const key = projectUpdateRuntimeKey();
   if (projectUpdateReviewRequired.has(key) || projectUpdatesApplying.has(key) || projectUpdateAutoApplyBlocker()) return;
-  clearTimeout(projectUpdateAutoApplyTimer);
+  if (projectUpdateAutoApplyTimer != null) return;
   const identity = captureAccountRequest(), workspaceID = activeWorkspaceID;
   projectUpdateAutoApplyTimer = setTimeout(() => {
     projectUpdateAutoApplyTimer = null;
     if (isCurrentAccountRequest(identity) && workspaceID === activeWorkspaceID) void applyPendingProjectUpdates({automatic:true, activity});
+    else if (activity) resumeActivityUpdate();
   }, 200);
 }
 function projectUpdateEditingActivity(event) {
@@ -1620,8 +1621,9 @@ function renderProjectUpdateBadge() {
     button.classList.toggle("is-syncing", syncing);
     button.setAttribute("aria-busy", String(syncing));
     const action = syncing ? "Syncing" : pendingWrites ? "Sync pending changes" : "Sync project changes";
+    const review = notice && (notice.reviewRequired || projectUpdateReviewRequired.has(key) || !syncInterval());
     const description = navigator.onLine === false ? "Connect to the internet to sync" :
-      `${action}${project?.name ? ` · ${project.name}` : ""}${notice && !syncing ? " · changes awaiting review" : ""}`;
+      `${action}${project?.name ? ` · ${project.name}` : ""}${notice && !syncing ? (review ? " · changes awaiting review" : " · automatic sync pending") : ""}`;
     button.title = description;
     button.setAttribute("aria-label", description);
     const time = button.querySelector("time");
@@ -8391,7 +8393,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-v2812");
+  return import("/web/account-verification-assets/account-verification.js?v=20261212-notes-v2813");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -15747,7 +15749,12 @@ async function checkAndApplyActivityUpdates() {
 // Retry the local eligibility check after a menu closes or focus moves.
 // A blocked check never starts a second server request.
 function resumeActivityUpdate() {
-  if (!deferredActivityUpdate) return;
+  // A persisted notice can outlive the checkpoint that detected it.
+  // Recheck local eligibility on return, even inside the network cooldown.
+  if (!deferredActivityUpdate) {
+    if (!projectUpdateAutoApplyReady || !syncInterval() || !pendingProjectUpdate()) return;
+    deferredActivityUpdate = {identity:captureAccountRequest(), workspaceID:activeWorkspaceID};
+  }
   const {identity, workspaceID} = deferredActivityUpdate;
   if (!isCurrentAccountRequest(identity) || workspaceID !== activeWorkspaceID || !pendingProjectUpdate()) {
     deferredActivityUpdate = null;
@@ -48697,7 +48704,7 @@ async function start() {
   startForegroundSyncLoop();
   for (const event of ["click", "keyup", "focusout", "visibilitychange"]) {
     document.addEventListener(event, () => {
-      if (deferredActivityUpdate) setTimeout(resumeActivityUpdate, 0);
+      if (deferredActivityUpdate || event === "focusout" || event === "visibilitychange") setTimeout(resumeActivityUpdate, 0);
     }, true);
   }
   window.addEventListener("focus", resumeActivityUpdate);
