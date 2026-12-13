@@ -2107,7 +2107,7 @@ body > header nav {
   padding: 3px;
   gap: 2px;
   border-radius: 30px;
-  background: var(--wash, #2b342e);
+  background: var(--bg);
 }
 .task-switch button {
   border: 0;
@@ -2239,6 +2239,7 @@ html[data-mode="light"]
     .scope,
     .help4,
     .tour-platforms,
+    .task-switch,
     .tour-feature-controls button,
     .action4:not(#get-pro)
   ) {
