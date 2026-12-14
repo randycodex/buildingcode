@@ -842,6 +842,7 @@ private var filteredSavedEmptyState: some View {
 
     private func projectTile(_ folder: CodeFolder, tileHeight: CGFloat? = nil) -> some View {
         let isProject = folder.folderType == .project
+        let ink = ProjectTextColors(hex: folder.colorHex)
         let fill = isProject ? AnyShapeStyle(projectTileGradient(for: folder.colorHex))
             : AnyShapeStyle(projectTileBackgroundColor(for: folder.colorHex))
         return VStack(alignment: .leading, spacing: tileHeight == nil ? 8 : 6) {
@@ -867,12 +868,12 @@ private var filteredSavedEmptyState: some View {
             if !folder.address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(folder.address)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isProject ? ink.secondary : Color.secondary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.leading)
             }
         }
-        .foregroundStyle(Color.primary)
+        .foregroundStyle(isProject ? ink.primary : Color.primary)
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: tileHeight ?? 140, maxHeight: tileHeight, alignment: .leading)
         .codeTileSurface(fill: fill, usesGlass: isProject)
@@ -2689,6 +2690,10 @@ struct ProjectView: View {
         .padding(.bottom, compact ? 4 : 12)
     }
 
+    private var projectInk: ProjectTextColors {
+        ProjectTextColors(hex: folder?.colorHex ?? CodeFolder.defaultColorHex)
+    }
+
     private var projectHeader: some View {
         let summaryValues = isProjectFolder ? folder.map(FactPresentation.summaryValues(for:)) ?? [:] : [:]
         let defaultFields = FactPresentation.defaultSummaryFields(values: summaryValues)
@@ -2704,12 +2709,12 @@ struct ProjectView: View {
                     Text(folder?.name ?? (isProjectFolder ? "Project" : "Reference"))
                         .accessibilityIdentifier("project-workspace-name")
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(isProjectFolder ? projectInk.primary : Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     if pins.contains("address"), let address = summaryValues["address"] {
                         Text(address)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(isProjectFolder ? projectInk.secondary : Color.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("project-header-address")
                     }
@@ -2767,8 +2772,9 @@ struct ProjectView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(field.label)
                             .font(.caption.bold())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(projectInk.secondary)
                         Text(field.value)
+                            .foregroundStyle(projectInk.primary)
                             .font(.subheadline)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -2821,10 +2827,10 @@ struct ProjectView: View {
                 .accessibilityHidden(true)
                 Text(label.title).font(.headline)
             }
-            Text(tileSummary(route.section)).font(.caption).foregroundStyle(.secondary).lineLimit(compact ? 1 : 2)
+            Text(tileSummary(route.section)).font(.caption).foregroundStyle(projectInk.secondary).lineLimit(compact ? 1 : 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(.primary)
+        .foregroundStyle(projectInk.primary)
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: minimumHeight,
                maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .topLeading)
@@ -3317,8 +3323,55 @@ private enum ProjectFolderEditorTarget: Identifiable {
 }
 #endif
 
+private struct ProjectTextColors {
+    let hex: String
+
+    var primary: Color { foreground(secondary: false) }
+    var secondary: Color { foreground(secondary: true) }
+
+    private func foreground(secondary: Bool) -> Color {
+        let tint = PlatformColor(hex: hex) ?? .systemBlue
+        return Color(uiColor: UIColor { traits in
+            let dark = traits.userInterfaceStyle == .dark
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+            tint.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: nil)
+            let rgb = SIMD3<Double>(Double(r), Double(g), Double(b))
+            let ink = Self.components(rgb, dark: dark, secondary: secondary,
+                                      increasedContrast: traits.accessibilityContrast == .high)
+            return UIColor(red: ink.x, green: ink.y, blue: ink.z, alpha: 1)
+        })
+    }
+
+    // The solid end of the gradient has the least contrast with tinted lettering.
+    static func components(_ tint: SIMD3<Double>, dark: Bool, secondary: Bool,
+                           increasedContrast: Bool) -> SIMD3<Double> {
+        func luminance(_ rgb: SIMD3<Double>) -> Double {
+            func linear(_ c: Double) -> Double {
+                c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(rgb.x) + 0.7152 * linear(rgb.y) + 0.0722 * linear(rgb.z)
+        }
+        let base = SIMD3<Double>(repeating: dark ? 1 : 0)
+        let surface = SIMD3<Double>(repeating: dark ? 0 : 1)
+        let background = luminance(tint * projectTintWeight + surface * (1 - projectTintWeight))
+        let minimum = increasedContrast ? 7.0 : (secondary ? 4.8 : 6.0)
+        var weight = secondary ? 0.55 : 0.28
+        while weight > 0 {
+            let color = base + (tint - base) * weight
+            let text = luminance(color)
+            if (max(text, background) + 0.05) / (min(text, background) + 0.05) >= minimum {
+                return color
+            }
+            weight -= 0.04
+        }
+        return base
+    }
+}
+
+private let projectTintWeight = 0.49
+
 private func projectTileGradient(for hex: String) -> LinearGradient {
-    tileGradient(projectTileBackgroundColor(for: hex, colorWeight: 0.49))
+    tileGradient(projectTileBackgroundColor(for: hex, colorWeight: projectTintWeight))
 }
 
 private func projectTileBackgroundColor(for hex: String, colorWeight: CGFloat = 0.42) -> Color {
