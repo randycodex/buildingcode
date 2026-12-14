@@ -137,7 +137,7 @@ const shellURLs = [
   "/web/reader-tabs.js?v=5",
   "/workspace",
   "/",
-  "/marketing/home.css?v=20261213-scroll",
+  "/marketing/home.css?v=20261213-picker",
   "/marketing/home.js?v=20261213-scroll",
   "/web/manifest.webmanifest?v=20261213-wordmark-v2819",
   "/web/icons/permitext-192.png",

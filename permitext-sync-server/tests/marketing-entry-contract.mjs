@@ -56,7 +56,7 @@ try {
   assert.doesNotMatch(home, /home-intro\.js|workspace-overview-carousel|showcase-evidence|127\.0\.0\.1:/);
   assert.doesNotMatch(home, /construction-notice|This site is still under construction/);
   assert.match(home, /<html lang="en">/);
-  const styles = await (await request("/marketing/home.css?v=20261213-scroll")).text();
+  const styles = await (await request("/marketing/home.css?v=20261213-picker")).text();
   assert.match(styles, /:root\s*\{\s*color-scheme:\s*light;/);
   assert.match(styles, /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{\s*color-scheme:\s*dark;/);
   assert.doesNotMatch(home, /data-theme="dark"|id="theme"|theme-toggle|permitext-norma-theme/);
