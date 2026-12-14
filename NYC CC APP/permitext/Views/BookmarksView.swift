@@ -2709,12 +2709,12 @@ struct ProjectView: View {
                     Text(folder?.name ?? (isProjectFolder ? "Project" : "Reference"))
                         .accessibilityIdentifier("project-workspace-name")
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(isProjectFolder ? projectInk.primary : Color.primary)
+                        .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     if pins.contains("address"), let address = summaryValues["address"] {
                         Text(address)
                             .font(.subheadline)
-                            .foregroundStyle(isProjectFolder ? projectInk.secondary : Color.secondary)
+                            .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("project-header-address")
                     }
@@ -2772,9 +2772,8 @@ struct ProjectView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(field.label)
                             .font(.caption.bold())
-                            .foregroundStyle(projectInk.secondary)
+                            .foregroundStyle(.secondary)
                         Text(field.value)
-                            .foregroundStyle(projectInk.primary)
                             .font(.subheadline)
                             .fixedSize(horizontal: false, vertical: true)
                     }
