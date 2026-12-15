@@ -51,6 +51,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let back = app.buttons["Assistant history"]
         XCTAssertTrue(back.waitForExistence(timeout: 10))
         XCTAssertTrue(actions.waitForExistence(timeout: 10))
+        XCTAssertFalse(toggle.exists, "Project context should only appear inside Assistant actions.")
         assertFloatingMenuWidth(back.frame.union(actions.frame), in: app)
         keepScreenshot(named: "Assistant conversation aligned to the floating menu", from: app)
         XCTAssertFalse(app.buttons["Review included Project context and facts"].exists)
@@ -1185,6 +1186,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let citedPassage = app.staticTexts["This code shall be known as the New York city building code."]
         XCTAssertTrue(citedPassage.exists, "The preview should show the passage saved with the answer.")
         XCTAssertFalse(app.buttons["reader-add-section-to-note"].exists)
+
+        let handoff = app.buttons["Open passage in a permanent Reader"]
+        XCTAssertTrue(handoff.waitForExistence(timeout: 5))
+        handoff.tap()
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open in Reader 2")).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        second.tap()
+        XCTAssertTrue(waitForNonexistence(handoff))
+        XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 20))
+        XCTAssertTrue(passageHeading(for: "101.1", in: app).wait(for: \.isHittable, toEqual: true, timeout: 10))
 #endif
     }
 
@@ -4276,7 +4287,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         runCycles(1, in: app, captureSavedList: true)
     }
 
-    private func openFixtureBuildingChapterOne(in app: XCUIApplication, usesNativeReader: Bool = true) {
+    private func openFixtureBuildingChapter(in app: XCUIApplication, number: Int = 1, usesNativeReader: Bool = true) {
         app.buttons["main-tab-reader"].tap()
         let primary = app.buttons["reader-session-primary"]
         XCTAssertTrue(primary.waitForExistence(timeout: 15))
@@ -4285,7 +4296,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "2022-construction-codes", "Building Code")).firstMatch
         XCTAssertTrue(code.waitForExistence(timeout: 10))
         code.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter 1:")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter \(number):")).firstMatch.tap()
         let reader = usesNativeReader ? element(in: app, identifier: "native-reader-ready") : app.webViews.firstMatch
         XCTAssertTrue(reader.waitForExistence(timeout: 30))
     }
@@ -4313,7 +4324,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(waitForValueContaining("on:light", on: differentiate))
             app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                 "saved-folder-", "Acceptance Project")).firstMatch.tap()
-            openFixtureBuildingChapterOne(in: app, usesNativeReader: usesNativeReader)
+            openFixtureBuildingChapter(in: app, usesNativeReader: usesNativeReader)
 
             let reference = usesNativeReader ? app.textViews.matching(NSPredicate(format: "label CONTAINS %@",
                 "The other codes listed in Sections 101.4.1")).firstMatch : app.webViews.buttons["Open Sections 101.4.1"].firstMatch
@@ -4335,7 +4346,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
-    private func launchFixtureProjectReader() -> XCUIApplication {
+    private func launchFixtureProjectReader(chapter: Int = 1) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
                                "--native-reader-bookmark-alignment-fixture", "--permitext-disable-clerk"]
@@ -4343,8 +4354,36 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
             "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        openFixtureBuildingChapterOne(in: app)
+        openFixtureBuildingChapter(in: app, number: chapter)
         return app
+    }
+
+    func testChapterThreeInlineSectionLinkLandsBelowToolbar() throws {
+        let app = launchFixtureProjectReader(chapter: 3)
+        let reader = element(in: app, identifier: "native-reader-ready")
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<12 {
+            let request = VNRecognizeTextRequest()
+            request.usesLanguageCorrection = false
+            try VNImageRequestHandler(data: app.screenshot().pngRepresentation).perform([request])
+            for observation in request.results ?? [] {
+                guard let line = observation.topCandidates(1).first,
+                      line.string.contains("Section"), let range = line.string.range(of: "306"),
+                      let box = try line.boundingBox(for: range)?.boundingBox,
+                      (0.22...0.78).contains(box.midY) else { continue }
+                app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY)).tap()
+                let target = passageHeading(for: "306.1", in: app)
+                XCTAssertTrue(target.wait(for: \.isHittable, toEqual: true, timeout: 8))
+                XCTAssertTrue(reader.exists)
+                XCTAssertGreaterThan(target.frame.minY, app.buttons["Search this chapter"].frame.maxY)
+                XCTAssertLessThan(target.frame.minY, app.frame.height * 0.5)
+                return
+            }
+            origin.withOffset(CGVector(dx: 120, dy: app.frame.height * 0.65))
+                .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 120, dy: app.frame.height * 0.32)),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTFail("Could not locate the Section 306 link in BC 302.1")
     }
 
     func testReaderChapterSwipeBackReturnsToChapters() {
@@ -4429,7 +4468,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
             "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        openFixtureBuildingChapterOne(in: app)
+        openFixtureBuildingChapter(in: app)
         jumpToSection("101.4.5", in: app)
 
         let probe = element(in: app, identifier: "definition-visible-glyph")
@@ -4574,7 +4613,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         second.tap()
         XCTAssertTrue(waitForValueContaining("2 of \(total)", on: matches))
 
-        app.swipeDown()
+        // A full downward flick at the first provision dismisses the zoomed chapter.
+        // Scroll back within the text and stop before lifting the finger.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 115)),
+                    withVelocity: .slow, thenHoldForDuration: 0.25)
         let titlePassage = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", "101.1 Title.")).firstMatch
         XCTAssertTrue(titlePassage.isHittable)
         let titleY = titlePassage.frame.minY
@@ -7038,7 +7081,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                         "saved-folder-", "Acceptance Project")).firstMatch.tap()
-        openFixtureBuildingChapterOne(in: app)
+        openFixtureBuildingChapter(in: app)
 
         let first = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "This code shall be known")).firstMatch
         let second = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "The provisions of this code shall apply")).firstMatch

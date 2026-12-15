@@ -594,6 +594,7 @@ private struct ResearchSessionView: View {
     @State private var pendingNotebookHandoff: ResearchNotebookHandoff?
     @State private var citationRequest: CitationRequest?
     @State private var citationPreview: CitationPreview?
+    @State private var pendingCitationReader: (SearchReaderRoute, BrowserContextID, CodeLibraryViewModel.CodeSourceNavigationContext)?
     @State private var inlineCitationRequestID: UUID?
     @State private var citationSourcePrompt: CitationSourcePrompt?
     @State private var feedbackMessageID: String?
@@ -637,9 +638,13 @@ private struct ResearchSessionView: View {
             .background {
                 TabBarReselectListener(selectedIconColor: nil, onReselect: researchTabReselectAction)
             }
-            .sheet(item: $citationPreview) { preview in
+            .sheet(item: $citationPreview, onDismiss: finishCitationHandoff) { preview in
                 PreparedPassagePreview(prepared: preview.prepared, library: library, selectedExcerpts: preview.excerpts,
-                    onClose: { citationPreview = nil })
+                    onOpen: { route, destination in
+                        guard let context = library.captureCodeSourceNavigationContext() else { return }
+                        pendingCitationReader = (route, destination, context)
+                        citationPreview = nil
+                    })
                     .environment(\.isCitationReader, preview.isInline)
             }
             .alert("Enable this code source?", isPresented: Binding(
@@ -1060,8 +1065,24 @@ private struct ResearchSessionView: View {
         .disabled(isCreatingConversation)
     }
 
+    private func finishCitationHandoff() {
+        guard let (route, destination, context) = pendingCitationReader else { return }
+        pendingCitationReader = nil
+        guard isCurrentOwner, library.captureCodeSourceNavigationContext() == context else { return }
+        NativeReaderHandoff.shared.open(route, in: destination, library: library)
+    }
+
     private func researchConversationMenu(_ conversation: ResearchConversation) -> some View {
         Menu {
+            if conversation.primaryProjectID != nil {
+                Toggle("Include project context and facts", isOn: Binding(
+                    get: { conversation.assistantScope?.projectContextMode != "excluded" },
+                    set: { include in
+                        Task { await setProjectContextIncluded(include, conversationID: conversation.id) }
+                    }
+                ))
+                .disabled(isUpdatingProjectContext || isLoadingConversation || isSending || isRefreshingSources || isConfirmingProjectContext)
+            }
             if projectFolderID == nil {
                 Menu {
                     Button("Unassigned") { requestAssignment(nil) }
@@ -1113,7 +1134,9 @@ private struct ResearchSessionView: View {
         HStack {
             researchHistoryBackButton
             Spacer(minLength: 0)
-            if projectFolderID == nil { researchConversationMenu(conversation).codeLiquidGlassCircle() }
+            if projectFolderID == nil || conversation.primaryProjectID != nil {
+                researchConversationMenu(conversation).codeLiquidGlassCircle()
+            }
         }
         .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
         .padding(.top, CodeScreenMetrics.fullScreenToolbarTopPadding)
@@ -1385,17 +1408,6 @@ private struct ResearchSessionView: View {
     private var researchComposer: some View {
         let isGenerating = pendingQuestionAttempt != nil
         return VStack(alignment: .leading, spacing: 8) {
-            if let conversation = currentConversation, conversation.primaryProjectID != nil {
-                Toggle("Include project context and facts", isOn: Binding(
-                    get: { conversation.assistantScope?.projectContextMode != "excluded" },
-                    set: { include in
-                        Task { await setProjectContextIncluded(include, conversationID: conversation.id) }
-                    }
-                ))
-                .font(.footnote)
-                .controlSize(.small)
-                .disabled(isUpdatingProjectContext || isLoadingConversation || isSending || isRefreshingSources || isConfirmingProjectContext)
-            }
             if let composerBlockMessage {
                 Text(composerBlockMessage)
                     .font(.caption)

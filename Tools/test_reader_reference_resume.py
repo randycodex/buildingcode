@@ -7,7 +7,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 source = (root / 'NYC CC APP/permitext/Views/ReaderView.swift').read_text()
 state = source[source.index('struct ReaderReferenceLoadState'):source.index('struct ReaderView: View')]
-method = source[source.index('    private func resumeReferences'):source.index('    private func syncUserContentState')].replace('private func', 'func', 1)
+method = source[source.index('    private func resumeReferences'):source.index('    @ViewBuilder\n    private var sectionLoadState')].replace('private func', 'func', 1)
 start = source.index('            if let detail, let loadedVersionFileName {')
 end = source.index('            await prepareNewDestination()', start) + len('            await prepareNewDestination()')
 decision = source[start:end]
@@ -31,6 +31,8 @@ typealias ResolvedCodeReference = Int
     var references: [Int] = []
     var detail: Int? = 123
     var loadedVersionFileName: String? = "edition-a"
+    let isSavedEvidencePreview = false
+    func recordOpeningIfNeeded(_ detail: Int) {}
     var bodyLoads = 0
     func prepareNewDestination() async { bodyLoads += 1 }
     func runTaskDecision() async {

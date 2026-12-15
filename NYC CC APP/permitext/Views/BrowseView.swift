@@ -66,6 +66,8 @@ struct BrowseView: View {
     private let tabBarClearance = CodeScreenMetrics.tabBarClearance
 
     private struct ChapterOpening: Hashable {
+        // Reopening a different passage in the same chapter needs a fresh destination.
+        let id = UUID()
         let chapter: CodeChapter
         let opensAtChapterTop: Bool
         let opensFromTile: Bool
@@ -114,6 +116,7 @@ struct BrowseView: View {
             }
             .navigationDestination(item: $openedChapter) { opening in
                 chapterDestination(opening)
+                    .id(opening.id)
                     .cardDetailTransition(sourceID: opening.opensFromTile ? opening.chapter.id : nil,
                                           in: chapterTileNamespace, reduceMotion: reduceMotion,
                                           isBackSwipeEnabled: isBrowserTabActive)
@@ -682,8 +685,7 @@ struct BrowseView: View {
         }
         cancelChapterPreparation()
         pendingReaderCodeSectionName = nil
-        openedChapter = nil
-        handoffInitialSection = nil
+        // Keep the previous chapter mounted while the destination is prepared.
         preparationError = nil
         do {
             guard let version = library.availableVersions.first(where: {
@@ -707,9 +709,9 @@ struct BrowseView: View {
             BrowserContextID.persistVersionFileName(library.selectedVersionFileName, for: browserContext)
             clearChapterReadingPosition(for: target.chapter.id)
             rememberedSectionBinding(for: target.chapter.id).wrappedValue = target.section.id
-            handoffInitialSection = target.section
-            preparedNativeOpening = opening
             DetailOpeningMotion.open {
+                handoffInitialSection = target.section
+                preparedNativeOpening = opening
                 openedChapter = ChapterOpening(chapter: target.chapter, opensAtChapterTop: false, opensFromTile: false)
             }
             readerHandoff.finish(request, in: browserContext)

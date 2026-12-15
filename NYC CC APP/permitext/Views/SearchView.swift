@@ -1947,7 +1947,7 @@ struct PreparedPassagePreview: View {
     let prepared: PreparedSearchReaderDestination
     let library: CodeLibraryViewModel
     let selectedExcerpts: [String]
-    let onClose: () -> Void
+    let onOpen: (SearchReaderRoute, BrowserContextID) -> Void
 
     var body: some View {
         NavigationStack {
@@ -1967,8 +1967,7 @@ struct PreparedPassagePreview: View {
     private func handoff(to destination: BrowserContextID) {
         guard let source = prepared.library.selectedVersion?.codeVersion else { return }
         let route = SearchReaderRoute(sectionID: prepared.section.id, sourceVersion: source)
-        onClose()
-        NativeReaderHandoff.shared.open(route, in: destination, library: library)
+        onOpen(route, destination)
     }
 }
 
