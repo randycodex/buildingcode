@@ -452,9 +452,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(secondaryChapters.waitForExistence(timeout: 15))
         XCTAssertTrue(secondary.isSelected)
         primary.tap()
-        XCTAssertTrue(primaryChapters.isHittable)
+        // The incoming page starts offscreen during the directional push.
+        XCTAssertTrue(primaryChapters.wait(for: \.isHittable, toEqual: true, timeout: 2))
         secondary.tap()
-        XCTAssertTrue(secondaryChapters.isHittable)
+        XCTAssertTrue(secondaryChapters.wait(for: \.isHittable, toEqual: true, timeout: 2))
         XCTAssertNotEqual(secondary.value as? String, "Preparing")
 #endif
     }

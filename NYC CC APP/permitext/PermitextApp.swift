@@ -3105,7 +3105,7 @@ private struct ReaderPageOffset: GeometryEffect {
 // without replacing the tab controller delegate or moving the glass bar.
 @MainActor
 private final class WorkspaceTabMotion {
-    static let duration = 0.45
+    static let duration = 0.35
     weak var controller: UITabBarController?
     private weak var departingPage: UIView?
 
