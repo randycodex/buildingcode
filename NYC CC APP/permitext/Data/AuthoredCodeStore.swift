@@ -1447,7 +1447,13 @@ final class AuthoredCodeStore: CodeReferenceLookup, @unchecked Sendable {
         let word = "[\\p{L}\\p{N}_]"
         let startsWithWord = trimmed.prefix(1).range(of: word, options: .regularExpression) != nil
         let endsWithWord = trimmed.suffix(1).range(of: word, options: .regularExpression) != nil
-        let exactPhrase = try? NSRegularExpression(pattern: (startsWithWord ? "(?<!\(word))" : "") + phrase + (endsWithWord ? "(?!\(word))" : ""), options: [.caseInsensitive])
+        // Global Search treats the final unfinished word as a prefix. Keep
+        // citations, numeric sections and dedicated phrase searches literal.
+        let tail = String(lowercasedQuery.reversed().prefix(while: \.isLetter).reversed())
+        let prefix = matchAllWords && citation.codePrefix == nil && tail.count >= 2 &&
+            (lowercasedQuery == tail || lowercasedQuery.dropLast(tail.count).last?.isWhitespace == true)
+            ? tail : nil
+        let exactPhrase = try? NSRegularExpression(pattern: (startsWithWord ? "(?<!\(word))" : "") + phrase + (endsWithWord && prefix == nil ? "(?!\(word))" : ""), options: [.caseInsensitive])
         let phraseTokens = Self.tokenize(trimmed)
         guard !phraseTokens.isEmpty else { return [] }
         let useWordMatch = matchAllWords && citation.codePrefix == nil && phraseTokens.count > 1
@@ -1461,10 +1467,11 @@ final class AuthoredCodeStore: CodeReferenceLookup, @unchecked Sendable {
             if token.hasSuffix("s") { return token.count >= 4 ? [token, String(token.dropLast())] : [token] }
             return [token, token + "s"]
         }
-        let wordPatterns = wordForms.compactMap { forms -> NSRegularExpression? in
+        let wordPatterns = wordForms.enumerated().compactMap { index, forms -> NSRegularExpression? in
             guard useWordMatch else { return nil }
             let alternatives = forms.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
-            return try? NSRegularExpression(pattern: "(?<!\(word))(?:\(alternatives))(?!\(word))", options: [.caseInsensitive])
+            let suffix = index == wordForms.count - 1 && prefix != nil ? "" : "(?!\(word))"
+            return try? NSRegularExpression(pattern: "(?<!\(word))(?:\(alternatives))" + suffix, options: [.caseInsensitive])
         }
         func hasAllWords(_ text: String) -> Bool {
             let range = NSRange(text.startIndex..., in: text)
@@ -1487,9 +1494,17 @@ final class AuthoredCodeStore: CodeReferenceLookup, @unchecked Sendable {
             }
             return matches
         }
-        var candidateIDs = postings(for: wordForms[0])
-        for forms in wordForms.dropFirst() {
-            candidateIDs.formIntersection(postings(for: forms))
+        var candidateIDs = Set<Int64>()
+        for (position, forms) in wordForms.enumerated() {
+            var matches = postings(for: forms)
+            if position == wordForms.count - 1, let prefix {
+                for (term, ids) in index where term.hasPrefix(prefix) {
+                    if Task.isCancelled { return [] }
+                    matches.formUnion(ids)
+                }
+            }
+            if position == 0 { candidateIDs = matches }
+            else { candidateIDs.formIntersection(matches) }
             if candidateIDs.isEmpty { break }
         }
 

@@ -618,6 +618,20 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         print("PARITY_SEARCH_PROFILE matches=\(withSnippets.count) eager=\(eager) lazy=\(lazy)")
     }
 
+    func testGlobalSearchMatchesUnfinishedLastWord() throws {
+        let version = try XCTUnwrap(BundleDatabaseLocator(defaults: isolatedEntitlementDefaults()).availableCodeVersions().first {
+            UserContentSyncCodeVersion.server($0.codeVersion) == UserContentSyncCodeVersion.canonicalNYC2022
+        })
+        let store = try AuthoredCodeStore(jsonURL: version.fileURL, codeID: version.authoredCodeID, jurisdictionID: version.jurisdictionID)
+        let exact = store.search(query: "fire extinguisher", resultLimit: nil)
+        XCTAssertFalse(exact.isEmpty)
+        for query in ["fire extingui", "Extingui"] {
+            let hits = store.search(query: query, resultLimit: nil, matchAllWords: true)
+            XCTAssertTrue(Set(exact.map(\.id)).isSubset(of: Set(hits.map(\.id))))
+        }
+        XCTAssertTrue(store.search(query: "fire extingui").isEmpty)
+    }
+
     func testGlobalWordSearchFindsTheZoningWindowRule() throws {
         let version = try XCTUnwrap(BundleDatabaseLocator(defaults: isolatedEntitlementDefaults())
             .availableCodeVersions().first {
@@ -1356,6 +1370,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: databaseURL) }
         let database = try CodeDatabase(databaseURL: databaseURL, locator: BundleDatabaseLocator())
 
+        XCTAssertEqual(try database.search(query: "fire resis", matchLastPrefix: true).map(\.id), [1])
         XCTAssertEqual(try database.search(query: "fire-resistance").map(\.id), [1])
         XCTAssertEqual(try database.search(query: "OR").map(\.id), [2])
         XCTAssertEqual(try database.search(query: "NEAR(").map(\.id), [3])

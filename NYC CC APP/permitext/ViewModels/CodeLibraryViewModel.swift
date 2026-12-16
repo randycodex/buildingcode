@@ -2760,7 +2760,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 }
                 let cacheKey: CompletedSearchCache.Key? = revisions.count == versions.count && !versions.isEmpty
                     ? .init(query: query, scope: cacheScope, corpusRevision: revisions.joined(separator: "\n"),
-                            engineRevision: "native-all-words-v1") : nil
+                            engineRevision: "native-all-words-v2") : nil
                 if let cacheKey, let cached = await CompletedSearchCache.shared.value(for: cacheKey) {
                     try Task.checkCancellation()
                     var expectedFilters: [CodeSectionCategory] = []
@@ -2852,7 +2852,7 @@ final class CodeLibraryViewModel: ObservableObject {
                             let database = try CodeDatabase(databaseURL: version.fileURL, locator: BundleDatabaseLocator())
                             categories = []
                             allCategories = []
-                            matches = try database.search(query: query)
+                            matches = try database.search(query: query, matchLastPrefix: true)
                         }
                         let categoryIDs = Dictionary(uniqueKeysWithValues: allCategories.enumerated().map {
                             ($0.element.id, Int64((versionIndex + 1) * 1_000_000 + $0.offset + 1))

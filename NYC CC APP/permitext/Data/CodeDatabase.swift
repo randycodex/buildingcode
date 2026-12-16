@@ -220,7 +220,7 @@ final class CodeDatabase: CodeReferenceLookup, @unchecked Sendable {
         return connection.string(at: 0, in: statement)
     }
 
-    func search(query: String) throws -> [CodeSearchResult] {
+    func search(query: String, matchLastPrefix: Bool = false) throws -> [CodeSearchResult] {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return []
         }
@@ -229,7 +229,9 @@ final class CodeDatabase: CodeReferenceLookup, @unchecked Sendable {
         // syntax even when they came from a normal search field. Bind values
         // protect SQL itself, but not MATCH's separate query language. Search
         // the user's entire input as one literal phrase instead.
-        let ftsQuery = Self.literalFTSQuery(for: query)
+        let tail = query.split(whereSeparator: \.isWhitespace).last
+        let prefix = matchLastPrefix && (tail?.count ?? 0) >= 2 && tail?.allSatisfy(\.isLetter) == true
+        let ftsQuery = Self.literalFTSQuery(for: query) + (prefix ? "*" : "")
 
         let statement = try connection.prepare(
             """
