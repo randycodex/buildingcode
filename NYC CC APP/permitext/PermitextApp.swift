@@ -2773,7 +2773,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
     @Environment(\.openPermitextSearch) private var openSearch
     @ScaledMetric(relativeTo: .caption) private var scaledReadingSwitcherHeight = CodeScreenMetrics.sectionSelectorHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hasEnteredWorkspace = false
+    @State private var tabMotion = WorkspaceTabMotion()
     @State private var hasOpenedSecondary = false
     @State private var isSecondaryReaderReady = false
     @State private var requestedReaderContext: BrowserContextID?
@@ -2836,18 +2836,18 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             } else {
                 TabView(selection: selection) {
                     if !isCodeLibrary {
-                        projectContent.modifier(tabArrival(.bookmarks))
+                        projectContent.background(WorkspaceTabProbe(motion: tabMotion))
                             .tabItem { Label(projectScoped ? "Project" : "Saved", systemImage: "folder") }.tag(AppTab.bookmarks.rawValue)
                     }
                     if projectScoped {
-                        notes.modifier(tabArrival(.notes)).tabItem { Label("Notes", systemImage: "list.bullet.clipboard.fill") }
+                        notes.background(WorkspaceTabProbe(motion: tabMotion)).tabItem { Label("Notes", systemImage: "list.bullet.clipboard.fill") }
                             .tag(AppTab.notes.rawValue)
                     }
-                    readerContent.modifier(tabArrival(.browse)).tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
+                    readerContent.background(WorkspaceTabProbe(motion: tabMotion)).tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
                     if !isCodeLibrary {
-                        research.modifier(tabArrival(.research)).tabItem { Label("Assistant", systemImage: "sparkle") }.tag(AppTab.research.rawValue)
+                        research.background(WorkspaceTabProbe(motion: tabMotion)).tabItem { Label("Assistant", systemImage: "sparkle") }.tag(AppTab.research.rawValue)
                     }
-                    SearchView().modifier(tabArrival(.search)).tabItem { Image(systemName: "magnifyingglass").accessibilityLabel("Search").accessibilityIdentifier("main-tab-search") }.tag(AppTab.search.rawValue)
+                    SearchView().background(WorkspaceTabProbe(motion: tabMotion)).tabItem { Image(systemName: "magnifyingglass").accessibilityLabel("Search").accessibilityIdentifier("main-tab-search") }.tag(AppTab.search.rawValue)
                 }
 
             }
@@ -2868,7 +2868,10 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
         }
         .onAppear {
             activateSelectedReading()
-            hasEnteredWorkspace = true
+        }
+        .onChange(of: selection.wrappedValue) { old, new in
+            guard !reduceMotion else { return }
+            tabMotion.push(from: old, to: new, layout: readerLayoutDirection)
         }
         .onChange(of: library.selectedReaderContext) { _, _ in activateSelectedReading() }
         .onChange(of: library.selectedTab) { _, tab in
@@ -2895,11 +2898,6 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
         }
     }
 
-    private func tabArrival(_ tab: AppTab) -> WorkspaceTabArrival {
-        WorkspaceTabArrival(active: selection.wrappedValue == tab.rawValue,
-                            animate: hasEnteredWorkspace && !reduceMotion)
-    }
-
     private func activateSelectedReading() {
         if library.selectedReaderContext == .secondary { hasOpenedSecondary = true }
     }
@@ -2912,28 +2910,33 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
         ReaderCardPresentation { readers }
     }
 
+    @Environment(\.layoutDirection) private var readerLayoutDirection
+
     private var readers: some View {
-        // Float controls over both independent reading surfaces.
-        ZStack(alignment: .bottom) {
+        let showingSecond = hasOpenedSecondary && visibleReaderContext == .secondary
+        let direction: CGFloat = readerLayoutDirection == .rightToLeft ? -1 : 1
+        let motion: Animation? = reduceMotion ? nil : .easeInOut(duration: WorkspaceTabMotion.duration)
+        return ZStack(alignment: .bottom) {
             ZStack {
                 primary
                     .environment(\.readerChapterFindOwner, chapterFindOwner(for: .primary))
                     .accessibilityElement(children: .contain)
-                    .animation(visibleReaderContext == .primary && !reduceMotion ? DetailOpeningMotion.arrival : nil) { surface in
-                        surface.opacity(visibleReaderContext == .primary ? 1 : 0)
-                    }
-                    .allowsHitTesting(library.selectedReaderContext == .primary)
-                    .accessibilityHidden(visibleReaderContext != .primary)
+                    .allowsHitTesting(!showingSecond)
+                    .accessibilityHidden(showingSecond)
                 if hasOpenedSecondary {
                     secondary
                         .environment(\.readerChapterFindOwner, chapterFindOwner(for: .secondary))
                         .accessibilityElement(children: .contain)
-                        .animation(visibleReaderContext == .secondary && !reduceMotion ? DetailOpeningMotion.arrival : nil) { surface in
-                            surface.opacity(visibleReaderContext == .secondary ? 1 : 0)
-                        }
-                        .allowsHitTesting(visibleReaderContext == .secondary)
-                        .accessibilityHidden(visibleReaderContext != .secondary)
+                        .allowsHitTesting(showingSecond)
+                        .accessibilityHidden(!showingSecond)
+                        .modifier(ReaderPageOffset(animatableData: direction))
+                        .transition(reduceMotion || !showingSecond ? .identity : .push(from: .trailing))
                 }
+            }
+            // Both stacks stay mounted after insertion. Push them together so
+            // neither reader loses its navigation path or scroll position.
+            .animation(motion) { pages in
+                pages.modifier(ReaderPageOffset(animatableData: showingSecond ? -direction : 0))
             }
             .environment(\.readerControlsClearance, (showsReadingSwitcher ? readingSwitcherHeight : CodeScreenMetrics.bottomControlHeight) +
                 CodeScreenMetrics.readerControlsTopPadding + CodeScreenMetrics.bottomControlTabBarGap)
@@ -3046,9 +3049,9 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             if !isCodeLibrary {
                 Tab(value: AppTab.bookmarks.rawValue) {
                     if projectScoped {
-                        projectContent.modifier(tabArrival(.bookmarks))
+                        projectContent.background(WorkspaceTabProbe(motion: tabMotion))
                     } else {
-                        projectContent.codeFloatingTabNavigationViewport().modifier(tabArrival(.bookmarks))
+                        projectContent.codeFloatingTabNavigationViewport().background(WorkspaceTabProbe(motion: tabMotion))
                     }
                 } label: {
                     Image(systemName: "folder")
@@ -3058,7 +3061,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             }
             if projectScoped {
                 Tab(value: AppTab.notes.rawValue) {
-                    notes.codeFloatingTabNavigationViewport().modifier(tabArrival(.notes))
+                    notes.codeFloatingTabNavigationViewport().background(WorkspaceTabProbe(motion: tabMotion))
                 } label: {
                     Image(systemName: "list.bullet.clipboard.fill")
                         .accessibilityLabel("Notes")
@@ -3066,7 +3069,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                 }
             }
             Tab(value: AppTab.browse.rawValue) {
-                readerContent.codeFloatingTabNavigationViewport().modifier(tabArrival(.browse))
+                readerContent.codeFloatingTabNavigationViewport().background(WorkspaceTabProbe(motion: tabMotion))
             } label: {
                 Image(systemName: "book")
                     .accessibilityLabel("Reader")
@@ -3074,7 +3077,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             }
             if !isCodeLibrary {
                 Tab(value: AppTab.research.rawValue) {
-                    research.codeFloatingTabNavigationViewport().modifier(tabArrival(.research))
+                    research.codeFloatingTabNavigationViewport().background(WorkspaceTabProbe(motion: tabMotion))
                 } label: {
                     Image(systemName: "sparkle")
                         .accessibilityLabel("Assistant")
@@ -3082,7 +3085,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                 }
             }
             Tab(value: AppTab.search.rawValue) {
-                SearchView().codeFloatingTabNavigationViewport().modifier(tabArrival(.search))
+                SearchView().codeFloatingTabNavigationViewport().background(WorkspaceTabProbe(motion: tabMotion))
             } label: {
                 Image(systemName: "magnifyingglass").accessibilityLabel("Search").accessibilityIdentifier("main-tab-search")
             }
@@ -3090,20 +3093,82 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
     }
 }
 
-// Animate only the incoming surface. Tab selection, keyboard, navigation stacks
-// and scroll positions must commit immediately, even during rapid switches.
-private struct WorkspaceTabArrival: ViewModifier {
-    let active: Bool
-    let animate: Bool
-    @State private var revealed = false
+private struct ReaderPageOffset: GeometryEffect {
+    var animatableData: CGFloat
 
-    func body(content: Content) -> some View {
-        content
-            .opacity(revealed || !animate ? 1 : 0.65)
-            .onChange(of: active, initial: true) { _, selected in
-                withAnimation(selected && animate ? .easeOut(duration: 0.2) : nil) {
-                    revealed = selected
-                }
-            }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: size.width * animatableData, y: 0))
+    }
+}
+
+// Native TabView owns the navigation stacks. Animate their shared container
+// without replacing the tab controller delegate or moving the glass bar.
+@MainActor
+private final class WorkspaceTabMotion {
+    static let duration = 0.45
+    weak var controller: UITabBarController?
+    private weak var departingPage: UIView?
+
+    func push(from old: String, to new: String, layout: LayoutDirection) {
+        let order = [AppTab.bookmarks, .notes, .browse, .research, .search].map(\.rawValue)
+        guard let start = order.firstIndex(of: old), let end = order.firstIndex(of: new),
+              start != end, let controller, controller.viewIfLoaded?.window != nil,
+              var container = controller.selectedViewController?.viewIfLoaded else { return }
+
+        while let parent = container.superview, parent !== controller.view,
+              !controller.tabBar.isDescendant(of: parent) {
+            container = parent
+        }
+        // Keep the last rendered frame beside the live destination until the
+        // push completes. TabView can detach the old child during selection.
+        guard let host = container.superview, !controller.tabBar.isDescendant(of: container),
+              let outgoing = container.snapshotView(afterScreenUpdates: false) else { return }
+        departingPage?.removeFromSuperview()
+        departingPage = outgoing
+        outgoing.isUserInteractionEnabled = false
+        outgoing.accessibilityElementsHidden = true
+        outgoing.frame = container.frame
+        host.insertSubview(outgoing, aboveSubview: container)
+        let forward = (end > start) != (layout == .rightToLeft)
+        let distance = container.bounds.width * (forward ? 1 : -1)
+        let slide = CABasicAnimation(keyPath: "transform.translation.x")
+        slide.duration = Self.duration
+        slide.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { outgoing.removeFromSuperview() }
+        slide.fromValue = distance
+        slide.toValue = 0
+        container.layer.add(slide, forKey: "workspaceTabPush")
+        slide.fromValue = 0
+        slide.toValue = -distance
+        slide.fillMode = .forwards
+        slide.isRemovedOnCompletion = false
+        outgoing.layer.add(slide, forKey: "workspaceTabExit")
+        CATransaction.commit()
+    }
+}
+
+private struct WorkspaceTabProbe: UIViewControllerRepresentable {
+    let motion: WorkspaceTabMotion
+
+    func makeUIViewController(context: Context) -> Probe {
+        let probe = Probe()
+        probe.motion = motion
+        probe.view.isUserInteractionEnabled = false
+        return probe
+    }
+
+    func updateUIViewController(_ probe: Probe, context: Context) {
+        probe.motion = motion
+        if let tabs = probe.tabBarController { motion.controller = tabs }
+    }
+
+    final class Probe: UIViewController {
+        weak var motion: WorkspaceTabMotion?
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            if let tabBarController { motion?.controller = tabBarController }
+        }
     }
 }
