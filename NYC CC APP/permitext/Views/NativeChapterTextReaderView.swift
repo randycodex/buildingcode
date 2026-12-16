@@ -1105,7 +1105,7 @@ struct NativeChapterTextReaderView: View {
         defer { link.invalidate() }
         link.add(to: .main, forMode: .common)
         // Scale approach and landing together so their velocities still match.
-        let playbackRate = 1.6
+        let playbackRate = 2.0
         var elapsed: CGFloat = 0
         var previousTime = CACurrentMediaTime()
         var velocity: CGFloat = 0
