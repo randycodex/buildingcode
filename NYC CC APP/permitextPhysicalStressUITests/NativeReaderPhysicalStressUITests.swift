@@ -7048,6 +7048,41 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testSearchControlsStayPinnedDuringLongCodeSearch() throws {
+#if !DEBUG
+        throw XCTSkip("Project Search uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--native-project-overview-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                        "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["main-tab-search"].tap()
+        let codes = app.textFields["Search codes"]
+        XCTAssertTrue(codes.waitForExistence(timeout: 10))
+        let codesScope = app.buttons["search-domain-leading"]
+        XCTAssertTrue(codesScope.waitForExistence(timeout: 10))
+        if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
+        codes.tap()
+        codes.typeText("fire\n")
+        let group = app.buttons.matching(NSPredicate(format:
+            "identifier BEGINSWITH %@ AND label CONTAINS[c] %@ AND label CONTAINS %@",
+            "search-group-", "Building Code", "2022")).firstMatch
+        XCTAssertTrue(group.waitForExistence(timeout: 45))
+        if !group.isSelected && (group.value as? String)?.hasPrefix("Collapsed") == true { group.tap() }
+        let scroll = app.scrollViews["search-results-scroll"]
+        let top = codesScope.frame.minY
+        let bottom = codes.frame.minY
+        scroll.swipeUp()
+        scroll.swipeUp()
+        XCTAssertEqual(codesScope.frame.minY, top, accuracy: 1)
+        XCTAssertEqual(codes.frame.minY, bottom, accuracy: 1)
+        keepScreenshot(named: "Search edges with fire results", from: app)
+#endif
+    }
+
     func testProjectSearchOpensSavedEvidenceAndReturnsToCodes() throws {
 #if !DEBUG
         throw XCTSkip("Project Search uses the isolated Debug fixture.")

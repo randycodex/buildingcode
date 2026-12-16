@@ -579,12 +579,13 @@ struct SearchView: View {
         .animation(motion) { pages in
             pages.modifier(WorkspacePageOffset(animatableData: showsProjectResults ? -direction : 0))
         }
-        .clipped()
+        .codeTransparentBottomScrollEdge()
     }
 
     private var searchWorkspace: some View {
-        VStack(spacing: 0) {
-            let projectID = library.openProjectID.flatMap(library.backendProjectID(for:))
+        let projectID = library.openProjectID.flatMap(library.backendProjectID(for:))
+        return searchPages(projectID: projectID)
+        .codePinnedTopBar {
             if projectID != nil && library.hasProjectAccess {
                 CodeGlassSectionPicker(title: "Search in", identifier: "search-domain",
                                        selection: $searchesProject, leading: false, trailing: true) { project in
@@ -592,7 +593,6 @@ struct SearchView: View {
                 }
                 .codeTabAlignedHorizontalPadding()
             }
-            searchPages(projectID: projectID)
         }
         .overlay(alignment: .bottom) {
             searchField
