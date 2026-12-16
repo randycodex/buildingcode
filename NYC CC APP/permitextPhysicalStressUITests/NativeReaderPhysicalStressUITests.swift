@@ -6978,6 +6978,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
         XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(revealReaderMenuItem("Look Up", in: app).isHittable)
         let share = revealReaderMenuItem("Share…", in: app)
         XCTAssertTrue(share.isHittable, app.debugDescription)
         keepScreenshot(named: "Share in the Reader text selection menu", from: app)
@@ -7076,15 +7077,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                       "Exercise cross-provision selection with grouped text.")
         try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
         XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertTrue(app.menuItems["Look Up"].exists, "A cross-provision selection should offer Apple's text actions.")
         XCTAssertEqual(app.menuItems.matching(identifier: "Copy").count, 1)
         XCTAssertTrue(element(in: app, identifier: "reader-selection-end-handle").isHittable)
         keepScreenshot(named: "One selection across Building Code 101.1 and 101.2", from: app)
 
-        XCTAssertTrue(app.buttons["Share…"].exists || app.menuItems["Share…"].exists)
-        let ask = revealReaderMenuItem("Ask Assistant", in: app)
+        let ask = app.menuItems["Ask Assistant"].firstMatch
+        XCTAssertTrue(app.menuItems["Add to Note"].firstMatch.isHittable)
         XCTAssertTrue(ask.isHittable, app.debugDescription)
-        keepScreenshot(named: "Expanded iOS menu for one chapter selection", from: app)
         ask.tap()
         let excerpts = app.buttons["2 selected passages"]
         XCTAssertTrue(excerpts.waitForExistence(timeout: 15), app.debugDescription)

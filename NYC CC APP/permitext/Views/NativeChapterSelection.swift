@@ -246,10 +246,10 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
                              selectedText: String, suggestedActions: [UIMenuElement],
                              fallbackResearch: @escaping (String) -> Void) -> UIMenu {
         let target = NativePassageMenuSelection(range: range, content: resolveText?(range))
-        var actions: [UIMenuElement] = []
-        if let add = noteAction(for: target) { actions.append(add) }
+        var actions = suggestedActions
         if let expand = selectPassageAction(for: target, nativeView: view) { actions.append(expand) }
-        return ReaderSelectionMenuBuilder.menu(selectedText: selectedText, suggestedActions: actions + suggestedActions) { [weak self] text in
+        return ReaderSelectionMenuBuilder.menu(selectedText: selectedText, addToNote: noteAction(for: target),
+                                               suggestedActions: actions) { [weak self] text in
             let citations = target.content?.citations ?? []
             guard !citations.isEmpty, let self, let ask = self.askAssistant else {
                 fallbackResearch(target.content?.text ?? text)
@@ -794,9 +794,9 @@ final class NativeChapterSelectionController: NSObject, UIGestureRecognizerDeleg
             actions.insert(copy, at: 0)
         }
         guard !finalText.citations.isEmpty else { return UIMenu(children: actions) }
-        if let add = noteAction(for: target) { actions.append(add) }
         if let expand = selectPassageAction(for: target) { actions.append(expand) }
-        return ReaderSelectionMenuBuilder.menu(selectedText: finalText.text, suggestedActions: actions) { [weak self] _ in
+        return ReaderSelectionMenuBuilder.menu(selectedText: finalText.text, addToNote: noteAction(for: target),
+                                               suggestedActions: actions) { [weak self] _ in
             let send = self?.askAssistant
             self?.clear()
             send?(target.content?.citations ?? [])

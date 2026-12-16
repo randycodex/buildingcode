@@ -9506,6 +9506,7 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
     func testPhaseSixSelectionMenuPreservesCopyShareAndAddsSingularSparkleResearch() {
         let menu = ReaderSelectionMenuBuilder.menu(
             selectedText: "  enacted requirement  ",
+            addToNote: UIAction(title: "Add to Note") { _ in },
             suggestedActions: [
                 UIAction(title: "Copy") { _ in },
                 UIAction(title: "Share") { _ in }
@@ -9514,7 +9515,7 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         )
         let actions = menu.children.compactMap { $0 as? UIAction }
 
-        XCTAssertEqual(actions.map(\.title), ["Copy", "Share", "Ask Assistant"])
+        XCTAssertEqual(actions.map(\.title), ["Add to Note", "Ask Assistant", "Copy", "Share"])
         XCTAssertEqual(ReaderSelectionMenuBuilder.researchSystemImageName, "sparkle")
         XCTAssertEqual(
             ReaderSelectionMenuBuilder.selectableTextAccessibilityIdentifier,

@@ -12,6 +12,7 @@ enum ReaderSelectionMenuBuilder {
 
     static func menu(
         selectedText: String,
+        addToNote: UIAction? = nil,
         suggestedActions: [UIMenuElement],
         onResearchSelection: @escaping (String) -> Void
     ) -> UIMenu {
@@ -30,7 +31,10 @@ enum ReaderSelectionMenuBuilder {
             )
             onResearchSelection(normalized)
         }
-        return UIMenu(children: suggestedActions + [research])
+        var actions: [UIMenuElement] = []
+        if let addToNote { actions.append(addToNote) }
+        actions.append(research)
+        return UIMenu(children: actions + suggestedActions)
     }
 }
 
