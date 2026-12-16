@@ -4396,6 +4396,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                       line.string.contains("Section"), let range = line.string.range(of: "306"),
                       let box = try line.boundingBox(for: range)?.boundingBox,
                       (0.22...0.78).contains(box.midY) else { continue }
+                keepScreenshot(named: "Reader 302 edges with text behind controls", from: app)
                 app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY)).tap()
                 let target = passageHeading(for: "306.1", in: app)
                 XCTAssertTrue(target.wait(for: \.isHittable, toEqual: true, timeout: 8))
@@ -4793,6 +4794,43 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
         XCTAssertEqual(restored.frame.minY, position, accuracy: 4)
         keepScreenshot(named: "EBC15 exact eager viewport restored after Saved visit", from: app)
+    }
+
+    func testReaderScrollLab() {
+        executionTimeAllowance = 900
+        let app = XCUIApplication()
+        let run = UUID().uuidString
+        let modes = ["control", "optimized", "uikit"]
+        print("READER_LAB_RUN", run)
+        for (fixture, chapter, phrase) in [
+            ("--native-reader-2014-building-chapter-7", "7", "The provisions of this chapter shall govern"),
+            ("--native-reader-physical-stress", "6", "classification of buildings as to type of construction")
+        ] {
+            for trial in 0..<3 {
+                for index in 0..<3 {
+                    let mode = modes[(trial + index) % modes.count]
+                    print("LAB_TRIAL", mode, chapter, trial)
+                    app.launchArguments = ["--permitext-disable-clerk", fixture, "--native-reader-browse-opening"]
+                    app.launchEnvironment["PERMITEXT_READER_FRAME_TRIAL"] = "\(run)-\(mode)-\(chapter)-\(trial)"
+                    app.launchEnvironment["READER_LAB_MODE"] = mode
+                    app.launch()
+                    let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter \(chapter):")).firstMatch
+                    XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 35))
+                    card.tap()
+                    let first = app.textViews.matching(NSPredicate(format: "label CONTAINS[c] %@", phrase)).firstMatch
+                    XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 20))
+                    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.77))
+                    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22))
+                    for i in 0..<4 {
+                        let reverse = i == 3
+                        (reverse ? end : start).press(forDuration: 0.05, thenDragTo: reverse ? start : end,
+                            withVelocity: XCUIGestureVelocity(rawValue: i == 0 ? 900 : 3500), thenHoldForDuration: 0)
+                        Thread.sleep(forTimeInterval: 1.5)
+                    }
+                    app.terminate()
+                }
+            }
+        }
     }
 
     func testCompareGroupedChapterScrollFrameDelivery() {
@@ -6170,7 +6208,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "2014 BC Table 1004.1.1 native formatted cells", from: app)
     }
 
-    func testFuelGasChapterOneCrossCodeLinkOpensTitle28() {
+    func testFuelGasChapterOneCrossCodeLinkOpensTitle28() throws {
         let app = XCUIApplication()
         app.launchArguments += [
             "--native-reader-cross-code-link-test",
@@ -6196,7 +6234,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.42))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.68))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
-        sourceParagraph.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: 0.42)).tap()
+        try readerCoordinate(in: app, word: "Title", phrase: "Title 28").tap()
 
         XCTAssertTrue(
             passageHeading(for: "28-101.1", in: app).waitForExistence(timeout: 10),
@@ -7073,18 +7111,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(second.isHittable)
         XCTAssertTrue([first, second].contains { $0.identifier.hasPrefix("native-reader-text-group-") },
                       "Exercise cross-provision selection with grouped text.")
-        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.5))
-        let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.22))
-        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
         XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertTrue(app.menuItems["Look Up"].exists, "A cross-provision selection should offer Apple's text actions.")
         XCTAssertEqual(app.menuItems.matching(identifier: "Copy").count, 1)
         XCTAssertTrue(element(in: app, identifier: "reader-selection-end-handle").isHittable)
         keepScreenshot(named: "One selection across Building Code 101.1 and 101.2", from: app)
 
+        XCTAssertTrue(app.buttons["Share…"].exists || app.menuItems["Share…"].exists)
         let ask = revealReaderMenuItem("Ask Assistant", in: app)
         XCTAssertTrue(ask.isHittable, app.debugDescription)
-        XCTAssertTrue(app.buttons["Share…"].exists || app.menuItems["Share…"].exists)
         keepScreenshot(named: "Expanded iOS menu for one chapter selection", from: app)
         ask.tap()
         let excerpts = app.buttons["2 selected passages"]
@@ -7171,6 +7207,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+#if DEBUG
+    func testReaderCopySelection() throws {
+        let app = launchFixtureProjectReader()
+        XCTAssertTrue(passageHeading(for: "101.1", in: app).waitForExistence(timeout: 20))
+        try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
+        let copy = app.menuItems["Copy"].firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 8))
+        copy.tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+    }
+#endif
+
     func testChapterSelectionHandlesCrossSubsectionsAndCanBeAdjustedAgain() throws {
 #if !DEBUG
         throw XCTSkip("Chapter selection uses the isolated Assistant fixture.")
@@ -7183,10 +7231,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let first = paragraph(containing: "This code shall be known")
         let second = paragraph(containing: "The provisions of this code shall apply")
         XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 20) && second.isHittable)
-        let firstFrame = first.frame
         let screen = app.coordinate(withNormalizedOffset: .zero)
-        screen.withOffset(CGVector(dx: firstFrame.minX + firstFrame.width * 0.28,
-                                   dy: firstFrame.minY + firstFrame.height * 0.42)).doubleTap()
+        try readerCoordinate(in: app, word: "designation", phrase: "designation").doubleTap()
 
         let start = element(in: app, identifier: "reader-selection-start-handle")
         let end = element(in: app, identifier: "reader-selection-end-handle")
@@ -7228,7 +7274,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(start.isHittable)
         let startY = start.frame.midY
         let endY = end.frame.midY
-        let earlierLine = first.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.12))
+        let earlierLine = try readerCoordinate(in: app, word: "known", phrase: "shall be known")
         start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: earlierLine, withVelocity: .slow, thenHoldForDuration: 0)
         XCTAssertTrue(start.wait(for: \.isHittable, toEqual: true, timeout: 8))
@@ -7256,6 +7302,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                                   through last: (word: String, phrase: String)) throws {
         // Grouped TextKit views include definitions and citations. Start on plain text
         // so the operating system treats the long press as a selection, not a link preview.
+        let start = try readerCoordinate(in: app, word: first.word, phrase: first.phrase)
+        let end = try readerCoordinate(in: app, word: last.word, phrase: last.phrase)
+        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+    }
+
+    private func readerCoordinate(in app: XCUIApplication, word: String, phrase: String) throws -> XCUICoordinate {
         let recognition = VNRecognizeTextRequest()
         recognition.recognitionLevel = .accurate
         recognition.usesLanguageCorrection = false
@@ -7268,9 +7320,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             }.first, "The source phrase should be visible: \(phrase)")
             return app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY))
         }
-        let start = try coordinate(for: first.word, in: first.phrase)
-        let end = try coordinate(for: last.word, in: last.phrase)
-        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        return try coordinate(for: word, in: phrase)
     }
 
     private func revealReaderMenuItem(_ title: String, in app: XCUIApplication) -> XCUIElement {

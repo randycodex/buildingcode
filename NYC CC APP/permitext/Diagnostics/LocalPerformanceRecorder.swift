@@ -248,6 +248,9 @@ final class NativeReaderFrameProbe: NSObject {
         self.scrollView = scrollView
         guard displayLink == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(sample(_:)))
+        if let maximum = scrollView.window?.windowScene?.screen.maximumFramesPerSecond, maximum > 60 {
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: Float(maximum), preferred: Float(maximum))
+        }
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -281,6 +284,8 @@ final class NativeReaderFrameProbe: NSObject {
             let startY, endY: CGFloat
             let intervalsMs: [Double]
             let visibleTextViews, visibleTextKit2Views: Int
+            let collection: Bool
+            let preparesRows: Bool
         }
         var visible: [UITextView] = []
         func visit(_ view: UIView) {
@@ -295,7 +300,8 @@ final class NativeReaderFrameProbe: NSObject {
         visit(scrollView)
         let sample = Sample(startY: start, endY: offset, intervalsMs: intervalsMs,
                             visibleTextViews: visible.count,
-                            visibleTextKit2Views: visible.filter { $0.textLayoutManager != nil }.count)
+                            visibleTextKit2Views: visible.filter { $0.textLayoutManager != nil }.count,
+                            collection: scrollView is UICollectionView, preparesRows: ReaderScrollLab.preparesRows)
         // The benchmark continues through the settling period. Save the sample off its main run loop.
         Task.detached(priority: .utility) {
             do { try JSONEncoder().encode(sample).write(to: url, options: .atomic) }

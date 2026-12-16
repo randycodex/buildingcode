@@ -423,6 +423,20 @@ struct NativeChapterTextReaderView: View {
         document: NativeReaderRuntimeDocument,
         proxy: ScrollViewProxy
     ) -> some View {
+#if DEBUG
+        if #available(iOS 18, *), ReaderScrollLab.mode == "uikit",
+           !isEvidenceReaderCard, !textLayout.groups.isEmpty {
+            collectionReader(document: document, proxy: proxy)
+        } else {
+            swiftReader(document: document, proxy: proxy)
+        }
+#else
+        swiftReader(document: document, proxy: proxy)
+#endif
+    }
+
+    @ViewBuilder
+    private func swiftReader(document: NativeReaderRuntimeDocument, proxy: ScrollViewProxy) -> some View {
         let scroll = readerScrollView(document: document, proxy: proxy)
             .coordinateSpace(name: nativeReaderLegacyScrollCoordinateSpace)
             .onPreferenceChange(NativeReaderBlockOffsetPreferenceKey.self) { positions in
@@ -475,12 +489,6 @@ struct NativeChapterTextReaderView: View {
         document: NativeReaderRuntimeDocument,
         proxy: ScrollViewProxy
     ) -> some View {
-        let blocks = displayBlocks
-        let targets = sectionTargets
-        let index = navigationIndex
-        let codeSectionID = chapter.codeSectionID
-        let library = library
-        let notebookHandoff = $notebookHandoff
         return ScrollView {
             Group {
                 if NativeReaderStackPolicy.usesEagerStack(displayBlocks) {
@@ -528,62 +536,97 @@ struct NativeChapterTextReaderView: View {
                         readerGeometryDidChange(document: document, proxy: proxy)
                     }
             }
-            .background(NativeReaderScrollViewProbe { [weak library, weak textLayout, scrollState] scrollView in
-#if DEBUG
-                NativeReaderFrameProbe.shared.attach(scrollView)
-#endif
-                scrollState.scrollView = scrollView
-                let selection = scrollState.chapterSelection
-                selection.attach(to: scrollView)
-                selection.resolveText = { [weak library] range in
-                    NativeReaderChapterSelectionText.resolve(range, in: blocks) { blockID in
-                        guard let targetIndex = index[blockID]?.sectionTargetIndex,
-                              let number = targets[targetIndex].sectionNumber else { return nil }
-                        return library?.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID)?.id
-                    }
-                }
-                selection.passageRange = { [weak textLayout] range in
-                    guard let layout = textLayout, blocks.indices.contains(range.start.address.block),
-                          blocks.indices.contains(range.end.address.block),
-                          let target = index[blocks[range.start.address.block].id]?.sectionTargetIndex,
-                          index[blocks[range.end.address.block].id]?.sectionTargetIndex == target,
-                          targets[target].sectionNumber != nil else { return nil }
-                    return layout.passageRange(target)
-                }
-                selection.askAssistant = { [weak library] in library?.sendToResearch($0) }
-                selection.addToNote = library?.hasProjectAccess == true ? { [weak library, weak textLayout] text, range in
-                    guard let library, let textLayout,
-                          let codeVersion = library.selectedVersion?.codeVersion,
-                          let codeName = library.codeSections.first(where: { $0.id == codeSectionID })?.name else { return false }
-                    let destination = library.notebookDestinationLibrary
-                    guard destination.hasProjectAccess, let owner = destination.privateRequestIdentity else { return false }
-
-                    var visitedTargets: Set<Int> = []
-                    var sections: [String: (summary: CodeSectionSummary, target: Int)] = [:]
-                    for block in range.start.address.block...range.end.address.block where blocks.indices.contains(block) {
-                        guard let target = index[blocks[block].id]?.sectionTargetIndex,
-                              visitedTargets.insert(target).inserted, let number = targets[target].sectionNumber,
-                              let summary = library.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID) else { continue }
-                        sections[String(summary.id)] = (summary, target)
-                    }
-                    let passages = text.citations.compactMap { citation -> ReaderNotebookSelectionHandoff.Passage? in
-                        guard let section = sections[citation.sectionID] else { return nil }
-                        let quote = textLayout.passage(section.target)?.notebookQuote(for: range, exact: citation.selectedText)
-                            ?? NotebookEvidencePassage(exact: citation.selectedText, prefix: "", suffix: "", start: nil, end: nil)
-                        return .init(section: section.summary, quote: quote)
-                    }
-                    guard passages.count == text.citations.count else { return false }
-                    let projectID = destination.activeBackendProjectID
-                        ?? library.readerSaveDestinationProject.flatMap { destination.backendProjectID(for: $0.id) }
-                    notebookHandoff.wrappedValue = .init(owner: owner, projectID: projectID, codeName: codeName,
-                                                        codeVersion: codeVersion, passages: passages)
-                    return true
-                } : nil
-            })
+            .background(NativeReaderScrollViewProbe(resolved: scrollAttachment()))
         }
         .codeNavigationTopScrollEdge()
         .accessibilityIdentifier("native-reader-ready")
     }
+
+    private func scrollAttachment() -> (UIScrollView) -> Void {
+        let blocks = displayBlocks
+        let targets = sectionTargets
+        let index = navigationIndex
+        let codeSectionID = chapter.codeSectionID
+        let library = library
+        let notebookHandoff = $notebookHandoff
+        return { [weak library, weak textLayout, scrollState] scrollView in
+#if DEBUG
+            NativeReaderFrameProbe.shared.attach(scrollView)
+#endif
+            scrollState.scrollView = scrollView
+            let selection = scrollState.chapterSelection
+            selection.attach(to: scrollView)
+            selection.resolveText = { [weak library] range in
+                NativeReaderChapterSelectionText.resolve(range, in: blocks) { blockID in
+                    guard let targetIndex = index[blockID]?.sectionTargetIndex,
+                          let number = targets[targetIndex].sectionNumber else { return nil }
+                    return library?.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID)?.id
+                }
+            }
+            selection.passageRange = { [weak textLayout] range in
+                guard let layout = textLayout, blocks.indices.contains(range.start.address.block),
+                      blocks.indices.contains(range.end.address.block),
+                      let target = index[blocks[range.start.address.block].id]?.sectionTargetIndex,
+                      index[blocks[range.end.address.block].id]?.sectionTargetIndex == target,
+                      targets[target].sectionNumber != nil else { return nil }
+                return layout.passageRange(target)
+            }
+            selection.askAssistant = { [weak library] in library?.sendToResearch($0) }
+            selection.addToNote = library?.hasProjectAccess == true ? { [weak library, weak textLayout] text, range in
+                guard let library, let textLayout,
+                      let codeVersion = library.selectedVersion?.codeVersion,
+                      let codeName = library.codeSections.first(where: { $0.id == codeSectionID })?.name else { return false }
+                let destination = library.notebookDestinationLibrary
+                guard destination.hasProjectAccess, let owner = destination.privateRequestIdentity else { return false }
+
+                var visitedTargets: Set<Int> = []
+                var sections: [String: (summary: CodeSectionSummary, target: Int)] = [:]
+                for block in range.start.address.block...range.end.address.block where blocks.indices.contains(block) {
+                    guard let target = index[blocks[block].id]?.sectionTargetIndex,
+                          visitedTargets.insert(target).inserted, let number = targets[target].sectionNumber,
+                          let summary = library.sectionSummary(sectionNumber: number, codeSectionID: codeSectionID) else { continue }
+                    sections[String(summary.id)] = (summary, target)
+                }
+                let passages = text.citations.compactMap { citation -> ReaderNotebookSelectionHandoff.Passage? in
+                    guard let section = sections[citation.sectionID] else { return nil }
+                    let quote = textLayout.passage(section.target)?.notebookQuote(for: range, exact: citation.selectedText)
+                        ?? NotebookEvidencePassage(exact: citation.selectedText, prefix: "", suffix: "", start: nil, end: nil)
+                    return .init(section: section.summary, quote: quote)
+                }
+                guard passages.count == text.citations.count else { return false }
+                let projectID = destination.activeBackendProjectID
+                    ?? library.readerSaveDestinationProject.flatMap { destination.backendProjectID(for: $0.id) }
+                notebookHandoff.wrappedValue = .init(owner: owner, projectID: projectID, codeName: codeName,
+                                                    codeVersion: codeVersion, passages: passages)
+                return true
+            } : nil
+        }
+    }
+
+#if DEBUG
+    @available(iOS 18, *)
+    private func collectionReader(document: NativeReaderRuntimeDocument, proxy: ScrollViewProxy) -> some View {
+        let groups = textLayout.groups
+        let split = scrollState.exactLayoutBlockIDs
+        return ReaderCollectionLab(groups: groups, split: split,
+            bottom: 28 + readerControlsClearance, attach: scrollAttachment(),
+            onScroll: { view, positions in
+                scrollState.contentTopInViewport = -view.contentOffset.y
+                scrollState.blockPositions = positions
+                readerGeometryDidChange(document: document, proxy: proxy)
+            }, phase: { phase in
+                scrollPhaseDidChange(phase, document: document)
+            }, row: { group in
+                AnyView(VStack(alignment: .leading, spacing: 0) {
+                    chapterRows(document: document, proxy: proxy, groups: [group][...])
+                }
+                .codeTabAlignedHorizontalPadding()
+                .environmentObject(library))
+            })
+            .codeNavigationTopScrollEdge()
+            .accessibilityIdentifier("native-reader-ready")
+    }
+#endif
 
     private func lazyChapterRows(_ groups: ArraySlice<NativeReaderTextGroup>, document: NativeReaderRuntimeDocument,
                                  proxy: ScrollViewProxy) -> some View {
@@ -608,8 +651,6 @@ struct NativeChapterTextReaderView: View {
                 } else {
                     let index = navigationIndex[group.id]?.sectionTargetIndex
                     let target = index.map { sectionTargets[$0] }
-                    // Only paragraphs receive definition links. The heading may carry its own source ID.
-                    let sectionID = group.rows.first(where: { $0.block.kind == .paragraph })?.block.sectionID ?? ""
                     let highlights = group.rows.flatMap { searchMatchesByBlock[$0.id] ?? [] }
                     NativeReaderGroupedTextView(
                         group: group, routeID: route.id, composition: textLayout.groupedComposition,
@@ -621,11 +662,7 @@ struct NativeChapterTextReaderView: View {
                         onResearch: { sendSelectionToResearch($0, target: target) }
                     )
                     .equatable()
-                    .environment(\.readerDefinitionContext, sectionMetadata.definitionSectionIDs.contains(sectionID) ? nil : chapter.codeSectionID.map {
-                        ReaderDefinitionContext(versionFileName: route.sourceURL.path, codeSectionID: $0,
-                                                chapterNumber: chapter.chapterNumber, chapterID: chapter.id,
-                                                sectionNumber: sectionMetadata.sectionNumbersBySectionID[sectionID])
-                    })
+                    .environment(\.readerDefinitionContext, groupDefinitionContext(group))
                     .id(group.id)
                     .modifier(NativeReaderBlockOffsetModifier(blockID: group.id, tracksOffset: true))
                 }
@@ -633,6 +670,14 @@ struct NativeChapterTextReaderView: View {
         } else {
             readerBlocks(displayBlocks, document: document, proxy: proxy, tracksOffsets: true, projectID: projectID, evidence: evidence)
         }
+    }
+
+    private func groupDefinitionContext(_ group: NativeReaderTextGroup) -> ReaderDefinitionContext? {
+        let id = group.rows.first(where: { $0.block.kind == .paragraph })?.block.sectionID ?? ""
+        guard !sectionMetadata.definitionSectionIDs.contains(id), let code = chapter.codeSectionID else { return nil }
+        return ReaderDefinitionContext(versionFileName: route.sourceURL.path, codeSectionID: code,
+            chapterNumber: chapter.chapterNumber, chapterID: chapter.id,
+            sectionNumber: sectionMetadata.sectionNumbersBySectionID[id])
     }
 
     private func savedText(for targetIndex: Int?, projectID: Int64?, evidence: [Int64: [Int64: ReaderEvidenceText]]) -> NativeReaderSavedText {
@@ -920,6 +965,25 @@ struct NativeChapterTextReaderView: View {
             }
             persistLocation(blockID: displayBlockID)
             scheduleNearbyMediaPrefetch(around: displayBlockID, document: document)
+#if DEBUG
+            if ReaderScrollLab.preparesRows,
+               let position = textLayout.groups.firstIndex(where: { $0.id == displayBlockID }) {
+                // Prepare the same immutable, fully decorated text used for display.
+                // Yield between groups and stop as soon as reading resumes.
+                for group in textLayout.groups.dropFirst(position + 1).prefix(24) where group.rows.count > 1 {
+                    do { try await Task.sleep(for: .milliseconds(8)) } catch { return }
+                    guard isStillSettled(), let view = scrollState.scrollView,
+                          !view.isTracking, !view.isDragging, !view.isDecelerating else { return }
+                    let index = navigationIndex[group.id]?.sectionTargetIndex
+                    let key = NativeReaderGroupedTextComposition.Key(group: group, routeID: route.id,
+                        theme: library.readerTheme, accent: library.accentColor(for: chapter.codeSectionID),
+                        saved: savedText(for: index, projectID: library.readerSaveDestinationProject?.id,
+                                         evidence: library.readerEvidence),
+                        definitionContext: groupDefinitionContext(group), dynamicTypeSize: dynamicTypeSize)
+                    _ = textLayout.groupedComposition.content(for: key, build: key.compose)
+                }
+            }
+#endif
             scrollState.settledScrollTask = nil
         }
     }
@@ -1223,7 +1287,18 @@ struct NativeChapterTextReaderView: View {
     private func jumpToInitialTarget(_ blockID: String, proxy: ScrollViewProxy) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        withTransaction(transaction) { proxy.scrollTo(blockID, anchor: .top) }
+        withTransaction(transaction) { scrollToRow(blockID, anchor: .top, proxy: proxy) }
+    }
+
+    private func scrollToRow(_ id: String, anchor: UnitPoint, proxy: ScrollViewProxy) {
+#if DEBUG
+        if #available(iOS 18, *), let collection = scrollState.scrollView as? UICollectionView,
+           let source = collection.dataSource as? ReaderCollectionLab.Adapter {
+            source.scroll(to: id, in: collection)
+            return
+        }
+#endif
+        proxy.scrollTo(id, anchor: anchor)
     }
 
     private func boundedOffset(_ value: CGFloat, in view: UIScrollView) -> CGFloat {
@@ -1339,7 +1414,7 @@ struct NativeChapterTextReaderView: View {
             traceRestoration("late-reacquire")
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
-            withTransaction(transaction) { proxy.scrollTo(lease.blockID, anchor: .top) }
+            withTransaction(transaction) { scrollToRow(lease.blockID, anchor: .top, proxy: proxy) }
         }
         return true
     }
@@ -1542,7 +1617,7 @@ struct NativeChapterTextReaderView: View {
                     }
                 } else if !didReposition || scrollState.viewportY(for: scrollID) == nil {
                     let anchor = keepsReadingContext ? UnitPoint(x: 0.5, y: 1.0 / 3) : .top
-                    proxy.scrollTo(scrollID, anchor: anchor)
+                    scrollToRow(scrollID, anchor: anchor, proxy: proxy)
                     didReposition = true
                 }
                 try? await Task.sleep(for: .milliseconds(16))
@@ -4479,9 +4554,9 @@ private struct NativeReaderGroupedTextView: View, Equatable {
         case .majorSection: 20
         default: 0
         }
-        let content = composition.content(for: .init(group: group, routeID: routeID, theme: theme,
-            accent: accent, saved: saved, definitionContext: definitionContext, dynamicTypeSize: dynamicTypeSize),
-            build: compose)
+        let key = NativeReaderGroupedTextComposition.Key(group: group, routeID: routeID, theme: theme,
+            accent: accent, saved: saved, definitionContext: definitionContext, dynamicTypeSize: dynamicTypeSize)
+        let content = composition.content(for: key, build: key.compose)
         let matches = searchRanges(components: content.components)
         let text = NativeReaderFindTint.applying(to: content.text, ranges: matches.ranges, activeRanges: matches.active)
         AttributedTextView(attributedText: text, onOpenLink: onOpenLink, onResearchSelection: onResearch,
@@ -4491,7 +4566,7 @@ private struct NativeReaderGroupedTextView: View, Equatable {
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .topLeading) {
                 if let heading, heading.style == .provision {
-                    let headingText = baseText(for: first, role: .heading(level: heading.level))
+                    let headingText = key.baseText(for: first, role: .heading(level: heading.level))
                     Text(AttributedString(headingText))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -4505,7 +4580,7 @@ private struct NativeReaderGroupedTextView: View, Equatable {
                 }
             }
             .padding(.top, topInset)
-            .padding(.bottom, gap(after: last))
+            .padding(.bottom, key.gap(after: last))
             .accessibilityIdentifier("native-reader-text-group-\(group.id)")
             .accessibilityValue([
                 group.rows.indices.contains(where: saved.contains(block:)) ? "Saved text" : "",
@@ -4513,7 +4588,24 @@ private struct NativeReaderGroupedTextView: View, Equatable {
             ].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
-    private func compose() -> (text: NSAttributedString, components: [NSRange]) {
+    private func searchRanges(components: [NSRange]) -> (ranges: [NSRange], active: [NSRange]) {
+        var ranges: [NSRange] = []
+        var active: [NSRange] = []
+        for hit in highlights {
+            guard let index = group.rows.firstIndex(where: { $0.id == hit.blockID }) else { continue }
+            let component = components[index - group.rows.startIndex]
+            guard NSMaxRange(hit.range) <= component.length else { continue }
+            let shifted = NSRange(location: component.location + hit.range.location, length: hit.range.length)
+            ranges.append(shifted)
+            if hit.id == activeSearchMatchID { active.append(shifted) }
+        }
+        return (ranges, active)
+    }
+
+}
+@MainActor
+private extension NativeReaderGroupedTextComposition.Key {
+    func compose() -> (text: NSAttributedString, components: [NSRange]) {
         let text = NSMutableAttributedString()
         var components: [NSRange] = []
         for (index, row) in group.rows.enumerated() {
@@ -4561,21 +4653,7 @@ private struct NativeReaderGroupedTextView: View, Equatable {
         return (text.copy() as! NSAttributedString, components)
     }
 
-    private func searchRanges(components: [NSRange]) -> (ranges: [NSRange], active: [NSRange]) {
-        var ranges: [NSRange] = []
-        var active: [NSRange] = []
-        for hit in highlights {
-            guard let index = group.rows.firstIndex(where: { $0.id == hit.blockID }) else { continue }
-            let component = components[index - group.rows.startIndex]
-            guard NSMaxRange(hit.range) <= component.length else { continue }
-            let shifted = NSRange(location: component.location + hit.range.location, length: hit.range.length)
-            ranges.append(shifted)
-            if hit.id == activeSearchMatchID { active.append(shifted) }
-        }
-        return (ranges, active)
-    }
-
-    private func baseText(for row: NativeReaderDisplayBlock, role: NativeReaderTypographyRole) -> NSAttributedString {
+    func baseText(for row: NativeReaderDisplayBlock, role: NativeReaderTypographyRole) -> NSAttributedString {
         let id = NativeReaderAttributedTextCacheKey.block(routeID: routeID, blockID: row.id, role: role)
         return NativeReaderAttributedTextCache.shared.baseAttributedText(
             cacheKey: NativeReaderAttributedTextCacheKey.base(cacheID: id, theme: theme, accentColor: accent),
@@ -4583,7 +4661,7 @@ private struct NativeReaderGroupedTextView: View, Equatable {
         )
     }
 
-    private func gap(after row: NativeReaderDisplayBlock) -> CGFloat {
+    func gap(after row: NativeReaderDisplayBlock) -> CGFloat {
         if row.block.kind == .heading {
             return NativeReaderHeadingPresentation(block: row.block).level <= 2 ? 14 : 8
         }
@@ -4637,3 +4715,138 @@ private final class NativeReaderGroupedTextComposition {
 
     func removeAll() { cache.removeAllObjects() }
 }
+
+#if DEBUG
+enum ReaderScrollLab {
+    static let mode = ProcessInfo.processInfo.environment["READER_LAB_MODE"]
+    static let preparesRows = mode == "optimized" || mode == "uikit"
+}
+#endif
+
+#if DEBUG
+// The collection owns vertical layout and view recycling only. Reuse the Reader's
+// selectable text, table, figure, definition, search and evidence renderers.
+@available(iOS 18, *)
+private struct ReaderCollectionLab: UIViewRepresentable {
+    let groups: [NativeReaderTextGroup]
+    let split: Set<String>
+    let bottom: CGFloat
+    let attach: (UIScrollView) -> Void
+    let onScroll: (UICollectionView, [String: CGFloat]) -> Void
+    let phase: (ScrollPhase) -> Void
+    let row: (NativeReaderTextGroup) -> AnyView
+
+    func makeCoordinator() -> Adapter { Adapter() }
+
+    func makeUIView(context: Context) -> UICollectionView {
+        let layout = UICollectionViewCompositionalLayout { _, _ in
+            let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(135))
+            let item = NSCollectionLayoutItem(layoutSize: size)
+            let section = NSCollectionLayoutSection(group: .vertical(layoutSize: size, subitems: [item]))
+            section.contentInsets.top = CodeScreenMetrics.topTitlePadding
+            return section
+        }
+        let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        view.backgroundColor = .clear
+        view.allowsSelection = false
+        view.alwaysBounceVertical = true
+        view.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "passage")
+        view.dataSource = context.coordinator
+        view.delegate = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ view: UICollectionView, context: Context) {
+        let adapter = context.coordinator
+        adapter.inputs = self
+        adapter.environment = context.environment
+        attach(view)
+        if view.contentInset.bottom != bottom { view.contentInset.bottom = bottom }
+        adapter.update(view)
+    }
+
+    static func dismantleUIView(_ view: UICollectionView, coordinator: Adapter) {
+        view.delegate = nil
+        view.dataSource = nil
+        coordinator.inputs = nil
+    }
+
+    @MainActor
+    final class Adapter: NSObject, UICollectionViewDataSource, UICollectionViewDelegate {
+        var inputs: ReaderCollectionLab?
+        var environment = EnvironmentValues()
+        private var rows: [NativeReaderTextGroup] = []
+        private var split: Set<String> = []
+        private var first: String?
+        private var pending = false
+        private var count = 0
+
+        func update(_ view: UICollectionView) {
+            guard let inputs else { return }
+            if first != inputs.groups.first?.id || count != inputs.groups.count || split != inputs.split {
+                first = inputs.groups.first?.id
+                count = inputs.groups.count
+                split = inputs.split
+                rows = inputs.groups.flatMap { group -> [NativeReaderTextGroup] in
+                    guard group.rows.dropFirst().contains(where: { split.contains($0.id) }) else { return [group] }
+                    return group.rows.indices.map { i in
+                        NativeReaderTextGroup(id: group.rows[i].id, rows: group.rows[i...i])
+                    }
+                }
+                view.reloadData()
+            } else {
+                let visible = view.indexPathsForVisibleItems
+                if !visible.isEmpty { view.reconfigureItems(at: visible) }
+            }
+            requestReport(view)
+        }
+
+        func collectionView(_ view: UICollectionView, numberOfItemsInSection section: Int) -> Int { rows.count }
+
+        func collectionView(_ view: UICollectionView, cellForItemAt path: IndexPath) -> UICollectionViewCell {
+            let cell = view.dequeueReusableCell(withReuseIdentifier: "passage", for: path)
+            if let inputs {
+                let group = rows[path.item]
+                let content = inputs.row(group)
+                let env = environment
+                cell.contentConfiguration = UIHostingConfiguration {
+                    content.environment(\.self, env).id(group.id)
+                }.margins(.all, 0).minSize(width: 0, height: 0)
+            }
+            return cell
+        }
+
+        func scroll(to id: String, in view: UICollectionView) {
+            guard let index = rows.firstIndex(where: { $0.id == id || $0.rows.contains { $0.id == id } }) else { return }
+            view.scrollToItem(at: IndexPath(item: index, section: 0), at: .top, animated: false)
+            requestReport(view)
+        }
+
+        private func requestReport(_ view: UICollectionView) {
+            guard !pending else { return }
+            pending = true
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let view else { return }
+                pending = false
+                var positions: [String: CGFloat] = [:]
+                for path in view.indexPathsForVisibleItems where rows.indices.contains(path.item) {
+                    if let cell = view.cellForItem(at: path) { positions[rows[path.item].id] = cell.frame.minY }
+                }
+                if !positions.isEmpty { inputs?.onScroll(view, positions) }
+            }
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            if let view = scrollView as? UICollectionView { requestReport(view) }
+        }
+        func collectionView(_ view: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+            requestReport(view)
+        }
+        func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { inputs?.phase(.interacting) }
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            inputs?.phase(decelerate ? .decelerating : .idle)
+        }
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { inputs?.phase(.idle) }
+    }
+}
+#endif
