@@ -1225,7 +1225,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let disclosure = app.buttons["Allow sharing with OpenAI"]
         if disclosure.waitForExistence(timeout: 3) { disclosure.tap() }
 
-        let addToNote = app.buttons["Add to Notebook"].firstMatch
+        let addToNote = app.buttons["Add answer and source"].firstMatch
         XCTAssertTrue(addToNote.waitForExistence(timeout: 20))
         reveal(addToNote, in: app)
         addToNote.tap()
@@ -1238,7 +1238,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         let editor = app.navigationBars["Note"]
         XCTAssertTrue(editor.waitForExistence(timeout: 20), app.debugDescription)
-        XCTAssertFalse(app.navigationBars["Add to Notebook"].exists)
+        XCTAssertFalse(app.navigationBars["Add to Note"].exists)
+        XCTAssertTrue(app.buttons["main-tab-notes"].isSelected)
         let openAnswer = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@",
             "Open conversation in Assistant:")).firstMatch
         XCTAssertTrue(openAnswer.waitForExistence(timeout: 15), app.debugDescription)

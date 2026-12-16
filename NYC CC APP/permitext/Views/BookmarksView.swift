@@ -1711,11 +1711,11 @@ struct ReaderFloatingCardPresentation<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var animation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.24)
+        reduceMotion ? .easeInOut(duration: 0.15) : DetailOpeningMotion.arrival
     }
 
     private var cardTransition: AnyTransition {
-        reduceMotion ? .opacity : .offset(y: -28).combined(with: .opacity)
+        reduceMotion ? .opacity : .offset(y: -18).combined(with: .opacity)
     }
 
     var body: some View {

@@ -2769,6 +2769,8 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.openPermitextSearch) private var openSearch
     @ScaledMetric(relativeTo: .caption) private var scaledReadingSwitcherHeight = CodeScreenMetrics.sectionSelectorHeight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasEnteredWorkspace = false
     @State private var hasOpenedSecondary = false
     @State private var isSecondaryReaderReady = false
     @State private var requestedReaderContext: BrowserContextID?
@@ -2830,18 +2832,18 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             } else {
                 TabView(selection: selection) {
                     if !isCodeLibrary {
-                        projectContent
+                        projectContent.modifier(tabArrival(.bookmarks))
                             .tabItem { Label(projectScoped ? "Project" : "Saved", systemImage: "folder") }.tag(AppTab.bookmarks.rawValue)
                     }
                     if projectScoped {
-                        notes.tabItem { Label("Notes", systemImage: "list.bullet.clipboard.fill") }
+                        notes.modifier(tabArrival(.notes)).tabItem { Label("Notes", systemImage: "list.bullet.clipboard.fill") }
                             .tag(AppTab.notes.rawValue)
                     }
-                    readerContent.tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
+                    readerContent.modifier(tabArrival(.browse)).tabItem { Label("Reader", systemImage: "book") }.tag(AppTab.browse.rawValue)
                     if !isCodeLibrary {
-                        research.tabItem { Label("Assistant", systemImage: "sparkle") }.tag(AppTab.research.rawValue)
+                        research.modifier(tabArrival(.research)).tabItem { Label("Assistant", systemImage: "sparkle") }.tag(AppTab.research.rawValue)
                     }
-                    SearchView().tabItem { Image(systemName: "magnifyingglass").accessibilityLabel("Search").accessibilityIdentifier("main-tab-search") }.tag(AppTab.search.rawValue)
+                    SearchView().modifier(tabArrival(.search)).tabItem { Image(systemName: "magnifyingglass").accessibilityLabel("Search").accessibilityIdentifier("main-tab-search") }.tag(AppTab.search.rawValue)
                 }
 
             }
@@ -2849,7 +2851,10 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
         .tint(Color.primary)
         .toolbarBackground(tabBackgroundVisibility, for: .tabBar)
         .environment(\.floatingNavigationClearance, 0)
-        .onAppear { activateSelectedReading() }
+        .onAppear {
+            activateSelectedReading()
+            hasEnteredWorkspace = true
+        }
         .onChange(of: library.selectedReaderContext) { _, _ in activateSelectedReading() }
         .onChange(of: library.selectedTab) { _, tab in
             if tab != .browse && tab != .browseSecondary { requestedReaderContext = nil }
@@ -2874,6 +2879,11 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
         }
     }
 
+    private func tabArrival(_ tab: AppTab) -> WorkspaceTabArrival {
+        WorkspaceTabArrival(active: selection.wrappedValue == tab.rawValue,
+                            animate: hasEnteredWorkspace && !reduceMotion)
+    }
+
     private func activateSelectedReading() {
         if library.selectedReaderContext == .secondary { hasOpenedSecondary = true }
     }
@@ -2893,14 +2903,18 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                 primary
                     .environment(\.readerChapterFindOwner, chapterFindOwner(for: .primary))
                     .accessibilityElement(children: .contain)
-                    .opacity(visibleReaderContext == .primary ? 1 : 0)
+                    .animation(visibleReaderContext == .primary && !reduceMotion ? DetailOpeningMotion.arrival : nil) { surface in
+                        surface.opacity(visibleReaderContext == .primary ? 1 : 0)
+                    }
                     .allowsHitTesting(library.selectedReaderContext == .primary)
                     .accessibilityHidden(visibleReaderContext != .primary)
                 if hasOpenedSecondary {
                     secondary
                         .environment(\.readerChapterFindOwner, chapterFindOwner(for: .secondary))
                         .accessibilityElement(children: .contain)
-                        .opacity(visibleReaderContext == .secondary ? 1 : 0)
+                        .animation(visibleReaderContext == .secondary && !reduceMotion ? DetailOpeningMotion.arrival : nil) { surface in
+                            surface.opacity(visibleReaderContext == .secondary ? 1 : 0)
+                        }
                         .allowsHitTesting(visibleReaderContext == .secondary)
                         .accessibilityHidden(visibleReaderContext != .secondary)
                 }
@@ -3013,9 +3027,9 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             if !isCodeLibrary {
                 Tab(value: AppTab.bookmarks.rawValue) {
                     if projectScoped {
-                        projectContent
+                        projectContent.modifier(tabArrival(.bookmarks))
                     } else {
-                        projectContent.codeFloatingTabNavigationViewport()
+                        projectContent.codeFloatingTabNavigationViewport().modifier(tabArrival(.bookmarks))
                     }
                 } label: {
                     Image(systemName: "folder")
@@ -3025,7 +3039,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             }
             if projectScoped {
                 Tab(value: AppTab.notes.rawValue) {
-                    notes.codeFloatingTabNavigationViewport()
+                    notes.codeFloatingTabNavigationViewport().modifier(tabArrival(.notes))
                 } label: {
                     Image(systemName: "list.bullet.clipboard.fill")
                         .accessibilityLabel("Notes")
@@ -3033,7 +3047,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                 }
             }
             Tab(value: AppTab.browse.rawValue) {
-                readerContent.codeFloatingTabNavigationViewport()
+                readerContent.codeFloatingTabNavigationViewport().modifier(tabArrival(.browse))
             } label: {
                 Image(systemName: "book")
                     .accessibilityLabel("Reader")
@@ -3041,7 +3055,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             }
             if !isCodeLibrary {
                 Tab(value: AppTab.research.rawValue) {
-                    research.codeFloatingTabNavigationViewport()
+                    research.codeFloatingTabNavigationViewport().modifier(tabArrival(.research))
                 } label: {
                     Image(systemName: "sparkle")
                         .accessibilityLabel("Assistant")
@@ -3049,10 +3063,28 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                 }
             }
             Tab(value: AppTab.search.rawValue) {
-                SearchView().codeFloatingTabNavigationViewport()
+                SearchView().codeFloatingTabNavigationViewport().modifier(tabArrival(.search))
             } label: {
                 Image(systemName: "magnifyingglass").accessibilityLabel("Search").accessibilityIdentifier("main-tab-search")
             }
         }
+    }
+}
+
+// Animate only the incoming surface. Tab selection, keyboard, navigation stacks
+// and scroll positions must commit immediately, even during rapid switches.
+private struct WorkspaceTabArrival: ViewModifier {
+    let active: Bool
+    let animate: Bool
+    @State private var revealed = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(revealed || !animate ? 1 : 0.65)
+            .onChange(of: active, initial: true) { _, selected in
+                withAnimation(selected && animate ? .easeOut(duration: 0.2) : nil) {
+                    revealed = selected
+                }
+            }
     }
 }

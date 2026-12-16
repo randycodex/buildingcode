@@ -103,7 +103,7 @@ struct NoteDestinationPicker: View {
 
 struct NotebookSourceHandoffSheet: View {
     private enum Source {
-        case answer(ResearchNotebookHandoff)
+        case answer(ResearchNotebookHandoff, onSaved: (String) -> Void)
         case section(ReaderNotebookHandoff)
         case selection(ReaderNotebookSelectionHandoff)
     }
@@ -124,8 +124,8 @@ struct NotebookSourceHandoffSheet: View {
     @State private var readOnly = false
     private var preferenceKey: String { "research.destination.\(owner?.accountID ?? "").\(projectID)" }
 
-    init(handoff: ResearchNotebookHandoff, owner: NativePrivateRequestIdentity?) {
-        source = .answer(handoff)
+    init(handoff: ResearchNotebookHandoff, owner: NativePrivateRequestIdentity?, onSaved: @escaping (String) -> Void) {
+        source = .answer(handoff, onSaved: onSaved)
         self.owner = owner
         _projectID = State(initialValue: handoff.projectID)
     }
@@ -143,7 +143,7 @@ struct NotebookSourceHandoffSheet: View {
     }
 
     private var answer: ResearchNotebookHandoff? {
-        if case let .answer(handoff) = source { return handoff }
+        if case let .answer(handoff, _) = source { return handoff }
         return nil
     }
 
@@ -325,9 +325,9 @@ struct NotebookSourceHandoffSheet: View {
     }
 
     private func openSavedNote(_ cardID: String) {
-        if answer != nil {
+        if case let .answer(_, onSaved) = source {
+            onSaved(cardID)
             dismiss()
-            library.openNotebookCardInNotes(cardID, projectID: projectID)
         } else {
             savedCardID = cardID
         }
@@ -351,7 +351,7 @@ struct NotebookSourceHandoffSheet: View {
 
     private func captureSource(cardID: String) async throws -> SourceCapture {
         switch source {
-        case let .answer(handoff):
+        case let .answer(handoff, _):
             var reference = NotebookBlock.reference(
                 kind: "researchAnswer", id: handoff.id,
                 label: ResearchNotebookHandoffPresentation.boundedText(handoff.conversationTitle, maximumUTF16Count: 500),

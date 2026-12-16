@@ -592,6 +592,7 @@ private struct ResearchSessionView: View {
     @State private var isConfirmingProjectContext = false
     @State private var pendingFeedbackReport: PendingResearchFeedbackReport?
     @State private var pendingNotebookHandoff: ResearchNotebookHandoff?
+    @State private var savedAnswerDestination: CodeLibraryViewModel.NotebookCardOpening?
     @State private var citationRequest: CitationRequest?
     @State private var citationPreview: CitationPreview?
     @State private var pendingCitationReader: (SearchReaderRoute, BrowserContextID, CodeLibraryViewModel.CodeSourceNavigationContext)?
@@ -725,9 +726,11 @@ private struct ResearchSessionView: View {
                     }
                 }
             }
-            .sheet(item: $pendingNotebookHandoff) { handoff in
-                NotebookSourceHandoffSheet(handoff: handoff, owner: owner)
-                    .environmentObject(library)
+            .sheet(item: $pendingNotebookHandoff, onDismiss: finishNotebookHandoff) { handoff in
+                NotebookSourceHandoffSheet(handoff: handoff, owner: owner) { cardID in
+                    savedAnswerDestination = .init(projectID: handoff.projectID, cardID: cardID)
+                }
+                .environmentObject(library)
             }
             .sheet(isPresented: $showingProjectCreator) {
                 FolderEditorSheet(
@@ -1063,6 +1066,13 @@ private struct ResearchSessionView: View {
         .accessibilityLabel("New conversation")
         .tint(Color.appChrome)
         .disabled(isCreatingConversation)
+    }
+
+    private func finishNotebookHandoff() {
+        guard let destination = savedAnswerDestination else { return }
+        savedAnswerDestination = nil
+        guard isCurrentOwner, library.selectedTab == .research else { return }
+        library.openNotebookCardInNotes(destination.cardID, projectID: destination.projectID)
     }
 
     private func finishCitationHandoff() {

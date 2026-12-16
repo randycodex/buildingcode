@@ -4,7 +4,11 @@ import WebKit
 
 @MainActor
 enum DetailOpeningMotion {
-    static let duration = 0.25
+    static let duration = 0.28
+    static let arrival = Animation.timingCurve(0.22, 0.8, 0.32, 1, duration: duration)
+
+    // Keep a consistent travel distance on phones and wider iPad windows.
+    static func travel(for width: CGFloat) -> CGFloat { min(48, width * 0.12) }
 
     static var animation: Animation { .easeInOut(duration: duration) }
 
@@ -20,7 +24,7 @@ enum DetailOpeningMotion {
     }
 
     static func reveal(_ view: UIView, completion: @escaping () -> Void) {
-        UIView.animate(withDuration: duration, delay: 0, options: .curveEaseInOut) {
+        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction]) {
             view.transform = .identity
             view.alpha = 1
         } completion: { _ in completion() }
@@ -76,7 +80,7 @@ struct DetailNavigationOpening: UIViewControllerRepresentable {
             var effects = [fade]
             if !UIAccessibility.isReduceMotionEnabled {
                 let move = CABasicAnimation(keyPath: "transform.translation.x")
-                move.fromValue = destinationView.bounds.width
+                move.fromValue = DetailOpeningMotion.travel(for: destinationView.bounds.width)
                 move.toValue = 0
                 move.isAdditive = true
                 move.duration = DetailOpeningMotion.duration
@@ -85,7 +89,7 @@ struct DetailNavigationOpening: UIViewControllerRepresentable {
             let opening = CAAnimationGroup()
             opening.animations = effects
             opening.duration = DetailOpeningMotion.duration
-            opening.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            opening.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 0.8, 0.32, 1)
             destinationView.layer.add(opening, forKey: "detailOpening")
         }
     }
@@ -636,7 +640,7 @@ private struct PositionedReaderDetailHost<Content: View>: UIViewControllerRepres
             detail.layoutIfNeeded()
             UIView.performWithoutAnimation {
                 detail.layer.opacity = 1
-                DetailOpeningMotion.prepare(detail, distance: view.bounds.width, reduceMotion: reduceMotion)
+                DetailOpeningMotion.prepare(detail, distance: DetailOpeningMotion.travel(for: view.bounds.width), reduceMotion: reduceMotion)
             }
             LocalPerformanceRecorder.record(opening.started)
             DetailOpeningMotion.reveal(detail) { [weak self, opening] in
