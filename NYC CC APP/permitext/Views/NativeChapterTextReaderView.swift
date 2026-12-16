@@ -1104,6 +1104,8 @@ struct NativeChapterTextReaderView: View {
         let link = CADisplayLink(target: clock, selector: #selector(ReaderScrollFrames.tick(_:)))
         defer { link.invalidate() }
         link.add(to: .main, forMode: .common)
+        // Scale approach and landing together so their velocities still match.
+        let playbackRate = 1.6
         var elapsed: CGFloat = 0
         var previousTime = CACurrentMediaTime()
         var velocity: CGFloat = 0
@@ -1112,7 +1114,7 @@ struct NativeChapterTextReaderView: View {
             guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == id,
                   scrollState.scrollView === view, !view.isDragging else { return }
             // A slow layout frame must not skip a whole screen of text.
-            let dt = CGFloat(min(1.0 / 30, max(0, time - previousTime)))
+            let dt = CGFloat(min(1.0 / 30, max(0, time - previousTime) * playbackRate))
             previousTime = time
             elapsed += dt
             let current = view.contentOffset.y
@@ -1140,7 +1142,7 @@ struct NativeChapterTextReaderView: View {
                 guard origin != nil, destination != nil, elapsed < 1.45, landing == nil else {
                     link.invalidate()
                     await withCheckedContinuation { (completion: CheckedContinuation<Void, Never>) in
-                        withAnimation(.easeInOut(duration: 0.65), completionCriteria: .removed) {
+                        withAnimation(.easeInOut(duration: 0.65 / playbackRate), completionCriteria: .removed) {
                             proxy.scrollTo(id, anchor: .top)
                         } completion: { completion.resume() }
                     }
