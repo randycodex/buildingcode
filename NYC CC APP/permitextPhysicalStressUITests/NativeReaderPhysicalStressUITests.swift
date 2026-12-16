@@ -4796,43 +4796,6 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "EBC15 exact eager viewport restored after Saved visit", from: app)
     }
 
-    func testReaderScrollLab() {
-        executionTimeAllowance = 900
-        let app = XCUIApplication()
-        let run = UUID().uuidString
-        let modes = ["control", "optimized", "uikit"]
-        print("READER_LAB_RUN", run)
-        for (fixture, chapter, phrase) in [
-            ("--native-reader-2014-building-chapter-7", "7", "The provisions of this chapter shall govern"),
-            ("--native-reader-physical-stress", "6", "classification of buildings as to type of construction")
-        ] {
-            for trial in 0..<3 {
-                for index in 0..<3 {
-                    let mode = modes[(trial + index) % modes.count]
-                    print("LAB_TRIAL", mode, chapter, trial)
-                    app.launchArguments = ["--permitext-disable-clerk", fixture, "--native-reader-browse-opening"]
-                    app.launchEnvironment["PERMITEXT_READER_FRAME_TRIAL"] = "\(run)-\(mode)-\(chapter)-\(trial)"
-                    app.launchEnvironment["READER_LAB_MODE"] = mode
-                    app.launch()
-                    let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter \(chapter):")).firstMatch
-                    XCTAssertTrue(card.wait(for: \.isHittable, toEqual: true, timeout: 35))
-                    card.tap()
-                    let first = app.textViews.matching(NSPredicate(format: "label CONTAINS[c] %@", phrase)).firstMatch
-                    XCTAssertTrue(first.wait(for: \.isHittable, toEqual: true, timeout: 20))
-                    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.77))
-                    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22))
-                    for i in 0..<4 {
-                        let reverse = i == 3
-                        (reverse ? end : start).press(forDuration: 0.05, thenDragTo: reverse ? start : end,
-                            withVelocity: XCUIGestureVelocity(rawValue: i == 0 ? 900 : 3500), thenHoldForDuration: 0)
-                        Thread.sleep(forTimeInterval: 1.5)
-                    }
-                    app.terminate()
-                }
-            }
-        }
-    }
-
     func testCompareGroupedChapterScrollFrameDelivery() {
         compareChapterScrollFrames(fixture: "--native-reader-2014-building-chapter-7", chapterNumber: "7",
                                    firstPassage: "The provisions of this chapter shall govern")

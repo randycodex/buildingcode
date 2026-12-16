@@ -312,7 +312,6 @@ enum ReaderEnactedTextLinkStyle {
     }
 }
 
-#if DEBUG
 // Key by immutable object identity. Discard measurements when their source leaves
 // the chapter cache. No text is retained by this table.
 @MainActor
@@ -328,7 +327,6 @@ private final class ReaderRowMeasurement {
         self.differentiate = differentiate
     }
 }
-#endif
 
 private struct AttributedTextContainer: UIViewRepresentable {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -453,22 +451,18 @@ private struct AttributedTextContainer: UIViewRepresentable {
         ) {
             return cachedSize
         }
-#if DEBUG
-        let reusable = ReaderScrollLab.preparesRows && !supportsInlineImages && chapterSelectionTarget != nil
+        let reusable = !supportsInlineImages && chapterSelectionTarget != nil
             && !(attributedText is NSMutableAttributedString) && width > 1
         if reusable, let cached = ReaderRowMeasurement.sizes.object(forKey: attributedText),
            cached.size.width == width, cached.category == contentSizeCategory,
            cached.differentiate == differentiateWithoutColor { return cached.size }
-#endif
         let fittingSize = CGSize(width: width, height: .greatestFiniteMagnitude)
         let measuredSize = uiView.sizeThatFits(fittingSize)
         let result = CGSize(width: width, height: ceil(measuredSize.height))
-#if DEBUG
         if reusable {
             ReaderRowMeasurement.sizes.setObject(ReaderRowMeasurement(result, contentSizeCategory,
                 differentiateWithoutColor), forKey: attributedText)
         }
-#endif
         context.coordinator.storeMeasuredSize(
             result,
             source: attributedText,
