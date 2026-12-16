@@ -1376,6 +1376,9 @@ private struct Phase3EntitledResearchHarness: View {
             }
         }
         if ProcessInfo.processInfo.arguments.contains("--history-layout-fixture") {
+            // Seed the same project-scoped history that the test opens.
+            library.openProjectWorkspace(acceptanceProject.id)
+            defer { library.closeProjectWorkspace() }
             for (index, section) in library.sections(for: chapterOne).prefix(24).enumerated() {
                 library.recordRecentlyViewed(RecentlyViewedEntry(
                     sectionID: section.id, sectionNumber: section.sectionNumber,

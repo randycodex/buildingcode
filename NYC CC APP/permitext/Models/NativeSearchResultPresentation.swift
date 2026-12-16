@@ -93,7 +93,10 @@ struct NativeSearchResultPresentation: Equatable {
         let titleWithoutNumber = number.isEmpty ? cleanTitle : Self.removingPrefix(number, from: cleanTitle, isSectionNumber: true)
         context = Self.needsParentContext(sectionNumber: number, isParagraph: isParagraph, title: title)
             ? parentLabel.map(Self.normalized) ?? "" : ""
-        if isParagraph {
+        if isParagraph, cleanTitle.lowercased().hasPrefix("section "), !titleWithoutNumber.isEmpty,
+           titleWithoutNumber != cleanTitle {
+            heading = "§ \(number)  \(titleWithoutNumber)"
+        } else if isParagraph {
             heading = number.isEmpty ? "Passage" : "Passage \(number)"
         } else {
             heading = [number, titleWithoutNumber].filter { !$0.isEmpty }.joined(separator: " ")
@@ -120,7 +123,16 @@ struct NativeSearchResultPresentation: Equatable {
         excerpt = text
     }
 
+    // The construction catalog also indexes restarted list items as titles.
+    // Their trailing punctuation distinguishes them from sections like 306.1.
+    static func itemNumber(_ number: String) -> String? {
+        guard number.hasSuffix("."), number.range(of: #"^[0-9]{1,2}(?:\.[0-9]+)+\.$"#,
+                                                   options: .regularExpression) != nil else { return nil }
+        return String(number.dropLast())
+    }
+
     static func needsParentContext(sectionNumber: String, isParagraph: Bool, title: String = "") -> Bool {
+        if itemNumber(sectionNumber) != nil { return true }
         if !isParagraph {
             let label = title.trimmingCharacters(in: .whitespacesAndNewlines)
             let bare = !sectionNumber.isEmpty && label.hasPrefix(sectionNumber)

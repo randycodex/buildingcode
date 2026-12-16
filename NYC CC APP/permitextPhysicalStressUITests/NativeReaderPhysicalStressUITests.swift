@@ -833,6 +833,31 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testSearchItemShowsEnclosingSection() throws {
+#if !DEBUG
+        throw XCTSkip("Search layout uses the isolated Debug fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture", "--history-layout-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "saved-folder-", "Acceptance Project")).firstMatch.tap()
+        app.buttons["main-tab-search"].tap()
+        let field = app.textFields["Search codes"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        field.tap()
+        field.typeText("Such occupancy does not exceed\n")
+        expandSearchEdition(labelPrefix: "Building Code · 2022", in: app)
+        let item = app.buttons["search-result-2022 CONSTRUCTION CODES|117"]
+        XCTAssertTrue(item.waitForExistence(timeout: 15))
+        let labeled = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS[c] %@ AND label CONTAINS %@", "202", "definitions", "Item 7.2")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: labeled, object: item)], timeout: 10), .completed)
+        let parent = app.buttons["search-result-2022 CONSTRUCTION CODES|113"]
+        XCTAssertTrue(parent.label.contains("§ 202") && parent.label.contains("Definitions"))
+        keepScreenshot(named: "Search item with its enclosing section", from: app)
+#endif
+    }
+
     func testSearchHistoryRowsStayCompactAndSourcesUseIcon() throws {
 #if !DEBUG
         throw XCTSkip("Search layout uses the isolated Debug fixture.")
@@ -869,8 +894,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let scroll = app.scrollViews["search-results-scroll"]
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-recent-passage-"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 15))
-        let title = app.staticTexts["101.1 Title."]
-        let scope = app.staticTexts["101.2 Scope."]
+        let title = app.staticTexts["§ 101.1  Title."]
+        let scope = app.staticTexts["§ 101.2  Scope."]
         func sortHistory(by order: String) {
             searchActions.tap()
             app.buttons["Sort"].tap()
@@ -2130,9 +2155,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let previous = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "search-group-", "Building Code · 2014")).firstMatch
         XCTAssertTrue(modern.exists)
         XCTAssertTrue(previous.exists)
-        XCTAssertLessThan(modern.frame.minX, previous.frame.minX)
-        XCTAssertLessThan(previous.frame.minX, group.frame.minX)
-        XCTAssertTrue(app.staticTexts["search-family-Building Code"].exists)
+        XCTAssertLessThan(modern.frame.minY, previous.frame.minY)
+        XCTAssertLessThan(previous.frame.minY, group.frame.minY)
         keepScreenshot(named: "Code families with newest editions first", from: app)
         group.tap()
         let hit = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "search-result-", "27-293")).firstMatch
@@ -2278,7 +2302,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         field.tap()
         field.typeText(query + "\n")
 
-        let topBook = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-family-")).firstMatch
+        let topBook = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "search-group-")).firstMatch
         let searchBar = element(in: app, identifier: "bottom-search-bar")
         let edition = app.buttons.matching(NSPredicate(format:
             "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "search-group-", "Zoning Resolution")).firstMatch

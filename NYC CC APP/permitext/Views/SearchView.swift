@@ -673,7 +673,6 @@ struct SearchView: View {
     }
 
     private var searchResultsScroll: some View {
-        let familyBackground = colorScheme == .dark ? Color.clear : Color(uiColor: .secondarySystemGroupedBackground)
         return ScrollView {
             VStack(alignment: .leading, spacing: CodeScreenMetrics.contentSpacingBelowTitle) {
 
@@ -693,7 +692,7 @@ struct SearchView: View {
                 }
 
                 if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    if !isSearchRequestPending && (!library.isSearchInProgress || !cachedFilteredResults.isEmpty) {
+                    if !isSearchRequestPending && !library.isSearchInProgress && cachedFilteredResults.isEmpty {
                         searchResultSummary
                     }
                     if !library.allEditionSearchWarnings.isEmpty {
@@ -716,39 +715,25 @@ struct SearchView: View {
                 } else if cachedFilteredResults.isEmpty {
                     noResultsState
                 } else {
-                    // Each header/result is a direct lazy-stack child. A family-wide
-                    // VStack would eagerly build every expanded result and its preview task.
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(searchFamilies) { family in
-                            Text(family.id)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .padding(.bottom, 4)
-                                .accessibilityAddTraits(.isHeader)
-                                .accessibilityIdentifier("search-family-\(family.id)")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, 16)
-                                .background(familyBackground,
-                                    in: UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous))
-                                .id("family:\(family.id)")
-                            ForEach(family.groups) { group in
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        searchResultSummary
+                            .padding(.bottom, 12)
+                            .id("search-summary")
+                        ForEach(cachedGroupedResults) { group in
+                            Section {
+                                if expandedSearchGroups.contains(group.id) {
+                                    ForEach(group.results, id: \.searchIdentity) { result in
+                                        searchResultLink(result, groupID: group.id)
+                                    }
+                                }
+                            } header: {
                                 VStack(spacing: 0) {
                                     sectionGroupHeader(group)
                                     Divider()
                                 }
-                                .background(familyBackground)
+                                .background(CodeAppBackdrop.color)
                                 .id("edition:\(group.id)")
-                                if expandedSearchGroups.contains(group.id) {
-                                    ForEach(group.results, id: \.searchIdentity) { result in
-                                        searchResultLink(result, groupID: group.id)
-                                            .background(familyBackground)
-                                    }
-                                }
                             }
-                            familyBackground
-                                .frame(height: 16)
-                                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous))
-                                .padding(.bottom, 12)
                         }
                     }
                     .scrollTargetLayout()
@@ -764,7 +749,7 @@ struct SearchView: View {
         .task(id: "\(positionReady):\(pendingScrollTargetID ?? ""):\(needsPositionReset)") {
             guard positionReady else { return }
             let target = needsPositionReset
-                ? (isHistoryVisible ? historyPositionID : cachedGroupedResults.first.map { "family:\($0.familyName)" })
+                ? (isHistoryVisible ? historyPositionID : "search-summary")
                 : pendingScrollTargetID
             guard let target else { needsPositionReset = false; return }
             await Task.yield()
@@ -976,13 +961,14 @@ struct SearchView: View {
         query: String
     ) -> [SearchResultGroup] {
         let tableNumber = NativeSearchCitation.tableNumber(in: query)
+        let needle = tableNumber ?? NativeSearchCitation(query).query.trimmingCharacters(in: .whitespacesAndNewlines)
         let grouped = Dictionary(grouping: results) { $0.searchFilterID }
         let groups: [SearchResultGroup] = grouped.map { id, results in
             let name = id.flatMap { codeSectionID in
                 codeSections.first(where: { $0.id == codeSectionID })?.name
             }
             var ordered = results
-            if let tableNumber, let index = ordered.firstIndex(where: { $0.sectionNumber.lowercased() == tableNumber }), index > 0 {
+            if !needle.isEmpty, let index = ordered.firstIndex(where: { ($0.fireSubsection?.number ?? $0.sectionNumber).caseInsensitiveCompare(needle) == .orderedSame }), index > 0 {
                 let exact = ordered.remove(at: index)
                 ordered.insert(exact, at: 0)
             }
@@ -992,7 +978,6 @@ struct SearchView: View {
                 results: ordered
             )
         }
-        let needle = tableNumber ?? NativeSearchCitation(query).query.trimmingCharacters(in: .whitespacesAndNewlines)
         let terms = needle.split(whereSeparator: \.isWhitespace).map(String.init)
         func rank(_ group: SearchResultGroup) -> Int {
             guard let result = group.results.first, !needle.isEmpty else { return 3 }
@@ -1255,19 +1240,12 @@ struct SearchView: View {
             let now = Date()
             let calendar = Calendar.current
             let yesterday = calendar.date(byAdding: .day, value: -1, to: now)
-            let thirtyDaysAgo = calendar.date(byAdding: .day, value: -30, to: now)
-            let currentYear = calendar.component(.year, from: now)
-            let month = DateFormatter()
-            month.dateFormat = "MMMM"
-            let monthAndYear = DateFormatter()
-            monthAndYear.dateFormat = "MMMM yyyy"
+            let weekAgo = calendar.date(byAdding: .day, value: -7, to: calendar.startOfDay(for: now))
             return entries.map { entry in
                 let date = entry.viewedAt
                 if calendar.isDate(date, inSameDayAs: now) { return "Today" }
                 if let yesterday, calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
-                if let thirtyDaysAgo, date >= thirtyDaysAgo { return "Previous 30 days" }
-                return calendar.component(.year, from: date) == currentYear
-                    ? month.string(from: date) : monthAndYear.string(from: date)
+                return weekAgo.map { date >= $0 } == true ? "Previous 7 days" : "Older"
             }
         }
     }
@@ -1308,30 +1286,52 @@ struct SearchView: View {
         .scrollTargetLayout()
     }
 
+    private func bookAccent(_ name: String) -> Color {
+        Color(uiColor: CodeSectionThemeProfile(codeSectionName: ReaderCodePickerIdentity.normalizedName(name)).accentColor)
+    }
+
+    private func sectionHeading(_ number: String, title: String, accent: Color) -> some View {
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let label = number.isEmpty || number.hasPrefix("§") ? number : "§ " + number
+        let heading = label.isEmpty || name.lowercased().hasPrefix("section ") || name == number
+            ? Text(name.isEmpty ? label : name)
+            : Text(label).foregroundColor(accent) + Text(name.isEmpty ? "" : "  " + name)
+        return heading.font(.callout.weight(.semibold)).foregroundStyle(.primary)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+    }
+
+    private func itemHeading(_ parent: String, fallback: String, accent: Color) -> some View {
+        let parts = parent.split(separator: " ", maxSplits: 1)
+        if let number = parts.first, number.first?.isNumber == true {
+            let title = parts.count == 2 ? String(parts[1]) : ""
+            return sectionHeading(String(number), title: title, accent: accent)
+        }
+        return sectionHeading("", title: parent.isEmpty ? fallback : parent, accent: accent)
+    }
+
     private func recentlyViewedTile(_ entry: RecentlyViewedEntry) -> some View {
-        let tileAccent = Color(
-            uiColor: CodeSectionThemeProfile(codeSectionName: entry.codeSectionName).accentColor
-        )
+        let accent = bookAccent(entry.codeSectionName)
         let preview = entry.previewText.trimmingCharacters(in: .whitespacesAndNewlines)
-
+        let title = entry.title.displayTitle(for: entry.sectionNumber)
+        let book = SearchResultGroup.familyName(for: entry.codeSectionName)
+        let edition = SearchResultGroup.editionLabel(for: entry.codeSectionName, version: entry.sourceVersion)
         return VStack(alignment: .leading, spacing: 5) {
-            Text(entry.sectionNumber + " " + entry.title.displayTitle(for: entry.sectionNumber))
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-
-            if !preview.isEmpty && preview != entry.title && preview != entry.sectionNumber + " " + entry.title.displayTitle(for: entry.sectionNumber) {
+            if recentlyOpenedOrder != .code {
+                Text(entry.sourceVersion == nil ? entry.codeSectionName : "\(book) · \(edition)")
+                    .font(.footnote.weight(.medium)).foregroundStyle(accent)
+            }
+            if let item = NativeSearchResultPresentation.itemNumber(entry.sectionNumber) {
+                itemHeading(library.recentItemParent(for: entry) ?? "", fallback: entry.chapterTitle, accent: accent)
+                Text("Item " + item).font(.footnote).foregroundStyle(accent)
+            } else {
+                sectionHeading(entry.sectionNumber, title: title, accent: accent)
+            }
+            if !preview.isEmpty && preview != entry.title && preview != entry.sectionNumber + " " + title {
                 Text(preview)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             }
-
-            Text([entry.codeSectionName, entry.sourceVersion.map { NativeReaderEditionLabel.label(for: $0) }].compactMap { $0 }.joined(separator: " · "))
-                .font(.caption.weight(.medium))
-                .foregroundStyle(tileAccent)
-                .lineLimit(1)
-
         }
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
@@ -1728,14 +1728,14 @@ struct SearchView: View {
             familyRank = Self.familyRank(for: familyName)
         }
 
-        private static func familyName(for sourceName: String) -> String {
+        static func familyName(for sourceName: String) -> String {
             var name = sourceName
             name = name.replacingOccurrences(of: #"^\d{4} "#, with: "", options: .regularExpression)
             if name == name.uppercased() { name = name.capitalized }
             return name
         }
 
-        private static func editionLabel(for name: String, version: String?) -> String {
+        static func editionLabel(for name: String, version: String?) -> String {
             if let range = name.range(of: #"^\d{4}"#, options: .regularExpression) {
                 return String(name[range])
             }
@@ -1764,21 +1764,6 @@ struct SearchView: View {
         }
     }
 
-    private struct SearchFamily: Identifiable {
-        let id: String
-        var groups: [SearchResultGroup]
-    }
-
-    private var searchFamilies: [SearchFamily] {
-        cachedGroupedResults.reduce(into: []) { families, group in
-            if families.last?.id == group.familyName {
-                families[families.count - 1].groups.append(group)
-            } else {
-                families.append(SearchFamily(id: group.familyName, groups: [group]))
-            }
-        }
-    }
-
     private func compactGroupTitle(_ group: SearchResultGroup) -> String {
         "\(group.familyName) · \(group.editionLabel)"
     }
@@ -1794,9 +1779,10 @@ struct SearchView: View {
             }
         } label: {
             HStack(spacing: 12) {
-                Text(group.editionLabel)
-                    .font(.body)
-                    .foregroundStyle(.primary)
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(bookAccent(group.results.first?.sourceCodeName ?? group.familyName))
+                    .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Text(groupCountLabel(group))
                     .font(.subheadline.monospacedDigit())
@@ -1830,7 +1816,7 @@ struct SearchView: View {
     }
 
     private func resultRow(_ result: CodeSearchResult) -> some View {
-        let accent = Color(uiColor: library.accentColor(for: result.codeSectionID))
+        let accent = bookAccent(result.sourceCodeName ?? library.codeSectionName(id: result.codeSectionID))
         let presentation = NativeSearchResultPresentation(
             sectionNumber: result.sectionNumber,
             title: result.displayTitle,
@@ -1841,14 +1827,27 @@ struct SearchView: View {
         return VStack(alignment: .leading, spacing: 5) {
             let tableMatch = NativeSearchCitation.tableNumber(in: query) == result.sectionNumber.lowercased()
                 && result.snippet.localizedCaseInsensitiveContains("Table " + result.sectionNumber)
-            Text(tableMatch ? "Table " + result.sectionNumber : presentation.heading)
-                .font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
-            if !presentation.context.isEmpty {
-                Text(presentation.context).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            let item = NativeSearchResultPresentation.itemNumber(result.sectionNumber)
+            if tableMatch {
+                Text("Table " + result.sectionNumber).font(.callout.weight(.semibold))
+            } else if let item {
+                itemHeading(presentation.context, fallback: "Chapter " + result.chapterNumber, accent: accent)
+                Text("Item " + item).font(.footnote).foregroundStyle(accent)
+            } else {
+                if result.kind == .textBlock || result.fireSubsection != nil {
+                    Text(presentation.heading).font(.callout.weight(.semibold))
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                } else {
+                    sectionHeading(result.sectionNumber, title: result.displayTitle, accent: accent)
+                }
+                if !presentation.context.isEmpty {
+                    Text(presentation.context).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                }
             }
-            if !presentation.excerpt.isEmpty {
-                Text(highlightedSearchText(presentation.excerpt, query: query, accent: accent.opacity(0.24)))
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+            let excerpt = item != nil && presentation.excerpt.isEmpty ? result.displayTitle : presentation.excerpt
+            if !excerpt.isEmpty {
+                Text(highlightedSearchText(excerpt, query: query, accent: accent.opacity(0.2)))
+                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             }
         }
         .padding(.vertical, 12)

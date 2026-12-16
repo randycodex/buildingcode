@@ -2568,6 +2568,13 @@ final class CodeLibraryViewModel: ObservableObject {
         authoredCodeStore?.readerTarget(sectionID: sectionID)
     }
 
+    func recentItemParent(for entry: RecentlyViewedEntry) -> String? {
+        guard let source = entry.sourceVersion,
+              let version = availableVersions.first(where: { $0.codeVersion == source }),
+              let store = reusableAuthoredStore(for: version) else { return nil }
+        return store.searchParentLabels(sectionID: entry.sectionID).last
+    }
+
     func searchParentLabels(for result: CodeSearchResult) async -> [String] {
         guard let source = result.sourceVersion,
               let version = availableVersions.first(where: { $0.codeVersion == source }),
