@@ -4396,6 +4396,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                       line.string.contains("Section"), let range = line.string.range(of: "306"),
                       let box = try line.boundingBox(for: range)?.boundingBox,
                       (0.22...0.78).contains(box.midY) else { continue }
+                let source = passageHeading(for: "302.1", in: app)
+                let originalY = source.frame.minY
                 keepScreenshot(named: "Reader 302 edges with text behind controls", from: app)
                 app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY)).tap()
                 let target = passageHeading(for: "306.1", in: app)
@@ -4403,6 +4405,29 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                 XCTAssertTrue(reader.exists)
                 XCTAssertGreaterThan(target.frame.minY, app.buttons["Search this chapter"].frame.maxY)
                 XCTAssertLessThan(target.frame.minY, app.frame.height * 0.5)
+                let back = app.buttons["Return to previous passage"]
+                XCTAssertTrue(back.waitForExistence(timeout: 5))
+                keepScreenshot(named: "Linked section and return", from: app)
+                back.tap()
+                XCTAssertTrue(source.wait(for: \.isHittable, toEqual: true, timeout: 8))
+                XCTAssertEqual(source.frame.minY, originalY, accuracy: 4)
+                try readerCoordinate(in: app, word: "508", phrase: "508").tap()
+                let menu = app.buttons["Open passage in a permanent Reader"]
+                XCTAssertTrue(menu.waitForExistence(timeout: 8))
+                keepScreenshot(named: "Reference preview BC 508", from: app)
+                menu.tap()
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open in Reader 2")).firstMatch.tap()
+                XCTAssertTrue(passageHeading(for: "508.1", in: app).wait(for: \.isHittable, toEqual: true, timeout: 15))
+                app.buttons["reader-session-primary"].tap()
+                let restored = passageHeading(for: "302.1", in: app)
+                XCTAssertTrue(restored.waitForExistence(timeout: 8))
+                XCTAssertEqual(restored.frame.minY, originalY, accuracy: 4)
+                // Verify the actual link is interactive after switching Readers.
+                try readerCoordinate(in: app, word: "508", phrase: "508").tap()
+                XCTAssertTrue(menu.waitForExistence(timeout: 8))
+                app.buttons["Done"].tap()
+                XCTAssertTrue(menu.waitForNonExistence(timeout: 5))
+                XCTAssertEqual(restored.frame.minY, originalY, accuracy: 4)
                 return
             }
             origin.withOffset(CGVector(dx: 120, dy: app.frame.height * 0.65))
@@ -6203,7 +6228,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             passageHeading(for: "28-101.1", in: app).waitForExistence(timeout: 10),
             "Tapping Chapter 1 of Title 28 did not navigate to 28-101.1."
         )
-        XCTAssertFalse(app.navigationBars["28-101.1"].exists)
+        let menu = app.buttons["Open passage in a permanent Reader"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        for name in ["Open in Reader 1", "Open in Reader 2"] {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.waitForExistence(timeout: 4))
+        }
 
         let attachment = XCTAttachment(screenshot: app.screenshot(), quality: .medium)
         attachment.name = "Fuel Gas Chapter 1 link opened Title 28"

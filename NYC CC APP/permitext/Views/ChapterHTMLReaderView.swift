@@ -385,8 +385,8 @@ struct ChapterHTMLReaderView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $inlineReferenceDestination) { section in
-            referencedSectionReader(section)
+        .sheet(item: $inlineReferenceDestination) { section in
+            referencePreview(section)
         }
         .codeReaderNavigationBackground(standardVisibility: .hidden)
         .toolbar {
@@ -544,6 +544,29 @@ struct ChapterHTMLReaderView: View {
             Text(nativeReaderFallbackMessage ?? "The native reader could not validate this chapter.")
         }
 #endif
+    }
+
+    private func referencePreview(_ section: CodeSectionSummary) -> some View {
+        let edition = library.selectedVersion?.codeVersion
+        return NavigationStack {
+            ReaderView(sectionID: section.id, codeVersion: edition, usesCompactSourceHeader: true,
+                       showsSearchPassageHeading: true)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { inlineReferenceDestination = nil }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ReaderHandoffMenu { destination in
+                            let route = SearchReaderRoute(sectionID: section.id, sourceVersion: edition)
+                            inlineReferenceDestination = nil
+                            NativeReaderHandoff.shared.open(route, in: destination, library: library.codeSourceSettingsLibrary)
+                        }
+                    }
+                }
+        }
+        .environmentObject(library)
+        .environment(\.usesFloatingPassageSurface, true)
+        .presentationDragIndicator(.visible)
     }
 
     @ViewBuilder

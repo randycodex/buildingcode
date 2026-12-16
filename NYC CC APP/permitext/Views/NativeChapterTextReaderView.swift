@@ -48,6 +48,7 @@ struct NativeChapterTextReaderView: View {
         nonmutating set {
             if newValue == nil {
                 fadingLink = false
+                returningTo = nil
                 followingLink = false
                 explicitNavigation = false
             }
@@ -55,6 +56,9 @@ struct NativeChapterTextReaderView: View {
         }
     }
     @State private var explicitNavigation = false
+    @State private var linkHistory: [NativeReaderViewportPosition] = []
+    @State private var returningTo: NativeReaderViewportPosition?
+    @State private var highlightedLinkID: String?
     @State private var followingLink = false
     @State private var fadingLink = false
     @Environment(\.accessibilityReduceMotion) private var reduceLinkMotion
@@ -296,6 +300,29 @@ struct NativeChapterTextReaderView: View {
         }
         .task(id: "\(route.id)|\(searchQuery)|\(isBrowserTabActive)") {
             await updateChapterSearch()
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let saved = linkHistory.last, pendingInitialBlockID == nil, !isSearchPresented {
+                Button {
+                    linkHistory.removeLast()
+                    returningTo = saved
+                    scroll(to: saved.blockID, proxy: proxy, document: document, fromLink: true)
+                } label: {
+                    Label("Return", systemImage: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 16).frame(minHeight: 44)
+                        .background(.regularMaterial, in: Capsule())
+                }
+                .accessibilityLabel("Return to previous passage")
+                .padding(.horizontal, CodeScreenMetrics.readerHorizontalPadding)
+                .padding(.bottom, readerControlsClearance + 8)
+            }
+        }
+        .task(id: highlightedLinkID) {
+            guard let id = highlightedLinkID else { return }
+            do { try await Task.sleep(for: .milliseconds(2400)) } catch { return }
+            guard highlightedLinkID == id else { return }
+            highlightedLinkID = nil
         }
         .opacity(fadingLink ? 0 : 1)
         .animation(reduceLinkMotion ? nil : .easeInOut(duration: fadingLink ? 0.12 : 0.18), value: fadingLink)
@@ -620,6 +647,7 @@ struct NativeChapterTextReaderView: View {
                     )
                     .equatable()
                     .environment(\.readerDefinitionContext, groupDefinitionContext(group))
+                    .background(linkTint(for: group.id))
                     .id(group.id)
                     .modifier(NativeReaderBlockOffsetModifier(blockID: group.id, tracksOffset: true))
                 }
@@ -699,6 +727,7 @@ struct NativeChapterTextReaderView: View {
             .environment(\.readerDefinitionContext, sectionMetadata.definitionSectionIDs.contains(displayBlock.block.sectionID ?? "") ? nil : chapter.codeSectionID.map {
                 ReaderDefinitionContext(versionFileName: route.sourceURL.path, codeSectionID: $0, chapterNumber: chapter.chapterNumber, chapterID: chapter.id, sectionNumber: needsSectionScope ? sectionMetadata.sectionNumbersBySectionID[displayBlock.block.sectionID ?? ""] : nil)
             })
+            .background(linkTint(for: displayBlock.id))
             .id(tracksOffsets ? displayBlock.id : "opening:\(displayBlock.id)")
             .modifier(NativeReaderBlockOffsetModifier(blockID: displayBlock.id, tracksOffset: tracksOffsets))
         }
@@ -791,6 +820,8 @@ struct NativeChapterTextReaderView: View {
         navigationIndex = .empty
         linkedHighlight = nil
         pendingInitialBlockID = nil
+        linkHistory.removeAll()
+        highlightedLinkID = nil
         scrollState.blockPositions = [:]
         scrollState.contentTopInViewport = 0
         scrollState.visibleBlockID = nil
@@ -1130,6 +1161,7 @@ struct NativeChapterTextReaderView: View {
                               allowsClampedPosition: isInitialEvidenceOpen || isResumingChapter,
                               fallsBackToHTML: !isResumingChapter)
         scrollState.visibleBlockID = targetBlockID
+        if followingLink && returningTo == nil { highlightedLinkID = targetBlockID }
         pendingInitialBlockID = nil
         traceRestoration("revealed")
         persistLocation(blockID: targetBlockID)
@@ -1146,6 +1178,10 @@ struct NativeChapterTextReaderView: View {
     private func initialTargetY(for blockID: String) -> CGFloat {
         guard let view = scrollState.scrollView else { return 0 }
         let toolbarInset = detailOpeningInset(from: view.convert(view.bounds.origin, to: view.window).y)
+        if let saved = returningTo, saved.blockID == blockID, saved.theme == library.readerTheme,
+           abs(saved.width - Double(view.bounds.width)) < 1 {
+            return CGFloat(saved.minY)
+        }
         if explicitNavigation {
             // Permanent Readers use the navigation safe area, preview cards
             // report their floating controls through readerDetailToolbarBounds.
@@ -1587,12 +1623,24 @@ struct NativeChapterTextReaderView: View {
         return top < bottom ? top...bottom : nil
     }
 
+    private func linkTint(for id: String) -> some View {
+        RoundedRectangle(cornerRadius: 6)
+            .fill(accentColor.opacity(highlightedLinkID == id ? 0.16 : 0))
+            .animation(reduceLinkMotion ? nil : .easeOut(duration: 0.24), value: highlightedLinkID == id)
+    }
+
     private func scroll(
         to blockID: String,
         proxy: ScrollViewProxy,
         document: NativeReaderRuntimeDocument,
         fromLink: Bool = false
     ) {
+        highlightedLinkID = nil
+        if fromLink, returningTo == nil, let view = scrollState.scrollView,
+           let id = scrollState.visibleBlockID, let y = scrollState.viewportY(for: id) {
+            linkHistory.append(.init(routeID: route.id, theme: library.readerTheme, blockID: id,
+                                     minY: Double(y), width: Double(view.bounds.width)))
+        }
         followingLink = fromLink
         fadingLink = false
         if fromLink, !reduceLinkMotion, let view = scrollState.scrollView {
@@ -2639,6 +2687,12 @@ enum NativeReaderReferenceDestinationResolver {
                 if let destination = sectionSummary(candidate, targetCodeSectionID) {
                     return destination
                 }
+            }
+            // Whole-section headings (e.g. BC 508) can be anchors only.
+            // The first numbered provision is the first readable entry.
+            if reference.exceptionNumber == nil, !reference.token.isEmpty,
+               reference.token.allSatisfy({ $0.isNumber }) {
+                return sectionSummary(reference.token + ".1", targetCodeSectionID)
             }
             return nil
         case .article:

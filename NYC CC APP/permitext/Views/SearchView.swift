@@ -1922,7 +1922,7 @@ private final class SearchChapterPrewarmer {
     }
 }
 
-private struct ReaderHandoffMenu: View {
+struct ReaderHandoffMenu: View {
     let onOpen: (BrowserContextID) -> Void
 
     var body: some View {
