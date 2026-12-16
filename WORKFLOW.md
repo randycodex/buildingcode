@@ -81,3 +81,15 @@ Start a new thread when:
 - Create one archive per build and reuse it for upload retries. After the newer
   build is confirmed live and working, remove that local archive and older
   superseded archives.
+
+### Shared storage guard
+
+The daily local Codex automation runs a private installed copy, independent of
+Git checkouts. After testing a guard upgrade, refresh the copy with
+`install -m 700 Tools/storage_guard.py "$HOME/.local/share/project-storage/guard.py"`.
+Use `--after-install` after verifying the replacement on the device.
+The guard checks disposable scratch daily, idle debug output and oversized
+caches weekly, and writes a monthly inventory to
+`~/.local/share/project-storage/review.json`. Below 60 GB it checks caches
+more aggressively. Below 45 GB it alerts, with urgent status below 30 GB.
+Never put evidence into disposable scratch. Archive removal requires review.
