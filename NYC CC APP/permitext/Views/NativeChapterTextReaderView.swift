@@ -47,7 +47,6 @@ struct NativeChapterTextReaderView: View {
         get { scrollState.pendingInitialBlockID }
         nonmutating set {
             if newValue == nil {
-                fadingLink = false
                 returningTo = nil
                 followingLink = false
                 explicitNavigation = false
@@ -60,7 +59,6 @@ struct NativeChapterTextReaderView: View {
     @State private var returningTo: NativeReaderViewportPosition?
     @State private var highlightedLinkID: String?
     @State private var followingLink = false
-    @State private var fadingLink = false
     @Environment(\.accessibilityReduceMotion) private var reduceLinkMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var failureMessage: String?
@@ -267,7 +265,7 @@ struct NativeChapterTextReaderView: View {
         proxy: ScrollViewProxy
     ) -> some View {
         trackedReaderScroll(document: document, proxy: proxy)
-        .allowsHitTesting(pendingInitialBlockID == nil)
+        .allowsHitTesting(pendingInitialBlockID == nil || followingLink)
         .accessibilityHidden(pendingInitialBlockID != nil)
         .onAppear {
             if pendingInitialBlockID == nil && isBrowserTabActive {
@@ -288,7 +286,7 @@ struct NativeChapterTextReaderView: View {
             }
         }
         .transaction { transaction in
-            transaction.animation = nil
+            if !followingLink { transaction.animation = nil }
         }
         .overlay {
             if pendingInitialBlockID != nil && !followingLink && !isEvidenceSectionJump && opening?.revealsPositioningPreview != true {
@@ -331,8 +329,6 @@ struct NativeChapterTextReaderView: View {
             guard highlightedLinkID == id else { return }
             highlightedLinkID = nil
         }
-        .opacity(fadingLink ? 0 : 1)
-        .animation(reduceLinkMotion ? nil : .easeInOut(duration: fadingLink ? 0.12 : 0.18), value: fadingLink)
         .onChange(of: searchQuery) { _, query in
             if !query.isEmpty { scrollState.findNavigationTask?.cancel() }
             if pendingFindSubmission != query { pendingFindSubmission = nil }
@@ -1104,19 +1100,30 @@ struct NativeChapterTextReaderView: View {
         LocalPerformanceRecorder.record(.nativeChapterPositioningStarted)
         await Task.yield()
 
-        if fadingLink {
-            // Finish fading out before changing lazy rows. Crossfading two pages
-            // makes both sets of text visible at once.
-            do { try await Task.sleep(for: .milliseconds(135)) } catch { return }
-        } else if followingLink, !reduceLinkMotion,
-           let view = scrollState.scrollView, let y = scrollState.viewportY(for: targetBlockID) {
-            let offset = boundedOffset(view.contentOffset.y + y - initialTargetY(for: targetBlockID), in: view)
-            if abs(offset - view.contentOffset.y) > 1 {
-                view.setContentOffset(CGPoint(x: view.contentOffset.x, y: offset), animated: true)
-                // Let UIKit finish before measured restoration corrects any lazy-row drift.
-                for _ in 0..<32 {
-                    do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
-                    if abs(view.contentOffset.y - offset) < 1 { break }
+        if followingLink, !reduceLinkMotion, let view = scrollState.scrollView {
+            guard !Task.isCancelled, pendingInitialBlockID == targetBlockID else { return }
+            if scrollState.viewportY(for: targetBlockID) == nil {
+                // Only the lazy stack knows where an unmounted row is. Wait for
+                // its scroll to finish before correcting for the toolbar or saved line.
+                await withCheckedContinuation { (completion: CheckedContinuation<Void, Never>) in
+                    withAnimation(.easeInOut(duration: 0.52), completionCriteria: .removed) {
+                        proxy.scrollTo(targetBlockID, anchor: .top)
+                    } completion: {
+                        completion.resume()
+                    }
+                }
+                await Task.yield()
+            }
+            guard !Task.isCancelled, pendingInitialBlockID == targetBlockID, isBrowserTabActive else { return }
+            if let y = scrollState.viewportY(for: targetBlockID), y.isFinite {
+                let offset = boundedOffset(view.contentOffset.y + y - initialTargetY(for: targetBlockID), in: view)
+                if abs(offset - view.contentOffset.y) > 1 {
+                    view.setContentOffset(CGPoint(x: view.contentOffset.x, y: offset), animated: true)
+                    // Let UIKit finish before measured restoration corrects any lazy-row drift.
+                    for _ in 0..<32 {
+                        do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+                        if abs(view.contentOffset.y - offset) < 1 { break }
+                    }
                 }
             }
         }
@@ -1412,6 +1419,10 @@ struct NativeChapterTextReaderView: View {
         document: NativeReaderRuntimeDocument
     ) {
         traceRestoration("phase", phase: String(describing: phase))
+        if followingLink && (phase == .tracking || phase == .interacting) {
+            // Let a new gesture take over before the alignment pass can pull it back.
+            pendingInitialBlockID = nil
+        }
         if phase != .idle {
             // Tracking starts before isScrolling becomes true. A new gesture
             // must cancel idle work even while it stays within the same block.
@@ -1676,11 +1687,6 @@ struct NativeChapterTextReaderView: View {
                                      minY: Double(y), width: Double(view.bounds.width)))
         }
         followingLink = fromLink
-        fadingLink = false
-        if fromLink, !reduceLinkMotion, let view = scrollState.scrollView {
-            let distance = scrollState.viewportY(for: blockID).map { abs($0 - initialTargetY(for: blockID)) }
-            fadingLink = (distance ?? .infinity) > view.bounds.height * 1.5
-        }
         scrollState.findNavigationTask?.cancel()
         releaseRestorationLease(reason: "new-navigation")
         scrollState.settledScrollTask?.cancel()
