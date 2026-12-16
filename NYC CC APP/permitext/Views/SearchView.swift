@@ -314,6 +314,7 @@ struct SearchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var historyCollection: HistoryCollection?
     @State private var isHistorySheetPresented = false
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var searchesProject = false
     private enum HistoryCollection: String, Identifiable {
         case recent = "Recent searches", pinned = "Pinned searches", viewed = "Last opened"
@@ -557,6 +558,30 @@ struct SearchView: View {
         .environmentObject(prepared.library)
     }
 
+    private func searchPages(projectID: String?) -> some View {
+        let showsProjectResults = searchesProject && projectID != nil && library.hasProjectAccess && library.activeProject != nil
+        let direction: CGFloat = layoutDirection == .rightToLeft ? -1 : 1
+        let motion: Animation? = reduceMotion ? nil : .easeInOut(duration: WorkspacePageOffset.duration)
+        // Keep both result lists mounted while the shared query and picker stay put.
+        return ZStack {
+            searchResultsScroll
+                .allowsHitTesting(!showsProjectResults)
+                .accessibilityHidden(showsProjectResults)
+            if let projectID, library.hasProjectAccess, let project = library.activeProject {
+                NativeProjectSearchView(project: project, projectID: projectID, query: query,
+                                        isSelected: showsProjectResults, dismissKeyboard: dismissKeyboard)
+                    .id(sessionScope)
+                    .modifier(WorkspacePageOffset(animatableData: direction))
+                    .allowsHitTesting(showsProjectResults)
+                    .accessibilityHidden(!showsProjectResults)
+            }
+        }
+        .animation(motion) { pages in
+            pages.modifier(WorkspacePageOffset(animatableData: showsProjectResults ? -direction : 0))
+        }
+        .clipped()
+    }
+
     private var searchWorkspace: some View {
         VStack(spacing: 0) {
             let projectID = library.openProjectID.flatMap(library.backendProjectID(for:))
@@ -567,20 +592,7 @@ struct SearchView: View {
                 }
                 .codeTabAlignedHorizontalPadding()
             }
-            let showsProjectResults = searchesProject && projectID != nil && library.hasProjectAccess && library.activeProject != nil
-            ZStack {
-                if !showsProjectResults {
-                    searchResultsScroll
-                }
-                if let projectID, library.hasProjectAccess, let project = library.activeProject {
-                    NativeProjectSearchView(project: project, projectID: projectID, query: query,
-                                            isSelected: showsProjectResults, dismissKeyboard: dismissKeyboard)
-                        .id(sessionScope)
-                        .opacity(showsProjectResults ? 1 : 0)
-                        .allowsHitTesting(showsProjectResults)
-                        .accessibilityHidden(!showsProjectResults)
-                }
-            }
+            searchPages(projectID: projectID)
         }
         .overlay(alignment: .bottom) {
             searchField

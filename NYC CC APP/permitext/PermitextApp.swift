@@ -2915,7 +2915,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
     private var readers: some View {
         let showingSecond = hasOpenedSecondary && visibleReaderContext == .secondary
         let direction: CGFloat = readerLayoutDirection == .rightToLeft ? -1 : 1
-        let motion: Animation? = reduceMotion ? nil : .easeInOut(duration: WorkspaceTabMotion.duration)
+        let motion: Animation? = reduceMotion ? nil : .easeInOut(duration: WorkspacePageOffset.duration)
         return ZStack(alignment: .bottom) {
             ZStack {
                 primary
@@ -2929,14 +2929,14 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                         .accessibilityElement(children: .contain)
                         .allowsHitTesting(showingSecond)
                         .accessibilityHidden(!showingSecond)
-                        .modifier(ReaderPageOffset(animatableData: direction))
+                        .modifier(WorkspacePageOffset(animatableData: direction))
                         .transition(reduceMotion || !showingSecond ? .identity : .push(from: .trailing))
                 }
             }
             // Both stacks stay mounted after insertion. Push them together so
             // neither reader loses its navigation path or scroll position.
             .animation(motion) { pages in
-                pages.modifier(ReaderPageOffset(animatableData: showingSecond ? -direction : 0))
+                pages.modifier(WorkspacePageOffset(animatableData: showingSecond ? -direction : 0))
             }
             .environment(\.readerControlsClearance, (showsReadingSwitcher ? readingSwitcherHeight : CodeScreenMetrics.bottomControlHeight) +
                 CodeScreenMetrics.readerControlsTopPadding + CodeScreenMetrics.bottomControlTabBarGap)
@@ -3093,7 +3093,8 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
     }
 }
 
-private struct ReaderPageOffset: GeometryEffect {
+struct WorkspacePageOffset: GeometryEffect {
+    static let duration = 0.30
     var animatableData: CGFloat
 
     func effectValue(size: CGSize) -> ProjectionTransform {
@@ -3105,7 +3106,6 @@ private struct ReaderPageOffset: GeometryEffect {
 // without replacing the tab controller delegate or moving the glass bar.
 @MainActor
 private final class WorkspaceTabMotion {
-    static let duration = 0.35
     weak var controller: UITabBarController?
     private weak var departingPage: UIView?
 
@@ -3132,7 +3132,7 @@ private final class WorkspaceTabMotion {
         let forward = (end > start) != (layout == .rightToLeft)
         let distance = container.bounds.width * (forward ? 1 : -1)
         let slide = CABasicAnimation(keyPath: "transform.translation.x")
-        slide.duration = Self.duration
+        slide.duration = WorkspacePageOffset.duration
         slide.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         CATransaction.begin()
         CATransaction.setCompletionBlock { outgoing.removeFromSuperview() }
