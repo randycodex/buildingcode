@@ -620,6 +620,18 @@ struct ChapterFindMatchRow: Identifiable {
     let detail: String?
 }
 
+private struct ChapterListBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if colorScheme == .dark {
+            content.presentationBackground(Color(white: 0.11))
+        } else {
+            content
+        }
+    }
+}
+
 struct ChapterFindMatchesSheet: View {
     let rows: [ChapterFindMatchRow]
     let onSelect: (String) -> Void
@@ -659,6 +671,7 @@ struct ChapterFindMatchesSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityAction(.escape) { dismiss() }
         }
+        .modifier(ChapterListBackground())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
@@ -717,6 +730,7 @@ struct ChapterSectionPicker<Rows: View>: View {
             .accessibilityIdentifier("chapter-sections-list")
             .accessibilityAction(.escape, onClose)
         }
+        .modifier(ChapterListBackground())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
