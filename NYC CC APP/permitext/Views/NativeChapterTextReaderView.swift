@@ -1094,6 +1094,66 @@ struct NativeChapterTextReaderView: View {
     }
 
     @MainActor
+    private func scrollToLink(_ id: String, in view: UIScrollView, proxy: ScrollViewProxy) async {
+        let height = max(1, view.bounds.height)
+        let targetY = initialTargetY(for: id)
+        let origin = scrollState.visibleBlockID.flatMap { navigationIndex[$0]?.displayIndex }
+        let destination = navigationIndex[id]?.displayIndex
+        let direction: CGFloat = (destination ?? 0) < (origin ?? 0) ? -1 : 1
+        let clock = ReaderScrollFrames()
+        let link = CADisplayLink(target: clock, selector: #selector(ReaderScrollFrames.tick(_:)))
+        defer { link.invalidate() }
+        link.add(to: .main, forMode: .common)
+        var elapsed: CGFloat = 0
+        var previousTime = CACurrentMediaTime()
+        var velocity: CGFloat = 0
+        var landing: (start: CGFloat, duration: CGFloat, velocity: CGFloat)?
+        for await time in clock.frames {
+            guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == id,
+                  scrollState.scrollView === view, !view.isDragging else { return }
+            // A slow layout frame must not skip a whole screen of text.
+            let dt = CGFloat(min(1.0 / 30, max(0, time - previousTime)))
+            previousTime = time
+            elapsed += dt
+            let current = view.contentOffset.y
+            let next: CGFloat
+            if let y = scrollState.viewportY(for: id), y.isFinite {
+                let goal = boundedOffset(current + y - targetY, in: view)
+                let delta = goal - current
+                if abs(delta) < 0.5 { return }
+                if landing == nil {
+                    let duration = min(1.15, 0.46 + 0.22 * sqrt(abs(delta) / height))
+                    landing = (elapsed, duration, min(2.5, max(0, velocity * duration / delta)))
+                }
+                guard let landing else { return }
+                // Hermite easing carries the approach speed into the measured
+                // part of the trip and arrives with zero velocity.
+                let t = min(1, (elapsed - landing.start) / landing.duration)
+                let u = max(0, t - dt / landing.duration)
+                func remaining(_ x: CGFloat) -> CGFloat {
+                    (1 - x) * (1 - x) * (1 + (2 - landing.velocity) * x)
+                }
+                next = goal - delta * remaining(t) / max(0.000001, remaining(u))
+            } else {
+                // Lazy rows only publish their position near the viewport.
+                // Approach in document order, accelerating for distant links.
+                guard origin != nil, destination != nil, elapsed < 1.45, landing == nil else {
+                    link.invalidate()
+                    await withCheckedContinuation { (completion: CheckedContinuation<Void, Never>) in
+                        withAnimation(.easeInOut(duration: 0.65), completionCriteria: .removed) {
+                            proxy.scrollTo(id, anchor: .top)
+                        } completion: { completion.resume() }
+                    }
+                    return
+                }
+                velocity = direction * height * min(16, 7 * elapsed + 5 * elapsed * elapsed)
+                next = boundedOffset(current + velocity * dt, in: view)
+            }
+            view.setContentOffset(CGPoint(x: view.contentOffset.x, y: next), animated: false)
+        }
+    }
+
+    @MainActor
     private func restoreInitialPosition(proxy: ScrollViewProxy) async {
         guard isBrowserTabActive, let targetBlockID = pendingInitialBlockID else { return }
         traceRestoration("initial-start", observing: targetBlockID)
@@ -1102,30 +1162,7 @@ struct NativeChapterTextReaderView: View {
 
         if followingLink, !reduceLinkMotion, let view = scrollState.scrollView {
             guard !Task.isCancelled, pendingInitialBlockID == targetBlockID else { return }
-            if scrollState.viewportY(for: targetBlockID) == nil {
-                // Only the lazy stack knows where an unmounted row is. Wait for
-                // its scroll to finish before correcting for the toolbar or saved line.
-                await withCheckedContinuation { (completion: CheckedContinuation<Void, Never>) in
-                    withAnimation(.easeInOut(duration: 0.52), completionCriteria: .removed) {
-                        proxy.scrollTo(targetBlockID, anchor: .top)
-                    } completion: {
-                        completion.resume()
-                    }
-                }
-                await Task.yield()
-            }
-            guard !Task.isCancelled, pendingInitialBlockID == targetBlockID, isBrowserTabActive else { return }
-            if let y = scrollState.viewportY(for: targetBlockID), y.isFinite {
-                let offset = boundedOffset(view.contentOffset.y + y - initialTargetY(for: targetBlockID), in: view)
-                if abs(offset - view.contentOffset.y) > 1 {
-                    view.setContentOffset(CGPoint(x: view.contentOffset.x, y: offset), animated: true)
-                    // Let UIKit finish before measured restoration corrects any lazy-row drift.
-                    for _ in 0..<32 {
-                        do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
-                        if abs(view.contentOffset.y - offset) < 1 { break }
-                    }
-                }
-            }
+            await scrollToLink(targetBlockID, in: view, proxy: proxy)
         }
         guard !Task.isCancelled, pendingInitialBlockID == targetBlockID else { return }
         let opensAtLinkedHighlight = linkedHighlight?.firstBlockID == targetBlockID
@@ -1809,6 +1846,16 @@ private struct NativeReaderRestorationLease {
     var expectedOffset: CGFloat?
     var isReacquiring = false
     var correctionsRemaining = 48
+}
+
+@MainActor
+private final class ReaderScrollFrames {
+    private let stream = AsyncStream<CFTimeInterval>.makeStream(bufferingPolicy: .bufferingNewest(1))
+    var frames: AsyncStream<CFTimeInterval> { stream.stream }
+
+    @objc func tick(_ link: CADisplayLink) {
+        stream.continuation.yield(link.targetTimestamp)
+    }
 }
 
 @MainActor
