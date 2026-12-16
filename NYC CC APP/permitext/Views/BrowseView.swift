@@ -798,44 +798,11 @@ struct BrowseView: View {
             .frame(maxWidth: .infinity)
     }
 
-    private func tilePalette(forCodeSectionName name: String) -> ChapterTilePalette {
-        let normalizedName = name
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .uppercased()
-
-        switch normalizedName {
-        case let name where name.contains("EXISTING"):
-            return .existingBuilding
-        case let name where name.contains("BUILDING"):
-            return .building
-        case let name where name.contains("PLUMBING"):
-            return .plumbing
-        case let name where name.contains("FUEL GAS"):
-            return .fuelGas
-        case let name where name.contains("ELECTRICAL"):
-            return .electrical
-        case let name where name.contains("MECHANICAL"):
-            return .mechanical
-        case let name where name.contains("GENERAL ADMIN"):
-            return .administrative
-        case let name where name.contains("ENERGY"):
-            return .energy
-        case let name where name.contains("FIRE"):
-            return .fire
-        case let name where name.contains("RESIDENTIAL"):
-            return .residential
-        case let name where name.contains("ZONING"):
-            return .zoning
-        default:
-            return .building
-        }
-    }
-
     private func tilePalette(for chapter: CodeChapter) -> ChapterTilePalette {
         let codeSectionName = library.codeSections
             .first(where: { $0.id == chapter.codeSectionID })?
             .name ?? ""
-        return tilePalette(forCodeSectionName: codeSectionName)
+        return ChapterTilePalette.resolve(codeSectionName)
     }
 }
 
@@ -1077,7 +1044,7 @@ private enum ChapterTileKind {
     case appendix
 }
 
-private enum ChapterTilePalette {
+enum ChapterTilePalette {
     case monochrome
     case administrative
     case building
@@ -1090,6 +1057,37 @@ private enum ChapterTilePalette {
     case existingBuilding
     case residential
     case zoning
+
+    static func resolve(_ name: String) -> Self {
+        let normalizedName = ReaderCodePickerIdentity.normalizedName(name).uppercased()
+
+        switch normalizedName {
+        case let name where name.contains("EXISTING"):
+            return .existingBuilding
+        case let name where name.contains("BUILDING"):
+            return .building
+        case let name where name.contains("PLUMBING"):
+            return .plumbing
+        case let name where name.contains("FUEL GAS"):
+            return .fuelGas
+        case let name where name.contains("ELECTRICAL"):
+            return .electrical
+        case let name where name.contains("MECHANICAL"):
+            return .mechanical
+        case let name where name.contains("GENERAL ADMIN"):
+            return .administrative
+        case let name where name.contains("ENERGY"):
+            return .energy
+        case let name where name.contains("FIRE"):
+            return .fire
+        case let name where name.contains("RESIDENTIAL"):
+            return .residential
+        case let name where name.contains("ZONING"):
+            return .zoning
+        default:
+            return .building
+        }
+    }
 
     private static func dynamicColor(light: UInt32, dark: UInt32) -> Color {
         Color(uiColor: UIColor { trait in

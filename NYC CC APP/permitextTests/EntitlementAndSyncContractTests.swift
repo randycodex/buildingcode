@@ -2862,6 +2862,26 @@ final class EntitlementAndSyncContractTests: XCTestCase {
     }
 
     @MainActor
+    func testReaderCardPalettesMatchAcrossConstructionEditions() throws {
+        let versions = BundleDatabaseLocator().availableCodeVersions()
+        let expected: [String: ChapterTilePalette] = [
+            "building code": .building, "general administrative code": .administrative,
+            "plumbing code": .plumbing, "mechanical code": .mechanical, "fuel gas code": .fuelGas
+        ]
+        for bundle in ["2014-construction-codes", "2022-construction-codes"] {
+            let version = try XCTUnwrap(versions.first { $0.authoredHTMLBundlePath?.hasSuffix(bundle) == true })
+            let store = try AuthoredCodeStore(jsonURL: version.fileURL,
+                codeID: try XCTUnwrap(version.authoredCodeID), jurisdictionID: try XCTUnwrap(version.jurisdictionID))
+            let sections = store.codeSections()
+            for (name, palette) in expected {
+                let section = try XCTUnwrap(sections.first { ReaderCodePickerIdentity.normalizedName($0.name) == name }, name)
+                XCTAssertEqual(ChapterTilePalette.resolve(section.name), palette, "\(bundle) – \(name)")
+            }
+        }
+        XCTAssertEqual(ChapterTilePalette.resolve("Existing Building Code"), .existingBuilding)
+    }
+
+    @MainActor
     func testReaderAdministrativePickerResolvesBothBundledConstructionEditions() throws {
         let versions = BundleDatabaseLocator().availableCodeVersions()
         let target = ReaderCodePickerIdentity.normalizedName("General Administrative Code")
