@@ -748,12 +748,21 @@ struct SearchView: View {
                                     sectionGroupHeader(group)
                                     Divider()
                                 }
-                                .background(CodeAppBackdrop.color)
+                                .background {
+                                    // Fade only the results passing under this clear header.
+                                    LinearGradient(
+                                        colors: [.black.opacity(0.65), .black.opacity(0.92),
+                                                 .black.opacity(0.92), .black.opacity(0.65)],
+                                        startPoint: .top, endPoint: .bottom
+                                    )
+                                    .blendMode(.destinationOut)
+                                }
                                 .id("edition:\(group.id)")
                             }
                         }
                     }
                     .scrollTargetLayout()
+                    .compositingGroup()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
