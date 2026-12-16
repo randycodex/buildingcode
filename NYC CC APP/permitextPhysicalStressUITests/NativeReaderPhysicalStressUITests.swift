@@ -7079,6 +7079,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         scroll.swipeUp()
         XCTAssertEqual(codesScope.frame.minY, top, accuracy: 1)
         XCTAssertEqual(codes.frame.minY, bottom, accuracy: 1)
+        if group.exists {
+            XCTAssertLessThanOrEqual(group.frame.maxY, codesScope.frame.maxY,
+                                     "The edition heading should scroll away with its results.")
+        }
         keepScreenshot(named: "Search edges with fire results", from: app)
 #endif
     }

@@ -732,7 +732,7 @@ struct SearchView: View {
                 } else if cachedFilteredResults.isEmpty {
                     noResultsState
                 } else {
-                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         searchResultSummary
                             .padding(.bottom, 12)
                             .id("search-summary")
@@ -748,21 +748,11 @@ struct SearchView: View {
                                     sectionGroupHeader(group)
                                     Divider()
                                 }
-                                .background {
-                                    // Fade only the results passing under this clear header.
-                                    LinearGradient(
-                                        colors: [.black.opacity(0.65), .black.opacity(0.92),
-                                                 .black.opacity(0.92), .black.opacity(0.65)],
-                                        startPoint: .top, endPoint: .bottom
-                                    )
-                                    .blendMode(.destinationOut)
-                                }
                                 .id("edition:\(group.id)")
                             }
                         }
                     }
                     .scrollTargetLayout()
-                    .compositingGroup()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
