@@ -14,9 +14,11 @@ struct SearchSessionSnapshot: Codable, Equatable, Sendable {
 
     static let cacheScope = "search-session"
 
-    // A fresh process restores the recent passages list position only.
+    // Keep UI-only selection and filters transient. Read earlier history-only snapshots.
     private struct HistoryPosition: Codable, Sendable {
         var historyPositionID: String?
+        var lastQuery: String?
+        var lastResult: String?
     }
 
     static func canRestoreQuery(original: String, current: String, originalGeneration: UInt64, currentGeneration: UInt64) -> Bool {
@@ -25,11 +27,13 @@ struct SearchSessionSnapshot: Codable, Equatable, Sendable {
 
     static func load(cache: ProjectHubOfflineCache, accountID: String, version: String) throws -> Self {
         let history = try cache.load(HistoryPosition.self, accountID: accountID, projectID: version, scope: cacheScope)
-        return Self(historyPositionID: history?.value.historyPositionID)
+        return Self(query: history?.value.lastQuery ?? "", resultPositionID: history?.value.lastResult,
+                    historyPositionID: history?.value.historyPositionID)
     }
 
     func save(cache: ProjectHubOfflineCache, accountID: String, version: String) throws {
-        try cache.store(HistoryPosition(historyPositionID: historyPositionID),
+        try cache.store(HistoryPosition(historyPositionID: historyPositionID, lastQuery: query.isEmpty ? nil : query,
+                                        lastResult: query.isEmpty ? nil : resultPositionID),
             accountID: accountID, projectID: version, scope: Self.cacheScope)
     }
 }
@@ -82,7 +86,8 @@ actor SearchSessionPersistence {
     func load(scope: SearchWorkspaceScope) -> SearchSessionSnapshot {
         guard !cache.isAccountDeleted(accountID: scope.accountID) else { return SearchSessionSnapshot() }
         if let snapshot = pending[scope] {
-            return SearchSessionSnapshot(historyPositionID: snapshot.historyPositionID)
+            return SearchSessionSnapshot(query: snapshot.query, resultPositionID: snapshot.resultPositionID,
+                                         historyPositionID: snapshot.historyPositionID)
         }
         return (try? SearchSessionSnapshot.load(cache: cache, accountID: scope.accountID, version: scope.storageID)) ?? SearchSessionSnapshot()
     }
@@ -926,7 +931,8 @@ struct SearchView: View {
             resultPositionID: resultPositionID, historyPositionID: historyPositionID, selectedResultID: selectedResultID, selectedResultIdentity: selectedResultIdentity)
         guard snapshot != lastSavedSession else { return }
         RunningSearchSessions.save(snapshot, scope: sessionScope,
-            historyPositionChanged: snapshot.historyPositionID != lastSavedSession.historyPositionID)
+            historyPositionChanged: snapshot.historyPositionID != lastSavedSession.historyPositionID ||
+                snapshot.query != lastSavedSession.query || snapshot.resultPositionID != lastSavedSession.resultPositionID)
         lastSavedSession = snapshot
         sessionStorageMessage = nil
     }
@@ -953,6 +959,12 @@ struct SearchView: View {
             codeSections: library.allEditionSearchSections,
             query: query
         )
+        if let pendingScrollTargetID, pendingScrollTargetID.hasPrefix("result:"),
+           let group = cachedGroupedResults.first(where: { group in
+               group.results.contains { "result:" + $0.searchIdentity == pendingScrollTargetID }
+           }) {
+            expandedSearchGroups.insert(group.id)
+        }
     }
 
     private static func makeGroupedResults(
@@ -1273,6 +1285,7 @@ struct SearchView: View {
                             recentlyViewedTile(entry)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu { passageActions(SearchReaderRoute(sectionID: entry.sectionID, sourceVersion: entry.sourceVersion)) }
                         readerOpeningProgress(for: SearchReaderRoute(sectionID: entry.sectionID, sourceVersion: entry.sourceVersion))
                     }
                     .padding(.vertical, 16)
@@ -1454,6 +1467,18 @@ struct SearchView: View {
         query = searchQuery
     }
 
+    @ViewBuilder private func passageActions(_ route: SearchReaderRoute) -> some View {
+        if route.sourceVersion != nil {
+            ForEach(BrowserContextID.allCases, id: \.self) { reader in
+                Button(reader == .primary ? "Open in Reader 1" : "Open in Reader 2", systemImage: "book") {
+                    historyCollection = nil
+                    dismissKeyboard()
+                    NativeReaderHandoff.shared.open(route, in: reader, library: library)
+                }
+            }
+        }
+    }
+
     private func searchResultLink(_ result: CodeSearchResult, groupID: String) -> some View {
         VStack(spacing: 0) {
             Button {
@@ -1465,6 +1490,7 @@ struct SearchView: View {
                 resultRow(result)
             }
             .buttonStyle(.plain)
+            .contextMenu { passageActions(SearchReaderRoute(result: result)) }
             .accessibilityIdentifier("search-result-\(result.searchIdentity)")
             .accessibilityAddTraits(selectedResultIdentity == result.searchIdentity ? .isSelected : [])
             .contentShape(Rectangle())
@@ -2066,7 +2092,7 @@ private struct NativeProjectSearchView: View {
                             guard library.hasResearchAccess, library.activeBackendProjectID == projectID else { return }
                             library.activeResearchConversationID = conversation.id
                             library.researchHistoryIsPresented = false
-                            library.selectedTab = .research
+                            library.follow(.research)
                         }
                         .accessibilityIdentifier("project-search-conversation-\(conversation.id)")
                     }
@@ -2074,7 +2100,8 @@ private struct NativeProjectSearchView: View {
                 if let evidence = currentResults?.evidence, !evidence.isEmpty {
                     Text("Saved passages").font(.headline).accessibilityAddTraits(.isHeader)
                     ForEach(evidence, id: \.self) { item in
-                        result(title: "§ \(item.sectionNumber) · \(item.displayTitle)", text: evidenceText(item)) {
+                        result(title: "\(item.codeSectionName) · \(NativeReaderEditionLabel.label(for: item.codeVersion)) · § \(item.sectionNumber)",
+                               text: [item.displayTitle, evidenceText(item)].filter { !$0.isEmpty }.joined(separator: " — ")) {
                             openedEvidence = item
                         }
                         .accessibilityIdentifier("project-search-evidence-\(item.id)")
@@ -2102,7 +2129,7 @@ private struct NativeProjectSearchView: View {
                     }
                 case .zoning:
                     ProjectEditableSection(title: "Zoning", accentColor: .appChrome) { editing in
-                        ProjectFactsView(folderID: project.id, isEditing: editing)
+                        ProjectFactsView(folderID: project.id, isEditing: editing, initialFactID: match.key)
                     }
                 case .calculator:
                     ProjectCalculatorView(initialDraftID: match.key, folderID: project.id, accentColor: .appChrome)
@@ -2249,7 +2276,7 @@ private struct SearchReportPreview: View {
 
     var body: some View {
         Group {
-            if let url { ProjectReportPDFPreviewSheet(fileURL: url) { dismiss() } }
+            if let url { ProjectReportPDFPreviewSheet(fileURL: url, manifestID: reportID) { dismiss() } }
             else if failed { Text("This report PDF could not be opened.") }
             else { ProgressView("Opening report…") }
         }.task(id: reportID) {

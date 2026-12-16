@@ -332,6 +332,17 @@ private final class ReaderRowMeasurement {
     }
 }
 
+private struct ReaderLinkMenuKey: EnvironmentKey {
+    static let defaultValue: ((URL) -> UIMenu?)? = nil
+}
+
+extension EnvironmentValues {
+    var readerLinkMenu: ((URL) -> UIMenu?)? {
+        get { self[ReaderLinkMenuKey.self] }
+        set { self[ReaderLinkMenuKey.self] = newValue }
+    }
+}
+
 private struct AttributedTextContainer: UIViewRepresentable {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     let attributedText: NSAttributedString
@@ -383,6 +394,7 @@ private struct AttributedTextContainer: UIViewRepresentable {
 
     func updateUIView(_ uiView: RichTextView, context: Context) {
         let coordinator = context.coordinator
+        coordinator.linkMenu = context.environment.readerLinkMenu
         let researchAvailabilityChanged = (coordinator.onResearchSelection != nil) != (onResearchSelection != nil)
         coordinator.onOpenImage = onOpenImage
         coordinator.onContentTap = onContentTap
@@ -715,6 +727,16 @@ private struct AttributedTextContainer: UIViewRepresentable {
                 guard let view else { return }
                 controller?.nativeEditMenuDidDismiss(in: view)
             }
+        }
+
+        var linkMenu: ((URL) -> UIMenu?)?
+
+        func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem,
+                      defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
+            if case .link(let url) = textItem.content, let menu = linkMenu?(url) {
+                return .init(menu: menu)
+            }
+            return .init(menu: defaultMenu)
         }
 
         func textView(

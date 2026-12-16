@@ -1084,6 +1084,12 @@ private struct ResearchSessionView: View {
 
     private func researchConversationMenu(_ conversation: ResearchConversation) -> some View {
         Menu {
+            if library.previousVisit?.destination == .research {
+                Button("Assistant history", systemImage: "clock") {
+                    library.endVisits()
+                    closeConversation()
+                }
+            }
             if conversation.primaryProjectID != nil {
                 Toggle("Include project context and facts", isOn: Binding(
                     get: { conversation.assistantScope?.projectContextMode != "excluded" },
@@ -1142,7 +1148,11 @@ private struct ResearchSessionView: View {
 
     private func researchConversationHeader(_ conversation: ResearchConversation) -> some View {
         HStack {
-            researchHistoryBackButton
+            if library.previousVisit?.destination == .research {
+                WorkspaceBackButton(library: library).codeLiquidGlassCircle()
+            } else {
+                researchHistoryBackButton
+            }
             Spacer(minLength: 0)
             if projectFolderID == nil || conversation.primaryProjectID != nil {
                 researchConversationMenu(conversation).codeLiquidGlassCircle()
@@ -1390,6 +1400,7 @@ private struct ResearchSessionView: View {
                 conversationViewportHeight = height
             }
             .codePinnedTopBar { researchConversationHeader(conversation) }
+            .workspaceBackSwipe(library, enabled: library.previousVisit?.destination == .research)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 researchComposer
                     .padding(.bottom, floatingNavigationClearance)
@@ -1607,21 +1618,21 @@ private struct ResearchSessionView: View {
     private func openCitation(_ citation: ResearchCitation, sources: [ResearchSource]) {
         inlineCitationRequestID = nil
         let citedSourceIDs = Set(([citation.sourceID].compactMap { $0 }) + (citation.sourceIDs ?? []))
-        let matchedSource = sources.first { citedSourceIDs.contains($0.id) }
-            ?? citation.sectionID.flatMap { id in sources.first { $0.sectionID == id } }
-        let resolvedSectionID = [citation.sectionID, matchedSource?.sectionID]
-            .compactMap { $0 }
-            .compactMap(Int64.init)
-            .first
+        let matches = sources.filter { citedSourceIDs.contains($0.id) }
+        let matchedSource = matches.count == 1 ? matches.first : nil
+        let resolvedSectionID = (citation.sectionID ?? matchedSource?.sectionID).flatMap(Int64.init)
         if let resolvedSectionID {
             citationRequest = CitationRequest(route: SearchReaderRoute(sectionID: resolvedSectionID, sourceVersion: citation.codeVersion))
             return
         }
         let sectionNumber = citation.sectionNumber ?? matchedSource?.sectionNumber
         if citation.codeVersion == nil || citation.codeVersion.map(UserContentSyncCodeVersion.server) == library.selectedVersion.map({ UserContentSyncCodeVersion.server($0.codeVersion) }),
-           let sectionNumber,
-           let summary = library.sectionSummary(sectionNumber: sectionNumber) {
-            citationRequest = CitationRequest(route: SearchReaderRoute(sectionID: summary.id, sourceVersion: citation.codeVersion))
+           citation.sectionID == nil, matches.count <= 1,
+           let sectionNumber, let prefix = citation.codePrefix ?? matchedSource?.codePrefix,
+           let book = NativeReaderCodeSectionResolver.codeSectionID(for: prefix, in: library.codeSections),
+           let summary = library.sectionSummary(sectionNumber: sectionNumber, codeSectionID: book) {
+            citationRequest = CitationRequest(route: SearchReaderRoute(sectionID: summary.id,
+                sourceVersion: library.selectedVersion?.codeVersion, codeSectionID: book))
             return
         }
         errorMessage = "The cited provision is not available in the installed code library."

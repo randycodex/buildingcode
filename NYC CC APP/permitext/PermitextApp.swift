@@ -2814,6 +2814,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
         Binding(
             get: { library.selectedTab == .browseSecondary ? AppTab.browse.rawValue : library.selectedTab.rawValue },
             set: { value in
+                library.endVisits()
                 if value == AppTab.browse.rawValue {
                     library.selectedTab = library.selectedReaderContext == .secondary ? .browseSecondary : .browse
                 } else if let tab = AppTab(rawValue: value) {
@@ -2854,6 +2855,17 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
         .tint(Color.primary)
         .toolbarBackground(tabBackgroundVisibility, for: .tabBar)
         .environment(\.floatingNavigationClearance, 0)
+        .confirmationDialog("Ask Assistant", isPresented: Binding(
+            get: { !library.researchDestinationChoice.isEmpty },
+            set: { if !$0 { library.researchDestinationChoice = [] } }
+        ), titleVisibility: .visible, presenting: library.researchDestinationChoice) { selections in
+            Button("Current conversation") { library.attachSelections(selections) }
+            Button("New conversation") {
+                library.activeResearchConversationID = nil
+                library.attachSelections(selections)
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .onAppear {
             activateSelectedReading()
             hasEnteredWorkspace = true
@@ -2877,6 +2889,7 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
             do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
             guard readyRequestedReaderContext == context,
                   library.selectedTab == .browse || library.selectedTab == .browseSecondary else { return }
+            library.endVisits()
             library.selectedTab = context == .primary ? .browse : .browseSecondary
             requestedReaderContext = nil
         }
@@ -2977,7 +2990,9 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                         if context == .secondary { hasOpenedSecondary = true }
                     }
                 } label: {
-                    readingSwitcherLabel(source)
+                    let other: BrowserContextID = context == .primary ? .secondary : .primary
+                    let duplicate = source == summaries[other]?.source
+                    readingSwitcherLabel(duplicate ? "\(context == .primary ? "1" : "2") · \(source)" : source)
                         .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity)
                         .frame(height: readingSwitcherHeight)
@@ -2992,7 +3007,8 @@ private struct PermitextMainTabs<Saved: View, Notes: View, Primary: View, Second
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(source))
+                .accessibilityLabel(Text(summaries[.primary]?.source == summaries[.secondary]?.source && summaries[context] != nil
+                    ? "Reader \(context == .primary ? "1" : "2") · \(source)" : source))
                 .accessibilityIdentifier("reader-session-\(context.rawValue)")
                 .accessibilityValue(preparing ? "Preparing" : "")
                 .accessibilityHint(hint)

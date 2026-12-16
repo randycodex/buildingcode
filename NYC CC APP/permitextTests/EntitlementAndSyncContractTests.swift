@@ -6425,7 +6425,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
     }
 
-    func testSearchSessionRelaunchRestoresOnlyHistoryPositionByAccountAndEdition() throws {
+    func testSearchSessionRelaunchRestoresQueryAndPositionsByAccountAndEdition() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let cache = ProjectHubOfflineCache(directoryURL: directory)
@@ -6438,8 +6438,9 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         let reopened = ProjectHubOfflineCache(directoryURL: directory)
         let encoded = try XCTUnwrap(reopened.load([String: String].self, accountID: "a",
             projectID: "2022", scope: SearchSessionSnapshot.cacheScope))
-        XCTAssertEqual(encoded.value, ["historyPositionID": "history:25"])
-        XCTAssertEqual(try SearchSessionSnapshot.load(cache: reopened, accountID: "a", version: "2022"), expected)
+        XCTAssertEqual(encoded.value, ["historyPositionID": "history:25", "lastQuery": "concrete", "lastResult": "result:1454"])
+        XCTAssertEqual(try SearchSessionSnapshot.load(cache: reopened, accountID: "a", version: "2022"),
+                       SearchSessionSnapshot(query: "concrete", resultPositionID: "result:1454", historyPositionID: "history:25"))
         XCTAssertEqual(try SearchSessionSnapshot.load(cache: reopened, accountID: "b", version: "2022"), SearchSessionSnapshot())
         XCTAssertEqual(try SearchSessionSnapshot.load(cache: reopened, accountID: "a", version: "2014"), SearchSessionSnapshot())
         let other = SearchSessionSnapshot(historyPositionID: "history:53")
@@ -6451,6 +6452,26 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertEqual(try SearchSessionSnapshot.load(cache: reopened, accountID: "a", version: "2022"), SearchSessionSnapshot())
         XCTAssertThrowsError(try saved.save(cache: reopened, accountID: "a", version: "2022"))
         XCTAssertEqual(try SearchSessionSnapshot.load(cache: reopened, accountID: "b", version: "2022"), other)
+    }
+
+    func testNotebookPrefetchCannotReplaceLaterRevision() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = ProjectHubOfflineCache(directoryURL: directory)
+        let worker = ProjectHubOfflineCacheWorker.shared
+        var card = NotebookCard(id: "test", version: 3, createdAt: "", updatedAt: "",
+                                projectIDs: ["p"], title: "Saved", document: .init(document: []))
+        try await worker.storeNotebookIfNewer(card, in: cache, accountID: "a", projectID: "p")
+        card.version = 2
+        card.title = "Older"
+        try await worker.storeNotebookIfNewer(card, in: cache, accountID: "a", projectID: "p")
+        XCTAssertEqual(try cache.load(NotebookCard.self, accountID: "a", projectID: "p",
+                                      scope: "native-notebook-card:test")?.value.title, "Saved")
+        XCTAssertNil(try cache.load(NotebookCard.self, accountID: "b", projectID: "p",
+                                    scope: "native-notebook-card:test"))
+        try cache.removeProject(accountID: "a", projectID: "p")
+        XCTAssertNil(try cache.load(NotebookCard.self, accountID: "a", projectID: "p",
+                                    scope: "native-notebook-card:test"))
     }
 
     func testProjectCacheUsesExistingSupportDirectorySpelling() throws {
@@ -6491,6 +6512,23 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let first = try model("owner-a")
+        first.selectedTab = .notes
+        first.follow(.research)
+        let note = try XCTUnwrap(first.previousVisit)
+        first.follow(.browseSecondary)
+        XCTAssertEqual(first.visits.map(\.origin), [.notes, .research])
+        first.goBack(to: try XCTUnwrap(first.previousVisit))
+        XCTAssertEqual(first.selectedTab, .research)
+        first.goBack(to: note)
+        XCTAssertEqual(first.selectedTab, .notes)
+        XCTAssertNil(first.previousVisit)
+        first.follow(.research)
+        first.follow(.notes)
+        XCTAssertTrue(first.visits.isEmpty)
+        first.follow(.browse)
+        first.endVisits()
+        first.goBack(to: note)
+        XCTAssertEqual(first.selectedTab, .browse)
         first.activeResearchConversationID = "conversation-a"
         first.selectedTab = .browseSecondary
         first.selectedTab = .research

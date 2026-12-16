@@ -254,6 +254,7 @@ private struct CalculatorNotePicker: View {
                         Text(request.label).font(.footnote)
                     }
                     Button("Add to Note") { choose(selectedNoteID.isEmpty ? nil : selectedNoteID) }
+                        .accessibilityIdentifier("calculator-confirm-note")
                         .disabled(saveError != nil)
                 } else if let loadError {
                     Text(loadError).foregroundStyle(.secondary)
@@ -361,6 +362,7 @@ private struct CalculatorForm: View {
     @State private var input: [String: String]
     @State private var storedDrafts: String?
     @State private var error: String?
+    @State private var showingSource = false
     @State private var savedTitle: String?
     @State private var isSaving = false
     @State private var pendingSave: (fingerprint: String, id: UUID, timestamp: String)?
@@ -401,7 +403,10 @@ private struct CalculatorForm: View {
         .accessibilityIdentifier("project-calculator-form")
         .toolbar {
             if #available(iOS 26.0, *) {
-                newCalculationToolbarItem.sharedBackgroundVisibility(.hidden)
+                ProjectPrimaryToolbarItem(title: "New calculation", systemImage: "plus",
+                    accessibilityID: "calculator-new-draft", isDisabled: isSaving) {
+                    switchDraft { try page.engine.create() }
+                }
             } else {
                 newCalculationToolbarItem
             }
@@ -630,7 +635,37 @@ private struct CalculatorForm: View {
         VStack(alignment: .leading, spacing: 12) {
             if let row {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Table row and footnotes").font(.headline).accessibilityAddTraits(.isHeader)
+                    Button {
+                        focus = nil
+                        showingSource = true
+                    } label: {
+                        Label("BC 2022 · Table 1004.1.3", systemImage: "book")
+                    }
+                    .accessibilityIdentifier("calculator-table-preview")
+                    .sheet(isPresented: $showingSource) {
+                        NavigationStack {
+                            ReaderView(sectionID: ProjectOccupantLoadSource.sectionID,
+                                       codeVersion: ProjectOccupantLoadSource.codeVersion,
+                                       codeSectionID: ProjectOccupantLoadSource.codeSectionID,
+                                       usesCompactSourceHeader: true, showsSearchPassageHeading: true)
+                                .toolbar {
+                                    ToolbarItem(placement: .cancellationAction) {
+                                        Button("Done") { showingSource = false }
+                                    }
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        ReaderHandoffMenu { destination in
+                                            showingSource = false
+                                            NativeReaderHandoff.shared.open(SearchReaderRoute(
+                                                sectionID: ProjectOccupantLoadSource.sectionID,
+                                                sourceVersion: ProjectOccupantLoadSource.codeVersion,
+                                                codeSectionID: ProjectOccupantLoadSource.codeSectionID),
+                                                in: destination, library: library)
+                                        }
+                                    }
+                                }
+                        }
+                        .environment(\.usesFloatingPassageSurface, true)
+                    }
                     Text(row.description).font(.subheadline)
                     if let onAskAboutFootnotes {
                         Button("Ask Assistant about footnotes", systemImage: "sparkle") {
@@ -676,9 +711,15 @@ private struct CalculatorForm: View {
             if syncFailed {
                 Text("Calculation sync pending. Retrying automatically.").font(.footnote).foregroundStyle(.secondary)
             }
-            if let savedTitle {
-                Text("Saved to \(savedTitle)").font(.subheadline).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("calculator-saved-note")
+            if let saved = calculation.record.savedNote {
+                Button {
+                    focus = nil
+                    library.openNotebookCardInNotes(saved.id, projectID: page.projectID)
+                } label: {
+                    Text(savedTitle.map { "Saved to \($0)" } ?? "Changed since saving to \(saved.title)")
+                        .font(.subheadline)
+                }
+                .accessibilityIdentifier("calculator-saved-note")
             }
             if let error {
                 Text(error).font(.subheadline).foregroundStyle(.red)

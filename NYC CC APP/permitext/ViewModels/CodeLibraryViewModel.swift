@@ -225,7 +225,7 @@ final class CodeLibraryViewModel: ObservableObject {
     // Navigation starts at the chooser on every launch. The last save destination
     // can still be restored without reopening a Project's private workspace.
     @Published private(set) var openProjectID: Int64?
-    private(set) var projectWorkspaceSessionID = UUID()
+    private(set) var projectWorkspaceSessionID = UUID() { didSet { endVisits() } }
     struct ProjectSaveRequest: Identifiable {
         let id = UUID()
         let accountID: String?
@@ -331,6 +331,7 @@ final class CodeLibraryViewModel: ObservableObject {
             researchTitleUpdates = [:]
             projectSaveRequest = nil
             reloadActiveCodeSourcePreferences(forceInvalidation: true)
+            endVisits()
             privateSessionID = UUID()
             initialEntitlementPresentation = signedInAccount == nil ? .resolved : .checking
             initialBackendEntitlementResolved = signedInAccount == nil
@@ -439,6 +440,50 @@ final class CodeLibraryViewModel: ObservableObject {
     // App-level readiness after root appearance and splash removal. Correlate
     // with Instruments for OS first-frame timing; data readiness is separate.
     @Published private(set) var startupFirstUsableDurationMilliseconds: Int?
+    struct WorkspaceVisit: Identifiable {
+        let id = UUID()
+        let origin: AppTab
+        let destination: AppTab
+        let title: String
+    }
+    @Published private(set) var visits: [WorkspaceVisit] = []
+
+    var previousVisit: WorkspaceVisit? {
+        guard let visit = visits.last, visit.destination == selectedTab else { return nil }
+        return visit
+    }
+
+    func follow(_ tab: AppTab, from title: String? = nil) {
+        guard selectedTab != tab else { return }
+        if previousVisit == nil { visits.removeAll() }
+        let name: String = switch selectedTab {
+        case .bookmarks: "Project"
+        case .notes: "Note"
+        case .research: "Assistant"
+        case .search: "Search"
+        case .browse: "Reader 1"
+        case .browseSecondary: "Reader 2"
+        }
+        // Revisiting a mounted tab completes the trip instead of creating a loop.
+        if let index = visits.lastIndex(where: { $0.origin == tab }) {
+            visits.removeSubrange(index...)
+        } else {
+            visits.append(WorkspaceVisit(origin: selectedTab, destination: tab, title: title ?? name))
+        }
+        selectedTab = tab
+    }
+
+    func endVisits() {
+        if !visits.isEmpty { visits.removeAll() }
+        if !researchDestinationChoice.isEmpty { researchDestinationChoice = [] }
+    }
+
+    func goBack(to visit: WorkspaceVisit) {
+        guard previousVisit != nil, let index = visits.firstIndex(where: { $0.id == visit.id }) else { return }
+        visits.removeSubrange(index...)
+        selectedTab = visit.origin
+    }
+
     @Published private(set) var selectedReaderContext: BrowserContextID = .primary
     @Published var selectedTab: AppTab = .browse {
         didSet {
@@ -459,7 +504,7 @@ final class CodeLibraryViewModel: ObservableObject {
     func openNotebookCardInNotes(_ cardID: String, projectID: String) {
         guard activeBackendProjectID == projectID, hasProjectAccess, hasCapability(.notebook) else { return }
         notebookCardOpening = NotebookCardOpening(projectID: projectID, cardID: cardID)
-        selectedTab = .notes
+        follow(.notes, from: selectedTab == .bookmarks ? "Calculator" : nil)
     }
 
     func completeNotebookCardOpening(_ opening: NotebookCardOpening) {
@@ -485,6 +530,7 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
     @Published private var researchTitleUpdates: [String: ResearchTitleUpdate] = [:]
+    @Published var researchDestinationChoice: [ResearchSelectionRequest] = []
     @Published private(set) var pendingResearchSelections: [ResearchSelectionRequest] = []
     private var pendingResearchPrompt: String?
     @Published private(set) var pendingDeepLinkedSectionID: Int64? = nil
@@ -4161,14 +4207,21 @@ final class CodeLibraryViewModel: ObservableObject {
             owner.sendToResearch(selections)
             return
         }
+        if activeResearchConversationID != nil && selectedTab != .research {
+            researchDestinationChoice = selections
+            return
+        }
+        attachSelections(selections)
+    }
+
+    func attachSelections(_ selections: [ResearchSelectionRequest]) {
+        guard !selections.isEmpty else { return }
         var pending = Set(pendingResearchSelections)
         let newSelections = selections.filter { pending.insert($0).inserted }
         if !newSelections.isEmpty {
             pendingResearchSelections.append(contentsOf: newSelections)
         }
-        if activeResearchConversationID == nil {
-            selectedTab = .research
-        }
+        follow(.research, from: selectedTab == .bookmarks ? "Calculator" : nil)
     }
 
     func askAssistant(in folderID: Int64, about selections: [ResearchSelectionRequest], prompt: String? = nil) {
@@ -4241,14 +4294,31 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func researchCitation(answerID: String, conversationID: String?, citationID: String) async throws -> ResearchSavedCitation {
-        let answer = try await performPrivateAccountRequest { account in
-            try await accountBackendClient.researchSavedAnswer(account: account, answerID: answerID)
+        let owner = privateRequestIdentity
+        let project = activeBackendProjectID
+        let scope = "verified-citation:\(conversationID ?? ""):\(answerID):\(citationID)"
+        do {
+            let answer = try await performPrivateAccountRequest { account in
+                try await accountBackendClient.researchSavedAnswer(account: account, answerID: answerID)
+            }
+            guard answer.id == answerID, conversationID == nil || conversationID == answer.conversationID,
+                  let source = answer.source(for: citationID), !source.sourceLibraryVersion.isEmpty else {
+                throw PermitextBackendHTTPError.serverStatus(404, "Source [\(citationID)] is unavailable in this answer’s saved sources.")
+            }
+            if let owner, privateRequestIdentity == owner, let project, project == activeBackendProjectID {
+                try? projectHubOfflineCache.store(source, accountID: owner.accountID, projectID: project, scope: scope)
+            }
+            return source
+        } catch {
+            guard let owner, privateRequestIdentity == owner, let project, activeBackendProjectID == project else { throw error }
+            if NativePrivateCachePolicy.requiresInvalidation(after: error) {
+                try? projectHubOfflineCache.remove(accountID: owner.accountID, projectID: project, scope: scope)
+            }
+            guard NativePrivateCachePolicy.isConnectionFailure(after: error),
+                  let saved = try? projectHubOfflineCache.load(ResearchSavedCitation.self, accountID: owner.accountID,
+                      projectID: project, scope: scope) else { throw error }
+            return saved.value
         }
-        guard answer.id == answerID, conversationID == nil || conversationID == answer.conversationID,
-              let source = answer.source(for: citationID), !source.sourceLibraryVersion.isEmpty else {
-            throw PermitextBackendHTTPError.serverStatus(404, "Source [\(citationID)] is unavailable in this answer’s saved sources.")
-        }
-        return source
     }
 
     func refreshResearchConversation(id: String) async throws -> ResearchConversation {
@@ -4516,6 +4586,58 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
+    // The draft keeps the local ID until the save is acknowledged. Recording the
+    // uploaded URL first makes a replay use the same document and mutation ID.
+    private struct QueuedNoteImage: Codable, Sendable {
+        let width: Int
+        let height: Int
+        var data: Data?
+        var remote: NotebookImageAsset?
+    }
+
+    func queueNoteImage(_ data: Data, width: Int, height: Int, projectID: String) async throws -> NotebookImageAsset {
+        guard let owner = privateRequestIdentity else { throw CancellationError() }
+        let id = "local-" + UUID().uuidString.lowercased()
+        try await ProjectHubOfflineCacheWorker.shared.store(QueuedNoteImage(width: width, height: height, data: data),
+            in: projectHubOfflineCache, accountID: owner.accountID, projectID: projectID, scope: "queued-image:" + id)
+        guard owner == privateRequestIdentity else { throw CancellationError() }
+        return NotebookImageAsset(projectID: projectID, assetID: id, url: "permitext-notebook-asset:" + id,
+            storageProvider: "local", contentType: "image/jpeg", size: data.count, width: width, height: height,
+            uploadedAt: "")
+    }
+
+    private func resolveNoteUploads(_ blocks: [NotebookBlock], projectID: String,
+                                    owner: NativePrivateRequestIdentity) async throws -> [NotebookBlock] {
+        var result = blocks
+        for index in blocks.indices {
+            let block = blocks[index]
+            if !block.children.isEmpty {
+                result[index].children = try await resolveNoteUploads(block.children, projectID: projectID, owner: owner)
+            }
+            guard let url = block.props.url, url.hasPrefix("permitext-notebook-asset:local-") else { continue }
+            let scope = "queued-image:" + url.dropFirst("permitext-notebook-asset:".count)
+            let worker = ProjectHubOfflineCacheWorker.shared
+            guard var image = try await worker.load(QueuedNoteImage.self, from: projectHubOfflineCache,
+                accountID: owner.accountID, projectID: projectID, scope: scope)?.value,
+                owner == privateRequestIdentity else { throw URLError(.fileDoesNotExist) }
+            if let data = image.data, image.remote == nil {
+                guard isNetworkAvailable else { throw URLError(.notConnectedToInternet) }
+                let remote = try await uploadNotebookAsset(projectID: projectID, data: data, contentType: "image/jpeg",
+                                                           width: image.width, height: image.height)
+                guard owner == privateRequestIdentity, remote.projectID == projectID else { throw CancellationError() }
+                try await worker.store(data, in: projectHubOfflineCache, accountID: owner.accountID, projectID: projectID,
+                                       scope: "note-image:" + remote.assetID)
+                image.remote = remote
+                image.data = nil
+                try await worker.store(image, in: projectHubOfflineCache, accountID: owner.accountID,
+                                       projectID: projectID, scope: scope)
+            }
+            guard let remote = image.remote else { throw URLError(.fileDoesNotExist) }
+            result[index].props.url = remote.url
+        }
+        return result
+    }
+
     func saveNotebookCard(
         projectID: String,
         cardID: String?,
@@ -4528,14 +4650,19 @@ final class CodeLibraryViewModel: ObservableObject {
         editedAtMS: Int64? = nil,
         cardType: String = "finding"
     ) async throws -> NotebookCard {
-        try await performPrivateAccountRequest { account in
+        guard let owner = privateRequestIdentity else { throw ProjectHubLoadError.signInRequired }
+        var resolved = document
+        resolved.document = try await resolveNoteUploads(document.document, projectID: projectID, owner: owner)
+        guard owner == privateRequestIdentity else { throw CancellationError() }
+        let payload = resolved
+        return try await performPrivateAccountRequest { account in
             try await accountBackendClient.saveNotebookCard(
                 account: account,
                 projectID: projectID,
                 cardID: cardID,
                 expectedVersion: expectedVersion,
                 title: title,
-                document: document,
+                document: payload,
                 evidenceLinks: evidenceLinks,
                 clientMutationID: clientMutationID,
                 openQuestions: openQuestions,
@@ -4577,13 +4704,29 @@ final class CodeLibraryViewModel: ObservableObject {
     }
 
     func notebookAsset(projectID: String, assetID: String) async throws -> Data {
-        try await performPrivateAccountRequest { account in
-            try await accountBackendClient.notebookAsset(
-                account: account,
-                projectID: projectID,
-                assetID: assetID
-            )
+        let identity = privateRequestIdentity
+        if assetID.hasPrefix("local-"), let identity {
+            guard let queued = try await ProjectHubOfflineCacheWorker.shared.load(QueuedNoteImage.self,
+                from: projectHubOfflineCache, accountID: identity.accountID, projectID: projectID,
+                scope: "queued-image:" + assetID)?.value, identity == privateRequestIdentity else {
+                throw URLError(.fileDoesNotExist)
+            }
+            if let data = queued.data { return data }
+            guard let remote = queued.remote, !remote.assetID.hasPrefix("local-") else { throw URLError(.fileDoesNotExist) }
+            return try await notebookAsset(projectID: projectID, assetID: remote.assetID)
         }
+        let scope = "note-image:\(assetID)"
+        if let identity, let saved = try? await ProjectHubOfflineCacheWorker.shared.load(Data.self,
+            from: projectHubOfflineCache, accountID: identity.accountID, projectID: projectID, scope: scope),
+           identity == privateRequestIdentity { return saved.value }
+        let data = try await performPrivateAccountRequest { account in
+            try await accountBackendClient.notebookAsset(account: account, projectID: projectID, assetID: assetID)
+        }
+        guard let identity, identity == privateRequestIdentity, !Task.isCancelled else { throw CancellationError() }
+        try? await ProjectHubOfflineCacheWorker.shared.store(data, in: projectHubOfflineCache,
+            accountID: identity.accountID, projectID: projectID, scope: scope)
+        guard identity == privateRequestIdentity else { throw CancellationError() }
+        return data
     }
     func bookmarks(inFolder folderID: Int64) -> [BookmarkedSection] {
         projectBookmarksByFolderID[folderID] ?? []
@@ -4798,6 +4941,35 @@ final class CodeLibraryViewModel: ObservableObject {
             throw ProjectHubLoadError.signInRequired
         }
         let identity = privateRequestIdentity
+        let scope = "issued-report:\(manifestID)"
+        let account = signedInAccount.appUserID
+        let worker = ProjectHubOfflineCacheWorker.shared
+        do {
+            let (url, title, version) = try await fetchProjectReportPDF(manifestID: manifestID, expectedProjectID: expectedProjectID)
+            if let project = expectedProjectID, identity == privateRequestIdentity {
+                let cache = projectHubOfflineCache
+                try? await worker.storePDF(url, title: title, version: version, in: cache, accountID: account, projectID: project, scope: scope)
+            }
+            guard identity == privateRequestIdentity, !Task.isCancelled else {
+                removeTemporaryPDF(url)
+                throw CancellationError()
+            }
+            return url
+        } catch {
+            guard let project = expectedProjectID, identity == privateRequestIdentity else { throw error }
+            if NativePrivateCachePolicy.requiresInvalidation(after: error) {
+                try? projectHubOfflineCache.remove(accountID: account, projectID: project, scope: scope)
+            }
+            guard NativePrivateCachePolicy.isConnectionFailure(after: error),
+                  let pdf = try? await worker.load(ProjectHubOfflineCacheWorker.ReportCopy.self, from: projectHubOfflineCache, accountID: account,
+                      projectID: project, scope: scope) else { throw error }
+            return try await prepareProjectReportPDF(pdf.value.data, title: pdf.value.title, version: pdf.value.version, identity: identity)
+        }
+    }
+
+    private func fetchProjectReportPDF(manifestID: String, expectedProjectID: String?) async throws -> (URL, String, Int) {
+        guard let signedInAccount else { throw ProjectHubLoadError.signInRequired }
+        let identity = privateRequestIdentity
         let snapshot = try await accountBackendClient.projectReportExportSnapshot(
             account: signedInAccount,
             manifestID: manifestID
@@ -4819,12 +4991,13 @@ final class CodeLibraryViewModel: ObservableObject {
                 removeTemporaryPDF(url)
                 throw CancellationError()
             }
-            return url
+            return (url, manifest.title, manifest.reportVersion)
         }
         let data = try await accountBackendClient.renderProjectReportPDF(account: signedInAccount, manifestID: manifest.id)
         guard identity == privateRequestIdentity, !Task.isCancelled else { throw CancellationError() }
-        return try await prepareProjectReportPDF(data, title: manifest.title, version: manifest.reportVersion,
-                                                 identity: identity)
+        let url = try await prepareProjectReportPDF(data, title: manifest.title, version: manifest.reportVersion,
+                                                    identity: identity)
+        return (url, manifest.title, manifest.reportVersion)
     }
 
     private func denyIfNeeded(_ decision: EntitlementDecision) -> Bool {
@@ -9217,6 +9390,21 @@ extension CodeLibraryViewModel {
                 await self.replayClosedNotebookDrafts(owner: owner)
             }
         }
+    }
+
+    func queueNotebookCapture(_ draft: NativeNotebookDraft, projectID: String, owner: NativePrivateRequestIdentity) throws {
+        guard owner == privateRequestIdentity, let mutation = draft.clientMutationID else { throw CancellationError() }
+        let scope = "native-notebook-draft:" + (draft.cardID ?? "new:\(mutation)")
+        let address = NotebookDraftAddress(owner: owner, projectID: projectID, scope: scope, cardID: draft.cardID)
+        guard replayingNotebookDraft?.matches(address) != true,
+              !notebookDraftEditors.values.contains(where: { $0.editor != nil && $0.address.matches(address) }),
+              !(try projectHubOfflineCache.entries(NativeNotebookDraft.self, accountID: owner.accountID,
+                projectID: projectID, scopePrefix: "native-notebook-draft:")).contains(where: {
+                    ($0.scope == scope || (draft.cardID != nil && $0.value.cardID == draft.cardID)) && $0.value.hasUnsynchronizedChanges
+              }) else { throw URLError(.cannotWriteToFile) }
+        try projectHubOfflineCache.store(draft, accountID: owner.accountID, projectID: projectID, scope: scope)
+        notebookReconnectRevision &+= 1
+        if isNetworkAvailable { scheduleNotebookReconnect() }
     }
 
     private func replayClosedNotebookDrafts(owner: NativePrivateRequestIdentity) async {

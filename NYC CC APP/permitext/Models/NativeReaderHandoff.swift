@@ -4,6 +4,7 @@ import Combine
 struct NativeReaderHandoffRequest {
     let id = UUID()
     let route: SearchReaderRoute
+    var withinReader = false
     let accountID: String?
     let ownerSessionID: UUID
     let ownerRevision: UUID
@@ -30,9 +31,10 @@ final class NativeReaderHandoff: ObservableObject {
 
     func open(_ route: SearchReaderRoute, in destination: BrowserContextID, library: CodeLibraryViewModel) {
         guard route.sourceVersion != nil, let context = library.captureCodeSourceNavigationContext() else { return }
-        requests[destination] = NativeReaderHandoffRequest(route: route, accountID: context.accountID,
+        requests[destination] = NativeReaderHandoffRequest(route: route,
+            withinReader: library.selectedTab == (destination == .primary ? .browse : .browseSecondary), accountID: context.accountID,
             ownerSessionID: context.ownerSessionID, ownerRevision: context.ownerRevision, ownerIdentity: context.ownerIdentity)
-        library.selectedTab = destination == .primary ? .browse : .browseSecondary
+        library.follow(destination == .primary ? .browse : .browseSecondary)
     }
 
     func shouldRestoreVersion(in destination: BrowserContextID) -> Bool {

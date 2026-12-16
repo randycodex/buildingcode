@@ -1899,6 +1899,21 @@ struct ProjectFactsView: View {
         }
     }
 
+    private func propertyChanges(_ original: CodeFolder, _ property: BackendProjectPropertyContext) -> String {
+        let imported = original.structuredFacts.filter { $0.source == "nyc-planning" && $0.status == "sourced" }
+        let manual = Set(original.structuredFacts.filter { $0.source != "nyc-planning" || $0.status != "sourced" }.map(\.key))
+        var lines = [property.normalizedAddress, "BBL " + property.bbl]
+        for fact in property.structuredFacts where !manual.contains(fact.key) {
+            let prior = imported.first { $0.key == fact.key }?.value
+            if prior != fact.value { lines.append("\(fact.label)   \(prior ?? "—") → \(fact.value)") }
+        }
+        for fact in imported where !property.structuredFacts.contains(where: { $0.key == fact.key }) {
+            lines.append("\(fact.label)   \(fact.value) → —")
+        }
+        lines.append("Manual values will be kept.")
+        return lines.joined(separator: "\n")
+    }
+
     private func applyProperty(_ property: BackendProjectPropertyContext) {
         guard let session = lookupSession, let original = originalProperty, folder == original, !isEditing else {
             propertyStatus = "Project changed. Look up the property again."
@@ -1937,8 +1952,7 @@ struct ProjectFactsView: View {
                 Button("Apply updates") { applyProperty(property) }
                 Button("Cancel", role: .cancel) {}
             } message: { property in
-                Text([folder.address, property.normalizedAddress, "BBL " + property.bbl,
-                      "Replace imported data with this lot’s facts? Manual values are kept."].joined(separator: "\n"))
+                Text(propertyChanges(folder, property))
             }
             if !propertyStatus.isEmpty { Text(propertyStatus).font(.footnote) }
         }
@@ -1958,6 +1972,8 @@ struct ProjectFactsView: View {
     private var folder: CodeFolder? { library.folder(id: folderID) }
     private var editAnimation: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.2) }
 
+    var initialFactID: String? = nil
+
     private var recordedFacts: [ProjectStructuredFact] {
         guard let folder else { return [] }
         var facts = folder.structuredFacts
@@ -1965,26 +1981,33 @@ struct ProjectFactsView: View {
         // Retain the imported lot match separately without rewriting its provenance.
         if !folder.address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             facts.removeAll { FactPresentation.presentationKey(for: $0) == "address" }
-            facts.append(ProjectStructuredFact(id: "project-fact:address", key: "address", label: "Address",
+            facts.append(ProjectStructuredFact(id: folder.structuredFacts.first(where: { $0.key == "address" })?.id ?? "project-fact:address", key: "address", label: "Address",
                 value: folder.address, status: "stated", source: "", sourceText: "", updatedAt: nil))
         }
         return facts.filter(FactPresentation.hasRecordedValue)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if isEditing {
-                    LazyVStack(alignment: .leading, spacing: 0) { factsEditor }
-                } else {
-                    propertyControls
-                    savedFacts
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if isEditing {
+                        LazyVStack(alignment: .leading, spacing: 0) { factsEditor }
+                    } else {
+                        propertyControls
+                        savedFacts
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
+                .padding(.top, CodeScreenMetrics.topTitlePadding)
+                .padding(.bottom, CodeScreenMetrics.tabBarClearance)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, CodeScreenMetrics.screenHorizontalPadding)
-            .padding(.top, CodeScreenMetrics.topTitlePadding)
-            .padding(.bottom, CodeScreenMetrics.tabBarClearance)
+            .task(id: initialFactID) {
+                guard let initialFactID else { return }
+                await Task.yield()
+                proxy.scrollTo(initialFactID, anchor: .center)
+            }
         }
         .scrollIndicators(.hidden)
         .codeSoftTopScrollEdges()
@@ -2021,6 +2044,9 @@ struct ProjectFactsView: View {
                         factHeading(section)
                     }
                     ProjectStructuredFactRow(fact: fact)
+                        .background(fact.id == initialFactID ? Color.accentColor.opacity(0.12) : .clear,
+                                    in: RoundedRectangle(cornerRadius: 8))
+                        .id(fact.id)
                     if fact.key == "address", let matched = folder?.structuredFacts.first(where: {
                         $0.key == "address" && $0.source == "nyc-planning" && $0.value != fact.value && FactPresentation.hasRecordedValue($0)
                     }) {
@@ -2251,6 +2277,7 @@ struct ProjectView: View {
     @State private var isProjectDescriptionExpanded = false
     @State private var lastProjectHubLoadAt: Date?
     @State private var projectReportPreviewURL: URL?
+    @State private var previewManifestID: String?
     @State private var isProjectReportBuilding = false
     @State private var projectReportBuildError: String?
     @State private var collapsedEvidenceGroupIDs: Set<String> = []
@@ -2323,7 +2350,6 @@ struct ProjectView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-folder-root")
         .task(id: library.privateSessionID) {
-            latestCalculation = nil
             guard let owner = library.privateRequestIdentity, let projectID = library.backendProjectID(for: folderID) else { return }
             let drafts = try? await ProjectCalculatorDraft.localDrafts(accountID: owner.accountID, projectID: projectID)
             if !Task.isCancelled && library.privateRequestIdentity == owner { latestCalculation = drafts?.first?.title }
@@ -2570,7 +2596,8 @@ struct ProjectView: View {
         projectReportBuildError = nil
         Task {
             do {
-                projectReportPreviewURL = try await library.projectReportPDF(manifestID: report.id)
+                previewManifestID = report.id
+                projectReportPreviewURL = try await library.projectReportPDF(manifestID: report.id, expectedProjectID: report.projectID)
                 await loadProjectHub()
             } catch {
                 projectReportBuildError = error.localizedDescription
@@ -2585,7 +2612,8 @@ struct ProjectView: View {
         projectReportBuildError = nil
         Task {
             do {
-                projectReportPreviewURL = try await library.projectReportPDF(manifestID: manifestID)
+                previewManifestID = manifestID
+                projectReportPreviewURL = try await library.projectReportPDF(manifestID: manifestID, expectedProjectID: library.backendProjectID(for: folderID))
                 await loadProjectHub()
             } catch {
                 projectReportBuildError = error.localizedDescription
@@ -2682,6 +2710,14 @@ struct ProjectView: View {
         return VStack(alignment: .leading, spacing: compact ? 8 : CodeScreenMetrics.contentSpacingBelowTitle) {
             projectHeader
                 .fixedSize(horizontal: false, vertical: true)
+                .contextMenu {
+                    if let resumeKey, let last = UserDefaults.standard.string(forKey: resumeKey),
+                       let section = ProjectOverviewSection(rawValue: last) {
+                        Button("Continue in \(section.cardLabel.title)", systemImage: "arrow.uturn.forward") {
+                            selectSection(ProjectSectionRoute(section: section, layout: layout))
+                        }
+                    }
+                }
             projectDeviceSyncIssue
             projectSectionCards(layout: layout, compact: compact)
         }
@@ -2837,6 +2873,8 @@ struct ProjectView: View {
         // ViewThatFits measures multiple dashboards. Match the copy that received the tap.
         .cardZoomSource(id: route, in: sectionTileNamespace, reduceMotion: reduceMotion)
         return Button { selectSection(route) } label: { tile }
+            .accessibilityLabel(label.title)
+            .accessibilityValue(tileSummary(route.section))
             .accessibilityIdentifier("project-section-\(route.section.rawValue)")
     }
 
@@ -2857,7 +2895,14 @@ struct ProjectView: View {
         }
     }
 
+    private var resumeKey: String? {
+        guard let owner = library.privateRequestIdentity, let folder else { return nil }
+        return "last-project-section.\(owner.accountID).\(folder.clientID)"
+    }
+
     private func openSection(_ route: ProjectSectionRoute) {
+        if let resumeKey { UserDefaults.standard.set(route.section.rawValue, forKey: resumeKey) }
+        if route.section == .reports { lastProjectHubLoadAt = nil }
         CardDetailNavigation.open(reduceMotion: reduceMotion) {
             if let navigationPath {
                 navigationPath.wrappedValue.append(route)
@@ -2901,7 +2946,7 @@ struct ProjectView: View {
                 )
             ) {
                 if let projectReportPreviewURL {
-                    ProjectReportPDFPreviewSheet(fileURL: projectReportPreviewURL) {
+                    ProjectReportPDFPreviewSheet(fileURL: projectReportPreviewURL, manifestID: previewManifestID) {
                         self.projectReportPreviewURL = nil
                     }
                 }

@@ -66,6 +66,7 @@ struct NativeChapterTextReaderView: View {
     @State private var failureMessage: String?
     @State private var hasRequestedFallback = false
     @State private var isJumpPickerPresented = false
+    @State private var linkedNote: ReaderNotebookHandoff?
     @State private var notebookHandoff: ReaderNotebookSelectionHandoff?
     @State private var isSearchPresented = false
     @State private var searchQuery = ""
@@ -182,6 +183,12 @@ struct NativeChapterTextReaderView: View {
                                     codeSectionID: codeSectionID, chapterNumber: chapter.chapterNumber, chapterID: chapter.id)
         })
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
+        .environment(\.readerLinkMenu, referenceMenu)
+        .sheet(item: $linkedNote) { note in
+            let owner = library.notebookDestinationLibrary
+            NotebookSourceHandoffSheet(section: note, owner: owner.privateRequestIdentity)
+                .environmentObject(owner)
+        }
         .sheet(item: $notebookHandoff) { handoff in
             NotebookSourceHandoffSheet(selection: handoff)
                 .environmentObject(library.notebookDestinationLibrary)
@@ -1445,6 +1452,33 @@ struct NativeChapterTextReaderView: View {
         if let index = location.sectionTargetIndex {
             recordCurrentSection(sectionTargets[index])
         }
+    }
+
+    private func referenceMenu(_ url: URL) -> UIMenu? {
+        guard url.scheme != "permitext-definition", let open = onOpenReference,
+              let reference = NativeReaderLinkResolver.reference(for: url),
+              let target = resolvedReference(reference), let edition = library.selectedVersion?.codeVersion else { return nil }
+        let owner = library.codeSourceSettingsLibrary
+        var actions = [UIAction(title: "Preview § \(target.sectionNumber)", image: UIImage(systemName: "eye")) { _ in open(target) }]
+        for reader in BrowserContextID.allCases {
+            actions.append(UIAction(title: reader == .primary ? "Open in Reader 1" : "Open in Reader 2",
+                                    image: UIImage(systemName: "book")) { _ in
+                NativeReaderHandoff.shared.open(SearchReaderRoute(sectionID: target.id, sourceVersion: edition),
+                                                in: reader, library: owner)
+            })
+        }
+        if owner.hasCapability(.notebook) {
+            actions.append(UIAction(title: "Add to Note", image: UIImage(systemName: "note.text.badge.plus")) { _ in
+                linkedNote = ReaderNotebookHandoff(sectionID: target.id, codeVersion: edition,
+                                                  projectID: owner.activeBackendProjectID)
+            })
+        }
+        if owner.hasResearchAccess {
+            actions.append(UIAction(title: "Ask Assistant", image: UIImage(systemName: "sparkle")) { _ in
+                owner.sendToResearch(.sectionReference(id: target.id, codeVersion: edition))
+            })
+        }
+        return UIMenu(children: actions)
     }
 
     private func handleLink(

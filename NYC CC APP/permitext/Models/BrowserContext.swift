@@ -229,6 +229,16 @@ enum BrowserContextID: String, Codable, Hashable, CaseIterable, Identifiable {
     }
 
     @MainActor
+    static func chapterPosition(_ id: Int64, context: BrowserContextID) -> ChapterReadingPosition? {
+        chapterPositions[context]?[id]
+    }
+
+    @MainActor
+    static func restorePosition(_ position: ChapterReadingPosition?, chapter id: Int64, context: BrowserContextID) {
+        chapterPositions[context, default: [:]][id] = position
+    }
+
+    @MainActor
     static func clearChapterPosition(for chapterID: Int64, context: BrowserContextID) {
         chapterPositions[context]?.removeValue(forKey: chapterID)
     }

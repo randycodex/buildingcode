@@ -65,6 +65,15 @@ struct BrowseView: View {
     @State private var pendingReaderCodeSectionName: String?
     private let tabBarClearance = CodeScreenMetrics.tabBarClearance
 
+    private struct ReadingStop {
+        let chapter: CodeChapter
+        let section: CodeSectionSummary?
+        let position: BrowserContextID.ChapterReadingPosition?
+        let version: String
+    }
+    @State private var readingStops: [ReadingStop] = []
+    @State private var restoringStop = false
+
     private struct ChapterOpening: Hashable {
         // Reopening a different passage in the same chapter needs a fresh destination.
         let id = UUID()
@@ -115,11 +124,32 @@ struct BrowseView: View {
                 }
             }
             .navigationDestination(item: $openedChapter) { opening in
+                let owner = library.codeSourceSettingsLibrary
+                let returning = !readingStops.isEmpty || owner.previousVisit?.destination == (browserContext == .primary ? AppTab.browse : .browseSecondary)
                 chapterDestination(opening)
                     .id(opening.id)
+                    .navigationBarBackButtonHidden(returning)
+                    .toolbar {
+                        if !readingStops.isEmpty {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button { Task { await restoreReadingStop() } } label: {
+                                    ToolbarActionIcon(systemImage: "chevron.left")
+                                }
+                                .disabled(restoringStop)
+                                .accessibilityLabel("Back to previous chapter")
+                            }
+                        } else if returning {
+                            ToolbarItem(placement: .topBarLeading) { WorkspaceBackButton(library: owner) }
+                        }
+                    }
+                    .workspaceBackSwipe(owner, enabled: returning && isBrowserTabActive) {
+                        if readingStops.isEmpty { return true }
+                        await restoreReadingStop()
+                        return false
+                    }
                     .cardDetailTransition(sourceID: opening.opensFromTile ? opening.chapter.id : nil,
                                           in: chapterTileNamespace, reduceMotion: reduceMotion,
-                                          isBackSwipeEnabled: isBrowserTabActive)
+                                          isBackSwipeEnabled: isBrowserTabActive && !returning)
             }
         }
         .preference(key: ReaderSessionSummaryKey.self, value: [browserContext: ReaderSessionSummary(
@@ -172,13 +202,14 @@ struct BrowseView: View {
             library.prewarmCodeSectionForBrowsing(id: activeCodeSectionID)
         }
         .onChange(of: openedChapter) { _, chapter in
-            if chapter == nil { preparedNativeOpening = nil }
+            if chapter == nil { preparedNativeOpening = nil; readingStops.removeAll() }
             if isBrowserTabActive { readerDefinitionCard?.dismiss() }
         }
         .onChange(of: readerHandoff.reselections[browserContext]) { _, request in
             guard request != nil, isBrowserTabActive else { return }
             cancelChapterPreparation()
             readerHandoff.cancel(in: browserContext)
+            library.codeSourceSettingsLibrary.endVisits()
             if openedChapter != nil {
                 withAnimation { openedChapter = nil }
             } else {
@@ -677,6 +708,26 @@ struct BrowseView: View {
     }
 
     @MainActor
+    private func restoreReadingStop() async {
+        guard let stop = readingStops.last, !restoringStop,
+              stop.version == library.selectedVersionFileName else { readingStops.removeAll(); return }
+        restoringStop = true
+        defer { restoringStop = false }
+        let current = openedChapter?.id
+        let prepared = try? await library.prepareChapterForOpening(stop.chapter)
+        guard current == openedChapter?.id, !Task.isCancelled, isBrowserTabActive,
+              stop.version == library.selectedVersionFileName else { return }
+        _ = readingStops.popLast()
+        BrowserContextID.restorePosition(stop.position, chapter: stop.chapter.id, context: browserContext)
+        updateCodeSection(stop.chapter.codeSectionID)
+        handoffInitialSection = stop.section
+        preparedNativeOpening = prepared
+        DetailOpeningMotion.open {
+            openedChapter = ChapterOpening(chapter: stop.chapter, opensAtChapterTop: false, opensFromTile: false)
+        }
+    }
+
+    @MainActor
     private func acceptReaderHandoff(_ request: NativeReaderHandoffRequest) async {
         guard request.permits(library.captureCodeSourceNavigationContext()),
               let source = request.route.sourceVersion else {
@@ -705,6 +756,11 @@ struct BrowseView: View {
             let opening = try await library.prepareChapterForOpening(target.chapter)
             guard !Task.isCancelled, request.permits(library.captureCodeSourceNavigationContext()),
                   readerHandoff.requests[browserContext]?.id == request.id else { return }
+            if request.withinReader, let previous = openedChapter {
+                readingStops.append(ReadingStop(chapter: previous.chapter, section: handoffInitialSection,
+                    position: BrowserContextID.chapterPosition(previous.chapter.id, context: browserContext),
+                    version: library.selectedVersionFileName))
+            } else { readingStops.removeAll() }
             updateCodeSection(target.chapter.codeSectionID)
             BrowserContextID.persistVersionFileName(library.selectedVersionFileName, for: browserContext)
             clearChapterReadingPosition(for: target.chapter.id)

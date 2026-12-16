@@ -254,7 +254,7 @@ struct ResearchSavedAnswer: Decodable, Sendable {
     }
 }
 
-struct ResearchSavedCitation: Decodable, Sendable {
+struct ResearchSavedCitation: Codable, Sendable {
     let sectionID: String
     let sectionNumber: String
     let sourceID: String

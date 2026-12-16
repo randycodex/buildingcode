@@ -152,6 +152,7 @@ struct NotebookSourceHandoffSheet: View {
         return nil
     }
 
+    @State private var offlineCapture = false
     private var addTitle: String { answer != nil ? "Add answer and source" : readerSelection == nil ? "Add section" : "Add to Note" }
 
     private var isCurrentOwner: Bool {
@@ -193,6 +194,7 @@ struct NotebookSourceHandoffSheet: View {
                                                           recentID: UserDefaults.standard.string(forKey: preferenceKey))
                                     .disabled(isSaving || readOnly)
                                     if readOnly { Text("This project’s notes are read-only.") }
+                                    if offlineCapture { Text("Available offline. Changes will sync when you reconnect.").font(.footnote) }
                                 } else if errorMessage != nil {
                                     Button("Retry loading notes") { loadAttempt += 1 }
                                 } else {
@@ -245,6 +247,7 @@ struct NotebookSourceHandoffSheet: View {
             .task(id: "\(projectID):\(loadAttempt)") {
                 let target = projectID
                 loadedProject = nil
+                offlineCapture = false
                 selectedNoteID = ""
                 errorMessage = nil
                 guard hasProject, isCurrentOwner else { return }
@@ -258,7 +261,19 @@ struct NotebookSourceHandoffSheet: View {
                     if !readOnly { NotebookDocumentEditor.preload() }
                     loadedProject = target
                 } catch {
-                    if !Task.isCancelled, isCurrentOwner { errorMessage = error.localizedDescription }
+                    guard !Task.isCancelled, isCurrentOwner, projectID == target, let owner else { return }
+                    let cache = ProjectHubOfflineCache()
+                    if let list = try? cache.load(NotebookCardListResponse.self, accountID: owner.accountID,
+                        projectID: target, scope: "native-notebook-list")?.value,
+                       NativeNotebookOfflineDraftPolicy.permitsDraftEditing(cachedAccess: list.access, after: error) {
+                        destinations = PermitextReleaseSurfaceVisibility.visibleNotebookCards(list.cards).filter {
+                            $0.archivedAt == nil && (try? cache.load(NotebookCard.self, accountID: owner.accountID,
+                                projectID: target, scope: "native-notebook-card:\($0.id)")?.value.version) == $0.version
+                        }
+                        offlineCapture = true
+                        readOnly = false
+                        loadedProject = target
+                    } else { errorMessage = error.localizedDescription }
                 }
             }
             .onChange(of: selectedNoteID) { _, _ in
@@ -288,9 +303,16 @@ struct NotebookSourceHandoffSheet: View {
         // shell alongside the save so opening the saved note can reuse it.
         NotebookDocumentEditor.preload()
         do {
-            let existing = selectedNoteID.isEmpty ? nil : try await library.notebookCard(projectID: projectID, cardID: selectedNoteID)
+            let existing: NotebookCard?
+            if selectedNoteID.isEmpty { existing = nil }
+            else if offlineCapture, let owner {
+                guard let saved = try ProjectHubOfflineCache().load(NotebookCard.self, accountID: owner.accountID,
+                    projectID: projectID, scope: "native-notebook-card:\(selectedNoteID)")?.value,
+                    saved.deletedAt == nil, saved.archivedAt == nil else { throw URLError(.fileDoesNotExist) }
+                existing = saved
+            } else { existing = try await library.notebookCard(projectID: projectID, cardID: selectedNoteID) }
             guard isCurrentOwner, !Task.isCancelled else { return }
-            if answer != nil, let existing, let owner {
+            if let existing, let owner {
                 let drafts = try ProjectHubOfflineCache().entries(NativeNotebookDraft.self, accountID: owner.accountID,
                     projectID: projectID, scopePrefix: "native-notebook-draft:")
                 if drafts.contains(where: { $0.value.blocksAnswerAppend(to: existing) }) {
@@ -308,12 +330,28 @@ struct NotebookSourceHandoffSheet: View {
             }
             var document = existing?.document ?? NotebookDocument(document: [])
             document.document.append(contentsOf: capture.blocks)
+            if offlineCapture, let owner {
+                let draft = NativeNotebookDraft(cardID: existing?.id, version: existing?.version ?? 0,
+                    title: existing?.title ?? ResearchNotebookHandoffPresentation.boundedText(capture.title, maximumUTF16Count: 160),
+                    document: document, evidenceLinks: (existing?.evidenceLinks ?? []) + capture.links,
+                    openQuestions: existing?.openQuestions, editedAt: Date(), clientMutationID: mutationID,
+                    baseContent: existing.map { .savedCard($0) }, retryAfterReconnect: true)
+                try library.queueNotebookCapture(draft, projectID: projectID, owner: owner)
+                dismiss()
+                return
+            }
             let card = try await library.saveNotebookCard(
                 projectID: projectID, cardID: existing?.id, expectedVersion: existing?.version ?? 0,
                 title: existing?.title ?? ResearchNotebookHandoffPresentation.boundedText(capture.title, maximumUTF16Count: 160),
                 document: document, evidenceLinks: (existing?.evidenceLinks ?? []) + capture.links,
                 clientMutationID: mutationID, openQuestions: existing?.openQuestions
             )
+            guard isCurrentOwner, !Task.isCancelled else { return }
+            // The editor opens from disk first. Publish the acknowledged append before presenting it.
+            if let owner {
+                try? await ProjectHubOfflineCacheWorker.shared.storeNotebookIfNewer(
+                    card, in: ProjectHubOfflineCache(), accountID: owner.accountID, projectID: projectID)
+            }
             guard isCurrentOwner, !Task.isCancelled else { return }
             UserDefaults.standard.set(card.id, forKey: preferenceKey)
             openSavedNote(card.id)
@@ -634,6 +672,7 @@ private struct ProjectNotebookSessionView: View {
                 notebookList
             }
         }
+        .task(id: downloadBatch, priority: .background) { await downloadNotes(downloadBatch) }
         .task(id: acceptsNoteHandoffs ? library.notebookCardOpening?.id : nil) {
             let opening = acceptsNoteHandoffs ? library.notebookCardOpening : nil
             if opening == nil && editorRoute != nil { return }
@@ -988,6 +1027,50 @@ private struct ProjectNotebookSessionView: View {
         }
     }
 
+    // Refresh full documents separately from the list so opening a Note never
+    // waits for the other documents. Drafts have their own storage and revision.
+    @State private var downloadBatch: [ProjectNotebookCardSummary] = []
+
+    private func downloadImages(_ blocks: [NotebookBlock]) async {
+        let prefix = "permitext-notebook-asset:"
+        for block in blocks {
+            guard isCurrentOwner, !Task.isCancelled, library.isNetworkAvailable else { return }
+            if let url = block.props.url, url.hasPrefix(prefix) {
+                _ = try? await library.notebookAsset(projectID: projectID, assetID: String(url.dropFirst(prefix.count)))
+            }
+            if !block.children.isEmpty { await downloadImages(block.children) }
+        }
+    }
+
+    private func downloadNotes(_ batch: [ProjectNotebookCardSummary]) async {
+        guard let owner, isCurrentOwner else { return }
+        let worker = ProjectHubOfflineCacheWorker.shared
+        for summary in batch where summary.archivedAt == nil {
+            guard !Task.isCancelled, isCurrentOwner, library.isNetworkAvailable else { return }
+            let scope = "native-notebook-card:\(summary.id)"
+            let cached = try? await worker.load(NotebookCard.self, from: cache, accountID: owner.accountID,
+                                               projectID: projectID, scope: scope)?.value
+            if let cached, cached.version >= summary.version {
+                await downloadImages(cached.document.document)
+                continue
+            }
+            do {
+                let card = try await library.notebookCard(projectID: projectID, cardID: summary.id)
+                guard !Task.isCancelled, isCurrentOwner, card.id == summary.id, card.version >= summary.version,
+                      card.deletedAt == nil, card.archivedAt == nil,
+                      PermitextReleaseSurfaceVisibility.notebookCardIsVisible(card.cardType) else { continue }
+                try await worker.storeNotebookIfNewer(card, in: cache, accountID: owner.accountID, projectID: projectID)
+                await downloadImages(card.document.document)
+            } catch {
+                guard isCurrentOwner, !Task.isCancelled else { return }
+                if NativePrivateCachePolicy.requiresInvalidation(after: error) {
+                    try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: scope)
+                }
+                if NativePrivateCachePolicy.isConnectionFailure(after: error) { return }
+            }
+        }
+    }
+
     private func loadCards(forceNetwork: Bool = false) async {
         guard isCurrentOwner, let owner else {
             cards = []
@@ -1002,11 +1085,12 @@ private struct ProjectNotebookSessionView: View {
         refreshLocalDrafts()
         pinnedNoteIDs = (try? cache.load(Set<String>.self, accountID: owner.accountID,
             projectID: projectID, scope: Self.pinsScope)?.value) ?? []
-        let cachedAccess = (try? cache.load(NotebookCardListResponse.self, accountID: owner.accountID,
-            projectID: projectID, scope: "native-notebook-list"))?.value.access
+        let previousList = (try? cache.load(NotebookCardListResponse.self, accountID: owner.accountID,
+            projectID: projectID, scope: "native-notebook-list"))?.value
+        let cachedAccess = previousList?.access
         let requestID = UUID()
         loadID = requestID
-        if !forceNetwork, cards.isEmpty, let cached = try? cache.load(
+        if cards.isEmpty, let cached = try? cache.load(
             NotebookCardListResponse.self, accountID: owner.accountID,
             projectID: projectID, scope: "native-notebook-list"
         ) {
@@ -1031,7 +1115,13 @@ private struct ProjectNotebookSessionView: View {
             errorMessage = nil
             didLoseConnection = false
             try? cache.store(response, accountID: owner.accountID, projectID: projectID, scope: "native-notebook-list")
+            let ids = Set(cards.map(\.id))
+            for old in previousList?.cards ?? [] where !ids.contains(old.id) {
+                try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-notebook-card:\(old.id)")
+            }
+            downloadBatch = cards
         } catch {
+            downloadBatch = []
             guard isCurrentOwner, loadID == requestID, !Task.isCancelled else { return }
             permitsLocalDraftEditing = access.readOnly && NativeNotebookOfflineDraftPolicy.permitsDraftEditing(cachedAccess: cachedAccess, after: error)
             if !NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
@@ -1548,11 +1638,12 @@ private struct NotebookCardEditorView: View {
             }
         }
         .disabled(isDeleting)
+        .workspaceBackSwipe(library, enabled: returnsToWorkspace, prepare: prepareWorkspaceReturn)
         .navigationTitle("Note")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .background {
-            DetailBackSwipe(isEnabled: !isLeaving && !isUploadingImage && !isDeleting,
+            DetailBackSwipe(isEnabled: !returnsToWorkspace && !isLeaving && !isUploadingImage && !isDeleting,
                             usesSlideFade: true, prepareToClose: prepareToLeaveEditor) {
                 Task { await finishLeavingEditor() }
             }
@@ -1840,10 +1931,25 @@ private struct NotebookCardEditorView: View {
         isKeyboardPresented = false
     }
 
-    private var backButton: some View {
-        Button { Task { await leaveEditor() } } label: { Label("Back", systemImage: "chevron.left") }
-            .disabled(isLeaving || isUploadingImage || isDeleting)
-            .accessibilityIdentifier("native-notebook-back")
+    private var returnsToWorkspace: Bool {
+        library.previousVisit?.destination == .notes
+    }
+
+    private func prepareWorkspaceReturn() async -> Bool {
+        guard !isLeaving, !isUploadingImage, !isDeleting else { return false }
+        await captureEditorSelection()
+        return await flushEditorDraft(finalizeEditing: true)
+    }
+
+    @ViewBuilder private var backButton: some View {
+        if returnsToWorkspace {
+            WorkspaceBackButton(library: library, prepare: prepareWorkspaceReturn)
+                .disabled(isLeaving || isUploadingImage || isDeleting)
+        } else {
+            Button { Task { await leaveEditor() } } label: { Label("Back", systemImage: "chevron.left") }
+                .disabled(isLeaving || isUploadingImage || isDeleting)
+                .accessibilityIdentifier("native-notebook-back")
+        }
     }
 
     @State private var showingTrailingTools = false
@@ -2304,7 +2410,7 @@ private struct NotebookCardEditorView: View {
             restoreCaretOnReturn = restoresCaret
             library.activeResearchConversationID = conversation.id
             library.researchHistoryIsPresented = false
-            library.selectedTab = .research
+            library.follow(.research)
         } catch {
             if isCurrent() { errorMessage = nativeNotebookRequestErrorMessage(error) }
         }
@@ -2325,6 +2431,13 @@ private struct NotebookCardEditorView: View {
         let read: () async throws -> Data
         if url.hasPrefix("permitext-notebook-asset:") {
             let assetID = String(url.dropFirst("permitext-notebook-asset:".count))
+            if assetID.hasPrefix("local-") {
+                return try await library.notebookAsset(projectID: projectID, assetID: assetID)
+            }
+            if let owner, let cached = try? await ProjectHubOfflineCacheWorker.shared.load(Data.self, from: cache,
+                accountID: owner.accountID, projectID: projectID, scope: "note-image:\(assetID)"), isCurrentOwner {
+                return cached.value
+            }
             read = { [library, projectID] in try await library.notebookAsset(projectID: projectID, assetID: assetID) }
         } else if let remote = URL(string: url), remote.scheme == "https" {
             read = { try await URLSession.shared.data(from: remote).0 }
@@ -2415,10 +2528,15 @@ private struct NotebookCardEditorView: View {
                     apply(cachedDraft)
                 }
             } else {
-                // Open a saved Note from the current server revision. A clean
-                // cache can precede an edit made on another device.
                 currentCardID = cardID
                 hasLoaded = cardID == nil
+                if let cardID, let saved = try? cache.load(NotebookCard.self, accountID: accountID,
+                    projectID: projectID, scope: "native-notebook-card:\(cardID)")?.value,
+                   saved.id == cardID, saved.deletedAt == nil, saved.archivedAt == nil,
+                   PermitextReleaseSurfaceVisibility.notebookCardIsVisible(saved.cardType) {
+                    apply(saved)
+                    if !library.isNetworkAvailable && !forceNetwork { return }
+                }
             }
         }
 
@@ -2429,7 +2547,7 @@ private struct NotebookCardEditorView: View {
         do {
             let card = try await library.notebookCard(projectID: projectID, cardID: cardID)
             guard isCurrentOwner, !Task.isCancelled, !isLeaving else { return }
-            if automatic {
+            if automatic || (hasLoaded && !currentDraft.hasUnsynchronizedChanges && !forceNetwork) {
                 guard await documentEditor.permitsRemoteRefresh(), !Task.isCancelled,
                       isCurrentOwner, !isLeaving, !isDeleting, scenePhase == .active, isEditorVisible,
                       currentCardID == cardID, card.version > version, !isKeyboardPresented,
@@ -2489,7 +2607,7 @@ private struct NotebookCardEditorView: View {
                 // Preserve the draft, but do not display or edit revoked server content.
                 try? cache.removeProject(accountID: accountID, projectID: projectID)
                 hasLoaded = false
-            } else if !isLeaving, !hasLoaded, deferredDraft == nil, !forceNetwork,
+            } else if !isLeaving, !hasLoaded, deferredDraft == nil,
                       NativePrivateCachePolicy.permitsOfflineFallback(after: error),
                       let cachedCard = try? cache.load(
                         NotebookCard.self,
@@ -2949,9 +3067,17 @@ private struct NotebookCardEditorView: View {
             try await preparation.value
         } onCancel: { preparation.cancel() }
         guard canPerformNetworkWrites, isCurrentOwner, !Task.isCancelled else { throw CancellationError() }
-        let asset = try await library.uploadNotebookAsset(
-            projectID: projectID, data: prepared.data, contentType: "image/jpeg",
-            width: prepared.width, height: prepared.height)
+        let asset: NotebookImageAsset
+        do {
+            guard library.isNetworkAvailable else { throw URLError(.notConnectedToInternet) }
+            asset = try await library.uploadNotebookAsset(
+                projectID: projectID, data: prepared.data, contentType: "image/jpeg",
+                width: prepared.width, height: prepared.height)
+        } catch where NativePrivateCachePolicy.isConnectionFailure(after: error) {
+            guard isCurrentOwner, !Task.isCancelled else { throw CancellationError() }
+            asset = try await library.queueNoteImage(prepared.data, width: prepared.width, height: prepared.height,
+                                                     projectID: projectID)
+        }
         guard canPerformNetworkWrites, isCurrentOwner, !Task.isCancelled else { throw CancellationError() }
         return asset
     }

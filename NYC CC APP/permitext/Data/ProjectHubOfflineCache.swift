@@ -43,6 +43,16 @@ struct ProjectHubOfflineCache: Sendable {
         return root.appendingPathComponent("ProjectHubCache", isDirectory: true)
     }
 
+    fileprivate func storeNotebookIfNewer(_ card: NotebookCard, accountID: String, projectID: String) throws {
+        Self.accessLock.lock()
+        defer { Self.accessLock.unlock() }
+        try Task.checkCancellation()
+        let scope = "native-notebook-card:\(card.id)"
+        if let current = try? load(NotebookCard.self, accountID: accountID, projectID: projectID, scope: scope),
+           current.value.version >= card.version { return }
+        try store(card, accountID: accountID, projectID: projectID, scope: scope)
+    }
+
     func store<Value: Codable & Sendable>(
         _ value: Value,
         accountID: String,
@@ -101,7 +111,9 @@ struct ProjectHubOfflineCache: Sendable {
         let directory = projectDirectoryURL(accountID: accountID, projectID: projectID)
         guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
         return try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).compactMap { url in
-            guard let envelope = try? JSONDecoder().decode(Envelope<Value>.self, from: Data(contentsOf: url)),
+            guard !url.lastPathComponent.hasPrefix("media-"), !url.lastPathComponent.hasPrefix("draft-media-"),
+                  !scopePrefix.hasPrefix("native-notebook-draft:") || url.lastPathComponent.hasPrefix("draft-"),
+                  let envelope = try? JSONDecoder().decode(Envelope<Value>.self, from: Data(contentsOf: url)),
                   let scope = envelope.scope, scope.hasPrefix(scopePrefix) else { return nil }
             return (scope, envelope.value)
         }
@@ -120,7 +132,7 @@ struct ProjectHubOfflineCache: Sendable {
         return try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).flatMap { project in
             let files = (try? FileManager.default.contentsOfDirectory(at: project, includingPropertiesForKeys: nil)) ?? []
             return files.compactMap { file -> (projectID: String, scope: String, value: Value)? in
-                guard file.lastPathComponent.hasPrefix("draft-"),
+                guard file.lastPathComponent.hasPrefix("draft-"), !file.lastPathComponent.hasPrefix("draft-media-"),
                       let data = try? Data(contentsOf: file),
                       let entry = try? decoder.decode(Envelope<Value>.self, from: data),
                       [1, 2].contains(entry.schemaVersion),
@@ -265,7 +277,8 @@ struct ProjectHubOfflineCache: Sendable {
     }
 
     private func cacheURL(accountID: String, projectID: String, scope: String) -> URL {
-        let prefix = scope.hasPrefix("native-notebook-draft:") || scope.hasPrefix("native-notebook-legacy-metadata:") ? "draft-" : ""
+        let largeObject = scope.hasPrefix("note-image:") || scope.hasPrefix("issued-report:")
+        let prefix = scope.hasPrefix("queued-image:") ? "draft-media-" : scope.hasPrefix("native-notebook-draft:") || scope.hasPrefix("native-notebook-legacy-metadata:") ? "draft-" : (largeObject ? "media-" : "")
         return projectDirectoryURL(accountID: accountID, projectID: projectID)
             .appendingPathComponent("\(prefix)\(digest(scope)).json", isDirectory: false)
     }
@@ -283,6 +296,25 @@ struct ProjectHubOfflineCache: Sendable {
 /// Serial disk/serialization work for large Project snapshots. The synchronous
 /// cache remains available for small draft writes and shares its deletion lock.
 actor ProjectHubOfflineCacheWorker {
+    struct ReportCopy: Codable, Sendable {
+        let title: String
+        let version: Int
+        let data: Data
+    }
+
+    func storePDF(_ url: URL, title: String, version: Int, in cache: ProjectHubOfflineCache, accountID: String, projectID: String, scope: String) throws {
+        try Task.checkCancellation()
+        let data = try Data(contentsOf: url)
+        guard data.starts(with: Data("%PDF-".utf8)) else { return }
+        try cache.store(ReportCopy(title: title, version: version, data: data), accountID: accountID, projectID: projectID, scope: scope)
+    }
+
+    func storeNotebookIfNewer(_ card: NotebookCard, in cache: ProjectHubOfflineCache,
+                              accountID: String, projectID: String) throws {
+        try Task.checkCancellation()
+        try cache.storeNotebookIfNewer(card, accountID: accountID, projectID: projectID)
+    }
+
     static let shared = ProjectHubOfflineCacheWorker()
 
     func store<Value: Codable & Sendable>(

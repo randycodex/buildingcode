@@ -121,6 +121,7 @@ struct ProjectPrimaryToolbarItem: ToolbarContent {
     let systemImage: String
     var accessibilityID: String? = nil
     var isPlaceholder = false
+    var isDisabled = false
     let action: () -> Void
 
     var body: some ToolbarContent {
@@ -130,7 +131,7 @@ struct ProjectPrimaryToolbarItem: ToolbarContent {
                 .tint(Color.appChrome)
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(accessibilityID ?? title)
-                .disabled(isPlaceholder)
+                .disabled(isPlaceholder || isDisabled)
                 .accessibilityHidden(isPlaceholder)
         }
     }
@@ -570,5 +571,44 @@ struct SheetCloseButton: View {
     var body: some View {
         Button("Close", action: action)
             .accessibilityLabel(title)
+    }
+}
+
+/// Only explicit trips between workspaces participate. Ordinary pushes use the
+/// navigation controller's own stack, including its interactive pop gesture.
+struct WorkspaceBackButton: View {
+    @ObservedObject var library: CodeLibraryViewModel
+    var prepare: () async -> Bool = { true }
+
+    var body: some View {
+        if let visit = library.previousVisit {
+            Button { returnTo(visit) } label: {
+                ToolbarActionIcon(systemImage: "chevron.left")
+            }
+            .accessibilityLabel("Back to \(visit.title)")
+            .accessibilityIdentifier("workspace-return")
+            .contextMenu {
+                ForEach(library.visits.reversed()) { step in
+                    Button("Back to \(step.title)") { returnTo(step) }
+                }
+            }
+        }
+    }
+
+    private func returnTo(_ visit: CodeLibraryViewModel.WorkspaceVisit) {
+        Task { if await prepare() { library.goBack(to: visit) } }
+    }
+}
+
+extension View {
+    func workspaceBackSwipe(_ library: CodeLibraryViewModel, enabled: Bool,
+                            prepare: @escaping () async -> Bool = { true }) -> some View {
+        simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { value in
+            guard enabled, value.startLocation.x < 24, value.translation.width > 72,
+                  abs(value.translation.height) < value.translation.width * 0.55,
+                  value.predictedEndTranslation.width > 72 else { return }
+            let visit = library.previousVisit
+            Task { @MainActor in if await prepare(), let visit { library.goBack(to: visit) } }
+        }, including: enabled ? .all : .subviews)
     }
 }

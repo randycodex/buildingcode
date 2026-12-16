@@ -1289,6 +1289,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             self.nativeNotebookBodyValue(body)?.contains(answerText) == false
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [collapsed], timeout: 6), .completed)
+        app.buttons["workspace-return"].tap()
+        XCTAssertTrue(app.buttons["main-tab-research"].wait(for: \.isSelected, toEqual: true, timeout: 8))
+        app.buttons["main-tab-notes"].tap()
         app.buttons["native-notebook-back"].tap()
         let note = app.buttons["note-list-row-native-cold-created"]
         XCTAssertTrue(note.waitForExistence(timeout: 10))
@@ -1314,6 +1317,10 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Note"].exists)
         XCTAssertTrue(app.buttons["main-tab-research"].isSelected)
 
+        app.buttons["workspace-return"].tap()
+        XCTAssertTrue(app.buttons["main-tab-notes"].wait(for: \.isSelected, toEqual: true, timeout: 8))
+        XCTAssertTrue(openAnswer.waitForExistence(timeout: 12))
+        app.buttons["main-tab-research"].tap()
         app.buttons["Assistant history"].tap()
         let options = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "research-history-options-")).firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 10))
@@ -1817,32 +1824,34 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(save.isEnabled)
         XCTAssertEqual(app.staticTexts["calculator-result"].label, "6 people")
         save.tap()
-        XCTAssertTrue(app.buttons["calculator-new-note"].waitForExistence(timeout: 10))
-        app.buttons["calculator-new-note"].tap()
-        let saved = app.staticTexts["calculator-saved-note"]
+        let confirm = app.buttons["calculator-confirm-note"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        let saved = app.buttons["calculator-saved-note"]
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
 
         reveal(save, in: app)
         save.tap()
-        let existing = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "calculator-existing-note-")).firstMatch
-        XCTAssertTrue(existing.waitForExistence(timeout: 10))
-        existing.tap()
-        XCTAssertTrue(existing.wait(for: \.exists, toEqual: false, timeout: 10))
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        let destination = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "Last used", "Last used")).firstMatch
+        XCTAssertTrue(destination.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 10))
         XCTAssertTrue(saved.waitForExistence(timeout: 10))
         form.swipeUp()
         XCTAssertLessThanOrEqual(saved.frame.maxY, app.tabBars.firstMatch.frame.minY + 2)
-        XCTAssertFalse(app.buttons["calculator-source"].exists)
+        XCTAssertTrue(app.buttons["calculator-table-preview"].exists)
         keepScreenshot(named: "Native Calculator scrolled to the result and Note", from: app)
-        calculatorBar.buttons.element(boundBy: 0).tap()
-        app.buttons["main-tab-notes"].tap()
-        let note = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Occupant load · Educational")).firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 10))
-        note.tap()
+        saved.tap()
+        XCTAssertTrue(app.buttons["main-tab-notes"].wait(for: \.isSelected, toEqual: true, timeout: 10))
         let noteBody = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "6 people"))
         XCTAssertTrue(noteBody.firstMatch.waitForExistence(timeout: 10))
         XCTAssertGreaterThanOrEqual(noteBody.count, 2)
         app.swipeUp()
         keepScreenshot(named: "Note scrolled below the header", from: app)
+        app.buttons["workspace-return"].tap()
+        XCTAssertTrue(form.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["calculator-result"].label, "6 people")
 #endif
     }
 
@@ -4418,7 +4427,9 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                 menu.tap()
                 app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open in Reader 2")).firstMatch.tap()
                 XCTAssertTrue(passageHeading(for: "508.1", in: app).wait(for: \.isHittable, toEqual: true, timeout: 15))
-                app.buttons["reader-session-primary"].tap()
+                let previous = app.buttons["workspace-return"]
+                XCTAssertTrue(previous.waitForExistence(timeout: 8))
+                previous.tap()
                 let restored = passageHeading(for: "302.1", in: app)
                 XCTAssertTrue(restored.waitForExistence(timeout: 8))
                 XCTAssertEqual(restored.frame.minY, originalY, accuracy: 4)
@@ -4428,6 +4439,24 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                 app.buttons["Done"].tap()
                 XCTAssertTrue(menu.waitForNonExistence(timeout: 5))
                 XCTAssertEqual(restored.frame.minY, originalY, accuracy: 4)
+                try readerCoordinate(in: app, word: "508", phrase: "508").press(forDuration: 0.8)
+                let sameReader = app.buttons["Open in Reader 1"]
+                XCTAssertTrue(sameReader.waitForExistence(timeout: 5))
+                XCTAssertTrue(app.buttons["Ask Assistant"].exists)
+                XCTAssertTrue(app.buttons["Add to Note"].exists)
+                sameReader.tap()
+                let previousChapter = app.buttons["Back to previous chapter"]
+                XCTAssertTrue(previousChapter.waitForExistence(timeout: 15))
+                // Both mounted readers now contain 508.1. Verify the visible page directly.
+                let heading = try readerCoordinate(in: app, word: "508.1", phrase: "508.1")
+                XCTAssertGreaterThan(heading.screenPoint.y, previousChapter.frame.maxY)
+                XCTAssertLessThan(heading.screenPoint.y, app.frame.height * 0.5)
+                previousChapter.tap()
+                XCTAssertTrue(restored.waitForExistence(timeout: 10))
+                XCTAssertEqual(restored.frame.minY, originalY, accuracy: 4)
+                try readerCoordinate(in: app, word: "508", phrase: "508").tap()
+                XCTAssertTrue(menu.waitForExistence(timeout: 8))
+                app.buttons["Done"].tap()
                 return
             }
             origin.withOffset(CGVector(dx: 120, dy: app.frame.height * 0.65))

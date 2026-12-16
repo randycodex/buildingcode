@@ -45,14 +45,23 @@ struct BookmarkExportShareSheet: UIViewControllerRepresentable {
 final class NativeReportPDFPreviewModel: ObservableObject {
     let fileURL: URL
     let document: PDFDocument?
-    @Published var currentPage = 1
+    // Session-only position, keyed to an immutable report version.
+    private static var lastPages: [String: Int] = [:]
+    private let manifestID: String?
+    @Published var currentPage = 1 {
+        didSet { if let manifestID { Self.lastPages[manifestID] = currentPage } }
+    }
     weak var pdfView: PDFView?
 
     var pageCount: Int { document?.pageCount ?? 0 }
 
-    init(fileURL: URL) {
+    init(fileURL: URL, manifestID: String? = nil) {
+        self.manifestID = manifestID
         self.fileURL = fileURL
         document = PDFDocument(url: fileURL)
+        if let manifestID, let page = Self.lastPages[manifestID], page <= (document?.pageCount ?? 0) {
+            currentPage = page
+        }
     }
 
     func goToPage(_ number: Int) {
@@ -65,14 +74,16 @@ final class NativeReportPDFPreviewModel: ObservableObject {
 }
 
 struct ProjectReportPDFPreviewSheet: View {
+    @EnvironmentObject private var library: CodeLibraryViewModel
+    @State private var readerLink: SharedReaderLink?
     @StateObject private var preview: NativeReportPDFPreviewModel
     @State private var showingExport = false
     @State private var showingPagePicker = false
     @State private var pageInput = ""
     let onClose: () -> Void
 
-    init(fileURL: URL, onClose: @escaping () -> Void) {
-        _preview = StateObject(wrappedValue: NativeReportPDFPreviewModel(fileURL: fileURL))
+    init(fileURL: URL, manifestID: String? = nil, onClose: @escaping () -> Void) {
+        _preview = StateObject(wrappedValue: NativeReportPDFPreviewModel(fileURL: fileURL, manifestID: manifestID))
         self.onClose = onClose
     }
 
@@ -80,7 +91,7 @@ struct ProjectReportPDFPreviewSheet: View {
         NavigationStack {
             Group {
                 if preview.pageCount > 0 {
-                    NativeReportPDFView(preview: preview)
+                    NativeReportPDFView(preview: preview, readerLink: $readerLink)
                         .accessibilityIdentifier("native-report-pdf-preview")
                 } else {
                     ContentUnavailableView("PDF unavailable", systemImage: "doc.richtext", description: Text("Close this preview and open the report again."))
@@ -111,6 +122,9 @@ struct ProjectReportPDFPreviewSheet: View {
                 Button("Go") { if let number = Int(pageInput) { preview.goToPage(number) } }
                     .disabled(!(1...max(1, preview.pageCount)).contains(Int(pageInput) ?? 0))
             }
+            .sheet(item: $readerLink) { link in
+                SharedReaderLinkView(link: link, library: library)
+            }
             .sheet(isPresented: $showingExport) {
                 BookmarkExportShareSheet(fileURL: preview.fileURL, removesFileWhenFinished: false) { showingExport = false }
             }
@@ -121,13 +135,17 @@ struct ProjectReportPDFPreviewSheet: View {
 private struct NativeReportPDFView: UIViewRepresentable {
     @ObservedObject var preview: NativeReportPDFPreviewModel
 
+    @Binding var readerLink: SharedReaderLink?
+
     func makeUIView(context: Context) -> PDFView {
         let view = PDFView()
+        view.delegate = context.coordinator
         view.autoScales = true
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
         view.document = preview.document
         preview.pdfView = view
+        if preview.currentPage > 1 { preview.goToPage(preview.currentPage) }
         context.coordinator.observer = NotificationCenter.default.addObserver(forName: .PDFViewPageChanged, object: view, queue: .main) { [weak view, weak preview] _ in
             Task { @MainActor [weak view, weak preview] in
                 guard let preview, let document = preview.document, let page = view?.currentPage else { return }
@@ -140,8 +158,20 @@ private struct NativeReportPDFView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: PDFView, context: Context) {}
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    final class Coordinator {
+    func makeCoordinator() -> Coordinator { Coordinator(readerLink: $readerLink) }
+
+    final class Coordinator: NSObject, @preconcurrency PDFViewDelegate {
+        private let readerLink: Binding<SharedReaderLink?>
+        init(readerLink: Binding<SharedReaderLink?>) { self.readerLink = readerLink }
+
+        @MainActor func pdfViewWillClick(onLink sender: PDFView, with url: URL) {
+            if let link = SharedReaderLink(url: url) {
+                readerLink.wrappedValue = link
+            } else if ["https", "http", "mailto"].contains(url.scheme?.lowercased() ?? "") {
+                UIApplication.shared.open(url)
+            }
+        }
+
         var observer: NSObjectProtocol?
         deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
     }
