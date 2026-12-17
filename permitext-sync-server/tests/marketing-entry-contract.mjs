@@ -76,7 +76,7 @@ try {
   walk(parse(home));
   const attrs = element => Object.fromEntries(element.attrs.map(({ name, value }) => [name, value]));
   const heroHeading = elements.find(element => element.tagName === "h1");
-  assert.equal(attrs(heroHeading)["aria-label"], "NYC codes, in context.");
+  assert.match(heroHeading.childNodes[0].value, /NYC codes/);
   const header = elements.find(element => element.tagName === "header");
   const [wordmark,openWorkspaceLink] = header.childNodes.filter(element => element.tagName === "a");
   assert.equal(wordmark.childNodes[0].tagName, "img");
@@ -98,18 +98,62 @@ try {
   assert.equal(attrs(wordmark).href, "#top");
   assert.equal(attrs(openWorkspaceLink).href, "/workspace");
   const nav = header.childNodes.find(e => e.tagName === "nav");
-  assert.deepEqual(nav.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
-    ["#library", "#features", "#plans", "#details"]);
+  assert.deepEqual(header.childNodes.filter(element => element.tagName), [wordmark, openWorkspaceLink, nav]);
+  const links = nav.childNodes.find(e => e.attrs && attrs(e).id === "section-links");
+  assert.deepEqual(links.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
+    ["#ios", "#library", "#plans"]);
+  const webLinks = elements.find(e => attrs(e).id === "web-links");
+  assert.deepEqual(webLinks.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
+    ["#project", "#features", "#how", "#columns", "#assistant", "#close-ups", "#reports"]);
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
   assert.doesNotMatch(home, /homepage-columns|column-control|combined\.html|vertical\.html|localhost/);
   for (const id of ["overview","tour","how","ios","pricing","plans","details"]) assert(ids.includes(id));
-  assert.equal(elements.filter(e => attrs(e).class === "task-switch").length, 6);
-  assert.equal(elements.filter(e => attrs(e).name === "support4").length, 9);
-  assert.equal(elements.filter(e => attrs(e)["data-gallery"]).length, 5);
-  const files = new Set(elements.map(attrs).map(a => a["data-shot"] || a["data-gallery"]).filter(Boolean));
+  const footer = elements.find(element => element.tagName === "footer");
+  const footerNav = footer.childNodes.find(element => element.tagName === "nav" && attrs(element)["aria-label"] === "Footer");
+  const footerItems = footerNav.childNodes.find(element => element.tagName === "ul").childNodes.filter(element => element.tagName === "li");
+  const [support, faqButton, privacy] = footerItems.map(item => item.childNodes.find(element => element.tagName));
+  assert.equal(attrs(support).href, "/support");
+  assert.equal(attrs(privacy).href, "/privacy");
+  assert.equal(faqButton.tagName, "button");
+  assert.equal(faqButton.childNodes[0].value, "FAQ");
+  const faq = elements.find(element => attrs(element).id === attrs(faqButton)["aria-controls"]);
+  assert.equal(faq.tagName, "dialog");
+  assert.equal(attrs(faq).open, undefined);
+  const questions = faq.childNodes.find(element => element.attrs && attrs(element).class === "questions");
+  assert.equal(questions.childNodes.filter(element => element.tagName === "details").length, 9);
+  const overview = elements.find(element => attrs(element).id === "column-overview");
+  assert.deepEqual(overview.childNodes.filter(element => element.tagName).map(element => attrs(element).id),
+    ["overview", "project", "features", "how", "columns", "assistant", "close-ups", "reports"]);
+  for (const [id, count] of [["web-gallery", 6], ["detail-gallery", 4], ["phone-gallery", 6]]) {
+    const gallery = elements.find(element => attrs(element).id === id);
+    const track = gallery.childNodes.find(node => node.attrs && attrs(node).class === "highlight-slides");
+    assert.equal(track.childNodes.filter(node => node.tagName === "figure").length, count);
+  }
+  assert.equal(elements.filter(element => attrs(element).class === "detail-link").length, 0);
+  for (const id of ["assistant", "reports"]) {
+    const guide = elements.find(element => attrs(element).id === id);
+    const body = guide.childNodes.find(node => node.attrs && attrs(node).class === "walk-body");
+    const [list, stage] = body.childNodes.filter(node => node.tagName);
+    assert.equal(list.childNodes.filter(node => node.tagName).length, 6);
+    assert.equal(stage.childNodes.filter(node => node.tagName).length, 6);
+  }
+  assert.equal(elements.filter(element => attrs(element).class === "splitter").length, 2);
+  const preview = await request("/marketing/design-review.pdf");
+  assert.equal(Buffer.from(await preview.arrayBuffer()).subarray(0, 5).toString(), "%PDF-");
+  const comparison = elements.find(element => attrs(element).id === "features");
+  assert.ok(!Object.hasOwn(attrs(comparison), "hidden"));
+  assert.ok(!elements.some(element => attrs(element).class === "workflow-frame"));
+  const tour = elements.find(element => attrs(element).id === "column-tour");
+  assert.deepEqual(tour.childNodes.filter(element => element.tagName === "section").map(element => attrs(element).id), ["ios", "library"]);
+  const modes = elements.find(element => attrs(element).class === "device-modes");
+  assert.deepEqual(modes.childNodes.filter(element => element.tagName === "button").map(element => element.childNodes[0].value),
+    ["Context", "Zoning", "Search", "Reader", "Notes", "Assistant"]);
+  assert.equal(elements.filter(element => attrs(element).class === "plan-check").length, 10);
+  const files = new Set(elements.map(attrs).map(a => a["data-shot"]).filter(Boolean));
+  for (const name of ["notes", "search", "reader", "cited-answer"]) files.add("phone-" + name + ".webp");
   for (const size of ["", "1164/", "3104/"]) {
-    for (const name of ["search","reader","assistant","notes","report-sheet","desktop","zoning","chapter"])
+    for (const name of ["search","reader","assistant","calculator","notes","report-sheet","desktop","zoning","chapter"])
       files.add(size + name + ".webp");
   }
   for (const theme of ["", "light/"]) for (const file of files) {
