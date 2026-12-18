@@ -92,9 +92,29 @@
   });
   for (const frame of document.querySelectorAll(".shot-window")) frameLayout.observe(frame);
 
+  function alignSelection(button) {
+    const strip = button.parentElement;
+    strip.style.setProperty("--left", button.offsetLeft + "px");
+    strip.style.setProperty("--mode-top", button.offsetTop + "px");
+    strip.style.setProperty("--mode-height", button.offsetHeight + "px");
+    strip.style.setProperty("--width", button.offsetWidth + "px");
+  }
+
+  for (const strip of document.querySelectorAll(".device-modes, .layouts, .walk-list")) {
+    const align = () => {
+      const active = strip.querySelector('[aria-pressed="true"], [aria-selected="true"]');
+      if (active) alignSelection(active);
+    };
+    const observer = new ResizeObserver(align);
+    observer.observe(strip);
+    for (const button of strip.querySelectorAll("button")) observer.observe(button);
+    align();
+  }
+
   for (const guide of document.querySelectorAll(".walkthrough")) {
     const tabs = [...guide.querySelectorAll('[role="tab"]')];
     function selectTab(active) {
+      alignSelection(active);
       for (const tab of tabs) {
         const selected = tab === active;
         tab.setAttribute("aria-selected", selected);
@@ -127,6 +147,7 @@
     const widths = [1, 1, 1];
     const folded = new Set();
     function render(active) {
+      alignSelection(presets[active]);
       presets.forEach((button, i) => button.setAttribute("aria-pressed", i === active));
       panes.forEach((pane, i) => {
         const closed = folded.has(i);
@@ -289,22 +310,10 @@
     ["assistant", "cited-answer"],
   ];
   const modes = document.querySelectorAll(".device-modes button");
-  const strip = document.querySelector(".device-modes");
   const pair = document.querySelector(".devices");
 
   let selected = 0,
     shown = 0;
-  function alignMode() {
-    const button = modes[selected];
-    strip.style.setProperty("--left", button.offsetLeft + "px");
-    strip.style.setProperty("--mode-top", button.offsetTop + "px");
-    strip.style.setProperty("--mode-height", button.offsetHeight + "px");
-    strip.style.setProperty("--width", button.offsetWidth + "px");
-  }
-  new ResizeObserver(alignMode).observe(strip);
-  alignMode();
-  document.fonts.ready.then(alignMode);
-
   el("access-link").onclick = () => el("access").showModal();
   const faq = el("faq");
   const faqButton = el("details");
@@ -638,7 +647,7 @@
     }
     function mark(i) {
       selected = i;
-      alignMode();
+      alignSelection(modes[i]);
       modes.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
     }
     async function show(i, resize = false) {

@@ -6,7 +6,7 @@
   --line: #858581;
   --panel: var(--bg);
   --button: #2C5F2D;
-  --wordmark: #2C5F2D;
+  --wordmark: #fff;
   --onbutton: #fff;
   --focus: var(--accent);
 }
@@ -1250,11 +1250,12 @@ body > header nav {
   }
 }
 
-.device-modes {
+:is(.device-modes, .layouts, .walk-list) {
   position: relative;
   isolation: isolate;
 }
-.device-modes::before {
+:is(.device-modes, .layouts, .walk-list)::before {
+  pointer-events: none;
   content: "";
   position: absolute;
   inset: 0 auto auto 0;
@@ -1569,6 +1570,7 @@ body > header nav {
 :root[data-mode="light"] {
   color-scheme: light;
   --accent: #2C5F2D;
+  --wordmark: var(--accent);
   --ink: #17261e;
   --muted: #525654;
   --line: #c3d0c4;
@@ -1679,6 +1681,9 @@ html[data-mode="light"] .action4:not(#get-pro) {
   overflow-anchor: none;
 }
 /* Align the visible wordmark past the SVG’s 163-unit inset on a 2172-unit canvas. */
+html[data-mode="dark"] .site-head .brand img {
+  filter: brightness(0) invert(1);
+}
 .site-head .brand img {
   color-scheme: light;
   transform: translateX(-7.5%);
@@ -1920,10 +1925,11 @@ body#top
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .vertical .device-modes::before {
+  .vertical :is(.device-modes, .layouts, .walk-list)::before {
     transition:
-      transform var(--switch),
-      width var(--switch);
+      transform 380ms cubic-bezier(.22,.8,.22,1),
+      width 380ms cubic-bezier(.22,.8,.22,1),
+      height 380ms cubic-bezier(.22,.8,.22,1);
   }
   .vertical .device-modes button {
     transition: color 160ms ease;
@@ -2738,6 +2744,10 @@ body#top .device-modes::before {
   display: grid;
   place-items: center;
 }
+.highlight-controls > button {
+  color: var(--on-primary);
+  background: var(--primary-action);
+}
 .highlight-controls button:disabled { opacity: .35; cursor: default; }
 .highlight-controls > button::before {
   content: "";
@@ -2952,7 +2962,7 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
   font-size: clamp(14px, 1.15cqw, 17px);
 }
 .layouts button { padding: 12px 22px; border-radius: 32px; }
-.layouts [aria-pressed=true] { background: var(--primary-action); color: var(--on-primary); }
+.layouts [aria-pressed=true] { background: transparent; color: var(--on-primary); }
 @font-face {
   font-family: "IBM Plex Sans";
   font-style: normal;
@@ -3134,7 +3144,7 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   transition: background-color .2s, color .2s;
 }
 .walk-list button:hover { background: var(--tint); }
-.walk-list button[aria-selected=true] { background: var(--primary-action); color: var(--on-primary); }
+.walk-list button[aria-selected=true] { background: transparent; color: var(--on-primary); }
 .walk-stage {
   display: grid;
   grid-template-rows: auto auto;

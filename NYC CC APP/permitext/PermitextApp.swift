@@ -2701,7 +2701,13 @@ private struct LaunchRoot: View {
                 .accessibilityHidden(exiting && ready)
             }
         }
-        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .background {
+            if finished && ready {
+                Color(uiColor: .systemBackground).ignoresSafeArea()
+            } else {
+                Color("LaunchBackground").ignoresSafeArea()
+            }
+        }
         .task {
             guard !finished else { return }
             started = Date()
