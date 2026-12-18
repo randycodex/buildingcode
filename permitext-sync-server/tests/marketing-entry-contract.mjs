@@ -84,7 +84,7 @@ try {
   walk(parse(home));
   const attrs = element => Object.fromEntries(element.attrs.map(({ name, value }) => [name, value]));
   const heroHeading = elements.find(element => element.tagName === "h1");
-  assert.match(heroHeading.childNodes[0].value, /NYC codes/);
+  assert.match(heroHeading.childNodes[0].value, /NYC Codes/);
   const header = elements.find(element => element.tagName === "header");
   const [wordmark,openWorkspaceLink] = header.childNodes.filter(element => element.tagName === "a");
   assert.equal(wordmark.childNodes[0].tagName, "img");

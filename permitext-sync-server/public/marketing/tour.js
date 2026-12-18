@@ -4,7 +4,7 @@
   const switchTiming = { duration: 260, easing: "cubic-bezier(.25,.65,.3,1)" };
   const line = el("line");
   const roller = line.parentElement;
-  const phrases = [line.textContent, "side by side.", "with citations.", "in your notes.", "on the go."];
+  const phrases = [line.textContent, "Side by Side.", "with Citations.", "in Your Notes.", "on the Go."];
   let phrase = 0;
   function fitPhrase() {
     line.style.fontSize = "";
@@ -275,7 +275,7 @@
     image.replaceWith(button);
     button.append(image);
   }
-  document.querySelectorAll(".devices img").forEach(enableDeviceZoom);
+  document.querySelectorAll(".devices img, #phone-gallery img").forEach(enableDeviceZoom);
   zoom.onclick = (event) => {
     if (event.target === zoom || event.target === enlarged) dismissZoom(event);
   };
@@ -353,7 +353,7 @@
       note.textContent = "";
       note.hidden = true;
       catalog.closest("section").querySelector("h2 > span").textContent =
-        codeSources.length + " code sources";
+        codeSources.length + " Code Sources";
       catalog.dataset.loaded = "true";
     } catch {
       note.textContent =

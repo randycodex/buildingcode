@@ -1682,6 +1682,8 @@ html[data-mode="light"] .action4:not(#get-pro) {
 .questions {
   overflow-anchor: none;
 }
+/* Align the visible wordmark past the SVG’s 163-unit inset on a 2172-unit canvas. */
+.site-head .brand img { transform: translateX(-7.5%); }
 .brand img {
   display: block;
   width: 115.2px;
@@ -1797,10 +1799,10 @@ body#top > header.site-head {
   width: 100%;
   margin: auto;
   /* Keep the links aligned with the centered 1580px page. */
-  padding: 0 max(clamp(18px, 4.4vw, 72px), (100% - 1436px) / 2);
+  padding: 0 calc(10px + max(clamp(18px, 4.4vw, 72px), (100% - 1436px) / 2));
   height: var(--bar);
   pointer-events: auto;
-  background: var(--bg);
+  background: transparent;
 }
 .site-head nav {
   display: flex;
@@ -1943,6 +1945,7 @@ body#top
   margin-left: auto;
 }
 .section-toggle { display: none; }
+@media (width > 760px) { .site-head nav { display: none; } }
 #section-links { display: flex; gap: clamp(0px, 1vw, 16px); }
 @media (max-width: 1320px) {
   #section-links { gap: 0; }
@@ -2522,7 +2525,7 @@ body#top .device-modes::before {
 .vertical .lead .message {
   margin: 16px auto 20px;
   color: var(--muted);
-  max-width: 100%;
+  max-width: 66ch;
   line-height: 1.35;
 }
 .vertical #library {
@@ -2665,9 +2668,13 @@ body#top .device-modes::before {
   border-radius: clamp(20px, 2.5vw, 38px);
   scroll-snap-align: center;
 }
-#phone-gallery .highlight-slides img {
+#phone-gallery .highlight-slides .device-zoom {
   display: block;
   width: min(100%, clamp(300px, calc(100svh - var(--bar) - 394px), 920px) / 2.173);
+}
+#phone-gallery .highlight-slides img {
+  display: block;
+  width: 100%;
   height: auto;
   border-radius: 13% / 6%;
   box-shadow: 0 0 0 3px #78857b, 0 16px 36px #0e1d1930;
@@ -2755,8 +2762,10 @@ body#top .device-modes::before {
     max-width: 100%;
   }
   .highlight-slides figcaption span { margin-bottom: 8px; }
-  #phone-gallery .highlight-slides img { width: min(48vw, max(235px, calc(100svh - 435px)) / 2.173); }
-  .highlight-controls { gap: 6px; }
+  #phone-gallery .highlight-slides figure { padding-block: 10px 16px; }
+  #phone-gallery .highlight-slides .device-zoom { width: min(58vw, clamp(310px, 100svh - 450px, 590px) / 2.173); }
+  .highlight-controls { gap: 6px; --wash: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .highlight-controls .highlight-dots button { background: transparent; }
 }
 /* Stack the captions so switching modes never shifts the devices. */
 .vertical #column-overview #features.continuity { gap: var(--walk-gap); }
@@ -2783,7 +2792,14 @@ body#top .device-modes::before {
   max-width: 100%;
 }
 @media (max-width: 680px) {
-  #features .device-modes { border-radius: 24px; }
+  #features .pairs .devices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  #features .devices .device-zoom:last-child {
+    justify-self: center;
+    width: min(42vw, clamp(300px, 100svh - 350px - 50vw, 430px) / 2.173);
+  }
 }
 
 .highlight-slides figcaption p {
@@ -2830,7 +2846,6 @@ body#top .device-modes::before {
 }
 @media (max-width: 680px) {
   .highlight-slides figcaption p { font-size: 14px; margin-top: 10px; }
-  #phone-gallery .highlight-slides img { width: min(46vw, max(200px, calc(100svh - 510px)) / 2.173); }
 }
 
 .vertical #library { padding-block: 36px; }
@@ -3163,8 +3178,8 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
 }
 @media (max-width: 760px) {
   .demo { padding-block: 20px; }
-  .walk-list, #features .device-modes { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-radius: 24px; }
-  .walk-list button, #features .device-modes button { padding: 11px 2px; font-size: clamp(12px, 3.2vw, 15px); }
+  .walk-list, body#top #features .device-modes { background: color-mix(in srgb, var(--ink) 8%, transparent); gap: 0; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-radius: 24px; }
+  .walk-list button, #features .device-modes button { min-height: 0; padding: 11px 2px; font-size: clamp(12px, 3.2vw, 15px); }
   .layouts button { padding: 12px 2.3vw; text-align: center; }
   .reader-frame { --rail: 30px; flex-basis: 300px; }
   .reader-chrome img { width: 190%; }
@@ -3310,11 +3325,13 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
 .footer-icons li:last-child { margin-left: 14px; }
 @media (max-width: 820px) {
   .footer-panel { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .footer-panel { text-align: center; }
+  .footer-panel :is(.footer-mark, .footer-links, small) { justify-self: center; }
   .footer-mark { grid-column: 1 / -1; margin-bottom: 44px; }
   .footer-links ul { margin-top: 10px; }
   .footer-panel nav :is(a, button) { min-height: 42px; }
   .footer-panel::after { grid-row: 3; margin: 32px 0 12px; }
-  .footer-icons { grid-area: 4 / 1 / 5 / -1; justify-self: start; }
+  .footer-icons { grid-area: 4 / 1 / 5 / -1; justify-self: center; }
   .footer-panel small { grid-area: 5 / 1 / 6 / -1; margin-top: 16px; }
 }
 
@@ -3371,7 +3388,7 @@ html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .dev
 .walk-stage, .walk-stage [role=tabpanel] { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 700px) {
   .shot-window { overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain; }
-  .walk-stage .walk-shot { width: max(100%, min(810px, 82svh)); }
+  .walk-stage .walk-shot { width: max(100%, clamp(640px, 82svh, 900px)); }
   .walk-stage .walk-shot:focus-visible { outline-offset: -3px; }
   .walk-body::after, #features .pairs::after {
     display: block;
@@ -3433,6 +3450,8 @@ html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .dev
   #plans .matrix .phone-guide, #plans .billing-note { margin-block: 6px; }
   #plans .copy-status:empty { display: none; }
   #plans .matrix .planlinks { row-gap: 0; }
+  .vertical #plans .matrix .planlinks > a { display: none; }
+  .vertical #plans .matrix .allowance p { font-size: 13px; line-height: 1.45; }
   .vertical #plans .matrix .planhead > div:not(:first-child) { justify-content: start; }
 }
 @media (min-width: 901px) and (max-height: 820px) {
