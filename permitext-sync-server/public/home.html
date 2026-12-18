@@ -30,7 +30,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
  <a class="brand" href="#top"><img src="/marketing/wordmark.svg" width="126" height="42" alt="Per Codes"></a>
- <a class="workspace-link" href="/workspace">Open Workspace</a>
+ <a class="workspace-link" href="/workspace">Workspace</a>
  <nav aria-label="Page sections">
   <button class="section-toggle" aria-expanded="false" aria-controls="section-links">Menu</button>
   <div id="section-links">
@@ -52,7 +52,18 @@
         <a href="#reports">Report</a>
       </div>
     </div>
-    <a href="#ios">iPhone</a>
+    <div class="nav-group">
+      <button aria-expanded="false" aria-controls="ios-links">iPhone</button>
+      <div id="ios-links" class="nav-options">
+        <a href="#ios">Overview</a>
+        <a href="#ios-projects">Projects</a>
+        <a href="#ios-reader">Reader</a>
+        <a href="#ios-search">Search</a>
+        <a href="#ios-assistant">Assistant</a>
+        <a href="#ios-calculator">Calculator</a>
+        <a href="#ios-notes">Notes</a>
+      </div>
+    </div>
     <div class="nav-group">
       <button aria-expanded="false" aria-controls="library-links">Library</button>
       <div id="library-links" class="nav-options">
@@ -112,7 +123,7 @@
     <span aria-hidden="true">Start a conversation at your desk. Ask a follow-up on iPhone and check the cited provisions.</span>
   </p>
  <div class="pairs">
-<div class="devices"><img id="desktop-view" data-shot="1164/desktop.webp" loading="lazy" alt="Project context on the web"><img id="phone-view" data-shot="phone-dashboard.webp" loading="lazy" alt="Project dashboard on iPhone">
+<div class="devices"><img id="desktop-view" data-shot="1164/desktop.webp" loading="lazy" alt="Project context on the web"><img id="phone-view" data-shot="phone-context.webp" loading="lazy" alt="Project context on iPhone">
 </div>
 </div>
 </section>
@@ -432,16 +443,16 @@
         <img data-shot="phone-dashboard.webp" alt="Dashboard with zoning, calculations and reports" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
-        <figcaption><span>Notes</span>Take the References with You.<p>Record a doorway measurement beside the saved provision and drawing number while you’re standing at the opening.</p></figcaption>
-        <img data-shot="phone-notes.webp" alt="Field observations and cited code passages" width="1320" height="2868" loading="lazy">
+        <figcaption><span>Notes</span>Take the References with You.<p>Keep the drawing number and the door ID beside each field observation.</p></figcaption>
+        <img data-shot="phone-notes.webp" alt="Field observations with door schedule references" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
         <figcaption><span>Reader</span>Read Beyond the Search Result.<p>Tap a defined term to check its meaning, then follow a cross-reference and return to the section you were reading.</p></figcaption>
-        <img data-shot="phone-reader.webp" alt="Chapter 10 of the NYC Building Code" width="1320" height="2868" loading="lazy">
+        <img data-shot="phone-reader.webp" alt="Building Code section 1005.3.2" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
         <figcaption><span>Assistant</span>Ask a Follow-Up on Site.<p>Ask how a field observation changes your earlier question. Open the cited provisions to check the answer on site.</p></figcaption>
-        <img data-shot="phone-cited-answer.webp" alt="Assistant conversation with Building Code citations" width="1320" height="2868" loading="lazy">
+        <img data-shot="phone-question.webp" alt="Question about the clear route through the gallery lobby" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
         <figcaption><span>Search</span>Look Up a Section on Site.<p>Search for 1005.3.2 or a phrase from the drawings. Tap a match to open the provision in Reader.</p></figcaption>
@@ -451,6 +462,156 @@
     <div class="highlight-controls">
       <button type="button" aria-label="Previous iPhone screenshot" disabled></button>
       <button type="button" aria-label="Next iPhone screenshot"></button>
+    </div>
+  </div>
+</section>
+<section class="demo walkthrough phone-guide-section phone-left" id="ios-projects" aria-labelledby="ios-projects-title">
+  <h2 id="ios-projects-title"><span>Open the Project.</span> Check the Site.</h2>
+  <p>In Projects, check the address, scope and property details before you walk the building.</p>
+  <div class="walk-body">
+    <div class="walk-list" role="tablist" aria-labelledby="ios-projects-title">
+      <button role="tab" id="ios-projects-1-tab" aria-controls="ios-projects-1" aria-selected="true">Projects</button>
+      <button role="tab" id="ios-projects-2-tab" aria-controls="ios-projects-2" aria-selected="false" tabindex="-1">Dashboard</button>
+      <button role="tab" id="ios-projects-3-tab" aria-controls="ios-projects-3" aria-selected="false" tabindex="-1">Zoning</button>
+    </div>
+    <div class="walk-stage">
+      <div role="tabpanel" id="ios-projects-1" aria-labelledby="ios-projects-1-tab">
+        <p class="walk-copy">Choose <b>Cedar Arts Center</b> from Projects. Check the address on the card before opening the file.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Project cards with names and addresses"><img data-shot="phone-projects.webp" alt="Project cards with names and addresses" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-projects-2" aria-labelledby="ios-projects-2-tab" inert>
+        <p class="walk-copy">Open <b>Context</b> for the scope of work. The same dashboard holds zoning details, calculations and saved reports.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Cedar Arts Center dashboard with four project tools"><img data-shot="phone-dashboard.webp" alt="Cedar Arts Center dashboard with four project tools" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-projects-3" aria-labelledby="ios-projects-3-tab" inert>
+        <p class="walk-copy">Tap <b>Zoning</b> to compare the project’s building area, construction type and zoning districts with the drawings.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Zoning and building facts for Cedar Arts Center"><img data-shot="phone-zoning.webp" alt="Zoning and building facts for Cedar Arts Center" width="1320" height="2868" loading="lazy"></button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="demo walkthrough phone-guide-section" id="ios-reader" aria-labelledby="ios-reader-title">
+  <h2 id="ios-reader-title"><span>Read the Section.</span> Keep Your Place.</h2>
+  <p>Use Reader to follow a reference while you’re standing at the doorway you need to check.</p>
+  <div class="walk-body">
+    <div class="walk-list" role="tablist" aria-labelledby="ios-reader-title">
+      <button role="tab" id="ios-reader-1-tab" aria-controls="ios-reader-1" aria-selected="true">Section</button>
+      <button role="tab" id="ios-reader-2-tab" aria-controls="ios-reader-2" aria-selected="false" tabindex="-1">Definitions</button>
+      <button role="tab" id="ios-reader-3-tab" aria-controls="ios-reader-3" aria-selected="false" tabindex="-1">References</button>
+    </div>
+    <div class="walk-stage">
+      <div role="tabpanel" id="ios-reader-1" aria-labelledby="ios-reader-1-tab">
+        <p class="walk-copy">Read the full text of <b>Section 1005.3.2</b>. The exceptions sit directly below the paragraph, where you can check them against the layout.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Building Code section 1005.3.2 in Reader"><img data-shot="phone-reader.webp" alt="Building Code section 1005.3.2 in Reader" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-reader-2" aria-labelledby="ios-reader-2-tab" inert>
+        <p class="walk-copy">Tap <b>occupant load</b> to see the definition and its source. Dismiss the definition to continue reading the same paragraph.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Occupant load definition over the code text"><img data-shot="phone-definition.webp" alt="Occupant load definition over the code text" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-reader-3" aria-labelledby="ios-reader-3-tab" inert>
+        <p class="walk-copy">Follow the orange table reference to inspect the aisle provisions. Tap <b>Return</b> to get back to the section you started from.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Referenced table and Return control in Reader"><img data-shot="phone-reference.webp" alt="Referenced table and Return control in Reader" width="1320" height="2868" loading="lazy"></button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="demo walkthrough phone-guide-section phone-left" id="ios-search" aria-labelledby="ios-search-title">
+  <h2 id="ios-search-title"><span>Find a Provision.</span> Check the Edition.</h2>
+  <p>Use a section number from the plans or a phrase you heard during the walkthrough.</p>
+  <div class="walk-body">
+    <div class="walk-list" role="tablist" aria-labelledby="ios-search-title">
+      <button role="tab" id="ios-search-1-tab" aria-controls="ios-search-1" aria-selected="true">Sources</button>
+      <button role="tab" id="ios-search-2-tab" aria-controls="ios-search-2" aria-selected="false" tabindex="-1">Matches</button>
+      <button role="tab" id="ios-search-3-tab" aria-controls="ios-search-3" aria-selected="false" tabindex="-1">Excerpts</button>
+    </div>
+    <div class="walk-stage">
+      <div role="tabpanel" id="ios-search-1" aria-labelledby="ios-search-1-tab">
+        <p class="walk-copy">In <b>Search</b>, open the filter menu and choose <b>Code sources</b> to set which editions to search.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Code sources menu in Search"><img data-shot="phone-filters.webp" alt="Code sources menu in Search" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-search-2" aria-labelledby="ios-search-2-tab" inert>
+        <p class="walk-copy">Enter <b>1005.3.2</b>. The same number appears in more than one code, so check the title and year before opening a result.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Search matches grouped by code and edition"><img data-shot="phone-matches.webp" alt="Search matches grouped by code and edition" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-search-3" aria-labelledby="ios-search-3-tab" inert>
+        <p class="walk-copy">Expand <b>Building Code · 2022</b>. Compare the matching text, then tap the section to open it in Reader.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Expanded search results with matching section numbers"><img data-shot="phone-search.webp" alt="Expanded search results with matching section numbers" width="1320" height="2868" loading="lazy"></button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="demo walkthrough phone-guide-section" id="ios-assistant" aria-labelledby="ios-assistant-title">
+  <h2 id="ios-assistant-title"><span>Ask on Site.</span> Check the Source.</h2>
+  <p>Bring a question from the walkthrough into Assistant and check the provisions behind its answer.</p>
+  <div class="walk-body">
+    <div class="walk-list" role="tablist" aria-labelledby="ios-assistant-title">
+      <button role="tab" id="ios-assistant-1-tab" aria-controls="ios-assistant-1" aria-selected="true">Question</button>
+      <button role="tab" id="ios-assistant-2-tab" aria-controls="ios-assistant-2" aria-selected="false" tabindex="-1">Context</button>
+      <button role="tab" id="ios-assistant-3-tab" aria-controls="ios-assistant-3" aria-selected="false" tabindex="-1">Sources</button>
+    </div>
+    <div class="walk-stage">
+      <div role="tabpanel" id="ios-assistant-1" aria-labelledby="ios-assistant-1-tab">
+        <p class="walk-copy">Describe what you need to measure. For the gallery, ask which clear widths to record at the doors and along the shared route.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Field question in the Assistant composer"><img data-shot="phone-question.webp" alt="Field question in the Assistant composer" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-assistant-2" aria-labelledby="ios-assistant-2-tab" inert>
+        <p class="walk-copy">Open the conversation menu to check whether <b>Include project context and facts</b> is on before sending your question.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Project context setting in Assistant"><img data-shot="phone-options.webp" alt="Project context setting in Assistant" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-assistant-3" aria-labelledby="ios-assistant-3-tab" inert>
+        <p class="walk-copy">Open <b>Cited sources</b> below an answer. In this example about the code title, tap the citation to read Section 101.1.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Assistant answer with the cited Building Code section expanded"><img data-shot="phone-cited-answer.webp" alt="Assistant answer with the cited Building Code section expanded" width="1320" height="2868" loading="lazy"></button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="demo walkthrough phone-guide-section phone-left" id="ios-calculator" aria-labelledby="ios-calculator-title">
+  <h2 id="ios-calculator-title"><span>Check the Numbers.</span> Save the Inputs.</h2>
+  <p>Use Calculator to check the gallery’s occupant load and save the inputs with your field notes.</p>
+  <div class="walk-body">
+    <div class="walk-list" role="tablist" aria-labelledby="ios-calculator-title">
+      <button role="tab" id="ios-calculator-1-tab" aria-controls="ios-calculator-1" aria-selected="true">Area</button>
+      <button role="tab" id="ios-calculator-2-tab" aria-controls="ios-calculator-2" aria-selected="false" tabindex="-1">Seating</button>
+      <button role="tab" id="ios-calculator-3-tab" aria-controls="ios-calculator-3" aria-selected="false" tabindex="-1">Add to Note</button>
+    </div>
+    <div class="walk-stage">
+      <div role="tabpanel" id="ios-calculator-1" aria-labelledby="ios-calculator-1-tab">
+        <p class="walk-copy">Choose the gallery function and enter <b>2,400 square feet</b>. Check the area basis and factor against the room you measured.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Calculator with the exhibit gallery function and net area"><img data-shot="phone-area.webp" alt="Calculator with the exhibit gallery function and net area" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-calculator-2" aria-labelledby="ios-calculator-2-tab" inert>
+        <p class="walk-copy">Confirm whether the room has <b>fixed seating</b>. The calculator flags when a separate method is required.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Seating options in the occupant load calculator"><img data-shot="phone-seating.webp" alt="Seating options in the occupant load calculator" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-calculator-3" aria-labelledby="ios-calculator-3-tab" inert>
+        <p class="walk-copy">Review the result and table footnotes. Tap <b>Add calculation to Note</b> and choose where to keep the calculation and its source.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Project and note destination for the gallery calculation"><img data-shot="phone-destination.webp" alt="Project and note destination for the gallery calculation" width="1320" height="2868" loading="lazy"></button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="demo walkthrough phone-guide-section" id="ios-notes" aria-labelledby="ios-notes-title">
+  <h2 id="ios-notes-title"><span>Take Field Notes.</span> Keep the Details.</h2>
+  <p>Record what you saw while the drawing and the doorway are both in front of you.</p>
+  <div class="walk-body">
+    <div class="walk-list" role="tablist" aria-labelledby="ios-notes-title">
+      <button role="tab" id="ios-notes-1-tab" aria-controls="ios-notes-1" aria-selected="true">Note list</button>
+      <button role="tab" id="ios-notes-2-tab" aria-controls="ios-notes-2" aria-selected="false" tabindex="-1">Formatting</button>
+      <button role="tab" id="ios-notes-3-tab" aria-controls="ios-notes-3" aria-selected="false" tabindex="-1">Field notes</button>
+    </div>
+    <div class="walk-stage">
+      <div role="tabpanel" id="ios-notes-1" aria-labelledby="ios-notes-1-tab">
+        <p class="walk-copy">Open <b>Notes</b> in the project. Choose Egress review to continue the field record or tap the plus sign to start a note.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Project note list with Egress review"><img data-shot="phone-list.webp" alt="Project note list with Egress review" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-notes-2" aria-labelledby="ios-notes-2-tab" inert>
+        <p class="walk-copy">Tap <b>Aa</b> to turn a room name or a drawing reference into a heading. Keep related observations together beneath it.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Text style menu with heading and spacing options"><img data-shot="phone-style.webp" alt="Text style menu with heading and spacing options" width="1320" height="2868" loading="lazy"></button>
+      </div>
+      <div role="tabpanel" id="ios-notes-3" aria-labelledby="ios-notes-3-tab" inert>
+        <p class="walk-copy">Under <b>Door schedule · A-602</b>, record which opening to measure and which door swing to check against the partition.</p>
+        <button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Formatted gallery observations and door schedule checks"><img data-shot="phone-notes.webp" alt="Formatted gallery observations and door schedule checks" width="1320" height="2868" loading="lazy"></button>
+      </div>
     </div>
   </div>
 </section>

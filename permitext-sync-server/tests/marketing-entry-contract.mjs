@@ -114,9 +114,10 @@ try {
     ["Product", "Workspace", "iPhone", "Library", "Pricing"]);
   const sectionLinks = items.flatMap(item => item.tagName === "a" ? [item] :
     item.childNodes.find(child => child.tagName === "div").childNodes.filter(child => child.tagName === "a"));
+  const phoneGuides = ["projects", "reader", "search", "assistant", "calculator", "notes"].map(tool => "ios-" + tool);
   assert.deepEqual(sectionLinks.map(link => attrs(link).href),
     ["#film", "#features", "#project", "#search", "#assistant", "#calculator", "#notes", "#reports",
-     "#ios", "#library", "#regulations", "#plans"]);
+     "#ios", ...phoneGuides.map(id => "#" + id), "#library", "#regulations", "#plans"]);
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
   assert.doesNotMatch(home, /homepage-columns|column-control|combined\.html|vertical\.html|localhost/);
@@ -147,12 +148,13 @@ try {
   const project = elements.find(element => attrs(element).id === "project");
   assert.ok(project.childNodes.some(node => node.attrs && attrs(node).class === "reader-frame"));
   assert.equal(elements.filter(element => attrs(element).class === "detail-link").length, 0);
-  for (const id of ["search", "assistant", "calculator", "notes", "reports"]) {
+  for (const id of ["search", "assistant", "calculator", "notes", "reports", ...phoneGuides]) {
+    const stepCount = phoneGuides.includes(id) ? 3 : 6;
     const guide = elements.find(element => attrs(element).id === id);
     const body = guide.childNodes.find(node => node.attrs && attrs(node).class === "walk-body");
     const [list, stage] = body.childNodes.filter(node => node.tagName);
-    assert.equal(list.childNodes.filter(node => node.tagName).length, 6);
-    assert.equal(stage.childNodes.filter(node => node.tagName).length, 6);
+    assert.equal(list.childNodes.filter(node => node.tagName).length, stepCount);
+    assert.equal(stage.childNodes.filter(node => node.tagName).length, stepCount);
   }
   assert.equal(elements.filter(element => attrs(element).class === "splitter").length, 2);
   const preview = await request("/marketing/design-review.pdf");
@@ -161,7 +163,7 @@ try {
   assert.ok(!Object.hasOwn(attrs(comparison), "hidden"));
   assert.ok(!elements.some(element => attrs(element).class === "workflow-frame"));
   const tour = elements.find(element => attrs(element).id === "column-tour");
-  assert.deepEqual(tour.childNodes.filter(element => element.tagName === "section").map(element => attrs(element).id), ["ios", "library", "regulations"]);
+  assert.deepEqual(tour.childNodes.filter(element => element.tagName === "section").map(element => attrs(element).id), ["ios", ...phoneGuides, "library", "regulations"]);
   const modes = elements.find(element => attrs(element).class === "device-modes");
   assert.deepEqual(modes.childNodes.filter(element => element.tagName === "button").map(element => element.childNodes[0].value),
     ["Context", "Zoning", "Search", "Reader", "Notes", "Assistant"]);

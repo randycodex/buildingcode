@@ -2667,7 +2667,7 @@ body#top .device-modes::before {
   display: block;
   width: min(100%, clamp(300px, calc(100svh - var(--bar) - 394px), 920px) / 2.173);
 }
-#phone-gallery .highlight-slides img {
+#phone-gallery .highlight-slides img, .phone-guide-section .walk-shot img {
   display: block;
   width: 100%;
   height: auto;
@@ -3176,6 +3176,44 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   cursor: zoom-in;
 }
 .walk-shot img { width: 100%; height: 100%; display: block; object-fit: contain; }
+/* iPhone walkthroughs */
+.phone-guide-section .walk-stage {
+  width: min(100%, 1080px);
+  margin-inline: auto;
+  margin-top: var(--description-gap);
+}
+.phone-guide-section .walk-stage [role=tabpanel] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto;
+  align-items: center;
+  justify-items: center;
+}
+.phone-guide-section .walk-copy {
+  text-align: left;
+  max-width: 34ch;
+  font-size: clamp(20px, 2cqw, 30px);
+  line-height: 1.34;
+  letter-spacing: -.025em;
+}
+.phone-guide-section .walk-stage .walk-shot {
+  width: min(90%, clamp(340px, 100svh - 340px, 780px) / 2.173);
+  aspect-ratio: 1320 / 2868;
+  border-radius: 13% / 6%;
+}
+@media (min-width: 761px) {
+  .phone-guide-section.phone-left .walk-shot { order: -1; }
+}
+@media (max-width: 760px) {
+  .phone-guide-section .walk-stage [role=tabpanel] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+  .phone-guide-section .walk-copy { text-align: center; max-width: 46ch; font-size: 16px; }
+  .phone-guide-section .walk-stage .walk-shot {
+    width: min(70%, clamp(330px, 100svh - 420px, 580px) / 2.173);
+  }
+}
+
 /* Hide the captured workspace divider along the left edge. */
 :is(#reports, #web-zoom) img[data-shot^="tour-reports-"] {
   clip-path: inset(0 0 0 max(1px, .06%));
@@ -3403,6 +3441,7 @@ html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .dev
     text-align: center;
   }
   .walk-body::after { content: "Swipe to explore · Tap to enlarge"; }
+  .phone-guide-section .walk-body::after { content: "Tap to enlarge"; }
   #features .pairs::after { content: "Tap either screen to enlarge"; }
 }
 

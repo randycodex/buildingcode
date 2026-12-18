@@ -316,12 +316,12 @@
   };
 
   const comparisons = [
-    ["desktop", "project"],
-    ["zoning", "project"],
+    ["desktop", "context"],
+    ["zoning", "zoning"],
     ["search", "search"],
     ["chapter", "reader"],
     ["notes", "notes"],
-    ["assistant", "cited-answer"],
+    ["assistant", "question"],
   ];
   const modes = document.querySelectorAll(".device-modes button");
   const pair = document.querySelector(".devices");
@@ -395,7 +395,7 @@
   // Include the empty space inside each centered screen in the visible gap.
   // The expanded catalog floats in that gap and never changes the section positions.
   const boundaries = [
-    [el("ios"), el("phone-gallery"), el("library"), el("library").querySelector("h2")],
+    [el("ios-notes"), el("ios-notes").querySelector(".walk-stage"), el("library"), el("library").querySelector("h2")],
     [el("library"), catalogButton, el("regulations"), nextHeading],
     [el("regulations"), document.querySelector(".regulation-pair"), el("column-pricing"), el("plans").querySelector("h2")],
   ];
@@ -632,9 +632,7 @@
       const [web, phone] = comparisons[i];
       const files = [
         folder() + web + ".webp",
-        phone === "project"
-          ? "phone-dashboard.webp"
-          : "phone-" + phone + ".webp",
+        "phone-" + phone + ".webp",
       ];
       const key = appearance.path(files[0]);
       if (cache.has(key)) return cache.get(key);
@@ -646,8 +644,8 @@
           img.decoding = "async";
           img.dataset.shot = file;
           img.alt =
-            j && phone === "project"
-              ? "Project dashboard on iPhone"
+            j && phone === "context"
+              ? "Project context on iPhone"
               : modes[i].textContent + " on " + (j ? "iPhone" : "desktop");
           next.append(img);
           enableDeviceZoom(img);
