@@ -1814,7 +1814,7 @@ body#top > header.site-head {
   gap: clamp(4px, 1.2vw, 18px);
   margin-left: clamp(12px, 1.5vw, 24px);
 }
-.site-head nav :is(a, .web-trigger) {
+.site-head nav a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1825,8 +1825,7 @@ body#top > header.site-head {
   font-size: 15px;
   white-space: nowrap;
 }
-.site-head nav :is(a, .web-trigger):is(:hover, :focus-visible, [aria-current]),
-.web-trigger[aria-expanded=true], .web-menu:has([aria-current]) .web-trigger {
+.site-head nav a:is(:hover, :focus-visible, [aria-current]) {
   color: var(--accent);
   background: transparent;
 }
@@ -1848,7 +1847,7 @@ body#top > .footer {
   letter-spacing: -0.055em;
 }
 @media (max-width: 620px) {
-  .site-head nav :is(a, .web-trigger) {
+  .site-head nav a {
     padding-inline: 4px;
     font-size: clamp(12px, 3.25vw, 14px);
   }
@@ -1950,62 +1949,27 @@ body#top
   margin-left: auto;
 }
 .section-toggle { display: none; }
-@media (width > 760px) { .site-head nav { display: none; } }
-#section-links { display: flex; gap: clamp(0px, 1vw, 16px); }
-@media (max-width: 1320px) {
-  #section-links { gap: 0; }
-  .site-head nav :is(a, .web-trigger) { padding-inline: 8px; font-size: 14px; }
-}
-.web-menu { position: relative; border: 0; padding: 0; margin: 0; }
-.web-trigger { cursor: pointer; background: none; border: 0; }
-#web-links {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: -12px;
-  width: 215px;
-  padding: 8px;
-  border-radius: 18px;
-  background: var(--bg);
-  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
-  box-shadow: 0 12px 32px #0002;
-}
-@media (min-width: 761px) {
-  #section-links > a, #section-links .web-trigger {
-    border-radius: 999px;
-  }
-  #section-links > a:is(:hover, :focus-visible),
-  #section-links .web-trigger:is(:hover, :focus-visible) {
-    background-color: color-mix(in srgb, var(--accent) 13%, transparent);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    #section-links > a, #section-links .web-trigger {
-      transition: background-color .18s ease, color .18s ease;
-    }
-  }
-  #web-links::before {
-    content: "";
+
+@media (min-width: 1280px) {
+  .site-head nav {
     position: absolute;
-    inset: -8px 0 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
   }
-  .web-trigger[aria-expanded=false] + #web-links {
-    visibility: hidden;
-    opacity: 0;
-    transform: translateY(-6px);
-    pointer-events: none;
+  #section-links { display: flex; }
+  #section-links a {
+    border-radius: 999px;
+    padding-inline: clamp(6px, 2vw - 20px, 14px);
+    font-size: clamp(14px, 1vw, 15px);
+    transition: background-color .18s ease, color .18s ease;
+  }
+  #section-links a:is(:hover, :focus-visible, [aria-current]) {
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
   }
 }
-@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  #web-links { transition: opacity 180ms ease, transform 180ms ease-out, visibility 180ms; }
-}
-@media (max-width: 760px) {
-  .web-trigger[aria-expanded=false] + #web-links { display: none; }
-}
-#web-links a { justify-content: flex-start; padding-inline: 16px; }
-@media (max-width: 760px) {
+@media (width < 1280px) {
   html { --bar: 60px; }
-  #section-links .web-trigger { width: 100%; justify-content: space-between; padding-inline: 16px; font-size: 16px; }
-  #web-links { position: static; width: auto; padding: 0 0 0 12px; border: none; box-shadow: none; }
-  #section-links #web-links a { font-size: 14px; }
   .site-head nav { position: relative; margin-left: 12px; }
   .site-head .workspace-link { width: 128px; height: 34px; font-size: 13px; }
   .section-toggle {
@@ -2945,24 +2909,28 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
 .demo button { font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; text-align: inherit; }
 #project { padding-block: clamp(16px, 2.5svh, 32px); }
 #main #project .project-intro > p { max-width: 104ch; }
-.demo-lead {
-  margin: var(--description-gap) auto 0;
-  font-size: clamp(14px, 1.1cqw, 17px);
-  line-height: 1.45;
+#project .layouts { margin-top: var(--description-gap); }
+.layouts button[aria-pressed=true] {
+  background: transparent;
+  color: var(--on-primary);
+}
+.reader-tips {
+  display: grid;
   text-align: center;
-  text-wrap: balance;
-  color: var(--muted);
+  margin-block: var(--walk-gap);
 }
-.layouts {
+.reader-tips .walk-copy { grid-area: 1 / 1; }
+.reader-tips [inert] { visibility: hidden; }
+#project .reader-examples {
+  width: 100%;
+  margin: 0;
   display: flex;
-  padding: 5px;
-  border-radius: 40px;
-  background: var(--tint);
-  margin: clamp(14px, 2.2svh, 30px) auto;
-  font-size: clamp(14px, 1.15cqw, 17px);
+  align-items: center;
+  min-height: 0;
+  container-type: size;
 }
-.layouts button { padding: 12px 22px; border-radius: 32px; }
-.layouts [aria-pressed=true] { background: transparent; color: var(--on-primary); }
+.reader-examples .shot-window { width: min(100%, 100cqh * 1520 / 820); }
+#project [hidden] { display: none; }
 @font-face {
   font-family: "IBM Plex Sans";
   font-style: normal;
@@ -2970,11 +2938,13 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
   font-weight: 100 700;
   src: url("/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0") format("woff2");
 }
+.reader-frame, .reader-examples {
+  flex: 1 0 260px;
+  max-height: 850px;
+}
 .reader-frame {
   container-type: inline-size;
   width: 100%;
-  flex: 1 0 260px;
-  max-height: 850px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -3188,8 +3158,9 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   .demo { padding-block: 20px; }
   .walk-list, body#top #features .device-modes { background: color-mix(in srgb, var(--ink) 8%, transparent); gap: 0; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-radius: 24px; }
   .walk-list button, #features .device-modes button { min-height: 0; padding: 11px 2px; font-size: clamp(12px, 3.2vw, 15px); }
-  .layouts button { padding: 12px 2.3vw; text-align: center; }
-  .reader-frame { --rail: 30px; flex-basis: 300px; }
+  .layouts button { text-align: center; white-space: normal; }
+  .reader-frame { --rail: 30px; }
+  .reader-frame, .reader-examples { flex-basis: 300px; }
   .reader-chrome img { width: 190%; }
   .reader-chrome { aspect-ratio: 28; }
 

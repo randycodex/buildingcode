@@ -144,10 +144,20 @@
     const panes = [...demo.querySelectorAll("article")];
     const dividers = [...demo.querySelectorAll(".splitter")];
     const presets = [...document.querySelectorAll("#project .layouts button")];
+    const tips = document.querySelectorAll(".reader-tips p");
+    const examples = document.querySelector(".reader-examples");
+    const shots = [...examples.querySelectorAll(".shot-window")];
+    const layoutCount = presets.length - shots.length;
     const widths = [1, 1, 1];
     const folded = new Set();
     function render(active) {
-      alignSelection(presets[active]);
+      if (presets[active].getAttribute("aria-pressed") !== "true") {
+        alignSelection(presets[active]);
+        tips.forEach((tip, i) => { tip.inert = i !== active; });
+        demo.parentElement.hidden = active >= layoutCount;
+        examples.hidden = active < layoutCount;
+        shots.forEach((shot, i) => { shot.hidden = i + layoutCount !== active; });
+      }
       presets.forEach((button, i) => button.setAttribute("aria-pressed", i === active));
       panes.forEach((pane, i) => {
         const closed = folded.has(i);
@@ -165,6 +175,10 @@
     }
     presets.forEach((button, i) => {
       button.onclick = () => {
+        if (i >= layoutCount) {
+          render(i);
+          return;
+        }
         folded.clear();
         widths.splice(0, 3, ...(i === 1 ? [.68, .68, 1.64] : [1, 1, 1]));
         if (i === 2) { folded.add(0); folded.add(1); }
@@ -425,38 +439,7 @@
   const siteHeader = document.querySelector(".site-head");
   const navigation = [...siteHeader.querySelectorAll('nav a[href^="#"]')];
   const menu = siteHeader.querySelector(".section-toggle");
-  const webMenu = siteHeader.querySelector(".web-menu");
-  const hoverMenu = matchMedia("(min-width: 761px) and (any-hover: hover)");
-  const webTrigger = webMenu.querySelector(".web-trigger");
-  let leaveTimer;
-  let openedByHover = false;
-  function closeWebMenu() {
-    clearTimeout(leaveTimer);
-    openedByHover = false;
-    webTrigger.setAttribute("aria-expanded", "false");
-  }
-  webMenu.addEventListener("pointerenter", event => {
-    if (!hoverMenu.matches || event.pointerType !== "mouse") return;
-    clearTimeout(leaveTimer);
-    if (webTrigger.getAttribute("aria-expanded") === "false") {
-      openedByHover = true;
-      webTrigger.setAttribute("aria-expanded", "true");
-    }
-  });
-  webMenu.addEventListener("pointerleave", event => {
-    if (!hoverMenu.matches || event.pointerType !== "mouse") return;
-    leaveTimer = setTimeout(() => {
-      if (!webMenu.querySelector("a:focus") && !webTrigger.matches(":focus-visible")) closeWebMenu();
-    }, 140);
-  });
-  webTrigger.addEventListener("click", event => {
-    // A click that follows hover should leave the links available.
-    if (openedByHover && event.detail) openedByHover = false;
-    else if (webTrigger.getAttribute("aria-expanded") === "true") closeWebMenu();
-    else webTrigger.setAttribute("aria-expanded", "true");
-  });
   function closeMenu() {
-    closeWebMenu();
     menu.setAttribute("aria-expanded", "false");
   }
   menu.onclick = () => {
@@ -464,23 +447,19 @@
     else menu.setAttribute("aria-expanded", "true");
   };
   document.addEventListener("click", event => {
-    if (!menu.contains(event.target) && !webTrigger.contains(event.target)) closeMenu();
+    if (!menu.contains(event.target)) closeMenu();
   });
   document.addEventListener("focusin", event => {
-    if (!webMenu.contains(event.target)) closeWebMenu();
     if (!menu.parentElement.contains(event.target)) closeMenu();
   });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
-    if (webTrigger.getAttribute("aria-expanded") === "true") {
-      closeWebMenu();
-      webTrigger.focus();
-    } else if (menu.getAttribute("aria-expanded") === "true") {
+    if (menu.getAttribute("aria-expanded") === "true") {
       closeMenu();
       menu.focus();
     }
   });
-  matchMedia("(max-width: 760px)").addEventListener("change", closeMenu);
+  matchMedia("(width < 1280px)").addEventListener("change", closeMenu);
   const sections = navigation.map((link) => el(link.hash.slice(1)));
   const heroLink = document.querySelector(".lead .actions .go");
   const phoneEntry = matchMedia("(max-width:767px) and (pointer:coarse)");

@@ -109,10 +109,8 @@ try {
   assert.deepEqual(header.childNodes.filter(element => element.tagName), [wordmark, openWorkspaceLink, nav]);
   const links = nav.childNodes.find(e => e.attrs && attrs(e).id === "section-links");
   assert.deepEqual(links.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
-    ["#ios", "#library", "#plans"]);
-  const webLinks = elements.find(e => attrs(e).id === "web-links");
-  assert.deepEqual(webLinks.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
-    ["#film", "#features", "#project", "#assistant", "#reports"]);
+    ["#film", "#features", "#project", "#search", "#assistant", "#calculator", "#notes", "#reports",
+     "#ios", "#library", "#regulations", "#plans"]);
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
   assert.doesNotMatch(home, /homepage-columns|column-control|combined\.html|vertical\.html|localhost/);
@@ -135,7 +133,7 @@ try {
   assert.equal(questions.childNodes.filter(element => element.tagName === "details").length, 9);
   const overview = elements.find(element => attrs(element).id === "column-overview");
   assert.deepEqual(overview.childNodes.filter(element => element.tagName).map(element => attrs(element).id),
-    ["overview", "film", "features", "project", "assistant", "reports"]);
+    ["overview", "film", "features", "project", "search", "assistant", "calculator", "notes", "reports"]);
   assert.ok(!ids.includes("web-gallery") && !ids.includes("detail-gallery"));
   const gallery = elements.find(element => attrs(element).id === "phone-gallery");
   const track = gallery.childNodes.find(node => node.attrs && attrs(node).class === "highlight-slides");
@@ -143,7 +141,7 @@ try {
   const project = elements.find(element => attrs(element).id === "project");
   assert.ok(project.childNodes.some(node => node.attrs && attrs(node).class === "reader-frame"));
   assert.equal(elements.filter(element => attrs(element).class === "detail-link").length, 0);
-  for (const id of ["assistant", "reports"]) {
+  for (const id of ["search", "assistant", "calculator", "notes", "reports"]) {
     const guide = elements.find(element => attrs(element).id === id);
     const body = guide.childNodes.find(node => node.attrs && attrs(node).class === "walk-body");
     const [list, stage] = body.childNodes.filter(node => node.tagName);
