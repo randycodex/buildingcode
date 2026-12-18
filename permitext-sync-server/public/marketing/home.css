@@ -1950,7 +1950,21 @@ body#top
 }
 .section-toggle { display: none; }
 
-@media (min-width: 1280px) {
+.nav-group { position: relative; }
+.nav-group > button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--muted);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.nav-group > button[aria-expanded=false] + .nav-options { display: none; }
+.nav-group:has([aria-current]) > button,
+.nav-group > button:is(:hover, :focus-visible, [aria-expanded=true]) { color: var(--accent); }
+@media (min-width: 960px) {
   .site-head nav {
     position: absolute;
     left: 50%;
@@ -1958,17 +1972,29 @@ body#top
     margin: 0;
   }
   #section-links { display: flex; }
-  #section-links a {
-    border-radius: 999px;
-    padding-inline: clamp(6px, 2vw - 20px, 14px);
-    font-size: clamp(14px, 1vw, 15px);
-    transition: background-color .18s ease, color .18s ease;
+  #section-links > a, .nav-group > button { padding-inline: clamp(12px, 1.2vw, 22px); }
+  .nav-options {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    min-width: 100%;
+    max-height: calc(100dvh - var(--bar));
+    overflow: auto;
   }
-  #section-links a:is(:hover, :focus-visible, [aria-current]) {
-    background: color-mix(in srgb, var(--accent) 13%, transparent);
+  .site-head .nav-options a { min-height: 36px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-options { animation: reveal-links 180ms ease-out; }
+    @keyframes reveal-links {
+      from { opacity: 0; clip-path: inset(0 0 100%); }
+      to { opacity: 1; clip-path: inset(0); }
+    }
   }
 }
-@media (width < 1280px) {
+@media (width < 960px) {
+  .nav-group > button { width: 100%; justify-content: space-between; padding: 0 16px; font-size: 16px; }
+  .nav-options { padding-left: 14px; }
   html { --bar: 60px; }
   .site-head nav { position: relative; margin-left: 12px; }
   .site-head .workspace-link { width: 128px; height: 34px; font-size: 13px; }

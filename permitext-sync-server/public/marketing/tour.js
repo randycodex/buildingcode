@@ -439,7 +439,43 @@
   const siteHeader = document.querySelector(".site-head");
   const navigation = [...siteHeader.querySelectorAll('nav a[href^="#"]')];
   const menu = siteHeader.querySelector(".section-toggle");
+  const compactNav = matchMedia("(width < 960px)");
+  const groups = siteHeader.querySelectorAll(".nav-group");
+  let expanded;
+  function expandGroup(group) {
+    expanded?.firstElementChild.setAttribute("aria-expanded", "false");
+    expanded = group;
+    group?.firstElementChild.setAttribute("aria-expanded", "true");
+  }
+  for (const group of groups) {
+    const trigger = group.querySelector("button");
+    group.onpointerenter = event => {
+      if (compactNav.matches || event.pointerType !== "mouse" || expanded === group) return;
+      if (!expanded?.querySelector("a:focus")) expandGroup(group);
+    };
+    group.onpointerleave = event => {
+      if (!compactNav.matches && event.pointerType === "mouse" && expanded === group && !group.querySelector("a:focus")) {
+        expandGroup(null);
+      }
+    };
+    const firstLink = group.querySelector("a");
+    trigger.onclick = event => {
+      if (compactNav.matches || event.pointerType === "touch" || event.pointerType === "pen") {
+        expandGroup(expanded === group ? null : group);
+        location.hash = firstLink.hash;
+      } else {
+        firstLink.click();
+      }
+    };
+    trigger.onkeydown = event => {
+      if (event.key !== "ArrowDown") return;
+      event.preventDefault();
+      expandGroup(group);
+      firstLink.focus();
+    };
+  }
   function closeMenu() {
+    expandGroup(null);
     menu.setAttribute("aria-expanded", "false");
   }
   menu.onclick = () => {
@@ -447,19 +483,23 @@
     else menu.setAttribute("aria-expanded", "true");
   };
   document.addEventListener("click", event => {
-    if (!menu.contains(event.target)) closeMenu();
+    if (!menu.contains(event.target) && !event.target.closest(".nav-group > button")) closeMenu();
   });
   document.addEventListener("focusin", event => {
     if (!menu.parentElement.contains(event.target)) closeMenu();
+    else if (expanded && !expanded.contains(event.target)) expandGroup(null);
   });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
-    if (menu.getAttribute("aria-expanded") === "true") {
+    if (expanded) {
+      expanded.firstElementChild.focus();
+      expandGroup(null);
+    } else if (menu.getAttribute("aria-expanded") === "true") {
       closeMenu();
       menu.focus();
     }
   });
-  matchMedia("(width < 1280px)").addEventListener("change", closeMenu);
+  compactNav.addEventListener("change", closeMenu);
   const sections = navigation.map((link) => el(link.hash.slice(1)));
   const heroLink = document.querySelector(".lead .actions .go");
   const phoneEntry = matchMedia("(max-width:767px) and (pointer:coarse)");
@@ -496,9 +536,9 @@
     const boundary = siteHeader.offsetHeight + 32;
     const section = sections.findLast((item) => item.getBoundingClientRect().top <= boundary);
     for (const link of navigation) {
-      if (link.hash === "#" + section?.id)
+      if (link.hash === "#" + section?.id) {
         link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
+      } else link.removeAttribute("aria-current");
     }
   }
   function jumpToLegacyAnchor() {

@@ -108,7 +108,13 @@ try {
   const nav = header.childNodes.find(e => e.tagName === "nav");
   assert.deepEqual(header.childNodes.filter(element => element.tagName), [wordmark, openWorkspaceLink, nav]);
   const links = nav.childNodes.find(e => e.attrs && attrs(e).id === "section-links");
-  assert.deepEqual(links.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
+  const items = links.childNodes.filter(e => e.tagName);
+  assert.deepEqual(items.map(item => item.tagName === "a" ? item.childNodes[0].value :
+    item.childNodes.find(child => child.tagName === "button").childNodes[0].value),
+    ["Product", "Workspace", "iPhone", "Library", "Pricing"]);
+  const sectionLinks = items.flatMap(item => item.tagName === "a" ? [item] :
+    item.childNodes.find(child => child.tagName === "div").childNodes.filter(child => child.tagName === "a"));
+  assert.deepEqual(sectionLinks.map(link => attrs(link).href),
     ["#film", "#features", "#project", "#search", "#assistant", "#calculator", "#notes", "#reports",
      "#ios", "#library", "#regulations", "#plans"]);
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);

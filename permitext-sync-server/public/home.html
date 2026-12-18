@@ -34,17 +34,32 @@
  <nav aria-label="Page sections">
   <button class="section-toggle" aria-expanded="false" aria-controls="section-links">Menu</button>
   <div id="section-links">
-    <a href="#film">Product tour</a>
-    <a href="#features">Devices</a>
-    <a href="#project">Reader</a>
-    <a href="#search">Search</a>
-    <a href="#assistant">Assistant</a>
-    <a href="#calculator">Calculator</a>
-    <a href="#notes">Notes</a>
-    <a href="#reports">Report</a>
+    <div class="nav-group">
+      <button aria-expanded="false" aria-controls="film-links">Product</button>
+      <div id="film-links" class="nav-options">
+        <a href="#film">Product tour</a>
+        <a href="#features">Devices</a>
+      </div>
+    </div>
+    <div class="nav-group">
+      <button aria-expanded="false" aria-controls="project-links">Workspace</button>
+      <div id="project-links" class="nav-options">
+        <a href="#project">Reader</a>
+        <a href="#search">Search</a>
+        <a href="#assistant">Assistant</a>
+        <a href="#calculator">Calculator</a>
+        <a href="#notes">Notes</a>
+        <a href="#reports">Report</a>
+      </div>
+    </div>
     <a href="#ios">iPhone</a>
-    <a href="#library">Library</a>
-    <a href="#regulations">Regulations</a>
+    <div class="nav-group">
+      <button aria-expanded="false" aria-controls="library-links">Library</button>
+      <div id="library-links" class="nav-options">
+        <a href="#library">Code library</a>
+        <a href="#regulations">Regulations</a>
+      </div>
+    </div>
     <a href="#plans">Pricing</a>
   </div>
  </nav>
