@@ -304,10 +304,10 @@ vm.runInContext(actual('singleExpandedDividerEdge'), context);
 state.collapsedPaneIDs = ['collapsed'];
 assert.equal(context.singleExpandedDividerEdge('reader', 'collapsed').side, 'right');
 assert.equal(context.singleExpandedDividerEdge('collapsed', 'reader'), null);
-assert.equal(context.singleExpandedDividerEdge('reader', 'other-reader').side, 'right');
+assert.equal(context.singleExpandedDividerEdge('reader', 'other-reader'), null);
 assert.equal(context.singleExpandedDividerEdge('collapsed', ''), null);
 assert.equal(context.singleExpandedDividerEdge('', 'reader').side, 'left');
-console.log('Research dividers resize the column immediately to their left, with a separate left-edge handle.');
+console.log('Research dividers share width between open neighbors and resize single exposed edges independently.');
 
 // Unique project columns are stripped from both active and stored groups.
 orderState.columnGroups = normalizeColumnGroups([{ id: 'mixed', name: 'Research pack', paneIDs: ['reader:one', savedID, notebookID, reportID], columns: { [savedID]: { kind: 'utility' } }, collapsed: true }]);
@@ -414,7 +414,7 @@ const retainedEditor={value:'Unsent live question',scrollTop:321};
 let menuReader=false;
 const menuPanel={dataset:{paneId:'reader:one'},editor:retainedEditor,
   getBoundingClientRect:anchor.getBoundingClientRect,
-  querySelector:selector=>selector==='.reader-trust'?null:selector.includes('pane-collapsed-tab')?menuRail:anchor,
+  querySelector:selector=>selector==='.reader-trust'||selector.includes('data-collapse-title-bound')?null:selector.includes('pane-collapsed-tab')?menuRail:anchor,
   classList:{contains:name=>menuReader&&name==='reader-panel'}};
 const peerPanel={dataset:{paneId:'reader:two'}};
 let menuOrder=['reader:one','reader:two'], menuPro=false;
@@ -461,7 +461,7 @@ assert(menuItems().some(item => item.textContent === 'Unpin'), 'Research retains
 menuState.pinnedPaneID='';
 menuContext.openColumnGroupMenu(menuPanel,anchor);
 assert.equal(menu.attrs['aria-label'],'Column options');assert.equal(anchor.attrs['aria-expanded'],'true');
-assert.deepEqual(menuItems().map(x=>x.textContent),['Expand','Collapse','Pin','Move Left','Move Right']);
+assert.deepEqual(menuItems().map(x=>x.textContent),['Widen column','Collapse','Pin','Move Left','Move Right']);
 assert.equal(menuItems()[3].disabled,true);assert.equal(menuItems()[4].disabled,false);
 assert.equal(focused,menuItems()[0]);
 menuItems()[2].focus();
@@ -482,17 +482,17 @@ menuContext.openColumnGroupMenu(menuPanel,anchor);assert.equal(menuItems()[0].te
 menuContext.currentColumnWorkflowView=()=> 'notebook';
 menuPanel.dataset.paneId='utility:saved:one'; menuContext.openColumnGroupMenu(menuPanel,anchor);
 assert(!menu.children.some(item=>item.textContent==='Collapse'), 'Notebook Evidence menus do not offer collapse.');
-assert(menu.children.some(item=>item.textContent==='Expand'), 'Notebook Evidence retains the shared expansion control.');
+assert(menu.children.some(item=>item.textContent==='Widen column'), 'Notebook Evidence retains the shared expansion control.');
 menuReader=true;
 menuPanel.dataset.paneId='reader:one';
 menuPanel.dataset.readerId='one';
 menuState.readers=[{id:'one',tabs:[{id:'first'},{id:'second'}]}];
 menuContext.openColumnGroupMenu(menuPanel,anchor);
-assert.deepEqual(menuItems().map(item=>item.textContent), ['Expand','Move Left','Move Right'],
+assert.deepEqual(menuItems().map(item=>item.textContent), ['Widen column','Move Left','Move Right'],
   'Notebook Reader column actions exclude collapse and tab actions.');
 menuContext.currentColumnWorkflowView=()=> 'research';
 menuContext.openColumnGroupMenu(menuPanel,anchor);
-assert.deepEqual(menuItems().map(item=>item.textContent), ['Expand','Collapse','Pin','Move Left','Move Right'],
+assert.deepEqual(menuItems().map(item=>item.textContent), ['Widen column','Collapse','Pin','Move Left','Move Right'],
   'Research Reader column actions exclude tab actions even with multiple code tabs.');
 menuReader=false;
 // Named-group focus restoration selects the first visible member, never hidden siblings.

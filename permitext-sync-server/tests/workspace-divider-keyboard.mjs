@@ -31,17 +31,17 @@ vm.runInContext(['sourceResultReaderOwner','minimumPaneWidthForID','maximumPaneW
 const divider=context.createDivider('left','right');
 function press(handle,key,shiftKey=false){let prevented=false;handle.handlers.keydown({key,shiftKey,preventDefault(){prevented=true;}});return prevented;}
 function widths(){return [...panes.values()].map(p=>p.width);}
-panes.get('left').width=680;
+panes.get('left').width=680;panes.get('right').width=680;
 press(divider,'ArrowRight',true);assert.deepEqual(widths(),[760,600]);
-press(divider,'ArrowLeft');assert.deepEqual(widths(),[736,600]);
-assert.equal(divider.attrs['aria-valuenow'],'736');
-assert.equal(divider.attrs['aria-valuetext'],'Column width 736 pixels');
-assert.equal(divider.attrs['aria-valuemax'],undefined);
+press(divider,'ArrowLeft');assert.deepEqual(widths(),[736,624]);
+assert.equal(divider.attrs['aria-valuenow'],'54');
+assert.equal(divider.attrs['aria-valuetext'],'Left column 736 pixels; right column 624 pixels');
+assert.equal(divider.attrs['aria-valuemax'],'100');
 assert.equal(expansionRestores,2);assert.equal(saves,2);assert.equal(layouts,2);
 track.scrollLeft=40;press(divider,'ArrowLeft',true);press(divider,'ArrowLeft',true);
-assert.deepEqual(widths(),[600,600]);assert.equal(track.scrollLeft,40);
+assert.deepEqual(widths(),[600,760]);assert.equal(track.scrollLeft,40);
 assert.equal(press(divider,'Escape'),false);
-collapsed.add('right');press(divider,'ArrowRight');assert.deepEqual(widths(),[624,600]);
+collapsed.add('right');press(divider,'ArrowRight');assert.deepEqual(widths(),[624,760]);
 collapsed.add('left');divider.handlers.focus();assert.equal(divider.tabIndex,-1);
 assert.equal(press(divider,'ArrowRight'),false);
 collapsed.clear();
@@ -49,26 +49,27 @@ collapsed.clear();
 panes.set('other',{dataset:{paneId:'other'},width:800,getBoundingClientRect(){return {width:this.width};}});
 panes.get('left').width=800;panes.get('right').width=800;
 state.paneWeights={left:600,right:600,other:600};press(divider,'ArrowRight',true);
-assert.deepEqual(widths(),[880,800,800]);
-assert.deepEqual(state.paneWeights,{left:880,right:800,other:800});
+assert.deepEqual(widths(),[880,720,800]);
+assert.deepEqual(state.paneWeights,{left:880,right:720,other:800});
 panes.set('hidden',{dataset:{paneId:'hidden'},width:0,getBoundingClientRect(){return {width:0};}});
 state.paneWeights.hidden=950;press(divider,'ArrowLeft');assert.equal(state.paneWeights.hidden,950);
 for(const id of ['reader:one','utility:analysis:one','utility:search:one','utility:saved:one','project:notebook:one','utility:calculator']) {
+ panes.get('right').width=800;
  const minimum=context.minimumPaneWidthForID(id);
  panes.set(id,{dataset:{paneId:id},width:minimum+500,getBoundingClientRect(){return {width:this.width};}});
- const before=[...panes].filter(([key])=>key!==id).map(([key,p])=>[key,p.width]);
+ const before=[...panes].filter(([key])=>key!==id && key!=="right").map(([key,p])=>[key,p.width]);
  const handle=context.createDivider(id,'right');press(handle,'ArrowRight',true);
  assert.equal(panes.get(id).width,minimum+580,`${id} grows without a maximum`);
  press(handle,'ArrowLeft',true);context.resizeAdjacentPanesBy(id,'right',-10000,handle);
  assert.equal(panes.get(id).width,minimum);
- assert.deepEqual([...panes].filter(([key])=>key!==id).map(([key,p])=>[key,p.width]),before,`${id} never resizes any neighbor`);
+ assert.deepEqual([...panes].filter(([key])=>key!==id && key!=="right").map(([key,p])=>[key,p.width]),before,`${id} preserves unrelated columns`);
  assert.equal(state.paneWeights[id],minimum,'The selected pixel width is persisted');
 }
 // Expansion must restore actual widths before the next resize.
 restoreWidths=()=>{panes.get('left').width=680;panes.get('right').width=640;restoreWidths=null;};
 context.resizeAdjacentPanesBy('left','right',24,divider);
-assert.deepEqual([panes.get('left').width,panes.get('right').width],[704,640]);
-console.log('Single-column keyboard resizing passed: all pane types, no neighbor changes, minimums, stored widths, collapsed columns and restored expansion.');
+assert.deepEqual([panes.get('left').width,panes.get('right').width],[704,616]);
+console.log('Shared keyboard resizing passed: all pane types, fixed pair width, minimums, stored widths, collapsed columns and restored expansion.');
 
 const resultDivider=context.createDivider('left','right');
 resultDivider.classList.add('source-result-divider');

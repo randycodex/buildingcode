@@ -116,7 +116,7 @@ assert.deepEqual(pair.widths(), [1200, 1200]); assert.equal(pair.saves, 0);
 assert.equal(pair.track.dataset.researchColumnSizing, 'fit');
 pair.context.startPaneResize(pair.event(1201), 'utility:search:one', 'reader:one');
 pair.move(1261); pair.frame(); pair.finish(1261);
-assert.deepEqual(pair.widths(), [1260, 1200], 'Dragging changes only the preceding fitted pane');
+assert.deepEqual(pair.widths(), [1260, 1140], 'Dragging transfers width from Reader to Search');
 assert.equal(pair.saves, 1); assert.equal(pair.handlers.size, 0);
 pair.panes.push(pair.makePane('reader:two'), pair.makePane('reader:three'));
 pair.context.syncResearchColumnLayout();
@@ -129,58 +129,35 @@ const assistantPair = fixture(['utility:analysis:one', 'reader:one']);
 assistantPair.context.assistantHistoryWidth = 320;
 assistantPair.context.startPaneResize(assistantPair.event(1201), 'utility:analysis:one', 'reader:one');
 assistantPair.move(1401); assistantPair.frame(); assistantPair.finish(1401);
-assert.deepEqual(assistantPair.widths(), [1400,1200], 'Assistant expands while its neighbor keeps its width');
+assert.deepEqual(assistantPair.widths(), [1400,1000], 'Assistant expands while the right edge stays fixed');
 assert.equal(assistantPair.state.researchColumnWidthsManual, true);
 delete assistantPair.track._researchColumnLayout;
 assistantPair.context.syncResearchColumnLayout();
-assert.deepEqual(assistantPair.widths(), [1400,1200], 'The resized Assistant survives a fresh layout instance');
+assert.deepEqual(assistantPair.widths(), [1400,1000], 'The resized Assistant survives a fresh layout instance');
 assistantPair.context.syncResearchColumnLayout({reset:true});
 assert.deepEqual(assistantPair.widths(), [1200,1200], 'Reset returns Assistant to an equal split');
 
-const unlimited = fixture(['reader:one', 'reader:two']);
-unlimited.context.startPaneResize(unlimited.event(1201), 'reader:one', 'reader:two');
-unlimited.move(1801); unlimited.frame(); unlimited.finish(1801);
-assert.deepEqual(unlimited.widths(), [1800,1200], 'Reader resizing is not capped by the fitted layout maximum');
-assert.equal(unlimited.context.maximumPaneWidthForID('reader:one'), Infinity);
+const fixedPair = fixture(['utility:search:one', 'reader:one']);
+assert.equal(fixedPair.context.singleExpandedDividerEdge('utility:search:one', 'reader:one'), null);
+fixedPair.context.startPaneResize(fixedPair.event(1201), 'utility:search:one', 'reader:one');
+for (const [x, expected] of [[971, [970,1430]], [1, [600,1800]], [2400, [1770,630]]]) {
+  fixedPair.move(x); fixedPair.frame();
+  assert.deepEqual(fixedPair.widths(), expected);
+  assert.equal(fixedPair.track.scrollLeft, 0);
+}
+fixedPair.finish(2400);
+assert.deepEqual(fixedPair.widths(), [1770,630]);
+assert.equal(fixedPair.saves, 1);
 
-// Shared dividers must not impose the old combined-width cap. This is the
-// common four-Reader layout where every neighboring column starts at 630px.
 const minimumPair = fixture(['reader:one', 'reader:two', 'reader:three', 'reader:four'], 2405);
 minimumPair.context.startPaneResize(minimumPair.event(601), 'reader:one', 'reader:two');
-minimumPair.move(1801); minimumPair.frame();
-assert.deepEqual(minimumPair.widths(), [1830, 630, 630, 630], 'The Reader follows the drag even when its neighbor cannot shrink');
-minimumPair.finish(1801);
-assert.deepEqual(minimumPair.widths(), [1830, 630, 630, 630], 'The wider Reader survives release and layout synchronization');
-assert.equal(minimumPair.state.paneWeights['reader:one'], 1830);
-assert.equal(minimumPair.saves, 1);
-minimumPair.context.startPaneResize(minimumPair.event(1801), 'reader:one', 'reader:two');
-minimumPair.move(-199); minimumPair.frame(); minimumPair.finish(-199);
-assert.deepEqual(minimumPair.widths(), [630, 630, 630, 630], 'Dragging left stops at the left Reader minimum without growing its neighbor');
-
-for (const direction of ['right']) {
-  const heldPair = fixture(['reader:one', 'reader:two', 'reader:three', 'reader:four'], 1605);
-  const targetX = direction === 'right' ? 1604 : 1;
-  const growingIndex = direction === 'right' ? 0 : 1;
-  heldPair.context.startPaneResize(heldPair.event(601), 'reader:one', 'reader:two');
-  heldPair.move(targetX); heldPair.frame(16);
-  const firstWidth = heldPair.widths()[growingIndex];
-  for (const time of [32, 48, 64, 80, 96]) heldPair.frame(time);
-  assert(heldPair.widths()[growingIndex] > firstWidth, 'Holding a shared Reader divider at either screen edge keeps expanding it');
-  assert.equal(heldPair.track.scrollLeft, 0, 'Widening the Reader does not pan the workspace');
-  assert.equal(heldPair.widths()[1 - growingIndex], 630, 'The neighboring Reader retains its minimum');
-  assert.deepEqual(heldPair.widths().slice(2), [630, 630], 'Unrelated Readers retain their widths during edge growth');
-  const beforeRelease = heldPair.widths();
-  const scrollBeforeRelease = heldPair.track.scrollLeft;
-  heldPair.finish(targetX);
-  assert.deepEqual(heldPair.widths(), beforeRelease, 'Release retains the accumulated edge expansion');
-  assert.equal(heldPair.track.scrollLeft, scrollBeforeRelease);
-  assert.equal(heldPair.frames.size, 0); assert.equal(heldPair.handlers.size, 0);
-}
+minimumPair.move(1801); minimumPair.frame(); minimumPair.finish(1801);
+assert.deepEqual(minimumPair.widths(), [630,630,630,630], 'Neither column can give up space at minimum width');
 
 const unrelated = fixture(['reader:one', 'reader:two', 'reader:three'], 2404);
 unrelated.context.startPaneResize(unrelated.event(801), 'reader:one', 'reader:two');
 unrelated.move(861); unrelated.frame(); unrelated.finish(861, 'pointercancel');
-assert.deepEqual(unrelated.widths(), [860, 800, 800], 'Resizing a pair preserves the third column');
+assert.deepEqual(unrelated.widths(), [860, 740, 800], 'Resizing a pair preserves the third column');
 assert.equal(unrelated.handlers.size, 0); assert.equal(unrelated.frames.size, 0);
 unrelated.context.startPaneResize(unrelated.event(801, 2), 'reader:one', 'reader:two');
 assert.equal(unrelated.handlers.size, 0, 'Secondary clicks cannot start a drag');

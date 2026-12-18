@@ -21,28 +21,26 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Per Codes, an NYC building code research workspace">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/marketing/home.css?v=20261216-hover2">
+<link rel="stylesheet" href="/marketing/home.css?v=20261217-story">
 <script src="/marketing/home.js?v=20261213-scroll" defer></script>
-<script src="/marketing/tour.js?v=20261216-hover2" defer></script>
+<script src="/marketing/tour.js?v=20261217-story" defer></script>
 <script src="/web/analytics.js?v=20261208-privacy-analytics-v2" type="module"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
  <a class="brand" href="#top"><img src="/marketing/wordmark.svg" width="126" height="42" alt="Per Codes"></a>
- <a class="workspace-link" href="/workspace" inert>Open workspace</a>
+ <a class="workspace-link" href="/workspace">Open workspace</a>
  <nav aria-label="Page sections">
   <button class="section-toggle" aria-expanded="false" aria-controls="section-links">Menu</button>
   <div id="section-links">
     <div class="web-menu">
       <button class="web-trigger" aria-expanded="false" aria-controls="web-links">Web</button>
       <div id="web-links">
-        <a href="#project">Overview</a>
+        <a href="#film">Product tour</a>
         <a href="#features">Devices</a>
-        <a href="#how">Workspace</a>
-        <a href="#columns">Interactive columns</a>
+        <a href="#project">Workspace</a>
         <a href="#assistant">Assistant</a>
-        <a href="#close-ups">Workspace details</a>
         <a href="#reports">Reports</a>
       </div>
     </div>
@@ -57,100 +55,58 @@
 <div class="lead" id="overview">
  <div class="copy">
  <h1 aria-label="NYC codes, in context.">NYC codes,<br><span class="roller" aria-hidden="true"><span id="line">in context.</span></span></h1>
- <div class="message">Search NYC codes and zoning on the web and on iPhone.</div>
+ <div class="message">Search NYC codes and zoning, verify citations and take your research from desk to site.</div>
  <div class="actions"><a class="go" href="/workspace">Start for free</a>
 </div>
  </div>
 </div>
-<section id="project" aria-labelledby="project-heading">
-  <div class="project-intro">
-    <h2 id="project-heading">The code is the same.<br>Every project is different.</h2>
-    <p>What changes when a room designed for seated events becomes a standing reception space? In Per Codes, you can keep the floor area, building use and zoning district in view as you search NYC codes and compare provisions side by side.</p>
-    <p>Ask the Assistant how the new layout affects occupant load and exit requirements. Open the provisions it cites to check your calculations, then save key passages alongside your drawing references. For design review, share a PDF that shows your team what changed and which questions remain open.</p>
+<section id="film" aria-label="Per Codes product tour">
+  <div class="film-player">
+    <video muted playsinline preload="none" aria-label="Per Codes on the web and iPhone" aria-describedby="film-description">
+      <source media="(prefers-color-scheme: light) and (max-aspect-ratio: 4/5)" src="/marketing/tour-portrait-light.mp4" type="video/mp4">
+      <source media="(prefers-color-scheme: light)" src="/marketing/tour-4k-light.mp4" type="video/mp4">
+      <source media="(max-aspect-ratio: 4/5)" src="/marketing/tour-portrait.mp4" type="video/mp4">
+      <source src="/marketing/tour-4k.mp4" type="video/mp4">
+    </video>
+    <p id="film-description" class="film-description">A silent 45-second tour. Review project facts, compare code provisions and follow a sample Assistant conversation about a shared lobby. Check three citations, calculate the studio occupant load and review site notes and a report outline. On iPhone, check pinned facts and find a provision in Reader.</p>
+    <div class="film-controls">
+      <button type="button" aria-label="Play film" class="film-toggle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4L20 12L6 20Z"/></svg>
+      </button>
+      <input type="range" min="0" max="45" step="0.1" value="0" aria-label="Film position in seconds">
+      <span>0:45</span>
+      <button type="button" aria-label="Enter fullscreen" class="film-full">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+      </button>
+    </div>
   </div>
-  <button type="button" class="project-preview" aria-haspopup="dialog" aria-label="Enlarge three-column workspace">
-    <img data-shot="3104/reader.webp" width="1940" height="1050" alt="Fire Code, Plumbing Code and Building Code open side by side in Reader">
-  </button>
 </section>
 <section id="features" class="continuity" aria-labelledby="across">
- <h2 id="across">One project, two screens.</h2>
- <p id="device-note">Start at your desk. Pick up on site. Your research stays with you.</p>
+ <div>
+  <h2 id="across"><span>One project,</span> two screens.</h2>
+  <p>Start at your desk. Pick up on site. Your research stays with you.</p>
+ </div>
+ <div class="device-modes" role="group" aria-label="Compare desktop and iPhone">
+ <button aria-pressed="true">Context</button><button aria-pressed="false">Zoning</button><button aria-pressed="false">Search</button><button aria-pressed="false">Reader</button><button aria-pressed="false">Notes</button><button aria-pressed="false">Assistant</button>
+ </div>
+  <p id="device-note" class="walk-copy" aria-live="polite" aria-atomic="true">
+    <span>Set the scope of work on the web. Check the project details on iPhone before your site visit.</span>
+    <span aria-hidden="true">Look up the property at your desk. Confirm the zoning district, block and lot on site.</span>
+    <span aria-hidden="true">Search by keyword on the web. Use the section number to find the same provision on iPhone.</span>
+    <span aria-hidden="true">Read the full chapter at your desk. Revisit the relevant section on iPhone as you walk the site.</span>
+    <span aria-hidden="true">Save a code passage on the web. Add a field measurement to the same note on iPhone.</span>
+    <span aria-hidden="true">Start a conversation at your desk. Ask a follow-up on iPhone and check the cited provisions.</span>
+  </p>
  <div class="pairs">
 <div class="devices"><img id="desktop-view" data-shot="1164/desktop.webp" loading="lazy" alt="Project context on the web"><img id="phone-view" data-shot="phone-dashboard.webp" loading="lazy" alt="Project dashboard on iPhone">
 </div>
 </div>
- <div class="device-modes" role="group" aria-label="Compare desktop and iPhone">
- <button aria-pressed="true">Context</button><button aria-pressed="false">Zoning</button><button aria-pressed="false">Search</button><button aria-pressed="false">Reader</button><button aria-pressed="false">Notes</button><button aria-pressed="false">Assistant</button>
- </div>
 </section>
-<section id="how" aria-labelledby="tour">
-<h2 id="tour">Per Codes on the web</h2>
-<div id="web-gallery" role="region" aria-label="Web highlights" aria-roledescription="carousel">
-  <div class="highlight-slides" tabindex="0" aria-label="Web screenshots">
-    <figure>
-      <figcaption>
-        <span>Context</span>Start with the project.
-        <p>Describe the existing building, the proposed work and the current design phase. Add the drawings you’re reviewing and the questions you need to resolve so the Assistant can use those details when you ask about the code. If a room will host both seated talks and standing receptions, describe each layout and note which exits the two layouts share. You can then ask the Assistant what to review when the seating comes out.</p>
-      </figcaption>
-      <button type="button" class="web-shot" aria-haspopup="dialog" aria-label="Enlarge Context screenshot">
-        <img data-shot="1164/desktop.webp" alt="Context workspace" loading="lazy">
-      </button>
-    </figure>
-    <figure>
-      <figcaption>
-        <span>Zoning</span>Get to know the site.
-        <p>Look up the property by address and review its block, lot and zoning district alongside the Zoning Resolution. Keep the lot area and building height in view as you read the rules for the district. For a site that spans two districts, open the provisions for each district side by side. Compare how each defines the permitted uses and note where the district boundary falls on the site plan.</p>
-      </figcaption>
-      <button type="button" class="web-shot" aria-haspopup="dialog" aria-label="Enlarge Zoning screenshot">
-        <img data-shot="1164/zoning.webp" alt="Zoning workspace" loading="lazy">
-      </button>
-    </figure>
-    <figure>
-      <figcaption>
-        <span>Search</span>Find a provision across editions.
-        <p>Search by section number when you have a citation, or try a phrase like “exit access” when you’re exploring a topic. Open a match beside the results to compare wording across code books and editions. When a drawing cites an older edition, start with the section number. Then search for a distinctive phrase from the passage to find related language in another edition, even if the numbering has changed.</p>
-      </figcaption>
-      <button type="button" class="web-shot" aria-haspopup="dialog" aria-label="Enlarge Search screenshot">
-        <img data-shot="1164/search.webp" alt="Search workspace" loading="lazy">
-      </button>
-    </figure>
-    <figure>
-      <figcaption>
-        <span>Reader</span>Compare codes side by side.
-        <p>Open the Building Code in one column and the Fire Code in another to compare provisions on the same topic. Select a defined term to read its meaning in place, or collapse a column to give a chapter more room. As you trace an exit route, keep the section on doorways open in one column. Use another to follow references to corridors and stairs, then return to the doorway text to review its exceptions.</p>
-      </figcaption>
-      <button type="button" class="web-shot" aria-haspopup="dialog" aria-label="Enlarge Reader screenshot">
-        <img data-shot="1164/reader.webp" alt="Reader workspace" loading="lazy">
-      </button>
-    </figure>
-    <figure>
-      <figcaption>
-        <span>Calculator</span>Calculate occupant load.
-        <p>Enter the floor area and choose how people will use the space. Check whether the calculation uses net or gross area, then review the factor and footnotes in the code table before saving the result to your notes. Run the calculation once for a seated layout and again for a standing reception. Save both results with descriptive names so the team can see which assumptions produced each number.</p>
-      </figcaption>
-      <button type="button" class="web-shot" aria-haspopup="dialog" aria-label="Enlarge Calculator screenshot">
-        <img data-shot="1164/calculator.webp" alt="Calculator workspace" loading="lazy">
-      </button>
-    </figure>
-    <figure>
-      <figcaption>
-        <span>Notes</span>Connect the drawings to the code.
-        <p>Save a passage with its citation, then add the drawing number and what you observed on site. For a doorway review, keep the measured opening, the door schedule and the relevant code language together. If the field measurement differs from the schedule, record both values and flag the discrepancy. At the next review, reopen the cited section and check it against the revised door detail.</p>
-      </figcaption>
-      <button type="button" class="web-shot" aria-haspopup="dialog" aria-label="Enlarge Notes screenshot">
-        <img data-shot="1164/notes.webp" alt="Notes workspace" loading="lazy">
-      </button>
-    </figure>
+<section class="demo" id="project" aria-labelledby="project-heading">
+  <div class="project-intro">
+    <h2 id="project-heading"><span>The code is the same.</span><br>Every project is different.</h2>
+    <p>What changes when a seated event becomes a standing reception? Keep the room’s floor area and use in view while you compare NYC codes side by side. Open a definition without losing your place, then save the passage with its citation.</p>
   </div>
-  <div class="highlight-controls">
-    <button type="button" aria-label="Previous web screenshot" disabled></button>
-    <button type="button" aria-label="Next web screenshot"></button>
-  </div>
-</div>
-</section>
-<section class="demo" id="columns" aria-labelledby="columns-title">
-  <h2 id="columns-title">Make room for the way you work.</h2>
-  <p class="demo-lead">Drag a divider to resize two columns. Select a code title to collapse it, then select its tab to bring it back.</p>
   <div class="layouts" role="group" aria-label="Reader layouts">
     <button aria-pressed="true">Side by side</button><button aria-pressed="false">Adjust widths</button><button aria-pressed="false">Collapse columns</button>
   </div>
@@ -219,152 +175,115 @@
       </article>
     </div>
   </div>
+  <p class="demo-lead">Drag a divider to resize the columns. Select a code title to collapse it and its tab to reopen it.</p>
 </section>
 <section class="demo walkthrough" id="assistant" aria-labelledby="assistant-title">
-  <h2 id="assistant-title">Ask the question. <span>See the source.</span></h2>
+  <h2 id="assistant-title"><span>Ask the question.</span> See the source.</h2>
+  <p>See how a change to a floor plan can raise new questions about the exit route.</p>
   <div class="walk-body">
-    <div class="walk-list">
-      <div class="walk-step">
-        <h3><button aria-expanded="true" aria-controls="assistant-1"><span>01</span>Start with project facts</button></h3>
-        <div id="assistant-1" class="walk-copy"><div><p>Turn on <b>Project context and facts</b> to let the Assistant use saved details such as building use, floor area and the scope of work. Check those details first. A building’s total floor area and the area of a single room answer different questions.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="assistant-2"><span>02</span>Ask a specific question</button></h3>
-        <div id="assistant-2" class="walk-copy" inert><div><p>Describe what you’re deciding and what might change. For example, ask whether a room used for exhibitions can keep the same exit layout for a standing reception. Follow up in the same conversation to compare the two uses.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="assistant-3"><span>03</span>Bring in a passage</button></h3>
-        <div id="assistant-3" class="walk-copy" inert><div><p>Select text in Reader and choose <b>Add to Assistant</b>. Ask how that wording applies to the plan. The Assistant can use your selection as a starting point and look for related provisions, definitions and exceptions in the code library.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="assistant-4"><span>04</span>Follow the reasoning</button></h3>
-        <div id="assistant-4" class="walk-copy" inert><div><p>The Assistant matches the proposed use to a row in the code table, then uses the floor area and the factor from that row to calculate an occupant load. It can compare the result with the exit provisions. If a fact is missing, ask which assumptions the answer depends on before drawing a conclusion.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="assistant-5"><span>05</span>Check the citations</button></h3>
-        <div id="assistant-5" class="walk-copy" inert><div><p>Match the numbered references in the answer to <b>Sources used</b>. Expand a source to see the edition, section and supporting passage. Choose <b>Open in Reader</b> to check nearby definitions, exceptions and cross-references before relying on the conclusion.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="assistant-6"><span>06</span>Save the answer</button></h3>
-        <div id="assistant-6" class="walk-copy" inert><div><p>Choose <b>Add answer and source</b> to insert the formatted response and a source link into a new or existing note. Add the drawing number and any assumptions you still need to confirm on site.</p></div></div>
-      </div>
+    <div class="walk-list" role="tablist" aria-labelledby="assistant-title">
+      <button role="tab" id="assistant-1-tab" aria-controls="assistant-1" aria-selected="true">Project facts</button>
+      <button role="tab" id="assistant-2-tab" aria-controls="assistant-2" aria-selected="false" tabindex="-1">Question</button>
+      <button role="tab" id="assistant-3-tab" aria-controls="assistant-3" aria-selected="false" tabindex="-1">Passage</button>
+      <button role="tab" id="assistant-4-tab" aria-controls="assistant-4" aria-selected="false" tabindex="-1">Reasoning</button>
+      <button role="tab" id="assistant-5-tab" aria-controls="assistant-5" aria-selected="false" tabindex="-1">Citations</button>
+      <button role="tab" id="assistant-6-tab" aria-controls="assistant-6" aria-selected="false" tabindex="-1">Save answer</button>
     </div>
     <div class="walk-stage">
-      <button class="walk-shot" data-focus="context" aria-haspopup="dialog" aria-label="Enlarge · Start with project facts"><img data-shot="cedar-context.webp" alt="Project context, site details and drawing references" loading="lazy"></button>
-      <button class="walk-shot" data-focus="" aria-haspopup="dialog" aria-label="Enlarge · Ask a specific question" inert><img data-shot="3104/assistant.webp" alt="Conversation comparing exhibition and reception layouts" loading="lazy"></button>
-      <button class="walk-shot" data-focus="" aria-haspopup="dialog" aria-label="Enlarge · Bring in a passage" inert><img data-shot="detail-selection.webp" alt="Reader selection menu with Add to Assistant" loading="lazy"></button>
-      <button class="walk-shot" data-focus="answer" aria-haspopup="dialog" aria-label="Enlarge · Follow the reasoning" inert><img data-shot="3104/assistant.webp" alt="Occupant load calculations for two uses with numbered citations" loading="lazy"></button>
-      <button class="walk-shot" data-focus="" aria-haspopup="dialog" aria-label="Enlarge · Check the citations" inert><img data-shot="detail-assistant.webp" alt="Expanded Building Code citation with Open in Reader" loading="lazy"></button>
-      <button class="walk-shot" data-focus="" aria-haspopup="dialog" aria-label="Enlarge · Save the answer" inert><img data-shot="cedar-assistant.webp" alt="Assistant answer with Sources used and Add answer and source" loading="lazy"></button>
+      <div role="tabpanel" id="assistant-1" aria-labelledby="assistant-1-tab">
+        <p class="walk-copy">Turn on <b>Project context and facts</b>. Check the room area and proposed use first. A building’s total area can give you a different answer.</p>
+        <div class="shot-window" data-position="100"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Project facts"><img data-shot="tour-assistant-1.webp" alt="Project zoning and building facts beside a saved conversation" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="assistant-2" aria-labelledby="assistant-2-tab" inert>
+        <p class="walk-copy">Describe the change and ask a specific question. If the reception desk moves closer to an exit, which clear widths should you measure?</p>
+        <div class="shot-window" data-position="52"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Question"><img data-shot="tour-assistant-2.webp" alt="A follow-up question about door widths in the Assistant composer" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="assistant-3" aria-labelledby="assistant-3-tab" inert>
+        <p class="walk-copy">Select a passage in Reader and choose <b>Add to Assistant</b>. Ask how the wording applies to the new layout and which exceptions to check.</p>
+        <div class="shot-window" data-position="100"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Passage"><img data-shot="tour-assistant-3.webp" alt="Building Code section 1005.4 open beside the conversation" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="assistant-4" aria-labelledby="assistant-4-tab" inert>
+        <p class="walk-copy">Follow the reasoning from the door schedule to the floor plan. The door size is known. The clear path beside the desk still needs a field measurement.</p>
+        <div class="shot-window" data-position="56"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Reasoning"><img data-shot="tour-assistant-4.webp" alt="A response comparing the lobby layout and door schedule" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="assistant-5" aria-labelledby="assistant-5-tab" inert>
+        <p class="walk-copy">Open <b>Sources used</b> and match each number to a code section. Choose <b>Open in Reader</b> to check the surrounding text and exceptions.</p>
+        <div class="shot-window" data-position="100"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Citations"><img data-shot="tour-assistant-5.webp" alt="Three numbered references in the Sources pane" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="assistant-6" aria-labelledby="assistant-6-tab" inert>
+        <p class="walk-copy">Choose <b>Add answer and source</b> to save the response and its link in a note. Add the drawing number so you can find it on site.</p>
+        <div class="shot-window" data-position="29"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Save answer"><img data-shot="tour-assistant-6.webp" alt="Add to Note dialog with the egress review selected" loading="lazy"></button></div>
+      </div>
     </div>
   </div>
-</section>
-<section id="close-ups" aria-labelledby="close-up-title">
-<h2 id="close-up-title">Inside the workspace</h2>
-<div id="detail-gallery" role="region" aria-label="Workspace close-ups" aria-roledescription="carousel">
-  <div class="highlight-slides" tabindex="0" aria-label="Workspace details">
-    <figure>
-      <div class="detail-crop">
-        <img data-shot="detail-definitions.webp" alt="Definition of occupant load beside the provision" loading="lazy">
-      </div>
-      <figcaption>Inline definitions
-        <p>Read a definition without losing your place.</p>
-      </figcaption>
-    </figure>
-    <figure>
-      <div class="detail-crop">
-        <img data-shot="detail-assistant.webp" alt="Building Code provisions listed in the Assistant’s sources panel" loading="lazy">
-      </div>
-      <figcaption>Cited answers
-        <p>Trace an answer back to the code.</p>
-      </figcaption>
-    </figure>
-    <figure>
-      <div class="detail-crop">
-        <img data-shot="detail-calculator.webp" alt="Business areas, 2,400 square feet and a factor of 100 gross per person" loading="lazy">
-      </div>
-      <figcaption>Occupant load factors
-        <p>Check the table row and footnotes behind a calculation.</p>
-      </figcaption>
-    </figure>
-    <figure>
-      <div class="detail-crop">
-        <img data-shot="detail-selection.webp" alt="Passage selected with actions for Notes and Assistant" loading="lazy">
-      </div>
-      <figcaption>Passage actions
-        <p>Save a passage to your notes with its citation.</p>
-      </figcaption>
-    </figure>
-  </div>
-  <div class="highlight-controls">
-    <button type="button" aria-label="Previous close-up" disabled></button>
-    <button type="button" aria-label="Next close-up"></button>
-  </div>
-</div>
 </section>
 <section class="demo walkthrough" id="reports" aria-labelledby="reports-title">
-  <h2 id="reports-title">From research to <span>report.</span></h2>
+  <h2 id="reports-title"><span>From research</span> to report.</h2>
+  <p>Give your team a PDF they can trace back to the drawings, calculations and code.</p>
   <div class="walk-body">
-    <div class="walk-list">
-      <div class="walk-step">
-        <h3><button aria-expanded="true" aria-controls="reports-1"><span>01</span>Start a report</button></h3>
-        <div id="reports-1" class="walk-copy"><div><p>Open <b>Report</b> and choose <b>New report</b>. Give the draft a name you’ll recognize in the project’s report list. Start with the purpose of the review and the drawings it covers so readers know which design they’re looking at.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="reports-2"><span>02</span>Build the outline</button></h3>
-        <div id="reports-2" class="walk-copy" inert><div><p>Add a heading for each part of the review. The <b>Outline</b> lists headings and the content beneath them in page order. Collapse a section to scan the structure, select an entry to find it on the page, or drag its handle to change the order.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="reports-3"><span>03</span>Write and format</button></h3>
-        <div id="reports-3" class="walk-copy" inert><div><p>Use <b>Add heading</b>, <b>Add paragraph</b> and <b>Add list</b> to build the page. Use heading levels to group related findings. Adjust emphasis and spacing, then check the page breaks on Letter, A4, Legal or Tabloid paper.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="reports-4"><span>04</span>Add supporting sources</button></h3>
-        <div id="reports-4" class="walk-copy" inert><div><p>Choose <b>Add source</b> to browse Context, Facts, Saved passages, Notes, Calculations and Assistant. Add a saved calculation beside the finding it supports. Include the relevant passage so a reviewer can check the area, factor and table footnotes.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="reports-5"><span>05</span>Save a version</button></h3>
-        <div id="reports-5" class="walk-copy" inert><div><p>Use <b>Export PDF</b> to download a copy or <b>Save PDF to Project</b> to keep a version with your work. Open <b>Saved PDFs</b> to review that version or copy its link. Later edits to the draft won’t change the PDF you shared.</p></div></div>
-      </div>
-      <div class="walk-step">
-        <h3><button aria-expanded="false" aria-controls="reports-6"><span>06</span>Read the finished PDF</button></h3>
-        <div id="reports-6" class="walk-copy" inert><div><p>Check the exported document as your team will see it. In this example, the review moves from the project scope to exit routes, drawing references and questions for the next site visit.</p></div></div>
-      </div>
+    <div class="walk-list" role="tablist" aria-labelledby="reports-title">
+      <button role="tab" id="reports-1-tab" aria-controls="reports-1" aria-selected="true">Start a report</button>
+      <button role="tab" id="reports-2-tab" aria-controls="reports-2" aria-selected="false" tabindex="-1">Outline</button>
+      <button role="tab" id="reports-3-tab" aria-controls="reports-3" aria-selected="false" tabindex="-1">Formatting</button>
+      <button role="tab" id="reports-4-tab" aria-controls="reports-4" aria-selected="false" tabindex="-1">Sources</button>
+      <button role="tab" id="reports-5-tab" aria-controls="reports-5" aria-selected="false" tabindex="-1">Versions</button>
+      <button role="tab" id="reports-6-tab" aria-controls="reports-6" aria-selected="false" tabindex="-1">PDF</button>
     </div>
     <div class="walk-stage">
-      <button class="walk-shot" data-focus="" aria-haspopup="dialog" aria-label="Enlarge · Start a report"><img data-shot="3104/report-sheet.webp" alt="Reports workspace with outline, editable page and project report list" loading="lazy"></button>
-      <button class="walk-shot" data-focus="outline" aria-haspopup="dialog" aria-label="Enlarge · Build the outline" inert><img data-shot="3104/report-sheet.webp" alt="Outline with section headings, paragraphs and drag handles" loading="lazy"></button>
-      <button class="walk-shot" data-focus="writing" aria-haspopup="dialog" aria-label="Enlarge · Write and format" inert><img data-shot="3104/report-sheet.webp" alt="Formatting controls and editable report page" loading="lazy"></button>
-      <button class="walk-shot" data-focus="" aria-haspopup="dialog" aria-label="Enlarge · Add supporting sources" inert><img data-shot="detail-calculator.webp" alt="Saved occupant load calculation with area, factor and footnotes" loading="lazy"></button>
-      <button class="walk-shot" data-focus="saved" aria-haspopup="dialog" aria-label="Enlarge · Save a version" inert><img data-shot="detail-report.webp" alt="Saved PDFs menu showing a version, Open PDF and Copy link" loading="lazy"></button>
-      <button type="button" class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge report PDF preview" inert><img src="/marketing/design-review.webp" alt="First page of the gallery and lobby review" loading="lazy"></button>
+      <div role="tabpanel" id="reports-1" aria-labelledby="reports-1-tab">
+        <p class="walk-copy">Choose <b>New report</b>, name the review and list the drawings it covers. Start with the decision your team needs to make.</p>
+        <div class="shot-window" data-position="50"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Start a report"><img data-shot="tour-reports-1.webp" alt="Report editor with the project overview and report list" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="reports-2" aria-labelledby="reports-2-tab" inert>
+        <p class="walk-copy">Each heading appears in the <b>Outline</b>. Select one to jump to the page, collapse it to scan the structure or drag it to reorder the report.</p>
+        <div class="shot-window" data-position="0"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Outline"><img data-shot="tour-reports-2.webp" alt="An outline entry selected alongside the corresponding section" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="reports-3" aria-labelledby="reports-3-tab" inert>
+        <p class="walk-copy">Add headings, paragraphs and lists. Use the toolbar to format text, then check page breaks on Letter, A4, Legal or Tabloid paper.</p>
+        <div class="shot-window" data-position="49"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Formatting"><img data-shot="tour-reports-3.webp" alt="Heading controls in the report formatting toolbar" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="reports-4" aria-labelledby="reports-4-tab" inert>
+        <p class="walk-copy">Choose <b>Add source</b> to insert project facts, passages, notes, calculations or Assistant answers beside the findings they support.</p>
+        <div class="shot-window" data-position="0"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Sources"><img data-shot="tour-reports-4.webp" alt="Project notes available to insert from Sources" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="reports-5" aria-labelledby="reports-5-tab" inert>
+        <p class="walk-copy">Use <b>Save PDF to Project</b> to keep a dated version. Open <b>Saved PDFs</b> to copy its link. Later edits leave that version intact.</p>
+        <div class="shot-window" data-position="100"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · Versions"><img data-shot="tour-reports-5.webp" alt="Saved PDF version with Open PDF and Copy link actions" loading="lazy"></button></div>
+      </div>
+      <div role="tabpanel" id="reports-6" aria-labelledby="reports-6-tab" inert>
+        <p class="walk-copy">Open the saved PDF to check page breaks, citations and drawing references. Use <b>Export PDF</b> to download a copy of the draft.</p>
+        <div class="shot-window" data-position="50"><button class="walk-shot" aria-haspopup="dialog" aria-label="Enlarge · PDF"><img data-shot="tour-reports-6.webp" alt="The finished report in the workspace PDF viewer" loading="lazy"></button></div>
+      </div>
     </div>
   </div>
 </section>
 </div>
 <div id="column-tour">
 <section class="section" id="ios" aria-labelledby="iphone-tour">
-  <h2 id="iphone-tour">Per Codes on iPhone</h2>
+  <div>
+    <h2 id="iphone-tour"><span>Per Codes on</span> iPhone</h2>
+    <p>On site, look up a provision, check a saved calculation or add a field measurement to your notes.</p>
+  </div>
   <div id="phone-gallery" role="region" aria-label="iPhone highlights" aria-roledescription="carousel">
     <div class="highlight-slides" tabindex="0" aria-label="iPhone screenshots">
       <figure>
-        <figcaption><span>Projects</span>Open the right project.<p>Switch between projects to find the notes and references you need for each site visit.</p></figcaption>
+        <figcaption><span>Projects</span>Open the right project.<p>Before a site visit, open the project to bring its notes and saved code passages with you.</p></figcaption>
         <img data-shot="phone-projects.webp" alt="Project cards on iPhone" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
-        <figcaption><span>Dashboard</span>Get your bearings.<p>Check zoning details, review saved calculations and open the latest report from the dashboard.</p></figcaption>
+        <figcaption><span>Dashboard</span>Get your bearings.<p>Check the zoning district and lot details on site. Open a saved calculation or the latest report before you walk the building.</p></figcaption>
         <img data-shot="phone-dashboard.webp" alt="Dashboard with zoning, calculations and reports" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
-        <figcaption><span>Notes</span>Take the references with you.<p>Review saved passages on site and add observations to the same note while the details are fresh.</p></figcaption>
+        <figcaption><span>Notes</span>Take the references with you.<p>Record a doorway measurement beside the saved provision and drawing number while you’re standing at the opening.</p></figcaption>
         <img data-shot="phone-notes.webp" alt="Field observations and cited code passages" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
-        <figcaption><span>Reader</span>Read beyond the search result.<p>Follow a linked provision in Chapter 10, then switch back to your original code tab to see how the sections fit together.</p></figcaption>
+        <figcaption><span>Reader</span>Read beyond the search result.<p>Tap a defined term to check its meaning, then follow a cross-reference and return to the section you were reading.</p></figcaption>
         <img data-shot="phone-reader.webp" alt="Chapter 10 of the NYC Building Code" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
-        <figcaption><span>Assistant</span>Ask a follow-up on site.<p>Continue a conversation you started at your desk and check the cited provisions while you walk the site.</p></figcaption>
+        <figcaption><span>Assistant</span>Ask a follow-up on site.<p>Ask how a field observation changes your earlier question. Open the cited provisions to check the answer on site.</p></figcaption>
         <img data-shot="phone-cited-answer.webp" alt="Assistant conversation with Building Code citations" width="1320" height="2868" loading="lazy">
       </figure>
       <figure>
@@ -380,28 +299,72 @@
 </section>
 <section class="scope library-copy" id="library">
 <div>
-<h2>22 code sources and editions.</h2>
-<p>Compare current and historical editions of the NYC Construction Codes, the Zoning Resolution and related regulations.</p>
-<div class="code-shelf" aria-hidden="true">
-  <div class="volume building">Building<br>Code</div>
-  <div class="volume administrative">General<br>Administrative<br>Code</div>
-  <div class="volume plumbing">Plumbing<br>Code</div>
-  <div class="volume mechanical">Mechanical<br>Code</div>
-  <div class="volume fuel">Fuel Gas<br>Code</div>
+<h2><span>20 code sources</span> and editions.</h2>
+<p>Compare current and historical editions of the NYC Construction Codes and related regulations.</p>
+<nav class="code-index" aria-label="Open a code in the workspace">
+    <a class="index-bc" target="_blank" rel="noopener" href="/open/section/1">
+      <strong>BC</strong>
+      <span>Building Code</span>
+      <span class="code-description">Review occupancy limits, exit routes and accessibility requirements.</span>
+      <small>2022 · 2014 · 1968</small>
+    </a>
+    <a class="index-ac" target="_blank" rel="noopener" href="/open/section/8779">
+      <strong>AC</strong>
+      <span>General Administrative Code</span>
+      <span class="code-description">Find out when permits, inspections and approvals are required.</span>
+      <small>2022 · 2014</small>
+    </a>
+    <a class="index-pc" target="_blank" rel="noopener" href="/open/section/11729">
+      <strong>PC</strong>
+      <span>Plumbing Code</span>
+      <span class="code-description">Check fixture counts, water supply and drainage requirements.</span>
+      <small>2022 · 2014</small>
+    </a>
+    <a class="index-mc" target="_blank" rel="noopener" href="/open/section/10211">
+      <strong>MC</strong>
+      <span>Mechanical Code</span>
+      <span class="code-description">Explore ventilation, exhaust and heating system requirements.</span>
+      <small>2022 · 2014</small>
+    </a>
+    <a class="index-fgc" target="_blank" rel="noopener" href="/open/section/7943">
+      <strong>FGC</strong>
+      <span>Fuel Gas Code</span>
+      <span class="code-description">Review gas piping, appliance installation and venting requirements.</span>
+      <small>2022 · 2014</small>
+    </a>
+</nav>
+<div class="catalog-toggle">
+  <button id="show-catalog" type="button" aria-expanded="false" aria-controls="source-catalog">View source catalog <span aria-hidden="true"></span></button>
+  <div class="catalog" id="source-catalog" role="region" aria-label="Source catalog" tabindex="0" hidden>
+    <ul></ul>
+    <p class="verification" role="status"></p>
+  </div>
 </div>
-<details class="catalog">
-<summary>View source catalog</summary>
-<ul>
-</ul>
-<p class="verification">
-</p>
-</details>
 </div>
+</section>
+<section id="regulations" aria-labelledby="regulations-title">
+  <h2 id="regulations-title"><span>Beyond the</span> building code.</h2>
+  <p>Check what the site allows and how the building will operate once it opens.</p>
+  <div class="regulation-pair">
+    <a class="index-zr" href="/open/section/20018414" target="_blank" rel="noopener">
+      <h3><strong>ZR</strong>Zoning Resolution</h3>
+      <p>What can you build on this lot?</p>
+      <ul><li>Permitted uses</li><li>Floor area</li><li>Height and setbacks</li></ul>
+    </a>
+    <a class="index-fc" href="/open/section/31004659" target="_blank" rel="noopener">
+      <h3><strong>FC</strong>Fire Code</h3>
+      <p>How will people use the building safely?</p>
+      <ul><li>Fire protection</li><li>Emergency planning</li><li>Inspections and maintenance</li></ul>
+    </a>
+  </div>
 </section>
 </div>
 <div id="column-pricing"><span id="pricing"></span>
 <section id="plans" class="choices">
-<h2>Choose your plan.</h2>
+<div>
+<h2><span>Choose your</span> plan.</h2>
+  <p>Read for free. Choose Pro for project research and reports.</p>
+</div>
 <div class="matrix">
 <div class="planhead">
 <div>
@@ -411,24 +374,24 @@
 <h3>Free</h3><strong>$0</strong><small>No account needed</small>
 </div>
 <div>
-<h3>Pro</h3><strong>$20</strong> / month<small>Plus applicable tax. Renews until canceled.</small>
+<h3>Pro</h3><span class="pro-rate"><strong>$20</strong> / month</span><small>Plus applicable tax. Renews until canceled.</small>
 </div>
 </div>
-<div class="feature4"><span>Read code books and editions</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Free included</span></span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
+<div class="feature4"><span>Code books and editions</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Free included</span></span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
-<div class="feature4"><span>Search within a chapter</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Free included</span></span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
+<div class="feature4"><span>In-chapter search</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Free included</span></span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
-<div class="feature4"><span>Search across code books</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
+<div class="feature4"><span>Cross-code search</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
-<div class="feature4"><span>Save and organize references</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
+<div class="feature4"><span>Saved references</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
-<div class="feature4"><span>Project context and zoning</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
+<div class="feature4"><span>Project facts and zoning</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
 <div class="feature4"><span>Calculators</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
 <div class="feature4"><span>Notes and PDF reports</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
-<div class="feature4"><span>Sync projects across devices</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
+<div class="feature4"><span>Project sync</span><span aria-label="Free not included">—</span><span><span class="plan-check" aria-hidden="true">✓</span><span class="visually-hidden">Pro included</span></span>
 </div>
 <div class="feature4"><span>Assistant with citations</span><span aria-label="Free not included">—</span><span aria-label="Pro 100 turns per month">100 turns per month</span>
 </div>
@@ -438,7 +401,7 @@
 <p>Pro includes 100 AI-assisted Research turns per calendar month, resetting on the first day of each month at 00:00 UTC. Unused turns don’t carry over. You can still read and search after you’ve used all 100. <a href="/terms#research-allowances-and-service-limits">See service limits</a>
 </p>
 </details>
-<p class="phone-guide">Use the web workspace on a computer or tablet. Copy a link to continue there.</p>
+<p class="phone-guide">Copy a link to continue on a computer or tablet.</p>
 <div class="planlinks"><a href="#details" aria-haspopup="dialog" aria-controls="faq">Common questions</a>
 <div><a class="action4" href="/workspace">Read for free</a><button class="action4 phone-copy" type="button">Copy workspace link</button>
 </div>
@@ -507,23 +470,25 @@
 </div>
 </dialog>
 <footer class="footer" id="footer">
-  <a class="footer-mark" href="#top" aria-label="Per Codes, back to top"><img src="/marketing/pc.svg" alt="" width="24" height="24"></a>
-    <nav aria-label="Footer">
-<ul role="list">
-      <li><a href="/support">Support</a>
-</li>
-      <li><button id="details" type="button" aria-haspopup="dialog" aria-controls="faq">FAQ</button>
-</li>
-      <li><a href="/privacy">Privacy</a>
-</li>
-      <li><a href="/terms">Terms</a>
-</li>
-      <li><a href="/refunds">Refunds</a>
-</li>
-<li><button id="access-link" aria-haspopup="dialog">Accessibility</button>
-</li>
-    </ul>
-</nav>
+  <div class="footer-panel">
+    <a class="footer-mark" href="#top" aria-label="Per Codes, back to top"></a>
+    <nav class="footer-links" aria-label="Footer">
+      <span>Help</span>
+      <ul role="list">
+        <li><a href="/support">Support</a></li>
+        <li><button id="details" type="button" aria-haspopup="dialog" aria-controls="faq">FAQ</button></li>
+        <li><button id="access-link" type="button" aria-haspopup="dialog" aria-controls="access">Accessibility</button></li>
+      </ul>
+    </nav>
+    <nav class="footer-links" aria-label="Legal">
+      <span>Legal</span>
+      <ul role="list">
+        <li><a href="/refunds">Refunds</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+      </ul>
+    </nav>
+    <small>© 2026 Per Codes</small>
     <nav class="footer-icons" aria-label="Per Codes app and social profiles">
 <ul role="list">
       <li><a href="https://www.instagram.com/per_codes" aria-label="Per Codes on Instagram">
@@ -540,15 +505,11 @@
         </svg>
       </a>
 </li>
-      <li><a href="#ios" aria-label="Per Codes on iPhone">
-        <svg aria-hidden="true" width="20" height="20" viewBox="7 8 24 24" fill="currentColor">
-          <path d="M24.76888,20.30068a4.94881,4.94881,0,0,1,2.35656-4.15206,5.06566,5.06566,0,0,0-3.99116-2.15768c-1.67924-.17626-3.30719,1.00483-4.1629,1.00483-.87227,0-2.18977-.98733-3.6085-.95814a5.31529,5.31529,0,0,0-4.47292,2.72787c-1.934,3.34842-.49141,8.26947,1.3612,10.97608.9269,1.32535,2.01018,2.8058,3.42763,2.7533,1.38706-.05753,1.9051-.88448,3.5794-.88448,1.65876,0,2.14479.88448,3.591.8511,1.48838-.02416,2.42613-1.33124,3.32051-2.66914a10.962,10.962,0,0,0,1.51842-3.09251A4.78205,4.78205,0,0,1,24.76888,20.30068Z"/>
-          <path d="M22.03725,12.21089a4.87248,4.87248,0,0,0,1.11452-3.49062,4.95746,4.95746,0,0,0-3.20758,1.65961,4.63634,4.63634,0,0,0-1.14371,3.36139A4.09905,4.09905,0,0,0,22.03725,12.21089Z"/>
-        </svg>
-      </a>
-</li>
+      <li><a href="#ios" aria-label="Explore Per Codes on iPhone">
+        <img src="/marketing/download-on-the-app-store.svg" width="120" height="40" alt="Download on the App Store">
+      </a></li>
     </ul>
-</nav>
-<small>© 2026 Per Codes</small>
+    </nav>
+  </div>
 </footer>
 </body></html>

@@ -18,7 +18,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261213-wordmark-v2819";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261217-divider-v2820";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -39,7 +39,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261213-wordmark-v2819";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261217-divider-v2820";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -113,7 +113,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261213-wordmark-v2819";
+} from "./settings-copy.js?v=20261217-divider-v2820";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +184,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261213-wordmark-v2819";
+} from "./offline-storage.js?v=20261217-divider-v2820";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8389,7 +8389,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261213-wordmark-v2819");
+  return import("/web/account-verification-assets/account-verification.js?v=20261217-divider-v2820");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -41616,7 +41616,7 @@ function singleExpandedDividerEdge(previousPaneID, nextPaneID, divider = null) {
   // The pinned boundary belongs only to the fixed column, not the scrolling
   // neighbor that happens to follow it in the mounted sequence.
   if (previousOpen && previousPaneID === activePinnedPaneID()) return { paneID: previousPaneID, side: "right" };
-  if (previousOpen && (currentColumnWorkflowView() === 'research' || !nextOpen)) return { paneID: previousPaneID, side: "right" };
+  if (previousOpen && !nextOpen) return { paneID: previousPaneID, side: "right" };
   if (nextOpen && !previousOpen && (currentColumnWorkflowView() !== 'research' || !previousPaneID)) return { paneID: nextPaneID, side: "left" };
   return null;
 }
@@ -41686,10 +41686,7 @@ function notebookReferenceResize(panes, previousPaneID, nextPaneID, delta) {
 }
 
 function resizeAdjacentPanesBy(previousPaneID, nextPaneID, delta, divider) {
-  if (currentColumnWorkflowView() === 'research' && !divider?.classList.contains("source-result-divider")) {
-    resizePaneEdgeBy(previousPaneID, delta, divider);
-    return;
-  }
+
   if (paneIsCollapsed(previousPaneID) || paneIsCollapsed(nextPaneID) || assistantHistoryOnlyPane(previousPaneID) || assistantHistoryOnlyPane(nextPaneID)) return;
   const previousPane = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(previousPaneID)}"]`);
   const nextPane = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(nextPaneID)}"]`);
@@ -41707,6 +41704,7 @@ function resizeAdjacentPanesBy(previousPaneID, nextPaneID, delta, divider) {
   ] : adjacentColumnWidths(previousWidth, nextWidth, delta,
     minimumPaneWidthForID(previousPaneID), minimumPaneWidthForID(nextPaneID),
     maximumPaneWidthForID(previousPaneID), maximumPaneWidthForID(nextPaneID),
+    currentColumnWorkflowView() === 'research' && !divider?.classList.contains("source-result-divider") ? {} :
     { expandLeft: divider?.classList.contains("source-result-divider") || /^(?:reader:|utility:search(?::|$))/.test(previousPaneID), expandRight: /^(?:reader:|utility:search(?::|$))/.test(nextPaneID) });
   if (notebookResize) notebookResize.indices.forEach(index => {
     state.paneWeights[paneData[index].id] = notebookResize.widths[index];
@@ -41786,7 +41784,7 @@ function createDivider(previousPaneID, nextPaneID) {
       ? "Resize left edge of first column"
       : isRightEdge
         ? "Resize right edge of last column"
-        : currentColumnWorkflowView() === "research" ? "Resize column" : "Resize adjacent columns"
+        : "Resize adjacent columns"
   );
   if (isLeftEdge || isRightEdge) {
     divider.setAttribute("aria-valuemin", String(Math.round(minimumPaneWidthForID(edgePaneID))));
@@ -41816,7 +41814,7 @@ function createDivider(previousPaneID, nextPaneID) {
     const edge = singleExpandedDividerEdge(previousPaneID, nextPaneID, divider);
     if (edge) resetDividerPanes(edge.paneID, null);
     else if (isLeftEdge || isRightEdge) resetDividerPanes(edgePaneID, null);
-    else resetDividerPanes(previousPaneID, currentColumnWorkflowView() === "research" && !divider.classList.contains("source-result-divider") ? null : nextPaneID);
+    else resetDividerPanes(previousPaneID, nextPaneID);
   });
   return divider;
 }
@@ -42221,10 +42219,7 @@ function bindPaneDragging(panes) {
 
 function startPaneResize(event, previousPaneID, nextPaneID) {
   const sourceDivider = event.currentTarget?.classList.contains("source-result-divider");
-  if (currentColumnWorkflowView() === 'research' && !sourceDivider) {
-    startPaneEdgeResize(event, previousPaneID, 'right');
-    return;
-  }
+
   if (event.button > 0) return;
   if (paneIsCollapsed(previousPaneID) || paneIsCollapsed(nextPaneID) || assistantHistoryOnlyPane(previousPaneID) || assistantHistoryOnlyPane(nextPaneID)) return;
   const panes = Array.from(track.querySelectorAll(".workspace-panel"));
@@ -42248,8 +42243,10 @@ function startPaneResize(event, previousPaneID, nextPaneID) {
   let previousFrameTime = null;
   let resizeFrame = null;
   let isDragging = true;
-  const expandLeft = sourceDivider || /^(?:reader:|utility:search(?::|$))/.test(previousPaneID);
-  const expandRight = /^(?:reader:|utility:search(?::|$))/.test(nextPaneID);
+  // Shared workspace dividers transfer width without moving either outside edge.
+  const fixedPair = currentColumnWorkflowView() === 'research' && !sourceDivider;
+  const expandLeft = !fixedPair && (sourceDivider || /^(?:reader:|utility:search(?::|$))/.test(previousPaneID));
+  const expandRight = !fixedPair && /^(?:reader:|utility:search(?::|$))/.test(nextPaneID);
 
   const applyResizeAt = (clientX) => {
     const delta = clientX - startX;

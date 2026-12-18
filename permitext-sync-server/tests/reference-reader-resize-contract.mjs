@@ -40,6 +40,7 @@ function fixture(view, widths = [800], sourcesWidth = 0) {
   };
   let frameID = 0, saves = 0, released = 0;
   const handle = {
+    classList: { contains: () => false },
     attrs: {}, setAttribute(key, value) { this.attrs[key] = value; },
     setPointerCapture() {}, hasPointerCapture: () => true, releasePointerCapture: () => released++,
     getBoundingClientRect: () => ({ left: reportWidth() + 1, right: reportWidth() + 2 })
@@ -109,7 +110,7 @@ assert.equal(report.panes[0].width, 800);
 assert.equal(report.properties.get('--reference-document-min-width'),'900px','The open Reports list reserves its width beside the document');
 report.context.document.querySelector('.report-draft-panel').dataset.reportsHidden='true';
 report.context.syncReferenceReaderLayout();
-assert.equal(report.properties.get('--reference-document-min-width'),'635px','Collapsing Reports reserves only its narrow rail');
+assert.equal(report.properties.get('--reference-document-min-width'),`${600 + reportOutlineRailWidth(true)}px`,'Collapsing Reports reserves only its narrow rail');
 const pair = fixture('project-details', [800, 800]);
 pair.context.startPaneResize(pair.event(1300), 'reader:0', 'reader:1');
 pair.move(1140); pair.frame();
@@ -125,9 +126,9 @@ const shared = fixture('research', [800, 800, 800]);
 shared.state.paneWeights = {'reader:0':600,'reader:1':600,'reader:2':600};
 shared.context.startPaneResize(shared.event(800), 'reader:0', 'reader:1');
 shared.move(900); shared.frame();
-assert.deepEqual(shared.panes.map(pane => pane.width), [900,800,800], 'Pointer resizing changes only the selected pair, preserving previously shared space.');
+assert.deepEqual(shared.panes.map(pane => pane.width), [900,700,800], 'Pointer resizing changes only the selected pair, preserving previously shared space.');
 shared.move(1200); shared.frame();
-assert.deepEqual(shared.panes.map(pane => pane.width), [1200,800,800], 'A Reader can grow beyond 900px while preserving its neighbor and the untouched column.');
+assert.deepEqual(shared.panes.map(pane => pane.width), [970,630,800], 'The Reader stops at the neighboring minimum.');
 shared.finish('pointerup',1200);
 assert.equal(shared.state.paneWeights['reader:2'],800,'The untouched rendered width also survives saving.');
 

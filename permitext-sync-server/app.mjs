@@ -77,7 +77,8 @@ import {
   timingSafeEqual,
   verify as verifySignature
 } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createFileAccountLifecycle, createPostgresAccountLifecycle, assertFileAccountsReadyForLink } from "./account-lifecycle.mjs";
@@ -24440,6 +24441,34 @@ export function webStaticCacheControl(fileName, version) {
     : "public, max-age=0, must-revalidate";
 }
 
+async function serveTourVideo(request, response, filePath) {
+  const { size } = await stat(filePath);
+  const headers = {
+    ...securityHeaders(),
+    "content-type": "video/mp4",
+    "accept-ranges": "bytes",
+    "cache-control": "public, max-age=0, must-revalidate"
+  };
+  let start = 0, end = size - 1;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range || "");
+  if (range && (range[1] || range[2])) {
+    start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    if (range[1] && range[2]) end = Math.min(end, Number(range[2]));
+    if (start > end) {
+      response.writeHead(416, { ...headers, "content-range": `bytes */${size}` });
+      response.end();
+      return;
+    }
+    headers["content-range"] = `bytes ${start}-${end}/${size}`;
+  }
+  headers["content-length"] = end - start + 1;
+  response.writeHead(headers["content-range"] ? 206 : 200, headers);
+  const stream = createReadStream(filePath, { start, end });
+  response.once("close", () => stream.destroy());
+  stream.on("error", error => response.destroy(error));
+  stream.pipe(response);
+}
+
 async function handleWebStatic(request, path, response) {
   let fileName;
   try { fileName = decodeURIComponent(path.replace(/^web\//, "")); }
@@ -24454,6 +24483,9 @@ async function handleWebStatic(request, path, response) {
   }
   try {
     let filePath = join(webPublicPath, ...segments);
+    if (/^marketing\/tour-(4k|portrait)(-light)?\.mp4$/.test(fileName)) {
+      return await serveTourVideo(request, response, filePath);
+    }
     let data;
     try { data = await readFile(filePath); }
     catch (error) {
@@ -36002,7 +36034,7 @@ async function handleRequestUnlocked(request, response) {
     }
     if (request.method === "GET" && (
       path.startsWith("marketing/") ||
-      ["favicon.ico", "favicon-16.png", "favicon-32.png", "og-image.png", "robots.txt", "sitemap.xml"].includes(path)
+      ["favicon.ico", "favicon-16.png", "favicon-32.png", "og-image.png", "legal.css", "robots.txt", "sitemap.xml"].includes(path)
     )) {
       await handleWebStatic(request, path, response);
       return;

@@ -332,17 +332,17 @@ console.log('Assistant layout passed: cold equal sharing, 920px minimum, manual 
 // Exercise the real keyboard-divider path used by Search on either side.
 collapsed.clear();
 panels=['utility:analysis','utility:search:resize','reader:one'].map(makePane);
-state.paneWeights={'utility:analysis':920,'utility:search:resize':600,'reader:one':630};
+state.paneWeights={'utility:analysis':920,'utility:search:resize':600,'reader:one':1130};
 panels.forEach(p=>context.applyPaneWeight(p,p.dataset.paneId));
 track.querySelector=selector=>panels.find(p=>selector.includes(`"${p.dataset.paneId}"`));
 Object.assign(context,{CSS:{escape:id=>id},adjacentColumnWidths,notebookReferenceResize:()=>null,scheduleVisibleReaderScrollIndicatorUpdates(){},notifyWorkspaceLayoutChange(){}});
 vm.runInContext(actual('updateAdjacentDividerValue')+'\n'+actual('resizePaneEdgeBy')+'\n'+actual('resizeAdjacentPanesBy'),context);
 const dividerValues={};const searchDivider={classList:{contains:()=>false},setAttribute:(key,value)=>dividerValues[key]=value};
 context.resizeAdjacentPanesBy('utility:search:resize','reader:one',-300,searchDivider);
-assert.deepEqual(sizes(),[920,600,630],'Search stops at 600px without squeezing the adjacent Reader');
+assert.deepEqual(sizes(),[920,600,1130],'Search stops at 600px without squeezing the adjacent Reader');
 context.resizeAdjacentPanesBy('utility:search:resize','reader:one',500,searchDivider);
 assert.deepEqual(sizes(),[920,1100,630],'Search grows beyond 900px while Assistant retains its minimum');
-assert.match(dividerValues['aria-valuetext'],/Column width 1100/i);
+assert.match(dividerValues['aria-valuetext'],/Left column 1100 pixels; right column 630/i);
 context.syncResearchColumnLayout();
 assert.deepEqual(sizes(),[920,1100,630],'Chosen Search width survives subsequent automatic layout notifications');
 console.log('Search divider resizing passed: 600px minimum, expansion from either side and persistent manual widths.');

@@ -45,6 +45,14 @@ async function request(path, status = 200) {
 }
 try {
   const home = await (await request("/")).text();
+  for (const version of ["4k", "portrait", "4k-light", "portrait-light"]) {
+    const url = "/marketing/tour-" + version + ".mp4";
+    assert.ok(home.includes(url));
+    const chunk = await fetch(base + url, { headers: { Range: "bytes=4-7" } });
+    assert.equal(chunk.status, 206);
+    assert.equal(chunk.headers.get("content-type"), "video/mp4");
+    assert.equal(await chunk.text(), "ftyp");
+  }
   const workspace = await (await request("/workspace")).text();
   const missing = await fetch(base + "/missing-test-page", { headers: { accept: "text/html" } });
   assert.equal(missing.status, 404);
@@ -104,17 +112,20 @@ try {
     ["#ios", "#library", "#plans"]);
   const webLinks = elements.find(e => attrs(e).id === "web-links");
   assert.deepEqual(webLinks.childNodes.filter(e => e.tagName === "a").map(e => attrs(e).href),
-    ["#project", "#features", "#how", "#columns", "#assistant", "#close-ups", "#reports"]);
+    ["#film", "#features", "#project", "#assistant", "#reports"]);
   const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
   assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
   assert.doesNotMatch(home, /homepage-columns|column-control|combined\.html|vertical\.html|localhost/);
-  for (const id of ["overview","tour","how","ios","pricing","plans","details"]) assert(ids.includes(id));
+  for (const id of ["overview","film","project","ios","pricing","plans","details"]) assert(ids.includes(id));
   const footer = elements.find(element => element.tagName === "footer");
-  const footerNav = footer.childNodes.find(element => element.tagName === "nav" && attrs(element)["aria-label"] === "Footer");
+  const footerPanel = footer.childNodes.find(e => e.attrs && attrs(e).class === "footer-panel");
+  const footerNav = footerPanel.childNodes.find(element => element.tagName === "nav" && attrs(element)["aria-label"] === "Footer");
   const footerItems = footerNav.childNodes.find(element => element.tagName === "ul").childNodes.filter(element => element.tagName === "li");
-  const [support, faqButton, privacy] = footerItems.map(item => item.childNodes.find(element => element.tagName));
+  const [support, faqButton, accessibility] = footerItems.map(item => item.childNodes.find(element => element.tagName));
   assert.equal(attrs(support).href, "/support");
-  assert.equal(attrs(privacy).href, "/privacy");
+  assert.equal(attrs(accessibility).id, "access-link");
+  const legal = elements.find(e => e.attrs && attrs(e)["aria-label"] === "Legal");
+  assert.deepEqual(legal.childNodes.find(e => e.tagName === "ul").childNodes.filter(e => e.tagName === "li").map(li => attrs(li.childNodes[0]).href), ["/refunds", "/terms", "/privacy"]);
   assert.equal(faqButton.tagName, "button");
   assert.equal(faqButton.childNodes[0].value, "FAQ");
   const faq = elements.find(element => attrs(element).id === attrs(faqButton)["aria-controls"]);
@@ -124,12 +135,13 @@ try {
   assert.equal(questions.childNodes.filter(element => element.tagName === "details").length, 9);
   const overview = elements.find(element => attrs(element).id === "column-overview");
   assert.deepEqual(overview.childNodes.filter(element => element.tagName).map(element => attrs(element).id),
-    ["overview", "project", "features", "how", "columns", "assistant", "close-ups", "reports"]);
-  for (const [id, count] of [["web-gallery", 6], ["detail-gallery", 4], ["phone-gallery", 6]]) {
-    const gallery = elements.find(element => attrs(element).id === id);
-    const track = gallery.childNodes.find(node => node.attrs && attrs(node).class === "highlight-slides");
-    assert.equal(track.childNodes.filter(node => node.tagName === "figure").length, count);
-  }
+    ["overview", "film", "features", "project", "assistant", "reports"]);
+  assert.ok(!ids.includes("web-gallery") && !ids.includes("detail-gallery"));
+  const gallery = elements.find(element => attrs(element).id === "phone-gallery");
+  const track = gallery.childNodes.find(node => node.attrs && attrs(node).class === "highlight-slides");
+  assert.equal(track.childNodes.filter(node => node.tagName === "figure").length, 6);
+  const project = elements.find(element => attrs(element).id === "project");
+  assert.ok(project.childNodes.some(node => node.attrs && attrs(node).class === "reader-frame"));
   assert.equal(elements.filter(element => attrs(element).class === "detail-link").length, 0);
   for (const id of ["assistant", "reports"]) {
     const guide = elements.find(element => attrs(element).id === id);
@@ -145,7 +157,7 @@ try {
   assert.ok(!Object.hasOwn(attrs(comparison), "hidden"));
   assert.ok(!elements.some(element => attrs(element).class === "workflow-frame"));
   const tour = elements.find(element => attrs(element).id === "column-tour");
-  assert.deepEqual(tour.childNodes.filter(element => element.tagName === "section").map(element => attrs(element).id), ["ios", "library"]);
+  assert.deepEqual(tour.childNodes.filter(element => element.tagName === "section").map(element => attrs(element).id), ["ios", "library", "regulations"]);
   const modes = elements.find(element => attrs(element).class === "device-modes");
   assert.deepEqual(modes.childNodes.filter(element => element.tagName === "button").map(element => element.childNodes[0].value),
     ["Context", "Zoning", "Search", "Reader", "Notes", "Assistant"]);
@@ -164,7 +176,7 @@ try {
   for (const element of elements) {
     const a = attrs(element);
     if (a.href?.startsWith("#")) assert(ids.includes(a.href.slice(1)), `Missing anchor ${a.href}`);
-    if (a.src?.startsWith("/")) await request(a.src);
+    if (a.src?.startsWith("/")) await (await request(a.src)).body.cancel();
     if (a["data-preview"]?.startsWith("/")) await request(a["data-preview"]);
     for (const candidate of a.srcset?.split(",") || []) {
       const [url] = candidate.trim().split(/\s+/);
@@ -172,13 +184,13 @@ try {
     }
     if (element.tagName === "link" && a.href?.startsWith("/")) await request(a.href);
   }
-  for (const path of ["/privacy", "/terms", "/refunds", "/support", "/web/styles.css", "/web/app.js", "/service-worker.js", "/web/manifest.webmanifest"]) await request(path);
+  for (const path of ["/privacy", "/terms", "/refunds", "/support", "/legal.css", "/web/styles.css", "/web/app.js", "/service-worker.js", "/web/manifest.webmanifest"]) await request(path);
   const manifest = await (await request("/web/manifest.webmanifest")).json();
   assert.equal(manifest.start_url, "/workspace");
   assert.equal(manifest.id, "/");
   assert.equal(elements.filter(e => e.tagName === "h1").length, 1);
   assert.equal(elements.filter(e => attrs(e).class?.includes("phone-copy")).length, 2);
-  assert.match(home, /href="#ios" aria-label="Per Codes on iPhone"/);
+  assert.deepEqual(footerPanel.childNodes.filter(e => e.tagName).map(e => e.tagName), ["a", "nav", "nav", "small", "nav"]);
   assert.doesNotMatch(home, /apps\.apple\.com|mailto:|Book a demo|Start free trial/);
   console.log("Permitext marketing entry passed: live HTTP routes, assets, anchors, legacy callbacks, and installed-app entry.");
 } finally {

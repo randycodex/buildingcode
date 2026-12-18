@@ -28,10 +28,6 @@
     );
   }, 3800);
 
-  function screenFolder(pixels) {
-    return pixels <= 1164 ? "1164/" : pixels <= 3104 ? "3104/" : "";
-  }
-
   function initGallery(gallery) {
     const track = gallery.querySelector(".highlight-slides");
     const slides = [...track.children];
@@ -86,20 +82,39 @@
     }).observe(track);
     markScreen(0);
   }
-  initGallery(el("web-gallery"));
-  initGallery(el("detail-gallery"));
   initGallery(el("phone-gallery"));
 
+  // On small screens, start each scrollable preview at the relevant workspace pane.
+  const frameLayout = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      target.scrollLeft = (target.scrollWidth - target.clientWidth) * Number(target.dataset.position) / 100;
+    }
+  });
+  for (const frame of document.querySelectorAll(".shot-window")) frameLayout.observe(frame);
+
   for (const guide of document.querySelectorAll(".walkthrough")) {
-    const steps = [...guide.querySelectorAll(".walk-step button")];
-    const shots = guide.querySelectorAll(".walk-shot");
-    steps.forEach((button, index) => {
-      button.onclick = () => {
-        steps.forEach((step, i) => {
-          step.setAttribute("aria-expanded", i === index);
-          el(step.getAttribute("aria-controls")).inert = i !== index;
-          shots[i].inert = i !== index;
-        });
+    const tabs = [...guide.querySelectorAll('[role="tab"]')];
+    function selectTab(active) {
+      for (const tab of tabs) {
+        const selected = tab === active;
+        tab.setAttribute("aria-selected", selected);
+        tab.tabIndex = selected ? 0 : -1;
+        el(tab.getAttribute("aria-controls")).inert = !selected;
+      }
+    }
+    tabs.forEach((tab, index) => {
+      tab.onclick = () => selectTab(tab);
+      tab.onkeydown = event => {
+        const next = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        selectTab(tabs[next]);
+        tabs[next].focus({ preventScroll: true });
       };
     });
   }
@@ -108,7 +123,7 @@
     const demo = document.querySelector(".reader-demo");
     const panes = [...demo.querySelectorAll("article")];
     const dividers = [...demo.querySelectorAll(".splitter")];
-    const presets = [...document.querySelectorAll("#columns .layouts button")];
+    const presets = [...document.querySelectorAll("#project .layouts button")];
     const widths = [1, 1, 1];
     const folded = new Set();
     function render(active) {
@@ -183,7 +198,7 @@
   let zoomSource;
   let zoomAnimation;
   function zoomFromCard() {
-    const source = zoomSource.getBoundingClientRect();
+    const source = (zoomSource.closest(".shot-window") || zoomSource).getBoundingClientRect();
     const target = enlarged.parentElement.getBoundingClientRect();
     const x = source.left + source.width / 2 - target.left - target.width / 2;
     const y = source.top + source.height / 2 - target.top - target.height / 2;
@@ -216,50 +231,54 @@
   motion.addEventListener("change", () => {
     if (motion.matches) zoomAnimation?.finish();
   });
-  for (const shot of document.querySelectorAll(".web-shot, .project-preview, button.walk-shot")) {
-    shot.onclick = async () => {
-      const image = shot.querySelector("img");
-      zoomSource = image;
-      if (image.dataset.shot) {
-        const file = image.dataset.shot.split("/").pop();
-        enlarged.dataset.shot = shot.closest("#web-gallery") ? "3104/" + file : file;
-        enlarged.src = appearance.path(enlarged.dataset.shot);
-      } else {
-        delete enlarged.dataset.shot;
-        enlarged.src = image.currentSrc || image.src;
-      }
-      enlarged.alt = image.alt;
-      try {
-        await enlarged.decode();
-      } catch {
-        if (zoomSource !== image) return;
-        enlarged.src = image.src;
-      }
-      if (zoomSource !== image || zoom.open) return;
-      zoom.showModal();
-      enlarged.parentElement.scrollTo(0, 0);
-      if (!motion.matches) {
-        zoomAnimation = zoom.animate([zoomFromCard(), fullSize], {
-          duration: 360, easing: "cubic-bezier(.2,.75,.25,1)",
-        });
-      }
-    };
+  async function openZoom(image) {
+    zoomSource = image;
+    if (image.dataset.shot) {
+      const file = image.dataset.shot.split("/").pop();
+      enlarged.dataset.shot = file;
+      enlarged.src = appearance.path(enlarged.dataset.shot);
+    } else {
+      delete enlarged.dataset.shot;
+      enlarged.src = image.currentSrc || image.src;
+    }
+    enlarged.alt = image.alt;
+    try {
+      await enlarged.decode();
+    } catch {
+      if (zoomSource !== image) return;
+      enlarged.src = image.src;
+    }
+    if (zoomSource !== image || zoom.open) return;
+    zoom.showModal();
+    const viewport = enlarged.parentElement;
+    const frame = image.closest(".shot-window");
+    const position = frame && frame.scrollWidth > frame.clientWidth
+      ? frame.scrollLeft / (frame.scrollWidth - frame.clientWidth)
+      : 0.5;
+    viewport.scrollTo((viewport.scrollWidth - viewport.clientWidth) * position, 0);
+    if (!motion.matches) {
+      zoomAnimation = zoom.animate([zoomFromCard(), fullSize], {
+        duration: 360, easing: "cubic-bezier(.2,.75,.25,1)",
+      });
+    }
   }
+  for (const shot of document.querySelectorAll("button.walk-shot")) {
+    shot.onclick = () => openZoom(shot.querySelector("img"));
+  }
+  function enableDeviceZoom(image) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "device-zoom";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-label", "Enlarge · " + image.alt);
+    button.onclick = () => openZoom(image);
+    image.replaceWith(button);
+    button.append(image);
+  }
+  document.querySelectorAll(".devices img").forEach(enableDeviceZoom);
   zoom.onclick = (event) => {
     if (event.target === zoom || event.target === enlarged) dismissZoom(event);
   };
-
-  const webImages = [...document.querySelectorAll("#web-gallery .web-shot img")];
-  const originals = webImages.map(image => image.dataset.shot.split("/").pop());
-  new ResizeObserver(() => {
-    const folder = screenFolder(webImages[0].parentElement.clientWidth * devicePixelRatio);
-    webImages.forEach((image, i) => {
-      const file = folder + originals[i];
-      if (file === image.dataset.shot) return;
-      image.dataset.shot = file;
-      image.src = appearance.path(file);
-    });
-  }).observe(webImages[0].parentElement);
 
   const comparisons = [
     ["desktop", "project"],
@@ -306,9 +325,11 @@
         signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) throw Error();
-      const { codeSources } = await response.json();
-      const open = expanding.get(catalog)?.open ?? catalog.open;
-      const previousHeight = open ? catalog.getBoundingClientRect().height : null;
+      const { codeSources: sources } = await response.json();
+      // Fire Code and Zoning Resolution have their own section below.
+      const codeSources = sources.filter(({ codePrefix }) =>
+        codePrefix !== "FC" && codePrefix !== "ZR"
+      );
       const list = catalog.querySelector("ul");
       list.style.setProperty(
         "--catalog-rows",
@@ -331,10 +352,9 @@
       );
       note.textContent = "";
       note.hidden = true;
-      catalog.closest("section").querySelector("h2").textContent =
-        codeSources.length + " code sources and editions.";
+      catalog.closest("section").querySelector("h2 > span").textContent =
+        codeSources.length + " code sources";
       catalog.dataset.loaded = "true";
-      if (previousHeight !== null) reveal(catalog, true, previousHeight);
     } catch {
       note.textContent =
         "The catalog is unavailable. Open the workspace to browse editions.";
@@ -343,9 +363,55 @@
     }
   }
   loadCatalog();
-  catalog.addEventListener("toggle", () => {
-    if (catalog.open) loadCatalog();
-  });
+  const catalogButton = el("show-catalog");
+  const nextHeading = el("regulations-title");
+  function fitCatalog() {
+    const space = nextHeading.getBoundingClientRect().top - catalogButton.getBoundingClientRect().bottom;
+    catalog.style.setProperty("--catalog-space", Math.max(0, space - 48) + "px");
+  }
+  // Include the empty space inside each centered screen in the visible gap.
+  // The expanded catalog floats in that gap and never changes the section positions.
+  const boundaries = [
+    [el("ios"), el("phone-gallery"), el("library"), el("library").querySelector("h2")],
+    [el("library"), catalogButton, el("regulations"), nextHeading],
+    [el("regulations"), document.querySelector(".regulation-pair"), el("column-pricing"), el("plans").querySelector("h2")],
+  ];
+  function balanceSections() {
+    const bounds = element => element.getBoundingClientRect();
+    const insets = boundaries.map(([before, last, after, first]) =>
+      bounds(before).bottom - bounds(last).bottom + bounds(first).top - bounds(after).top
+    );
+    // Preserve the overall scroll length when possible, without overlapping screens.
+    const average = insets.reduce((sum, inset) => sum + inset, 0) / insets.length;
+    const base = parseFloat(getComputedStyle(el("column-tour")).marginBlockStart);
+    const gap = Math.max(240, ...insets, average + base);
+    boundaries.forEach(([, , section], index) => {
+      section.style.marginBlockStart = (gap - insets[index]) + "px";
+    });
+    if (!catalog.hidden) fitCatalog();
+  }
+  const sectionLayout = new ResizeObserver(balanceSections);
+  for (const element of [...boundaries.flat(), el("library").firstElementChild, el("plans")]) {
+    sectionLayout.observe(element);
+  }
+  balanceSections();
+  catalogButton.onclick = () => {
+    const open = catalogButton.getAttribute("aria-expanded") !== "true";
+    catalogButton.setAttribute("aria-expanded", String(open));
+    if (open) {
+      fitCatalog();
+      catalog.hidden = false;
+      loadCatalog();
+    }
+    catalog.getAnimations().forEach(animation => animation.cancel());
+    if (motion.matches) {
+      catalog.hidden = !open;
+      return;
+    }
+    const frames = [{ clipPath: "inset(0 0 100%)", opacity: 0 }, { clipPath: "inset(0)", opacity: 1 }];
+    const animation = catalog.animate(open ? frames : frames.reverse(), { duration: 280, easing: switchTiming.easing });
+    if (!open) animation.onfinish = () => { catalog.hidden = true; };
+  };
   const expandTiming = { duration: 320, easing: switchTiming.easing };
   const siteHeader = document.querySelector(".site-head");
   const navigation = [...siteHeader.querySelectorAll('nav a[href^="#"]')];
@@ -408,13 +474,12 @@
   matchMedia("(max-width: 760px)").addEventListener("change", closeMenu);
   const sections = navigation.map((link) => el(link.hash.slice(1)));
   const heroLink = document.querySelector(".lead .actions .go");
-  const workspaceLink = siteHeader.querySelector(".workspace-link");
   const phoneEntry = matchMedia("(max-width:767px) and (pointer:coarse)");
   const copyStatus = document.querySelector(".copy-status");
   function syncEntry() {
     const phone = phoneEntry.matches;
     heroLink.textContent = phone ? "Explore Per Codes" : "Start for free";
-    heroLink.href = phone ? "#how" : "/workspace";
+    heroLink.href = phone ? "#film" : "/workspace";
     copyStatus.replaceChildren();
   }
   phoneEntry.addEventListener("change", syncEntry);
@@ -440,9 +505,6 @@
     };
   }
   function highlightSection() {
-    const covered =
-      heroLink.getBoundingClientRect().bottom <= siteHeader.getBoundingClientRect().bottom;
-    if (workspaceLink.inert === covered) workspaceLink.inert = !covered;
     const boundary = siteHeader.offsetHeight + 32;
     const section = sections.findLast((item) => item.getBoundingClientRect().top <= boundary);
     for (const link of navigation) {
@@ -453,8 +515,8 @@
   }
   function jumpToLegacyAnchor() {
     if (location.hash === "#across") el("features").scrollIntoView({ behavior: "instant" });
-    if (location.hash === "#tour") {
-      el("how").scrollIntoView({ behavior: "instant" });
+    if (["#tour", "#how", "#columns", "#close-ups"].includes(location.hash)) {
+      el("project").scrollIntoView({ behavior: "instant" });
     }
     if (location.hash === "#details" && !faq.open) {
       faqButton.focus({ preventScroll: true });
@@ -529,6 +591,7 @@
   // above the new one so the page background never shows through.
   (() => {
     const stage = pair.parentElement;
+    const descriptions = el("device-note").children;
     let current = pair,
       serial = 0,
       visible = false;
@@ -559,6 +622,7 @@
               ? "Project dashboard on iPhone"
               : modes[i].textContent + " on " + (j ? "iPhone" : "desktop");
           next.append(img);
+          enableDeviceZoom(img);
           img.src = appearance.path(file);
           await img.decode();
         }),
@@ -590,7 +654,7 @@
       }
       if (ticket !== serial) return;
       if (
-        next.firstElementChild.getAttribute("src") !==
+        next.querySelector("img").getAttribute("src") !==
         appearance.path(folder() + comparisons[i][0] + ".webp")
       )
         return show(i, true);
@@ -598,10 +662,16 @@
         .querySelectorAll(".devices[aria-hidden=true]")
         .forEach((node) => node.remove());
       const previous = current;
-      cache.delete(next.firstElementChild.getAttribute("src"));
+      cache.delete(next.querySelector("img").getAttribute("src"));
+      previous.inert = true;
       previous.setAttribute("aria-hidden", "true");
       stage.prepend(next);
       current = next;
+      if (shown !== i) {
+        descriptions[shown].setAttribute("aria-hidden", "true");
+        descriptions[i].removeAttribute("aria-hidden");
+        if (!motion.matches) descriptions[i].animate([{ opacity: 0 }, { opacity: 1 }], switchTiming);
+      }
       shown = i;
       if (motion.matches || resize) {
         previous.remove();
@@ -631,8 +701,8 @@
     ).observe(stage);
     new ResizeObserver(() => {
       if (
-        !current.firstElementChild.dataset.shot.startsWith(folder()) ||
-        (!folder() && current.firstElementChild.dataset.shot.includes("/"))
+        !current.querySelector("img").dataset.shot.startsWith(folder()) ||
+        (!folder() && current.querySelector("img").dataset.shot.includes("/"))
       ) {
         cache.clear();
         show(selected, true);
@@ -647,4 +717,73 @@
     );
   })();
 
+})();
+
+(() => {
+  const player = document.querySelector(".film-player");
+  const video = player.querySelector("video");
+  const toggle = player.querySelector(".film-toggle");
+  const full = player.querySelector(".film-full");
+  const seek = player.querySelector("input");
+  const clock = player.querySelector("span");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const light = matchMedia("(prefers-color-scheme: light)");
+  const portrait = matchMedia("(max-aspect-ratio: 4/5)");
+  let visible = false;
+  let manualPause = reduced.matches || !!navigator.connection?.saveData;
+  function poster() {
+    video.poster = "/marketing/tour-" + (portrait.matches ? "portrait" : "4k") + (light.matches ? "-light" : "") + ".webp";
+  }
+  poster();
+  function changeFilm() {
+    const position = video.currentTime;
+    poster();
+    video.load();
+    video.currentTime = position;
+    sync();
+  }
+  light.addEventListener("change", changeFilm);
+  portrait.addEventListener("change", changeFilm);
+  function play() {
+    video.play().catch(error => {
+      if (error.name !== "AbortError") manualPause = true;
+    });
+  }
+  function sync() {
+    if (document.hidden || (!visible && !document.fullscreenElement)) video.pause();
+    else if (!manualPause && !video.ended) play();
+  }
+  new IntersectionObserver(([entry]) => {
+    visible = entry.intersectionRatio >= .55;
+    sync();
+  }, {threshold: [0, .55]}).observe(video);
+  document.addEventListener("visibilitychange", sync);
+  reduced.addEventListener("change", () => {
+    if (reduced.matches) { manualPause = true; video.pause(); }
+  });
+  function switchPlayback() {
+    manualPause = !video.paused;
+    if (manualPause) video.pause();
+    else play();
+  }
+  toggle.onclick = video.onclick = switchPlayback;
+  function updateButton() {
+    toggle.setAttribute("aria-label", video.paused ? "Play film" : "Pause film");
+    toggle.querySelector("path").setAttribute("d", video.paused ? "M6 4L20 12L6 20Z" : "M6 5h3v14H6zM15 5h3v14h-3z");
+  }
+  video.onplay = video.onpause = updateButton;
+  video.ontimeupdate = () => {
+    seek.value = video.currentTime;
+    seek.style.setProperty("--played", (seek.value / seek.max * 100) + "%");
+    clock.textContent = "0:" + String(Math.max(0, Math.ceil(45 - video.currentTime))).padStart(2, "0");
+  };
+  seek.oninput = () => { video.currentTime = Number(seek.value); };
+  full.onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (player.requestFullscreen) player.requestFullscreen();
+    else video.webkitEnterFullscreen?.();
+  };
+  document.addEventListener("fullscreenchange", () => {
+    full.setAttribute("aria-label", document.fullscreenElement ? "Exit fullscreen" : "Enter fullscreen");
+  });
 })();
