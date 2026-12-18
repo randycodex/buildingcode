@@ -25,7 +25,7 @@ const reportDraftsStoreName = "report-drafts";
 const notebookProjectsStoreName = "notebook-projects";
 const deletedAccountsStoreName = "deleted-accounts";
 const activeLibraryKey = "active-library";
-const shellCacheName = "permitext-pro-shell-v2819";
+const shellCacheName = "permitext-pro-shell-v2820";
 const shellAssetVersion = "20261025-workspace-chrome-v1379";
 const offlineAssetVersion = "20260901-2014-code-assets-v15";
 const offlineAssetCacheName = `permitext-pro-code-assets-${offlineAssetVersion}`;
@@ -137,7 +137,7 @@ const shellURLs = [
   "/web/reader-tabs.js?v=5",
   "/workspace",
   "/",
-  "/marketing/home.css?v=20261213-picker",
+  "/marketing/home.css?v=20261218-brand",
   "/marketing/home.js?v=20261213-scroll",
   "/web/manifest.webmanifest?v=20261217-divider-v2820",
   "/web/icons/permitext-192.png",

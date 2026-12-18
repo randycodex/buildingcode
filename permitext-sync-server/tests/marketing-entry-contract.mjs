@@ -64,7 +64,7 @@ try {
   assert.doesNotMatch(home, /home-intro\.js|workspace-overview-carousel|showcase-evidence|127\.0\.0\.1:/);
   assert.doesNotMatch(home, /construction-notice|This site is still under construction/);
   assert.match(home, /<html lang="en">/);
-  const styles = await (await request("/marketing/home.css?v=20261213-picker")).text();
+  const styles = await (await request("/marketing/home.css?v=20261218-brand")).text();
   assert.match(styles, /:root\s*\{\s*color-scheme:\s*light;/);
   assert.match(styles, /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{\s*color-scheme:\s*dark;/);
   assert.doesNotMatch(home, /data-theme="dark"|id="theme"|theme-toggle|permitext-norma-theme/);
@@ -99,8 +99,8 @@ try {
   }
   for (const asset of ["wordmark", "pc"]) {
     const svg = await (await request(`/marketing/${asset}.svg`)).text();
-    assert.match(svg, /#216740/);
-    assert.match(svg, /#C6FFB8/);
+    assert.match(svg, /#2C5F2D/);
+    assert.match(svg, /#FFE77A/);
     assert.match(svg, /prefers-color-scheme:\s*dark/);
   }
   assert.equal(attrs(wordmark).href, "#top");

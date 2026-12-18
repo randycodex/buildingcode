@@ -2617,8 +2617,8 @@ private struct LaunchWordmark: View {
                 }
             }
             .foregroundStyle(scheme == .dark
-                ? Color(red: 198/255, green: 1, blue: 184/255)
-                : Color(red: 33/255, green: 103/255, blue: 64/255))
+                ? Color(red: 1, green: 231/255, blue: 122/255)
+                : Color(red: 44/255, green: 95/255, blue: 45/255))
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
         .accessibilityLabel("Per Codes")
@@ -2626,17 +2626,17 @@ private struct LaunchWordmark: View {
 
     private func glyph(_ i: Int, spread: Double, scale: Double) -> some View {
         // Positions in the original 2172 × 724 wordmark coordinate system.
-        let x = [164.0, 404, 635, 890, 1129, 1364, 1603, 1830][i]
-        let left = 164 + 712 * (1 - spread)
-        let right = 890 + 206 * (1 - spread)
+        let x = [180.0, 420, 650, 905, 1145, 1380, 1620, 1840][i]
+        let left = 180 + 710 * (1 - spread)
+        let right = 905 + 205 * (1 - spread)
         let anchor = i == 0 || i == 3
         let width = anchor ? 1 : (i < 3 ? spread : 0.74 + 0.26 * spread)
         let position: Double
         switch i {
         case 0: position = left
         case 3: position = right
-        case 1, 2: position = left + 233 + (x - 397) * width
-        default: position = right + 224 + (x - 1114) * width
+        case 1, 2: position = left + 240 + (x - 420) * width
+        default: position = right + 240 + (x - 1145) * width
         }
         let reveal = anchor ? 1 : ease([0,425,530,0,435,535,635,735][i], [1,930,1020,1,940,1030,1120,1210][i])
         return Image("LaunchGlyph\(i)").resizable()

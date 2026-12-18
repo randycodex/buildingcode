@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Per Codes Monogram - Green on Yellow</title>
+  <desc>Exact-color version. Foreground #2C5F2D. Editable background layer #FFE77A. Original letter paths, transforms, stroke widths, and independent letter layers preserved.</desc>
+  <g id="Background" data-name="Background" inkscape:groupmode="layer" inkscape:label="Background">
+    <rect id="Background-Color" x="0" y="0" width="1024" height="1024" fill="#FFE77A" />
+  </g>
+  <g id="P" data-name="P" inkscape:groupmode="layer" inkscape:label="P" transform="translate(158.8227424749 -197.8862876254) scale(1.9264214047)">
+    <path id="P-Uniform-Centerline" d="M 0 305 C 0 239 49.5 191 110 191 C 171.6 191 220 239 220 305 V 415 C 220 483 172.7 529 110 529 C 47.3 529 0 483 0 415 Z M 0 415 V 562" fill="none" stroke="#2C5F2D" stroke-width="32" stroke-linecap="butt" stroke-linejoin="miter" />
+  </g>
+  <g id="C" data-name="C" inkscape:groupmode="layer" inkscape:label="C" transform="translate(158.8227424749 -197.8862876254) scale(1.9264214047)">
+    <path id="C-Uniform-Centerline" d="M 366.6666666667 317 V 282 C 366.6666666667 227 334.2378559464 191 293.7018425461 191 C 253.1658291457 191 220 238 220 306 V 405 C 220 475 253.1658291457 529 293.7018425461 529 C 334.9748743719 529 365.9296482412 478 365.9296482412 417 V 394 M 366.6666666667 175 V 282" fill="none" stroke="#2C5F2D" stroke-width="32" stroke-linecap="butt" stroke-linejoin="miter" />
+  </g>
+</svg>
