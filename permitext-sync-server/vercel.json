@@ -185,12 +185,37 @@
           "value": "public, max-age=0, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/iphone",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/",
       "destination": "/home.html"
+    },
+    {
+      "source": "/web",
+      "destination": "/web.html"
+    },
+    {
+      "source": "/web/",
+      "destination": "/web.html"
+    },
+    {
+      "source": "/iphone",
+      "destination": "/iphone.html"
+    },
+    {
+      "source": "/iphone/",
+      "destination": "/iphone.html"
     },
     {
       "source": "/workspace",
@@ -367,16 +392,6 @@
         }
       ],
       "destination": "https://per.codes/:page",
-      "permanent": true
-    },
-    {
-      "source": "/web",
-      "destination": "/workspace",
-      "permanent": true
-    },
-    {
-      "source": "/web/",
-      "destination": "/workspace",
       "permanent": true
     },
     {

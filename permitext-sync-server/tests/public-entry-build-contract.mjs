@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { buildPlatformPages } from '../marketing-pages/render.mjs';
 import { buildPublicEntry } from '../scripts/build-public-entry.mjs';
 const temp = await mkdtemp(join(tmpdir(), 'permitext-static-entry-'));
 try {
@@ -25,5 +26,15 @@ try {
   assert.equal(config.buildCommand, 'npm run build:production');
   const scripts = JSON.parse(await readFile(new URL('../package.json', import.meta.url))).scripts;
   assert.match(scripts['build:production'], /scripts\/build-public-entry.mjs$/);
+  const home = await readFile(new URL("../public/home.html", import.meta.url), "utf8");
+  await writeFile(join(output, "home.html"), home);
+  await buildPlatformPages(output);
+  for (const name of ["web", "iphone"]) {
+    const html = await readFile(join(output, name + ".html"), "utf8");
+    assert(html.includes('rel="canonical" href="https://per.codes/' + name + '"'));
+    assert(html.includes(name === "web" ? 'id="project"' : 'id="ios-projects"'));
+    assert(!html.includes('id="film"'));
+    assert(!html.includes('id="panel-track"'));
+  }
   console.log('Static homepage and workspace deployment separation passed.');
 } finally { await rm(temp, { recursive: true, force: true }); }

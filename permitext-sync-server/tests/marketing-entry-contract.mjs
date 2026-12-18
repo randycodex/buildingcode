@@ -12,7 +12,7 @@ function entry(search = "", hash = "", standalone = false, { device = {}, appLin
   const redirects = [];
   vm.runInNewContext(source, {
     URLSearchParams,
-    location: { search, hash, hostname, replace: value => redirects.push(value) },
+    location: { pathname: "/", search, hash, hostname, replace: value => redirects.push(value) },
     matchMedia: () => ({ matches: standalone }),
     navigator: device, window: {},
     document: {
@@ -25,6 +25,9 @@ function entry(search = "", hash = "", standalone = false, { device = {}, appLin
 }
 const homepageEntry = [];
 assert.deepEqual(entry(), homepageEntry);
+assert.deepEqual(entry("?ref=demo", "#project"), ["/web?ref=demo#project"]);
+assert.deepEqual(entry("", "#ios-reader"), ["/iphone#ios-reader"]);
+assert.deepEqual(entry("?checkout=cancel", "#project"), ["/workspace?checkout=cancel#project"]);
 assert.deepEqual(entry("?utm_source=example", "#explore"), homepageEntry);
 assert.deepEqual(entry("", "#ios-details"), homepageEntry);
 assert.deepEqual(entry("", "", true), homepageEntry);
@@ -75,13 +78,26 @@ try {
   assert.equal((await fetch(`${base}/pro`, { redirect: "manual" })).ok, false, "The intermediate Pro page is gone");
   assert.match(workspace, /id="panel-track"/);
   assert.doesNotMatch(workspace, /marketing\/home/);
-  for (const path of ["/web", "/web/", "/workspace/"]) {
+  for (const path of ["/workspace/"]) {
     assert.equal((await request(`${path}?clerk_return=1&checkout=cancel`, 308)).headers.get("location"), "/workspace?clerk_return=1&checkout=cancel");
   }
   assert.equal(await (await request("/open/section/1026")).text(), workspace);
   const elements = [];
+  const pages = new Map();
+  for (const route of ["/", "/web", "/iphone"]) {
+    const html = route === "/" ? home : await (await request(route)).text();
+    if (route !== "/") assert.equal(await (await request(route + "/")).text(), html);
+    assert(html.includes('rel="canonical" href="https://per.codes' + route + '"'));
+    const start = elements.length;
+    walk(parse(html));
+    const page = elements.slice(start);
+    const ids = page.flatMap(e => e.attrs.filter(a => a.name === "id").map(a => a.value));
+    assert.equal(ids.length, new Set(ids).size, route + " duplicate IDs");
+    assert.equal(page.filter(e => e.tagName === "h1").length, 1);
+    pages.set(route, {page, ids});
+  }
   function walk(node) { if (node.tagName) elements.push(node); for (const child of node.childNodes || []) walk(child); }
-  walk(parse(home));
+
   const attrs = element => Object.fromEntries(element.attrs.map(({ name, value }) => [name, value]));
   const heroHeading = elements.find(element => element.tagName === "h1");
   assert.match(heroHeading.childNodes[0].value, /NYC Codes/);
@@ -103,25 +119,34 @@ try {
     assert.match(svg, /#FFE77A/);
     assert.match(svg, /prefers-color-scheme:\s*dark/);
   }
-  assert.equal(attrs(wordmark).href, "#top");
+  assert.equal(attrs(wordmark).href, "/");
   assert.equal(attrs(openWorkspaceLink).href, "/workspace");
   const nav = header.childNodes.find(e => e.tagName === "nav");
   assert.deepEqual(header.childNodes.filter(element => element.tagName), [wordmark, openWorkspaceLink, nav]);
   const links = nav.childNodes.find(e => e.attrs && attrs(e).id === "section-links");
   const items = links.childNodes.filter(e => e.tagName);
   assert.deepEqual(items.map(item => item.tagName === "a" ? item.childNodes[0].value :
-    item.childNodes.find(child => child.tagName === "button").childNodes[0].value),
-    ["Product", "Workspace", "iPhone", "Library", "Pricing"]);
+    item.childNodes.find(child => child.tagName).childNodes[0].value),
+    ["Home", "Workspace", "iPhone", "Library", "Pricing"]);
   const sectionLinks = items.flatMap(item => item.tagName === "a" ? [item] :
     item.childNodes.find(child => child.tagName === "div").childNodes.filter(child => child.tagName === "a"));
   const phoneGuides = ["projects", "reader", "search", "assistant", "calculator", "notes"].map(tool => "ios-" + tool);
   assert.deepEqual(sectionLinks.map(link => attrs(link).href),
-    ["#film", "#features", "#project", "#search", "#assistant", "#calculator", "#notes", "#reports",
-     "#ios", ...phoneGuides.map(id => "#" + id), "#library", "#regulations", "#plans"]);
-  const ids = elements.map(attrs).map(a => a.id).filter(Boolean);
-  assert.equal(ids.length, new Set(ids).size, "No duplicate IDs");
+    ["/#film", "/#features", ...["project", "search", "assistant", "calculator", "notes", "reports"].map(id => "/web#" + id),
+     "/iphone#ios", ...phoneGuides.map(id => "/iphone#" + id), "/iphone#sync", "/#library", "/#regulations", "/#plans"]);
+  const ids = pages.get("/").ids;
+  assert(!ids.includes("project") && !ids.includes("ios"));
+  assert.deepEqual(items.slice(0, 3).map(item => attrs(item.childNodes.find(child => child.tagName)).href), ["/", "/web", "/iphone"]);
+  for (const [route, {page}] of pages) {
+    for (const el of page.filter(e => e.tagName === "a")) {
+      const url = new URL(attrs(el).href, base + route);
+      if (url.origin === base && url.hash && pages.has(url.pathname)) {
+        assert(pages.get(url.pathname).ids.includes(url.hash.slice(1)), "Missing destination " + url.href);
+      }
+    }
+  }
   assert.doesNotMatch(home, /homepage-columns|column-control|combined\.html|vertical\.html|localhost/);
-  for (const id of ["overview","film","project","ios","pricing","plans","details"]) assert(ids.includes(id));
+  for (const id of ["overview","film","pricing","plans","details"]) assert(ids.includes(id));
   const footer = elements.find(element => element.tagName === "footer");
   const footerPanel = footer.childNodes.find(e => e.attrs && attrs(e).class === "footer-panel");
   const footerNav = footerPanel.childNodes.find(element => element.tagName === "nav" && attrs(element)["aria-label"] === "Footer");
@@ -140,7 +165,10 @@ try {
   assert.equal(questions.childNodes.filter(element => element.tagName === "details").length, 9);
   const overview = elements.find(element => attrs(element).id === "column-overview");
   assert.deepEqual(overview.childNodes.filter(element => element.tagName).map(element => attrs(element).id),
-    ["overview", "film", "features", "project", "search", "assistant", "calculator", "notes", "reports"]);
+    ["overview", "film", "features"]);
+  const sections = route => pages.get(route).page.filter(e => e.tagName === "section").map(e => attrs(e).id).filter(Boolean);
+  assert.deepEqual(sections("/web"), ["project", "search", "assistant", "calculator", "notes", "reports"]);
+  assert.deepEqual(sections("/iphone"), ["ios", ...phoneGuides, "sync"]);
   assert.ok(!ids.includes("web-gallery") && !ids.includes("detail-gallery"));
   const gallery = elements.find(element => attrs(element).id === "phone-gallery");
   const track = gallery.childNodes.find(node => node.attrs && attrs(node).class === "highlight-slides");
@@ -163,7 +191,7 @@ try {
   assert.ok(!Object.hasOwn(attrs(comparison), "hidden"));
   assert.ok(!elements.some(element => attrs(element).class === "workflow-frame"));
   const tour = elements.find(element => attrs(element).id === "column-tour");
-  assert.deepEqual(tour.childNodes.filter(element => element.tagName === "section").map(element => attrs(element).id), ["ios", ...phoneGuides, "library", "regulations"]);
+  assert.deepEqual(tour.childNodes.filter(element => element.tagName === "section").map(element => attrs(element).id), ["library", "regulations"]);
   const modes = elements.find(element => attrs(element).class === "device-modes");
   assert.deepEqual(modes.childNodes.filter(element => element.tagName === "button").map(element => element.childNodes[0].value),
     ["Context", "Zoning", "Search", "Reader", "Notes", "Assistant"]);
@@ -181,7 +209,6 @@ try {
   }
   for (const element of elements) {
     const a = attrs(element);
-    if (a.href?.startsWith("#")) assert(ids.includes(a.href.slice(1)), `Missing anchor ${a.href}`);
     if (a.src?.startsWith("/")) await (await request(a.src)).body.cancel();
     if (a["data-preview"]?.startsWith("/")) await request(a["data-preview"]);
     for (const candidate of a.srcset?.split(",") || []) {
@@ -194,7 +221,6 @@ try {
   const manifest = await (await request("/web/manifest.webmanifest")).json();
   assert.equal(manifest.start_url, "/workspace");
   assert.equal(manifest.id, "/");
-  assert.equal(elements.filter(e => e.tagName === "h1").length, 1);
   assert.equal(elements.filter(e => attrs(e).class?.includes("phone-copy")).length, 2);
   assert.deepEqual(footerPanel.childNodes.filter(e => e.tagName).map(e => e.tagName), ["a", "nav", "nav", "small", "nav"]);
   assert.doesNotMatch(home, /apps\.apple\.com|mailto:|Book a demo|Start free trial/);

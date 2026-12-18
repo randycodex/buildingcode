@@ -27,7 +27,7 @@ export function compiledCacheControl(path, headers = {}) {
 
 const revalidate = "public, max-age=0, must-revalidate";
 const immutable = "public, max-age=31536000, s-maxage=31536000, immutable";
-for (const path of ["/", "/index.html", "/web", "/web/", "/web/index.html", "/open/section/303", "/web/privacy.html"]) {
+for (const path of ["/", "/index.html", "/web", "/web/", "/iphone", "/web/index.html", "/open/section/303", "/web/privacy.html"]) {
   for (const query of ["", "?v=release-55", "?clerk_return=1"]) {
     assert.equal(compiledCacheControl(path + query), revalidate, `HTML must revalidate: ${path + query}`);
   }
@@ -55,7 +55,7 @@ await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 try {
   const origin = `http://127.0.0.1:${server.address().port}`;
   for (const [path, expected] of [
-    ["/web", "no-store"], ["/web/", "no-store"],
+    ["/web", "no-store"], ["/web/", "no-store"], ["/iphone", "no-store"],
     ["/web/index.html?v=release-55", revalidate],
     ["/web/app.js", revalidate], ["/web/app.js?v=release-55", immutable],
     ["/web/styles.css?v=release-55", immutable], ["/web/document-layout.css?v=1", immutable],

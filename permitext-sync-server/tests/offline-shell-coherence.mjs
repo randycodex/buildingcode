@@ -38,7 +38,7 @@ function harness(source = sw, gateBodies = false) {
       const path = typeof request === 'string' ? request : new URL(request.url).pathname;
       fetches.push(path);
       if (failFetch && path.startsWith('/web/app.js')) return new Response('unavailable', { status: 503 });
-      return new Response(path === '/' ? '<html>marketing</html>' : html(mismatch ? '/web/app.js?v=future' : expected));
+      return new Response(/^\/(web|iphone)?\/?$/.test(path) ? '<html>marketing ' + path + '</html>' : html(mismatch ? '/web/app.js?v=future' : expected));
     }
   });
   vm.runInContext(source, context);
@@ -74,11 +74,15 @@ for (const source of [sw, storageManifest + storageFunctions]) {
   assert.equal(streaming.writes.at(-1), '/workspace');
 }
 const h = harness(); h.set({ mismatch: true });
-for (const path of ['/workspace', '/workspace/', '/web', '/web/', '/open/section/123']) {
+for (const path of ['/workspace', '/workspace/', '/open/section/123']) {
   assert.equal(await (await h.context.networkFirstNavigation(new Request('https://test.local' + path))).text(), html());
 }
 assert.equal(h.writes.length, 0);
-assert.match(await (await h.context.networkFirstNavigation(new Request('https://test.local/'))).text(), /marketing/);
+for (const path of ['/', '/web', '/iphone']) {
+  const response = await h.context.networkFirstNavigation(new Request('https://test.local' + path));
+  assert.equal(await response.text(), '<html>marketing ' + path + '</html>');
+}
+assert.deepEqual(h.writes, ['/', '/web', '/iphone']);
 h.set({ networkDown: true }); assert.equal(await (await h.context.networkFirstNavigation(new Request('https://test.local/workspace'))).text(), html());
 console.log('Shell coherence: mismatched generation, asset failure, write failure, recovery, aliases and marketing passed.');
 

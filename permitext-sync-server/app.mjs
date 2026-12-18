@@ -1,3 +1,4 @@
+import { renderPlatformPage } from "./marketing-pages/render.mjs";
 import {authenticatedSync, finishSyncUsage, instrumentNeon, recordCheck, syncSeconds, syncUsageReport, withSyncUsage} from './sync-usage.mjs';
 import {governingSectionContext} from './assistant-library-navigation.mjs';
 import {restoreAssistantEvidence} from './assistant-evidence-recall.mjs';
@@ -36016,10 +36017,15 @@ async function handleRequestUnlocked(request, response) {
       return;
     }
 
-    if (request.method === "GET" && (path === "web" || path === "web/" || path === "workspace/")) {
+    if (request.method === "GET" && path === "workspace/") {
       const query = new URL(request.url, "http://localhost").search;
       response.writeHead(308, { location: `/workspace${query}`, "cache-control": "public, max-age=0, must-revalidate" });
       response.end();
+      return;
+    }
+    if (request.method === "GET" && /^(web|iphone)\/?$/.test(path)) {
+      const home = await readFile(join(webPublicPath, "home.html"), "utf8");
+      sendHTML(response, await renderPlatformPage(home, path.replace(/\/$/, "")));
       return;
     }
     const marketingRedirects = {"homepage-original": "/", "homepage-columns": "/", "homepage-columns-three": "/", "homepage-norma": "/", "norma-support": "/support", "norma-privacy": "/privacy", "norma-terms": "/terms", "norma-refunds": "/refunds"};

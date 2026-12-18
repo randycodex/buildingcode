@@ -278,7 +278,8 @@ self.addEventListener("message", (event) => {
 async function networkFirstNavigation(request) {
   const cache = await caches.open(shellCacheName);
   // Never replace the offline workspace with marketing HTML from the root.
-  const cacheKey = new URL(request.url).pathname === "/" ? "/" : "/workspace";
+  const path = new URL(request.url).pathname.replace(/\/$/, "") || "/";
+  const cacheKey = ["/", "/web", "/iphone"].includes(path) ? path : "/workspace";
   try {
     // Revalidate the HTML even when an older release gave it a long HTTP TTL.
     // CacheStorage remains the explicit fallback when the network is down.
@@ -325,6 +326,8 @@ function isPublicAppNavigation(url) {
     /^\/workspace\/[^/]+\/?$/.test(url.pathname) ||
     url.pathname === "/web" ||
     url.pathname === "/web/" ||
+    url.pathname === "/iphone" ||
+    url.pathname === "/iphone/" ||
     url.pathname.startsWith("/open/section/") ||
     url.pathname.startsWith("/open/report/");
 }

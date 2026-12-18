@@ -13,7 +13,7 @@
     }
   }
   new ResizeObserver(fitPhrase).observe(roller);
-  setInterval(async () => {
+  if (el("film")) setInterval(async () => {
     if (document.hidden || motion.matches || roller.getBoundingClientRect().top < 70) return;
     await line.animate(
       [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-12%)" }],
@@ -82,7 +82,7 @@
     }).observe(track);
     markScreen(0);
   }
-  initGallery(el("phone-gallery"));
+  if (el("phone-gallery")) initGallery(el("phone-gallery"));
 
   // On small screens, start each scrollable preview at the relevant workspace pane.
   const frameLayout = new ResizeObserver(entries => {
@@ -226,7 +226,7 @@
     if (matchMedia("(max-width: 540px)").matches) presets[2].click();
     else render(0);
   }
-  initColumns();
+  if (el("project")) initColumns();
 
   const zoom = el("web-zoom");
   const enlarged = zoom.querySelector("img");
@@ -332,11 +332,11 @@
   const faq = el("faq");
   const faqButton = el("details");
   faqButton.onclick = () => faq.showModal();
-  document.querySelector('.planlinks a[href="#details"]').onclick = (event) => {
+  document.querySelector('.planlinks a[href="#details"]')?.addEventListener("click", event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     faq.showModal();
-  };
+  });
   const catalog = document.querySelector(".catalog");
   async function loadCatalog() {
     if (catalog.dataset.loaded || catalog.dataset.busy) return;
@@ -385,7 +385,6 @@
       delete catalog.dataset.busy;
     }
   }
-  loadCatalog();
   const catalogButton = el("show-catalog");
   const nextHeading = el("regulations-title");
   function fitCatalog() {
@@ -394,50 +393,62 @@
   }
   // Include the empty space inside each centered screen in the visible gap.
   // The expanded catalog floats in that gap and never changes the section positions.
-  const boundaries = [
-    [el("ios-notes"), el("ios-notes").querySelector(".walk-stage"), el("library"), el("library").querySelector("h2")],
-    [el("library"), catalogButton, el("regulations"), nextHeading],
-    [el("regulations"), document.querySelector(".regulation-pair"), el("column-pricing"), el("plans").querySelector("h2")],
-  ];
-  function balanceSections() {
-    const bounds = element => element.getBoundingClientRect();
-    const insets = boundaries.map(([before, last, after, first]) =>
-      bounds(before).bottom - bounds(last).bottom + bounds(first).top - bounds(after).top
-    );
-    // Preserve the overall scroll length when possible, without overlapping screens.
-    const average = insets.reduce((sum, inset) => sum + inset, 0) / insets.length;
-    const base = parseFloat(getComputedStyle(el("column-tour")).marginBlockStart);
-    const gap = Math.max(240, ...insets, average + base);
-    boundaries.forEach(([, , section], index) => {
-      section.style.marginBlockStart = (gap - insets[index]) + "px";
-    });
-    if (!catalog.hidden) fitCatalog();
-  }
-  const sectionLayout = new ResizeObserver(balanceSections);
-  for (const element of [...boundaries.flat(), el("library").firstElementChild, el("plans")]) {
-    sectionLayout.observe(element);
-  }
-  balanceSections();
-  catalogButton.onclick = () => {
-    const open = catalogButton.getAttribute("aria-expanded") !== "true";
-    catalogButton.setAttribute("aria-expanded", String(open));
-    if (open) {
-      fitCatalog();
-      catalog.hidden = false;
-      loadCatalog();
+  if (catalog) {
+    loadCatalog();
+    const boundaries = [
+      [el("library"), catalogButton, el("regulations"), nextHeading],
+      [el("regulations"), document.querySelector(".regulation-pair"), el("column-pricing"), el("plans").querySelector("h2")],
+    ];
+    function balanceSections() {
+      const bounds = element => element.getBoundingClientRect();
+      const insets = boundaries.map(([before, last, after, first]) =>
+        bounds(before).bottom - bounds(last).bottom + bounds(first).top - bounds(after).top
+      );
+      // Preserve the overall scroll length when possible, without overlapping screens.
+      const average = insets.reduce((sum, inset) => sum + inset, 0) / insets.length;
+      const base = parseFloat(getComputedStyle(el("column-tour")).marginBlockStart);
+      const gap = Math.max(240, ...insets, average + base);
+      boundaries.forEach(([, , section], index) => {
+        section.style.marginBlockStart = (gap - insets[index]) + "px";
+      });
+      if (!catalog.hidden) fitCatalog();
     }
-    catalog.getAnimations().forEach(animation => animation.cancel());
-    if (motion.matches) {
-      catalog.hidden = !open;
-      return;
+    const sectionLayout = new ResizeObserver(balanceSections);
+    for (const element of [...boundaries.flat(), el("library").firstElementChild, el("plans")]) {
+      sectionLayout.observe(element);
     }
-    const frames = [{ clipPath: "inset(0 0 100%)", opacity: 0 }, { clipPath: "inset(0)", opacity: 1 }];
-    const animation = catalog.animate(open ? frames : frames.reverse(), { duration: 280, easing: switchTiming.easing });
-    if (!open) animation.onfinish = () => { catalog.hidden = true; };
-  };
+    balanceSections();
+    catalogButton.onclick = () => {
+      const open = catalogButton.getAttribute("aria-expanded") !== "true";
+      catalogButton.setAttribute("aria-expanded", String(open));
+      if (open) {
+        fitCatalog();
+        catalog.hidden = false;
+        loadCatalog();
+      }
+      catalog.getAnimations().forEach(animation => animation.cancel());
+      if (motion.matches) {
+        catalog.hidden = !open;
+        return;
+      }
+      const frames = [{ clipPath: "inset(0 0 100%)", opacity: 0 }, { clipPath: "inset(0)", opacity: 1 }];
+      const animation = catalog.animate(open ? frames : frames.reverse(), { duration: 280, easing: switchTiming.easing });
+      if (!open) animation.onfinish = () => { catalog.hidden = true; };
+    };
+  }
   const expandTiming = { duration: 320, easing: switchTiming.easing };
   const siteHeader = document.querySelector(".site-head");
-  const navigation = [...siteHeader.querySelectorAll('nav a[href^="#"]')];
+  const page = document.querySelector('link[rel="canonical"]');
+  const path = new URL(page.href).pathname;
+  const currentPage = siteHeader.querySelector(`.nav-group > a[href="${path}"]`);
+  if (currentPage) {
+    currentPage.setAttribute("aria-current", "page");
+    currentPage.href = "#top";
+    if (el("ios")) document.querySelector('footer a[href="/iphone"]').href = "#ios";
+  }
+  const navigation = [...siteHeader.querySelectorAll("nav a")].filter(
+    link => link !== currentPage && link.pathname === path && link.hash && el(link.hash.slice(1))
+  );
   const menu = siteHeader.querySelector(".section-toggle");
   const compactNav = matchMedia("(width < 960px)");
   const groups = siteHeader.querySelectorAll(".nav-group");
@@ -448,25 +459,24 @@
     group?.firstElementChild.setAttribute("aria-expanded", "true");
   }
   for (const group of groups) {
-    const trigger = group.querySelector("button");
+    const trigger = group.firstElementChild;
     group.onpointerenter = event => {
       if (compactNav.matches || event.pointerType !== "mouse" || expanded === group) return;
-      if (!expanded?.querySelector("a:focus")) expandGroup(group);
+      if (!expanded?.querySelector(".nav-options a:focus")) expandGroup(group);
     };
     group.onpointerleave = event => {
-      if (!compactNav.matches && event.pointerType === "mouse" && expanded === group && !group.querySelector("a:focus")) {
+      if (!compactNav.matches && event.pointerType === "mouse" && expanded === group && !group.querySelector(".nav-options a:focus")) {
         expandGroup(null);
       }
     };
-    const firstLink = group.querySelector("a");
-    trigger.onclick = event => {
-      if (compactNav.matches || event.pointerType === "touch" || event.pointerType === "pen") {
-        expandGroup(expanded === group ? null : group);
-        location.hash = firstLink.hash;
-      } else {
-        firstLink.click();
-      }
-    };
+    const firstLink = group.querySelector(".nav-options a");
+    if (trigger.tagName === "BUTTON") {
+      trigger.onclick = event => {
+        if (compactNav.matches || event.pointerType === "touch" || event.pointerType === "pen") {
+          expandGroup(expanded === group ? null : group);
+        } else firstLink.click();
+      };
+    }
     trigger.onkeydown = event => {
       if (event.key !== "ArrowDown") return;
       event.preventDefault();
@@ -480,14 +490,17 @@
   }
   menu.onclick = () => {
     if (menu.getAttribute("aria-expanded") === "true") closeMenu();
-    else menu.setAttribute("aria-expanded", "true");
+    else {
+      menu.setAttribute("aria-expanded", "true");
+      expandGroup(currentPage?.parentElement);
+    }
   };
   document.addEventListener("click", event => {
     if (!menu.contains(event.target) && !event.target.closest(".nav-group > button")) closeMenu();
   });
   document.addEventListener("focusin", event => {
     if (!menu.parentElement.contains(event.target)) closeMenu();
-    else if (expanded && !expanded.contains(event.target)) expandGroup(null);
+    else if (!compactNav.matches && expanded && !expanded.contains(event.target)) expandGroup(null);
   });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
@@ -510,8 +523,10 @@
     heroLink.href = phone ? "#film" : "/workspace";
     copyStatus.replaceChildren();
   }
-  phoneEntry.addEventListener("change", syncEntry);
-  syncEntry();
+  if (el("film")) {
+    phoneEntry.addEventListener("change", syncEntry);
+    syncEntry();
+  }
   for (const button of document.querySelectorAll(".phone-copy")) {
     button.onclick = async () => {
       const link = button.previousElementSibling;
@@ -542,9 +557,9 @@
     }
   }
   function jumpToLegacyAnchor() {
-    if (location.hash === "#across") el("features").scrollIntoView({ behavior: "instant" });
+    if (location.hash === "#across") el("features")?.scrollIntoView({ behavior: "instant" });
     if (["#tour", "#how", "#columns", "#close-ups"].includes(location.hash)) {
-      el("project").scrollIntoView({ behavior: "instant" });
+      el("project")?.scrollIntoView({ behavior: "instant" });
     }
     if (location.hash === "#details" && !faq.open) {
       faqButton.focus({ preventScroll: true });
@@ -617,7 +632,7 @@
 
   // Decode both screens before swapping the pair. Keep the outgoing image
   // above the new one so the page background never shows through.
-  (() => {
+  if (pair) {
     const stage = pair.parentElement;
     const descriptions = el("device-note").children;
     let current = pair,
@@ -741,12 +756,13 @@
         if (visible) warm((shown + 1) % modes.length);
       },
     );
-  })();
+  }
 
 })();
 
 (() => {
   const player = document.querySelector(".film-player");
+  if (!player) return;
   const video = player.querySelector("video");
   const toggle = player.querySelector(".film-toggle");
   const full = player.querySelector(".film-full");

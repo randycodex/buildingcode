@@ -34,7 +34,13 @@ assert.equal(
 
 assert.equal(rewrites.get("/"), "/home.html", "The root must serve the separate marketing page.");
 const redirects = new Map(configuration.redirects.map(rule => [rule.source, rule]));
-for (const source of ["/web", "/web/", "/workspace/"]) {
+for (const name of ["web", "iphone"]) {
+  for (const source of ["/" + name, "/" + name + "/"]) {
+    assert.equal(rewrites.get(source), "/" + name + ".html");
+    assert(!redirects.has(source));
+  }
+}
+for (const source of ["/workspace/"]) {
   assert.equal(redirects.get(source)?.destination, "/workspace");
   assert.equal(redirects.get(source)?.permanent, true);
 }

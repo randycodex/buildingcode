@@ -292,7 +292,9 @@ nextNetworkResponse = { ok: false, status: 503 };
 assert.equal((await navigationResponse("/workspace")).source, "cached-shell", "Resolved 503 navigation bypassed the offline shell.");
 
 assert.equal((await navigationResponse("/")).source, "cached-marketing", "The homepage must never fall back to workspace HTML.");
-assert.equal((await navigationResponse("/web")).source, "cached-shell");
+for (const path of ["/web", "/web/", "/iphone", "/iphone/"]) {
+  assert.equal((await navigationResponse(path)).source, "cached-marketing");
+}
 assert.equal((await navigationResponse("/workspace/")).source, "cached-shell");
 assert.equal(JSON.parse(manifest).start_url, "/workspace");
 assert.equal(JSON.parse(manifest).id, "/", "Installed app identity must survive the start URL change.");
