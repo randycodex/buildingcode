@@ -42,7 +42,7 @@
       enterTiming,
     );
     message?.animate([{ opacity: 0 }, { opacity: 1 }], enterTiming);
-  }, workflow ? 5000 : 3800);
+  }, workflow ? 4500 : 3800);
 
   function initGallery(gallery) {
     const track = gallery.querySelector(".highlight-slides");
