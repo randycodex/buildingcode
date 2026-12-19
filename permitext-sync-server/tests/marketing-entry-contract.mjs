@@ -116,8 +116,8 @@ try {
   }
   for (const asset of ["wordmark", "pc"]) {
     const svg = await (await request(`/marketing/${asset}.svg`)).text();
-    assert.match(svg, /#2C5F2D/);
-    assert.match(svg, /#FFE77A/);
+    assert.match(svg, /#000000/);
+    assert.match(svg, /#FFFFFF/);
     assert.match(svg, /prefers-color-scheme:\s*dark/);
   }
   assert.equal(attrs(wordmark).href, "/");

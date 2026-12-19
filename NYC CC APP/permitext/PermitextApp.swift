@@ -2603,8 +2603,8 @@ private struct LaunchBeta: View {
         Text("Beta")
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(scheme == .dark
-                ? Color(red: 145/255, green: 179/255, blue: 151/255)
-                : Color(red: 44/255, green: 95/255, blue: 45/255))
+                ? Color(white: 0.67)
+                : Color(white: 0.33))
             .fixedSize()
     }
 }
@@ -2629,9 +2629,7 @@ private struct LaunchWordmark: View {
                     glyph(index, spread: spread, scale: scale)
                 }
             }
-            .foregroundStyle(scheme == .dark
-                ? Color(red: 1, green: 231/255, blue: 122/255)
-                : Color(red: 44/255, green: 95/255, blue: 45/255))
+            .foregroundStyle(scheme == .dark ? Color.white : Color.black)
             .overlay {
                 // The final glyph ends 920 units to the right of the center.
                 LaunchBeta()

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2172" height="724" viewBox="0 0 2172 724">
 <g>
-    <path d="M 180 305 C 180 239 225 191 280 191 C 336 191 380 239 380 305 V 415 C 380 483 337 529 280 529 C 223 529 180 483 180 415 Z M 180 415 V 562" fill="none" stroke="#2C5F2D" stroke-width="32" stroke-linecap="butt" stroke-linejoin="miter" />
+    <path d="M 180 305 C 180 239 225 191 280 191 C 336 191 380 239 380 305 V 415 C 380 483 337 529 280 529 C 223 529 180 483 180 415 Z M 180 415 V 562" fill="none" stroke="#000000" stroke-width="32" stroke-linecap="butt" stroke-linejoin="miter" />
   </g>
 </svg>
