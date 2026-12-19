@@ -2006,10 +2006,11 @@ body#top
   .nav-group > button { width: 100%; justify-content: space-between; padding: 0 16px; font-size: 16px; }
   .nav-options { padding-left: 14px; }
   html { --bar: 60px; }
-  .site-head nav { position: relative; order: -1; margin-left: 0; }
-  .site-head > .brand { position: absolute; left: 50%; translate: -50% 0; }
+  /* Exclude the invisible right padding of the menu hit area from the gap. */
+  .site-head nav { position: relative; order: -1; margin-inline: 0 -12px; }
+  .site-head > .brand { margin-inline: auto; }
   .site-head .brand img { transform: none; }
-  .site-head .workspace-link { width: 96px; height: 30px; font-size: 12px; }
+  .site-head .workspace-link { margin-left: 0; width: 96px; height: 30px; font-size: 12px; }
   .section-toggle {
     display: grid;
     place-items: center;
