@@ -3243,6 +3243,7 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   .demo { padding-block: 20px; }
   .walk-list, body#top #features .device-modes { background: color-mix(in srgb, var(--ink) 8%, transparent); gap: 0; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-radius: 24px; }
   .walk-list button, #features .device-modes button { min-height: 0; padding: 11px 2px; font-size: clamp(12px, 3.2vw, 15px); }
+  #project .layouts { grid-template-columns: repeat(2, 1fr); }
   .layouts button { text-align: center; white-space: normal; }
   .reader-frame { --rail: 30px; }
   .reader-frame, .reader-examples { flex-basis: 300px; }

@@ -190,23 +190,14 @@
       });
     }
     presets.forEach((button, i) => {
-      button.onclick = () => {
-        if (i >= layoutCount) {
-          render(i);
-          return;
-        }
-        folded.clear();
-        widths.splice(0, 3, ...(i === 1 ? [.68, .68, 1.64] : [1, 1, 1]));
-        if (i === 2) { folded.add(0); folded.add(1); }
-        render(i);
-      };
+      button.onclick = () => render(i);
     });
     panes.forEach((pane, i) => {
       pane.firstElementChild.onclick = () => {
         if (folded.has(i)) folded.delete(i);
         else if (folded.size === 2) folded.clear();
         else folded.add(i);
-        render(folded.size ? 2 : widths.every(w => w === 1) ? 0 : 1);
+        render(0);
       };
     });
     dividers.forEach((divider, i) => {
@@ -216,7 +207,7 @@
         const min = Math.min(total * .38, total * Math.min(155, demo.clientWidth * .19) / pixels);
         widths[i] = Math.max(min, Math.min(total - min, left + total * delta / pixels));
         widths[i + 1] = total - widths[i];
-        render(1);
+        render(0);
       }
       function measure(x) {
         return { x, left: widths[i], total: widths[i] + widths[i + 1],
@@ -239,8 +230,11 @@
         resize(event.key === "ArrowRight" ? 24 : -24);
       };
     });
-    if (matchMedia("(max-width: 540px)").matches) presets[2].click();
-    else render(0);
+    if (matchMedia("(max-width: 540px)").matches) {
+      folded.add(0);
+      folded.add(1);
+    }
+    render(0);
   }
   if (el("project")) initColumns();
 
