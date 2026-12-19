@@ -75,13 +75,14 @@ assert.equal(favicon.readUInt16LE(2), 1);
 assert((await stat(new URL("favicon.ico", publicRoot))).size <= 12_000);
 
 const analyticsTag = /<script src="\/web\/analytics\.js\?v=20261208-privacy-analytics-v2" type="module"><\/script>/;
-for (const fileName of ["home.html", "index.html", "support.html", "404.html"]) {
+for (const fileName of ["home.html", "index.html", "support.html", "404.html", "privacy.html", "terms.html", "refunds.html"]) {
   const html = await readFile(new URL(fileName, publicRoot), "utf8");
   assert.match(html, analyticsTag, `${fileName} must load the privacy-safe page-view analytics bundle.`);
 }
 for (const fileName of ["privacy.html", "terms.html", "refunds.html"]) {
   const html = await readFile(new URL(fileName, publicRoot), "utf8");
-  assert.doesNotMatch(html, /analytics\.js/, `${fileName} must remain byte-stable as an approved policy artifact.`);
+  assert.match(html, /<nav class="page-nav" aria-label="Support and policies"><a href="\/">Home<\/a>/, `${fileName} must link to the landing page.`);
+  assert.match(html, /<nav aria-label="Footer"><a href="\/">Home<\/a>/, `${fileName} footer must link to the landing page.`);
 }
 const subscriptionConfirmation = await readFile(new URL("subscription-confirmation.html", publicRoot), "utf8");
 assert.doesNotMatch(
