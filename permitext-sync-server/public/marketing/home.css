@@ -2534,6 +2534,12 @@ body#top .device-modes::before {
   max-width: 66ch;
   line-height: 1.35;
 }
+#hero-message {
+  display: grid;
+  gap: 0;
+}
+#hero-message > span { grid-area: 1 / 1; }
+#hero-message > span[aria-hidden="true"] { visibility: hidden; }
 .vertical #library {
   padding-block: var(--space);
   display: block;

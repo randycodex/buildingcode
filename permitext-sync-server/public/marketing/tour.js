@@ -4,7 +4,7 @@
   const switchTiming = { duration: 260, easing: "cubic-bezier(.25,.65,.3,1)" };
   const line = el("line");
   const roller = line.parentElement;
-  const phrases = [line.textContent, "Side by Side.", "with Citations.", "in Your Notes.", "on the Go."];
+  const messages = [...document.querySelectorAll("#hero-message > span")];
   let phrase = 0;
   function fitPhrase() {
     line.style.fontSize = "";
@@ -13,20 +13,28 @@
     }
   }
   new ResizeObserver(fitPhrase).observe(roller);
-  if (el("film")) setInterval(async () => {
+  if (messages.length) setInterval(async () => {
     if (document.hidden || motion.matches || roller.getBoundingClientRect().top < 70) return;
+    const previousMessage = messages[phrase];
+    const exitTiming = { duration: 330, easing: "ease-in" };
+    const enterTiming = { duration: 480, easing: "cubic-bezier(.2,.65,.3,1)" };
+    previousMessage.animate([{ opacity: 1 }, { opacity: 0 }], exitTiming);
     await line.animate(
       [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-12%)" }],
-      { duration: 180, easing: "ease-in" },
+      exitTiming,
     ).finished;
-    phrase = (phrase + 1) % phrases.length;
-    line.textContent = phrases[phrase];
+    phrase = (phrase + 1) % messages.length;
+    const message = messages[phrase];
+    line.textContent = message.dataset.headline;
+    previousMessage.setAttribute("aria-hidden", "true");
+    message.removeAttribute("aria-hidden");
     fitPhrase();
     line.animate(
       [{ opacity: 0, transform: "translateY(12%)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 280, easing: "cubic-bezier(.2,.65,.3,1)" },
+      enterTiming,
     );
-  }, 2700);
+    message.animate([{ opacity: 0 }, { opacity: 1 }], enterTiming);
+  }, 3800);
 
   function initGallery(gallery) {
     const track = gallery.querySelector(".highlight-slides");
