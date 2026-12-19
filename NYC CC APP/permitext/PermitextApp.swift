@@ -2609,7 +2609,7 @@ private struct LaunchBeta: View {
     }
 }
 
-/// The system launch image uses the same P and C outlines as the animated wordmark.
+/// Start with the same symbol and size as UILaunchScreen, then reveal the wordmark.
 private struct LaunchWordmark: View {
     let time: Double
     @Environment(\.colorScheme) private var scheme
@@ -2622,46 +2622,36 @@ private struct LaunchWordmark: View {
     var body: some View {
         GeometryReader { proxy in
             let unit = min(0.15, proxy.size.width / 3000)
-            let scale = 104.0 / 480 + (unit - 104.0 / 480) * ease(170, 970)
-            let spread = ease(205, 1070)
+            let gap = 1 - ease(340, 940)
             ZStack {
-                ForEach(0..<8, id: \.self) { index in
-                    glyph(index, spread: spread, scale: scale)
+                Image("LaunchSection")
+                    .scaleEffect(1 - 0.8 * ease(180, 640))
+                    .opacity(1 - ease(340, 620))
+
+                ZStack {
+                    ForEach(0..<8, id: \.self) { index in
+                        // Make space for the symbol between “Per” and “Codes”.
+                        let delay = Double(min(abs(index - 2), abs(index - 3))) * 65
+                        Image("LaunchGlyph\(index)")
+                            .resizable()
+                            .offset(x: (index < 3 ? -10 : 70) * gap)
+                            .opacity(ease(300 + delay, 720 + delay))
+                    }
                 }
-            }
-            .foregroundStyle(scheme == .dark ? Color.white : Color.black)
-            .overlay {
-                // The final glyph ends 920 units to the right of the center.
-                LaunchBeta()
-                    .offset(x: 920 * unit + 21, y: -187 * unit + 5)
-                    .opacity(ease(970, 1210))
+                .frame(width: 2172 * unit, height: 724 * unit)
+                .foregroundStyle(scheme == .dark ? Color.white : Color.black)
+                .scaleEffect(0.84 + 0.16 * ease(360, 1040))
+                .overlay {
+                    // The final glyph ends 930 units to the right of the center.
+                    LaunchBeta()
+                        .offset(x: 930 * unit + 21, y: -187 * unit + 5)
+                        .opacity(ease(970, 1210))
+                }
             }
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Per Codes Beta")
-    }
-
-    private func glyph(_ i: Int, spread: Double, scale: Double) -> some View {
-        // Positions in the original 2172 × 724 wordmark coordinate system.
-        let x = [180.0, 420, 650, 905, 1145, 1380, 1620, 1840][i]
-        let left = 180 + 710 * (1 - spread)
-        let right = 905 + 205 * (1 - spread)
-        let anchor = i == 0 || i == 3
-        let width = anchor ? 1 : (i < 3 ? spread : 0.74 + 0.26 * spread)
-        let position: Double
-        switch i {
-        case 0: position = left
-        case 3: position = right
-        case 1, 2: position = left + 240 + (x - 420) * width
-        default: position = right + 240 + (x - 1145) * width
-        }
-        let reveal = anchor ? 1 : ease([0,425,530,0,435,535,635,735][i], [1,930,1020,1,940,1030,1120,1210][i])
-        return Image("LaunchGlyph\(i)").resizable()
-            .frame(width: 2172 * scale, height: 724 * scale)
-            .scaleEffect(x: width, y: 0.78 + 0.22 * reveal)
-            .offset(x: (position - 1090 + (1086 - x) * width) * scale, y: scale)
-            .opacity(reveal)
-            .accessibilityHidden(true)
     }
 }
 
@@ -2698,11 +2688,7 @@ private struct LaunchRoot: View {
             if !finished || !ready {
                 ZStack {
                     if finished || reduceMotion {
-                        Image("LaunchPC")
-                            .overlay(alignment: .topTrailing) {
-                                LaunchBeta().offset(x: 17, y: 12)
-                            }
-                            .accessibilityLabel("Per Codes Beta")
+                        LaunchWordmark(time: 1210)
                     } else {
                         TimelineView(.animation(paused: expanded || started == nil)) { frame in
                             LaunchWordmark(time: elapsedMilliseconds(at: frame.date))

@@ -126,6 +126,15 @@ try {
     assert.match(svg, /#000000/);
     assert.match(svg, /#FFFFFF/);
     assert.match(svg, /prefers-color-scheme:\s*dark/);
+    if (asset === "wordmark") {
+      const letters = svg.slice(svg.indexOf("<g"), svg.indexOf("</svg>")).trim();
+      assert.equal(letters.match(/stroke-linecap="round"/g)?.length, 8);
+      assert.ok(home.includes(letters), "Inline and standalone wordmarks must use the same letter shapes");
+    } else {
+      // Published policy pages reference this original favicon URL.
+      assert.match(svg, /<title>Per Codes section symbol<\/title>/);
+      assert.equal(svg.match(/fill="currentColor"/g)?.length, 2, "Section outline and center sparkle");
+    }
   }
   assert.equal(attrs(wordmark).href, "/");
   assert.equal(attrs(openWorkspaceLink).href, "/workspace");

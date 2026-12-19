@@ -156,7 +156,7 @@
 		A20000000000000000000023 /* FolderUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderUI.swift; sourceTree = "<group>"; };
 		A20000000000000000000024 /* BookmarkExportBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkExportBuilder.swift; sourceTree = "<group>"; };
 		A20000000000000000000025 /* BookmarkExportShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkExportShareSheet.swift; sourceTree = "<group>"; };
-		A20000000000000000000026 /* Section Symbol.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "Icon/Per_Codes_Yellow_Green/Section Symbol.icon"; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000026 /* Section Symbol.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "Icon/Section Symbol.icon"; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000027 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000028 /* ChapterSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterSearchSheet.swift; sourceTree = "<group>"; };
 		A20000000000000000000029 /* Permitext.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Permitext.storekit; sourceTree = "<group>"; };

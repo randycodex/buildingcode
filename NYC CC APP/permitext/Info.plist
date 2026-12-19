@@ -66,7 +66,7 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 		<key>UIImageName</key>
-		<string>LaunchPC</string>
+		<string>LaunchSection</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
