@@ -3580,6 +3580,8 @@ html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .dev
   align-content: center;
 }
 #plans .matrix .planhead small { color: var(--muted); }
+html[data-mode="dark"] #plans .matrix :is(.planhead, .feature4) > :last-child,
+html[data-mode="dark"] #plans .matrix :is(.planhead, .feature4) > :last-child * { color: #fff; }
 #plans .matrix .planlinks > div { justify-content: center; }
 #plans .matrix .planhead h3 { font-size: clamp(18px, 1.7cqw, 25px); letter-spacing: -.03em; }
 #plans .matrix .planhead > div { padding-block: clamp(10px, 1.3svh, 20px); }
