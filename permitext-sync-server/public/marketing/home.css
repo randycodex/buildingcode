@@ -3333,7 +3333,11 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
 }
 
 #audience {
-  padding: var(--space) var(--pad) 0;
+  min-height: calc(100dvh - var(--bar));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space) var(--pad);
   text-align: center;
   text-wrap: balance;
 }
