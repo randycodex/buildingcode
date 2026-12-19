@@ -3338,7 +3338,7 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   color: var(--muted);
   font: 400 clamp(13px, 1vw, 16px)/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace;
   letter-spacing: .025em;
-  text-transform: lowercase;
+  text-transform: none;
 }
 .footer-mark {
   width: clamp(185px, 19vw, 290px);
