@@ -1,3 +1,4 @@
+import {applyReportTemplate} from '../public/report-templates.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
@@ -79,9 +80,15 @@ const implementation=app.slice(start,app.indexOf('\n  function renderWorkspaceCo
     requestIdentity:'a',requestWorkspaceID:'w',activeWorkspaceID:'w',isCurrentAccountRequest:()=>true,identity:{name:'Cooper Residences'},
     crypto:{randomUUID:()=> 'editor'},reportEvidenceCoverage:()=>new Set(),mountState:{confirmDiscardIfNeeded:async()=>true},
     autosave:{reset(){}},clearStatus(){},renderWorkspaceContent(){},shell:{querySelector:()=>null},showStatusError:assert.fail});
-  vm.runInContext(`${draftFactory}\n${implementation}\nglobalThis.select = reportSwitch.select;`,c);
+  const factory=app.slice(app.indexOf('  const newReport ='),app.indexOf('  let activeDraft = newReport()'));
+  c.applyReportTemplate=applyReportTemplate;
+  c.brandingLibrary={templates:[{name:'Office'}],defaultName:'Office'};
+  vm.runInContext(`${factory}
+${draftFactory}\n${implementation}\nglobalThis.select = reportSwitch.select;`,c);
   assert.equal(c.emptyProjectReportDraft(c.identity).title,title,'Keep the first Report title unnumbered');
   assert.equal(await c.select('__new__'),true);
+  assert.equal(c.activeDraft.letterhead.name,'Office');
+  assert.notEqual(c.activeDraft.letterhead,c.brandingLibrary.templates[0]);
   assert.equal(c.activeDraft.title,`${title} (3)`,'Skip names taken by legacy duplicates and manually named Reports');
   c.drafts.push({...c.activeDraft,id:'saved'});
   assert.equal(await c.select('__new__'),true);

@@ -120,7 +120,7 @@ const blockBody = new Element(); blockBody.append(...documentRows);
 documentBody.scrollTop = 1706;
 documentBody.querySelectorAll = () => [...blockBody.children];
 const calls = [];
-const context = vm.createContext({activeDraft, shell: {querySelector: () => documentBody}, moveReportBlock,
+const context = vm.createContext({writing:false,activeDraft, shell: {querySelector: () => documentBody}, moveReportBlock,
   outlineNavigationGeneration: 0, outlineController: {reorder: () => calls.push('outline'), announce() {}}, reportBlockTitle: b => b.id,
   renderIncludedReportComments: () => calls.push('comments'), panel: {}, setDirty: () => calls.push('dirty')});
 vm.runInContext(app.slice(reorderStart, app.indexOf('  const reportSwitch = ', reorderStart)), context);
@@ -267,7 +267,7 @@ autosave.dispose();
     const draft={id:'selected-report',blocks:['a','b','c'].map(id=>({id,kind:'paragraph',text:id}))};
     const insertion=createReportInsertion(); insertion.select(draft,'b');
     let next=0, sidebarTransitions=0;
-    const context=vm.createContext({activeDraft:draft,reportInsertion:insertion,reportInsertionIndex,
+    const context=vm.createContext({writing:false,shell:{clientWidth:1200},writer:null,activeDraft:draft,reportInsertion:insertion,reportInsertionIndex,
       crypto:{randomUUID:()=>`new-${++next}`},panel:{dataset:{},querySelector:()=>({focus(){}})},
       setDirty(){},renderWorkspaceContent(){},transitionReportSidebars(){sidebarTransitions++;},outlineController:{reveal(){}},reportFormatting:{focus(){}}});
     vm.runInContext(implementation+'\nglobalThis.add=addReportContent;',context);

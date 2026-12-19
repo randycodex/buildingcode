@@ -30,7 +30,7 @@ function harness({ confirmed = true, requestError = null, dirty = true } = {}) {
       if (requestError) throw requestError;
       return { draftID: body.draftID };
     },
-    emptyProjectReportDraft: () => ({ id: "", version: 0, title: "New Report", blocks: [] }),
+    newReport: () => ({ id: "", version: 0, title: "New Report", blocks: [] }),
     clearStatus: () => { c.message = ""; }, showStatusError: message => { c.message = message; },
     renderWorkspaceContent: () => { c.renders++; }, refreshReportArtifacts: async () => { c.refreshes++; }
   });

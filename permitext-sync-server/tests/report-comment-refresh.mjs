@@ -1,3 +1,4 @@
+import {canEditSharedReport} from "../public/report-collaboration.js";
 import { evidenceCommentsText } from "../public/evidence-comments.js";
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -20,7 +21,7 @@ row.className='report-draft-block';row.dataset.blockId='b';host.dataset.reportCo
 palette.className='report-source-palette';row.append(host);panel.append(row,palette);
 const draft={title:'Unsaved title',blocks:[{id:'b',kind:'evidence',sourceID:'s',excludedCommentKeys:['p']}]};
 const original=structuredClone(draft);
-const c=vm.createContext({reportSourcesRefreshGeneration:0,evidenceCommentsText,panel,activeDraft:draft,sources:[{id:'s',kind:'evidence',sectionID:1,notes:[{body:'Old comment'}]}],
+const c=vm.createContext({drafts:[],reportSourcesRefreshGeneration:0,evidenceCommentsText,panel,activeDraft:draft,sources:[{id:'s',kind:'evidence',sectionID:1,notes:[{body:'Old comment'}]}],
  document:{createElement:()=>new Element(),createTextNode:text=>Object.assign(new Element(),{textContent:text})},
  reportCommentPresentation,reportCommentKey,disposed:false,requestIdentity:'a',projectID:'p',sourceWarnings:[],
  isCurrentAccountRequest:()=>true,setDirty:()=>{},renderSourcePalette:()=>{},outlineController:{refreshLabels(){}},pageLayout:{invalidate(){}},
@@ -78,7 +79,7 @@ console.log('Full-refresh ordering and final-comment deletion/Undo retain curren
 const activationStart=source.indexOf('async function openProjectReportDraft(');
 const activation=source.slice(activationStart,source.indexOf('\n}',activationStart)+2);
 const events=[];
-const activationContext=vm.createContext({projectIdentity:p=>p,hasCapability:()=>true,projectDetailMatches:()=>true,
+const activationContext=vm.createContext({canEditSharedReport,projectIdentity:p=>p,hasCapability:()=>true,projectDetailMatches:()=>true,
  workspaceProject:()=>({}),closeSharedWorkspaceViews:()=>{},projectDetailKey:()=> 'p',
  reportScreen:{projectID:'p',isCurrent:()=>true,isOpen:()=>true,open:async()=>events.push('open')},pendingReportDraftByProject:new Map(),
  appendPaneSequence(){},track:{querySelectorAll:()=>[]},revealReportColumn(){},syncProjectToolButtonStates:()=>{},updateWorkspaceLayoutControls:()=>{},reportDraftMounts:new Map([['p',{refreshSources:async()=>events.push('refresh')}]] )});

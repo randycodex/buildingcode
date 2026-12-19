@@ -21358,7 +21358,7 @@ body .project-details-screen.workspace-floating-panel .project-information-panel
 .panel-track > .shared-report-column {
   --default-report-width: 1320px;
   --minimum-report-width: 1160px;
-  flex: 0 0 max(var(--minimum-report-width), var(--workspace-report-width, var(--default-report-width)));
+  flex: 1 0 max(var(--minimum-report-width), var(--workspace-report-width, var(--default-report-width)));
   position: relative;
   min-width: 0;
   border-inline-start: 1px solid var(--border);
@@ -21843,11 +21843,6 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 .public-citation button { padding: .5rem .75rem; color: inherit; }
 .public-citation .workspace-context-menu { position: static; inset: auto; }
 
-[data-collapse-title-bound="true"][role="button"][aria-expanded="true"]::after {
-  content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-start: 9px;
-  border-inline-end: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
-  transform: translateY(-3px) rotate(45deg);
-}
 .rv2-composer .research-project-context:not([hidden]) {
   display: flex; grid-column: 1 / -1; padding: 0; margin: 0; border: 0; background: transparent;
 }

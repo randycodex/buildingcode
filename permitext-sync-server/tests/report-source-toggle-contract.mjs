@@ -27,7 +27,7 @@ function fixture({blocks=[authored,snapshot],sources=[note],save=true,prepare}={
   const host=new Element('div'),history=createReportUndo(),saved=[],notices=[];
   const draft={id:'report',version:3,title:'Unsaved Report title',introduction:'Keep this introduction',blocks:structuredClone(blocks)};
   history.bind(draft);
-  const c=vm.createContext({activeDraft:draft,sources:structuredClone(sources),sourceWarnings:[],sourceMutation:Promise.resolve(),sourceMutationDraft:null,
+  const c=vm.createContext({writer:null,activeDraft:draft,sources:structuredClone(sources),sourceWarnings:[],sourceMutation:Promise.resolve(),sourceMutationDraft:null,
     generatingReport:false,deletingReport:false,disposed:false,requestIdentity:'account',requestWorkspaceID:'workspace',activeWorkspaceID:'workspace',projectID:'project',
     structuredClone,crypto:{randomUUID},reportBlockUsesSource,reportsContainingSource,reportInsertionIndex,reportInsertion:createReportInsertion(),outlineController:null,
     isCurrentAccountRequest:()=>true,accountContextChangedError:()=>Error('Account changed'),

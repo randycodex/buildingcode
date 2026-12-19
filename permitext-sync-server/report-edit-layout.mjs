@@ -3,7 +3,7 @@
 export function captureReportEditLayout(document) {
   let page = 1, active = null;
   const regions = [], pages = [];
-  const pageInfo = () => ({page, width:document.page.width, height:document.page.height, margin:document.page.margins.top});
+  const pageInfo = () => ({page, width:document.page.width, height:document.page.height, margin:document.page.margins.left, top:document.page.margins.top, bottom:document.page.margins.bottom});
   pages.push(pageInfo());
   document.on('pageAdded', () => {page += 1; pages.push(pageInfo());});
   const mark = (x, y, width, height) => {

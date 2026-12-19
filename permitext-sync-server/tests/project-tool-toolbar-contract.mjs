@@ -1,3 +1,4 @@
+import {canEditSharedReport} from '../public/report-collaboration.js';
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -40,7 +41,7 @@ const track = {
 };
 const factsButton = button(), notebookButton = button(), reportButton = button();
 const state = { notebooks: [], reportDrafts: [], paneOrder: [], paneWeights: {} };
-const c = vm.createContext({
+const c = vm.createContext({canEditSharedReport,
   state, toggleFactsButton: factsButton, toggleNotebookButton: notebookButton, toggleReportButton: reportButton,
   toggleNotesListButton: button(),
   workspaceProject: () => project,

@@ -1,3 +1,7 @@
+import {writingLayout} from './report-writing-layout.js';
+import {reportElementLabels} from '../public/report-elements.js';
+import {reportInlineCSS,reportTypeOptions,reportParagraphOptions} from '../public/report-typography.js';
+import {captureSourcePosition,documentExtensions,reportEditorContent,storeReportDocument,focusReportNode} from './report-document.js';
 import {Editor, Node, Mark, mergeAttributes} from '@tiptap/core';
 import Bold from '@tiptap/extension-bold';
 import Italic from '@tiptap/extension-italic';
@@ -13,6 +17,25 @@ const Paragraph = Node.create({name:'paragraph', group:'block', content:'inline*
 const HardBreak = Node.create({name:'hardBreak', inline:true, group:'inline', selectable:false,
   parseHTML:() => [{tag:'br'}], renderHTML:() => ['br'],
   addKeyboardShortcuts() {return {'Shift-Enter':() => this.editor.commands.insertContent({type:'hardBreak'})};}});
+const Footnote=Mark.create({name:'footnote',inclusive:false,
+  addAttributes:()=>({note:{default:'',rendered:false}}),
+  parseHTML:()=>[{tag:'span[data-footnote]',getAttrs:el=>el.title.trim() && el.title.length<=500?{note:el.title}:false}],
+  renderHTML:({mark})=>['span',{'data-footnote':'',title:mark.attrs.note},0]
+});
+const ReportType=Mark.create({name:'reportType',
+  addAttributes:()=>Object.fromEntries(Object.keys(reportTypeOptions).map(key=>[key,{default:null,rendered:false}])),
+  parseHTML:()=>[{tag:'span[data-report-type]',getAttrs:el=>{
+    const attrs={};
+    for(const [key,choices] of Object.entries(reportTypeOptions)) {
+      const value=el.dataset[key];
+      if(value && Object.hasOwn(choices,value))attrs[key]=value;
+    }
+    return Object.keys(attrs).length?attrs:false;
+  }}],
+  renderHTML:({mark})=>['span',{'data-report-type':'',style:reportInlineCSS(mark.attrs),
+    'data-font-family':mark.attrs.fontFamily,'data-font-size':mark.attrs.fontSize,
+    'data-text-color':mark.attrs.textColor,'data-highlight-color':mark.attrs.highlightColor},0]
+});
 const Highlight = Mark.create({name:'highlight', parseHTML:() => [{tag:'mark'}], renderHTML:() => ['mark',0]});
 const Link = Mark.create({name:'link', inclusive:false,
   addAttributes:() => ({href:{default:null, parseHTML:element => reportLinkURL(element.getAttribute('href')) || null}}),
@@ -42,7 +65,7 @@ export function createReportFormatting({onChange, onInsert, onUndo, onRedo, canU
       }
     }
     if (enabled) {
-      style.value = current.block.kind === 'heading' ? `heading-${current.block.headingLevel || 1}` : 'paragraph';
+      style.value = current.block.paragraphStyle || (current.block.kind === 'heading' ? `heading-${current.block.headingLevel || 1}` : 'paragraph');
       bullets.setAttribute('aria-pressed',String(current.block.kind === 'list' && current.block.listStyle !== 'ordered'));
       numbers.setAttribute('aria-pressed',String(current.block.kind === 'list' && current.block.listStyle === 'ordered'));
     }
@@ -72,7 +95,7 @@ export function createReportFormatting({onChange, onInsert, onUndo, onRedo, canU
     control.className = `report-format-${mark}`; marks.set(mark,control); toolbar.append(control);
   }
   const style = document.createElement('select'); style.setAttribute('aria-label','Text style'); style.title = 'Text style';
-  for (const [value,label] of [['paragraph','Body'],['heading-1','Heading 1'],['heading-2','Heading 2'],['heading-3','Heading 3']]) {
+  for (const [value,label] of [['paragraph','Body'],['title','Title'],['subtitle','Subtitle'],['heading-1','Heading 1'],['heading-2','Heading 2'],['heading-3','Heading 3']]) {
     const option = document.createElement('option'); option.value = value; option.textContent = label; style.append(option);
   }
   const paintBlock = entry => {
@@ -93,11 +116,18 @@ export function createReportFormatting({onChange, onInsert, onUndo, onRedo, canU
   };
   const changeKind = (kind, props = {}) => {
     if (!valid()) return;
-    current.block.kind = kind; delete current.block.headingLevel; delete current.block.listStyle;
+    if(current.continuous) {
+      current.editor.chain().focus().updateAttributes('paragraph',{kind,paragraphStyle:null,headingLevel:1,listStyle:'bullet',...props}).run();
+      return;
+    }
+    current.block.kind = kind; delete current.block.headingLevel; delete current.block.listStyle;delete current.block.paragraphStyle;
     Object.assign(current.block,props); paintBlock(current); store(current); current.editor.commands.focus();
   };
-  style.addEventListener('change',() => changeKind(style.value.startsWith('heading') ? 'heading' : 'paragraph',
-    style.value.startsWith('heading') ? {headingLevel:Number(style.value.slice(-1))} : {}));
+  style.addEventListener('change',()=>{
+    if(style.value==='paragraph')changeKind('paragraph');
+    else if(style.value.startsWith('heading'))changeKind('heading',{headingLevel:Number(style.value.slice(-1))});
+    else changeKind('heading',{headingLevel:style.value==='title'?1:2,paragraphStyle:style.value});
+  });
   controls.push(style); toolbar.append(style);
   const bullets = button('Bulleted list',icon(['M7 5h10M7 10h10M7 15h10','M3 4.5h.5v.5H3zM3 9.5h.5v.5H3zM3 14.5h.5v.5H3z']),
     () => changeKind(current.block.kind === 'list' && current.block.listStyle !== 'ordered' ? 'paragraph' : 'list',{listStyle:'bullet'}));
@@ -178,10 +208,122 @@ export function createReportFormatting({onChange, onInsert, onUndo, onRedo, canU
     registerSource:(block,element,part) => sourceFormatting.register(block,element,part),
     unregisterSource:container => sourceFormatting.unregister(container),
     sourceSnapshotRuns:(block,text) => sourceFormatting.snapshotRuns(block,text),
+    mountDocument({draft,projectName,describe,inspect,loadSource,openEvidence,onSelect,onEdit}) {
+      for(const [kind,label] of Object.entries({...reportElementLabels,citation:'Code citation',comparison:'Code comparison'}))
+        menu.append(button(label,label,()=>{insert.open=false;onInsert(kind);},false));
+      const element=document.createElement('div');
+      element.className='report-writing-paper';
+      menu.append(button('Footnote','Footnote',()=>{
+        insert.open=false;
+        const {selection}=editor.state;
+        const note=editor.getAttributes('footnote').note;
+        if(!note && (selection.empty || selection.$from.parent!==selection.$to.parent || !selection.$from.parent.isTextblock)) {
+          onError('Select text within one paragraph to add a footnote.');return;
+        }
+        const value=window.prompt('Footnote (up to 500 characters). Clear the text to remove it.',note||'');
+        if(value===null)return;
+        if(value.length>500){onError('Footnotes are limited to 500 characters.');return;}
+        const chain=editor.chain().focus().extendMarkRange('footnote');
+        if(value.trim())chain.setMark('footnote',{note:value.trim()}).run();
+        else chain.unsetMark('footnote').run();
+      },false));
+      const more=document.createElement('details');more.className='report-format-insert report-more-tools';
+      const tools=document.createElement('div');tools.className='report-format-insert-menu';
+      const summary=document.createElement('summary');summary.textContent='Format';
+      const labels={fontFamily:'Font',fontSize:'Size',textColor:'Text color',highlightColor:'Highlight',alignment:'Align',lineSpacing:'Line spacing',indent:'Indent',spaceAfter:'Space after'};
+      const selectors=[];
+      for(const [key,choices] of Object.entries({...reportTypeOptions,...reportParagraphOptions})) {
+        const label=document.createElement('label');label.textContent=labels[key];
+        const select=document.createElement('select');select.setAttribute('aria-label',labels[key]);
+        select.append(new Option('Default',''));
+        for(const [value,title] of Object.entries(choices)) select.append(new Option(title,value));
+        select.onchange=()=>{
+          const chain=editor.chain().focus(),attrs={[key]:select.value||null};
+          if(Object.hasOwn(reportTypeOptions,key)) chain.setMark('reportType',attrs).run();
+          else chain.updateAttributes('paragraph',attrs).run();
+        };
+        label.append(select);tools.append(label);selectors.push([key,select]);
+      }
+      const clear=button('Clear formatting','Clear formatting',()=>editor.chain().focus().unsetAllMarks()
+        .updateAttributes('paragraph',{kind:'paragraph',paragraphStyle:null,...Object.fromEntries(Object.keys(reportParagraphOptions).map(key=>[key,null]))}).run(),false);
+      let copiedMarks=null;
+      const painter=button('Format painter','Format painter',()=>{
+        const {selection}=editor.state;
+        copiedMarks=selection.$from.marks().filter(mark=>mark.type.name!=='link');
+        if(!copiedMarks.length && selection.$from.nodeAfter) copiedMarks=selection.$from.nodeAfter.marks.filter(mark=>mark.type.name!=='link');
+        painter.textContent='Select text to apply';
+        more.open=false;
+        element.classList.add('is-painting');
+      },false);
+      const resetPainter=()=>{copiedMarks=null;painter.textContent='Format painter';element.classList.remove('is-painting');};
+      element.addEventListener('mouseup',()=>{
+        if(!copiedMarks || editor.state.selection.empty) return;
+        const {tr,selection}=editor.state;
+        for(const type of ['bold','italic','underline','strike','highlight','reportType']) tr.removeMark(selection.from,selection.to,editor.schema.marks[type]);
+        for(const mark of copiedMarks) tr.addMark(selection.from,selection.to,mark);
+        resetPainter();editor.view.dispatch(tr);
+      });
+      element.addEventListener('keydown',e=>{if(e.key==='Escape') resetPainter();});
+      tools.append(clear,painter);more.append(summary,tools);toolbar.append(more);
+      more.name=insert.name='report-tools-'+crypto.randomUUID();
+      more.ontoggle=()=>{
+        if(!more.open)return;
+        const attrs={...editor.getAttributes('reportType'),...editor.getAttributes('paragraph')};
+        for(const [key,select] of selectors) select.value=attrs[key]||'';
+      };
+      element.onpointerdown=()=>{more.open=false;};
+
+      const entry={element,continuous:true,block:{kind:'paragraph'}};
+      const update=({editor})=>{
+        if(stopped || !isCurrent()) return;
+        const {selection}=editor.state;
+        entry.block=selection.node?.attrs || selection.$from.parent.attrs;
+        current=entry;
+        onSelect(entry.block.id);
+        refresh();
+      };
+      const layout=writingLayout({draft,element,projectName});
+      let inserting=false;
+      const editor=new Editor({element,
+        extensions:[layout.extension,...documentExtensions({draft,describe,inspect,loadSource,openEvidence,onError}),Text,HardBreak,Footnote,ReportType,Bold,Italic,Underline,Strike,Highlight,Link],
+        content:reportEditorContent(draft),
+        editorProps:{attributes:{role:'textbox','aria-multiline':'true','aria-label':'Report document',spellcheck:'true'}},
+        onFocus:update,onSelectionUpdate:update,
+        onUpdate:({editor,transaction})=>{
+          if(stopped || !isCurrent()) return;
+          try {
+            const structure=()=>draft.blocks.map(block=>block.id+':'+block.kind).join('|');
+            const before=structure();
+            storeReportDocument(draft,editor.getJSON());
+            const changed=inserting || before!==structure();
+            update({editor});
+            onEdit(changed,changed || transaction.getMeta('paste') || transaction.steps.some(step=>step.toJSON().stepType!=='replace')
+              ? null : 'writing:'+entry.block.id);
+          } catch(error) {onError(error.message);}
+        }
+      });
+      entry.editor=editor;editors.add(entry);
+      return {element,editor,paginate:layout.schedule,focus:id=>focusReportNode(editor,id),captureSource:id=>captureSourcePosition(editor,draft,id),
+        insertElement:block=>{
+          draft.blocks.push(block);
+          const node={type:'reportSource',attrs:{id:block.id}};
+          const atEnd=editor.state.selection.to>=editor.state.doc.content.size-1;
+          inserting=true;
+          const applied=editor.chain().focus().insertContent(atEnd?[node,{type:'paragraph',attrs:{id:crypto.randomUUID()}}]:node).run();
+          inserting=false;
+          if(!applied || !editor.getJSON().content.some(item=>item.attrs?.id===block.id)) {
+            const index=draft.blocks.indexOf(block);
+            if(index>=0) draft.blocks.splice(index,1);
+            onError('Cannot insert at this position. Choose a paragraph.');
+          }
+        },
+        insert:kind=>editor.chain().focus().insertContent({type:'paragraph',attrs:{id:crypto.randomUUID(),
+          kind:kind==='ordered'?'list':kind,listStyle:kind==='ordered'?'ordered':'bullet'}}).run()};
+    },
     mount(block) {
       const element = document.createElement('div'); element.className = 'report-rich-editor';
       const entry = {block,element,editor:null};
-      entry.editor = new Editor({element, extensions:[Document,Paragraph,Text,HardBreak,Bold,Italic,Underline,Strike,Highlight,Link,UndoRedo],
+      entry.editor = new Editor({element, extensions:[Document,Paragraph,Text,HardBreak,Footnote,ReportType,Bold,Italic,Underline,Strike,Highlight,Link,UndoRedo],
         content:reportRunsDocument(reportBlockRuns(block)),
         editorProps:{attributes:{role:'textbox','aria-multiline':'true','aria-label':`Report ${block.kind === 'list' ? 'list items' : block.kind}`},
           handleClick:(_view,_pos,event) => {if (event.target.closest('a')) {event.preventDefault(); return true;} return false;}},

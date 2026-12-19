@@ -1,3 +1,6 @@
+import {normalizeReportElement} from './public/report-elements.js';
+import {validatedReportStyle,reportParagraphOptions} from './public/report-typography.js';
+import {normalizeLetterhead} from './report-letterhead.mjs';
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeNotebookEvidenceLinks, validateNotebookDocument, notebookPlainText } from "./notebook-contract.mjs";
 import { normalizedResearchProjectStructuredFacts, projectFactProjectionVersion } from "./project-fact-projection.mjs";
@@ -33,6 +36,7 @@ export function unavailableReportEvidenceWarning(error, section = {}) {
 }
 
 export const reportDraftBlockKinds = Object.freeze([
+  "documentElement",
   "heading",
   "paragraph",
   "list",
@@ -45,7 +49,7 @@ export const reportDraftBlockKinds = Object.freeze([
   "attachment"
 ]);
 
-const authoredBlockKinds = new Set(["heading", "paragraph", "list"]);
+const authoredBlockKinds = new Set(["heading", "paragraph", "list","documentElement"]);
 const referencedBlockKinds = new Set(
   reportDraftBlockKinds.filter((kind) => !authoredBlockKinds.has(kind))
 );
@@ -154,6 +158,7 @@ export function stableReportJSON(value) {
 }
 
 function normalizeAuthoredBlock(block, kind, {preserveTrailingSpaces = false} = {}) {
+  if(kind==="documentElement") return normalizeReportElement(block);
   if (block.notebookDocument) {
     if (kind !== 'paragraph' || block.derivedFrom?.kind !== 'notebookCard') throw new Error('Rich Note snapshots require Note provenance.');
     const notebookDocument = validateNotebookDocument(block.notebookDocument).document;
@@ -167,13 +172,15 @@ function normalizeAuthoredBlock(block, kind, {preserveTrailingSpaces = false} = 
       .map((item) => optionalText(item, 2_000))
       .filter(Boolean);
     if (!items.length || items.length > 100) throw new Error("Report lists require 1 to 100 items.");
-    return { items,
+    return { items,...validatedReportStyle(block,reportParagraphOptions),
       ...(block.listStyle === "ordered" ? {listStyle: "ordered"} : {}),
       ...(block.richText ? {richText: normalizeReportRuns(block.richText, items.join("\n"), {list:true})} : {}),
       ...normalizePromotedNoteProvenance(block)
     };
   }
   const paragraph = kind === "paragraph";
+  if(paragraph && block.blankLine===true && block.text==='' && !block.derivedFrom && !block.richText?.length)
+    return {text:'',blankLine:true,...validatedReportStyle(block,reportParagraphOptions)};
   const text = requiredText(
     block.text,
     kind === "heading" ? "Report heading" : "Report paragraph",
@@ -181,7 +188,8 @@ function normalizeAuthoredBlock(block, kind, {preserveTrailingSpaces = false} = 
     paragraph ? value => trimReportParagraph(value, preserveTrailingSpaces) : undefined
   );
   return {
-    text,
+    text,...validatedReportStyle(block,reportParagraphOptions),
+    ...(kind==='heading' && ['title','subtitle'].includes(block.paragraphStyle)?{paragraphStyle:block.paragraphStyle}:{}),
     ...(kind === "heading" && block.headingLevel !== undefined ? {
       headingLevel: block.headingLevel
     } : {}),
@@ -236,6 +244,7 @@ export function normalizeReportDraftPayload({
   title,
   reportDate,
   pageFormat,
+  letterhead,
   introduction = "",
   blocks,
   createdBy,
@@ -255,6 +264,7 @@ export function normalizeReportDraftPayload({
     schemaVersion: reportDraftSchemaVersion,
     title: requiredText(title, "Report title", 300),
     reportDate: requiredISO(reportDate, "Report date"),
+    ...(letterhead ? {letterhead:normalizeLetterhead(letterhead)} : {}),
     ...(pageFormat === undefined ? {} : {pageFormat: normalizeReportPageFormat(pageFormat)}),
     introduction: optionalText(introduction, maximumAuthoredTextLength),
     blocks: normalizedBlocks,
@@ -271,6 +281,7 @@ export function normalizeReportDraftPayloadV2({
   title,
   reportDate,
   pageFormat,
+  letterhead,
   introduction = "",
   blocks,
   createdBy,
@@ -285,6 +296,7 @@ export function normalizeReportDraftPayloadV2({
     title,
     reportDate,
     pageFormat,
+    letterhead,
     introduction,
     blocks,
     createdBy,
@@ -373,6 +385,7 @@ export function reportDraftV1CompatibleView(payload) {
     schemaVersion: reportDraftSchemaVersion,
     title: payload.title,
     reportDate: payload.reportDate,
+    ...(payload.letterhead ? {letterhead:payload.letterhead} : {}),
     ...(payload.pageFormat ? {pageFormat: payload.pageFormat} : {}),
     introduction: payload.introduction,
     blocks: payload.blocks,
@@ -560,6 +573,7 @@ export function immutableReportManifest({
   title,
   reportDate,
   pageFormat = 'letter',
+  letterhead,
   author,
   codeEdition,
   items,
@@ -586,6 +600,7 @@ export function immutableReportManifest({
     title: requiredText(title, "Report title", 300),
     reportDate: requiredISO(reportDate, "Report date"),
     pageFormat: normalizeReportPageFormat(pageFormat),
+    ...(letterhead ? {letterhead:normalizeLetterhead(letterhead)} : {}),
     author: {
       userID: requiredText(author?.userID, "Report author user ID", 256),
       displayName: requiredText(author?.displayName || "Per Codes user", "Report author", 500)
@@ -619,6 +634,7 @@ export function immutableReportManifestV3({
   title,
   reportDate,
   pageFormat = 'letter',
+  letterhead,
   author,
   codeEdition,
   items,
@@ -645,6 +661,7 @@ export function immutableReportManifestV3({
     title,
     reportDate,
     pageFormat,
+    letterhead,
     author,
     codeEdition,
     items,
@@ -790,6 +807,7 @@ export function reportManifestSummary(manifest) {
     draftID: manifest.draftID,
     title: manifest.title,
     reportDate: manifest.reportDate,
+    ...(manifest.sourceVersions?.editableSnapshot ? {editableCopy:true} : {}),
     pageFormat: manifest.pageFormat || 'letter',
     author: manifest.author,
     codeEdition: manifest.codeEdition,

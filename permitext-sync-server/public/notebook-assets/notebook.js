@@ -50016,13 +50016,855 @@ function qX(e, t, n) {
 		}), !1;
 	});
 }
+// public/report-table-layout.js
+function JX(e, t, n, r, i) {
+	let a = Array(t).fill(r * 2 + 8), o = a.slice(), s = [];
+	for (let t of e.flat().filter(Boolean)) {
+		let e = (t.content || []).map((e) => e.text).join(""), n = Math.max(0, ...e.split(/\s+/).map((e) => i(e, t.row))), a = i(e, t.row);
+		s.push({
+			cell: t,
+			minimum: n + r * 2,
+			preferred: Math.max(n, Math.min(a, Math.sqrt(a * 38))) + r * 2
+		});
+	}
+	for (let e of s.sort((e, t) => e.cell.colSpan - t.cell.colSpan)) {
+		let { column: t, colSpan: n } = e.cell, r = a.slice(t, t + n).reduce((e, t) => e + t, 0), i = Math.max(0, e.minimum - r) / n;
+		for (let r = t; r < t + n; r++) a[r] += i, o[r] = Math.max(o[r], a[r], e.preferred / n);
+	}
+	let c = a.reduce((e, t) => e + t, 0);
+	if (c >= n) return {
+		fits: !1,
+		widths: a.map((e) => e / c * n)
+	};
+	let l = o.map((e, t) => e - a[t]), u = l.reduce((e, t) => e + t, 0);
+	return {
+		fits: !0,
+		widths: a.map((e, r) => e + (n - c) * (u ? l[r] / u : 1 / t))
+	};
+}
+// src/report-writing-table.js
+var YX = /* @__PURE__ */ new WeakMap(), XX = (e) => e * 4 / 3;
+function ZX(e, t, n, r, i, a) {
+	let o = e.querySelector("table"), s = [...o.rows].filter((e) => !e.dataset.decoration), c = t.rows[0].length, l = c >= 7 ? 3 : 5, u = document.fonts.check("8pt \"Permitext Document\""), d = n + ":" + u;
+	if (YX.get(o) !== d) {
+		let e = t.rows.map((e, t) => e.map((e, n) => ({
+			row: t,
+			column: n,
+			colSpan: 1,
+			content: [{ text: e }]
+		}))), r = document.createElement("canvas").getContext("2d"), i = (t) => JX(e, c, n, l, (e, n) => (r.font = (n === 0 ? "bold " : "") + t + "pt \"Permitext Document\",sans-serif", r.measureText(e).width * 3 / 4)), a = 8, s = i(a);
+		s.fits || (a = 7, s = i(a));
+		let u = document.createElement("colgroup");
+		for (let e of s.widths) {
+			let t = document.createElement("col");
+			t.style.width = e / n * 100 + "%", u.append(t);
+		}
+		o.querySelector("colgroup")?.remove(), o.prepend(u), o.style.fontSize = a + "pt", o.style.setProperty("--table-padding", l + "pt"), o.style.setProperty("--table-leading", a * 1.3 + "pt"), YX.set(o, d);
+	}
+	let f = o.getBoundingClientRect().width / XX(n), p = s.map((e) => e.getBoundingClientRect().height / f), m = p.reduce((e, t) => e + t, 0), h = r - XX(2), g = p[0] + (p[1] || 0), _ = i > 0 && i + (m <= h ? m : g) > h;
+	_ && (i = 0);
+	let v = 0, y = [];
+	for (let e = 0; e < p.length; e++) e > 1 && i + p[e] > h && (y.push({
+		row: e,
+		height: a - i
+	}), v++, i = p[0]), i += p[e];
+	let b = JSON.stringify(y);
+	if (o.dataset.breaks !== b) {
+		o.querySelectorAll("tr[data-decoration]").forEach((e) => e.remove());
+		for (let { row: e, height: t } of y) {
+			let n = document.createElement("tr");
+			n.dataset.decoration = "gap", n.setAttribute("aria-hidden", "true");
+			let r = n.insertCell();
+			r.colSpan = c, r.style.height = t + "px";
+			let i = s[0].cloneNode(!0);
+			i.dataset.decoration = "header", i.setAttribute("aria-hidden", "true"), s[e].before(n, i);
+		}
+		o.dataset.breaks = b;
+	}
+	return {
+		used: i,
+		overflow: v,
+		startFresh: _
+	};
+}
+// public/report-page-margins.js
+function QX(e, t) {
+	if (!e) return {
+		left: t,
+		right: t,
+		top: t,
+		bottom: t
+	};
+	let { size: n, gap: r, placement: i, logo: a } = e, o = a && [
+		"header",
+		"first",
+		"cover"
+	].includes(i), s = a && i === "footer", c = [
+		e.address,
+		e.email,
+		e.phone,
+		e.website,
+		e.license
+	].filter(Boolean), l = Number(!!e.company) * 16 + Number(!!e.header) * 12 + Math.ceil(c.length / 2) * 11, u = (t, i) => Math.max(e.margin, (t && e.align === "center" ? n + i + 4 : Math.max(t ? n : 0, i)) + 16 + r);
+	return {
+		left: e.margin,
+		right: e.margin,
+		top: u(o, l),
+		bottom: u(s, e.footer || e.numbers ? 12 : 0)
+	};
+}
+// public/document-layout.js
+var $X = Object.freeze({
+	width: 612,
+	height: 792,
+	margin: 54,
+	bodySize: 10,
+	lineSpacing: 1.5,
+	paragraphGap: 10,
+	headingSizes: Object.freeze({
+		1: 17,
+		2: 14,
+		3: 12
+	}),
+	noteTitleSize: 12,
+	reportTitleSize: 28,
+	tableSize: 8,
+	tableLineSpacing: 1.3
+}), eZ = Object.freeze({
+	letter: Object.freeze({
+		label: "Letter",
+		dimensions: "8.5 × 11 in",
+		width: 612,
+		height: 792
+	}),
+	a4: Object.freeze({
+		label: "A4",
+		dimensions: "210 × 297 mm",
+		width: 595.275590551,
+		height: 841.88976378
+	}),
+	legal: Object.freeze({
+		label: "Legal",
+		dimensions: "8.5 × 14 in",
+		width: 612,
+		height: 1008
+	}),
+	tabloid: Object.freeze({
+		label: "Tabloid",
+		dimensions: "11 × 17 in",
+		width: 792,
+		height: 1224
+	})
+});
+Object.freeze([
+	0,
+	6,
+	12,
+	24
+]);
+function tZ(e = "letter") {
+	if (!Object.hasOwn(eZ, e)) throw Error("Choose Letter, A4, Legal, or Tabloid paper.");
+	return e;
+}
+function nZ(e = "letter") {
+	return {
+		...$X,
+		...eZ[tZ(e)]
+	};
+}
+// src/report-writing-layout.js
+var rZ = new $n("reportWritingLayout"), iZ = 24, aZ = (e) => e * 4 / 3;
+function oZ(e, t, n, r, i, a, o, s) {
+	let c = t.letterhead, l = c?.logo && (a ? c.placement === "footer" : c.placement === "header" || r === 1 && ["first", "cover"].includes(c.placement)), u = {
+		title: t.title,
+		project: n,
+		number: c?.projectNumber,
+		page: r,
+		pages: i,
+		date: t.reportDate?.slice(0, 10)
+	}, d = (e) => String(e || "").replace(/\{(project|number|page|pages|date|title)\}/g, (e, t) => u[t] ?? ""), f = document.createElement("div");
+	f.className = "report-writing-edge", f.setAttribute("aria-hidden", "true");
+	let p = aZ(c?.gap || 8);
+	if (f.style.top = o + (a ? p : 12) + "px", f.style.height = s - p - 12 + "px", f.style.textAlign = a ? "right" : "left", l) {
+		let e = document.createElement("img");
+		e.alt = "", e.src = c.logo, e.style.height = c.size + "pt", f.append(e), f.style.flexDirection = {
+			center: "column",
+			right: "row-reverse",
+			left: "row"
+		}[c.align], f.style.textAlign = {
+			center: "center",
+			right: "left",
+			left: "right"
+		}[c.align];
+	}
+	let m = document.createElement("div"), h = (e, t = !1) => {
+		if (!e) return;
+		let n = document.createElement(t ? "strong" : "div");
+		n.textContent = e, m.append(n);
+	};
+	if (a) {
+		let e = c?.numbers === !1 || c?.footer.includes("{page}") ? "" : c ? r + " of " + i : r;
+		h([d(c?.footer), e].filter(Boolean).join("   /   "));
+	} else if (c) {
+		h(c.company, !0), h(d(c.header));
+		let e = [
+			c.address,
+			c.email,
+			c.phone,
+			c.website,
+			c.license
+		].filter(Boolean);
+		for (; e.length;) h(e.splice(0, 2).join(" · "));
+	}
+	(l || m.childElementCount) && (c && (f.style[a ? "borderTop" : "borderBottom"] = "1px solid " + c.accent), f.append(m), e.append(f));
+}
+function sZ({ draft: e, element: t, projectName: n }) {
+	let r, i = 0, a = "", o, s, c = () => {
+		let e = t.offsetWidth;
+		if (!e || !s || t.dataset.zoom !== "fit") return;
+		let n = getComputedStyle(s), r = s.clientWidth - parseFloat(n.paddingLeft) - parseFloat(n.paddingRight);
+		r > 0 && (t.style.zoom = String(Math.min(1, r / e)));
+	}, l = () => {
+		i ||= requestAnimationFrame(u);
+	}, u = () => {
+		if (i = 0, !r || !t.isConnected || !t.clientWidth || r.composing) return;
+		s !== t.parentElement && (s && o.unobserve(s), s = t.parentElement, o.observe(s)), c();
+		let l = t.getBoundingClientRect().width / t.offsetWidth, u = nZ(e.pageFormat || "letter"), d = QX(e.letterhead, u.margin), f = aZ(d.top), p = aZ(d.bottom), m = aZ(e.letterhead?.orientation === "landscape" ? u.width : u.height), h = m - f - p;
+		t.style.setProperty("--writing-top", f + "px"), t.style.setProperty("--writing-bottom", p + "px");
+		let g = new Map(e.blocks.map((e) => [e.id, e])), _ = t.querySelectorAll(".report-contents"), v = /* @__PURE__ */ new Map();
+		if (_.length) {
+			let e = [];
+			r.state.doc.forEach((t) => {
+				t.attrs.kind === "heading" && e.push([
+					t.attrs.id,
+					t.textContent,
+					t.attrs.headingLevel
+				]);
+			});
+			let t = JSON.stringify(e);
+			for (let n of _) n.reportSignature !== t && (n.reportSignature = t, n.replaceChildren(...e.map(([e, t, n]) => {
+				let r = document.createElement("li"), i = document.createElement("button");
+				return i.type = "button", i.dataset.heading = e, i.textContent = t || "Untitled heading", i.append(document.createElement("span")), r.style.marginLeft = ((n || 1) - 1) * 14 + "pt", r.append(i), r;
+			})));
+		}
+		let y = [], b = [], x = e.letterhead?.cover, S = x ? 2 : 1, C = 0, w = t.querySelector(".report-writing-cover");
+		x ? (w || (w = document.createElement("div"), w.className = "report-writing-cover", w.innerHTML = "<small></small><strong></strong><p></p><time></time>", t.prepend(w)), w.style.height = m + iZ + "px", w.style.paddingTop = f + 68 + "px", w.querySelector("small").textContent = e.letterhead.coverLabel || "Project report", w.querySelector("strong").textContent = e.title, w.querySelector("p").textContent = n || "Project", w.querySelector("time").textContent = e.reportDate?.slice(0, 10) || "") : w?.remove();
+		let T = (e, t) => {
+			let n = Math.max(0, Math.round(t * 100) / 100);
+			b.push([e, n]), y.push(Ds.widget(e, () => {
+				let e = document.createElement("span");
+				return e.className = "report-writing-break", e.style.height = n + "px", e.setAttribute("aria-hidden", "true"), e;
+			}, {
+				side: -1,
+				key: e + "-" + n,
+				ignoreSelection: !0
+			}));
+		}, E = (e) => {
+			T(e, m + iZ - C), S++, C = 0;
+		}, D, O = (e) => {
+			D || (D = document.createElement("div"), D.className = "ProseMirror report-writing-measure", D.style.cssText = "position:absolute;inset:0;visibility:hidden;pointer-events:none;overflow:hidden", D.setAttribute("aria-hidden", "true"), t.append(D));
+			let n = e.cloneNode(!0);
+			return n.querySelectorAll(".report-writing-break").forEach((e) => e.remove()), D.replaceChildren(n), n;
+		};
+		r.state.doc.forEach((t, n, i) => {
+			let a = r.nodeDOM(n);
+			if (!a) return;
+			let o = getComputedStyle(a), s = g.get(t.attrs.id);
+			if (s?.element === "pageBreak") {
+				E(n + t.nodeSize);
+				return;
+			}
+			let c = aZ(s?.spaceBeforePoints || 0), f = parseFloat(o.marginBottom) || 0;
+			if (s?.element === "table" && a.querySelector("table")) {
+				let t = (e.letterhead?.orientation === "landscape" ? u.height : u.width) - d.left - d.right, r = C ? c : 0, i = ZX(a, s, t, h, C + r, m + iZ);
+				i.startFresh ? E(n) : r && T(n, r), S += i.overflow, C = i.used + f;
+				return;
+			}
+			let p = a.querySelector(".report-writing-break") ? O(a) : null, _ = (p || a).getBoundingClientRect().height / l + (parseFloat(o.marginTop) || 0), y = t.attrs.kind === "heading", b = r.state.doc.maybeChild(i + 1), x = y ? _ + f + aZ(55 + (g.get(b?.attrs.id)?.spaceBeforePoints || 0)) : t.isTextblock && !s?.blankLine ? Math.max(aZ(55), parseFloat(o.lineHeight) || 0) : _;
+			if (C && C + c + x > h ? E(n) : c && C && (T(n, c), C += c), y && v.set(t.attrs.id, S), C + _ + aZ(2) > h && t.isTextblock) {
+				p ||= O(a);
+				let e = p.getBoundingClientRect().top, t = parseFloat(o.lineHeight) || aZ(15), r = document.createTreeWalker(p, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), i = document.createRange(), s = 0, c = 0, u = -Infinity;
+				for (; r.nextNode();) {
+					let a = r.currentNode;
+					if (!(a.nodeName === "BR" && a.classList.contains("ProseMirror-trailingBreak")) && (a.nodeType === Node.TEXT_NODE || a.nodeName === "BR")) {
+						a.nodeName === "BR" ? i.selectNode(a) : i.selectNodeContents(a);
+						for (let r of i.getClientRects()) {
+							let o = Math.max(0, (r.top - e) / l - (t - r.height / l) / 2);
+							if (o - u < t / 2 || (u = o, C + o + t - c + aZ(2) <= h)) continue;
+							let d = 0, f = a.length || 0;
+							for (; d < f;) {
+								let e = d + f >> 1;
+								i.setStart(a, e), i.setEnd(a, e + 1), i.getBoundingClientRect().top < r.top - 1 ? d = e + 1 : f = e;
+							}
+							C += o - c, E(n + 1 + s + d), c = o;
+						}
+						s += a.nodeName === "BR" ? 1 : a.length;
+					}
+				}
+				_ -= c;
+			}
+			C += _ + f;
+		}), D?.remove();
+		for (let e of _) for (let t of e.querySelectorAll("[data-heading]")) {
+			let e = String(v.get(t.dataset.heading) ?? "");
+			t.lastChild.textContent !== e && (t.lastChild.textContent = e);
+		}
+		let k = JSON.stringify(b);
+		(a !== k || rZ.getState(r.state) === null) && (a = k, r.dispatch(r.state.tr.setMeta(rZ, W.create(r.state.doc, y)).setMeta("addToHistory", !1))), t.querySelectorAll(":scope > .report-writing-edge,:scope > .report-writing-seam").forEach((e) => e.remove()), t.style.minHeight = m * S + iZ * (S - 1) + "px";
+		for (let r = 0; r < S; r++) {
+			let i = r * (m + iZ);
+			if (oZ(t, e, n, r + 1, S, !1, i, f), oZ(t, e, n, r + 1, S, !0, i + m - p, p), r) {
+				let e = document.createElement("div");
+				e.className = "report-writing-seam", e.style.top = i - iZ + "px", e.style.height = "24px", t.append(e);
+			}
+		}
+	};
+	return {
+		extension: cf.create({
+			name: "writingLayout",
+			addProseMirrorPlugins() {
+				return [new U({
+					key: rZ,
+					state: {
+						init: () => null,
+						apply: (e, t) => e.getMeta(rZ) ?? (e.docChanged ? null : t)
+					},
+					props: { decorations: (e) => rZ.getState(e) },
+					view(e) {
+						return r = e, o = new ResizeObserver(l), o.observe(r.dom), l(), t.addEventListener("compositionend", l), document.fonts.ready.then(l), {
+							update: (e, t) => {
+								e.state.doc !== t.doc && l();
+							},
+							destroy() {
+								o.disconnect(), cancelAnimationFrame(i), t.removeEventListener("compositionend", l), r = null;
+							}
+						};
+					}
+				})];
+			}
+		}),
+		schedule: l
+	};
+}
+// public/report-elements.js
+var cZ = {
+	pageBreak: "Page break",
+	rule: "Horizontal line",
+	logo: "Company logo",
+	contents: "Table of contents",
+	table: "Table",
+	image: "Image"
+};
+function lZ(e, t, n) {
+	let { element: r } = t;
+	if (e.classList.add("report-writing-element"), r === "contents") {
+		let t = document.createElement("ol");
+		t.className = "report-contents", e.append(t);
+	} else if (r === "table") {
+		let n = document.createElement("table");
+		for (let e of t.rows) {
+			let t = n.insertRow();
+			for (let n of e) t.insertCell().textContent = n;
+		}
+		e.append(n);
+	} else if (r === "logo" || r === "image") {
+		let i = r === "image" ? t.image : n.letterhead?.logo;
+		if (!i) return;
+		let a = document.createElement("img");
+		a.src = i, a.alt = t.caption || t.label, r === "logo" && (a.style.height = n.letterhead.size + "pt", a.style.objectPosition = n.letterhead.align), e.append(a), t.caption && e.append(document.createTextNode(t.caption));
+	} else r === "rule" && e.append(document.createElement("hr"));
+}
+var uZ = {
+	fontFamily: {
+		sans: "Sans serif",
+		serif: "Serif",
+		mono: "Monospace"
+	},
+	fontSize: Object.fromEntries(cX.map((e) => [e, e + " pt"])),
+	textColor: Object.fromEntries(Object.entries(uX).map(([e, t]) => [e, t.label])),
+	highlightColor: Object.fromEntries(Object.entries(dX).map(([e, t]) => [e, t.label]))
+}, dZ = {
+	alignment: {
+		left: "Left",
+		center: "Center",
+		right: "Right",
+		justify: "Justify"
+	},
+	lineSpacing: {
+		1: "Single",
+		"1.15": "1.15",
+		"1.5": "1.5",
+		2: "Double"
+	},
+	indent: {
+		0: "None",
+		1: "0.25 in",
+		2: "0.5 in",
+		3: "0.75 in",
+		4: "1 in"
+	},
+	spaceAfter: {
+		0: "None",
+		4: "4 pt",
+		8: "8 pt",
+		10: "10 pt",
+		16: "16 pt",
+		24: "24 pt"
+	}
+};
+function fZ(e, t) {
+	let n = {};
+	for (let [r, i] of Object.entries(t)) {
+		let t = e[r];
+		if (t != null && t !== "") {
+			if (typeof t != "string" || !Object.hasOwn(i, t)) throw Error("Invalid report formatting option.");
+			n[r] = t;
+		}
+	}
+	return n;
+}
+function pZ(e) {
+	let { fontFamily: t, fontSize: n, textColor: r, highlightColor: i } = fZ(e, uZ), a = uX[r], o = dX[i];
+	return [
+		t && "font-family:" + {
+			sans: "Arial,sans-serif",
+			serif: "Georgia,serif",
+			mono: "monospace"
+		}[t],
+		n && "font-size:" + n + "pt",
+		a && "color:light-dark(" + a.light + "," + a.dark + ")",
+		o && "background-color:light-dark(" + o.light + "," + o.dark + ")"
+	].filter(Boolean).join(";");
+}
+// public/report-rich-text.js
+function mZ(e) {
+	try {
+		let t = new URL(String(e || "").trim());
+		return [
+			"http:",
+			"https:",
+			"mailto:"
+		].includes(t.protocol) ? t.href : "";
+	} catch {
+		return "";
+	}
+}
+var hZ = (e) => (e || []).map((e) => e.text).join(""), gZ = (e, t) => [
+	"bold",
+	"italic",
+	"underline",
+	"strike",
+	"highlight",
+	"href",
+	"footnote",
+	...Object.keys(uZ)
+].every((n) => e[n] === t[n]);
+function _Z(e) {
+	let t = [];
+	for (let n of e) n.text && (t.length && gZ(t.at(-1), n) ? t.at(-1).text += n.text : t.push({ ...n }));
+	return t;
+}
+function vZ(e, t, n) {
+	let r = 0;
+	return _Z(e.flatMap((e) => {
+		let i = Math.max(0, t - r), a = Math.min(e.text.length, n - r);
+		return r += e.text.length, a > i ? [{
+			...e,
+			text: e.text.slice(i, a)
+		}] : [];
+	}));
+}
+function yZ(e, t = !0) {
+	if (t) return e.trimStart();
+	let n = e.trimEnd().length, r = e.slice(n), i = Math.max(r.lastIndexOf("\n"), r.lastIndexOf("\r"));
+	return e.slice(0, n + i + 1).trimStart();
+}
+function bZ(e, { paragraph: t = !1, preserveTrailingSpaces: n = !0 } = {}) {
+	let r = hZ(e), i = r.length - r.trimStart().length;
+	return vZ(e, i, t ? i + yZ(r, n).length : r.trimEnd().length);
+}
+function xZ(e) {
+	let t = hZ(e), n = 0;
+	return t.split("\n").map((t) => {
+		let r = vZ(e, n, n + t.length);
+		return n += t.length + 1, r;
+	});
+}
+function SZ(e, { list: t = !1, paragraph: n = !1, preserveTrailingSpaces: r = !0 } = {}) {
+	if (!Array.isArray(e) || e.length > 5e3) throw Error("Invalid Report formatting.");
+	let i = 0, a = e.map((e) => {
+		if (!e || typeof e.text != "string") throw Error("Invalid Report formatted text.");
+		if (i += e.text.length, i > 21e4) throw Error("Report formatted text is too long.");
+		let t = {
+			text: e.text,
+			...fZ(e, uZ)
+		};
+		for (let n of [
+			"bold",
+			"italic",
+			"underline",
+			"strike",
+			"highlight"
+		]) {
+			if (e[n] !== void 0 && typeof e[n] != "boolean") throw Error("Invalid Report text style.");
+			e[n] && (t[n] = !0);
+		}
+		if (e.footnote !== void 0) {
+			if (typeof e.footnote != "string" || e.footnote.length > 500) throw Error("Footnotes are limited to 500 characters.");
+			e.footnote.trim() && (t.footnote = e.footnote.trim());
+		}
+		if (e.href) {
+			if (typeof e.href != "string" || e.href.length > 2048 || !mZ(e.href)) throw Error("Invalid Report link.");
+			t.href = mZ(e.href);
+		}
+		return t;
+	});
+	return t && (a = xZ(a).map((e) => bZ(e)).filter((e) => hZ(e)).flatMap((e, t) => t ? [{ text: "\n" }, ...e] : e)), _Z(bZ(a, {
+		paragraph: n,
+		preserveTrailingSpaces: r
+	}));
+}
+function CZ(e) {
+	let t = e.kind === "list" ? (e.items || []).join("\n") : e.text || "";
+	return e.richText || [{ text: t }];
+}
+function wZ(e) {
+	return {
+		type: "doc",
+		content: xZ(e).map((e) => ({
+			type: "paragraph",
+			content: e.map((e) => ({
+				type: "text",
+				text: e.text,
+				marks: [
+					...[
+						"bold",
+						"italic",
+						"underline",
+						"strike",
+						"highlight"
+					].filter((t) => e[t]).map((e) => ({ type: e })),
+					...Object.keys(uZ).some((t) => e[t]) ? [{
+						type: "reportType",
+						attrs: fZ(e, uZ)
+					}] : [],
+					...e.footnote ? [{
+						type: "footnote",
+						attrs: { note: e.footnote }
+					}] : [],
+					...e.href ? [{
+						type: "link",
+						attrs: { href: e.href }
+					}] : []
+				]
+			}))
+		}))
+	};
+}
+function TZ(e) {
+	return _Z((e.content || []).flatMap((e, t) => [...t ? [{ text: "\n" }] : [], ...(e.content || []).map((e) => {
+		let t = { text: e.type === "hardBreak" ? "\n" : e.text || "" };
+		for (let n of e.marks || []) [
+			"bold",
+			"italic",
+			"underline",
+			"strike",
+			"highlight"
+		].includes(n.type) && (t[n.type] = !0), n.type === "footnote" && (t.footnote = n.attrs.note), n.type === "reportType" && Object.assign(t, fZ(n.attrs, uZ)), n.type === "link" && mZ(n.attrs?.href) && (t.href = mZ(n.attrs.href));
+		return t;
+	})]));
+}
+// src/report-document.js
+var EZ = (e) => !e.derivedFrom && !e.notebookDocument && [
+	"paragraph",
+	"heading",
+	"list"
+].includes(e.kind), DZ = () => crypto.randomUUID(), OZ = (e) => ({
+	...fZ(e, dZ),
+	id: e.id,
+	kind: e.kind,
+	paragraphStyle: e.paragraphStyle || null,
+	headingLevel: e.headingLevel || 1,
+	listStyle: e.listStyle || "bullet"
+}), kZ = (e) => ({
+	type: "paragraph",
+	attrs: OZ(e),
+	content: wZ(CZ(e)).content.flatMap((e, t) => [...t ? [{ type: "hardBreak" }] : [], ...e.content])
+}), AZ = () => ({
+	type: "paragraph",
+	attrs: { id: DZ() }
+});
+function jZ(e) {
+	let t = e.blocks.map((e) => EZ(e) ? kZ(e) : {
+		type: "reportSource",
+		attrs: { id: e.id }
+	});
+	return e.introduction && t.unshift(kZ({
+		id: "__introduction",
+		kind: "paragraph",
+		text: e.introduction
+	})), t.at(-1)?.type !== "paragraph" && t.push(AZ()), {
+		type: "doc",
+		content: t
+	};
+}
+function MZ(e, t) {
+	let n = new Map(e.blocks.map((e) => [e.id, e])), r = "", i = [];
+	for (let e of t.content) {
+		let { id: a, kind: o, headingLevel: s, listStyle: c } = e.attrs, l = n.get(a);
+		if (e.type === "reportSource") {
+			if (!l || EZ(l)) throw Error("The linked source is unavailable.");
+			i.push(l);
+			continue;
+		}
+		let u = SZ(TZ({ content: [e] }), {
+			list: o === "list",
+			paragraph: o === "paragraph"
+		}), d = hZ(u);
+		if (a === "__introduction" && !i.length && o === "paragraph" && u.every((e) => Object.keys(e).length === 1)) {
+			r = d;
+			continue;
+		}
+		let f = l || {
+			id: a,
+			sourceClassification: "user-authored"
+		};
+		delete f.paragraphStyle, delete f.text, delete f.items, delete f.listStyle, delete f.headingLevel, f.kind = o;
+		for (let e of Object.keys(dZ)) delete f[e];
+		Object.assign(f, fZ(e.attrs, dZ)), o === "list" ? (f.items = d.split("\n"), c === "ordered" && (f.listStyle = c)) : f.text = d, o === "heading" && (f.headingLevel = s, e.attrs.paragraphStyle && (f.paragraphStyle = e.attrs.paragraphStyle)), o === "paragraph" && !d && e !== t.content.at(-1) ? f.blankLine = !0 : delete f.blankLine, u.some((e) => Object.keys(e).length > 1) ? f.richText = u : delete f.richText, i.push(f);
+	}
+	e.introduction = r, e.blocks.splice(0, e.blocks.length, ...i);
+}
+function NZ({ draft: e, describe: t, inspect: n, loadSource: r, openEvidence: i, onError: a }) {
+	let o = Df.create({
+		name: "reportSource",
+		group: "block",
+		atom: !0,
+		selectable: !0,
+		addAttributes: () => ({ id: {
+			default: null,
+			rendered: !1
+		} }),
+		renderHTML: ({ node: e }) => [
+			"div",
+			{ "data-report-source": e.attrs.id },
+			t(e.attrs.id)
+		],
+		addNodeView: () => ({ node: a, editor: o }) => {
+			let s = document.createElement("div");
+			s.className = "report-writing-source", s.dataset.blockId = a.attrs.id, s.contentEditable = "false";
+			let c = document.createElement("strong");
+			c.textContent = t(a.attrs.id);
+			let l = document.createElement("button");
+			l.type = "button", l.textContent = "View on page", l.onclick = () => n(a.attrs.id), s.append(c, l);
+			let u = e.blocks.find((e) => e.id === a.attrs.id);
+			u?.kind === "documentElement" && (s.dataset.element = u.element, u.element === "table" ? l.textContent = "Edit table" : l.remove(), lZ(s, u, e), u.element === "contents" && (s.onmousedown = (e) => e.preventDefault(), s.onclick = (e) => {
+				let t = e.target.closest("[data-heading]");
+				t && PZ(o, t.dataset.heading);
+			})), u?.text && s.append(document.createTextNode(u.text));
+			let d = !0;
+			if (u?.kind === "evidence") {
+				let e = document.createElement("button");
+				e.type = "button", e.textContent = "Open in Reader", e.onclick = () => i(u), s.append(e);
+			}
+			if (u?.sourceID) {
+				let t = document.createElement("div");
+				t.className = "report-writing-preview", t.textContent = "Loading source…", s.append(t), r(u).then((n) => {
+					if (d) {
+						t.replaceChildren();
+						for (let r of n) if (r.kind === "table") lZ(t, {
+							element: "table",
+							rows: r.rows
+						}, e);
+						else {
+							let e = document.createElement("div");
+							e.textContent = [r.label, r.text || r.caption].filter(Boolean).join("\n"), t.append(e);
+						}
+					}
+				}).catch(() => {
+					d && (t.textContent = "Source preview unavailable. Open Pages to review.");
+				});
+			}
+			return {
+				dom: s,
+				destroy: () => {
+					d = !1;
+				},
+				ignoreMutation: () => !0
+			};
+		}
+	}), s = Df.create({
+		name: "paragraph",
+		group: "block",
+		content: "inline*",
+		addAttributes: () => ({
+			...Object.fromEntries(Object.keys(dZ).map((e) => [e, {
+				default: null,
+				rendered: !1
+			}])),
+			id: {
+				default: null,
+				rendered: !1,
+				keepOnSplit: !1
+			},
+			paragraphStyle: {
+				default: null,
+				rendered: !1,
+				keepOnSplit: !1
+			},
+			kind: {
+				default: "paragraph",
+				rendered: !1
+			},
+			headingLevel: {
+				default: 1,
+				rendered: !1
+			},
+			listStyle: {
+				default: "bullet",
+				rendered: !1
+			}
+		}),
+		parseHTML: () => [
+			...[
+				"p",
+				"h1",
+				"h2",
+				"h3"
+			].map((e, t) => ({
+				tag: e,
+				getAttrs: (e) => {
+					let n = t ? {
+						kind: "heading",
+						headingLevel: t
+					} : {};
+					t && ["title", "subtitle"].includes(e.dataset.paragraphStyle) && (n.paragraphStyle = e.dataset.paragraphStyle), !t && e.dataset.kind === "list" && Object.assign(n, {
+						kind: "list",
+						listStyle: e.dataset.list === "ordered" ? "ordered" : "bullet"
+					});
+					for (let [t, r] of Object.entries(dZ)) {
+						let i = e.dataset[t];
+						i && Object.hasOwn(r, i) && (n[t] = i);
+					}
+					return n;
+				}
+			})),
+			{ tag: "div" },
+			{
+				tag: "li",
+				getAttrs: (e) => ({
+					kind: "list",
+					listStyle: e.parentElement?.tagName === "OL" ? "ordered" : "bullet"
+				})
+			}
+		],
+		renderHTML: ({ node: e }) => {
+			let { kind: t, headingLevel: n, id: r, listStyle: i } = e.attrs, { alignment: a, lineSpacing: o, indent: s, spaceAfter: c } = fZ(e.attrs, dZ), l = [
+				a && "text-align:" + a,
+				o && "line-height:" + o,
+				s && "padding-left:" + Number(s) * 18 + "pt",
+				c && "margin-bottom:" + c + "pt"
+			].filter(Boolean).join(";");
+			return [
+				t === "heading" ? "h" + n : "p",
+				{
+					style: l,
+					"data-alignment": a,
+					"data-line-spacing": o,
+					"data-indent": s,
+					"data-space-after": c,
+					"data-paragraph-style": e.attrs.paragraphStyle,
+					"data-block-id": r,
+					"data-kind": t,
+					"data-list": i
+				},
+				0
+			];
+		},
+		addKeyboardShortcuts() {
+			return {
+				Tab: () => this.editor.state.selection.$from.parent.attrs.kind === "list" && this.editor.commands.updateAttributes("paragraph", { indent: String(Math.min(4, Number(this.editor.state.selection.$from.parent.attrs.indent) + 1)) }),
+				"Shift-Tab": () => this.editor.state.selection.$from.parent.attrs.kind === "list" && this.editor.commands.updateAttributes("paragraph", { indent: String(Math.max(0, Number(this.editor.state.selection.$from.parent.attrs.indent) - 1)) }),
+				Enter: () => {
+					let { selection: e } = this.editor.state;
+					return e.$from.parent.attrs.kind === "list" ? e.$from.parent.content.size ? this.editor.commands.splitBlock() : this.editor.commands.updateAttributes("paragraph", { kind: "paragraph" }) : e.$from.parent.attrs.kind === "heading" && e.$from.parentOffset === e.$from.parent.content.size && this.editor.chain().splitBlock().updateAttributes("paragraph", { kind: "paragraph" }).run();
+				}
+			};
+		}
+	}), c = cf.create({
+		name: "reportIDs",
+		addProseMirrorPlugins() {
+			return [new U({
+				filterTransaction(e) {
+					if (!e.docChanged) return !0;
+					let t = "";
+					return e.doc.childCount > 200 + Number(e.doc.firstChild?.attrs.id === "__introduction") + Number(e.doc.lastChild?.isTextblock && !e.doc.lastChild.content.size) && (t = "This report has reached the paragraph limit."), e.doc.forEach((e) => {
+						e.isTextblock && e.content.size > 2e4 && (t = "Paragraphs can contain up to 20,000 characters."), e.attrs.kind === "list" && e.textBetween(0, e.content.size, "", "\n").split("\n").some((e) => e.length > 2e3) && (t = "List items can contain up to 2,000 characters."), e.attrs.kind === "heading" && e.textContent.length > 500 && (t = "Headings can contain up to 500 characters.");
+					}), t && a(t), !t;
+				},
+				appendTransaction(e, t, n) {
+					if (!e.some((e) => e.docChanged)) return null;
+					let r = /* @__PURE__ */ new Set(), i = n.tr;
+					return n.doc.forEach((e, t, n) => {
+						let { id: a } = e.attrs;
+						(!a || r.has(a) || a === "__introduction" && (n || e.attrs.kind !== "paragraph" || e.content.content.some((e) => e.marks.length) || Object.keys(dZ).some((t) => e.attrs[t]))) && (a = DZ(), i.setNodeMarkup(t, void 0, {
+							...e.attrs,
+							id: a
+						})), r.add(a);
+					}), i.docChanged ? i : null;
+				}
+			})];
+		}
+	});
+	return [
+		Df.create({
+			name: "doc",
+			topNode: !0,
+			content: "block+"
+		}),
+		s,
+		o,
+		c
+	];
+}
+function PZ(e, t) {
+	let n;
+	if (e.state.doc.forEach((e, r) => {
+		e.attrs.id === t && (n = r);
+	}), n === void 0) {
+		e.commands.focus("start");
+		return;
+	}
+	let { tr: r, doc: i } = e.state;
+	i.nodeAt(n).isTextblock ? e.view.dispatch(r.setSelection(V.create(i, n + 1)).scrollIntoView()) : e.commands.setNodeSelection(n), e.commands.focus(), e.view.nodeDOM(n)?.scrollIntoView({ block: "nearest" });
+}
+function FZ(e, t, n) {
+	let { $from: r } = e.state.selection, i = r.parent, a = r.parentOffset;
+	if (!i.isTextblock || i.attrs.id !== n || a === i.content.size) return null;
+	let o = t.blocks.find((e) => e.id === n);
+	if (!o) return null;
+	let s = JSON.stringify(o);
+	return (e) => {
+		if (!e.length || JSON.stringify(o) !== s) return;
+		let n = t.blocks.indexOf(o);
+		if (n < 0 || t.blocks[n + 1] !== e[0]) return;
+		if (a === 0) return t.blocks.splice(n + 1, e.length), t.blocks.splice(n, 0, ...e), o.id;
+		let r = i.cut(a).toJSON();
+		r.attrs = {
+			...r.attrs,
+			id: DZ()
+		};
+		let c = { blocks: [structuredClone(o)] };
+		return MZ(c, { content: [i.cut(0, a).toJSON(), r] }), t.blocks.splice(n, 1, c.blocks[0]), t.blocks.splice(n + e.length + 1, 0, c.blocks[1]), r.attrs.id;
+	};
+}
 // node_modules/prosemirror-dropcursor/dist/index.js
-function JX(e = {}) {
+function IZ(e = {}) {
 	return new U({ view(t) {
-		return new YX(t, e);
+		return new LZ(t, e);
 	} });
 }
-var YX = class {
+var LZ = class {
 	constructor(e, t) {
 		this.editorView = e, this.cursorPos = null, this.element = null, this.timeout = -1, this.lastDragEvent = null, this.width = t.width ?? 1, this.color = t.color === !1 ? void 0 : t.color || "black", this.class = t.class, this.handlers = [
 			"dragover",
@@ -50194,7 +51036,7 @@ cf.create({
 		};
 	},
 	addProseMirrorPlugins() {
-		return [JX(this.options)];
+		return [IZ(this.options)];
 	}
 }), cf.create({
 	name: "focus",
@@ -50239,8 +51081,8 @@ cf.create({
 		})) ?? null };
 	}
 });
-var XX = "placeholder", ZX = new $n("tiptap__placeholder");
-function QX(e) {
+var RZ = "placeholder", zZ = new $n("tiptap__placeholder");
+function BZ(e) {
 	let { editor: t, placeholder: n, dataAttribute: r, pos: i, node: a, isEmptyDoc: o, hasAnchor: s, classes: { emptyNode: c, emptyEditor: l } } = e, u = [c];
 	return o && u.push(l), Ds.node(i, i + a.nodeSize, {
 		class: u.join(" "),
@@ -50252,14 +51094,14 @@ function QX(e) {
 		}) : n
 	});
 }
-function $X(e, t) {
+function VZ(e, t) {
 	return typeof e == "function" ? e(t) : e;
 }
-function eZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i, from: a, to: o }) {
+function HZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i, from: a, to: o }) {
 	let { anchor: s } = i, c = [], l = e.isEmpty;
 	return r.nodesBetween(a, o, (r, i) => {
 		let a = s >= i && s <= i + r.nodeSize, o = !r.isLeaf && Fu(r);
-		return r.type.isTextblock && (a || !t.showOnlyCurrent) && o && c.push(QX({
+		return r.type.isTextblock && (a || !t.showOnlyCurrent) && o && c.push(BZ({
 			editor: e,
 			isEmptyDoc: l,
 			dataAttribute: n,
@@ -50267,7 +51109,7 @@ function eZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i, fro
 			placeholder: t.placeholder,
 			classes: {
 				emptyEditor: t.emptyEditorClass,
-				emptyNode: $X(t.emptyNodeClass, {
+				emptyNode: VZ(t.emptyNodeClass, {
 					editor: e,
 					node: r,
 					pos: i,
@@ -50279,14 +51121,14 @@ function eZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i, fro
 		})), t.includeChildren;
 	}), c;
 }
-function tZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i }) {
+function UZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i }) {
 	if (!e.isEditable && t.showOnlyWhenEditable) return null;
 	let { anchor: a } = i, o = [], s = e.isEmpty;
 	if (t.showOnlyCurrent && !t.includeChildren) {
 		let i = r.resolve(a), c = i.depth > 0 ? i.node(1) : i.nodeAfter, l = i.depth > 0 ? i.before(1) : a;
 		if (c && c.type.isTextblock && Fu(c)) {
 			let r = a >= l && a <= l + c.nodeSize;
-			o.push(QX({
+			o.push(BZ({
 				editor: e,
 				isEmptyDoc: s,
 				dataAttribute: n,
@@ -50294,7 +51136,7 @@ function tZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i }) {
 				placeholder: t.placeholder,
 				classes: {
 					emptyEditor: t.emptyEditorClass,
-					emptyNode: $X(t.emptyNodeClass, {
+					emptyNode: VZ(t.emptyNodeClass, {
 						editor: e,
 						node: c,
 						pos: l,
@@ -50305,7 +51147,7 @@ function tZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i }) {
 				pos: l
 			}));
 		}
-	} else o.push(...eZ({
+	} else o.push(...HZ({
 		editor: e,
 		options: t,
 		dataAttribute: n,
@@ -50316,7 +51158,7 @@ function tZ({ editor: e, options: t, dataAttribute: n, doc: r, selection: i }) {
 	}));
 	return W.create(r, o);
 }
-function nZ(e, t) {
+function WZ(e, t) {
 	let n = e.resolve(t);
 	if (n.depth === 0) {
 		let e = n.nodeAfter ?? n.nodeBefore;
@@ -50336,13 +51178,13 @@ function nZ(e, t) {
 		to: r + n.node(1).nodeSize
 	};
 }
-function rZ(e, t) {
+function GZ(e, t) {
 	return {
 		from: Math.max(0, t.from - 1),
 		to: Math.min(e.content.size, t.to - 1)
 	};
 }
-function iZ(e, t, n) {
+function KZ(e, t, n) {
 	let r = [];
 	return e.forEach((e, i) => {
 		let a = i, o = a + e.nodeSize, s = a + 1, c = o + 1;
@@ -50352,7 +51194,7 @@ function iZ(e, t, n) {
 		});
 	}), r;
 }
-function aZ(e) {
+function qZ(e) {
 	if (e.length === 0) return [];
 	let t = [...e].sort((e, t) => e.from - t.from), n = [{ ...t[0] }];
 	for (let e = 1; e < t.length; e += 1) {
@@ -50361,31 +51203,31 @@ function aZ(e) {
 	}
 	return n;
 }
-function oZ(e, t) {
-	let n = iZ(e, t.from, t.to);
-	return n.push(rZ(e, nZ(e, t.from))), t.to > t.from ? n.push(rZ(e, nZ(e, Math.min(t.to, e.content.size + 1) - 1))) : t.from < e.content.size + 1 && n.push(rZ(e, nZ(e, Math.min(t.from + 1, e.content.size)))), n;
+function JZ(e, t) {
+	let n = KZ(e, t.from, t.to);
+	return n.push(GZ(e, WZ(e, t.from))), t.to > t.from ? n.push(GZ(e, WZ(e, Math.min(t.to, e.content.size + 1) - 1))) : t.from < e.content.size + 1 && n.push(GZ(e, WZ(e, Math.min(t.from + 1, e.content.size)))), n;
 }
-function sZ(e, t, n) {
+function YZ(e, t, n) {
 	let r = [];
 	if (e.docChanged) {
 		let t = Eu(e);
-		for (let e of t) r.push(...oZ(n.doc, e.newRange));
+		for (let e of t) r.push(...JZ(n.doc, e.newRange));
 	}
-	return e.selectionSet && (r.push(rZ(n.doc, nZ(n.doc, e.mapping.map(t.selection.anchor)))), r.push(rZ(n.doc, nZ(n.doc, n.selection.anchor)))), aZ(r);
+	return e.selectionSet && (r.push(GZ(n.doc, WZ(n.doc, e.mapping.map(t.selection.anchor)))), r.push(GZ(n.doc, WZ(n.doc, n.selection.anchor)))), qZ(r);
 }
-function cZ(e, t, n) {
+function XZ(e, t, n) {
 	let r = Math.max(0, Math.min(e, n.content.size));
 	return {
 		from: r,
 		to: Math.max(r, Math.min(t, n.content.size))
 	};
 }
-function lZ({ decorations: e, ranges: t, editor: n, options: r, dataAttribute: i, doc: a, selection: o }) {
+function ZZ({ decorations: e, ranges: t, editor: n, options: r, dataAttribute: i, doc: a, selection: o }) {
 	let s = e;
 	for (let e of t) {
-		let { from: t, to: c } = cZ(e.from, e.to, a), l = s.find(t, c).filter((e) => e.from >= t && e.to <= c);
+		let { from: t, to: c } = XZ(e.from, e.to, a), l = s.find(t, c).filter((e) => e.from >= t && e.to <= c);
 		l.length && (s = s.remove(l));
-		let u = eZ({
+		let u = HZ({
 			editor: n,
 			options: r,
 			dataAttribute: i,
@@ -50398,10 +51240,10 @@ function lZ({ decorations: e, ranges: t, editor: n, options: r, dataAttribute: i
 	}
 	return s;
 }
-function uZ({ editor: e, options: t, dataAttribute: n }) {
+function QZ({ editor: e, options: t, dataAttribute: n }) {
 	return {
 		init(r, i) {
-			return tZ({
+			return UZ({
 				editor: e,
 				options: t,
 				dataAttribute: n,
@@ -50410,9 +51252,9 @@ function uZ({ editor: e, options: t, dataAttribute: n }) {
 			}) ?? W.empty;
 		},
 		apply(r, i, a, o) {
-			return !r.docChanged && !r.selectionSet ? i : lZ({
+			return !r.docChanged && !r.selectionSet ? i : ZZ({
 				decorations: i.map(r.mapping, r.doc),
-				ranges: sZ(r, a, o),
+				ranges: YZ(r, a, o),
 				editor: e,
 				options: t,
 				dataAttribute: n,
@@ -50422,25 +51264,25 @@ function uZ({ editor: e, options: t, dataAttribute: n }) {
 		}
 	};
 }
-function dZ(e) {
+function $Z(e) {
 	return e.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-]/g, "").replace(/^[0-9-]+/, "").replace(/^-+/, "").toLowerCase();
 }
-function fZ({ editor: e, options: t }) {
-	let n = t.dataAttribute ? `data-${dZ(t.dataAttribute)}` : `data-${XX}`, r = t.showOnlyCurrent && !t.includeChildren;
+function eQ({ editor: e, options: t }) {
+	let n = t.dataAttribute ? `data-${$Z(t.dataAttribute)}` : `data-${RZ}`, r = t.showOnlyCurrent && !t.includeChildren;
 	return new U({
-		key: ZX,
-		...r ? {} : { state: uZ({
+		key: zZ,
+		...r ? {} : { state: QZ({
 			editor: e,
 			options: t,
 			dataAttribute: n
 		}) },
-		props: { decorations: r ? ({ doc: r, selection: i }) => tZ({
+		props: { decorations: r ? ({ doc: r, selection: i }) => UZ({
 			editor: e,
 			options: t,
 			dataAttribute: n,
 			doc: r,
 			selection: i
-		}) : (n) => t.showOnlyWhenEditable && !e.isEditable ? W.empty : ZX.getState(n) ?? W.empty }
+		}) : (n) => t.showOnlyWhenEditable && !e.isEditable ? W.empty : zZ.getState(n) ?? W.empty }
 	});
 }
 cf.create({
@@ -50449,7 +51291,7 @@ cf.create({
 		return {
 			emptyEditorClass: "is-editor-empty",
 			emptyNodeClass: "is-empty",
-			dataAttribute: XX,
+			dataAttribute: RZ,
 			placeholder: "Write something …",
 			showOnlyWhenEditable: !0,
 			showOnlyCurrent: !0,
@@ -50457,23 +51299,23 @@ cf.create({
 		};
 	},
 	addProseMirrorPlugins() {
-		return [fZ({
+		return [eQ({
 			editor: this.editor,
 			options: this.options
 		})];
 	}
 });
-function pZ(e, t) {
+function tQ(e, t) {
 	return !e.selection.empty && !Iu(e.selection) && t.isEditable;
 }
-function mZ(e, t) {
-	return pZ(e, t) && !t.isFocused && !t.view.dragging;
+function nQ(e, t) {
+	return tQ(e, t) && !t.isFocused && !t.view.dragging;
 }
-function hZ() {
+function rQ() {
 	var e;
 	(e = window.getSelection()) == null || e.removeAllRanges();
 }
-function gZ(e) {
+function iQ(e) {
 	e.focus();
 }
 cf.create({
@@ -50487,15 +51329,15 @@ cf.create({
 			key: new $n("selection"),
 			props: {
 				decorations(n) {
-					return mZ(n, e) ? W.create(n.doc, [Ds.inline(n.selection.from, n.selection.to, { class: t.className })]) : null;
+					return nQ(n, e) ? W.create(n.doc, [Ds.inline(n.selection.from, n.selection.to, { class: t.className })]) : null;
 				},
 				handleDOMEvents: {
 					blur(t) {
-						return pZ(t.state, e) && hZ(), !1;
+						return tQ(t.state, e) && rQ(), !1;
 					},
 					focus(t) {
-						return pZ(t.state, e) && requestAnimationFrame(() => {
-							!e.isDestroyed && t.hasFocus() && gZ(t);
+						return tQ(t.state, e) && requestAnimationFrame(() => {
+							!e.isDestroyed && t.hasFocus() && iQ(t);
 						}), !1;
 					}
 				}
@@ -50503,7 +51345,7 @@ cf.create({
 		})];
 	}
 });
-function _Z({ types: e, node: t }) {
+function aQ({ types: e, node: t }) {
 	return t && Array.isArray(e) && e.includes(t.type) || t?.type === e;
 }
 cf.create({
@@ -50525,7 +51367,7 @@ cf.create({
 			state: {
 				init: (e, t) => {
 					let r = t.tr.doc.lastChild;
-					return !_Z({
+					return !aQ({
 						node: r,
 						types: n
 					});
@@ -50533,7 +51375,7 @@ cf.create({
 				apply: (e, t) => {
 					if (!e.docChanged || e.getMeta("__uniqueIDTransaction")) return t;
 					let r = e.doc.lastChild;
-					return !_Z({
+					return !aQ({
 						node: r,
 						types: n
 					});
@@ -50542,7 +51384,7 @@ cf.create({
 		})];
 	}
 });
-var vZ = cf.create({
+var oQ = cf.create({
 	name: "undoRedo",
 	addOptions() {
 		return {
@@ -50568,139 +51410,19 @@ var vZ = cf.create({
 			"Shift-Mod-я": () => this.editor.commands.redo()
 		};
 	}
-});
-// public/report-rich-text.js
-function yZ(e) {
-	try {
-		let t = new URL(String(e || "").trim());
-		return [
-			"http:",
-			"https:",
-			"mailto:"
-		].includes(t.protocol) ? t.href : "";
-	} catch {
-		return "";
-	}
-}
-var bZ = (e) => (e || []).map((e) => e.text).join(""), xZ = (e, t) => [
-	"bold",
-	"italic",
-	"underline",
-	"strike",
-	"highlight",
-	"href"
-].every((n) => e[n] === t[n]);
-function SZ(e) {
-	let t = [];
-	for (let n of e) n.text && (t.length && xZ(t.at(-1), n) ? t.at(-1).text += n.text : t.push({ ...n }));
-	return t;
-}
-function CZ(e, t, n) {
-	let r = 0;
-	return SZ(e.flatMap((e) => {
-		let i = Math.max(0, t - r), a = Math.min(e.text.length, n - r);
-		return r += e.text.length, a > i ? [{
-			...e,
-			text: e.text.slice(i, a)
-		}] : [];
-	}));
-}
-function wZ(e, t = !0) {
-	if (t) return e.trimStart();
-	let n = e.trimEnd().length, r = e.slice(n), i = Math.max(r.lastIndexOf("\n"), r.lastIndexOf("\r"));
-	return e.slice(0, n + i + 1).trimStart();
-}
-function TZ(e, { paragraph: t = !1, preserveTrailingSpaces: n = !0 } = {}) {
-	let r = bZ(e), i = r.length - r.trimStart().length;
-	return CZ(e, i, t ? i + wZ(r, n).length : r.trimEnd().length);
-}
-function EZ(e) {
-	let t = bZ(e), n = 0;
-	return t.split("\n").map((t) => {
-		let r = CZ(e, n, n + t.length);
-		return n += t.length + 1, r;
-	});
-}
-function DZ(e, { list: t = !1, paragraph: n = !1, preserveTrailingSpaces: r = !0 } = {}) {
-	if (!Array.isArray(e) || e.length > 5e3) throw Error("Invalid Report formatting.");
-	let i = 0, a = e.map((e) => {
-		if (!e || typeof e.text != "string") throw Error("Invalid Report formatted text.");
-		if (i += e.text.length, i > 21e4) throw Error("Report formatted text is too long.");
-		let t = { text: e.text };
-		for (let n of [
-			"bold",
-			"italic",
-			"underline",
-			"strike",
-			"highlight"
-		]) {
-			if (e[n] !== void 0 && typeof e[n] != "boolean") throw Error("Invalid Report text style.");
-			e[n] && (t[n] = !0);
-		}
-		if (e.href) {
-			if (typeof e.href != "string" || e.href.length > 2048 || !yZ(e.href)) throw Error("Invalid Report link.");
-			t.href = yZ(e.href);
-		}
-		return t;
-	});
-	return t && (a = EZ(a).map((e) => TZ(e)).filter((e) => bZ(e)).flatMap((e, t) => t ? [{ text: "\n" }, ...e] : e)), SZ(TZ(a, {
-		paragraph: n,
-		preserveTrailingSpaces: r
-	}));
-}
-function OZ(e) {
-	let t = e.kind === "list" ? (e.items || []).join("\n") : e.text || "";
-	return e.richText || [{ text: t }];
-}
-function kZ(e) {
-	return {
-		type: "doc",
-		content: EZ(e).map((e) => ({
-			type: "paragraph",
-			content: e.map((e) => ({
-				type: "text",
-				text: e.text,
-				marks: [...[
-					"bold",
-					"italic",
-					"underline",
-					"strike",
-					"highlight"
-				].filter((t) => e[t]).map((e) => ({ type: e })), ...e.href ? [{
-					type: "link",
-					attrs: { href: e.href }
-				}] : []]
-			}))
-		}))
-	};
-}
-function AZ(e) {
-	return SZ((e.content || []).flatMap((e, t) => [...t ? [{ text: "\n" }] : [], ...(e.content || []).map((e) => {
-		let t = { text: e.type === "hardBreak" ? "\n" : e.text || "" };
-		for (let n of e.marks || []) [
-			"bold",
-			"italic",
-			"underline",
-			"strike",
-			"highlight"
-		].includes(n.type) && (t[n.type] = !0), n.type === "link" && yZ(n.attrs?.href) && (t.href = yZ(n.attrs.href));
-		return t;
-	})]));
-}
-// public/report-source-formatting.js
-var jZ = [
+}), sQ = [
 	"bold",
 	"italic",
 	"underline",
 	"strike",
 	"highlight"
 ];
-function MZ(e) {
+function cQ(e) {
 	let t = [];
 	for (let n of [...e].sort((e, t) => e[0] - t[0] || e[1] - t[1])) t.length && n[0] <= t.at(-1)[1] ? t.at(-1)[1] = Math.max(t.at(-1)[1], n[1]) : t.push([...n]);
 	return t;
 }
-function NZ(e) {
+function lQ(e) {
 	if (e === void 0) return [];
 	if (!Array.isArray(e) || e.length > 200) throw Error("Invalid Report source formatting.");
 	let t = /* @__PURE__ */ new Map(), n = 0, r = 0;
@@ -50715,17 +51437,17 @@ function NZ(e) {
 		let a = i.formats || {};
 		if (!a || typeof a != "object" || Array.isArray(a)) throw Error("Invalid Report source styles.");
 		for (let [o, s] of Object.entries(a)) {
-			if (!jZ.includes(o) || !Array.isArray(s)) throw Error("Invalid Report source style.");
+			if (!sQ.includes(o) || !Array.isArray(s)) throw Error("Invalid Report source style.");
 			if (r += s.length, n > 5e5 || r > 1e3) throw Error("Too much Report source formatting.");
 			for (let e of s) if (!Array.isArray(e) || e.length !== 2 || !e.every(Number.isSafeInteger) || e[0] < 0 || e[1] <= e[0] || e[1] > i.text.length) throw Error("Invalid Report formatting range.");
-			let a = t.get(e).formats, c = MZ([...a[o] || [], ...s]);
+			let a = t.get(e).formats, c = cQ([...a[o] || [], ...s]);
 			c.length && (a[o] = c);
 		}
 	}
 	if (n > 5e5) throw Error("Too much Report source formatting.");
 	return [...t.values()].filter((e) => Object.keys(e.formats).length);
 }
-function PZ(e, t = [], n = "highlight") {
+function uQ(e, t = [], n = "highlight") {
 	let r = [];
 	for (let i of t) {
 		let t = i.formats?.[n] || [];
@@ -50735,10 +51457,10 @@ function PZ(e, t = [], n = "highlight") {
 			n >= 0 && e.text.indexOf(i.text, n + 1) < 0 && r.push(...t.map(([e, t]) => [e + n, t + n]));
 		}
 	}
-	return MZ(r);
+	return cQ(r);
 }
-function FZ(e, t = []) {
-	let n = new Map(jZ.map((n) => [n, PZ(e, t, n)]));
+function dQ(e, t = []) {
+	let n = new Map(sQ.map((n) => [n, uQ(e, t, n)]));
 	e.superscriptRanges?.length && n.set("superscript", e.superscriptRanges);
 	let r = [.../* @__PURE__ */ new Set([
 		0,
@@ -50751,22 +51473,22 @@ function FZ(e, t = []) {
 		return o;
 	}).filter((e) => e.text);
 }
-function IZ(e, t, n, r, i = !1) {
-	if (!jZ.includes(r)) throw Error("Invalid Report source style.");
+function fQ(e, t, n, r, i = !1) {
+	if (!sQ.includes(r)) throw Error("Invalid Report source style.");
 	let a = {};
-	for (let o of jZ) {
-		let s = PZ(t, e, o);
-		o === r && (s = i ? s.flatMap(([e, t]) => t <= n[0] || e >= n[1] ? [[e, t]] : [[e, Math.min(t, n[0])], [Math.max(e, n[1]), t]].filter(([e, t]) => t > e)) : MZ([...s, n])), s.length && (a[o] = s);
+	for (let o of sQ) {
+		let s = uQ(t, e, o);
+		o === r && (s = i ? s.flatMap(([e, t]) => t <= n[0] || e >= n[1] ? [[e, t]] : [[e, Math.min(t, n[0])], [Math.max(e, n[1]), t]].filter(([e, t]) => t > e)) : cQ([...s, n])), s.length && (a[o] = s);
 	}
-	return NZ([...e.filter((e) => e.key !== t.key), {
+	return lQ([...e.filter((e) => e.key !== t.key), {
 		key: t.key,
 		text: t.text,
 		formats: a
 	}]);
 }
-function LZ({ onChange: e, isCurrent: t }) {
+function pQ({ onChange: e, isCurrent: t }) {
 	let n = /* @__PURE__ */ new Set(), r = [], i = !1, a = (e) => !i && t() && e.element.isConnected && e.element.getClientRects().length > 0 && e.element.textContent === e.part.text, o = (e) => {
-		e.element.replaceChildren(...FZ(e.part, e.block.sourceFormatting).map((e) => {
+		e.element.replaceChildren(...dQ(e.part, e.block.sourceFormatting).map((e) => {
 			let t = document.createTextNode(e.text);
 			for (let [n, r] of [
 				["bold", "strong"],
@@ -50799,7 +51521,7 @@ function LZ({ onChange: e, isCurrent: t }) {
 			}
 			r.sort((e, t) => e.entry.element.compareDocumentPosition(t.entry.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 		}
-	}, c = (e, t) => PZ(e.entry.part, e.entry.block.sourceFormatting, t).some(([t, n]) => t <= e.range[0] && n >= e.range[1]), l = (e, t) => {
+	}, c = (e, t) => uQ(e.entry.part, e.entry.block.sourceFormatting, t).some(([t, n]) => t <= e.range[0] && n >= e.range[1]), l = (e, t) => {
 		let n = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r;
 		for (; r = n.nextNode();) {
 			if (t <= r.length) return [r, t];
@@ -50829,16 +51551,16 @@ function LZ({ onChange: e, isCurrent: t }) {
 			r = r.filter((e) => n.has(e.entry));
 		},
 		capture: s,
-		snapshotRuns: (e, t) => FZ([...n].find((n) => n.block === e && n.part.text === t)?.part || {
+		snapshotRuns: (e, t) => dQ([...n].find((n) => n.block === e && n.part.text === t)?.part || {
 			key: `${e.kind}:text::0`,
 			text: t
 		}, e.sourceFormatting),
 		hasSelection: () => r.length > 0 && r.every((e) => a(e.entry)),
 		isActive: (e) => r.length > 0 && r.every((t) => c(t, e)),
 		toggle(t) {
-			if (!jZ.includes(t) || !r.length || !r.every((e) => a(e.entry))) return;
+			if (!sQ.includes(t) || !r.length || !r.every((e) => a(e.entry))) return;
 			let i = [...r], u = i.every((e) => c(e, t)), d = /* @__PURE__ */ new Map();
-			for (let { entry: e, range: n } of i) d.set(e.block, IZ(d.get(e.block) || e.block.sourceFormatting || [], e.part, n, t, u));
+			for (let { entry: e, range: n } of i) d.set(e.block, fQ(d.get(e.block) || e.block.sourceFormatting || [], e.part, n, t, u));
 			d.forEach((e, t) => {
 				e.length ? t.sourceFormatting = e : delete t.sourceFormatting;
 			});
@@ -50854,11 +51576,11 @@ function LZ({ onChange: e, isCurrent: t }) {
 	};
 }
 // src/report-text-editor.js
-var RZ = Df.create({
+var mQ = Df.create({
 	name: "doc",
 	topNode: !0,
 	content: "paragraph+"
-}), zZ = Df.create({
+}), hQ = Df.create({
 	name: "paragraph",
 	group: "block",
 	content: "inline*",
@@ -50871,7 +51593,7 @@ var RZ = Df.create({
 		{ tag: "li" }
 	],
 	renderHTML: () => ["p", 0]
-}), BZ = Df.create({
+}), gQ = Df.create({
 	name: "hardBreak",
 	inline: !0,
 	group: "inline",
@@ -50881,35 +51603,83 @@ var RZ = Df.create({
 	addKeyboardShortcuts() {
 		return { "Shift-Enter": () => this.editor.commands.insertContent({ type: "hardBreak" }) };
 	}
-}), VZ = $d.create({
+}), _Q = $d.create({
+	name: "footnote",
+	inclusive: !1,
+	addAttributes: () => ({ note: {
+		default: "",
+		rendered: !1
+	} }),
+	parseHTML: () => [{
+		tag: "span[data-footnote]",
+		getAttrs: (e) => e.title.trim() && e.title.length <= 500 ? { note: e.title } : !1
+	}],
+	renderHTML: ({ mark: e }) => [
+		"span",
+		{
+			"data-footnote": "",
+			title: e.attrs.note
+		},
+		0
+	]
+}), vQ = $d.create({
+	name: "reportType",
+	addAttributes: () => Object.fromEntries(Object.keys(uZ).map((e) => [e, {
+		default: null,
+		rendered: !1
+	}])),
+	parseHTML: () => [{
+		tag: "span[data-report-type]",
+		getAttrs: (e) => {
+			let t = {};
+			for (let [n, r] of Object.entries(uZ)) {
+				let i = e.dataset[n];
+				i && Object.hasOwn(r, i) && (t[n] = i);
+			}
+			return Object.keys(t).length ? t : !1;
+		}
+	}],
+	renderHTML: ({ mark: e }) => [
+		"span",
+		{
+			"data-report-type": "",
+			style: pZ(e.attrs),
+			"data-font-family": e.attrs.fontFamily,
+			"data-font-size": e.attrs.fontSize,
+			"data-text-color": e.attrs.textColor,
+			"data-highlight-color": e.attrs.highlightColor
+		},
+		0
+	]
+}), yQ = $d.create({
 	name: "highlight",
 	parseHTML: () => [{ tag: "mark" }],
 	renderHTML: () => ["mark", 0]
-}), HZ = $d.create({
+}), bQ = $d.create({
 	name: "link",
 	inclusive: !1,
 	addAttributes: () => ({ href: {
 		default: null,
-		parseHTML: (e) => yZ(e.getAttribute("href")) || null
+		parseHTML: (e) => mZ(e.getAttribute("href")) || null
 	} }),
 	parseHTML: () => [{
 		tag: "a[href]",
-		getAttrs: (e) => yZ(e.getAttribute("href")) ? {} : !1
+		getAttrs: (e) => mZ(e.getAttribute("href")) ? {} : !1
 	}],
 	renderHTML: ({ HTMLAttributes: e }) => [
 		"a",
 		cu(e, { rel: "noopener noreferrer" }),
 		0
 	]
-}), UZ = (e) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${e.map((e) => `<path d="${e}"/>`).join("")}</svg>`, WZ = UZ([
+}), xQ = (e) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${e.map((e) => `<path d="${e}"/>`).join("")}</svg>`, SQ = xQ([
 	"M5 12l6-8 5 4-6 8-5-4Z",
 	"M5 12l-2 5h6",
 	"M2 19h15"
 ]);
-function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () => !1, canRedo: a = () => !1, onError: o = () => {}, isCurrent: s = () => !0 }) {
+function CQ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () => !1, canRedo: a = () => !1, onError: o = () => {}, isCurrent: s = () => !0 }) {
 	let c = document.createElement("div");
 	c.className = "report-format-toolbar", c.setAttribute("role", "toolbar"), c.setAttribute("aria-label", "Report formatting");
-	let l = null, u = !1, d = null, f = /* @__PURE__ */ new Set(), p = [], m = LZ({
+	let l = null, u = !1, d = null, f = /* @__PURE__ */ new Set(), p = [], m = pQ({
 		onChange: e,
 		isCurrent: s
 	}), h = () => !u && s() && l && !l.editor.isDestroyed && l.element.isConnected, g = () => {
@@ -50920,15 +51690,15 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 		});
 		for (let [t, n] of v) n.setAttribute("aria-pressed", String(e && l.editor.isActive(t)));
 		if (m.hasSelection()) for (let [e, t] of v) t.disabled = !1, t.setAttribute("aria-pressed", String(m.isActive(e)));
-		e && (x.value = l.block.kind === "heading" ? `heading-${l.block.headingLevel || 1}` : "paragraph", T.setAttribute("aria-pressed", String(l.block.kind === "list" && l.block.listStyle !== "ordered")), E.setAttribute("aria-pressed", String(l.block.kind === "list" && l.block.listStyle === "ordered")));
+		e && (x.value = l.block.paragraphStyle || (l.block.kind === "heading" ? `heading-${l.block.headingLevel || 1}` : "paragraph"), T.setAttribute("aria-pressed", String(l.block.kind === "list" && l.block.listStyle !== "ordered")), E.setAttribute("aria-pressed", String(l.block.kind === "list" && l.block.listStyle === "ordered")));
 	}, _ = (e, t, n, r = !0) => {
 		let i = document.createElement("button");
 		return i.type = "button", i.title = e, i.setAttribute("aria-label", e), i.innerHTML = t, i.addEventListener("mousedown", (e) => e.preventDefault()), i.addEventListener("click", () => {
 			!u && s() && (!r || h()) && n();
 		}), r && p.push(i), i;
-	}, v = /* @__PURE__ */ new Map(), y = _("Undo", UZ(["M7 4 3 8l4 4", "M3 8h8a5 5 0 0 1 0 10H8"]), () => n?.(), !1);
+	}, v = /* @__PURE__ */ new Map(), y = _("Undo", xQ(["M7 4 3 8l4 4", "M3 8h8a5 5 0 0 1 0 10H8"]), () => n?.(), !1);
 	y.className = "report-format-undo", y.title = "Undo (⌘Z / Ctrl+Z)", c.append(y);
-	let b = _("Redo", UZ(["M13 4l4 4-4 4", "M17 8H9a5 5 0 0 0 0 10h3"]), () => r?.(), !1);
+	let b = _("Redo", xQ(["M13 4l4 4-4 4", "M17 8H9a5 5 0 0 0 0 10h3"]), () => r?.(), !1);
 	b.className = "report-format-redo", b.title = "Redo (⌘⇧Z / Ctrl+Shift+Z)", c.append(b);
 	for (let [e, t, n] of [
 		[
@@ -50954,7 +51724,7 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 		[
 			"highlight",
 			"Highlight",
-			WZ
+			SQ
 		]
 	]) {
 		let r = _(t, n, () => {
@@ -50970,6 +51740,8 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 	x.setAttribute("aria-label", "Text style"), x.title = "Text style";
 	for (let [e, t] of [
 		["paragraph", "Body"],
+		["title", "Title"],
+		["subtitle", "Subtitle"],
 		["heading-1", "Heading 1"],
 		["heading-2", "Heading 2"],
 		["heading-3", "Heading 3"]
@@ -50980,20 +51752,31 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 	let S = (e) => {
 		e.element.dataset.kind = e.block.kind, e.element.dataset.headingLevel = String(e.block.headingLevel || 1), e.element.dataset.listStyle = e.block.listStyle || "bullet", e.element.querySelector("[contenteditable]")?.setAttribute("aria-label", `Report ${e.block.kind === "list" ? "list items" : e.block.kind}`);
 	}, C = (t, n = !1) => {
-		let r = DZ(AZ(t.editor.getJSON()), {
+		let r = SZ(TZ(t.editor.getJSON()), {
 			list: t.block.kind === "list",
 			paragraph: t.block.kind === "paragraph"
 		});
-		t.block.kind === "list" ? (t.block.items = bZ(r).split("\n"), delete t.block.text) : (t.block.text = bZ(r), delete t.block.items), t.block.richText = r, e(t.block, { group: n ? `text:${t.block.id}` : null }), g();
+		t.block.kind === "list" ? (t.block.items = hZ(r).split("\n"), delete t.block.text) : (t.block.text = hZ(r), delete t.block.items), t.block.richText = r, e(t.block, { group: n ? `text:${t.block.id}` : null }), g();
 	}, w = (e, t = {}) => {
-		h() && (l.block.kind = e, delete l.block.headingLevel, delete l.block.listStyle, Object.assign(l.block, t), S(l), C(l), l.editor.commands.focus());
+		h() && (l.continuous ? l.editor.chain().focus().updateAttributes("paragraph", {
+			kind: e,
+			paragraphStyle: null,
+			headingLevel: 1,
+			listStyle: "bullet",
+			...t
+		}).run() : (l.block.kind = e, delete l.block.headingLevel, delete l.block.listStyle, delete l.block.paragraphStyle, Object.assign(l.block, t), S(l), C(l), l.editor.commands.focus()));
 	};
-	x.addEventListener("change", () => w(x.value.startsWith("heading") ? "heading" : "paragraph", x.value.startsWith("heading") ? { headingLevel: Number(x.value.slice(-1)) } : {})), p.push(x), c.append(x);
-	let T = _("Bulleted list", UZ(["M7 5h10M7 10h10M7 15h10", "M3 4.5h.5v.5H3zM3 9.5h.5v.5H3zM3 14.5h.5v.5H3z"]), () => w(l.block.kind === "list" && l.block.listStyle !== "ordered" ? "paragraph" : "list", { listStyle: "bullet" })), E = _("Numbered list", UZ(["M8 5h9M8 10h9M8 15h9", "M2 3h1v4M2 9c3-2 3 1 0 3h3M2 15h2l-1 1c3 0 2 3-1 2"]), () => w(l.block.kind === "list" && l.block.listStyle === "ordered" ? "paragraph" : "list", { listStyle: "ordered" }));
+	x.addEventListener("change", () => {
+		x.value === "paragraph" ? w("paragraph") : x.value.startsWith("heading") ? w("heading", { headingLevel: Number(x.value.slice(-1)) }) : w("heading", {
+			headingLevel: x.value === "title" ? 1 : 2,
+			paragraphStyle: x.value
+		});
+	}), p.push(x), c.append(x);
+	let T = _("Bulleted list", xQ(["M7 5h10M7 10h10M7 15h10", "M3 4.5h.5v.5H3zM3 9.5h.5v.5H3zM3 14.5h.5v.5H3z"]), () => w(l.block.kind === "list" && l.block.listStyle !== "ordered" ? "paragraph" : "list", { listStyle: "bullet" })), E = _("Numbered list", xQ(["M8 5h9M8 10h9M8 15h9", "M2 3h1v4M2 9c3-2 3 1 0 3h3M2 15h2l-1 1c3 0 2 3-1 2"]), () => w(l.block.kind === "list" && l.block.listStyle === "ordered" ? "paragraph" : "list", { listStyle: "ordered" }));
 	c.append(T, E);
 	let D = document.createElement("span");
 	D.className = "report-format-link";
-	let O = _("Link", UZ(["M8 6l2-2a4 4 0 0 1 6 6l-2 2M12 14l-2 2a4 4 0 0 1-6-6l2-2M7 13l6-6"]), () => {
+	let O = _("Link", xQ(["M8 6l2-2a4 4 0 0 1 6 6l-2 2M12 14l-2 2a4 4 0 0 1-6-6l2-2M7 13l6-6"]), () => {
 		if (d) {
 			N();
 			return;
@@ -51028,7 +51811,7 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 	}), !0);
 	k.addEventListener("submit", (e) => {
 		e.preventDefault();
-		let t = yZ(A.value);
+		let t = mZ(A.value);
 		if (!t) {
 			M.textContent = "Use an HTTP, HTTPS, or mailto URL.";
 			return;
@@ -51093,6 +51876,183 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 		registerSource: (e, t, n) => m.register(e, t, n),
 		unregisterSource: (e) => m.unregister(e),
 		sourceSnapshotRuns: (e, t) => m.snapshotRuns(e, t),
+		mountDocument({ draft: e, projectName: n, describe: r, inspect: i, loadSource: a, openEvidence: d, onSelect: p, onEdit: m }) {
+			for (let [e, n] of Object.entries({
+				...cZ,
+				citation: "Code citation",
+				comparison: "Code comparison"
+			})) L.append(_(n, n, () => {
+				ne.open = !1, t(e);
+			}, !1));
+			let h = document.createElement("div");
+			h.className = "report-writing-paper", L.append(_("Footnote", "Footnote", () => {
+				ne.open = !1;
+				let { selection: e } = j.state, t = j.getAttributes("footnote").note;
+				if (!t && (e.empty || e.$from.parent !== e.$to.parent || !e.$from.parent.isTextblock)) {
+					o("Select text within one paragraph to add a footnote.");
+					return;
+				}
+				let n = window.prompt("Footnote (up to 500 characters). Clear the text to remove it.", t || "");
+				if (n === null) return;
+				if (n.length > 500) {
+					o("Footnotes are limited to 500 characters.");
+					return;
+				}
+				let r = j.chain().focus().extendMarkRange("footnote");
+				n.trim() ? r.setMark("footnote", { note: n.trim() }).run() : r.unsetMark("footnote").run();
+			}, !1));
+			let v = document.createElement("details");
+			v.className = "report-format-insert report-more-tools";
+			let y = document.createElement("div");
+			y.className = "report-format-insert-menu";
+			let b = document.createElement("summary");
+			b.textContent = "Format";
+			let x = {
+				fontFamily: "Font",
+				fontSize: "Size",
+				textColor: "Text color",
+				highlightColor: "Highlight",
+				alignment: "Align",
+				lineSpacing: "Line spacing",
+				indent: "Indent",
+				spaceAfter: "Space after"
+			}, S = [];
+			for (let [e, t] of Object.entries({
+				...uZ,
+				...dZ
+			})) {
+				let n = document.createElement("label");
+				n.textContent = x[e];
+				let r = document.createElement("select");
+				r.setAttribute("aria-label", x[e]), r.append(new Option("Default", ""));
+				for (let [e, n] of Object.entries(t)) r.append(new Option(n, e));
+				r.onchange = () => {
+					let t = j.chain().focus(), n = { [e]: r.value || null };
+					Object.hasOwn(uZ, e) ? t.setMark("reportType", n).run() : t.updateAttributes("paragraph", n).run();
+				}, n.append(r), y.append(n), S.push([e, r]);
+			}
+			let C = _("Clear formatting", "Clear formatting", () => j.chain().focus().unsetAllMarks().updateAttributes("paragraph", {
+				kind: "paragraph",
+				paragraphStyle: null,
+				...Object.fromEntries(Object.keys(dZ).map((e) => [e, null]))
+			}).run(), !1), w = null, T = _("Format painter", "Format painter", () => {
+				let { selection: e } = j.state;
+				w = e.$from.marks().filter((e) => e.type.name !== "link"), !w.length && e.$from.nodeAfter && (w = e.$from.nodeAfter.marks.filter((e) => e.type.name !== "link")), T.textContent = "Select text to apply", v.open = !1, h.classList.add("is-painting");
+			}, !1), E = () => {
+				w = null, T.textContent = "Format painter", h.classList.remove("is-painting");
+			};
+			h.addEventListener("mouseup", () => {
+				if (!w || j.state.selection.empty) return;
+				let { tr: e, selection: t } = j.state;
+				for (let n of [
+					"bold",
+					"italic",
+					"underline",
+					"strike",
+					"highlight",
+					"reportType"
+				]) e.removeMark(t.from, t.to, j.schema.marks[n]);
+				for (let n of w) e.addMark(t.from, t.to, n);
+				E(), j.view.dispatch(e);
+			}), h.addEventListener("keydown", (e) => {
+				e.key === "Escape" && E();
+			}), y.append(C, T), v.append(b, y), c.append(v), v.name = ne.name = "report-tools-" + crypto.randomUUID(), v.ontoggle = () => {
+				if (!v.open) return;
+				let e = {
+					...j.getAttributes("reportType"),
+					...j.getAttributes("paragraph")
+				};
+				for (let [t, n] of S) n.value = e[t] || "";
+			}, h.onpointerdown = () => {
+				v.open = !1;
+			};
+			let D = {
+				element: h,
+				continuous: !0,
+				block: { kind: "paragraph" }
+			}, O = ({ editor: e }) => {
+				if (u || !s()) return;
+				let { selection: t } = e.state;
+				D.block = t.node?.attrs || t.$from.parent.attrs, l = D, p(D.block.id), g();
+			}, k = sZ({
+				draft: e,
+				element: h,
+				projectName: n
+			}), A = !1, j = new Tf({
+				element: h,
+				extensions: [
+					k.extension,
+					...NZ({
+						draft: e,
+						describe: r,
+						inspect: i,
+						loadSource: a,
+						openEvidence: d,
+						onError: o
+					}),
+					_C,
+					gQ,
+					_Q,
+					vQ,
+					y_,
+					D_,
+					j_,
+					A_,
+					yQ,
+					bQ
+				],
+				content: jZ(e),
+				editorProps: { attributes: {
+					role: "textbox",
+					"aria-multiline": "true",
+					"aria-label": "Report document",
+					spellcheck: "true"
+				} },
+				onFocus: O,
+				onSelectionUpdate: O,
+				onUpdate: ({ editor: t, transaction: n }) => {
+					if (!u && s()) try {
+						let r = () => e.blocks.map((e) => e.id + ":" + e.kind).join("|"), i = r();
+						MZ(e, t.getJSON());
+						let a = A || i !== r();
+						O({ editor: t }), m(a, a || n.getMeta("paste") || n.steps.some((e) => e.toJSON().stepType !== "replace") ? null : "writing:" + D.block.id);
+					} catch (e) {
+						o(e.message);
+					}
+				}
+			});
+			return D.editor = j, f.add(D), {
+				element: h,
+				editor: j,
+				paginate: k.schedule,
+				focus: (e) => PZ(j, e),
+				captureSource: (t) => FZ(j, e, t),
+				insertElement: (t) => {
+					e.blocks.push(t);
+					let n = {
+						type: "reportSource",
+						attrs: { id: t.id }
+					}, r = j.state.selection.to >= j.state.doc.content.size - 1;
+					A = !0;
+					let i = j.chain().focus().insertContent(r ? [n, {
+						type: "paragraph",
+						attrs: { id: crypto.randomUUID() }
+					}] : n).run();
+					if (A = !1, !i || !j.getJSON().content.some((e) => e.attrs?.id === t.id)) {
+						let n = e.blocks.indexOf(t);
+						n >= 0 && e.blocks.splice(n, 1), o("Cannot insert at this position. Choose a paragraph.");
+					}
+				},
+				insert: (e) => j.chain().focus().insertContent({
+					type: "paragraph",
+					attrs: {
+						id: crypto.randomUUID(),
+						kind: e === "ordered" ? "list" : e,
+						listStyle: e === "ordered" ? "ordered" : "bullet"
+					}
+				}).run()
+			};
+		},
 		mount(e) {
 			let t = document.createElement("div");
 			t.className = "report-rich-editor";
@@ -51104,19 +52064,21 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 			return n.editor = new Tf({
 				element: t,
 				extensions: [
-					RZ,
-					zZ,
+					mQ,
+					hQ,
 					_C,
-					BZ,
+					gQ,
+					_Q,
+					vQ,
 					y_,
 					D_,
 					j_,
 					A_,
-					VZ,
-					HZ,
-					vZ
+					yQ,
+					bQ,
+					oQ
 				],
-				content: kZ(OZ(e)),
+				content: wZ(CZ(e)),
 				editorProps: {
 					attributes: {
 						role: "textbox",
@@ -51152,7 +52114,7 @@ function GZ({ onChange: e, onInsert: t, onUndo: n, onRedo: r, canUndo: i = () =>
 	return g(), ae;
 }
 // src/notebook-editor.js
-var KZ = new Set(AX), qZ = {
+var wQ = new Set(AX), TQ = {
 	BC: "Building Code",
 	EBC: "Existing Building Code",
 	BC68: "1968 Building Code",
@@ -51171,16 +52133,16 @@ var KZ = new Set(AX), qZ = {
 	T28: "Administrative Code Title 28",
 	LL: "Construction-Related Local Laws"
 };
-function JZ(e, t) {
+function EQ(e, t) {
 	if (!["selectedPassage", "canonicalSection"].includes(e)) return;
-	let n = String(t || "").split(/\s*[·§]\s*/, 1)[0].trim().replace(/\s+\(?\d{4}\)?$/, ""), r = Object.keys(qZ).find((e) => e === n.toUpperCase() || qZ[e].toLowerCase() === n.toLowerCase());
+	let n = String(t || "").split(/\s*[·§]\s*/, 1)[0].trim().replace(/\s+\(?\d{4}\)?$/, ""), r = Object.keys(TQ).find((e) => e === n.toUpperCase() || TQ[e].toLowerCase() === n.toLowerCase());
 	if (r) return { "--notebook-reference-color": `var(--notebook-reference-${r.toLowerCase()}, LinkText)` };
 }
-function YZ(e) {
-	return String(e || "Linked item").trim().replace(/^([A-Z][A-Z0-9]{0,4})\s+(§\s*)/, (e, t, n) => `${qZ[t] || t} · ${n}`);
+function DQ(e) {
+	return String(e || "Linked item").trim().replace(/^([A-Z][A-Z0-9]{0,4})\s+(§\s*)/, (e, t, n) => `${TQ[t] || t} · ${n}`);
 }
-function XZ(e, t) {
-	let n = YZ(t);
+function OQ(e, t) {
+	let n = DQ(t);
 	if (e === "researchAnswer") return {
 		meta: "Assistant",
 		title: n.replace(/^(?:Research|Assistant):\s*/i, ""),
@@ -51202,8 +52164,8 @@ function XZ(e, t) {
 		preview: ""
 	};
 }
-function ZZ(e, t) {
-	let n = XZ(e, t);
+function kQ(e, t) {
+	let n = OQ(e, t);
 	return [
 		_.createElement("span", {
 			className: "notebook-reference-meta",
@@ -51219,7 +52181,7 @@ function ZZ(e, t) {
 		}, n.preview) : null
 	].filter(Boolean);
 }
-var QZ = wB({
+var AQ = wB({
 	type: "permitextReference",
 	propSchema: {
 		referenceKind: {
@@ -51237,7 +52199,7 @@ var QZ = wB({
 			let { referenceKind: t, referenceID: n, label: r, conversationID: i } = e.props;
 			return _.createElement("span", {
 				className: "notebook-reference-chip",
-				style: JZ(t, r),
+				style: EQ(t, r),
 				"data-permitext-reference": "true",
 				"data-reference-kind": t,
 				"data-reference-id": n,
@@ -51248,7 +52210,7 @@ var QZ = wB({
 				className: "notebook-passage-source",
 				"aria-label": `Open ${r}`,
 				title: t === "researchAnswer" ? "Open conversation in Assistant" : "Open source in Reader"
-			}, ...ZZ(t, r)), _.createElement("button", {
+			}, ...kQ(t, r)), _.createElement("button", {
 				type: "button",
 				className: "notebook-passage-toggle",
 				"data-notebook-passage-toggle": "true",
@@ -51258,13 +52220,13 @@ var QZ = wB({
 		return _.createElement("button", {
 			type: "button",
 			className: "notebook-reference-chip",
-			style: JZ(e.props.referenceKind, e.props.label),
+			style: EQ(e.props.referenceKind, e.props.label),
 			"data-permitext-reference": "true",
 			"data-reference-kind": e.props.referenceKind,
 			"data-reference-id": e.props.referenceID,
 			"data-reference-label": e.props.label,
 			"aria-label": `Open ${e.props.label}`
-		}, ...ZZ(e.props.referenceKind, e.props.label));
+		}, ...kQ(e.props.referenceKind, e.props.label));
 	},
 	toExternalHTML: ({ inlineContent: e }) => _.createElement("span", {
 		className: "notebook-reference-chip",
@@ -51272,8 +52234,8 @@ var QZ = wB({
 		"data-reference-kind": e.props.referenceKind,
 		"data-reference-id": e.props.referenceID,
 		"data-reference-label": e.props.label
-	}, ...ZZ(e.props.referenceKind, e.props.label))
-}), $Z = Object.fromEntries(Object.entries(ky).filter(([e]) => KZ.has(e)).map(([e, t]) => {
+	}, ...kQ(e.props.referenceKind, e.props.label))
+}), jQ = Object.fromEntries(Object.entries(ky).filter(([e]) => wQ.has(e)).map(([e, t]) => {
 	if (![
 		"paragraph",
 		"heading",
@@ -51311,7 +52273,7 @@ var QZ = wB({
 			}
 		}
 	}];
-})), eQ = tv({
+})), MQ = tv({
 	type: "backgroundColor",
 	propSchema: "string"
 }, {
@@ -51333,7 +52295,7 @@ var QZ = wB({
 		if (e.tagName === "MARK") return mX(e.dataset.notebookHighlight || "yellow");
 		if (e.style.backgroundColor) return mX(e.style.backgroundColor);
 	}
-}), tQ = tv({
+}), NQ = tv({
 	type: "superscript",
 	propSchema: "boolean"
 }, {
@@ -51345,7 +52307,7 @@ var QZ = wB({
 		};
 	},
 	parse: (e) => e.tagName === "SUP" || e.style.verticalAlign === "super" || void 0
-}), nQ = tv({
+}), PQ = tv({
 	type: "fontSize",
 	propSchema: "string"
 }, {
@@ -51358,19 +52320,19 @@ var QZ = wB({
 	},
 	parse: (e) => pX(e.style.fontSize)
 });
-function rQ(e) {
+function FQ(e) {
 	return e && {
 		"--notebook-text-color-light": e.light,
 		"--notebook-text-color-dark": e.dark
 	};
 }
-var iQ = tv({
+var IQ = tv({
 	type: "textColor",
 	propSchema: "string"
 }, {
 	render: (e) => {
 		let t = document.createElement("span");
-		for (let [n, r] of Object.entries(rQ(fX(e)) || {})) t.style.setProperty(n, r);
+		for (let [n, r] of Object.entries(FQ(fX(e)) || {})) t.style.setProperty(n, r);
 		return {
 			dom: t,
 			contentDOM: t
@@ -51387,24 +52349,24 @@ var iQ = tv({
 		let t = e.getAttribute("data-notebook-text-color");
 		if (fX(t)) return t;
 	}
-}), aQ = Fy.create({
-	blockSpecs: $Z,
+}), LQ = Fy.create({
+	blockSpecs: jQ,
 	inlineContentSpecs: {
 		...Ny,
-		permitextReference: QZ
+		permitextReference: AQ
 	},
 	styleSpecs: {
 		bold: My.bold,
 		italic: My.italic,
 		strike: My.strike,
 		underline: My.underline,
-		backgroundColor: eQ,
-		textColor: iQ,
-		superscript: tQ,
-		fontSize: nQ
+		backgroundColor: MQ,
+		textColor: IQ,
+		superscript: NQ,
+		fontSize: PQ
 	}
 });
-function oQ(e) {
+function RQ(e) {
 	let t = [
 		2,
 		3,
@@ -51439,9 +52401,9 @@ function oQ(e) {
 		label: "Delete table"
 	}), t;
 }
-function sQ(e, t) {
+function zQ(e, t) {
 	if (t === "append-column") {
-		let t = oQ(e).find((e) => e.value === "column");
+		let t = RQ(e).find((e) => e.value === "column");
 		return !t || t.disabled ? !1 : e.exec((e, t, n) => {
 			let { map: r, tableStart: i, top: a } = dp(e), o = i + r.map[a * r.width + r.width - 1];
 			return mp(e.apply(e.tr.setSelection(V.create(e.doc, o + 2))), t && ((n) => {
@@ -51451,7 +52413,7 @@ function sQ(e, t) {
 	}
 	let n = /^insert-([1-9][0-9]?)x([1-9][0-9]?)$/.exec(t);
 	if (n && (Number(n[1]) > 50 || Number(n[2]) > 20)) return !1;
-	let r = oQ(e).find((e) => e.value === t);
+	let r = RQ(e).find((e) => e.value === t);
 	if (!n && (!r || r.disabled)) return !1;
 	let i = e.getTextCursorPosition().block;
 	if (t.startsWith("insert-")) {
@@ -51498,7 +52460,7 @@ function sQ(e, t) {
 	}
 	return !0;
 }
-function cQ({ editor: e, options: t }) {
+function BQ({ editor: e, options: t }) {
 	let [n, r] = (0, _.useState)(!1), [i, a] = (0, _.useState)(""), [o, s] = (0, _.useState)(""), [c, l] = (0, _.useState)(""), u = (0, _.useRef)(null), d = (0, _.useRef)(null), f = (0, _.useRef)(null), p = () => {
 		let t = e._tiptapEditor.state;
 		return {
@@ -51657,12 +52619,12 @@ function cQ({ editor: e, options: t }) {
 		label: _.createElement("span", { className: "notebook-format-color-option" }, _.createElement("span", {
 			className: "notebook-format-color-swatch",
 			"aria-hidden": "true",
-			style: t.light ? rQ(t) : void 0
+			style: t.light ? FQ(t) : void 0
 		}), t.label)
 	})), j = O("Text color", _.createElement("span", {
 		className: "notebook-format-color-icon",
 		"aria-hidden": "true",
-		style: rQ(fX(h.styles.textColor))
+		style: FQ(fX(h.styles.textColor))
 	}, "A"), A, (t) => t === "default" ? e.removeStyles({ textColor: "" }) : e.addStyles({ textColor: t }), !v), M = O("Highlight", _.createElement("span", {
 		className: "notebook-format-highlight",
 		"aria-hidden": "true"
@@ -51686,7 +52648,7 @@ function cQ({ editor: e, options: t }) {
 		value: e,
 		label: e === "normal" ? "Default" : e === "1" ? "1 · Single" : e === "2" ? "2 · Double" : e,
 		selected: N === e
-	})), (t) => e.transact(() => g.forEach((n) => e.updateBlock(n, { props: { lineSpacing: t } }))), !g.length), P = O("Table", C(["M4 4h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z", "M3 8h14M3 12h14M8 4v12m4-12v12"]), oQ(e), (t) => sQ(e, t)), te = _.createElement(aJ, {
+	})), (t) => e.transact(() => g.forEach((n) => e.updateBlock(n, { props: { lineSpacing: t } }))), !g.length), P = O("Table", C(["M4 4h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z", "M3 8h14M3 12h14M8 4v12m4-12v12"]), RQ(e), (t) => zQ(e, t)), te = _.createElement(aJ, {
 		position: "bottom-start",
 		offset: 8,
 		withinPortal: !1,
@@ -51803,7 +52765,7 @@ function cQ({ editor: e, options: t }) {
 		}
 	}, t.toolbarStatusElement ? null : t.status || ""));
 }
-function lQ(e) {
+function VQ(e) {
 	let t = String(e?.referenceKind || "").trim(), n = String(e?.referenceID || "").trim(), r = String(e?.label || "").trim();
 	if (!kX.includes(t) || !n || !r) throw Error("A Notebook reference requires a supported kind, ID, and label.");
 	let i = String(e?.conversationID || "").trim();
@@ -51814,7 +52776,7 @@ function lQ(e) {
 		...i ? { conversationID: i } : {}
 	};
 }
-function uQ(e) {
+function HQ(e) {
 	return gX({
 		schema: TX,
 		schemaVersion: 2,
@@ -51822,18 +52784,18 @@ function uQ(e) {
 		document: e
 	});
 }
-function dQ(e, t) {
+function UQ(e, t) {
 	e.transact((n) => {
 		e.replaceBlocks(e.document, t), qX(n, t);
 	});
 }
-function fQ() {
+function WQ() {
 	let e = document.documentElement.dataset.theme;
 	return e === "dark" || e === "light" ? e : window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
-function pQ({ options: e, controllerRef: t }) {
-	let [n, r] = (0, _.useState)(fQ), i = (0, _.useMemo)(() => FX(e.document), []), a = kP({
-		schema: aQ,
+function GQ({ options: e, controllerRef: t }) {
+	let [n, r] = (0, _.useState)(WQ), i = (0, _.useMemo)(() => FX(e.document), []), a = kP({
+		schema: LQ,
 		extensions: [
 			GX,
 			xX(),
@@ -51866,7 +52828,7 @@ function pQ({ options: e, controllerRef: t }) {
 		resolveFileUrl: e.resolveFileUrl
 	}), o = (0, _.useRef)(e.document);
 	return (0, _.useEffect)(() => {
-		let e = () => r(fQ()), t = new MutationObserver(e);
+		let e = () => r(WQ()), t = new MutationObserver(e);
 		t.observe(document.documentElement, {
 			attributes: !0,
 			attributeFilter: ["class", "data-theme"]
@@ -51881,7 +52843,7 @@ function pQ({ options: e, controllerRef: t }) {
 		t.current === a && (t.current = null);
 	}), [a]), (0, _.useEffect)(() => {
 		let t = e.document;
-		t && t !== o.current && (o.current = t, dQ(a, FX(t)));
+		t && t !== o.current && (o.current = t, UQ(a, FX(t)));
 	}, [a, e.document]), _.createElement(rX, {
 		editor: a,
 		className: "permitext-notebook-editor",
@@ -51893,22 +52855,22 @@ function pQ({ options: e, controllerRef: t }) {
 		tableHandles: e.tableHandles !== !1,
 		renderEditor: !1,
 		onChange: () => {
-			t.current && e.onChange?.(e.native ? void 0 : uQ(KX(a)));
+			t.current && e.onChange?.(e.native ? void 0 : HQ(KX(a)));
 		},
 		"aria-label": e.ariaLabel || "Notebook card"
-	}, e.toolbar !== !1 && e.editable !== !1 && _.createElement(cQ, {
+	}, e.toolbar !== !1 && e.editable !== !1 && _.createElement(BQ, {
 		editor: a,
 		options: e
 	}), _.createElement(rB));
 }
-function mQ(e, t = {}) {
+function KQ(e, t = {}) {
 	if (!(e instanceof HTMLElement)) throw Error("A Notebook editor mount element is required.");
 	let n = (e) => JSON.stringify(e.state.doc.toJSON(), (e, t) => e === "id" ? void 0 : t), r = { current: null }, i = (0, y.createRoot)(e), a = null, o = {
 		...t,
 		onStatusMount: (e) => {
 			a = e;
 		}
-	}, s = () => i.render(_.createElement(pQ, {
+	}, s = () => i.render(_.createElement(GQ, {
 		options: o,
 		controllerRef: r
 	}));
@@ -51917,14 +52879,14 @@ function mQ(e, t = {}) {
 			o.status = String(e || ""), a && !t.toolbarStatusElement && (a.textContent = o.status);
 		},
 		setEditable(e) {
-			o.editable = !!e, r.current && (r.current.isEditable = o.editable), i.render(_.createElement(pQ, {
+			o.editable = !!e, r.current && (r.current.isEditable = o.editable), i.render(_.createElement(GQ, {
 				options: { ...o },
 				controllerRef: r
 			}));
 		},
 		getDocument() {
 			let e = r.current;
-			return uQ(e ? KX(e) : t.document?.document || []);
+			return HQ(e ? KX(e) : t.document?.document || []);
 		},
 		getEditingPosition() {
 			let e = r.current?._tiptapEditor, t = e?.state.selection;
@@ -51947,7 +52909,7 @@ function mQ(e, t = {}) {
 		},
 		setDocument(e) {
 			let t = r.current;
-			t && dQ(t, FX(e));
+			t && UQ(t, FX(e));
 		},
 		insertImage() {
 			let e = r.current;
@@ -51957,13 +52919,13 @@ function mQ(e, t = {}) {
 			let t = r.current;
 			return t ? (t.focus(), t.insertInlineContent([{
 				type: "permitextReference",
-				props: lQ(e)
+				props: VQ(e)
 			}, " "]), !0) : !1;
 		},
 		appendReference(e, t = [], n = [], i = null) {
 			let a = r.current, o = a?.document.at(-1);
 			if (!a || !o) return !1;
-			let s = a.insertBlocks(sX(lQ(e), t, n, i), o, "after");
+			let s = a.insertBlocks(sX(VQ(e), t, n, i), o, "after");
 			return a.setTextCursorPosition(s.at(-1), "end"), a.focus(), !0;
 		},
 		replaceAssetURL(e, t) {
@@ -51981,7 +52943,7 @@ function mQ(e, t = {}) {
 				let n = a(t);
 				return JSON.stringify(n) !== JSON.stringify(t) && (i = !0), n;
 			});
-			return i && dQ(n, o), i;
+			return i && UQ(n, o), i;
 		},
 		undo() {
 			r.current?.undo();
@@ -51997,4 +52959,4 @@ function mQ(e, t = {}) {
 		}
 	};
 }
-export { sQ as applyNotebookTableAction, GZ as createReportFormatting, mQ as mountPermitextNotebookEditor, oQ as notebookTableActions, aQ as permitextNotebookSchema };
+export { zQ as applyNotebookTableAction, CQ as createReportFormatting, KQ as mountPermitextNotebookEditor, RQ as notebookTableActions, LQ as permitextNotebookSchema };
