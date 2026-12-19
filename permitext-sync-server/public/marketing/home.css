@@ -2539,6 +2539,7 @@ body#top .device-modes::before {
   gap: 0;
   margin: 16px auto clamp(26px, 3svh, 40px);
   color: var(--ink);
+  font-size: clamp(14px, 1.15cqw, 18px);
   text-align: center;
 }
 #hero-message > span { grid-area: 1 / 1; }
