@@ -1791,10 +1791,10 @@ async function main() {
     assert(
         !webRoot.text.includes("account-plan-detail") &&
         !workspaceScript.text.includes("account-plan-detail") &&
-        webRoot.text.includes("Browse enacted codes, read the text, follow code references, and search. Saving, Projects, Research, Notebook, and Reports require Pro.") &&
+        webRoot.text.includes("Browse enacted codes, read the text, follow code references, and search within a chapter. Saving, Projects, Research, Notebook, and Reports require Pro.") &&
         webRoot.text.includes("Pro is active. Projects, Notebook, Report, professional exports, offline access, and AI-assisted Research are unlocked.") &&
-        webRoot.text.includes("Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 AI-assisted Research turns each month. Code reading and search remain free.") &&
-        workspaceScript.text.includes("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.") &&
+        webRoot.text.includes("Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 Assistant turns per UTC calendar month. Reading and in-chapter search remain free. Cross-code search requires Pro.") &&
+        workspaceScript.text.includes("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and in-chapter search are free.") &&
         workspaceScript.text.includes('accountIdentityName.textContent = account.displayName || "Per Codes account"') &&
         workspaceScript.text.includes('accountIdentityEmail.textContent = account.email || "Email unavailable"') &&
         workspaceScript.text.includes('accountCopy.textContent = account ? "" : settingsAccountSummary(null)') &&
@@ -2120,7 +2120,7 @@ async function main() {
     );
     assert(
       workspaceScript.text.includes(
-        '"Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free."'
+        '"Sign in to access your account. Saving, Projects, and synced work require Pro; reading and in-chapter search are free."'
       ) &&
         !workspaceScript.text.includes(
           '"Sign in to attach local saved work to your account and use cross-device sync."'

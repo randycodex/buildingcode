@@ -11313,6 +11313,17 @@ html body .saved-project-summary textarea.saved-project-fact-input.saved-project
   letter-spacing: normal;
 }
 
+.project-lookup-disclosure {
+  display: block;
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}
+
 .project-property-import {
   margin-block-start: var(--space-3);
   justify-content: center;

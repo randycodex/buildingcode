@@ -529,6 +529,7 @@ struct SettingsView: View {
                     }
                         .sheet(isPresented: $showsChanges) { AppChanges() }
                     Link("Support", destination: supportURL)
+                    Link("Sources & Copyright", destination: URL(string: "https://per.codes/sources")!)
                     Link("Send feedback", destination: feedbackURL)
                     CodeHairline()
                     Link("Privacy Policy", destination: privacyPolicyURL)
@@ -712,7 +713,7 @@ struct SettingsView: View {
             }
 
             if library.hasWebManagedBillingForAccountDeletion {
-                Link("Manage Subscription on web", destination: URL(string: "https://per.codes/")!)
+                Link("Manage Subscription on web", destination: URL(string: "https://per.codes/workspace?intent=pro-checkout")!)
                     .font(.footnote.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
@@ -881,7 +882,7 @@ struct SettingsView: View {
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             if library.signedInAccount == nil {
-                Text("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.")
+                Text("Sign in to access your account. Saving, Projects, and synced work require Pro; reading and in-chapter search are free.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1033,7 +1034,7 @@ struct SettingsView: View {
             }
             return "Includes Projects, Notes, Reports, offline access, and Assistant."
         }
-        return "Read and search for free. Upgrade to save work and use Assistant."
+        return "Read and search within a chapter for free. Upgrade to save work and use Assistant."
     }
 
     private var currentPlanTitle: String {
@@ -2052,7 +2053,7 @@ struct ProSubscriptionStoreView: View {
                             benefit("Unlimited saved passages and notes", systemImage: "bookmark")
                             benefit("Projects, Notes, and reports", systemImage: "folder")
                             benefit("Professional exports, sync, and offline access", systemImage: "arrow.down.document")
-                            benefit("100 Assistant turns each month", systemImage: "sparkle")
+                            benefit("100 Assistant turns per UTC calendar month", systemImage: "sparkle")
                         }
 
                         Spacer(minLength: 0)
@@ -2113,10 +2114,10 @@ struct ProSubscriptionStoreView: View {
             .font(.title2.weight(.semibold))
             .accessibilityIdentifier("pro-monthly-price")
 
-            Text("Billed when you subscribe. Renews monthly until canceled. Manage or cancel in Apple subscription settings.")
+            Text("No free trial. Apple bills you when you subscribe and renews monthly until canceled. Cancel before renewal in Apple subscription settings.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            Text("Reading and search are free.")
+            Text("Reading and in-chapter search are free. Pro includes 100 Assistant turns per UTC calendar month.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -2126,7 +2127,7 @@ struct ProSubscriptionStoreView: View {
 
     private var policyControls: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("I have reviewed and agree to the current policies.", isOn: $policiesAccepted)
+            Toggle("I agree to the linked policies and monthly renewal at the price shown until I cancel.", isOn: $policiesAccepted)
                 .font(.footnote.weight(.medium))
 
             let layout = dynamicTypeSize.isAccessibilitySize

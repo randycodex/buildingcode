@@ -14,7 +14,7 @@ Separate Apple transaction boundary: [BETA1_APPLE_TAX_HANDLING_RECORD.md](./BETA
 
 - Operator: Higinio Jimenez Manzano as a sole proprietor, not an LLC or corporation.
 - Income treatment: report per codes business income and expenses through the owner's personal tax filing using the applicable sole-proprietor forms. This does not replace sales-tax registration, collection, filing, or remittance duties.
-- Support, dispute-notice, and legal-notice email: `permitext@gmail.com`.
+- Support, dispute-notice, and legal-notice email: `support@per.codes`.
 - Distribution and marketing: United States only.
 - Minimum age: 18.
 - Free access: code reading and code search remain available.

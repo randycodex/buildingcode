@@ -125,6 +125,9 @@ struct FolderEditorSheet: View {
                             .lineLimit(1...3)
                             .focused($addressIsFocused)
                             .onSubmit { Task { _ = await lookupPropertyContext() } }
+                        Text("Leaving this field or saving can send the address or lot ID to NYC Planning and NYC Open Data. Leave it blank to skip lookup.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         if !propertyLookupStatus.isEmpty {
                             HStack(spacing: 6) {
                                 if isSaving && propertyContext == nil {

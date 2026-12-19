@@ -23,17 +23,17 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png"><link rel="icon" type="image/svg+xml" href="/marketing/pc.svg" sizes="any">
-    <link rel="manifest" href="/web/manifest.webmanifest?v=20261219-favicon-v2836">
+    <link rel="manifest" href="/web/manifest.webmanifest?v=20261219-policies-v2837">
     <link rel="apple-touch-icon" href="/web/icons/permitext-192.png">
     <link rel="preload" href="/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/web/workspace-entry.css?v=2">
     <link rel="preload" as="style" data-workspace-style href="/web/reader-definition-popover.css?v=20261018-definition-theme-v90" media="not all and (max-width: 767px) and (pointer: coarse)">
-    <link rel="preload" as="style" data-workspace-style href="/web/styles.css?v=20261219-favicon-v2836" media="not all and (max-width: 767px) and (pointer: coarse)">
+    <link rel="preload" as="style" data-workspace-style href="/web/styles.css?v=20261219-policies-v2837" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/document-layout.css?v=37" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/research-v2.css?v=78" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/reader-shortcuts.css?v=35" media="not all and (max-width: 767px) and (pointer: coarse)">
     <link rel="preload" as="style" data-workspace-style href="/web/workspace-fields.css?v=9" media="not all and (max-width: 767px) and (pointer: coarse)">
-    <link rel="modulepreload" href="/web/app.js?v=20261219-favicon-v2836" media="not all and (max-width: 767px) and (pointer: coarse)">
+    <link rel="modulepreload" href="/web/app.js?v=20261219-policies-v2837" media="not all and (max-width: 767px) and (pointer: coarse)">
     <script defer src="/web/workspace-entry.js?v=1"></script>
   </head>
   <body>
@@ -442,7 +442,7 @@
           <h3 id="settings-plan-title" class="section-label settings-section-title">Plan</h3>
           <div class="settings-plan-features" aria-label="Current plan">
             <div class="settings-feature-row" data-plan-option="free">
-              <p><strong>Free</strong><span>Browse enacted codes, read the text, follow code references, and search. Saving, Projects, Research, Notebook, and Reports require Pro.</span></p>
+              <p><strong>Free</strong><span>Browse enacted codes, read the text, follow code references, and search within a chapter. Saving, Projects, Research, Notebook, and Reports require Pro.</span></p>
             </div>
             <div class="settings-feature-row" data-plan-option="pro">
               <p><strong>Pro</strong><span>Pro is active. Projects, Notebook, Report, professional exports, offline access, and AI-assisted Research are unlocked.</span></p>
@@ -453,10 +453,10 @@
             <p class="settings-card-copy">Need more Research? Additional turns do not expire and are used after the monthly included turns.</p>
             <div class="settings-research-pack-actions" aria-label="Additional Research turns"></div>
           </div>
-          <p id="settings-plan-details" class="settings-card-copy settings-plan-details">Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 AI-assisted Research turns each month. Code reading and search remain free.</p>
+          <p id="settings-plan-details" class="settings-card-copy settings-plan-details">Pro has no trial and renews monthly until canceled. To stop the next charge, cancel before the next monthly renewal using Manage Subscription on web or Apple subscription settings on iOS. Pro includes unlimited saved sections and notes, Projects, Notebook, Report, professional exports, offline access, and 100 Assistant turns per UTC calendar month. Reading and in-chapter search remain free. Cross-code search requires Pro.</p>
           <label class="settings-purchase-consent">
             <input class="settings-policy-acceptance" type="checkbox">
-            <span>I have reviewed and agree to the <a data-policy-document="terms" href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>, <a data-policy-document="privacy" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, and <a data-policy-document="subscriptionsAndRefunds" href="/refunds" target="_blank" rel="noopener noreferrer">Subscription and Refund Policy</a>.</span>
+            <span>I have reviewed and agree to the <a data-policy-document="terms" href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>, <a data-policy-document="privacy" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, and <a data-policy-document="subscriptionsAndRefunds" href="/refunds" target="_blank" rel="noopener noreferrer">Subscription and Refund Policy</a>. I authorize a recurring charge of $20 plus applicable tax each month until I cancel.</span>
           </label>
           <button class="settings-primary-button account-checkout" type="button" aria-describedby="settings-stripe-tax-disclosure settings-plan-details">Upgrade to Pro - $20.00/month</button>
           <p id="settings-stripe-tax-disclosure" class="settings-card-copy settings-stripe-tax-disclosure">$20/month plus applicable taxes shown by Stripe.</p>
@@ -572,6 +572,7 @@
             <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
             <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>
             <a href="/refunds" target="_blank" rel="noopener noreferrer">Subscriptions &amp; Refunds</a>
+            <a href="/sources" target="_blank" rel="noopener noreferrer">Sources &amp; Copyright</a>
             <a href="/support" target="_blank" rel="noopener noreferrer">Support</a>
           </nav>
           <p class="settings-disclaimer">Per Codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.</p>
@@ -581,7 +582,7 @@
 
     <script src="/web/analytics.js?v=20261208-privacy-analytics-v2" type="module"></script>
     <template id="workspace-entry-module">
-      <script src="/web/app.js?v=20261219-favicon-v2836" type="module"></script>
+      <script src="/web/app.js?v=20261219-policies-v2837" type="module"></script>
     </template>
   </body>
 </html>

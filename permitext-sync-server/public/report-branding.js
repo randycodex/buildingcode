@@ -40,6 +40,7 @@ export function openReportBranding({current,library,save,apply,host,pageFormat,h
         <small>Only empty reports receive these headings. Applying branding preserves existing writing.</small>
       </details>
       <h3>Company logo</h3>
+      <small class="wide">Use a logo you have permission to share. Keep confidential details out of reports and templates.</small>
       <div class="wide brand-tools"><img alt="Company logo" hidden><label>Logo<input type="file" accept="image/png,image/jpeg,image/svg+xml"></label>
       <button type="button" data-remove>Remove logo</button></div>
       <label>Show on<select name="placement"><option value="header">Every header</option><option value="first">First page only</option><option value="footer">Every footer</option><option value="cover">Cover only</option><option value="none">Hide logo</option></select></label>

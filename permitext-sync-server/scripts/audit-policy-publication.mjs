@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { approvedPolicyArtifacts } from "../approved-policy-artifacts.mjs";
 import {
   auditPolicyPublication,
+  publishedVersionsMatch,
   normalizePolicyPublicBaseURL
 } from "../policy-publication-audit.mjs";
 
@@ -18,6 +19,11 @@ const localBodies = Object.fromEntries(await Promise.all(entries.map(async ([key
   await readFile(new URL(artifact.sourcePath, serverRoot))
 ])));
 
+const versionRequest = normalizedPublicBaseURL
+  ? fetch(normalizedPublicBaseURL + "/policies/current", {
+      headers: { accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(15000)
+    }).then(response => response.ok ? response.json() : null).catch(() => null)
+  : null;
 const liveResponses = Object.fromEntries(await Promise.all(entries.map(async ([key, artifact]) => {
   if (!normalizedPublicBaseURL) {
     return [key, {
@@ -53,6 +59,9 @@ const report = auditPolicyPublication({
   liveResponses,
   publicBaseURL: normalizedPublicBaseURL
 });
+
+report.currentVersionsMatch = publishedVersionsMatch(approvedPolicyArtifacts, await versionRequest, normalizedPublicBaseURL);
+report.publicationReady &&= report.currentVersionsMatch;
 
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 
