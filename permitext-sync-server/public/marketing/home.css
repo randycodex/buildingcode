@@ -2009,26 +2009,18 @@ body#top
   .site-head nav { position: relative; margin-left: 12px; }
   .site-head .workspace-link { width: 128px; height: 34px; font-size: 13px; }
   .section-toggle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: none;
     background: transparent;
     color: var(--ink);
-    font-size: 15px;
     cursor: pointer;
   }
-  .section-toggle::after {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-right: 1.5px solid;
-    border-bottom: 1.5px solid;
-    transform: translateY(-2px) rotate(45deg);
-  }
-  .section-toggle[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+  .section-toggle[aria-expanded=false] path:last-child,
+  .section-toggle[aria-expanded=true] path:first-child { display: none; }
   #section-links {
     display: none;
     position: absolute;
