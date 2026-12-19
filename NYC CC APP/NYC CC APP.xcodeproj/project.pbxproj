@@ -58,7 +58,7 @@
 		A10000000000000000000023 /* FolderUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* FolderUI.swift */; };
 		A10000000000000000000024 /* BookmarkExportBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* BookmarkExportBuilder.swift */; };
 		A10000000000000000000025 /* BookmarkExportShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000025 /* BookmarkExportShareSheet.swift */; };
-		A10000000000000000000026 /* iPhone icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* iPhone icon.icon */; };
+		A10000000000000000000026 /* Section Symbol.icon in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* Section Symbol.icon */; };
 		A10000000000000000000027 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* Assets.xcassets */; };
 		A10000000000000000000028 /* ChapterSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* ChapterSearchSheet.swift */; };
 		A1000000000000000000002C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002C /* PrivacyInfo.xcprivacy */; };
@@ -156,7 +156,7 @@
 		A20000000000000000000023 /* FolderUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderUI.swift; sourceTree = "<group>"; };
 		A20000000000000000000024 /* BookmarkExportBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkExportBuilder.swift; sourceTree = "<group>"; };
 		A20000000000000000000025 /* BookmarkExportShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkExportShareSheet.swift; sourceTree = "<group>"; };
-		A20000000000000000000026 /* iPhone icon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "Icon/Per_Codes_Yellow_Green/iPhone icon.icon"; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000026 /* Section Symbol.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "Icon/Per_Codes_Yellow_Green/Section Symbol.icon"; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000027 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000028 /* ChapterSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterSearchSheet.swift; sourceTree = "<group>"; };
 		A20000000000000000000029 /* Permitext.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Permitext.storekit; sourceTree = "<group>"; };
@@ -336,7 +336,7 @@
 			isa = PBXGroup;
 			children = (
 				A4000000000000000000000B /* Fonts */,
-				A20000000000000000000026 /* iPhone icon.icon */,
+				A20000000000000000000026 /* Section Symbol.icon */,
 				A20000000000000000000027 /* Assets.xcassets */,
 				A2000000000000000000000F /* nyc_code_sample.sqlite */,
 				A20000000000000000000012 /* nyc_code_2022.sqlite */,
@@ -500,7 +500,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000026 /* iPhone icon.icon in Resources */,
+				A10000000000000000000026 /* Section Symbol.icon in Resources */,
 				A10000000000000000000027 /* Assets.xcassets in Resources */,
 				A1000000000000000000001D /* CodeContent in Resources */,
 				AF1212000000000000000005 /* NotebookEditor in Resources */,
@@ -734,7 +734,7 @@
 		A80000000000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "iPhone icon";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "Section Symbol";
 				CLERK_PUBLISHABLE_KEY = pk_live_Y2xlcmsucGVyLmNvZGVzJA;
 				CODE_SIGN_ENTITLEMENTS = permitext/permitext.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -766,7 +766,7 @@
 		A80000000000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "iPhone icon";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "Section Symbol";
 				CLERK_PUBLISHABLE_KEY = pk_live_Y2xlcmsucGVyLmNvZGVzJA;
 				CODE_SIGN_ENTITLEMENTS = permitext/permitext.entitlements;
 				CODE_SIGN_STYLE = Automatic;
