@@ -2528,6 +2528,10 @@ body#top .device-modes::before {
   color-scheme: light;
 }
 .roller { justify-content: center; }
+.roller[data-platform] {
+  font-size: min(.64em, 8.4cqw);
+  letter-spacing: -.055em;
+}
 .vertical .lead .message {
   margin: 16px auto 20px;
   color: var(--muted);

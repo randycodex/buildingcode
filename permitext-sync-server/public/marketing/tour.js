@@ -5,6 +5,14 @@
   const line = el("line");
   const roller = line.parentElement;
   const messages = [...document.querySelectorAll("#hero-message > span")];
+  const workflows = {
+    web: ["Search Across Codes.", "Ask with Context.", "Check Calculations.", "Organize Your Notes.", "Build Your Report."],
+    iphone: ["Read on Site.", "Find a Provision.", "Ask a Follow-Up.", "Check a Calculation.", "Record Field Notes."],
+  };
+  const workflow = workflows[roller.dataset.platform];
+  const headlines = workflow
+    ? [line.textContent, ...workflow]
+    : messages.map(message => message.dataset.headline);
   let phrase = 0;
   function fitPhrase() {
     line.style.fontSize = "";
@@ -13,28 +21,28 @@
     }
   }
   new ResizeObserver(fitPhrase).observe(roller);
-  if (messages.length) setInterval(async () => {
+  if (headlines.length > 1) setInterval(async () => {
     if (document.hidden || motion.matches || roller.getBoundingClientRect().top < 70) return;
     const previousMessage = messages[phrase];
     const exitTiming = { duration: 330, easing: "ease-in" };
     const enterTiming = { duration: 480, easing: "cubic-bezier(.2,.65,.3,1)" };
-    previousMessage.animate([{ opacity: 1 }, { opacity: 0 }], exitTiming);
+    previousMessage?.animate([{ opacity: 1 }, { opacity: 0 }], exitTiming);
     await line.animate(
       [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-12%)" }],
       exitTiming,
     ).finished;
-    phrase = (phrase + 1) % messages.length;
+    phrase = (phrase + 1) % headlines.length;
     const message = messages[phrase];
-    line.textContent = message.dataset.headline;
-    previousMessage.setAttribute("aria-hidden", "true");
-    message.removeAttribute("aria-hidden");
+    line.textContent = headlines[phrase];
+    previousMessage?.setAttribute("aria-hidden", "true");
+    message?.removeAttribute("aria-hidden");
     fitPhrase();
     line.animate(
       [{ opacity: 0, transform: "translateY(12%)" }, { opacity: 1, transform: "translateY(0)" }],
       enterTiming,
     );
-    message.animate([{ opacity: 0 }, { opacity: 1 }], enterTiming);
-  }, 3800);
+    message?.animate([{ opacity: 0 }, { opacity: 1 }], enterTiming);
+  }, workflow ? 5000 : 3800);
 
   function initGallery(gallery) {
     const track = gallery.querySelector(".highlight-slides");
