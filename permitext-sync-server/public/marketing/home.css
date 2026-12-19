@@ -2681,7 +2681,7 @@ body#top .device-modes::before {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   justify-items: center;
-  padding: clamp(18px, 3svh, 44px) 6%;
+  padding: 5px 6% clamp(18px, 3svh, 44px);
   border-radius: clamp(20px, 2.5vw, 38px);
   scroll-snap-align: center;
 }
