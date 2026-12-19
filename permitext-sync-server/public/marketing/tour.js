@@ -127,6 +127,32 @@
     align();
   }
 
+  // Hidden lazy images may only start loading once revealed. Decode the
+  // requested shot first and ignore older requests during rapid switching.
+  function prepareSwitcher(buttons, images, show) {
+    let revision = 0;
+    async function prepare(image) {
+      if (!image) return true;
+      image.loading = "eager";
+      if (!image.hasAttribute("src")) image.src = appearance.path(image.dataset.shot);
+      try {
+        await image.decode();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    buttons.forEach((button, index) => {
+      const warm = () => prepare(images[index]);
+      button.addEventListener("pointerenter", warm);
+      button.addEventListener("focus", warm);
+    });
+    return async index => {
+      const request = ++revision;
+      if (await prepare(images[index]) && request === revision) show(index);
+    };
+  }
+
   for (const guide of document.querySelectorAll(".walkthrough")) {
     const tabs = [...guide.querySelectorAll('[role="tab"]')];
     function selectTab(active) {
@@ -138,8 +164,10 @@
         el(tab.getAttribute("aria-controls")).inert = !selected;
       }
     }
+    const images = tabs.map(tab => el(tab.getAttribute("aria-controls")).querySelector("img"));
+    const select = prepareSwitcher(tabs, images, index => selectTab(tabs[index]));
     tabs.forEach((tab, index) => {
-      tab.onclick = () => selectTab(tab);
+      tab.onclick = () => select(index);
       tab.onkeydown = event => {
         const next = {
           ArrowLeft: (index + tabs.length - 1) % tabs.length,
@@ -149,7 +177,7 @@
         }[event.key];
         if (next === undefined) return;
         event.preventDefault();
-        selectTab(tabs[next]);
+        select(next);
         tabs[next].focus({ preventScroll: true });
       };
     });
@@ -189,8 +217,10 @@
         divider.setAttribute("aria-valuenow", Math.round(100 * widths[i] / (widths[i] + widths[i + 1])));
       });
     }
+    const images = presets.map((_, i) => shots[i - layoutCount]?.querySelector("img"));
+    const select = prepareSwitcher(presets, images, render);
     presets.forEach((button, i) => {
-      button.onclick = () => render(i);
+      button.onclick = () => select(i);
     });
     panes.forEach((pane, i) => {
       pane.firstElementChild.onclick = () => {
