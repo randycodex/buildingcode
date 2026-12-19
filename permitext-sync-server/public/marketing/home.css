@@ -1682,6 +1682,20 @@ html[data-mode="light"] .action4:not(#get-pro) {
   overflow-anchor: none;
 }
 /* Align the visible wordmark past the SVG’s 163-unit inset on a 2172-unit canvas. */
+.site-head .brand {
+  display: flex;
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .brand-beta { margin-inline-start: -8px; }
+}
+.brand-beta {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  color: var(--accent);
+}
 .site-head .brand svg {
   color: var(--wordmark);
   transform: translateX(-7.5%);

@@ -19710,7 +19710,7 @@ html[data-workflow-presenting]::view-transition-new(root) { mix-blend-mode: norm
 .topbar-actions > .toolbar-button { color: var(--text-secondary); }
 @media (min-width:761px) {
   .workspace-shell > .topbar {
-    grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr);
   }
   .topbar > .topbar-brand { grid-column: 2; justify-self: center; }
   .topbar > :is(.topbar-actions, .workflow-toolbar) { grid-column: 1; }
@@ -20719,6 +20719,17 @@ body .bn-mantine :is(.mantine-Menu-dropdown, .mantine-Popover-dropdown, .bn-menu
 /* Align the brand and status controls with the first row of tools. */
 .workspace-shell > .topbar > .topbar-brand { line-height: 1; }
 .workspace-shell > .topbar .topbar-brand-name { font-size: 15px; }
+.topbar-beta {
+  color: light-dark(#2c5f2d, #91b397);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .02em;
+}
+@media (min-width: 761px) {
+  .workspace-shell > .topbar > .topbar-brand { position: relative; gap: 0; }
+  .topbar > .topbar-brand .topbar-beta { position: absolute; left: 100%; }
+}
 .workspace-shell > .topbar > a.topbar-brand {
   color: var(--text-primary);
   pointer-events: auto;

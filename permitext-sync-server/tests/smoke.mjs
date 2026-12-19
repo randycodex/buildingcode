@@ -2012,7 +2012,7 @@ async function main() {
       "Web warnings no longer share the Clear canvas confirmation-dialog pattern."
     );
     assert(
-      webRoot.text.includes('class="topbar-brand" aria-label="Per Codes"') &&
+      webRoot.text.includes('class="topbar-brand" aria-label="Per Codes Beta"') &&
         !webRoot.text.includes('class="topbar-brand-plan"') &&
         !workspaceScript.text.includes('topbarBrandPlan') &&
         workspaceScript.text.includes('function currentPlan()'),
