@@ -1,4 +1,4 @@
-export const webAppVersion = "20261219-policies-v2837";
+export const webAppVersion = "20261219-symbol-v2838";
 export const webSyncProtocol = "manual-sync-v1";
 export const webSyncProtocolHeader = "X-Permitext-Web-Sync";
 export const webUpdateRequiredCode = "WEB_APP_UPDATE_REQUIRED";
