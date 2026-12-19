@@ -2961,7 +2961,7 @@ body#top .device-modes::before {
   text-wrap: balance;
 }
 .code-index a, .regulation-pair h3 {
-  font-size: clamp(15px, 1.3cqw, 19px);
+  font-size: 18px;
   line-height: 1.25;
   text-wrap: balance;
 }
@@ -2974,7 +2974,7 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
 }
 .code-description, .regulation-pair p {
   color: var(--muted);
-  font-size: clamp(14px, 1.1cqw, 16px);
+  font-size: 16px;
   line-height: 1.4;
   max-width: 27ch;
   margin-inline: auto;
@@ -2988,12 +2988,8 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
   .code-index a {
     grid-template-columns: minmax(0, 1fr);
   }
-  .code-index a, .regulation-pair h3 {
-    font-size: 1.22cqw;
-  }
   .code-index strong + span {
     justify-self: center;
-    white-space: nowrap;
   }
 }
 @container (max-width: 1100px) {
@@ -3002,7 +2998,6 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
 }
 @container (max-width: 760px) {
   .code-index a { width: 33.333%; gap: 7px; padding: 12px 0; }
-  .code-index a, .regulation-pair h3 { font-size: clamp(12px, 3.5cqw, 16px); }
   .code-index strong, .regulation-pair strong { font-size: 12cqw; }
 }
 
@@ -3347,9 +3342,10 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   margin: 0 auto;
   max-width: 60ch;
   color: var(--muted);
-  font-size: clamp(16px, 1.36cqw, 21px);
   line-height: 1.45;
 }
+#main #audience p,
+#main :is(#features, #library, #regulations, #plans) h2 + p { font-size: 20px; }
 #main #audience h2 + p { margin-top: var(--description-gap); }
 #main #audience p + p { margin-top: 1em; }
 
@@ -3544,7 +3540,6 @@ html[data-mode="light"] .regulation-pair a { --code-color: var(--ink-light); }
 }
 @container (max-width: 590px) {
   .code-index a { width: 50%; }
-  .code-index a, .regulation-pair h3 { font-size: clamp(14px, 4cqw, 17px); }
 }
 
 html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .device-zoom:first-child) {
@@ -3574,14 +3569,14 @@ html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .dev
   padding: 0;
   margin: 24px 0 0;
   list-style: none;
-  font-size: clamp(15px, 1.2cqw, 18px);
+  font-size: 16px;
 }
 .regulation-pair li {
   padding-block: 7px;
 }
 .regulation-pair a:hover h3 { color: var(--code-color); }
 @media (max-width: 700px) {
-  .regulation-pair ul { margin-top: 14px; font-size: clamp(13px, 3.55vw, 15px); text-wrap: balance; }
+  .regulation-pair ul { margin-top: 14px; text-wrap: balance; }
   .regulation-pair li { padding-block: 5px; }
 }
 
@@ -3658,7 +3653,8 @@ html[data-mode="dark"] #plans .matrix :is(.planhead, .feature4) > :last-child * 
   line-height: 1.4;
   text-wrap: balance;
 }
-.platform-links p { font-size: 15.796px; }
+.platform-links p { font-size: 16px; }
+#plans .matrix .planlinks > a { font-size: 18px; }
 .platform-links .actions { margin-top: auto; }
 .platform-end {
   margin-block-start: var(--section-gap);
