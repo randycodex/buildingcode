@@ -26,7 +26,7 @@
       [{ opacity: 0, transform: "translateY(12%)" }, { opacity: 1, transform: "translateY(0)" }],
       { duration: 280, easing: "cubic-bezier(.2,.65,.3,1)" },
     );
-  }, 2200);
+  }, 2700);
 
   function initGallery(gallery) {
     const track = gallery.querySelector(".highlight-slides");
