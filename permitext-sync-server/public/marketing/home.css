@@ -1681,8 +1681,7 @@ html[data-mode="light"] .action4:not(#get-pro) {
   overflow-anchor: none;
 }
 /* Align the visible wordmark past the SVG’s 163-unit inset on a 2172-unit canvas. */
-html[data-mode="dark"] .site-head .brand img,
-html[data-mode="dark"] .hero-wordmark {
+html[data-mode="dark"] .site-head .brand img {
   filter: brightness(0) invert(1);
 }
 .site-head .brand img {
@@ -2519,16 +2518,9 @@ body#top .device-modes::before {
   letter-spacing: -.065em;
   text-transform: none;
 }
-.hero-wordmark {
-  display: block;
-  width: min(4.8em, 100%);
-  aspect-ratio: 5 / 1;
-  object-fit: cover;
-  margin: 0 auto .14em;
-  color-scheme: light;
-}
 .roller { justify-content: center; }
 .roller[data-platform] {
+  margin-top: .22em;
   font-size: min(.64em, 8.4cqw);
   letter-spacing: -.055em;
 }
