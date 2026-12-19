@@ -17,16 +17,16 @@
     if (document.hidden || motion.matches || roller.getBoundingClientRect().top < 70) return;
     await line.animate(
       [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-12%)" }],
-      { duration: 330, easing: "ease-in" },
+      { duration: 180, easing: "ease-in" },
     ).finished;
     phrase = (phrase + 1) % phrases.length;
     line.textContent = phrases[phrase];
     fitPhrase();
     line.animate(
       [{ opacity: 0, transform: "translateY(12%)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 480, easing: "cubic-bezier(.2,.65,.3,1)" },
+      { duration: 280, easing: "cubic-bezier(.2,.65,.3,1)" },
     );
-  }, 3800);
+  }, 2200);
 
   function initGallery(gallery) {
     const track = gallery.querySelector(".highlight-slides");
