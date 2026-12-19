@@ -2537,13 +2537,15 @@ body#top .device-modes::before {
 #hero-message {
   display: grid;
   gap: 0;
-  margin-block: 16px 12px;
+  margin: 16px auto clamp(26px, 3svh, 40px);
   color: var(--ink);
+  text-align: center;
 }
 #hero-message > span { grid-area: 1 / 1; }
 #hero-message > span[aria-hidden="true"] { visibility: hidden; }
 .vertical .lead .hero-summary {
-  margin-block: 0 20px;
+  margin: 0 auto 20px;
+  text-align: center;
 }
 .vertical #library {
   padding-block: var(--space);
