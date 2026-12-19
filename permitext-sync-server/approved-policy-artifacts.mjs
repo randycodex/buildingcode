@@ -5,19 +5,19 @@ export const approvedPolicyArtifacts = Object.freeze({
     version: "terms-2026-11-10-rebrand",
     sourcePath: "public/terms.html",
     publicPath: "/terms",
-    sha256: "e4ef61e33a30c76904faad4f1cf09113921abbde1b1574256a43042ce56e8f8a"
+    sha256: "cc06e8362c4e135efb33faad26afe5ea3720d34bc506770a1b47a58ba1e9f877"
   }),
   privacy: Object.freeze({
     version: "privacy-2026-11-10-rebrand",
     sourcePath: "public/privacy.html",
     publicPath: "/privacy",
-    sha256: "ecf89f4a73e62a55cece279dda92922c1b8e0dd233625b8250f025227fd6adbd"
+    sha256: "ceddc6a3acbd7bcc9fd526a8177ba3f6b776c39ff908e89d21924630f3db2500"
   }),
   subscriptionsAndRefunds: Object.freeze({
     version: "subscriptions-2026-11-10-rebrand",
     sourcePath: "public/refunds.html",
     publicPath: "/refunds",
-    sha256: "4e19489f69a074a6fa164475154825a2163765f3d8942692ce2ebcb88978e5de"
+    sha256: "d46c05b2a41907a4e8f98527c26f5ecdb1e1b7ff5c3d5161df98d6e7dc38bb9b"
   })
 });
 
