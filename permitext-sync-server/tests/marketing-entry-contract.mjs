@@ -183,7 +183,7 @@ try {
   assert.equal(questions.childNodes.filter(element => element.tagName === "details").length, 9);
   const overview = elements.find(element => attrs(element).id === "column-overview");
   assert.deepEqual(overview.childNodes.filter(element => element.tagName).map(element => attrs(element).id),
-    ["overview", "film", "features"]);
+    ["overview", "audience", "film", "features"]);
   const sections = route => pages.get(route).page.filter(e => e.tagName === "section").map(e => attrs(e).id).filter(Boolean);
   assert.deepEqual(sections("/web"), ["project", "search", "assistant", "calculator", "notes", "reports"]);
   assert.deepEqual(sections("/iphone"), ["ios", ...phoneGuides, "sync"]);
