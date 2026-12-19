@@ -2537,7 +2537,7 @@ body#top .device-modes::before {
 #hero-message {
   display: grid;
   gap: 0;
-  margin: 16px auto clamp(26px, 3svh, 40px);
+  margin: 16px auto clamp(40px, 4.5svh, 60px);
   color: var(--ink);
   font-size: clamp(14px, 1.15cqw, 18px);
   text-align: center;
