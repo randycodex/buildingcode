@@ -3337,22 +3337,17 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   text-align: center;
   text-wrap: balance;
 }
-#audience h2 {
-  margin: 0 auto var(--description-gap);
-  font-size: clamp(26px, 9cqw, 76px);
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -.055em;
-}
-#audience h2 span { color: var(--accent); }
-#audience p {
+#main #audience h2 { color: var(--ink); }
+#main #audience h2 span { color: var(--accent); }
+#main #audience p {
   margin: 0 auto;
   max-width: 60ch;
   color: var(--muted);
   font-size: clamp(16px, 1.36cqw, 21px);
   line-height: 1.45;
 }
-#audience p + p { margin-top: 1em; }
+#main #audience h2 + p { margin-top: var(--description-gap); }
+#main #audience p + p { margin-top: 1em; }
 
 #film {
   /* The workspace occupies 1540 of the landscape film’s 1920 design pixels. */
