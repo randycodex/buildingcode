@@ -138,6 +138,7 @@ details p {
   --accent: color-mix(in srgb, #2C5F2D 52%, white);
   --section-gap: 68px;
   --section-top-gap: 120px;
+  --workspace-radius: 10px;
   --workspace-image-width: 1440px;
   --workspace-image-ratio: 1853 / 866;
   --workspace-image-gutter: 0px;
@@ -1267,7 +1268,7 @@ body > header nav {
   z-index: -1;
 }
 .devices .device-zoom:first-child img {
-  border-radius: 9px;
+  border-radius: var(--workspace-radius);
   aspect-ratio: var(--workspace-ratio);
   object-fit: contain;
   background: #101010;
@@ -2995,7 +2996,7 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--workspace-radius);
   background: #0f0f0f;
   color: #f6f4f1;
   --rule: #282828;
@@ -3185,6 +3186,11 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   align-self: center;
 }
 .walk-copy b { color: var(--ink); font-weight: 500; }
+.shot-window,
+.shot-window img,
+#web-zoom img:not([data-shot^="phone-"]) {
+  border-radius: var(--workspace-radius);
+}
 .shot-window {
   min-width: 0;
   width: min(100%, max(620px, calc((100svh - var(--bar) - clamp(290px, 35svh, 386px)) * 1520 / 820)));
@@ -3237,7 +3243,7 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
 
 /* Hide the captured workspace divider along the left edge. */
 :is(#reports, #web-zoom) img[data-shot^="tour-reports-"] {
-  clip-path: inset(0 0 0 max(1px, .06%));
+  clip-path: inset(0 0 0 max(1px, .06%) round var(--workspace-radius));
 }
 @media (max-width: 760px) {
   .demo { padding-block: 20px; }
@@ -3275,6 +3281,7 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   gap: 14px;
 }
 .film-player video {
+  border-radius: var(--workspace-radius);
   display: block;
   max-width: none;
   width: var(--film-width);
