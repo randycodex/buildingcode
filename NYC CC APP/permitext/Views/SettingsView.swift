@@ -537,7 +537,7 @@ struct SettingsView: View {
                     CodeHairline()
                     Text("per codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text(appVersionLabel).font(.caption).foregroundStyle(.secondary)
+                    Text("\(appVersionLabel) · Beta").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

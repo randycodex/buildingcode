@@ -2596,6 +2596,19 @@ extension EnvironmentValues {
     }
 }
 
+private struct LaunchBeta: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Text("Beta")
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(scheme == .dark
+                ? Color(red: 145/255, green: 179/255, blue: 151/255)
+                : Color(red: 44/255, green: 95/255, blue: 45/255))
+            .fixedSize()
+    }
+}
+
 /// The system launch image uses the same P and C outlines as the animated wordmark.
 private struct LaunchWordmark: View {
     let time: Double
@@ -2619,9 +2632,15 @@ private struct LaunchWordmark: View {
             .foregroundStyle(scheme == .dark
                 ? Color(red: 1, green: 231/255, blue: 122/255)
                 : Color(red: 44/255, green: 95/255, blue: 45/255))
+            .overlay {
+                // The final glyph ends 920 units to the right of the center.
+                LaunchBeta()
+                    .offset(x: 920 * unit + 21, y: -187 * unit + 5)
+                    .opacity(ease(970, 1210))
+            }
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
-        .accessibilityLabel("Per Codes")
+        .accessibilityLabel("Per Codes Beta")
     }
 
     private func glyph(_ i: Int, spread: Double, scale: Double) -> some View {
@@ -2682,6 +2701,10 @@ private struct LaunchRoot: View {
                 ZStack {
                     if finished || reduceMotion {
                         Image("LaunchPC")
+                            .overlay(alignment: .topTrailing) {
+                                LaunchBeta().offset(x: 17, y: 12)
+                            }
+                            .accessibilityLabel("Per Codes Beta")
                     } else {
                         TimelineView(.animation(paused: expanded || started == nil)) { frame in
                             LaunchWordmark(time: elapsedMilliseconds(at: frame.date))
