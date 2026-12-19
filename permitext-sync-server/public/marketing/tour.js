@@ -7,7 +7,7 @@
   const messages = [...document.querySelectorAll("#hero-message > span")];
   const workflows = {
     web: ["Search Across Codes.", "Ask with Context.", "Check Calculations.", "Organize Your Notes.", "Build Your Report."],
-    iphone: ["Read on Site.", "Find a Provision.", "Ask a Follow-Up.", "Check a Calculation.", "Record Field Notes."],
+    iphone: ["Read on Site.", "Find a Provision.", "Ask a Question.", "Check a Calculation.", "Record Field Notes."],
   };
   const workflow = workflows[roller.dataset.platform];
   const headlines = workflow
