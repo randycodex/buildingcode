@@ -6,3 +6,13 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.6;color:var(--muted);margin:25px 0}caption{text-align:left;font-weight:600;color:var(--ink);margin-bottom:14px}th,td{text-align:left;vertical-align:top;padding:14px 12px;border:1px solid var(--line);overflow-wrap:anywhere}th{background:var(--panel);color:var(--ink)}code{font-size:.9em;overflow-wrap:anywhere}@media(max-width:500px){th,td{padding:9px 6px;font-size:12px}}
 @media(min-width:761px){.refunds .page-heading h1{max-width:none;white-space:nowrap;font-size:clamp(36px,4.5vw,64px)}}
+footer .brand img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  content: url("footer-symbol.svg");
+  filter: invert(1);
+}
+@media (prefers-color-scheme: light) {
+  footer .brand img { filter: none; }
+}
