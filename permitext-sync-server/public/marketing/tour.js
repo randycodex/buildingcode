@@ -329,7 +329,7 @@
     ["search", "search"],
     ["chapter", "reader"],
     ["notes", "notes"],
-    ["assistant", "question"],
+    ["assistant", "conversation"],
   ];
   const modes = document.querySelectorAll(".device-modes button");
   const pair = document.querySelector(".devices");

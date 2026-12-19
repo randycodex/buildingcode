@@ -198,7 +198,7 @@ try {
     ["Context", "Zoning", "Search", "Reader", "Notes", "Assistant"]);
   assert.equal(elements.filter(element => attrs(element).class === "plan-check").length, 10);
   const files = new Set(elements.map(attrs).map(a => a["data-shot"]).filter(Boolean));
-  for (const name of ["notes", "search", "reader", "cited-answer"]) files.add("phone-" + name + ".webp");
+  for (const name of ["notes", "search", "reader", "cited-answer", "conversation"]) files.add("phone-" + name + ".webp");
   for (const size of ["", "1164/", "3104/"]) {
     for (const name of ["search","reader","assistant","calculator","notes","report-sheet","desktop","zoning","chapter"])
       files.add(size + name + ".webp");
