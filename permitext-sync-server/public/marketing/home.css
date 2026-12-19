@@ -2714,6 +2714,7 @@ body#top .device-modes::before {
   margin-bottom: 16px;
 }
 .highlight-controls {
+  --gallery-green: #303b32;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2723,10 +2724,11 @@ body#top .device-modes::before {
 .highlight-dots {
   display: flex;
   padding-inline: 6px;
-  background: var(--wash, #303b32);
+  background: var(--gallery-green);
   border-radius: 32px;
 }
 .highlight-controls .highlight-dots button {
+  background: transparent;
   width: clamp(24px, 7vw, 28px);
   padding: 0;
 }
@@ -2735,7 +2737,7 @@ body#top .device-modes::before {
   width: 7px;
   height: 7px;
   border-radius: 8px;
-  background: var(--on-primary);
+  background: currentColor;
   opacity: .48;
 }
 .highlight-dots button[aria-pressed="true"]::before {
@@ -2746,9 +2748,9 @@ body#top .device-modes::before {
   .highlight-dots button::before { transition: width .2s ease, opacity .2s ease; }
 }
 .highlight-controls button {
-  background: var(--wash, #303b32);
+  background: var(--gallery-green);
   border-radius: 32px;
-  color: var(--ink);
+  color: #fff;
   height: 44px;
   width: 44px;
   border: none;
@@ -2756,11 +2758,7 @@ body#top .device-modes::before {
   display: grid;
   place-items: center;
 }
-.highlight-controls > button {
-  color: var(--on-primary);
-  background: var(--primary-action);
-}
-.highlight-controls button:disabled { opacity: .35; cursor: default; }
+.highlight-controls > button:disabled { color: #ffffff59; cursor: default; }
 .highlight-controls > button::before {
   content: "";
   width: 10px;
@@ -2784,8 +2782,7 @@ body#top .device-modes::before {
   .highlight-slides figcaption span { margin-bottom: 8px; }
   #phone-gallery .highlight-slides figure { padding-block: 10px 16px; }
   #phone-gallery .highlight-slides .device-zoom { width: min(58vw, clamp(310px, 100svh - 450px, 590px) / 2.173); }
-  .highlight-controls { gap: 6px; --wash: color-mix(in srgb, var(--ink) 8%, transparent); }
-  .highlight-controls .highlight-dots button { background: transparent; }
+  .highlight-controls { gap: 6px; }
 }
 /* Stack the captions so switching modes never shifts the devices. */
 .vertical #column-overview #features.continuity { gap: var(--walk-gap); }
