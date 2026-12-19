@@ -3658,6 +3658,7 @@ html[data-mode="dark"] #plans .matrix :is(.planhead, .feature4) > :last-child * 
   line-height: 1.4;
   text-wrap: balance;
 }
+.platform-links p { font-size: 15.796px; }
 .platform-links .actions { margin-top: auto; }
 .platform-end {
   margin-block-start: var(--section-gap);
