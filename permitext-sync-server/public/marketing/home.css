@@ -2006,8 +2006,10 @@ body#top
   .nav-group > button { width: 100%; justify-content: space-between; padding: 0 16px; font-size: 16px; }
   .nav-options { padding-left: 14px; }
   html { --bar: 60px; }
-  .site-head nav { position: relative; margin-left: 12px; }
-  .site-head .workspace-link { width: 128px; height: 34px; font-size: 13px; }
+  .site-head nav { position: relative; order: -1; margin-left: 0; }
+  .site-head > .brand { position: absolute; left: 50%; translate: -50% 0; }
+  .site-head .brand img { transform: none; }
+  .site-head .workspace-link { width: 96px; height: 30px; font-size: 12px; }
   .section-toggle {
     display: grid;
     place-items: center;
@@ -2025,7 +2027,7 @@ body#top
     display: none;
     position: absolute;
     top: 100%;
-    right: 0;
+    left: 0;
     padding: 10px;
     width: min(250px, 90vw);
     max-height: calc(100dvh - var(--bar) - 10px);
@@ -2039,8 +2041,7 @@ body#top
   #section-links a { justify-content: flex-start; padding: 0 16px; font-size: 16px; }
 }
 @media (max-width: 370px) {
-  .site-head .workspace-link { width: 110px; font-size: 12px; }
-  .site-head nav { margin-left: 4px; }
+  .site-head .workspace-link { width: 84px; }
 }
 .skip {
   position: fixed;
