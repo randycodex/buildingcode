@@ -3247,6 +3247,7 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   .walk-list, body#top #features .device-modes { background: color-mix(in srgb, var(--ink) 8%, transparent); gap: 0; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-radius: 24px; }
   .walk-list button, #features .device-modes button { min-height: 0; padding: 11px 2px; font-size: clamp(12px, 3.2vw, 15px); }
   #project .layouts, #ios-projects .walk-list { grid-template-columns: repeat(2, 1fr); }
+  #notes .walk-list { grid-template-columns: repeat(2, 1fr); }
   #ios-notes .walk-list { grid-template-columns: repeat(6, 1fr); }
   #ios-notes .walk-list button { grid-column: span 2; }
   #ios-notes .walk-list button:nth-last-of-type(-n+2) { grid-column: span 3; }

@@ -178,7 +178,7 @@ try {
   assert.ok(project.childNodes.some(node => node.attrs && attrs(node).class === "reader-frame"));
   assert.equal(elements.filter(element => attrs(element).class === "detail-link").length, 0);
   for (const id of ["search", "assistant", "calculator", "notes", "reports", ...phoneGuides]) {
-    const stepCount = id === "ios-notes" ? 5 : id === "ios-projects" ? 4 : phoneGuides.includes(id) ? 3 : 6;
+    const stepCount = id === "notes" ? 8 : id === "ios-notes" ? 5 : id === "ios-projects" ? 4 : phoneGuides.includes(id) ? 3 : 6;
     const guide = elements.find(element => attrs(element).id === id);
     const body = guide.childNodes.find(node => node.attrs && attrs(node).class === "walk-body");
     const [list, stage] = body.childNodes.filter(node => node.tagName);
