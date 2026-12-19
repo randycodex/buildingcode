@@ -1826,7 +1826,7 @@ body#top > header.site-head {
   font-size: 15px;
   white-space: nowrap;
 }
-.site-head nav a:is(:hover, :focus-visible, [aria-current]) {
+.site-head nav a[aria-current] {
   color: var(--accent);
   background: transparent;
 }
@@ -1963,8 +1963,9 @@ body#top
   cursor: pointer;
 }
 .nav-group > [aria-expanded=false] + .nav-options { display: none; }
-.nav-group:has([aria-current]) > button,
-.nav-group > button:is(:hover, :focus-visible, [aria-expanded=true]) { color: var(--accent); }
+.site-head .nav-group:has(.nav-options [aria-current]) > :is(a, button) {
+  color: var(--accent);
+}
 @media (min-width: 960px) {
   .site-head nav {
     position: absolute;

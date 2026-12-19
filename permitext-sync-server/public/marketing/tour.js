@@ -442,7 +442,6 @@
   const path = new URL(page.href).pathname;
   const currentPage = siteHeader.querySelector(`.nav-group > a[href="${path}"]`);
   if (currentPage) {
-    currentPage.setAttribute("aria-current", "page");
     currentPage.href = "#top";
     if (el("ios")) document.querySelector('footer a[href="/iphone"]').href = "#ios";
   }
@@ -492,7 +491,7 @@
     if (menu.getAttribute("aria-expanded") === "true") closeMenu();
     else {
       menu.setAttribute("aria-expanded", "true");
-      expandGroup(currentPage?.parentElement);
+      expandGroup(siteHeader.querySelector(".nav-group:has([aria-current])"));
     }
   };
   document.addEventListener("click", event => {
@@ -550,6 +549,8 @@
   function highlightSection() {
     const boundary = siteHeader.offsetHeight + 32;
     const section = sections.findLast((item) => item.getBoundingClientRect().top <= boundary);
+    if (section) currentPage?.removeAttribute("aria-current");
+    else currentPage?.setAttribute("aria-current", "page");
     for (const link of navigation) {
       if (link.hash === "#" + section?.id) {
         link.setAttribute("aria-current", "location");
