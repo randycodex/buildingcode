@@ -252,3 +252,251 @@ html body .report-screen .report-page-edit-overlay .tiptap :is(p,span,strong,em,
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;min-width:24px;height:24px;min-height:24px;padding:0;
 }
 .report-page-theme-toggle .workspace-button-icon {width:14px;height:14px;margin:0;}
+
+dialog.report-branding {
+  color:CanvasText;background:Canvas;border:1px solid #8885;border-radius:16px;padding:0;
+  width:min(560px,94vw);max-height:90dvh;box-shadow:0 16px 90px #0003;
+  font-size:13px;text-align:left;
+}
+.report-branding::backdrop {background:#1116}
+.report-branding form {display:flex;flex-direction:column;max-height:88dvh;margin:0}
+.report-branding :is(header,footer,.brand-tools) {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.report-branding :is(header,footer) {padding:14px 20px;justify-content:space-between}
+.report-branding header {border-bottom:1px solid #8884}
+.report-branding h2 {font-size:17px;margin:0}
+.report-branding h3 {font-size:14px;margin:6px 0 0;padding-top:14px;border-top:1px solid #8884;grid-column:1/-1}
+.report-branding section {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 20px;overflow:auto;overscroll-behavior:contain}
+.report-branding .wide {grid-column:1/-1}
+.report-branding label {min-width:0;font-size:12px;color:inherit}
+.report-branding :is(input:not([type=checkbox]),select,button) {
+  background:transparent;color:inherit;font:inherit;border-radius:7px;border:1px solid #8886;
+  padding:6px 9px;min-height:32px;box-sizing:border-box;
+}
+.report-branding :is(input:not([type=checkbox]),select) {display:block;width:100%;margin-top:5px}
+.report-branding input[type=color] {padding:2px}
+.report-branding button {cursor:pointer;white-space:nowrap}
+.report-branding button:hover {background:#8882}
+.report-branding button:disabled {opacity:.5}
+.report-branding button[type=submit] {color:Canvas;background:CanvasText}
+.report-branding img {max-width:105px;max-height:56px;background:white;border-radius:4px}
+.report-branding footer {border-top:1px solid #8884;justify-content:flex-end}
+.report-branding [data-reset] {margin-right:auto;border:0}
+.report-branding output:not(:empty) {padding:10px 20px}
+@media(max-width:520px){.report-branding section{grid-template-columns:minmax(0,1fr)}}
+
+.report-screen .report-document.is-page-editor > .report-writing {
+  display:block!important;grid-row:2;overflow:auto;min-height:0;overscroll-behavior:contain;
+  padding:16px 20px 40px;background:var(--surface);scrollbar-gutter:stable;
+}
+.report-writing-paper {
+  box-sizing:border-box;width:100%;max-width:var(--document-page-width);margin:auto;
+  background:#fff;color:#171717;box-shadow:0 0 0 1px #8884,0 4px 16px #0001;
+}
+.report-writing-paper.is-dark-pages {background:#151515;color:#eee}
+.report-writing-paper .ProseMirror {
+  padding:var(--writing-margin) var(--writing-margin);box-sizing:border-box;
+  min-height:var(--document-page-height);outline:0;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:var(--document-body-size)/1.5 'DejaVu Sans',Arial,sans-serif;cursor:text;
+}
+.report-writing-paper .ProseMirror :is(p,h1,h2,h3) {margin:0 0 var(--document-paragraph-gap);line-height:1.5;color:inherit}
+.report-writing-paper .ProseMirror p {font-size:inherit}
+.report-writing-paper h1 {font-size:17pt}
+.report-writing-paper h2 {font-size:14pt}
+.report-writing-paper h3 {font-size:12pt}
+.report-writing-paper [data-kind=list] {margin-left:18pt!important;display:list-item;list-style:disc}
+.report-writing-paper [data-kind=list][data-list=ordered] {list-style:decimal}
+.report-writing-source {border-left:3px solid #8888;padding:10px 14px;margin:12px 0;background:#8881;cursor:default}
+.report-writing-source strong {display:block}
+.report-writing-source button {font:inherit;color:inherit;background:transparent;text-decoration:underline;border:0;cursor:pointer;padding:0;display:block}
+.report-writing-paper .ProseMirror-selectednode {outline:2px solid #739dd9}
+.report-word-count {font-size:11px;opacity:.7;margin-left:auto;white-space:nowrap}
+.report-writing-paper {color-scheme:light}
+.report-writing-paper.is-dark-pages {color-scheme:dark}
+.report-screen .report-more-tools .report-format-insert-menu {width:min(290px,78vw);max-height:50vh;overflow:auto;z-index:20}
+.report-more-tools label {display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px}
+.report-screen .report-more-tools .report-format-insert-menu select {width:125px;max-width:60%;margin:0}
+.report-writing-paper .ProseMirror {font-family:"Permitext Document",sans-serif}
+.report-writing-element {border:0;background:none;padding:0}
+.report-writing-element img {display:block;width:100%;max-height:320pt;object-fit:contain}
+.report-writing-element table {width:100%;border-collapse:collapse;table-layout:fixed}
+.report-writing-element td {border:1px solid #8886;padding:5px;overflow-wrap:anywhere}
+.report-writing-element tr:first-child {font-weight:bold;background:#8881}
+.report-table-dialog td {min-width:110px}
+.report-table-dialog tr:first-child input {font-weight:bold}
+.report-screen .report-format-insert-menu {max-height:50vh;overflow:auto}
+.report-writing-titlebar {display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:36px;border-bottom:1px solid var(--border)}
+.report-screen .report-writing-titlebar button {background:transparent;color:inherit;border:none;padding:6px 8px;border-radius:5px;white-space:nowrap;font:13px var(--ui-font-family);cursor:pointer}
+.report-screen .report-writing-titlebar button:hover {background:#8882}
+.report-screen .report-draft-shell .report-writing-titlebar input.report-writing-name {
+  font:550 14px var(--ui-font-family);min-width:110px;width:130px;flex:1 1 130px;
+  color:inherit;background:none;border:1px solid transparent;padding:4px 5px;margin:0;text-overflow:ellipsis
+}
+.report-screen .report-writing-titlebar input.report-writing-name:hover {border-color:var(--border)}
+.report-save-indicator {color:var(--text-secondary);font-size:11px;margin-right:6px}
+.report-screen .report-paged-toolbar .report-format-toolbar {justify-content:flex-start;gap:2px 8px;flex-wrap:wrap}
+.report-screen .report-draft-shell .report-format-toolbar select.report-writing-zoom {width:81px;min-width:0;margin:0;flex:0 0 81px;padding:3px}
+.report-screen .report-draft-add-controls[hidden] {display:none!important}
+.report-writing-paper {position:relative;isolation:isolate}
+.report-writing-paper .ProseMirror {display:flex;flex-direction:column;box-sizing:border-box;padding-top:var(--writing-top,var(--writing-margin));padding-bottom:var(--writing-bottom,var(--writing-margin))}
+.report-writing-paper .ProseMirror > * {flex-shrink:0}
+.report-writing-paper .report-writing-break {display:block;pointer-events:none;user-select:none;width:100%;margin:0}
+.report-writing-edge {position:absolute;left:var(--writing-margin);right:var(--writing-margin);font:8pt/1.35 "Permitext Document",sans-serif;pointer-events:none;display:flex;gap:8px;align-items:center;overflow:hidden;box-sizing:border-box}
+.report-writing-edge > div {flex:1;min-width:0}
+.report-writing-edge div div {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.report-writing-edge strong {font-size:12pt}
+.report-writing-edge img {max-width:40%;object-fit:contain}
+.report-writing-seam {position:absolute;left:-1px;right:-1px;background:var(--surface);border-block:1px solid var(--border);pointer-events:none;box-sizing:border-box}
+.report-writing-paper .ProseMirror {font-family:var(--writing-body-font,"Permitext Document",sans-serif);font-size:var(--writing-size,10pt)}
+.report-writing-paper .ProseMirror :is(h1,h2,h3) {font-family:var(--writing-heading-font,"Permitext Document",sans-serif);color:var(--writing-heading-color,inherit)}
+.report-writing-paper .ProseMirror h1 {font-size:calc(17pt * var(--writing-scale,1))}
+.report-writing-paper .ProseMirror h2 {font-size:calc(14pt * var(--writing-scale,1))}
+.report-writing-paper .ProseMirror h3 {font-size:calc(12pt * var(--writing-scale,1))}
+.report-writing-preview {max-height:220pt;overflow:auto;white-space:pre-wrap}
+.report-writing-preview > div {margin-top:8px}
+.report-writing-paper.is-painting .ProseMirror {cursor:copy}
+.report-writing-paper .ProseMirror > :not([data-kind=list]):not(.report-writing-break) {counter-reset:report-item}
+.report-writing-paper .ProseMirror > [data-list=ordered][data-kind=list] {counter-increment:report-item}
+.report-writing-paper .ProseMirror > [data-list=ordered][data-kind=list]::marker {content:counter(report-item) ". "}
+.report-review-dialog textarea {width:100%;box-sizing:border-box;padding:9px;resize:vertical;border:1px solid #8886;background:transparent;color:inherit;border-radius:6px;font:inherit;margin-top:6px}
+.report-review-dialog blockquote {margin:0;border-left:2px solid #8887;padding:4px 10px;overflow-wrap:anywhere}
+.report-review-dialog article {padding:12px 0;border-top:1px solid #8885;overflow-wrap:anywhere}
+.report-review-dialog article button {margin:5px 5px 0 0}
+.report-review-dialog article p {white-space:pre-wrap}
+.report-draft-panel:fullscreen {width:100vw!important;height:100dvh!important;max-width:none!important;background:var(--surface)}
+.report-draft-panel:fullscreen .report-workspace-columns {display:block!important;width:100%;height:100%}
+.report-draft-panel:fullscreen .report-workspace-columns > :is(.report-library,.report-outline,.report-list-rail,.report-workspace-divider) {display:none!important}
+.report-draft-panel:fullscreen .report-document-columns,.report-draft-panel:fullscreen .report-document {width:100%!important;height:100%!important;max-width:none!important}
+.report-draft-panel:fullscreen .report-writing-titlebar [title="Full-screen writing"] {background:var(--menu-highlight,#8882)}
+.report-writing-source button + button {margin-top:4px}
+.report-writing-paper [data-footnote]::after,.report-rich-editor [data-footnote]::after {content:'*';vertical-align:super;font-size:.75em}
+.report-draft-panel:fullscreen .report-document-columns {display:block!important;height:100%!important;overflow:hidden!important}
+.report-draft-panel:fullscreen .report-document-columns > :not(.report-document) {display:none!important}
+.report-draft-panel:fullscreen .report-document-columns > .report-document {width:100%!important;height:100%!important;margin:0!important}
+.report-writing-cover {position:relative;padding:var(--writing-margin) var(--writing-margin);box-sizing:border-box;overflow:hidden;overflow-wrap:anywhere;pointer-events:none;font:12pt/1.5 var(--writing-body-font,"Permitext Document",sans-serif)}
+.report-writing-cover > strong {display:block;font:700 28pt/1.25 var(--writing-heading-font,"Permitext Document",sans-serif);margin:20px 0}
+.report-writing-cover > small {letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.report-writing-cover > p {font-size:16pt;font-weight:600}
+.report-writing-paper .ProseMirror [data-paragraph-style=title] {font-size:28pt;line-height:1.25;font-weight:bold}
+.report-writing-paper .ProseMirror [data-paragraph-style=subtitle] {font-size:16pt;line-height:1.35;font-weight:normal}
+.report-draft-panel .report-writing-titlebar button {min-height:28px}
+@media(min-width:761px) and (max-width:1159px){
+  .panel-track > .shared-report-column:not(.is-collapsed) {max-inline-size:100vw}
+}
+@media(max-width:760px){
+  .report-screen .report-document.is-page-editor > .report-paged-toolbar {padding:0 8px}
+  .report-screen .report-document.is-page-editor > .report-writing {padding:10px 6px 24px}
+  .report-screen .report-writing-titlebar {gap:2px}
+  .report-screen .report-writing-titlebar button {font-size:12px;padding-inline:5px}
+  .report-screen .report-paged-toolbar .report-format-toolbar {gap:2px 4px}
+}
+.report-screen .report-draft-panel .has-column-tabs .report-document.is-page-editor.is-column-tab-hidden,
+.report-screen .report-draft-panel .has-column-tabs .is-column-tab-hidden {display:none!important}
+.report-screen .report-draft-panel .has-column-tabs .is-column-expanded {flex:1 1 100%!important;min-width:0!important;width:100%!important;max-width:none!important}
+.report-screen .report-draft-shell:has(.report-workspace-columns.has-column-tabs) {grid-template-rows:auto auto minmax(0,1fr) auto}
+.report-screen .report-draft-shell > .workspace-column-tabs:not([hidden]) {grid-row:2;min-width:0}
+.report-screen .report-draft-shell .report-workspace-columns.has-column-tabs {grid-row:3;overflow:hidden}
+.report-screen .report-draft-panel .has-column-tabs .report-rail-header {display:none!important}
+.report-screen .report-draft-panel .has-column-tabs .report-source-picker {display:block;height:100%;overflow:auto}
+.report-screen .report-draft-shell > .workspace-column-tabs:not([hidden]) {padding-inline:12px;gap:4px}
+.report-screen .report-draft-shell > .workspace-column-tabs button[role=tab] {padding:8px 10px!important;font:13px var(--ui-font-family);border-bottom:2px solid transparent}
+.report-screen .report-draft-shell > .workspace-column-tabs button[aria-selected=true] {border-color:currentColor;font-weight:600}
+.report-screen .report-draft-shell:has(.report-workspace-columns.has-column-tabs) > .report-draft-header {margin-bottom:8px}
+.report-screen .report-draft-shell .report-writing-titlebar button {padding-inline:6px!important}
+.report-screen .report-draft-panel .report-writing-titlebar input.report-writing-name:not(:focus,:hover) {border-color:transparent!important;background:transparent!important}
+.report-screen dialog.report-branding label {text-transform:none;letter-spacing:normal;font-weight:500}
+.report-screen dialog.report-branding label:has(> input[type=checkbox]) {display:flex;align-items:center;gap:6px;cursor:pointer}
+.report-screen dialog.report-branding label > input[type=checkbox] {width:14px;height:14px;margin:0;flex:0 0 auto}
+.report-screen dialog.report-branding input[type=file] {max-width:254px}
+.report-screen dialog.report-branding :is(input,select) {font-weight:400}
+.report-screen dialog.report-merge-dialog {width:min(760px,94vw)}
+.report-screen dialog.report-merge-dialog section {overflow-wrap:anywhere}
+.report-screen dialog.report-merge-dialog label {
+  display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-content:start;
+  padding:12px;border:1px solid #8886;border-radius:9px;cursor:pointer
+}
+.report-screen dialog.report-merge-dialog label:has(:checked) {border-color:currentColor;background:#8881}
+.report-screen dialog.report-merge-dialog input[type=radio] {width:16px;min-height:0;margin:0}
+.report-screen dialog.report-merge-dialog label :is(span,img,details) {grid-column:1/-1;min-width:0;white-space:pre-wrap}
+.report-screen dialog.report-merge-dialog pre {white-space:pre-wrap}
+
+.report-writing-paper .report-writing-element[data-element=pageBreak] {
+  height:0;overflow:visible;position:relative;font:11px var(--ui-font-family);text-align:center;opacity:.65
+}
+.report-writing-paper .report-writing-element[data-element=pageBreak] strong {position:absolute;top:3px;width:100%}
+.report-writing-paper .report-writing-element[data-element=pageBreak].ProseMirror-selectednode {outline:none;text-decoration:underline}
+.report-writing-paper .report-writing-element[data-element=rule] {height:20pt}
+.report-writing-paper .report-writing-element:is([data-element=rule],[data-element=logo],[data-element=image],[data-element=table]) > strong {display:none}
+.report-writing-paper .report-writing-element:is([data-element=logo],[data-element=image]) {margin-bottom:10pt}
+.report-writing-paper .report-writing-element[data-element=table] {position:relative;margin-bottom:10pt}
+.report-writing-paper .report-writing-element[data-element=table] > button {position:absolute;right:0;bottom:100%;font-size:10px;opacity:0}
+.report-writing-paper .report-writing-element[data-element=table]:is(:hover,:focus-within,.ProseMirror-selectednode) > button {opacity:1;background:var(--surface);color:var(--text-primary)}
+.report-writing-paper .report-writing-element hr {margin:5pt 0 0;border:0;border-top:1pt solid currentColor}
+.report-writing-paper [data-element=table] table {
+  border-collapse:separate;border-spacing:0;font-family:"Permitext Document",sans-serif;
+  line-height:var(--table-leading);background:transparent;
+}
+.report-writing-paper [data-element=table] table td {
+  box-sizing:border-box;padding:5pt var(--table-padding) 7pt;border:0;
+  box-shadow:inset 0 0 0 .25pt #8888;vertical-align:top;white-space:pre-wrap;
+}
+.report-writing-paper [data-element=table] tr[data-decoration=header] {font-weight:bold;background:#8881}
+.report-writing-paper [data-element=table] tr[data-decoration=gap] td {padding:0;box-shadow:none;background:none}
+.report-branding .report-template-sections {border-block-start:1px solid #8884;padding-top:12px}
+.report-branding .report-template-sections summary {font-weight:600;cursor:pointer}
+.report-branding .report-template-sections :is(label,small) {display:block;margin-block:10px}
+.report-branding .report-template-sections textarea {width:100%;box-sizing:border-box;padding:9px;resize:vertical;border:1px solid #8886;background:transparent;color:inherit;border-radius:6px;font:inherit;margin-top:6px}
+
+.report-writing-paper [data-element=contents] {padding:0;border:0;margin:0;background:none;font:10pt/1.5 "Permitext Document",sans-serif}
+.report-writing-paper [data-element=contents] > strong {font-size:14pt}
+.report-writing-paper .report-contents {list-style:none;margin:8pt 0 0;padding:0}
+.report-writing-paper .report-contents button {display:grid;grid-template-columns:minmax(0,1fr) 30pt;text-align:left;overflow-wrap:anywhere;width:100%;margin-bottom:4pt;text-decoration:none}
+.report-writing-paper .report-contents button:hover {text-decoration:underline}
+.report-writing-paper .report-contents span {text-align:right}
+
+/* Sources, outline, writing area and report list. */
+.report-screen .report-simple > .report-document-columns {
+  grid-column:2;
+  grid-template-columns:var(--report-outline-size) 0 minmax(0,1fr) var(--report-list-size);
+}
+.report-simple .report-outline :is(.report-outline-number,.report-outline-item-detail,.report-outline-introduction,.report-outline-section-space,.report-outline-remove,.report-outline-section-toggle),
+.report-simple .report-paper-size-control[hidden],
+.report-screen .report-draft-panel .report-popup:not(:popover-open) {display:none!important}
+.report-simple .report-outline .report-outline-item {display:flex!important;align-items:center;gap:6px}
+.report-simple .report-outline .report-outline-link {flex:1;min-width:0}
+.report-simple .report-outline-contents:empty::after {content:'Add headings to navigate this report.';display:block;margin:12px;color:var(--text-secondary);font-size:13px}
+.report-screen .report-draft-panel .report-popup:popover-open {
+  display:flex!important;flex-direction:column;position:fixed;inset:auto;margin:0;
+  width:min(340px,94vw);height:auto;max-height:65vh;overflow:auto;
+  padding:10px;border:1px solid var(--border);border-radius:12px;
+  background:var(--surface);color:var(--text-primary);box-shadow:0 10px 36px #0003;
+}
+.report-screen .report-draft-panel .report-popup.report-downloads {width:210px;padding:5px}
+.report-screen .report-draft-panel .report-downloads button {
+  text-align:left;background:transparent;color:inherit;border:0;padding:10px;
+  font:13px var(--ui-font-family);cursor:pointer;border-radius:7px;
+}
+.report-screen .report-downloads button:hover,.report-simple .report-writing-titlebar button[aria-pressed=true] {background:var(--menu-highlight)}
+/* The writing grid resizes inside a fixed outer column. Keep its tracks
+   animating independently of the print preview's outer width transition. */
+.report-screen .report-draft-panel .report-simple.is-sidebar-toggling,
+.report-screen .report-draft-panel .report-simple.is-sidebar-toggling > .report-document-columns {
+  transition: grid-template-columns var(--workspace-sidebar-motion);
+}
+.report-screen .report-simple.is-sidebar-toggling .report-library > .report-source-picker {
+  display:block;
+}
+.report-screen .report-simple.is-sidebar-toggling .report-list-rail > select {
+  min-inline-size:262px;
+  transition:opacity var(--workspace-sidebar-motion), visibility var(--workspace-sidebar-motion);
+}
+.report-simple .report-list-rail.is-reports-collapsed > select {
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.report-simple .report-list-rail > select {margin:10px;width:calc(100% - 20px)}
+.report-simple .report-writing-edge {pointer-events:auto;cursor:pointer;z-index:1;user-select:none}
+.report-simple .report-writing-edge:hover {outline:1px dashed #859baa}
+.report-simple .report-writing-titlebar svg {display:block}
+.report-simple .report-outline-item[data-level="2"] {padding-inline-start:14px}
+.report-simple .report-outline-item[data-level="3"] {padding-inline-start:28px}

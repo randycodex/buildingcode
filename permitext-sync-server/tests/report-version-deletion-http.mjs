@@ -136,6 +136,28 @@ try {
     storageOwnerUserID: owner.userID, originalOwnerUserID: owner.userID }));
   assert.equal((await post("/reports/history/list", { projectID }, 200, outsider)).reports.length, 1);
   await remove(protectedID, 403, outsider);
+  const editor=await login({userID:'apple:synthetic-studio-editor'},'synthetic-studio-editor');
+  await adapter.saveOrganizationMembership(organizationMembershipRecord({organizationID,userID:editor.userID,role:'editor'}));
+  await adapter.saveProjectMembership(projectMembershipRecord({organizationID,projectID,userID:editor.userID,role:'editor'}));
+  const revision={projectID,draftID:draft.id,expectedVersion:draft.version,title:draft.title,reportDate:draft.reportDate,
+    introduction:draft.introduction,blocks:[{id:'p',kind:'paragraph',text:'Edited by project member'}]};
+  await post('/reports/drafts/save',revision,403,outsider);
+  await post('/reports/branding/save',{projectID,version:0,templates:[]},403,outsider);
+  await post('/reports/branding/save',{projectID,version:0,templates:[{name:'Editor studio'}],defaultName:'Editor studio'},200,editor);
+  assert.equal((await post('/reports/options',{projectID})).brandingLibrary.templates.length,0);
+  const saved=(await post('/reports/drafts/save',revision,200,editor)).draft;
+  assert.equal(saved.updatedBy,editor.userID);
+  assert.equal(saved.letterhead,undefined,'Existing shared documents keep their original branding.');
+  const read={projectID,draftID:draft.id,knownVersion:draft.version};
+  assert.equal((await post('/reports/drafts/get',read)).draft.blocks[0].text,'Edited by project member');
+  assert.equal((await post('/reports/drafts/get',{...read,knownVersion:saved.version})).unchanged,true);
+  assert.equal((await post('/reports/drafts/save',{...revision,title:'Different change'},409)).draft.version,saved.version);
+  const {thread}=await post('/projects/collaboration/threads/save',{projectID,targetKind:'reportDraft',targetID:draft.id,
+    title:'Suggested edit',body:'Check the dimensions',targetAnchor:{anchorKind:'report-suggestion',anchorID:'p',label:'Edited',snapshotHash:'0'}},201,editor);
+  assert.equal(thread.targetAnchor.anchorID,'p');
+  await post('/projects/collaboration/comments/save',{projectID,threadID:thread.id,body:'Reviewed'},201);
+  await post('/projects/collaboration/threads/save',{projectID,threadID:thread.id,expectedVersion:thread.version,status:'resolved',resolution:'Reviewed'},200);
+
   console.log("Report version deletion HTTP passed: auth/project/role fences, idempotent cleanup, frozen payloads, draft preservation, revoked PDF access, numbering, downgrade and issued-record protection.");
 } finally {
   globalThis.fetch = originalFetch;

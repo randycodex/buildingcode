@@ -1,10 +1,11 @@
+import {unzipSync,strFromU8} from 'fflate';
 import assert from 'node:assert/strict';
 import {createHash, randomUUID} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import {getDocument, OPS} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import sharp from 'sharp';
 import {emptyNotebookDocument} from '../notebook-contract.mjs';
 import {defaultSyncCodeVersion} from '../public/sync-identity.js';
@@ -255,6 +256,66 @@ try {
   } finally {
     delete process.env.BLOB_READ_WRITE_TOKEN;
   }
+
+  const logo = 'data:image/png;base64,'+(await sharp({create:{width:240,height:64,channels:4,background:'#572010'}}).png().toBuffer()).toString('base64');
+  const letterhead = {name:'Studio',company:'Studio West',logo,footer:'{number} / {page} of {pages}',projectNumber:'A101',orientation:'landscape'};
+  const branding = {projectID,version:0,templates:[letterhead],defaultName:'Studio'};
+  await post('/reports/branding/save',{...branding,templates:[{...letterhead,logo:'https://invalid.example/logo'}]},400);
+  const library = await post('/reports/branding/save',branding);
+  assert.equal(library.version,1);
+  await post('/reports/branding/save',branding,409);
+  assert.equal((await post('/reports/options',{projectID})).brandingLibrary.templates[0].company,'Studio West');
+  await post('/reports/branding/save',{...branding,version:1,templates:[letterhead,{name:'Alternate',company:'Studio East'}],projectDefault:'Alternate'});
+  const otherOptions=await post('/reports/options',{projectID:'other-project'});
+  assert.equal(otherOptions.brandingLibrary.projectDefault,'');
+  assert.equal(otherOptions.brandingLibrary.defaultName,'Studio');
+  const override=(await post('/reports/drafts/save',{...body,expectedVersion:0},201)).draft;
+  assert.equal(override.letterhead.company,'Studio East');
+  await post('/reports/branding/save',{...branding,version:2,projectDefault:''});
+  const branded = (await post('/reports/drafts/save',{...body,expectedVersion:0},201)).draft;
+  assert.equal(branded.letterhead.company,'Studio West');
+  await post('/reports/branding/save',{projectID,version:3,templates:[],defaultName:''});
+  const preserved = (await post('/reports/drafts/get',{projectID,draftID:branded.id})).draft;
+  assert.deepEqual(preserved.letterhead,branded.letterhead);
+  const printed = await request('/reports/drafts/preview',{projectID,draftID:branded.id,expectedVersion:branded.version});
+  assert.equal(printed.status,200);
+  const brandedPDF = await getDocument({data:new Uint8Array(await printed.arrayBuffer()),disableFontFace:true}).promise;
+  for(let page=1;page<=brandedPDF.numPages;page++) {
+    const sheet = await brandedPDF.getPage(page);
+    assert.equal(sheet.view[2],792);
+    const content = (await sheet.getTextContent()).items.map(i=>i.str).join(' ');
+    assert.match(content,/Studio West/);
+    assert.ok(content.includes('A101 / '+page+' of '+brandedPDF.numPages));
+    assert.ok((await sheet.getOperatorList()).fnArray.includes(OPS.paintImageXObject));
+  }
+  await brandedPDF.destroy();
+  const elements=[{kind:'heading',text:'A & B',id:'a',alignment:'right',headingLevel:2,richText:[{text:'A & B',fontSize:'14',fontFamily:'serif',textColor:'blue',footnote:'Check edition.'}]},
+    {kind:'documentElement',element:'table',rows:[['Space','Area'],['Office','140']],id:'b'},
+    {kind:'documentElement',element:'image',image:logo,id:'im'},
+    {kind:'documentElement',element:'pageBreak',id:'pb'},
+    {kind:'documentElement',element:'contents',id:'toc'},
+    {kind:'documentElement',element:'logo',id:'lg'}];
+  const custom=(await post('/reports/drafts/save',{...body,letterhead,blocks:elements,expectedVersion:0},201)).draft;
+  const customRequest={projectID,draftID:custom.id,expectedVersion:custom.version};
+  const pagePacket=await post('/reports/drafts/preview',{...customRequest,editingLayout:true});
+  assert.equal(pagePacket.layout.pages.length,2);
+  const footnoted=await getDocument({data:new Uint8Array(Buffer.from(pagePacket.pdf,'base64')),disableFontFace:true}).promise;
+  assert.match((await (await footnoted.getPage(1)).getTextContent()).items.map(item=>item.str).join(' '),/Check edition/);
+  const links=await (await footnoted.getPage(2)).getAnnotations();
+  assert.ok(links.some(link=>link.dest==='heading-1'));
+  assert.equal(await footnoted.getPageIndex((await footnoted.getDestination('heading-1'))[0]),0);
+  await footnoted.destroy();
+  const word=await request('/reports/drafts/preview',{...customRequest,format:'docx'});
+  assert.equal(word.status,200);
+  assert.match(word.headers.get('content-type'),/wordprocessingml/);
+  const files=unzipSync(new Uint8Array(await word.arrayBuffer()));
+  assert.match(strFromU8(files['word/document.xml']),/A &amp; B.*<w:tbl>.*Office.*<w:drawing>.*Table of contents/);
+  assert.match(strFromU8(files['word/document.xml']),/w:bookmarkStart.*TOC .*w:anchor="Heading_1"/);
+  assert.match(strFromU8(files['word/footnotes.xml']),/Check edition/);
+  assert.match(strFromU8(files['word/header1.xml']),/Studio West/);
+  assert.match(strFromU8(files['word/footer1.xml']),/A101.*NUMPAGES/);
+  assert.ok(Object.keys(files).filter(name=>name.startsWith('word/media/')).length>=3);
+  await post('/reports/drafts/save',{...body,blocks:[{...elements[1],rows:[['a'],['b','c']]}]},400);
 
   console.log('Report page layout HTTP passed: Letter/A4/Legal/Tabloid persistence, exact PDF preview/export pagination, no issued preview versions or draft mutation, legacy compatibility, stale-version and ownership/auth fences.');
   console.log('Private Note images passed: Notebook read, Report preview and direct PDF export with a different default provider, missing file and changed bytes.');

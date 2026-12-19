@@ -172,6 +172,7 @@ export function createReportOutline({ blocks, introduction, targets, documentBod
   const refreshLabels = () => rows.forEach((row, index) => {
     const { title, detail = "" } = describe(blocks[index]);
     row.querySelector(".report-outline-item-title").textContent = title;
+    if(blocks[index].kind==='heading')row.dataset.level=String(blocks[index].headingLevel||1);
     const caption = row.querySelector(".report-outline-item-detail");
     caption.textContent = detail;
     caption.hidden = !detail;
@@ -225,7 +226,7 @@ export function createReportOutline({ blocks, introduction, targets, documentBod
     handle.addEventListener("keydown", event => {
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
       event.preventDefault();
-      onMove(block, blocks.indexOf(block) + (event.key === "ArrowUp" ? -1 : 1), "outline");
+      onMove(block, blocks.indexOf(block) + (event.key === "ArrowUp" ? -1 : 1), "outline", true);
     });
     const link = makeLink(targets[index], "", block);
     const number = document.createElement("span");

@@ -5,12 +5,14 @@ import {trimReportParagraph} from './report-rich-text.js?v=3';
 // Empty editor blocks remain in session history so insertion and removal are
 // undoable. Saving and export omit them through reportContentBlocks.
 export const reportContentBlocks = blocks => blocks.filter(block=>{
+  if(block.kind==='paragraph' && block.blankLine) return true;
   const runs = (block.richText || []).some(run=>run.text?.trim());
   if (['heading','paragraph'].includes(block.kind)) return Boolean(block.notebookDocument || block.text?.trim() || runs);
   if (block.kind === 'list') return Boolean((block.items || []).some(item=>item.trim()) || runs);
   return true;
 });
 const content = draft => JSON.stringify({title:String(draft.title || '').trim(),
+  letterhead: draft.letterhead ?? null,
   pageFormat: draft.pageFormat || 'letter',
   reportDate:Number.isFinite(Date.parse(draft.reportDate)) ? new Date(draft.reportDate).toISOString() : draft.reportDate,
   introduction:String(draft.introduction || '').trim(), blocks:draft.blocks.map(({order,sourceClassification,...block})=>{
@@ -41,6 +43,27 @@ export function createReportUndo({limit = 100, maxBytes = 12000000, now = Date.n
   };
   return {
     bind,
+    // Carry other authors' changes into each local undo step. Stop at a
+    // conflicting snapshot so Undo can never roll back a remote edit.
+    rebase(draft,next,merge) {
+      bind(draft);
+      const base={id:draft.id,version:draft.version,...JSON.parse(present)};
+      const remote={id:next.id,version:next.version,...JSON.parse(content(next))};
+      const rebuild=stack=>{
+        const result=[];
+        for(let i=stack.length-1;i>=0;i--) {
+          const updated=merge(base,{...base,...JSON.parse(stack[i])},remote);
+          if(!updated)break;
+          const serialized=content(updated);
+          if(serialized!==(result.at(-1)??content(next)))result.push(serialized);
+        }
+        const rebased=result.reverse();
+        trim(rebased);
+        return rebased;
+      };
+      previous=rebuild(previous);future=rebuild(future);
+      present=content(next);group=null;changedAt=0;
+    },
     record(draft, editGroup = null) {
       bind(draft);
       const next = content(draft);

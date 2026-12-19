@@ -21,7 +21,7 @@ assert(titleStart>0&&titleEnd>titleStart&&start>0&&end>start);
 const selections=[],preferences=[];
 let resizes=0,cancels=0;
 const current={id:'one',title:'First report'},other={id:'two',title:'Second report'};
-const c=vm.createContext({document:{createElement:()=>new Element()},panel:{dataset:{}},
+const c=vm.createContext({writing:false,brandingLibrary:{templates:[]},document:{createElement:()=>new Element()},panel:{dataset:{}},
   activeDraft:current,drafts:[current,other],recoveredDrafts:[],reportLibraryScroll:{reports:0},
   titleButton:new Element(),titleEditor:new Element(),deleteButton:new Element(),refreshReportList:null,
   reportSectionExpanded:()=>true,persistReportSectionExpanded:(key,value)=>preferences.push([key,value]),

@@ -1,3 +1,4 @@
+import {prepareLetterhead,prepareTemplateLibrary} from './report-letterhead.mjs';
 import {authenticatedSync, finishSyncUsage, instrumentNeon, recordCheck, syncSeconds, syncUsageReport, withSyncUsage} from './sync-usage.mjs';
 import {governingSectionContext} from './assistant-library-navigation.mjs';
 import {restoreAssistantEvidence} from './assistant-evidence-recall.mjs';
@@ -17756,6 +17757,45 @@ async function reportConfigurationForProject(userID, projectID) {
   };
 }
 
+async function reportBrandingLibrary(userID) {
+  const id = 'report-branding-' + createHash('sha256').update(userID).digest('hex');
+  const record = (await listStoredFoundationArtifacts(userID,{ids:[id]})).find(a=>a.envelope.id===id);
+  if (record && record.envelope.type !== 'reportBranding') throw Error('Branding library unavailable.');
+  return {id,createdAt:record?.envelope.createdAt,version:record?.envelope.version || 0,
+    templates:record?.payload.templates || [],defaultName:record?.payload.defaultName || '',
+    projectDefaults:record?.payload.projectDefaults||{}};
+}
+
+function reportTemplatesForProject(library,projectID) {
+  return {version:library.version,defaultName:library.defaultName,templates:library.templates,
+    projectDefault:Object.hasOwn(library.projectDefaults,projectID)?library.projectDefaults[projectID]:''};
+}
+
+async function handleReportBrandingSave(request,response) {
+  const context = await authenticatedReportBody(request,response);
+  if(!context)return;
+  const access=await reportProjectAccess(context,response,organizationPermissions.projectEdit);
+  if(!access)return;
+  const {userID,body} = context;
+  const current = await reportBrandingLibrary(userID);
+  const conflict = () => sendError(response,409,'Branding changed in another window. Reopen Report to load it.');
+  if (body.version !== current.version) return conflict();
+  let payload;
+  try {payload = await prepareTemplateLibrary(body,current);}
+  catch(error) {return sendError(response,400,error.message);}
+  const projectDefault=body.projectDefault??reportTemplatesForProject(current,access.projectID).projectDefault;
+  const names=new Set(payload.templates.map(t=>t.name));
+  if(projectDefault && !names.has(projectDefault))return sendError(response,400,'Choose an existing project template.');
+  const entries=Object.entries(current.projectDefaults).filter(([id,name])=>id!==access.projectID && names.has(name));
+  if(projectDefault)entries.push([access.projectID,projectDefault]);
+  payload.projectDefaults=Object.fromEntries(entries);
+  const envelope = artifactEnvelope({type:'reportBranding',id:current.id,owner:ownerScope(userID),
+    version:current.version+1,createdAt:current.createdAt,updatedAt:new Date().toISOString()});
+  try {await saveStoredFoundationArtifactCompareAndSwap(userID,{envelope,payload},current.version);}
+  catch(error) {if(error.status===409) return conflict(); throw error;}
+  sendJSON(response,200,reportTemplatesForProject({...payload,version:envelope.version},access.projectID));
+}
+
 async function handleReportOptions(request, response) {
   const context = await authenticatedReportBody(request, response);
   if (!context) return;
@@ -17776,6 +17816,7 @@ async function handleReportOptions(request, response) {
     templates: configuration.templates,
     defaultReportTemplateID: configuration.defaultReportTemplateID,
     branding: configuration.branding,
+    brandingLibrary: reportTemplatesForProject(await reportBrandingLibrary(context.userID),configuration.access.projectID),
     requiredDisclaimers: configuration.requiredDisclaimers,
     tags: configuration.tags
   });
@@ -17840,6 +17881,7 @@ async function handleReportDraftGet(request, response) {
     sendError(response, 404, "Report not found.");
     return;
   }
+  if(context.body.knownVersion===artifact.envelope.version) return sendJSON(response,200,{unchanged:true});
   sendJSON(response, 200, { draft: reportDraftForClient(artifact, [access.projectID]) });
 }
 
@@ -17847,7 +17889,7 @@ async function validateReportDraftSources(userID, projectID, draft) {
   const { sources } = await reportSourcesForProject(userID, projectID, { summaryOnly: true });
   const sourceKeys = new Set(sources.filter(source => !source.isRecovery && !source.unavailableReason).map((source) => `${source.kind}:${source.id}`));
   for (const block of draft.blocks) {
-    if (["heading", "paragraph", "list"].includes(block.kind)) continue;
+    if (["heading", "paragraph", "list","documentElement"].includes(block.kind)) continue;
     if (!sourceKeys.has(`${block.kind}:${block.sourceID}`)) {
       throw new Error(`Report source is unavailable: ${block.label}`);
     }
@@ -17877,13 +17919,28 @@ async function handleReportDraftSave(request, response) {
     sendError(response, 404, "Report not found.");
     return;
   }
+  let letterhead = existing?.payload.letterhead;
+  try {
+    for(const block of Array.isArray(context.body.blocks)?context.body.blocks:[]) {
+      if(block?.kind==='documentElement' && block.element==='image') {
+        const original=existing?.payload.blocks.find(item=>item.id===block.id && item.element==='image');
+        block.image=(await prepareLetterhead({logo:block.image},{logo:original?.image})).logo;
+      }
+    }
+    if (context.body.letterhead !== undefined) {
+      letterhead = context.body.letterhead === null ? null : await prepareLetterhead(context.body.letterhead,letterhead);
+    } else if (!existing) {
+      const library = reportTemplatesForProject(await reportBrandingLibrary(context.userID),access.projectID);
+      letterhead = library.templates.find(t=>t.name===(library.projectDefault || library.defaultName));
+    }
+  } catch(error) {return sendError(response,400,error.message);}
   const expectedVersion = Number(context.body.expectedVersion ?? 0);
   // A lost response must not create a second report or turn the same save into
   // a false conflict. Retries carry the same immutable body and creation ID.
   if (existing && existing.envelope.version === expectedVersion + 1) {
     try {
       const retried = normalizeReportDraftPayload({ title:context.body.title, reportDate:context.body.reportDate,
-        pageFormat:context.body.pageFormat ?? existing.payload.pageFormat,
+        letterhead, pageFormat:context.body.pageFormat ?? existing.payload.pageFormat,
         introduction:context.body.introduction, blocks:context.body.blocks,
         createdBy:existing.payload.createdBy, updatedBy:context.userID });
       if (JSON.stringify(retried) === JSON.stringify(existing.payload)) {
@@ -17908,7 +17965,7 @@ async function handleReportDraftSave(request, response) {
     const payload = normalizeReportDraftPayload({
       title: context.body.title,
       reportDate: context.body.reportDate,
-      pageFormat: context.body.pageFormat ?? existing?.payload?.pageFormat,
+      letterhead, pageFormat: context.body.pageFormat ?? existing?.payload?.pageFormat,
       introduction: context.body.introduction,
       blocks: context.body.blocks,
       createdBy: existing?.payload?.createdBy || context.userID,
@@ -18028,7 +18085,7 @@ async function handleReportDraftDelete(request, response) {
 }
 
 function reportManifestItemForDraftBlock(block, sourcesByKey) {
-  if (["heading", "paragraph", "list"].includes(block.kind)) return block;
+  if (["heading", "paragraph", "list","documentElement"].includes(block.kind)) return block;
   const source = sourcesByKey.get(`${block.kind}:${block.sourceID}`);
   if (!source) throw new Error(`Report source is unavailable: ${block.label}`);
   if (source.isRecovery) throw new Error("This Research attempt did not complete an answer and cannot be added to a Report.");
@@ -18262,7 +18319,8 @@ async function handleReportGenerate(request, response, {preview = false} = {}) {
       },
       draftID: draft.envelope.id,
       title: draft.payload.title,
-      reportDate: now,
+      reportDate: draft.payload.letterhead ? draft.payload.reportDate : now,
+      letterhead: draft.payload.letterhead,
       pageFormat: draft.payload.pageFormat || 'letter',
       author: {
         userID: context.userID,
@@ -18288,12 +18346,23 @@ async function handleReportGenerate(request, response, {preview = false} = {}) {
         codeEdition,
         codeContent,
         draftVersion: draft.envelope.version,
+        ...(!preview ? {editableSnapshot:{introduction:draft.payload.introduction,blocks:draft.payload.blocks}} : {}),
         firmControlsVersion: reportConfiguration.controls.version,
         selections: evidenceSnapshots,
         images: [...projectMaterialBySourceID].map(([url,image])=>({url,contentHash:image.contentHash}))
       },
       createdAt: now
     });
+    if (preview && context.body.format==='docx') {
+      if(emptyPreview) throw Error('Add content before exporting Word.');
+      const {renderReportDOCX}=await import('./report-docx.mjs');
+      const bytes=await renderReportDOCX(manifest,projectMaterialBySourceID,{cover:Boolean(reportConfiguration.organization)});
+      if(!bytes.length || bytes.length>maxReportFileBytes) throw Error('This Word document exceeds the file size limit.');
+      response.writeHead(200,{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'Cache-Control':'private, no-store','Content-Length':bytes.length,'Vary':'Authorization'});
+      response.end(bytes);
+      return;
+    }
     const generatedReportID = randomUUID();
     let editingLayout;
     const pdfBody = await renderReportPDFOnDemand(manifest, { projectMaterialBySourceID, emptyPreview, unversioned,
@@ -35959,6 +36028,7 @@ const handlers = {
   "notebook/assets/delete": handleNotebookAssetDelete,
   "reports/sources/list": handleReportSourceList,
   "reports/sources/preview": handleReportSourcePreview,
+  "reports/branding/save": handleReportBrandingSave,
   "reports/options": handleReportOptions,
   "reports/drafts/list": handleReportDraftList,
   "reports/drafts/get": handleReportDraftGet,

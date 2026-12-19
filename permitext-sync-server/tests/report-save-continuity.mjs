@@ -95,3 +95,23 @@ console.log('Report refresh status passed: successful clean recovery clears erro
  resolveRefresh({reports:[{id:'deleted-version'}]});
  assert.equal(await pending,false,'A refresh started before deletion cannot restore the deleted version afterward');
 }
+{
+  const original={id:'a',version:3,title:'Stable',blocks:[]};
+  const c=vm.createContext({showSavedVersions:false,refreshReportList(){},reportSourcesRefreshGeneration:0,structuredClone,
+    disposed:false,deletingReport:false,deletingVersionID:null,historyMutationGeneration:0,dirty:false,
+    projectID:'p',requestIdentity:'owner',drafts:[original],activeDraft:structuredClone(original),sources:[],
+    isCurrentAccountRequest:()=>true,panel:{querySelector:key=>key==='.report-writing-paper'?{}:null},
+    reportRequest:async()=>({drafts:[{...original,version:c.version}],sources:[]}),
+    refreshIncludedReportComments(){},clearStatus(){},version:3,
+    renderWorkspaceContent(){assert.fail('Refreshing an unchanged report must retain the writing selection');}});
+  vm.runInContext(refreshImplementation,c);
+  const mounted=c.activeDraft;
+  await c.refreshReportArtifacts();
+  assert.equal(c.activeDraft,mounted);
+  c.dirty=true;c.version=4;
+  await c.refreshReportArtifacts();
+  assert.equal(c.drafts[0].version,3,'Keep the common version until the pending change is merged.');
+  c.dirty=false;c.version=2;
+  await c.refreshReportArtifacts();
+  assert.equal(c.drafts[0].version,3,'A delayed response cannot roll back a save.');
+}

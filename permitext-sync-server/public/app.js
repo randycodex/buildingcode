@@ -1,3 +1,8 @@
+import {applyReportTemplate} from './report-templates.js';
+import {mergeReportEdits,mappedReportOffset,reviewReportChanges,canEditSharedReport} from './report-collaboration.js?v=2';
+import {openReportReview} from './report-review.js?v=1';
+import {chooseReportEvidence,editReportTable,reportElementLabels} from './report-elements.js?v=2';
+import {openReportBranding,readLogo} from './report-branding.js?v=2';
 import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=5";
 import { normalizeNoteResearch } from "./note-research.js?v=1";
 import {buildProjectWorkspaceURL, createProjectURLCatalog, mergeProjectURLNames, parseProjectWorkspaceURL, projectURLSlug} from './project-urls.js?v=1';
@@ -18,7 +23,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261217-divider-v2820";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261218-report-v2830";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -39,7 +44,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261217-divider-v2820";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261218-report-v2830";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -47,14 +52,14 @@ import { createReaderBlockWindow } from "./reader-block-window.js?v=11";
 import { createReaderSectionVisibility } from "./reader-section-visibility.js?v=4";
 import { renderReaderBlockBatches } from "./reader-render-batches.js?v=20261012-reader-batches-v1";
 import { withoutPersistentSearchQueries, writeSearchQuerySession, restoreSearchQuerySession, startSearchQuerySession } from "./search-query-session.js?v=20261012-search-session-v2";
-import { createReportOutline, createReportInsertion, reportInsertionIndex, moveReportBlock, reportDropIndex, scrollReportTarget, revealOutlineHandle, navigateReportOutline } from "./report-outline.js?v=20261115-outline-insert-v14";
+import { createReportOutline, createReportInsertion, reportInsertionIndex, moveReportBlock, reportDropIndex, scrollReportTarget, revealOutlineHandle, navigateReportOutline } from "./report-outline.js?v=20261115-outline-insert-v15";
 import { applyLetterDocumentLayout, applyDocumentLayout, reportPageFormats, reportSpacingBeforeOptions } from "./document-layout.js?v=20261202-report-spacing-v5";
 import { createReportPageLayout } from './report-page-layout.js?v=20261202-pdf-memory-v11';
-import { createReportPageEditor } from './report-page-editor.js?v=5';
+import { createReportPageEditor } from './report-page-editor.js?v=6';
 import { createReportAutosave } from "./report-autosave.js?v=1";
 import { createReportSwitch, createReportSourcePreviews, retainReportChildren } from "./report-presentation.js?v=1";
 import { createWorkspaceViewPresentation } from "./workspace-view-presentation.js?v=5";
-import { createReportUndo, reportContentBlocks } from "./report-undo.js?v=8";
+import { createReportUndo, reportContentBlocks } from "./report-undo.js?v=10";
 import { installScrollEdgeFades } from "./scroll-edge-fades.js?v=14";
 import { normalizeWorkflowView, normalizeWorkflowMembership, paneBelongsToView, linkPaneToView, createWorkflowScrollStore, capturePaneScrollPositions, referenceColumnsWidth, reportColumnsLayout, researchColumnsLayout, notebookColumnsLayout, notebookReferenceVisibility } from "./workflow-views.js?v=28";
 import { createReportScreen } from "./report-screen.js?v=20261107-floating-panels-v7";
@@ -113,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261217-divider-v2820";
+} from "./settings-copy.js?v=20261218-report-v2830";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -184,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261217-divider-v2820";
+} from "./offline-storage.js?v=20261218-report-v2830";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -392,7 +397,7 @@ const genericWorkboardIdentity = Object.freeze({
 });
 const internalSectionHistoryStateKey = "permitextInternalSectionNavigation";
 const workboardClientVersion = "20260801-workboard-control-align-v31";
-const notebookClientVersion = "20261212-note-links-v22";
+const notebookClientVersion = "20261218-report-writing-v24";
 const detachedWorkboardRoute = window.location.pathname === detachedWorkboardPath;
 let pendingProjectWorkspaceLink = projectWorkspaceLinkFromLocation();
 const legacyDetachedProjectParameter = new URLSearchParams(window.location.search).get("detachedWorkboard") || "";
@@ -2825,7 +2830,7 @@ function openMobileMoreSheet() {
     }),
     mobileMoreAction("Report", () => void openOrRevealProjectTool("report"), {
       current: Boolean(identity && projectHasOpenReportDraft(identity)),
-      disabled: !identity || !hasCapability("professional-exports") || identity.sharedOnly || projectToolTogglePending
+      disabled: !identity || !hasCapability("professional-exports") || !canEditSharedReport(identity) || projectToolTogglePending
     })
   );
   projectSection.append(projectLabel, projectList);
@@ -4178,7 +4183,7 @@ async function closeProjectReportDraft(project) {
 
 async function openProjectReportDraft(project, {resume = null} = {}) {
   const identity = projectIdentity(project);
-  if (!hasCapability("professional-exports") || identity.sharedOnly) return false;
+  if (!hasCapability("professional-exports") || !canEditSharedReport(identity)) return false;
   if (!projectDetailMatches(workspaceProject(), identity)) {
     if (!await activateProjectStudio(identity)) return false;
   }
@@ -6974,13 +6979,13 @@ function syncTopbarProjectToolStates() {
   ].forEach(([button, label, capability, isOpen]) => {
     if (!button) return;
     const opened = Boolean(identity && isOpen(identity));
-    const sharedReport = Boolean(label === "Report" && identity?.sharedOnly);
+    const sharedReport = Boolean(label === "Report" && !canEditSharedReport(identity));
     button.disabled = projectToolTogglePending || (!requiresProject && (!identity || !hasCapability(capability) || sharedReport));
     button.setAttribute("aria-pressed", String(label === "Report" ? reportScreen?.isOpen() === true : opened));
     button.title = requiresProject ? `Choose a workspace first to open ${label}`
       : !identity ? `Choose a Project to open ${label}`
       : !hasCapability(capability) ? `${label} requires Pro`
-      : sharedReport ? "Report editing is unavailable for shared-only Projects."
+      : sharedReport ? "Your project role cannot edit reports."
       : `${opened ? (label === "Notes" || label === "Report" ? "Show" : "Close") : "Open"} ${label} · ${identity.name}`;
   });
   syncNotebookNoteTabs();
@@ -6993,7 +6998,7 @@ async function openOrRevealProjectTool(tool) {
   const identity = projectIdentity(project);
   const notebook = tool === "notebook";
   if (!notebook && tool !== "report") return false;
-  if (!hasCapability(notebook ? "notebook" : "professional-exports") || (!notebook && identity.sharedOnly)) return false;
+  if (!hasCapability(notebook ? "notebook" : "professional-exports") || (!notebook && !canEditSharedReport(identity))) return false;
   const note = notebook && projectHasOpenNotebook(identity) ? selectedNotebookColumn(identity) : null;
   if (note) return revealWorkspacePane(notebookColumnPaneID(note));
   if (!notebook && projectHasOpenReportDraft(identity)) {
@@ -8389,7 +8394,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261217-divider-v2820");
+  return import("/web/account-verification-assets/account-verification.js?v=20261218-report-v2830");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -33132,7 +33137,7 @@ async function addProjectSourcesToReport(project, selectSources, { container = n
     if (workspaceID !== activeWorkspaceID) throw accountContextChangedError();
   };
   if (!hasCapability("professional-exports")) throw new Error("Pro is required to add to a Report.");
-  if (identity.sharedOnly) throw new Error("Shared Report editing is not available yet.");
+  if (!canEditSharedReport(identity)) throw new Error("This project role cannot edit reports.");
   const [draftPayload, sourcePayload] = await Promise.all([
     postResearch("/reports/drafts/list", { projectID }),
     postResearch("/reports/sources/list", { projectID })
@@ -33314,7 +33319,7 @@ async function renderProjectReportDraft(project, resume = null) {
   const requestWorkspaceID = activeWorkspaceID;
   const accountUserID = requestIdentity.userID;
   const reportRequest = (path, values) => { requireCurrentAccountRequest(requestIdentity); return postResearch(path, values); };
-  const requestDraftPDF = async (draft, editingLayout = false) => {
+  const requestDraftPDF = async (draft, editingLayout = false, format = "pdf") => {
     requireCurrentAccountRequest(requestIdentity);
     const account = activeAccount();
     if (!account || requestWorkspaceID !== activeWorkspaceID) throw accountContextChangedError();
@@ -33322,7 +33327,7 @@ async function renderProjectReportDraft(project, resume = null) {
       method: "POST",
       headers: {"Content-Type": "application/json", Authorization: `Bearer ${account.sessionToken}`},
       body: JSON.stringify({auth: {accountUserID: account.userID}, projectID, draftID: draft.id,
-        expectedVersion: draft.version, reportTemplateID: selectedReportTemplateID, editingLayout, unversioned: true})
+        expectedVersion: draft.version, reportTemplateID: selectedReportTemplateID, editingLayout, format, unversioned: true})
     });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
@@ -33360,7 +33365,7 @@ async function renderProjectReportDraft(project, resume = null) {
   const savedPDFsButton = document.createElement("button");
   savedPDFsButton.type = "button";
   savedPDFsButton.className = "report-saved-pdfs";
-  savedPDFsButton.textContent = "Saved PDFs";
+  savedPDFsButton.textContent = "Version history";
   savedPDFsButton.popoverTargetElement = savedPDFList;
   shell.append(header, status, savedPDFList);
   panel.append(shell);
@@ -33391,7 +33396,16 @@ async function renderProjectReportDraft(project, resume = null) {
     branding: { displayName: "Per Codes", accentColorHex: "#a65318" }
   };
   let selectedReportTemplateID = "permitext-standard";
-  let activeDraft = emptyProjectReportDraft(identity);
+  let brandingLibrary = {templates:[],defaultName:'',version:0};
+  const newReport = (existing=[]) => {
+    const draft = emptyProjectReportDraft(identity,existing);
+    const template = brandingLibrary.templates.find(t=>t.name===(brandingLibrary.projectDefault || brandingLibrary.defaultName));
+    if(template)applyReportTemplate(draft,template);
+    return draft;
+  };
+  let activeDraft = newReport();
+  let liveTimer, checkingRemote=false;
+  let writing=true, writer=null, writingZoom='fit';
   let pageEditor, pageFields = new Map(), reportPageSelection;
   let paintReportSpacing = () => {};
   let darkReportPages = false;
@@ -33458,6 +33472,11 @@ async function renderProjectReportDraft(project, resume = null) {
     body.classList.add('is-page-layout','is-page-editor');
     pageLayoutHost.classList.toggle('is-dark-pages',darkReportPages);
     for (const child of body.children) child.hidden = child.classList.contains('report-editing-model');
+    if(writing) {
+      pageLayout.setActive(false);
+      pageLayoutHost.hidden=true;
+      return;
+    }
     pageLayout.setActive(true); pageEditor.observe();
     if (reportPageSelection !== undefined && (reportPageSelection !== '__introduction' || activeDraft.introduction)) {
       pageEditor.select(reportPageSelection, {reveal: false});
@@ -33554,10 +33573,11 @@ async function renderProjectReportDraft(project, resume = null) {
     }
     const destinationDraft = activeDraft;
     const insertionCursor = reportInsertion.capture(destinationDraft, outlineController?.selectedBlockID?.());
+    const placeSource=writer?.captureSource(insertionCursor.afterID);
     sourceMutationDraft = destinationDraft;
     const selected = structuredClone(selectedSources);
     const mutate = async () => {
-      let inserted = [];
+      let inserted = [], resumeAt;
       const current = () => !disposed && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID === activeWorkspaceID;
       if (!current()) throw accountContextChangedError();
       if (activeDraft !== destinationDraft || deletingReport) throw new Error("The Report has changed. Choose its destination again.");
@@ -33573,10 +33593,12 @@ async function renderProjectReportDraft(project, resume = null) {
         await prepareReportNoteSources(projectID, selected, requestIdentity);
         if (!current() || activeDraft !== destinationDraft) throw accountContextChangedError();
         inserted = appendUniqueReportSources(activeDraft, selected, insertionCursor.afterID);
+        resumeAt=placeSource?.(inserted);
         reportInsertion.advance(activeDraft, insertionCursor, inserted);
       }
       setDirty();
       renderWorkspaceContent();
+      if(resumeAt && writer) writer.focus(resumeAt);
       if (inserted.length && reportInsertion.selected(activeDraft) === inserted.at(-1).id) outlineController?.reveal(inserted.at(-1));
       if (!await saveDraft()) throw new Error("The Report could not finish saving. Your change remains in the open Report; use Retry to save it.");
       if (!current() || activeDraft !== destinationDraft) throw accountContextChangedError();
@@ -33646,6 +33668,7 @@ async function renderProjectReportDraft(project, resume = null) {
       disposed = true;
       reportDeletionConfirmation?.abort();
       savedPDFPlacement?.abort();
+      clearInterval(liveTimer);
       pageEditor.dispose();
       pageLayout.dispose();
       reportUndo.clear();
@@ -33679,11 +33702,92 @@ async function renderProjectReportDraft(project, resume = null) {
   }
 
   const paintReportSaveState = () => {
+    const indicator=shell.querySelector('.report-save-indicator');
+    if(indicator) indicator.textContent=savePresentation.state==='error'?'Unsaved':dirty?'Saving…':activeDraft.id?'Saved':'New';
+    const review=shell.querySelector('.report-review-conflict');
+    if(review)review.hidden=savePresentation.error?.payload?.code!=='REPORT_DRAFT_VERSION_CONFLICT';
     const retry = shell.querySelector(".report-autosave-retry");
     if (retry) retry.hidden = savePresentation.state !== "error";
     const copy = shell.querySelector(".report-autosave-copy");
     if (copy) copy.hidden = savePresentation.error?.payload?.code !== "REPORT_DRAFT_VERSION_CONFLICT";
   };
+  const saveReportSnapshot = snapshot=>reportRequest('/reports/drafts/save',{
+    projectID,draftID:snapshot.id,clientDraftID:snapshot.clientDraftID,expectedVersion:snapshot.version||0,
+    title:snapshot.title,reportDate:snapshot.reportDate,pageFormat:snapshot.pageFormat,
+    letterhead:snapshot.letterhead??null,introduction:snapshot.introduction,blocks:reportContentBlocks(snapshot.blocks)
+  });
+  const replaceFromServer = (next,{manual=false}={})=>{
+    const focused=writer?.element.contains(document.activeElement);
+    const selection=writer?.editor.state.selection;
+    const endpoints=focused?[selection.$anchor,selection.$head].map(point=>({
+      id:point.parent.attrs.id,offset:point.parentOffset,
+      text:point.parent.textBetween(0,point.parent.content.size,'','\n')
+    })):[];
+    if(manual)reportUndo.clear();
+    else reportUndo.rebase(activeDraft,next,mergeReportEdits);
+    Object.assign(activeDraft,next,{letterhead:next.letterhead??null});
+    renderWorkspaceContent();
+    if(focused && writer) {
+      const positions=endpoints.map(point=>{
+        let mapped;
+        writer.editor.state.doc.forEach((node,pos)=>{
+          if(node.attrs.id!==point.id || !node.isTextblock)return;
+          const text=node.textBetween(0,node.content.size,'','\n');
+          mapped=pos+1+mappedReportOffset(point.text,text,point.offset);
+        });
+        return mapped;
+      });
+      if(positions.every(Number.isInteger))writer.editor.chain().focus()
+        .setTextSelection({from:Math.min(...positions),to:Math.max(...positions)}).run();
+    }
+  };
+  const reviewConflict=async()=>{
+    const owner=activeDraft;
+    const current=()=>!disposed && !deletingReport && !autosave.isSaving() &&
+      owner===activeDraft && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID===activeWorkspaceID;
+    if(!current() || !owner.id)return;
+    try {
+      const base=drafts.find(d=>d.id===owner.id && d.version===owner.version);
+      const {draft:remote}=await reportRequest('/reports/drafts/get',{projectID,draftID:owner.id});
+      if(!current())return;
+      const local=structuredClone(owner);
+      const apply=next=>{
+        if(!current() || JSON.stringify(local)!==JSON.stringify(owner)) {
+          if(current())showStatusError('Your draft changed. Review the latest changes before saving.');
+          return;
+        }
+        const index=drafts.findIndex(d=>d.id===owner.id);
+        if(index>=0)drafts[index]=structuredClone(remote);
+        autosave.reset();
+        replaceFromServer(next,{manual:true});
+        setDirty();
+        void saveDraft();
+      };
+      const independent=mergeReportEdits(base,local,remote);
+      if(independent){apply(independent);return;}
+      if(!reviewReportChanges({host:panel,base,local,remote,apply}))
+        showStatusError('These versions have conflicting changes to the document structure. Save as a new report to keep both versions.');
+    } catch(error){if(current())showStatusError(error.message);}
+  };
+  const pollReport = async()=>{
+    const draft=activeDraft;
+    const ready=()=>!disposed && !dirty && !generatingReport && !deletingReport && !autosave.isSaving() &&
+      !sourceMutationDraft && draft===activeDraft && draft.id && writer && !writer.editor.view.composing && panel.isConnected &&
+      panel.getClientRects().length && !document.hidden && !panel.querySelector('dialog[open]') &&
+      !document.activeElement?.matches('input,textarea,select') && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID===activeWorkspaceID;
+    if(checkingRemote || !ready())return;
+    checkingRemote=true;
+    try {
+      const {draft:next}=await reportRequest('/reports/drafts/get',{projectID,draftID:draft.id,knownVersion:draft.version});
+      if(ready() && next?.id===draft.id && next.version>draft.version) {
+        const index=drafts.findIndex(d=>d.id===draft.id);
+        if(index>=0)drafts[index]=structuredClone(next);
+        replaceFromServer(next);
+      }
+    } catch { /* Never discard local content on a failed refresh. */ }
+    finally {checkingRemote=false;}
+  };
+  const reconciled=new WeakMap();
   autosave = createReportAutosave({
     read: () => activeDraft,
     isCurrent: () => !disposed && !deletingReport && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID === activeWorkspaceID,
@@ -33698,15 +33802,22 @@ async function renderProjectReportDraft(project, resume = null) {
       }
     },
     write: async snapshot => {
-      const payload = await reportRequest("/reports/drafts/save", {
-        projectID, draftID: snapshot.id, clientDraftID: snapshot.clientDraftID, expectedVersion: snapshot.version || 0,
-        title: snapshot.title, reportDate: snapshot.reportDate,
-        pageFormat: snapshot.pageFormat,
-        introduction: snapshot.introduction, blocks: reportContentBlocks(snapshot.blocks)
-      });
-      return payload.draft;
+      try {return (await saveReportSnapshot(snapshot)).draft;}
+      catch(error) {
+        if(error.payload?.code!=='REPORT_DRAFT_VERSION_CONFLICT' || !snapshot.id || !writer || disposed)throw error;
+        const base=drafts.find(d=>d.id===snapshot.id && d.version===snapshot.version);
+        const remote=error.payload.draft || (await reportRequest('/reports/drafts/get',{projectID,draftID:snapshot.id})).draft;
+        const merged=mergeReportEdits(base,snapshot,remote);
+        if(!merged || disposed || activeDraft.id!==snapshot.id)throw error;
+        const saved=(await saveReportSnapshot(merged)).draft;
+        const current=mergeReportEdits(snapshot,activeDraft,{...merged,version:saved.version});
+        if(!current)throw error;
+        reconciled.set(saved,current);
+        return saved;
+      }
     },
     onSaved: saved => {
+      if(reconciled.has(saved))replaceFromServer(reconciled.get(saved));
       const index = drafts.findIndex(draft => draft.id === saved.id);
       if (index < 0) drafts.unshift(structuredClone(saved)); else drafts[index] = structuredClone(saved);
       // Retain the block objects referenced by text-field event handlers.
@@ -33721,7 +33832,8 @@ async function renderProjectReportDraft(project, resume = null) {
     onState: next => {
       savePresentation = next;
       dirty = autosave.isDirty();
-      if (next.state === "error") showStatusError(`${next.error?.message || "Report could not be saved."} ${next.recoverable ? "A recovery copy is saved on this device." : "Keep this tab open to retain your edits."} Use Retry to save.`);
+      if(next.error?.payload?.code==='REPORT_DRAFT_VERSION_CONFLICT')showStatusError('Another editor changed this report. Review changes to combine versions or save your edits as a new report.');
+      else if (next.state === "error") showStatusError(`${next.error?.message || "Report could not be saved."} ${next.recoverable ? "A recovery copy is saved on this device." : "Keep this tab open to retain your edits."} Use Retry to save.`);
       else clearStatus();
       paintReportSaveState();
       renderProjectUpdateBadge();
@@ -33743,12 +33855,15 @@ async function renderProjectReportDraft(project, resume = null) {
     const introductionFocused = document.activeElement?.getAttribute('aria-label') === 'Report introduction';
     const introductionPosition = introductionFocused ? document.activeElement.selectionStart : 0;
     const blockID = document.activeElement?.closest('.report-draft-block')?.dataset.blockId;
+    const selection = writer?.editor.state.selection.from;
     const restored = redo ? reportUndo.redo(activeDraft) : reportUndo.undo(activeDraft);
     if (!restored) return;
     Object.assign(activeDraft, restored);
     setDirty(); renderWorkspaceContent();
     const block = activeDraft.blocks.find(block=>block.id === blockID);
-    if (introductionFocused) {
+    if (writer && selection!=null) {
+      writer.editor.chain().focus().setTextSelection(Math.min(selection,writer.editor.state.doc.content.size)).run();
+    } else if (introductionFocused) {
       pageEditor.select('__introduction', {focus: true, reveal: false});
       const field = shell.querySelector('[aria-label="Report introduction"]');
       field.focus({preventScroll:true});
@@ -33877,6 +33992,25 @@ async function renderProjectReportDraft(project, resume = null) {
         });
         const actions = document.createElement("div");
         actions.append(open, copy);
+        if(report.editableCopy) {
+          const restore=document.createElement('button');restore.type='button';restore.textContent='Edit a copy';
+          restore.title='Open a new report from this version. Linked project sources will use their current content.';
+          restore.onclick=async()=>{
+            restore.disabled=true;
+            try {
+              const {manifest}=await reportRequest('/reports/manifests/get',{projectID,manifestID:report.id});
+              if(!current() || !manifest.sourceVersions?.editableSnapshot || manifest.project.id!==report.projectID)return;
+              const incoming={...newReport(drafts),...structuredClone(manifest.sourceVersions.editableSnapshot),
+                title:manifest.title.slice(0,270)+' (version '+report.reportVersion+' copy)',pageFormat:manifest.pageFormat,
+                letterhead:manifest.letterhead??null};
+              if(!await mountState.confirmDiscardIfNeeded() || !current())return;
+              savedPDFList.hidePopover();
+              activeDraft=incoming;recoveryEditorID=crypto.randomUUID();autosave.reset();renderWorkspaceContent();setDirty();
+            } catch(error) {if(current())status.textContent=error.message;}
+            finally {restore.disabled=false;}
+          };
+          actions.append(restore);
+        }
         row.append(heading, time, actions);
         savedPDFList.append(row);
       }
@@ -33942,11 +34076,12 @@ async function renderProjectReportDraft(project, resume = null) {
           if (isCurrent() && activeDraft === draft && savedPDFList.matches(":popover-open")) void refreshSavedPDFs();
           return;
         }
-        const response = await requestDraftPDF(draft);
+        const response = destination==="docx" ? await requestDraftPDF(draft,false,"docx") : await requestDraftPDF(draft);
+        if(destination==='docx' && !response.headers.get('content-type')?.includes('wordprocessingml')) throw Error('This server needs an update for Word export.');
         const pdf = await response.blob();
         if (!isCurrent() || activeDraft !== draft) return;
         const title = (draft.title || "Project Report").trim().replace(/[\\/:*?"<>|]/g, "-") || "Project Report";
-        downloadCodeMemoBlob(pdf, `${title}.pdf`);
+        downloadCodeMemoBlob(pdf, title+(destination==="docx"?".docx":".pdf"));
       } catch (error) {
         if (!isCurrent() || activeDraft !== draft) return;
         if (error.payload?.code === "REPORT_DRAFT_VERSION_CONFLICT" && !dirty) {
@@ -33999,7 +34134,7 @@ async function renderProjectReportDraft(project, resume = null) {
       if (disposed || !isCurrentAccountRequest(requestIdentity) || requestWorkspaceID !== activeWorkspaceID) return false;
       drafts = drafts.filter((draft) => draft.id !== draftID);
       void refreshProjectReportMembership(projectID, true);
-      activeDraft = drafts[0] ? structuredClone(drafts[0]) : emptyProjectReportDraft(identity);
+      activeDraft = drafts[0] ? structuredClone(drafts[0]) : newReport();
       dirty = false;
       recoveryEditorID = crypto.randomUUID();
       deletingReport = false;
@@ -34276,6 +34411,8 @@ async function renderProjectReportDraft(project, resume = null) {
           });
           row.append(provenance);
         }
+      } else if(block.kind==='documentElement') {
+        const title=document.createElement('span');title.textContent=block.label;row.append(title);
       } else {
         let source = sources.find((item) => item.kind === block.kind && item.id === block.sourceID);
         if (block.kind === "evidence" && source) {
@@ -34732,11 +34869,31 @@ async function renderProjectReportDraft(project, resume = null) {
     return true;
   }
 
-  function reorderDraftBlock(block, targetIndex, focusArea = null) {
-    if (!moveReportBlock(activeDraft.blocks, activeDraft.blocks.indexOf(block), targetIndex)) return;
+  function reorderDraftBlock(block, targetIndex, focusArea = null, keyboard = false) {
+    if (writing && focusArea==='outline') {
+      const blocks=activeDraft.blocks;
+      const headings=blocks.filter(item=>item.kind==='heading');
+      const from=headings.indexOf(block);
+      if(from<0 || from===targetIndex || !headings[targetIndex])return;
+      const level=item=>item.headingLevel||1;
+      const endOfSection=index=>{
+        let end=index+1;
+        while(end<headings.length && level(headings[end])>level(headings[index]))end++;
+        return end;
+      };
+      const end=endOfSection(from);
+      if(keyboard && targetIndex>from)targetIndex=end;
+      if(!headings[targetIndex] || (targetIndex>from && targetIndex<end))return;
+      const boundary=targetIndex<from?targetIndex:endOfSection(targetIndex);
+      const at=index=>index<headings.length?blocks.indexOf(headings[index]):blocks.length;
+      const start=at(from);
+      const section=blocks.splice(start,at(end)-start);
+      blocks.splice(at(boundary),0,...section);
+    } else if (!moveReportBlock(activeDraft.blocks, activeDraft.blocks.indexOf(block), targetIndex)) return;
     outlineNavigationGeneration += 1;
     const documentBody = shell.querySelector(".report-document");
     const scroll = documentBody.scrollTop;
+    if (writing) {setDirty();renderWorkspaceContent();writer?.focus(block.id);return;}
     const rows = [...documentBody.querySelectorAll(".report-draft-block")];
     const rowByBlock = new Map(rows.map(row => [row._reportBlock, row]));
     rows[0].parentElement.append(...activeDraft.blocks.map(item => rowByBlock.get(item)));
@@ -34772,8 +34929,10 @@ async function renderProjectReportDraft(project, resume = null) {
       return true;
     },
     async prepare(draftID) {
-      const incoming = draftID === "__new__" ? emptyProjectReportDraft(identity, drafts) :
-        structuredClone(drafts.find(draft => draft.id === draftID) || emptyProjectReportDraft(identity));
+      const template=draftID?.template;
+      const incoming = template ? emptyProjectReportDraft(identity,drafts) : draftID === "__new__" ? newReport(drafts) :
+        structuredClone(drafts.find(draft => draft.id === draftID) || newReport());
+      if(template)applyReportTemplate(incoming,template);
       const covered = reportEvidenceCoverage(incoming.blocks, sources);
       await Promise.all(incoming.blocks.filter(block => !covered.has(block.id)).map(block => {
         const source = sources.find(item => item.kind === block.kind && item.id === block.sourceID);
@@ -34802,6 +34961,8 @@ async function renderProjectReportDraft(project, resume = null) {
     pageLayout.invalidate();
     const draftKey = activeDraft.id || activeDraft.clientDraftID;
     const keepPosition = renderedDraftKey === draftKey;
+    const writingScroll=keepPosition ? writer?.element.parentElement?.scrollTop || 0 : 0;
+    writer=null;
     const pagesScroll=keepPosition?pageLayout.capturePosition():0;
     pageEditor.reset(); pageFields = new Map();
     reportPageSelection = reportInsertion.selected(activeDraft);
@@ -34863,7 +35024,7 @@ async function renderProjectReportDraft(project, resume = null) {
       const nextTitle = cancel ? previousTitle : titleEditor.value.trim() || previousTitle;
       if (!cancel && nextTitle !== activeDraft.title) {
         activeDraft.title = nextTitle;
-        pageTitleEditor.value = nextTitle;
+        pageTitleEditor.value = nextTitle;nameField.value=nextTitle;writer?.paginate();
         setDirty('title');
         refreshReportList();
       }
@@ -34896,14 +35057,14 @@ async function renderProjectReportDraft(project, resume = null) {
     const createNew = document.createElement('button'); createNew.type = 'button'; createNew.className = 'report-list-create';
     createNew.textContent = 'New report +'; createNew.setAttribute('aria-label','New report');
     createNew.addEventListener('click', () => {void reportSwitch.select('__new__');});
-    if (panel.dataset.reportsHidden === undefined) panel.dataset.reportsHidden = String(!reportSectionExpanded('Reports column',true));
+    if (panel.dataset.reportsHidden === undefined) panel.dataset.reportsHidden = String(!reportSectionExpanded('Reports column',!(globalThis.innerWidth<1160)));
     const reportOptions = document.createElement('div'); reportOptions.className = 'report-list-items';
     reportOptions.setAttribute('role','group'); reportOptions.setAttribute('aria-label','Available reports');
     reportOptions.addEventListener('scroll', () => {
       if (!reportOptions.inert) reportLibraryScroll.reports = reportOptions.scrollTop;
     }, {passive: true});
     const paintReportsToggle = () => {
-      const shown = panel.dataset.reportsHidden !== 'true';
+      const shown = panel.clientWidth>0 && panel.clientWidth<960 || panel.dataset.reportsHidden !== 'true';
       const reopening = shown && reportOptions.inert;
       reportsRail.classList.toggle('is-reports-collapsed',!shown);
       reportActions.inert = titleEditor.inert = reportOptions.inert = !shown;
@@ -34918,7 +35079,20 @@ async function renderProjectReportDraft(project, resume = null) {
     });
     reportsHeader.append(reportsTitle);
     reportActions.append(createNew,titleButton,deleteButton);
-    reportsRail.append(reportsHeader,reportActions,titleEditor,reportOptions);
+    reportsRail.append(reportsHeader,reportActions,titleEditor);
+    if(brandingLibrary.templates.length) {
+      const templates=document.createElement('select');
+      templates.setAttribute('aria-label','New report from template');
+      templates.append(new Option('New from template…',''));
+      for(const item of brandingLibrary.templates)templates.append(new Option(item.name,item.name));
+      templates.onchange=()=>{
+        const template=brandingLibrary.templates.find(item=>item.name===templates.value);
+        if(template)void reportSwitch.select({template});
+        templates.value='';
+      };
+      reportsRail.append(templates);
+    }
+    reportsRail.append(reportOptions);
     refreshReportList = () => {
       reportOptions.replaceChildren();
       const available = activeDraft.id ? drafts : [activeDraft,...drafts];
@@ -34994,9 +35168,51 @@ async function renderProjectReportDraft(project, resume = null) {
         const expanded = panel.dataset.libraryOpen !== "true";
         panel.dataset.libraryOpen = "true";
         transitionReportSidebars(expanded);
+        if(shell.clientWidth<960)panel._columnExpansion.reveal(library);
         panel.querySelector('.report-source-group-toggle')?.focus({preventScroll: true});
         return;
       }
+      if(writer && ['citation','comparison'].includes(kind)) {
+        const destination=writer;
+        const valid=()=>writer===destination && !disposed && isCurrentAccountRequest(requestIdentity) && activeWorkspaceID===requestWorkspaceID;
+        chooseReportEvidence(panel,sources,kind==='comparison',async selected=>{
+          if(kind==='citation') {
+            const source=selected[0];
+            if(!/^\d+$/.test(source.sectionID)) throw Error('This passage does not have a section link.');
+            return ()=>{if(valid())writer.editor.chain().focus().insertContent({type:'text',text:source.label,
+              marks:[{type:'link',attrs:{href:'https://per.codes/open/section/'+source.sectionID}}]}).run();};
+          }
+          const parts=await Promise.all(selected.map(source=>sourcePreviews.load({kind:'evidence',sourceID:source.id},source)));
+          const columns=parts.map(({preview})=>{
+            const value=preview.map(p=>p.text || p.rows?.map(row=>row.join(' · ')).join('\n') || p.caption || '').join('\n');
+            if(!value || value.length>2000 || preview.some(p=>p.kind==='image')) throw Error('Choose shorter text passages with up to 2,000 characters per side.');
+            return value;
+          });
+          return ()=>{if(valid())writer.insertElement({id:crypto.randomUUID(),kind:'documentElement',element:'table',
+            rows:[selected.map(source=>source.label),columns],label:'Table',sourceClassification:'user-authored'});};
+        });
+        return;
+      }
+      if(writer && Object.hasOwn(reportElementLabels,kind)) {
+        const destination=writer;
+        const insert=fields=>{
+          if(writer!==destination || disposed || !isCurrentAccountRequest(requestIdentity)) return;
+          writer.insertElement({kind:'documentElement',id:crypto.randomUUID(),element:kind,
+            label:reportElementLabels[kind],sourceClassification:'user-authored',...fields});
+        };
+        if(kind==='logo' && !activeDraft.letterhead?.logo) {brandingButton.click();return;}
+        if(kind==='table') editReportTable(panel,null,rows=>insert({rows}));
+        else if(kind==='image') {
+          const input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/svg+xml';
+          input.onchange=async()=>{
+            try {if(input.files[0])insert({image:await readLogo(input.files[0])});}
+            catch(error){showStatusError(error.message);}
+          };
+          input.click();
+        } else insert({});
+        return;
+      }
+      if(writer) {writer.insert(kind);return;}
       const block = {id:crypto.randomUUID(), kind:kind === "ordered" ? "list" : kind, sourceClassification:"user-authored"};
       if (block.kind === "list") {block.items = [""]; if (kind === "ordered") block.listStyle = "ordered";}
       else block.text = kind === "heading" ? "Report section" : "";
@@ -35061,7 +35277,7 @@ async function renderProjectReportDraft(project, resume = null) {
         if (points) block.spaceBeforePoints = points;
         else delete block.spaceBeforePoints;
         setDirty();
-        paintReportSpacing();
+        paintReportSpacing();writer?.paginate();
       });
       spacingMenu.append(option);
       return option;
@@ -35104,7 +35320,7 @@ async function renderProjectReportDraft(project, resume = null) {
     }
     const printContent = document.createElement("div");
     printContent.className = "report-print-content";
-    renderBlockEditor(printContent);
+    if (!writing) renderBlockEditor(printContent);
     for(const row of printContent.querySelectorAll('.report-draft-block')) {
       const block=row._reportBlock, element=row.querySelector(':scope > .report-rich-editor, :scope > .report-note-editor');
       if(element) pageFields.set(block.id,{element,size:block.kind==='heading'?({1:17,2:14,3:12}[block.headingLevel || 1]):10});
@@ -35132,6 +35348,10 @@ async function renderProjectReportDraft(project, resume = null) {
     save.addEventListener("click", async () => {
       if (await saveDraft()) pageLayout.invalidate();
     });
+    const conflictReview=document.createElement('button');
+    conflictReview.type='button';conflictReview.textContent='Review changes';conflictReview.className='report-review-conflict';
+    conflictReview.hidden=savePresentation.error?.payload?.code!=='REPORT_DRAFT_VERSION_CONFLICT';
+    conflictReview.onclick=()=>void reviewConflict();
     const saveCopy = document.createElement("button");
     saveCopy.type = "button"; saveCopy.className = "report-autosave-copy";
     saveCopy.textContent = "Save as new Report";
@@ -35191,6 +35411,106 @@ async function renderProjectReportDraft(project, resume = null) {
     paperControl.append(paperSize);
     reportFormatting.element.insertBefore(paperControl, reportFormatting.element.querySelector('[aria-label="Text style"]'));
     enhanceSelect(paperSize);
+    const brandingButton = document.createElement('button');
+    brandingButton.type='button';
+    brandingButton.textContent='Page setup';
+    brandingButton.title='Branding and page setup';
+    brandingButton.addEventListener('click',()=>{
+      const target=activeDraft;
+      openReportBranding({host:panel,current:target.letterhead,library:brandingLibrary,pageFormat:target.pageFormat,
+        headings:target.blocks.filter(b=>b.kind==='heading' && !b.paragraphStyle && b.text?.trim()).map(b=>b.text),
+        save:async changes=>{
+          const saved=await reportRequest('/reports/branding/save',{projectID,...changes});
+          requireCurrentAccountRequest(requestIdentity);
+          brandingLibrary=saved;
+          return saved;
+        },
+        apply:value=>{
+          if (disposed || target!==activeDraft || !isCurrentAccountRequest(requestIdentity)) return;
+          if(!value?.logo && activeDraft.blocks.some(block=>block.element==='logo')) {
+            showStatusError('Remove the logo in the report body before clearing the company logo.');return;
+          }
+          applyReportTemplate(activeDraft,value);
+          setDirty();
+          renderWorkspaceContent();
+        }
+      });
+    });
+    const modeButton=document.createElement('button');
+    modeButton.type='button';
+    modeButton.textContent=writing?'Pages':'Write';
+    modeButton.title=writing?'Check print layout and edit linked sources':'Write continuously';
+    const switchView=id=>{
+      if(id) reportInsertion.select(activeDraft,id);
+      writing=!writing;
+      renderWorkspaceContent();
+      if(writer) writer.focus(id || reportInsertion.selected(activeDraft));
+    };
+    modeButton.onclick=()=>switchView();
+    reportFormatting.element.insertBefore(brandingButton,paperControl);
+    reportFormatting.element.prepend(modeButton);
+    const word=document.createElement('button');word.type='button';word.textContent='Export Word';
+    word.title='Download editable Word document (.docx)';
+    word.onclick=()=>void generateReport('docx');
+    const titleBar=document.createElement('div');titleBar.className='report-writing-titlebar';
+    const focusMode=document.createElement('button');
+    focusMode.type='button';focusMode.textContent='Focus';focusMode.title='Full-screen writing';
+    focusMode.onclick=async()=>{
+      try {
+        if(document.fullscreenElement===panel)await document.exitFullscreen();
+        else await panel.requestFullscreen();
+      } catch {showStatusError('Full-screen mode is unavailable in this browser.');}
+    };
+    const nameField=document.createElement('input');nameField.className='report-writing-name';
+    nameField.maxLength=300;nameField.value=activeDraft.title;nameField.setAttribute('aria-label','Document name');
+    nameField.onchange=()=>{
+      const name=nameField.value.trim();
+      if(name && name!==activeDraft.title) {
+        activeDraft.title=name;pageTitleEditor.value=name;setDirty('title');refreshReportList();writer?.paginate();
+      }
+      nameField.value=activeDraft.title;
+    };
+    nameField.onkeydown=e=>{
+      if(e.key==='Escape') nameField.value=activeDraft.title;
+      if(['Enter','Escape'].includes(e.key)) {e.preventDefault();nameField.blur();}
+      e.stopPropagation();
+    };
+    const savedLabel=document.createElement('span');savedLabel.className='report-save-indicator';
+    titleBar.append(nameField,savedLabel);
+    if(brandingLibrary.available!==false)titleBar.append(modeButton,brandingButton,word);
+    else {
+      modeButton.remove();brandingButton.remove();
+      const message=document.createElement('small');
+      message.textContent='Update the server to enable Write and Branding.';
+      titleBar.append(message);
+    }
+    if(document.fullscreenEnabled)titleBar.append(focusMode);
+    if(writing) {
+      const review=document.createElement('button');review.type='button';review.textContent='Review';
+      review.onclick=()=>{
+        const draft=activeDraft;
+        openReportReview({host:panel,editor:writer.editor,draft,save:saveDraft,
+          current:()=>activeDraft===draft && !disposed && isCurrentAccountRequest(requestIdentity) && requestWorkspaceID===activeWorkspaceID,
+          allowed:permission=>projectCollaborationAccess(identity,permission),
+          request:(type,body)=>reportRequest('/projects/collaboration/'+type+'/save',{projectID,...body}),
+          load:async()=>{
+            const {foundation,error}=await loadProjectCoordinationFoundation(identity);
+            if(error)throw Error(error);
+            const replies=coordinationCommentsByThread(foundation);
+            return projectCollaborationArtifacts(foundation,'reviewThread')
+              .filter(t=>t.targetKind==='reportDraft' && t.targetID===draft.id)
+              .map(t=>({...t,replies:replies.get(t.id)||[]}));
+          }
+        });
+      };
+      iconAction(review,'Review','M4 4h16v13H9l-5 4zM8 9h8m-8 4h5');
+      titleBar.append(review);
+    }
+    editorControls.prepend(titleBar);
+    if(writing) {
+      reportFormatting.element.append(spacingButton,spacingMenu);
+      addControls.hidden=true;
+    }
     const pageTheme=document.createElement('button');pageTheme.type='button';pageTheme.className='report-page-theme-toggle';
     const paintPageTheme=()=>{
       pageTheme.replaceChildren();prependWorkspaceButtonIcon(pageTheme,darkReportPages?'sun':'moon');
@@ -35202,6 +35522,7 @@ async function renderProjectReportDraft(project, resume = null) {
     pageTheme.addEventListener('mousedown',event=>event.preventDefault());
     pageTheme.addEventListener('click',()=>{
       darkReportPages=!darkReportPages;paintPageTheme();
+      writer?.element.classList.toggle('is-dark-pages',darkReportPages);
       pageLayoutHost.classList.toggle('is-dark-pages',darkReportPages);
       try {localStorage.setItem('permitext:report:dark-pages',String(darkReportPages));} catch {}
     });
@@ -35217,14 +35538,16 @@ async function renderProjectReportDraft(project, resume = null) {
     const pageToolbar=document.createElement('div'); pageToolbar.className='report-paged-toolbar';
     pageToolbar.append(editorControls,pageEditor.inspector,tableNotice);
     documentBody.replaceChildren(editingModel,pageToolbar,pageLayoutHost);
-    outlineController = createReportOutline({
-      blocks: activeDraft.blocks, introduction: metadata,
+    const outlineBlocks=()=>writing?activeDraft.blocks.filter(block=>block.kind==='heading'):activeDraft.blocks;
+    const buildOutline = () => createReportOutline({
+      blocks: outlineBlocks(), introduction: metadata,
       selectedBlockID: reportInsertion.selected(activeDraft),
       onSelect: blockID => {
         reportInsertion.select(activeDraft, blockID);
         paintReportSpacing();
       },
-      targets: [...blocksBody.querySelectorAll(".report-draft-block")], documentBody,
+      targets: writing ? outlineBlocks().map(block=>({dataset:{blockId:block.id}})) :
+        [...blocksBody.querySelectorAll(".report-draft-block")], documentBody,
       dragIcon: paneDragHandleSVG(), removeIcon: trashIconSVG(), sectionExpansion: outlineSectionExpansion,
       describe: block => {
         const source = sources.find(item => item.kind === block.kind && item.id === block.sourceID);
@@ -35236,12 +35559,103 @@ async function renderProjectReportDraft(project, resume = null) {
         return { title: block.kind === 'calculation' && source ? source.label : reportBlockTitle(block), detail: ({ heading: "Heading", paragraph: block.derivedFrom?.kind === "notebookCard" ? "Notebook note" : "Paragraph", list: "List", notebookCard: "Notebook note", calculation: "Calculation", researchAnswer: "Assistant answer", projectFacts: block.sourceID?.endsWith(":context") ? "Project Context" : "Project facts" })[block.kind] || "Source" };
       },
       onNavigate: target => {
+        if(!writing && shell.clientWidth<960)panel._columnExpansion.reveal(documentBody);
+        if(writer) {writer.focus(target===metadata?'__introduction':target.dataset.blockId);return;}
         pageEditor.select(target===metadata?'__introduction':target.dataset.blockId,{focus:true});
       },
       onMove: reorderDraftBlock,
       onRemove: block => removeDraftBlock(block, 'outline')
     });
+    outlineController=buildOutline();
     const outline = outlineController.element;
+    if(writing) {
+      const scroller=document.createElement('div');scroller.className='report-writing';
+      const count=document.createElement('span');count.className='report-word-count';
+      const countWords=()=>{
+        const words=writer.editor.getText().trim().match(/\S+/gu)?.length || 0;
+        count.textContent=words.toLocaleString()+(words===1?' word':' words');
+      };
+      writer=reportFormatting.mountDocument({draft:activeDraft,projectName:identity.name,
+        describe:id=>reportBlockTitle(activeDraft.blocks.find(b=>b.id===id)||{}),
+        openEvidence:block=>{
+          const source=sources.find(s=>s.kind==='evidence' && s.id===block.sourceID);
+          if(source)void openSourceInReader({...source,blockID:source.selectionBlockID},paneID,{projectID});
+          else showStatusError('This saved passage is unavailable.');
+        },
+        loadSource:async block=>{
+          const source=sources.find(s=>s.kind===block.kind && s.id===block.sourceID);
+          if(!source) throw Error('Source unavailable');
+          const result=await sourcePreviews.load(block,source);
+          return result.preview||[];
+        },
+        inspect:id=>{
+          const block=activeDraft.blocks.find(b=>b.id===id);
+          if(block?.element==='table') {
+            editReportTable(panel,block,rows=>{
+              if(!activeDraft.blocks.includes(block)) return;
+              block.rows=rows;setDirty();renderWorkspaceContent();
+            });
+          } else switchView(id);
+        },
+        onSelect:id=>{if(id) reportInsertion.select(activeDraft,id==='__introduction'?null:id);paintReportSpacing();},
+        onEdit:(structure,group)=>{
+          if(structure) {
+            const header=outline.querySelector('header'),scroll=outline.scrollTop;
+            outlineController.dispose();
+            outlineController=buildOutline();
+            const updated=outlineController.element;
+            updated.querySelector('h2').remove();
+            outline.replaceChildren(header,...updated.childNodes);
+            outline.scrollTop=scroll;
+          } else outlineController.refreshLabels();
+          countWords();setDirty(group);
+        }
+      });
+      writer.element.addEventListener('dblclick',event=>{
+        const edge=event.target.closest('.report-writing-edge');
+        if(!edge)return;
+        brandingButton.click();
+        const field=edge.style.borderBottom?'company':'footer';
+        panel.querySelector(`dialog.report-branding [name="${field}"]`)?.focus();
+      });
+      writer.element.classList.toggle('is-dark-pages',darkReportPages);
+      const brand=activeDraft.letterhead;
+      if(brand) {
+        const faces={sans:'"Permitext Document",sans-serif',serif:'"Times New Roman",serif',mono:'Courier,monospace'};
+        writer.element.style.setProperty('--writing-body-font',faces[brand.bodyFont] || faces.sans);
+        writer.element.style.setProperty('--writing-heading-font',faces[brand.headingFont] || faces.sans);
+        writer.element.style.setProperty('--writing-size',(brand.bodySize||10)+'pt');
+        writer.element.style.setProperty('--writing-scale',String(brand.headingScale||1));
+        if(brand.coloredHeadings)writer.element.style.setProperty('--writing-heading-color',brand.accent);
+      }
+      writer.element.style.setProperty('--writing-margin',((activeDraft.letterhead?.margin || 54)*4/3)+'px');
+      const zoom=document.createElement('select');
+      zoom.className='report-writing-zoom';
+      zoom.setAttribute('aria-label','Document zoom');
+      zoom.append(new Option('Fit width','fit'),...[50,75,90,100,110,125,150,200].map(n=>new Option(n+'%',n)));
+      zoom.value=writingZoom;
+      const resizePaper=()=>{
+        const format=reportPageFormats[activeDraft.pageFormat || 'letter'];
+        const landscape=activeDraft.letterhead?.orientation==='landscape';
+        const width=(landscape?format.height:format.width)*4/3,height=(landscape?format.width:format.height)*4/3;
+        writer.element.style.setProperty('--document-page-width',width+'px');
+        writer.element.style.setProperty('--document-page-height',height+'px');
+        // Always typeset at physical paper width. Fit width scales the paper
+        // without changing wrap points when another workspace rail opens.
+        writer.element.style.width=width+'px';
+        writer.element.dataset.zoom=writingZoom;
+        if(writingZoom!=='fit')writer.element.style.zoom=String(Number(writingZoom)/100);
+        writer.paginate();
+      };
+      zoom.onchange=()=>{writingZoom=zoom.value;resizePaper();};
+      paperSize.addEventListener('change',resizePaper);
+      resizePaper();
+      reportFormatting.element.insertBefore(zoom,paperControl);
+      scroller.append(writer.element);
+      documentBody.append(scroller);
+      reportFormatting.element.append(count);
+      countWords();
+    }
     const library = document.createElement("aside");
     library.className = "report-library";
     library.setAttribute("aria-label", "Report sources");
@@ -35249,6 +35663,7 @@ async function renderProjectReportDraft(project, resume = null) {
     const sourcesHeader = document.createElement("header");
     sourcesHeader.className = "report-library-header report-rail-header";
     const sourcesTitle = document.createElement("h2");
+    panel.dataset.libraryOpen ??= "true";
     const sourcesToggle = createReportRailTitle(sourcesTitle, "Sources");
     sourcesHeader.append(sourcesTitle);
     const outlineHeader = document.createElement('header');
@@ -35294,11 +35709,11 @@ async function renderProjectReportDraft(project, resume = null) {
       transitionReportSidebars(expanded);
     });
     if (panel.dataset.outlineHidden === undefined) {
-      panel.dataset.outlineHidden = String(!reportSectionExpanded("Outline column", !initialReportOutlineHidden(activeDraft.blocks)));
+      panel.dataset.outlineHidden = String(!reportSectionExpanded("Outline column", writing || (!(globalThis.innerWidth<1160) && !initialReportOutlineHidden(activeDraft.blocks))));
     }
     const outlineToggle = createReportRailTitle(outlineLabel);
     const paintOutlineToggle = () => {
-      const expanded = panel.dataset.outlineHidden !== "true";
+      const expanded = panel.clientWidth>0 && panel.clientWidth<960 || panel.dataset.outlineHidden !== "true";
       outlineToggle.setAttribute('aria-expanded', String(expanded));
       outline.querySelectorAll(':scope > :is(.report-outline-introduction, .report-outline-contents)')
         .forEach(body => { body.inert = !expanded; });
@@ -35317,7 +35732,7 @@ async function renderProjectReportDraft(project, resume = null) {
     versionsToggle.hidden = !showSavedVersions || history.length === 0;
     versionsToggle.title = "Compare saved PDF versions beside the current Report";
     versionsToggle.addEventListener("click", () => comparison.toggle());
-    retainReportChildren(primaryActions, save, saveCopy, coordinate, ...(showSavedVersions ? [versionsToggle] : []),
+    retainReportChildren(primaryActions, save, conflictReview, saveCopy, coordinate, ...(showSavedVersions ? [versionsToggle] : []),
       pageTheme, generate, savePDF, savedPDFsButton, closeReport);
     paintExportState();
     const columns = oldColumns || document.createElement("div");
@@ -35327,13 +35742,17 @@ async function renderProjectReportDraft(project, resume = null) {
     async function transitionReportSidebars(expanded, options) {
       const generation = ++workspaceColumnNavigationGeneration;
       const column = sharedReportColumn();
-      if (column && track._researchColumnLayout) capturePaneResizeWidths({manual:false});
+      if (!writing && column && track._researchColumnLayout) capturePaneResizeWidths({manual:false});
       columns.classList.add('is-sidebar-toggling');
       clearTimeout(sidebarRailTimer);
       sidebarRailTimer = setTimeout(() => {
         columns.classList.remove('is-sidebar-toggling');
         panel._updateReportColumns?.();
       }, workspaceColumnMotion.duration + 40);
+      if(writing) {
+        panel._updateReportColumns?.();
+        return;
+      }
       syncReferenceReaderLayout();
       if (!expanded || !expandableReportRails()) return;
       await waitForWorkspaceSidebarResize();
@@ -35348,19 +35767,79 @@ async function renderProjectReportDraft(project, resume = null) {
     documents.tabIndex = 0;
     retainReportChildren(documents, outline, documentBody, reportsRail, comparison.divider, comparison.preview);
     retainReportChildren(columns, library, documents, versionsControls.divider, comparison.versions);
+    function openReportMenu(menu,anchor) {
+      const box=anchor.getBoundingClientRect();
+      menu.showPopover();
+      const bounds=floatingWorkspacePanelBounds(box,menu.offsetWidth,innerWidth,innerHeight,6);
+      menu.style.left=bounds.left+'px';
+      menu.style.top=bounds.top+'px';
+      menu.style.maxHeight=bounds.maxHeight+'px';
+    }
+    function menuButton(label,menu) {
+      const trigger=document.createElement('button');
+      trigger.type='button';
+      trigger.textContent=label+' ▾';
+      trigger.setAttribute('aria-label',label);
+      trigger.setAttribute('aria-expanded','false');
+      menu.popover='auto';
+      menu.classList.add('report-popup');
+      menu.addEventListener('toggle',event=>trigger.setAttribute('aria-expanded',String(event.newState==='open')));
+      trigger.popoverTargetElement=menu;
+      trigger.onclick=event=>{
+        event.preventDefault();
+        if(menu.matches(':popover-open'))menu.hidePopover();
+        else openReportMenu(menu,trigger);
+      };
+      return trigger;
+    }
+    function iconAction(button,label,path) {
+      button.title=label;
+      button.setAttribute('aria-label',label);
+      button.innerHTML=`<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
+    }
+    columns.classList.toggle('report-simple',writing);
+    if(writing) {
+      const exports=document.createElement('div');
+      exports.className='report-downloads';
+      const download=menuButton('Export',exports);
+      exports.append(generate,word,savePDF);
+      exports.onclick=event=>{if(event.target.closest('button'))exports.hidePopover();};
+      primaryActions.insertBefore(download,closeReport);
+      primaryActions.append(exports);
+      iconAction(modeButton,'Print preview','M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1');
+      iconAction(focusMode,'Full-screen writing','M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6');
+
+      paperControl.hidden=true;
+    }
     panel._updateReportColumns = () => {
       if (!shell.clientWidth || disposed || !isCurrentAccountRequest(requestIdentity) || requestWorkspaceID !== activeWorkspaceID) return;
       versionsToggle.hidden = !showSavedVersions || history.length === 0;
       const comparing = showSavedVersions && panel.dataset.comparisonOpen === "true";
       const previewing = comparing && Boolean(comparison.selectedID);
-      const sourcesOpen = panel.dataset.libraryOpen === 'true';
-      const outlineCollapsed = panel.dataset.outlineHidden === 'true';
+      const sourcesOpen = shell.clientWidth<960 || panel.dataset.libraryOpen === 'true';
+      const outlineCollapsed = shell.clientWidth>=960 && panel.dataset.outlineHidden === 'true';
       const collapsedVersions = panel.dataset.versionsCollapsed === "true";
       const outerColumn = sharedReportColumn();
       const expandableRails = Boolean(expandableReportRails());
       const setRailTarget = (name, open) => {
         if (outerColumn) track.style.setProperty(`--report-${name}-target`, open ? 'var(--report-sidebar-extra-width)' : '0px');
       };
+      if(writing) {
+        for(const rail of ['sources','outline','list'])setRailTarget(rail,false);
+        comparison.preview.hidden=comparison.divider.hidden=true;
+        comparison.versions.hidden=versionsControls.divider.hidden=true;
+        paintSourcesToggle(sourcesOpen);
+        outline.classList.toggle('is-outline-collapsed',outlineCollapsed);
+        paintOutlineToggle();
+        documents.style.setProperty('--report-outline-size',outlineCollapsed?'72px':'min(282px,25%)');
+        paintReportsToggle();
+        const reportsOpen=reportsToggle.getAttribute('aria-expanded')==='true';
+        columns.style.gridTemplateColumns=sourcesOpen?'282px minmax(0,1fr)':'72px minmax(0,1fr)';
+        documents.style.setProperty('--report-list-size',reportsOpen?'282px':'72px');
+        documents.style.gridTemplateColumns='';
+        if(outerColumn===reportScreen?.element)reportScreen?.updateResizeControls();
+        return;
+      }
       setRailTarget('sources', sourcesOpen);
       setRailTarget('outline', !outlineCollapsed);
       setRailTarget('list', panel.dataset.reportsHidden !== 'true');
@@ -35421,6 +35900,7 @@ async function renderProjectReportDraft(project, resume = null) {
       label: node => node === library ? 'Sources' : node === outline ? 'Outline' : node === reportsRail ? 'Reports' : node === documentBody ? 'Report' : node === comparison.preview ? 'PDF' : 'Versions',
       key: node => node.className.split(' ')[0], minimumWidth: () => 300
     });
+    panel._columnExpansion.reveal(documentBody);
     documents.scrollLeft = keepPosition ? columnsScroll : 0;
     sourcePicker.scrollTop = reportLibraryScroll.sources;
     reportOptions.scrollTop = reportLibraryScroll.reports;
@@ -35439,12 +35919,13 @@ async function renderProjectReportDraft(project, resume = null) {
         navigate: () => { documentBody.scrollTop = documentScroll; }});
     }
     if (!oldDocument) {
-      documentBody.addEventListener("input", () => outlineController?.refreshLabels());
+      documentBody.addEventListener("input", () => {if(!writing) outlineController?.refreshLabels();});
       documentBody.addEventListener("wheel", () => { outlineNavigationGeneration += 1; }, {passive:true});
       documentBody.addEventListener("pointerdown", () => { outlineNavigationGeneration += 1; });
     }
     paintReportSaveState();
     applyReportDocumentMode();
+    if(writer) writer.element.parentElement.scrollTop=writingScroll;
     if (panel.isConnected) syncReferenceReaderLayout();
   }
 
@@ -35475,14 +35956,21 @@ async function renderProjectReportDraft(project, resume = null) {
       showSavedVersions ? reportRequest("/reports/history/list", { projectID }) : {}
     ]);
     if (options.shouldApply && !options.shouldApply() || disposed || deletingVersionID || historyGeneration !== historyMutationGeneration || !isCurrentAccountRequest(requestIdentity)) return false;
+    const prior=drafts.find(d=>d.id===activeDraft.id);
     drafts = draftPayload.drafts || [];
+    const index=drafts.findIndex(d=>d.id===activeDraft.id);
+    // A refresh that overlaps typing must not replace the common version
+    // needed to merge a later save, or roll a just-saved draft backwards.
+    if(prior && index>=0 && (dirty || prior.version>drafts[index].version))drafts[index]=prior;
+    const sameVersion=index>=0 && activeDraft.version>0 && drafts[index].version===activeDraft.version;
+    const retainWriter=!options.draftID && (sameVersion || !activeDraft.id) && panel.querySelector('.report-writing-paper');
     refreshReportList();
     if (sourcesGeneration === reportSourcesRefreshGeneration) {
       sources = sourcePayload.sources || [];
       sourceWarnings = sourcePayload.warnings || [];
     }
     history = historyPayload.reports || [];
-    if (dirty) {
+    if (dirty || retainWriter) {
       refreshIncludedReportComments();
       const sourcePalette = panel.querySelector(".report-source-palette");
       if (sourcePalette) {
@@ -35500,9 +35988,14 @@ async function renderProjectReportDraft(project, resume = null) {
       return true;
     }
     const nextActiveDraft = drafts.find((draft) => draft.id === (options.draftID || activeDraft.id)) || drafts[0];
+    if(nextActiveDraft?.id===activeDraft.id && nextActiveDraft?.version>activeDraft.version && panel.querySelector('.report-writing-paper')) {
+      replaceFromServer(structuredClone(nextActiveDraft));
+      clearStatus();
+      return true;
+    }
     activeDraft = nextActiveDraft
       ? structuredClone(nextActiveDraft)
-      : emptyProjectReportDraft(identity);
+      : newReport();
     clearStatus();
     renderWorkspaceContent();
     return true;
@@ -35521,7 +36014,7 @@ async function renderProjectReportDraft(project, resume = null) {
     if (disposed || !isCurrentAccountRequest(requestIdentity)) return panel;
     reportFormattingModule = editorModule;
     drafts = draftPayload.drafts || [];
-    const contentIdentity = draft => JSON.stringify([draft.title, draft.reportDate, draft.pageFormat || 'letter', draft.introduction, draft.blocks]);
+    const contentIdentity = draft => JSON.stringify([draft.title, draft.reportDate, draft.pageFormat || 'letter', draft.letterhead ?? null, draft.introduction, draft.blocks]);
     recoveredDrafts = [];
     for (const recovery of recoveries) {
       const serverDraft = drafts.find(draft => draft.id === (recovery.draft.id || recovery.draft.clientDraftID));
@@ -35533,6 +36026,9 @@ async function renderProjectReportDraft(project, resume = null) {
     sourceWarnings = sourcePayload.warnings || [];
     history = historyPayload.reports || [];
     reportOptions = optionsPayload;
+    if(!optionsPayload.brandingLibrary) writing=false;
+    if(optionsPayload.organization)liveTimer=setInterval(pollReport,5000);
+    brandingLibrary = optionsPayload.brandingLibrary || {...brandingLibrary,available:false};
     selectedReportTemplateID = optionsPayload.defaultReportTemplateID ||
       optionsPayload.templates?.[0]?.id ||
       "permitext-standard";
@@ -35546,7 +36042,7 @@ async function renderProjectReportDraft(project, resume = null) {
       });
     }
     pendingReportDraftByProject.delete(projectID);
-    activeDraft = requestedDraft ? structuredClone(requestedDraft) : emptyProjectReportDraft(identity);
+    activeDraft = requestedDraft ? structuredClone(requestedDraft) : newReport();
     status.textContent = "";
     renderWorkspaceContent();
   } catch (error) {

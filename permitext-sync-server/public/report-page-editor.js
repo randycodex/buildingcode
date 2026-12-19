@@ -35,7 +35,7 @@ export function createReportPageEditor({host, isCurrent, describe, field, action
       const last = layout.regions.filter(item=>item.page >= firstBodyPage.page && item.id!=='__empty' &&
         (previous===undefined || item.id===previous || item.id.startsWith(`${previous}-`))).at(-1);
       const page = last ? layout.pages[last.page-1] : firstBodyPage;
-      region = {id,page:page.page,x:page.margin,y:Math.min(page.height-page.margin-24,last ? last.y+last.height+12 : page.margin),
+      region = {id,page:page.page,x:page.margin,y:Math.min(page.height-(page.bottom ?? page.margin)-24,last ? last.y+last.height+12 : (page.top ?? page.margin)),
         width:page.width-page.margin*2,height:24};
     }
     if(region?.editorY!==undefined && field(id)) region={...region,y:region.editorY,height:Math.max(20,region.y+region.height-region.editorY)};
@@ -52,7 +52,7 @@ export function createReportPageEditor({host, isCurrent, describe, field, action
     // editor scrollable within the space before the next painted item.
     const next = regionFor(selected) && layout.regions.find(candidate =>
       candidate.page === region.page && candidate.id !== region.id && candidate.y > region.y);
-    const bottom = Math.min(pageData.height - pageData.margin, next?.y ?? Infinity);
+    const bottom = Math.min(pageData.height - (pageData.bottom ?? pageData.margin), next?.y ?? Infinity);
     const maxHeight = Math.max(0, (bottom - region.y) * scale);
     overlay.hidden = top >= viewport.bottom || top + region.height*scale <= viewport.top;
     overlay.style.left = `${bounds.left-root.left+pageData.margin*scale}px`;

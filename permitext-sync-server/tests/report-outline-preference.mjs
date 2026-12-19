@@ -15,7 +15,7 @@ const toggleStart = source.indexOf('    if (panel.dataset.outlineHidden === unde
 const toggleEnd = source.indexOf('    const versionsToggle = ', toggleStart);
 assert.ok(helpersStart >= 0 && helpersEnd > helpersStart && toggleStart >= 0 && toggleEnd > toggleStart);
 let accountID = 'owner', disk, saves = 0;
-const context = vm.createContext({
+const context = vm.createContext({writing:false,
   state: {projectSectionExpansion: {}}, activeAccount: () => ({userID: accountID}),
   projectDetailKey: project => project.id, initialReportOutlineHidden,
   saveWorkspaceState() { saves++; disk = JSON.stringify(context.state); },
