@@ -3420,10 +3420,10 @@ html[data-mode=light] .reader-demo article:last-child { --book: #c96410; }
   text-transform: none;
 }
 .footer-mark {
-  width: clamp(185px, 19vw, 290px);
-  aspect-ratio: 1872 / 408;
+  width: clamp(64px, 6vw, 96px);
+  aspect-ratio: 1;
   background: var(--wordmark);
-  mask: url("wordmark.svg") center / 116% auto no-repeat;
+  mask: url("footer-symbol.svg") center / 124% auto no-repeat;
 }
 .footer-links { justify-self: start; }
 .footer-links span, .footer-panel small {
