@@ -1811,14 +1811,9 @@ body#top > header.site-head {
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   body#top > header.site-head {
-    background: color-mix(in srgb, var(--bg) 60%, transparent);
+    background: color-mix(in srgb, var(--bg) 50%, transparent);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    body#top > header.site-head {
-      background: color-mix(in srgb, var(--bg) 76%, transparent);
-    }
   }
 }
 .site-head nav {
