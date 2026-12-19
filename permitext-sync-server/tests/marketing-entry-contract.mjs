@@ -127,13 +127,14 @@ try {
   const items = links.childNodes.filter(e => e.tagName);
   assert.deepEqual(items.map(item => item.tagName === "a" ? item.childNodes[0].value :
     item.childNodes.find(child => child.tagName).childNodes[0].value),
-    ["Home", "Workspace", "iPhone", "Library", "Pricing"]);
+    ["Home", "Workspace", "iPhone"]);
   const sectionLinks = items.flatMap(item => item.tagName === "a" ? [item] :
     item.childNodes.find(child => child.tagName === "div").childNodes.filter(child => child.tagName === "a"));
   const phoneGuides = ["projects", "reader", "search", "assistant", "calculator", "notes"].map(tool => "ios-" + tool);
   assert.deepEqual(sectionLinks.map(link => attrs(link).href),
-    ["/#film", "/#features", ...["project", "search", "assistant", "calculator", "notes", "reports"].map(id => "/web#" + id),
-     "/iphone#ios", ...phoneGuides.map(id => "/iphone#" + id), "/iphone#sync", "/#library", "/#regulations", "/#plans"]);
+    ["/#film", "/#features", "/#library", "/#regulations", "/#plans",
+     ...["project", "search", "assistant", "calculator", "notes", "reports"].map(id => "/web#" + id),
+     "/iphone#ios", ...phoneGuides.map(id => "/iphone#" + id), "/iphone#sync"]);
   const ids = pages.get("/").ids;
   assert(!ids.includes("project") && !ids.includes("ios"));
   assert.deepEqual(items.slice(0, 3).map(item => attrs(item.childNodes.find(child => child.tagName)).href), ["/", "/web", "/iphone"]);
