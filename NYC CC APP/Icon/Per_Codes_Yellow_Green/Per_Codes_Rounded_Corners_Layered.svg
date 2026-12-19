@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="2172" height="724" viewBox="0 0 2172 724">
+<title>Per Codes — rounded ends and e crossbar corners</title>
+<desc>Eight separate editable letter layers with uniform 32-unit coral strokes and round exposed terminals. Both e letters share an 18-unit centerline fillet at the right crossbar turn, producing a smooth 34-unit exterior radius. Other letter shapes and placements are unchanged. Transparent background; no fonts required.</desc>
+<g id="P" data-name="P" inkscape:groupmode="layer" inkscape:label="P">
+  <path id="P-Rounded-Outline" d="M 180 305 C 180 239 225 191 280 191 C 336 191 380 239 380 305 V 415 C 380 483 337 529 280 529 C 223 529 180 483 180 415 Z M 180 415 V 546" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+<g id="e-Per" data-name="e (Per)" inkscape:groupmode="layer" inkscape:label="e (Per)" transform="translate(420 0)">
+  <path id="e-Per-Rounded-Outline" d="M 0 378 H 161 A 18 18 0 0 0 179 360 V 340 C 179 298.579 138.9305 265 89.5 265 C 40.0695 265 0 298.579 0 340 V 445 C 0 491.392 40.0695 529 89.5 529 C 138.9305 529 179 491.392 179 445" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+<g id="r" data-name="r" inkscape:groupmode="layer" inkscape:label="r">
+  <path id="r-Rounded-Outline" d="M 650.0,529.0 L 650.0,348.0 C 650.0,301.0 681.0,265.0 723.0,265.0 C 755.3773058743475,265.0 777.5911359179921,279.5192511867182 783.4560396475281,301.13521298006737" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+<g id="C" data-name="C" inkscape:groupmode="layer" inkscape:label="C">
+  <path id="C-Rounded-Outline" d="M 1104 301 V 282 C 1104 227 1060 191 1005 191 C 950 191 905 238 905 306 V 405 C 905 475 950 529 1005 529 C 1061 529 1103 478 1103 417 V 410 M 1104 191 V 282" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+<g id="o" data-name="o" inkscape:groupmode="layer" inkscape:label="o">
+  <path id="o-Rounded-Outline" d="M 1239 265 C 1290.915 265 1333 298.579 1333 340 V 445 C 1333 491.392 1290.915 529 1239 529 C 1187.085 529 1145 491.392 1145 445 V 340 C 1145 298.579 1187.085 265 1239 265 Z" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+<g id="d" data-name="d" inkscape:groupmode="layer" inkscape:label="d">
+  <path id="d-Rounded-Outline" d="M 1473.5 265 C 1525.139 265 1567 298.579 1567 340 V 445 C 1567 491.392 1525.139 529 1473.5 529 C 1421.861 529 1380 491.392 1380 445 V 340 C 1380 298.579 1421.861 265 1473.5 265 Z M 1567 191 V 340" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+<g id="e-Codes" data-name="e (Codes)" inkscape:groupmode="layer" inkscape:label="e (Codes)" transform="translate(1620 0)">
+  <path id="e-Codes-Rounded-Outline" d="M 0 378 H 161 A 18 18 0 0 0 179 360 V 340 C 179 298.579 138.9305 265 89.5 265 C 40.0695 265 0 298.579 0 340 V 445 C 0 491.392 40.0695 529 89.5 529 C 138.9305 529 179 491.392 179 445" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+<g id="s" data-name="s" inkscape:groupmode="layer" inkscape:label="s">
+  <path id="s-Rounded-Outline" d="M 1992.0463007067574,301.37014553507527 C 1983.8197025339882,280.3809772990374 1958.9961007309066,265.0 1925.0,265.0 C 1883.0,265.0 1855.0,288.476010614 1855.0,326.0 C 1855.0,362.847826087 1882.0,374.0 1928.0,393.0 C 1974.0,412.0 2000.0,422.739130435 2000.0,462.0 C 2000.0,506.231351571 1967.0,529.0 1923.0,529.0 C 1882.990234334001,529.0 1850.4221174995273,510.1737460025463 1844.8441451376596,459.96955893883" fill="none" stroke="#FF7B80" stroke-width="32" stroke-linecap="round" stroke-linejoin="miter" />
+</g>
+</svg>
