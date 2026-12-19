@@ -2611,6 +2611,7 @@ private struct LaunchBeta: View {
 
 /// Start with the same symbol and size as UILaunchScreen, then reveal the wordmark.
 private struct LaunchWordmark: View {
+    static let revealMilliseconds = 1500.0
     let time: Double
     @Environment(\.colorScheme) private var scheme
 
@@ -2622,30 +2623,30 @@ private struct LaunchWordmark: View {
     var body: some View {
         GeometryReader { proxy in
             let unit = min(0.15, proxy.size.width / 3000)
-            let gap = 1 - ease(340, 940)
+            let gap = 1 - ease(480, 1180)
             ZStack {
                 Image("LaunchSection")
-                    .scaleEffect(1 - 0.8 * ease(180, 640))
-                    .opacity(1 - ease(340, 620))
+                    .scaleEffect(1 - 0.8 * ease(300, 840))
+                    .opacity(1 - ease(480, 820))
 
                 ZStack {
                     ForEach(0..<8, id: \.self) { index in
                         // Make space for the symbol between “Per” and “Codes”.
-                        let delay = Double(min(abs(index - 2), abs(index - 3))) * 65
+                        let delay = Double(min(abs(index - 2), abs(index - 3))) * 80
                         Image("LaunchGlyph\(index)")
                             .resizable()
                             .offset(x: (index < 3 ? -10 : 70) * gap)
-                            .opacity(ease(300 + delay, 720 + delay))
+                            .opacity(ease(430 + delay, 930 + delay))
                     }
                 }
                 .frame(width: 2172 * unit, height: 724 * unit)
                 .foregroundStyle(scheme == .dark ? Color.white : Color.black)
-                .scaleEffect(0.84 + 0.16 * ease(360, 1040))
+                .scaleEffect(0.84 + 0.16 * ease(500, 1300))
                 .overlay {
                     // The final glyph ends 930 units to the right of the center.
                     LaunchBeta()
                         .offset(x: 930 * unit + 21, y: -187 * unit + 5)
-                        .opacity(ease(970, 1210))
+                        .opacity(ease(1200, Self.revealMilliseconds))
                 }
             }
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
@@ -2661,21 +2662,21 @@ private struct LaunchRoot: View {
     @Environment(\.scenePhase) private var scenePhase
     let externalDestination: Bool
     @State private var started: Date?
-    @State private var acceleratedAt: Date?
     @State private var expanded = false
     @State private var exiting = false
     @State private var finished = false
-    @State private var showProgress = false
+    @State private var introComplete = false
 
     private func elapsedMilliseconds(at date: Date) -> Double {
-        guard !expanded else { return 1210 }
+        guard !expanded else { return LaunchWordmark.revealMilliseconds }
         guard let started else { return 0 }
-        let extra = acceleratedAt.map { max(0, date.timeIntervalSince($0)) * 0.65 } ?? 0
-        return min(1210, max(0, date.timeIntervalSince(started) + extra) * 1000)
+        return max(0, date.timeIntervalSince(started) * 1000)
     }
 
     var body: some View {
         let ready = library.isInitialContentLoaded
+        let skipIntro = reduceMotion || externalDestination || scenePhase == .background
+        let canDismiss = ready && (introComplete || skipIntro)
         ZStack {
             if ready {
                 PermitextRootNavigation(offersFirstUseExperience: !externalDestination)
@@ -2688,7 +2689,7 @@ private struct LaunchRoot: View {
             if !finished || !ready {
                 ZStack {
                     if finished || reduceMotion {
-                        LaunchWordmark(time: 1210)
+                        LaunchWordmark(time: LaunchWordmark.revealMilliseconds)
                     } else {
                         TimelineView(.animation(paused: expanded || started == nil)) { frame in
                             LaunchWordmark(time: elapsedMilliseconds(at: frame.date))
@@ -2697,7 +2698,7 @@ private struct LaunchRoot: View {
                             .opacity(exiting ? 0 : 1)
                             .animation(.easeInOut(duration: 0.36), value: exiting)
                     }
-                    if !ready && (showProgress || finished) {
+                    if !ready && (introComplete || finished) {
                         ProgressView(value: library.initialLoadProgress)
                             .accessibilityLabel(Text(library.statusMessage ?? "Loading code library"))
                             .frame(width: 150).offset(y: 84)
@@ -2718,23 +2719,16 @@ private struct LaunchRoot: View {
         .task {
             guard !finished else { return }
             started = Date()
-            try? await Task.sleep(for: .milliseconds(1210))
+            try? await Task.sleep(for: .milliseconds(LaunchWordmark.revealMilliseconds))
             guard !Task.isCancelled, !finished else { return }
             expanded = true
-            try? await Task.sleep(for: .milliseconds(790))
-            if !Task.isCancelled && !finished { showProgress = true }
+            // Hold the complete wordmark even when the library is already ready.
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Task.isCancelled && !finished { introComplete = true }
         }
-        .task(id: ready) {
-            guard ready, !finished else { return }
-            if !reduceMotion && !externalDestination && scenePhase != .background {
-                let now = Date()
-                let elapsed = elapsedMilliseconds(at: now)
-                if elapsed < 1210 {
-                    acceleratedAt = now
-                    try? await Task.sleep(for: .milliseconds((1210 - elapsed) / 1.65 + 100))
-                    guard !Task.isCancelled else { return }
-                    expanded = true
-                }
+        .task(id: canDismiss) {
+            guard canDismiss, !finished else { return }
+            if !skipIntro {
                 exiting = true
                 try? await Task.sleep(for: .milliseconds(390))
                 guard !Task.isCancelled else { return }
