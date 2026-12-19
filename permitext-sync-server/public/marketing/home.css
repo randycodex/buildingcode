@@ -3449,7 +3449,8 @@ html[data-mode="light"] .regulation-pair a { --code-color: var(--ink-light); }
   text-wrap: balance;
 }
 @media (max-width: 700px) {
-  .regulation-pair { grid-template-columns: 1fr; gap: 36px; }
+  .regulation-pair { gap: 12px; }
+  .regulation-pair p { min-height: 2lh; }
 }
 @container (max-width: 590px) {
   .code-index a { width: 50%; }
@@ -3490,7 +3491,7 @@ html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .dev
 }
 .regulation-pair a:hover h3 { color: var(--code-color); }
 @media (max-width: 700px) {
-  .regulation-pair ul { margin-top: 14px; }
+  .regulation-pair ul { margin-top: 14px; font-size: clamp(13px, 3.55vw, 15px); text-wrap: balance; }
   .regulation-pair li { padding-block: 5px; }
 }
 
