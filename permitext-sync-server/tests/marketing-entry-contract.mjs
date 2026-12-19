@@ -103,10 +103,11 @@ try {
   assert.match(heroHeading.childNodes[0].value, /NYC Codes/);
   const header = elements.find(element => element.tagName === "header");
   const [wordmark,openWorkspaceLink] = header.childNodes.filter(element => element.tagName === "a");
-  assert.equal(wordmark.childNodes[0].tagName, "img");
-  assert.equal(attrs(wordmark.childNodes[0]).alt, "Per Codes");
-  assert.equal(attrs(wordmark.childNodes[0]).src, "/marketing/wordmark.svg");
-  assert.equal(home.split('src="/marketing/wordmark.svg"').length - 1, 1);
+  const logo = wordmark.childNodes[0];
+  assert.equal(logo.tagName, "svg");
+  assert.equal(attrs(logo)["aria-label"], "Per Codes");
+  assert.equal(attrs(logo).viewBox, "0 0 2172 724");
+  assert.ok(!home.includes('src="/marketing/wordmark.svg"'));
   for (const html of [workspace, ...await Promise.all(
     ["/privacy", "/support", "/terms", "/refunds"].map(async path => (await request(path)).text())
   )]) {

@@ -1682,20 +1682,17 @@ html[data-mode="light"] .action4:not(#get-pro) {
   overflow-anchor: none;
 }
 /* Align the visible wordmark past the SVG’s 163-unit inset on a 2172-unit canvas. */
-html[data-mode="dark"] .site-head .brand img {
-  filter: brightness(0) invert(1);
-}
-.site-head .brand img {
-  color-scheme: light;
+.site-head .brand svg {
+  color: var(--wordmark);
   transform: translateX(-7.5%);
 }
-.brand img {
+.brand svg {
   display: block;
   width: 115.2px;
   height: auto;
 }
 @media (max-width: 900px) {
-  header .brand img {
+  header .brand svg {
     width: 93.6px;
   }
 }
@@ -1859,7 +1856,7 @@ body#top > .footer {
     padding-inline: 4px;
     font-size: clamp(12px, 3.25vw, 14px);
   }
-  .site-head .brand img {
+  .site-head .brand svg {
     width: clamp(74px, 22vw, 96px);
   }
   body#top > header.site-head,
@@ -2009,7 +2006,7 @@ body#top
   /* Exclude the invisible right padding of the menu hit area from the gap. */
   .site-head nav { position: relative; order: -1; margin-inline: 0 -12px; }
   .site-head > .brand { margin-inline: auto; }
-  .site-head .brand img { transform: none; }
+  .site-head .brand svg { transform: none; }
   .site-head .workspace-link { margin-left: 0; width: 96px; height: 30px; font-size: 12px; }
   .section-toggle {
     display: grid;
