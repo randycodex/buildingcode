@@ -21,12 +21,21 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Per Codes, an NYC building code research workspace">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/marketing/home.css?v=20261219-mono">
+<link rel="stylesheet" href="/marketing/home.css?v=20261219-workspace">
 <script src="/marketing/home.js?v=20261218-pages" defer></script>
 <script src="/marketing/tour.js?v=20261219-decode" defer></script>
 <script src="/web/analytics.js?v=20261208-privacy-analytics-v2" type="module"></script>
 </head>
 <body id="top">
+<!-- Render the historic toolbar wordmark in neutral tones without changing the code colors below it. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="workspace-wordmark" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feColorMatrix type="saturate" values="0" in="SourceGraphic" x=".47" y="0" width=".06" height=".036" result="wordmark"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="wordmark"/></feMerge>
+    </filter>
+  </defs>
+</svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
  <a class="brand" href="/"><svg width="126" height="42" viewBox="0 0 2172 724" role="img" aria-label="Per Codes"><g>

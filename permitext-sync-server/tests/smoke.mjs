@@ -2464,14 +2464,14 @@ async function main() {
       "Restore Purchases is no longer centered beneath the primary plan action."
     );
     assert(
-      workspaceStyles.text.match(/\.account-checkout\.is-pro-active,[\s\S]*?background: var\(--pro-active-background\);[\s\S]*?color: #001014;[\s\S]*?opacity: 1;/) &&
-        workspaceStyles.text.includes("--pro-active-background: #66d9f2;") &&
-        workspaceStyles.text.includes("--pro-active-background: #00b9e8;") &&
+      workspaceStyles.text.match(/\.account-checkout\.is-pro-active,[\s\S]*?background: var\(--pro-active-background\);[\s\S]*?color: var\(--surface\);[\s\S]*?opacity: 1;/) &&
+        workspaceStyles.text.includes("--pro-active-background: #222222;") &&
+        workspaceStyles.text.includes("--pro-active-background: #eeeeee;") &&
         (webOnly || (iosSettingsSource.includes("Color(red: 0, green: 185 / 255, blue: 232 / 255)") &&
         iosSettingsSource.includes(".opacity(library.isStoreKitBusy ? 0.55 : 1)") &&
         !iosSettingsSource.includes("hasResearchAccess") &&
         !iosSettingsSource.includes('return "Research Active"'))),
-      "Active Pro buttons no longer share the requested full-opacity cyan treatment on web and iOS."
+      "Check the monochrome web buttons and full-opacity native Pro state."
     );
     assert(
       workspaceStyles.text.match(/\.settings-project-copy strong \{[^}]*color: var\(--project-color\);[^}]*font-weight: 400;[^}]*text-transform: none;/) &&

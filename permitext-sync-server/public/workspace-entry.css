@@ -4,7 +4,7 @@ html[data-workspace-styles-pending] .workspace-shell {
 }
 
 html[data-workspace-styles-pending] {
-  background: #f2f2f6;
+  background: #f2f2f2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,9 +24,9 @@ html[data-workspace-styles-pending] {
 
   :root {
     color-scheme: light;
-    --background: #f2f2f6;
-    --text-primary: #0d0d0f;
-    --text-secondary: #6b6b73;
+    --background: #f2f2f2;
+    --text-primary: #111111;
+    --text-secondary: #666666;
     --chrome-font-size: 11pt;
     --ui-font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", sans-serif;
   }
@@ -35,8 +35,8 @@ html[data-workspace-styles-pending] {
     :root {
       color-scheme: dark;
       --background: #0f0f0f;
-      --text-primary: #f6f4f1;
-      --text-secondary: #a09fa7;
+      --text-primary: #f5f5f5;
+      --text-secondary: #a2a2a2;
     }
   }
 

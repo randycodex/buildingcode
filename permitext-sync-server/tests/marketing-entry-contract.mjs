@@ -51,6 +51,9 @@ try {
   for (const version of ["4k", "portrait", "4k-light", "portrait-light"]) {
     const url = "/marketing/tour-" + version + ".mp4";
     assert.ok(home.includes(url));
+    const poster = await request(`/marketing/tour-${version}.webp`);
+    assert.equal(poster.headers.get("content-type"), "image/webp");
+    await poster.arrayBuffer();
     const chunk = await fetch(base + url, { headers: { Range: "bytes=4-7" } });
     assert.equal(chunk.status, 206);
     assert.equal(chunk.headers.get("content-type"), "video/mp4");
@@ -92,6 +95,10 @@ try {
     walk(parse(html));
     const page = elements.slice(start);
     const ids = page.flatMap(e => e.attrs.filter(a => a.name === "id").map(a => a.value));
+    if (route === "/" || route === "/web") {
+      assert.ok(ids.includes("workspace-wordmark"), route + " must render neutral screenshot wordmarks");
+      assert.ok(styles.includes('url("#workspace-wordmark")'));
+    }
     assert.equal(ids.length, new Set(ids).size, route + " duplicate IDs");
     assert.equal(page.filter(e => e.tagName === "h1").length, 1);
     pages.set(route, {page, ids});
