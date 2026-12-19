@@ -36135,6 +36135,10 @@ async function handleRequestUnlocked(request, response) {
       await handlePublicDocument("terms", response);
       return;
     }
+    if (request.method === "GET" && (path === "sources" || path === "sources/")) {
+      await handlePublicDocument("sources", response);
+      return;
+    }
     if (request.method === "GET" && (path === "refunds" || path === "refunds/")) {
       await handlePublicDocument("refunds", response);
       return;

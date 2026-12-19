@@ -2,7 +2,7 @@ import {applyReportTemplate} from './report-templates.js';
 import {mergeReportEdits,mappedReportOffset,reviewReportChanges,canEditSharedReport} from './report-collaboration.js?v=2';
 import {openReportReview} from './report-review.js?v=1';
 import {chooseReportEvidence,editReportTable,reportElementLabels} from './report-elements.js?v=2';
-import {openReportBranding,readLogo} from './report-branding.js?v=2';
+import {openReportBranding,readLogo} from './report-branding.js?v=3';
 import { createReaderEvidenceSection, readerExcerptFields, mergeReaderExcerptFields, coalesceQueuedReaderSelection } from "./reader-evidence-selection.js?v=5";
 import { normalizeNoteResearch } from "./note-research.js?v=1";
 import {buildProjectWorkspaceURL, createProjectURLCatalog, mergeProjectURLNames, parseProjectWorkspaceURL, projectURLSlug} from './project-urls.js?v=1';
@@ -23,7 +23,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261219-wordmark-v2835";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261219-policies-v2837";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -44,7 +44,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261219-wordmark-v2835";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261219-policies-v2837";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -118,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261219-wordmark-v2835";
+} from "./settings-copy.js?v=20261219-policies-v2837";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -189,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261219-wordmark-v2835";
+} from "./offline-storage.js?v=20261219-policies-v2837";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8394,7 +8394,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261219-wordmark-v2835");
+  return import("/web/account-verification-assets/account-verification.js?v=20261219-policies-v2837");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -27393,7 +27393,7 @@ function researchComposerDisclosure() {
   const disclosure = document.createElement("p");
   disclosure.className = "research-composer-disclosure";
   disclosure.append(document.createTextNode(
-    "AI-assisted—not an official interpretation. Assistant sends your question, active conversation, and the passages you select to OpenAI. Do not include confidential, regulated, or sensitive personal information. "
+    "AI-assisted—not an official interpretation. Assistant sends your question, active conversation, and the passages you select to OpenAI. This includes any notes, comments, figures and project facts you attach. Do not include confidential, regulated, or sensitive personal information. "
   ));
   const privacyLink = document.createElement("a");
   privacyLink.href = "/privacy";
@@ -37527,7 +37527,12 @@ function showProjectCreateSheet(panel, project = null, options = {}) {
     } catch { /* Autosave keeps the draft and exposes Retry in the form. */ }
     finally {if (isCurrent()) propertyImport.disabled = false;}
   });
-  addressLabel.append(addressInput, propertyImport, propertyLookupStatus);
+  const lookupDisclosure = document.createElement("small");
+  lookupDisclosure.className = "project-lookup-disclosure";
+  lookupDisclosure.id = "project-lookup-disclosure";
+  lookupDisclosure.textContent = "Lookup shares the address or lot ID with NYC Planning and NYC Open Data. Omit confidential details.";
+  propertyImport.setAttribute("aria-describedby", lookupDisclosure.id);
+  addressLabel.append(addressInput, propertyImport, lookupDisclosure, propertyLookupStatus);
 
   const colorGroup = document.createElement("fieldset");
   colorGroup.className = "project-sheet-colors";
@@ -38304,13 +38309,17 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
       const dates = structuredFacts.filter(f => f.source === "nyc-planning").map(f => f.updatedAt).filter(Boolean).sort();
       const lot = structuredFacts.find(f => f.key === "bbl")?.value;
       refreshFacts.hidden = factsOnly && !lot;
+      refreshDisclosure.hidden = refreshFacts.hidden;
       refreshFacts.title = refreshLabel();
       refreshFacts.setAttribute("aria-label",refreshLabel());
       const matched = structuredFacts.find(f => f.key === "address" && f.source === "nyc-planning")?.value;
       refreshedStatus.textContent = [address.value && "Project · " + address.value, matched && "Matched lot · " + matched, lot && "BBL " + lot,
         dates.length && "NYC Planning · Existing property · Review for proposed work", dates.length ? `Last fetched ${new Date(dates.at(-1)).toLocaleString()}` : ""].filter(Boolean).join(" · ");
     };
-    structuredBody.prepend(refreshedStatus);
+    const refreshDisclosure = document.createElement("p");
+    refreshDisclosure.className = "project-lookup-disclosure";
+    refreshDisclosure.textContent = "Looking up or refreshing shares the address or lot ID with NYC Planning and NYC Open Data.";
+    structuredBody.prepend(refreshedStatus, refreshDisclosure);
     updateRefreshDate();
     refreshFacts.addEventListener("click", async () => {
       const lookupAddress = address.value.trim();
@@ -40262,8 +40271,8 @@ function renderProAccountEntry(dialog) {
   panel.classList.add("pro-account-entry");
   panel.querySelector(".account-welcome-explore").remove();
   if (!account && dialog.dataset.proIntent === "pro-checkout") {
-    panel.querySelector("h1").textContent = "Sign in to continue to checkout";
-    panel.querySelector("h1 + p").textContent = "Use the Per Codes account you want to upgrade, or create one.";
+    panel.querySelector("h1").textContent = "Sign in to view your plan";
+    panel.querySelector("h1 + p").textContent = "Use the account that owns your subscription to manage or cancel it. You can also review an upgrade.";
     panel.querySelector(".account-welcome-existing").remove();
     return panel;
   }
@@ -40277,7 +40286,7 @@ function renderProAccountEntry(dialog) {
   for (const text of [
     "Unlimited saved passages and notes",
     "Projects, Notebook, Report, and professional exports",
-    "100 AI-assisted Research turns each month",
+    "100 Assistant turns per UTC calendar month",
     "Multiple Readers and a downloaded code library"
   ]) {
     const item = document.createElement("li");
@@ -40349,7 +40358,11 @@ function showProAccountCheckout(dialog) {
   secondaryActions.append(back, restoreButton);
 
   if (pro) {
-    plan.replaceChildren(heading, checkoutButton, status, secondaryActions);
+    const accessNote = document.createElement("p");
+    accessNote.className = "settings-card-copy";
+    accessNote.textContent = "Cancel before renewal to stop the next charge. Export reports before Pro ends. Projects and notes require Pro.";
+    if (currentEntitlement()?.source === "lifetimeGrant") accessNote.hidden = true;
+    plan.replaceChildren(heading, accessNote, checkoutButton, status, secondaryActions);
   } else {
     const summary = document.createElement("div");
     summary.className = "pro-checkout-summary";
@@ -40362,10 +40375,9 @@ function showProAccountCheckout(dialog) {
         <li>Unlimited saved sections and notes</li>
         <li>Projects, Notebook, Report, and professional exports</li>
         <li>Offline access</li>
-        <li>100 AI-assisted Research turns each month</li>
+        <li>100 Assistant turns per UTC calendar month</li>
       </ul>`;
     const terms = plan.querySelector(".settings-plan-details");
-    if (directCheckout) summary.querySelector("ul").remove();
     terms.textContent = "No trial. Renews monthly until canceled. Cancel before your next renewal in Manage Subscription.";
     summary.append(terms);
 
@@ -41611,7 +41623,7 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
     signInButton.textContent = "Sign in or create an account";
     alternateGoogle.hidden = Boolean(account);
     if (!account) {
-      accountCopy.textContent = "Sign in to access your account. Saving, Projects, and synced work require Pro; reading and search are free.";
+      accountCopy.textContent = "Sign in to access your account. Saving, Projects, and synced work require Pro; reading and in-chapter search are free.";
     }
   }).catch(() => {});
 

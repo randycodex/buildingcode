@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { reminderDrafts } from "../scripts/renewal-reminders.mjs";
+const row = {ref:"sample", provider:"stripe", renewing:true, started:"2024-02-29", monthlyUSDCents:2000, nextCharge:"2025-02-25"};
+const run = (changes={}, today="2025-02-01") => reminderDrafts([{...row,...changes}],today);
+assert.equal(run()[0].anniversary, "2025-02-28");
+assert.match(run()[0].body, /\$20.00.*2025-02-25.*Manage Subscription/);
+assert.match(run({provider:"apple",monthlyUSDCents:1999})[0].body, /\$19.99.*apps.apple.com/);
+assert.deepEqual(run({renewing:false}), []);
+assert.deepEqual(run({lastDelivered:"2025-01-31"}), []);
+assert.deepEqual(run({},"2025-01-28"), []);
+assert.equal(run({nextCharge:"2025-03-25"},"2025-03-01").length,1);
+assert.throws(()=>run({nextCharge:"2025-02-30"}));
+assert.throws(()=>run({monthlyUSDCents:null}));
+assert.throws(()=>reminderDrafts([row,row],"2025-02-01"));
+console.log("Offline annual reminder review passed");

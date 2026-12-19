@@ -73,3 +73,13 @@ export function auditPolicyPublication({
     }
   };
 }
+
+// Checkout records the version IDs returned by /policies/current, independently of the HTML.
+export function publishedVersionsMatch(artifacts, configuration, baseURL) {
+  const entries = Object.entries(artifacts);
+  return Boolean(baseURL && configuration?.configured === true && entries.length &&
+    entries.every(([key, { version, publicPath }]) =>
+      configuration.versions?.[key] === version &&
+      configuration.documents?.[key]?.version === version &&
+      configuration.documents[key].url === baseURL + publicPath));
+}

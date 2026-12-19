@@ -2,22 +2,22 @@
 // The versions identify the terms customers accepted.
 export const approvedPolicyArtifacts = Object.freeze({
   terms: Object.freeze({
-    version: "terms-2026-11-10-rebrand",
+    version: "terms-2026-12-19",
     sourcePath: "public/terms.html",
     publicPath: "/terms",
-    sha256: "cc06e8362c4e135efb33faad26afe5ea3720d34bc506770a1b47a58ba1e9f877"
+    sha256: "3b760ca6d5b461dd82291dc2e96d90f96713e7a54425e8447e1680e0856e12d2"
   }),
   privacy: Object.freeze({
-    version: "privacy-2026-11-10-rebrand",
+    version: "privacy-2026-12-19",
     sourcePath: "public/privacy.html",
     publicPath: "/privacy",
-    sha256: "ceddc6a3acbd7bcc9fd526a8177ba3f6b776c39ff908e89d21924630f3db2500"
+    sha256: "2aab91b690e8384518ef27f08cf413ccdd3445a16d848f11980f82c0837360e0"
   }),
   subscriptionsAndRefunds: Object.freeze({
-    version: "subscriptions-2026-11-10-rebrand",
+    version: "subscriptions-2026-12-19",
     sourcePath: "public/refunds.html",
     publicPath: "/refunds",
-    sha256: "d46c05b2a41907a4e8f98527c26f5ecdb1e1b7ff5c3d5161df98d6e7dc38bb9b"
+    sha256: "a05bf77d5651e9066b6f490e326e13ec336050d025318a0dbd35a0a23f43ca59"
   })
 });
 

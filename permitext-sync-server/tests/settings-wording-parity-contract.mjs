@@ -112,13 +112,13 @@ const planRows = (pro, usage) => new Function("isProAccount", "researchUsage", "
 assert.deepEqual(planRows(true, { includedRemaining: 87, includedLimit: 100 }), [{ label: "Research", value: "87/100" }]);
 assert.deepEqual(planRows(false, null), []);
 
-for (const copy of [
-  settingsCopy.freePlanSummary,
-  settingsCopy.proPlanSummary,
-  settingsCopy.lifetimePlanSummary,
-  settingsCopy.freePlanDetails,
-  settingsCopy.signedOutAccountSummary
-]) {
+// Native Settings uses shorter summaries and StoreKit pricing.
+assert(iosSettings.includes("Read and search within a chapter for free."));
+assert(iosSettings.includes("Includes Projects, Notes, Reports, offline access, and Assistant."));
+assert(iosSettings.includes("100 Assistant turns per UTC calendar month"));
+assert(iosSettings.includes("No free trial."));
+assert(iosSettings.includes("Cancel before renewal in Apple subscription settings."));
+for (const copy of [settingsCopy.lifetimePlanSummary, settingsCopy.signedOutAccountSummary]) {
   const iosCopy = copy.replace(/(?:AI-assisted )?Research/g, "Assistant");
   assert(iosSettings.includes(iosCopy), `iOS Settings no longer contains shared Account copy: ${iosCopy}`);
 }

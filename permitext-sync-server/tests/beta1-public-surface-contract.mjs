@@ -62,9 +62,9 @@ assert.match(webClient, /clientRelease: release\?\.releaseID \|\| "web-unknown"/
 const webPolicyAcceptance = webClient.indexOf('"/account/policy-acceptance"');
 const webCheckout = webClient.indexOf('"/billing/web/checkout"', webPolicyAcceptance);
 assert(webPolicyAcceptance >= 0 && webCheckout > webPolicyAcceptance, "Web policy acceptance must precede Checkout creation.");
-assert.match(iosSettings, /Text\(library\.currentPlan\.label\)/);
-assert.match(iosSettings, /By upgrading, you agree to the \[Terms\]/);
-assert.match(iosSettings, /Toggle\("I have reviewed and agree to the current policies\.", isOn: \$policiesAccepted\)/);
+assert.match(iosSettings, /SettingsPlanSummary\(title: currentPlanTitle, details: planSummaryText, billing: library\.planBillingLabel\)/);
+assert.match(iosSettings, /Link\("Terms", destination: termsURL\)/);
+assert.match(iosSettings, /Toggle\("I agree to the linked policies and monthly renewal at the price shown until I cancel\.", isOn: \$policiesAccepted\)/);
 assert.match(iosSettings, /acceptedPolicyVersions: policiesAccepted/);
 assert.match(iosLibrary, /accountBackendClient\.recordPolicyAcceptance\(/);
 assert.match(iosLibrary, /platform: "ios"/);
@@ -108,7 +108,7 @@ assert.match(subscriptionConfirmation, /Print or save as PDF/i);
 assert.match(subscriptionConfirmationClient, /checkout", "success"/);
 assert.match(subscriptionConfirmationClient, /session_id/);
 
-for (const path of ["/terms", "/privacy", "/refunds", "/support"]) {
+for (const path of ["/terms", "/privacy", "/refunds", "/support", "/sources"]) {
   assert(webIndex.includes(`href="${path}"`), `Web Settings is missing ${path}.`);
   assert(iosSettings.includes(`https://per.codes${path}`), `iOS Settings is missing ${path}.`);
 }

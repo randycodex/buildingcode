@@ -250,6 +250,14 @@
       "destination": "/terms.html"
     },
     {
+      "source": "/sources",
+      "destination": "/sources.html"
+    },
+    {
+      "source": "/sources/",
+      "destination": "/sources.html"
+    },
+    {
       "source": "/refunds",
       "destination": "/refunds.html"
     },
@@ -384,7 +392,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(terms|privacy|support|refunds|subscriptions)",
+      "source": "/:page(terms|privacy|support|sources|refunds|subscriptions)",
       "has": [
         {
           "type": "host",

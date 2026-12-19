@@ -116,7 +116,7 @@ try {
   assert.equal(attrs(logo).viewBox, "0 0 2172 724");
   assert.ok(!home.includes('src="/marketing/wordmark.svg"'));
   for (const html of [workspace, ...await Promise.all(
-    ["/privacy", "/support", "/terms", "/refunds"].map(async path => (await request(path)).text())
+    ["/privacy", "/support", "/terms", "/refunds", "/sources"].map(async path => (await request(path)).text())
   )]) {
     assert.equal(html.split('src="/marketing/wordmark.svg"').length - 1, 2);
     assert.ok(html.includes('href="/marketing/pc.svg"'));
@@ -173,7 +173,7 @@ try {
   assert.equal(attrs(support).href, "/support");
   assert.equal(attrs(accessibility).id, "access-link");
   const legal = elements.find(e => e.attrs && attrs(e)["aria-label"] === "Legal");
-  assert.deepEqual(legal.childNodes.find(e => e.tagName === "ul").childNodes.filter(e => e.tagName === "li").map(li => attrs(li.childNodes[0]).href), ["/refunds", "/terms", "/privacy"]);
+  assert.deepEqual(legal.childNodes.find(e => e.tagName === "ul").childNodes.filter(e => e.tagName === "li").map(li => attrs(li.childNodes[0]).href), ["/sources", "/refunds", "/terms", "/privacy"]);
   assert.equal(faqButton.tagName, "button");
   assert.equal(faqButton.childNodes[0].value, "FAQ");
   const faq = elements.find(element => attrs(element).id === attrs(faqButton)["aria-controls"]);
