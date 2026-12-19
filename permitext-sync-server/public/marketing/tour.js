@@ -490,6 +490,7 @@
   );
   const menu = siteHeader.querySelector(".section-toggle");
   const compactNav = matchMedia("(width < 960px)");
+  const phoneMenu = matchMedia("(max-width: 700px)");
   const groups = siteHeader.querySelectorAll(".nav-group");
   let expanded;
   function expandGroup(group) {
@@ -519,19 +520,20 @@
     trigger.onkeydown = event => {
       if (event.key !== "ArrowDown") return;
       event.preventDefault();
-      expandGroup(group);
+      if (!phoneMenu.matches) expandGroup(group);
       firstLink.focus();
     };
   }
   function closeMenu() {
     expandGroup(null);
     menu.setAttribute("aria-expanded", "false");
+    if (phoneMenu.matches) menu.nextElementSibling.scrollTop = 0;
   }
   menu.onclick = () => {
     if (menu.getAttribute("aria-expanded") === "true") closeMenu();
     else {
       menu.setAttribute("aria-expanded", "true");
-      expandGroup(siteHeader.querySelector(".nav-group:has([aria-current])"));
+      if (!phoneMenu.matches) expandGroup(siteHeader.querySelector(".nav-group:has([aria-current])"));
     }
   };
   document.addEventListener("click", event => {
@@ -552,6 +554,15 @@
     }
   });
   compactNav.addEventListener("change", closeMenu);
+  function syncPhoneMenu() {
+    closeMenu();
+    for (const group of groups) {
+      if (phoneMenu.matches) group.firstElementChild.removeAttribute("aria-expanded");
+      else group.firstElementChild.setAttribute("aria-expanded", "false");
+    }
+  }
+  phoneMenu.addEventListener("change", syncPhoneMenu);
+  syncPhoneMenu();
   const sections = navigation.map((link) => el(link.hash.slice(1)));
   const heroLink = document.querySelector(".lead .actions .go");
   const phoneEntry = matchMedia("(max-width:767px) and (pointer:coarse)");

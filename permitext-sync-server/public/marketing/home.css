@@ -2041,6 +2041,58 @@ body#top
   .section-toggle[aria-expanded=true] + #section-links { display: block; }
   #section-links a { justify-content: flex-start; padding: 0 16px; font-size: 16px; }
 }
+@media (max-width: 700px) {
+  html:has(.section-toggle[aria-expanded=true]) { overflow: hidden; }
+  body#top > header.site-head:has(.section-toggle[aria-expanded=true]) { background: var(--bg); }
+  .site-head nav { position: static; }
+  #section-links {
+    display: block;
+    width: 100%;
+    height: calc(100dvh - var(--bar));
+    max-height: none;
+    box-sizing: border-box;
+    padding: 12px 28px calc(24px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, visibility 0s 180ms;
+  }
+  .section-toggle[aria-expanded=true] + #section-links {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+    transition: opacity 240ms ease;
+  }
+  #section-links .nav-group {
+    transform: translateY(-12px);
+    opacity: 0;
+    transition: transform 160ms ease, opacity 140ms ease;
+  }
+  .section-toggle[aria-expanded=true] + #section-links .nav-group {
+    transform: none;
+    opacity: 1;
+    transition: transform 340ms cubic-bezier(.2,.75,.25,1), opacity 240ms ease;
+  }
+  .section-toggle[aria-expanded=true] + #section-links .nav-group:nth-child(2) { transition-delay: 45ms; }
+  .section-toggle[aria-expanded=true] + #section-links .nav-group:nth-child(3) { transition-delay: 90ms; }
+  #section-links .nav-group + .nav-group { margin-top: clamp(16px, 3dvh, 36px); }
+  #section-links a { padding: 0; font-size: 17px; }
+  #section-links .nav-group > a {
+    font-size: 32px;
+    letter-spacing: -.05em;
+    margin-bottom: 6px;
+  }
+  #section-links .nav-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+    column-gap: 12px;
+  }
+}
 @media (max-width: 370px) {
   .site-head .workspace-link { width: 84px; }
 }
