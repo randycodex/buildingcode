@@ -4,6 +4,7 @@
     {
       "layers" : [
         {
+          "blend-mode" : "normal",
           "fill-specializations" : [
             {
               "value" : "system-dark"
@@ -11,10 +12,15 @@
             {
               "appearance" : "dark",
               "value" : "system-light"
+            },
+            {
+              "appearance" : "tinted",
+              "value" : "none"
             }
           ],
-          "image-name" : "Per_Codes_Section_AI_Black 2.svg",
-          "name" : "Per_Codes_Section_AI_Black 2"
+          "glass" : true,
+          "image-name" : "Per_Codes_Circular_Section_AI_Black.svg",
+          "name" : "Per_Codes_Circular_Section_AI_Black"
         }
       ],
       "shadow" : {
