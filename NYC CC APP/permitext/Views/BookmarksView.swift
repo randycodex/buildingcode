@@ -254,6 +254,9 @@ struct BookmarksView: View {
         ScrollView {
             VStack(spacing: 16) {
                 if onOpenProject != nil {
+                    if library.signedInAccount != nil {
+                        projectSyncStatus
+                    }
                     workspaceNotices
                 }
                 savedScreenContent
@@ -262,6 +265,12 @@ struct BookmarksView: View {
                 .padding(.horizontal, contentHorizontalInset)
                 .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle)
                 .padding(.bottom, tabBarClearance)
+        }
+        .scrollBounceBehavior(onOpenProject == nil ? .automatic : .always, axes: .vertical)
+        .refreshable {
+            guard onOpenProject != nil, library.signedInAccount != nil,
+                  library.isNetworkAvailable else { return }
+            await library.pullRemoteUserContentIfPossible(fullSnapshot: true)
         }
         .accessibilityIdentifier("projects-root")
         .codePinnedTopBar {
@@ -393,6 +402,35 @@ struct BookmarksView: View {
         }
     }
 
+    private var projectSyncStatus: some View {
+        let checkpoint = library.userContentSyncCheckpoint
+        return HStack(spacing: 4) {
+            if !library.isNetworkAvailable {
+                Text("Offline ·")
+            } else if checkpoint?.lastErrorMessage != nil {
+                Text("Sync failed ·")
+            } else if library.pendingUserContentSyncCount > 0 {
+                Text("Changes pending ·")
+            }
+            if let date = checkpoint?.lastSuccessfulPullAt {
+                TimelineView(.periodic(from: date, by: 60)) { tick in
+                    if tick.date.timeIntervalSince(date) < 60 {
+                        Text("Last synced just now")
+                    } else {
+                        Text("Last synced \(date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))")
+                    }
+                }
+            } else {
+                Text("Not yet synced")
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("projects-sync-status")
+        .accessibilityHint("Pull down to refresh projects.")
+    }
+
     @ViewBuilder
     private var workspaceNotices: some View {
         if library.proActivationNotice && library.currentPlan == .pro {
@@ -410,7 +448,6 @@ struct BookmarksView: View {
                 }
             }
         }
-        // Keep sync status in Settings so startup checks cannot shift the project grid.
         if showChanges {
             Button("What’s new in per codes") {
                 library.markAppChangesRead(version: AppChanges.version)
