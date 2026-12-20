@@ -1,3 +1,4 @@
+import { observeSyncPolicy } from "../public/return-sync.js";
 import { onlyWorkspaceLayoutsChanged } from "../public/workspace-layout-sync.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -172,7 +173,7 @@ function functionSource(name) {
 }
 const applicationFunctions = [
   "activeAccount", "captureAccountRequest", "isCurrentAccountRequest", "requireCurrentAccountRequest",
-  "postJSON", "loadSyncedContent", "requirePrivateWorkspaceWritable"
+  "privateCacheFallbackAllowed", "postJSON", "loadSyncedContent", "requirePrivateWorkspaceWritable"
 ].map(functionSource).join("\n");
 
 function deferred() {
@@ -194,7 +195,7 @@ function harness(overrides = {}) {
   const effects = { connectionUpdates: 0, expired: 0, saved: [], entitlements: [], broadcasts: [], repairs: [], offlineLoads: [], recovery: [], continuity: 0, catalogs: [], urlFollowups: [], urlCatalogs: [] };
   const state = { account: { ...accountA } };
   const sandbox = {
-    requestRateLimit:createRequestRateLimit(),
+    observeSyncPolicy, requestRateLimit:createRequestRateLimit(),
     webSyncProtocolHeader:"X-Permitext-Web-Sync", webSyncProtocol:"manual-sync-v1", webUpdateRequiredCode:"WEB_APP_UPDATE_REQUIRED", webAppUpdates:{requireReload(){}},
     state, accountRequestIdentity, accountRequestIsCurrent, accountContextChangedError,
     projectURLStartupReady:true, pendingProjectWorkspaceLink:null,

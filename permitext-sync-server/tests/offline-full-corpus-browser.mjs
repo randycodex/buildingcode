@@ -30,13 +30,13 @@ async function run(){
  const scoped=(await offlineAPI('/code/search?'+new URLSearchParams({q:'concrete',version:'all',sourceScope:JSON.stringify({version:1,enabledSources:enabled})}))).results;
  if(scoped.some(r=>!enabled.some(s=>s.canonicalEdition===r.codeVersion&&s.codePrefix===r.codePrefix)))throw Error('Scope leak');
  const zero=await offlineAPI('/code/search?'+new URLSearchParams({q:'concrete',sourceScope:JSON.stringify({version:1,enabledSources:[]})}));if(zero.results.length)throw Error('Alloff leak');
- const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('permitext-offline',5);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+ const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('permitext-offline');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
  const representatives=await new Promise((resolve,reject)=>{const found=new Map();const r=db.transaction('sections').objectStore('sections').openCursor();r.onerror=()=>reject(r.error);r.onsuccess=()=>{const c=r.result;if(!c)return resolve([...found.values()]);const v=c.value;const s=sources.find(s=>s.canonicalEdition===v.codeVersion&&s.categoryID===v.codeSectionID&&s.codePrefix===v.codePrefix);if(s&&!found.has(JSON.stringify(s)))found.set(JSON.stringify(s),v);c.continue();};});
  db.close();if(representatives.length!==22)throw Error('Installed source coverage '+representatives.length);
  for(const r of representatives){const m=await offlineAPI(`/code/sections/${r.id}?include=metadata&version=${encodeURIComponent(r.codeVersion)}`);if(m.section.id!==r.id||m.section.blocks)throw Error('Exact metadata mismatch');const b=await offlineAPI(`/code/sections/${r.id}`);if(!Array.isArray(b.section.blocks))throw Error('Body unavailable');}
  await report({complete:true,phase:location.pathname==='/workspace'?'workspace-reload':'postinstall',codeTransportProbe:probe.status,shellDOM:!!document.querySelector('#toggle-search'),sourceCount:sources.length,representatives:representatives.length,allConcreteResults:all.length,scopedConcreteResults:scoped.length,elapsedSeconds:(performance.now()-start)/1000,metadata});
  if(location.pathname!=='/workspace')location.replace('/workspace?offlineAcceptance=1');
- }catch(error){await report({failed:true,error:error.stack,elapsedSeconds:(performance.now()-start)/1000});}
+ }catch(error){await report({failed:true,error:error.stack||String(error),elapsedSeconds:(performance.now()-start)/1000});}
 }
 let disabled=resume;
 const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture').pathname;

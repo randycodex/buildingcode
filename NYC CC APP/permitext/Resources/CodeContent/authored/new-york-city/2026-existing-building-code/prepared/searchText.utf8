@@ -928,15 +928,12 @@ floors installed pursuant to a work permit signed off less than 12 months before
 submission.
 302.7.2 Calculation of increase in floor surface area. To determine the percentage by which
 the floor surface area is increased, the following formula shall be used:
-I = (FSA – FSA ) / FSA x 100
-P R R
+I = (FSA_P – FSA_R) / FSA_R x 100
 (Equation 3-1)
 where:
 I = percent increase in floor surface area.
-FSA = floor surface area proposed upon completion.
-P
-FSA = floor surface area to remain after removals.
-R
+FSA_P = floor surface area proposed upon completion.
+FSA_R = floor surface area to remain after removals.
 302.7.2.1 Chapters 8, 9 and 11. Where a Level 1 alteration, Level 2 alteration or addition
 made to an existing building results in an increase in floor surface area of more than 110
 percent, such building shall comply with Section 302.7.
@@ -6073,7 +6070,9 @@ UNREINFORCED MASONRY WALL. A masonry wall that:
 loads. Any area of reinforcement that may be present is neglected in determining resistance to
 loads; and
 2. Carries a minimum service load of 100 pounds per lineal foot (1459 N/m) of roof and/or
-floor loads.A102.1 Connection locations. Unreinforced masonry walls shall be connected at the roof and
+floor loads.Official Appendix A drawings · Chapter A1 · Local Law 33 of 2026, PDF pages 175–180
+
+A102.1 Connection locations. Unreinforced masonry walls shall be connected at the roof and
 floor levels.
 A102.1.1 Connection requirements. Connections shall consist of existing connections and/or
 new connections. New connections shall be as shown in Figures A1-1, A1-2, or A1-3 where
@@ -6114,7 +6113,9 @@ Figures A1-4 through A1-6 as applicable. A registered design professional can pr
 bracing details for loads conforming to the New York City Building Code. Parapet and chimney
 corrective work is to be performed in conjunction with the installation of roof connections.
 A103.3 Existing coping connections. The stability and strength of connections of parapet and
-chimney copings shall be evaluated by a registered design professional.RESERVEDA301.1 Purpose. The provisions of this chapter are intended to reduce the risk of lateral force
+chimney copings shall be evaluated by a registered design professional.RESERVEDOfficial Appendix A drawings · Chapter A3 · Local Law 33 of 2026, PDF pages 182–187
+
+A301.1 Purpose. The provisions of this chapter are intended to reduce the risk of lateral force
 induced damage to existing wood-frame residential buildings. The requirements in this chapter are
 prescriptive or schematic minimum standards intended to incrementally improve the lateral force
 resisting performance of residential buildings. Compliance with these provisions will not
@@ -6145,7 +6146,9 @@ mm x 25 908 mm).
 7. The typical floor of the building is wood framed construction.
 A401.2 General. Provide prescriptive strengthening of the soft story per Section A402, or
 alternatively strengthen the soft story with the aid of a registered design professional following
-methods described in Chapter 7 of the New York City Existing Building Code.A402.1 General. A new steel moment frame shall be added at the soft story. The moment frame
+methods described in Chapter 7 of the New York City Existing Building Code.Official Appendix A drawings · Chapter A4 · Local Law 33 of 2026, PDF pages 189–194
+
+A402.1 General. A new steel moment frame shall be added at the soft story. The moment frame
 shall be located in the plane of the wall opening. The minimum permitted member sizes and
 connection details for the prescriptive steel posts and beams for the moment frame are shown in
 Figures A4-1 through A4-7.
@@ -8543,13 +8546,11 @@ transferred from the slabs to the beams through both the encasement and the wire
 mesh concrete floors that were designed using the formulas specified in prior versions of the
 New York City Building Code may be allowed to support code-listed gravity loads without
 testing or listing individual material properties in accordance with the following:
-w = (3CA ) / L²
-s
+w = (3CA_s) / L²
 (Equation H-1)
 where:
 w is the allowable gross uniform load on the floor (psf).
-A is the cross-sectional area of the main reinforcement (in²/ft of slab width).
-s
+A_s is the cross-sectional area of the main reinforcement (in²/ft of slab width).
 L is the clear span between steel-beam flanges (ft).
 C is a coefficient as set forth below in note b.
 Note b: C is 20,000 psi for lightweight concrete (including cinder concrete) with

@@ -146,7 +146,7 @@ console.log('Activity sync checks passed for foreground, idle, overlap, backoff,
   assert.equal(permits('div', true), false);
   assert.equal(permits('button', false, true), false);
   for (const tag of ['input', 'textarea', 'select']) assert.equal(permits(tag), false);
-  assert.match(notebook, /remote > original, await documentEditor\.permitsRemoteRefresh\(\)[\s\S]*?await library\.notebookCard\([\s\S]*?if automatic \{\s+guard await documentEditor\.permitsRemoteRefresh\(\)[\s\S]*?!currentDraft\.hasUnsynchronizedChanges/);
+  assert.match(notebook, /remote > original, await documentEditor\.permitsRemoteRefresh\(\)[\s\S]*?await library\.notebookCard\([\s\S]*?if automatic \|\| \(hasLoaded && !currentDraft\.hasUnsynchronizedChanges && !forceNetwork\) \{\s+guard await documentEditor\.permitsRemoteRefresh\(\)[\s\S]*?!currentDraft\.hasUnsynchronizedChanges/);
 }
 
 // A hardware keyboard can make SwiftUI focus the title on opening a Note.

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { sign, X509Certificate } from "node:crypto";
+import { generateKeyPairSync, randomUUID, sign, X509Certificate } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -71,23 +71,44 @@ async function listen(server) {
   return address.port;
 }
 
-async function main() {
+async function main(provider) {
   const tempDir = await mkdtemp(join(tmpdir(), "permitext-apple-subscription-audit-"));
   const signApplePayload = await localAppleSigner(tempDir);
   const appProbe = createServer();
   const appPort = await listen(appProbe);
   await new Promise((resolve, reject) => appProbe.close((error) => error ? reject(error) : resolve()));
   const baseURL = `http://127.0.0.1:${appPort}`;
+  const stagingOrigin = "https://permitext-apple-sandbox.vercel.app";
+  const issuer = "https://clerk.per.codes";
+  // Exercise the SDK's signature check with ephemeral keys, never a hosted user.
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  function testCredential(id, azp) {
+    const now = Math.floor(Date.now() / 1000);
+    const providerUserID = "user_" + id;
+    const header = encodedPart({ alg: "RS256", typ: "JWT", kid: "isolated" });
+    const claims = encodedPart({ sub: providerUserID, sid: "sess_" + randomUUID(), iss: issuer,
+      azp, iat: now, nbf: now - 1, exp: now + 120 });
+    const data = header + "." + claims;
+    const signature = sign("RSA-SHA256", Buffer.from(data), privateKey).toString("base64url");
+    return { provider: "clerk", providerUserID, sessionToken: data + "." + signature };
+  }
   const serverOutput = [];
   const child = spawn(process.execPath, ["server.mjs"], {
     cwd: new URL("..", import.meta.url),
     env: {
       ...process.env,
       NODE_ENV: "test",
+      CLERK_SECRET_KEY: "",
+      CLERK_JWT_KEY: publicKey.export({ type: "spki", format: "pem" }),
+      CLERK_PUBLISHABLE_KEY: "pk_test_" + Buffer.from("clerk.per.codes$").toString("base64"),
+      CLERK_FRONTEND_API_URL: issuer,
+      CLERK_ACCOUNT_PORTAL_URL: "https://accounts.per.codes/sign-in",
+      CLERK_AUTHORIZED_PARTIES: stagingOrigin,
       PORT: String(appPort),
       VERCEL: "",
       VERCEL_ENV: "",
       DATABASE_URL: "",
+      PERMITEXT_SYNC_DATABASE_URL: "",
       STORAGE_URL: "",
       POSTGRES_URL: "",
       NEON_DATABASE_URL: "",
@@ -96,6 +117,8 @@ async function main() {
       PERMITEXT_SYNC_DATA_PATH: join(tempDir, "sync-store.json"),
       PERMITEXT_PUBLIC_BASE_URL: baseURL,
       PERMITEXT_REQUIRE_PRODUCTION_APPLE_TRANSACTIONS: "0",
+      PERMITEXT_APPLE_SANDBOX_EXERCISE: "1",
+      PERMITEXT_APPLE_SANDBOX_ISOLATED_DATABASE: "1",
       PERMITEXT_REQUIRE_APPLE_TRANSACTION_ROOT_PIN: "0",
       APPLE_APP_STORE_ROOT_SHA256_FINGERPRINTS: "",
       APPLE_BUNDLE_ID: bundleID,
@@ -140,14 +163,12 @@ async function main() {
     throw new Error(`Permitext server did not start.\n${serverOutput.join("")}`);
   }
 
-  async function signIn(providerUserID = "apple-subscription-lifecycle-owner") {
+  async function signIn(providerUserID = "apple-subscription-lifecycle-owner", origin) {
     const result = await request("/account/sign-in", {
       method: "POST",
       body: {
-        credential: {
-          provider: "apple",
-          providerUserID,
-          displayName: "Apple Subscription Lifecycle Owner"
+        credential: provider === "clerk" ? testCredential(providerUserID, origin) : {
+          provider: "apple", providerUserID, displayName: "Apple Subscription Lifecycle Owner"
         }
       }
     });
@@ -205,15 +226,59 @@ async function main() {
 
   try {
     await waitForServer();
+    const outside = await request("/account/sign-in", {
+      method: "POST", body: { credential: testCredential("outside", "https://unrelated.invalid") }
+    });
+    assert.equal(outside.response.status, 401);
     const initial = await signIn();
+    async function checkProjectAccess(session, allowed, id) {
+      const userID = session.account.appUserID;
+      const result = await request("/sync/push", {
+        method: "POST", token: session.account.backendSessionToken,
+        body: { auth: { accountUserID: userID }, batch: { user: { id: userID }, mutations: [{
+          project: { id, clientID: id, userID, name: "Isolated Apple test", codeVersion: "nyc-2022",
+            updatedAt: new Date().toISOString() }
+        }] } }
+      });
+      assert.equal(result.response.status, 200, result.text);
+      assert.equal(result.json.acceptedMutationIDs.includes(id), allowed);
+      assert.equal(result.json.rejectedMutationIDs.includes(id), !allowed);
+    }
+    await checkProjectAccess(initial, false, "before-purchase");
     const userID = initial.account.appUserID;
     const token = initial.account.backendSessionToken;
+    async function billingToken(session) {
+      const response = await request("/billing/apple/account-token", {
+        method: "POST", token: session.account.backendSessionToken,
+        body: { auth: { accountUserID: session.account.appUserID } }
+      });
+      assert.equal(response.response.status, 200);
+      assert.match(response.json.appAccountToken, /^[0-9a-f-]{36}$/i);
+      return response.json.appAccountToken;
+    }
+    const appAccountToken = await billingToken(initial);
     const initialExpiration = Date.now() + 60 * 60 * 1_000;
-    const initialSignedTransactionInfo = signApplePayload(transaction({
+    const initialSignedTransactionInfo = signApplePayload({ appAccountToken, ...transaction({
       suffix: "001",
       signedDate: baseSignedDate,
       expiresDate: initialExpiration
-    }));
+    }) });
+    const earlyNotice = {
+      notificationType: "SUBSCRIBED", subtype: "INITIAL_BUY", suffix: "001",
+      signedDate: baseSignedDate + 1, expiresDate: initialExpiration
+    };
+    const earlyResponses = await Promise.all([notification(earlyNotice), notification(earlyNotice)]);
+    for (const result of earlyResponses) {
+      assert.equal(result.response.status, 200, result.text);
+      assert.deepEqual(result.json, { received: true, changed: false, recorded: true, reason: "awaiting-account-verification" });
+    }
+    assert.equal((await readdir(tempDir)).filter(name => name.includes(".sandbox-initial.")).length, 1);
+    const unclaimed = JSON.parse(await readFile(join(tempDir, "sync-store.json"), "utf8"));
+    assert.ok(!unclaimed.appleTransactionOwners?.[originalTransactionID]);
+    assert.ok(!unclaimed.appleNotificationStates?.[originalTransactionID]);
+    await checkProjectAccess(initial, false, "after-notice-before-claim");
+    const unrelated = await notification({ ...earlyNotice, notificationType: "DID_RENEW", subtype: undefined });
+    assert.equal(unrelated.response.status, 503, "Unclaimed renewals must not use the initial-purchase receipt path");
     const verified = await request("/billing/apple/transactions/verify", {
       method: "POST",
       token,
@@ -225,6 +290,22 @@ async function main() {
     assert.equal(verified.response.status, 200, verified.text);
     assert.equal(verified.json.entitlement.plan, "pro");
     assert.equal(verified.json.entitlement.provider.appleOriginalTransactionID, originalTransactionID);
+    await checkProjectAccess(initial, true, "after-purchase");
+    const restore = session => request("/billing/apple/transactions/verify", {
+      method: "POST", token: session.account.backendSessionToken,
+      body: { auth: { accountUserID: session.account.appUserID }, signedTransactionInfo: initialSignedTransactionInfo }
+    });
+    const stranger = await signIn("isolated-nonowner");
+    assert.notEqual(await billingToken(stranger), appAccountToken);
+    assert.equal((await restore(stranger)).response.status, 409);
+    await checkProjectAccess(stranger, false, "nonowner");
+    const returning = await signIn(undefined, stagingOrigin);
+    assert.equal(returning.account.appUserID, userID);
+    assert.equal(await billingToken(returning), appAccountToken);
+    const restored = await restore(returning);
+    assert.equal(restored.response.status, 200, restored.text);
+    assert.equal(restored.json.entitlement.provider.appleOriginalTransactionID, originalTransactionID);
+    await checkProjectAccess(returning, true, "after-restore");
 
     const renewalExpiration = Date.now() + 2 * 60 * 60 * 1_000;
     const renewal = await notification({
@@ -354,6 +435,7 @@ async function main() {
     assert.equal(refund.response.status, 200, refund.text);
     assert.equal(refund.json.action, "revoke");
     const postRefundAccount = await signIn();
+    await checkProjectAccess(postRefundAccount, false, "after-refund");
     assert.equal(postRefundAccount.entitlement, null);
 
     const staleRelaunchVerification = await request("/billing/apple/transactions/verify", {
@@ -408,7 +490,13 @@ async function main() {
 
     process.stdout.write(`${JSON.stringify({
       environment: "local-signed-apple-sandbox-simulation",
+      provider,
+      ...(provider === "clerk" ? { signedNativeAndStagingWebSessionsMatched: true } : {}),
       signedTransactionClaimedOwnership: true,
+      earlyNoticeRecordedOnceWithoutAccess: true,
+      returningOwnerRestoreAndProProjectWrite: true,
+      nonownerRestoreAndProjectWriteDenied: true,
+      freeAndRefundedProjectWriteDenied: true,
       renewalExtendedExpiration: true,
       autoRenewDisablePreservedPrepaidAccess: true,
       noChangeNotificationAdvancedOrderingCursor: true,
@@ -434,4 +522,5 @@ async function main() {
   }
 }
 
-await main();
+await main("apple");
+await main("clerk");

@@ -131,6 +131,8 @@ async function checkout({ pro = false, source = 'webSubscription', accepted = tr
 const free = await checkout();
 assert.equal(free.calls.filter(x => x.path === '/billing/web/checkout').length, 1, 'Double click must create only one checkout');
 assert.equal(free.calls[0].path, '/account/policy-acceptance');
+assert.equal(free.calls[1].body.policySetID, 'current');
+assert.equal(free.calls[1].body.recurringChargeConsent, true);
 assert.equal(free.calls[1].body.cancelURL, 'https://permitext.com/workspace?intent=upgrade-pro', 'Canceling checkout returns to the workspace upgrade review');
 assert.equal(free.ctx.window.location.href, 'https://checkout.stripe.com/test');
 const reviewedCheckout = await checkout({ proIntent: 'pro-checkout' });
@@ -146,3 +148,19 @@ const failed = await checkout({ failure: true });
 assert.equal(failed.ctx.window.location.href, '');
 assert.equal(failed.ctx.checkoutInFlight, false, 'Failed checkout can be retried');
 console.log('Marketing checkout passed with mocked services: consent, Stripe redirect, cancellation URL, duplicate prevention, existing access, and failure recovery.');
+
+const acknowledgment = await readFile(new URL('../public/subscription-confirmation.js', import.meta.url), 'utf8');
+for (const [search, expected] of [
+  ['', '/workspace'],
+  ['?session_id=invalid', '/workspace'],
+  ['?session_id=cs_test_fixture', '/workspace?checkout=success&package=pro&session_id=cs_test_fixture']
+]) {
+  let next;
+  const link = { setAttribute(key, value) { if (key === 'href') next = value; } };
+  vm.runInNewContext(acknowledgment, {
+    URL, URLSearchParams, window: {location:{search,origin:'https://per.codes'}},
+    document:{querySelector:selector => selector === '.subscription-continue' ? link : null}
+  });
+  assert.equal(next,'https://per.codes'+expected);
+}
+console.log('Viewing renewal terms without a Stripe return does not signal payment.');

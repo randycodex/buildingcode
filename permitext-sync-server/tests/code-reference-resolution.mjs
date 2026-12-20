@@ -16,6 +16,7 @@ try {
     ['BC407','BC',current,'407.1','first-subsection'],
     ['BC3104','BC',current,'3104.1','first-subsection'],
     ['BC101.4.6','BC',current,'101.4.6','exact'],
+    ['BCTable1803.3','BC',current,'1803.3','exact'],
     ['BCTable1613.3.3(2)','BC',current,'1613.3.3','exact'],
     ['BCK1','BC',current,'K101.1','chapter-start'],
     ['BC101.1','BC',historical,'101.1','exact']
@@ -32,7 +33,7 @@ try {
     const exact=await fetch(base+`/code/sections/${section.id}?include=metadata&version=${encodeURIComponent(version)}`);
     assert.equal((await exact.json()).section.id,section.id);
   }
-  for(const [code,number,kind] of [['BC','G402','section'],['MC','202','section'],['FGC','202','section'],['PC','202','section'],['BC','1803.3','table'],['FGC','E.6','appendix-section'],['FGC','E.2','appendix-section']]){
+  for(const [code,number,kind] of [['BC','G402','section'],['MC','202','section'],['FGC','202','section'],['PC','202','section'],['BC','9999.3','table'],['FGC','E.6','appendix-section'],['FGC','E.2','appendix-section']]){
     const p=new URLSearchParams({include:'metadata',code,version:current,number,kind});
     const response=await fetch(base+'/code/references/resolve?'+p);assert.equal(response.status,404,number);
     assert.match((await response.json()).error,/not available/);

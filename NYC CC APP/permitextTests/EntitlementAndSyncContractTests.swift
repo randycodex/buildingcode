@@ -2067,6 +2067,46 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
     }
 
+    func testScopedSandboxOwnership() {
+        let tokenA = UUID(), tokenB = UUID()
+        let first = VerifiedProTransaction(jws: "first", environment: "Sandbox", originalID: 11, accountToken: tokenA)
+        let renewal = VerifiedProTransaction(jws: "renewal", environment: "sandbox", originalID: 11, accountToken: tokenA)
+        let second = VerifiedProTransaction(jws: "second", environment: "Sandbox", originalID: 22, accountToken: tokenB)
+        let legacy = VerifiedProTransaction(jws: "legacy", environment: "Sandbox", originalID: 33, accountToken: nil)
+        let production = VerifiedProTransaction(jws: "live", environment: "Production", originalID: 11, accountToken: tokenA)
+        let xcode = VerifiedProTransaction(jws: "xcode", environment: "Xcode", originalID: 11, accountToken: tokenA)
+        var owners: [String: String] = [:]
+        func decision(_ transaction: VerifiedProTransaction, user: String, token: UUID?,
+                      prior: String? = "A", explicit: Bool = true, staging: Bool = false) -> StoreKitAccountBindingDecision {
+            StoreKitAccountBindingPolicy.decision(
+                snapshotPlan: .pro, transactionEnvironment: transaction.environment,
+                hasSignedTransactionInfo: !transaction.jws.isEmpty, signedInUserID: user,
+                boundTestUserID: prior, allowsNewTestBinding: explicit,
+                allowsSandboxBackendVerification: staging, verifiedPro: transaction,
+                storedOwner: transaction.testOwnerKey.flatMap { owners[$0] }, accountTokenForUser: token)
+        }
+        XCTAssertEqual(first.testOwnerKey, renewal.testOwnerKey)
+        XCTAssertNotEqual(first.testOwnerKey, second.testOwnerKey)
+        XCTAssertNotEqual(first.testOwnerKey, xcode.testOwnerKey)
+        XCTAssertNil(production.testOwnerKey)
+        XCTAssertEqual(decision(first, user: "A", token: nil, prior: nil, explicit: false), .explicitRestoreRequired)
+        XCTAssertEqual(decision(first, user: "A", token: tokenA, prior: nil), .bindLocalTest)
+        XCTAssertEqual(decision(first, user: "B", token: tokenB, prior: nil), .ownedByAnotherAccount)
+        XCTAssertEqual(decision(first, user: "A", token: tokenA), .bindLocalTest)
+        owners[first.testOwnerKey!] = "A"
+        XCTAssertEqual(decision(renewal, user: "A", token: tokenA, explicit: false), .authorizedLocalTest)
+        XCTAssertEqual(decision(renewal, user: "B", token: tokenB), .ownedByAnotherAccount)
+        XCTAssertEqual(decision(second, user: "B", token: tokenB), .bindLocalTest)
+        owners[second.testOwnerKey!] = "B"
+        XCTAssertEqual(decision(second, user: "B", token: tokenB), .authorizedLocalTest)
+        XCTAssertEqual(decision(second, user: "A", token: tokenA), .ownedByAnotherAccount)
+        XCTAssertEqual(decision(legacy, user: "B", token: tokenB), .ownedByAnotherAccount)
+        XCTAssertEqual(decision(legacy, user: "A", token: nil), .bindLocalTest)
+        XCTAssertEqual(decision(legacy, user: "B", token: nil, prior: nil, explicit: false), .explicitRestoreRequired)
+        XCTAssertEqual(decision(first, user: "B", token: tokenB, staging: true), .requiresBackendVerification)
+        XCTAssertEqual(decision(production, user: "B", token: tokenB), .requiresBackendVerification)
+    }
+
     func testStoreKitBackendVerificationContinuityPreservesOnlyLinkedTestAccess() {
         XCTAssertTrue(
             StoreKitBackendVerificationContinuityPolicy.preservesAuthorizedTestState(
@@ -3493,7 +3533,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertTrue(viewModelSource.contains("try await storeKitSubscriptionService.prepareForPurchase()"))
         XCTAssertTrue(viewModelSource.contains("accountBackendClient.recordPolicyAcceptance("))
         XCTAssertTrue(viewModelSource.contains("platform: \"ios\""))
-        XCTAssertTrue(viewModelSource.contains("let appAccountToken = storeKitAppAccountToken(for: purchasingAccount.appUserID)"))
+        XCTAssertTrue(viewModelSource.contains("let appAccountToken = try await accountBackendClient.appleBillingAccountToken(account: purchasingAccount)"))
         XCTAssertTrue(viewModelSource.contains("let purchaseResult = try await purchaseAction("))
         XCTAssertTrue(viewModelSource.contains("options: [.appAccountToken(appAccountToken)]"))
         XCTAssertTrue(viewModelSource.contains("for attempt in 1...2"))
@@ -3503,7 +3543,7 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
         let backendVerificationEnd = try XCTUnwrap(
             viewModelSource.range(
-                of: "private func storeKitAppAccountToken",
+                of: "private func storeKitTokenKey",
                 range: backendVerificationStart.upperBound..<viewModelSource.endIndex
             )
         )

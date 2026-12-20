@@ -40,6 +40,7 @@ async function main() {
   const stripeRequests = [];
   let ownerUserID = null;
   let subscriptionStatus = "active";
+  let priceOverrides = {};
   let subscriptionPeriodEnd;
   let nextRenewalInvoiceStatus;
   const stripeServer = createServer(async (request, response) => {
@@ -48,6 +49,15 @@ async function main() {
     const body = Buffer.concat(chunks).toString("utf8");
     stripeRequests.push({ method: request.method, url: request.url, body });
     response.setHeader("content-type", "application/json");
+    if (request.method === "GET" && request.url === `/v1/prices/${testPriceID}`) {
+      response.end(JSON.stringify({
+        id: testPriceID, active: true, livemode: false, type: "recurring",
+        currency: "usd", unit_amount: 2000, tax_behavior: "exclusive",
+        recurring: {interval: "month", interval_count: 1, usage_type: "licensed"},
+        ...priceOverrides
+      }));
+      return;
+    }
     if (request.method === "POST" && request.url === "/v1/checkout/sessions") {
       response.end(JSON.stringify({
         id: checkoutSessionID,
@@ -244,17 +254,42 @@ async function main() {
     });
     assert.equal(policyAcceptance.response.status, 200, policyAcceptance.text);
 
-    const checkout = await request("/billing/web/checkout", {
-      method: "POST",
-      token,
-      body: { auth: { accountUserID: ownerUserID }, packageID: "pro" }
+    const policies = await request("/policies/current");
+    const consent = { recurringChargeConsent: true, policySetID: policies.json.policySetID };
+    const start = (fields) => request("/billing/web/checkout", {
+      method: "POST", token,
+      body: {auth: {accountUserID: ownerUserID}, packageID: "pro", ...fields}
     });
+    for (const fields of [{}, {...consent, recurringChargeConsent: false}, {...consent, policySetID: "old"}]) {
+      const declined = await start(fields);
+      assert.equal(declined.json.code, "RENEWAL_CONSENT_REQUIRED", declined.text);
+    }
+    assert(!stripeRequests.some(entry => entry.url.startsWith("/v1/prices/")));
+    for (const mismatch of [
+      {unit_amount: 2200}, {active: false}, {currency: "cad"}, {livemode: true},
+      {tax_behavior: "inclusive"}, {transform_quantity: {divide_by: 2}},
+      {recurring: {interval: "month", interval_count: 3, usage_type: "licensed"}},
+      {recurring: {interval: "month", interval_count: 1, usage_type: "metered"}}
+    ]) {
+      priceOverrides = mismatch;
+      const blocked = await start(consent);
+      assert.equal(blocked.json.code, "CHECKOUT_OFFER_UNVERIFIED", blocked.text);
+    }
+    assert(!stripeRequests.some(entry => entry.url === "/v1/checkout/sessions"));
+    priceOverrides = {};
+    const checkout = await start(consent);
     assert.equal(checkout.response.status, 200, checkout.text);
     assert.equal(checkout.json.checkoutSessionID, checkoutSessionID);
     const checkoutRequest = stripeRequests.find((entry) => entry.url === "/v1/checkout/sessions");
     assert(checkoutRequest);
     const checkoutBody = new URLSearchParams(checkoutRequest.body);
     assert.equal(checkoutBody.get("mode"), "subscription");
+    for (const prefix of ["metadata", "subscription_data[metadata]"]) {
+      assert.equal(checkoutBody.get(prefix+"[policySetID]"), consent.policySetID);
+      assert( checkoutBody.get(prefix+"[policyAcceptanceID]") );
+      assert.equal(checkoutBody.get(prefix+"[renewalConsent]"), "usd-2000-monthly-plus-tax");
+      assert(Number.isFinite(Date.parse(checkoutBody.get(prefix+"[renewalConsentAt]"))));
+    }
     assert.equal(checkoutBody.get("client_reference_id"), ownerUserID);
     assert.equal(checkoutBody.get("line_items[0][price]"), testPriceID);
     assert.equal(checkoutBody.get("automatic_tax[enabled]"), "true");

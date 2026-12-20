@@ -1,3 +1,5 @@
+import { expectedAppleRootsConfigured, expectedAppleSandboxBundleID, expectedAppleSandboxProProductID } from "./apple-sandbox-readiness.mjs";
+import { approvedPolicyArtifacts } from "./approved-policy-artifacts.mjs";
 import { clerkConfigurationStatus } from "./clerk-auth.mjs";
 import { policyVersionConfiguration } from "./policy-acceptance.mjs";
 import { researchSpendGuardrails } from "./research-config.mjs";
@@ -22,11 +24,13 @@ export const expectedStripeProPrice = Object.freeze({
 
 export const expectedBeta1UserMonthlyResearchCapUSD = 7;
 
-export function resolvedStripePriceTaxBehavior(price = {}) {
+export function resolvedStripePriceTaxBehavior(price = {}, accountDefault = null) {
   const providerBehavior = String(price.tax_behavior || "").trim().toLowerCase();
   if (["exclusive", "inclusive"].includes(providerBehavior)) return providerBehavior;
   const currency = String(price.currency || "").trim().toLowerCase();
-  if ((!providerBehavior || providerBehavior === "unspecified") && currency === "usd") {
+  if (providerBehavior && providerBehavior !== "unspecified") return null;
+  if (["exclusive", "inclusive"].includes(accountDefault)) return accountDefault;
+  if (accountDefault === "inferred_by_currency" && currency === "usd") {
     return "exclusive";
   }
   return null;
@@ -64,7 +68,7 @@ function stripeWebhookConfiguration(environment) {
     const url = new URL(explicitURL || `${publicBaseURL}/billing/stripe/webhook`);
     const compatibleOrigins = ["https://per.codes", "https://permitext.com", "https://permitext-sync.vercel.app"];
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
-        url.pathname !== "/billing/stripe/webhook" || (explicitURL && !compatibleOrigins.includes(url.origin))) {
+        url.pathname !== "/billing/stripe/webhook" || !compatibleOrigins.includes(url.origin)) {
       throw new Error("Invalid webhook URL");
     }
     return { ready: true, url: url.href };
@@ -77,6 +81,8 @@ export function beta1ConfigurationReadiness(environment = process.env) {
   const publicBaseURL = String(environment.PERMITEXT_PUBLIC_BASE_URL || "").trim().replace(/\/+$/, "");
   const clerk = clerkConfigurationStatus(environment);
   const policies = policyVersionConfiguration(environment);
+  const policiesApproved = policies.ready && Object.entries(approvedPolicyArtifacts)
+    .every(([key, artifact]) => policies.versions[key] === artifact.version);
   const research = researchSpendGuardrails(environment);
   const paidTurnsEnabled = paidResearchTurnsEnabled(environment);
   const stripeTax = stripeTaxConfiguration(environment);
@@ -98,21 +104,21 @@ export function beta1ConfigurationReadiness(environment = process.env) {
     check("stripe-webhook-url", stripeWebhook.ready, "Use the canonical Stripe webhook URL, or explicitly retain its HTTPS per.codes, permitext.com or permitext-sync.vercel.app endpoint during migration."),
     check(
       "stripe-tax",
-      stripeTax.ready,
-      stripeTax.ready
+      stripeTax.ready && stripeTax.taxBehavior === "exclusive",
+      stripeTax.ready && stripeTax.taxBehavior === "exclusive"
         ? `Stripe automatic tax is enabled with ${stripeTax.taxBehavior} Price behavior.`
-        : stripeTax.problems.join(" ")
+        : stripeTax.problems.join(" ") || "The published Pro price requires exclusive tax."
     ),
-    check("public-base-url", publicBaseURL.startsWith("https://"), "Set the canonical HTTPS per codes production URL."),
+    check("public-base-url", ["https://per.codes", "https://permitext.com"].includes(publicBaseURL), "Set the canonical HTTPS per codes production URL."),
     check(
       "approved-policy-versions",
-      policies.ready,
-      policies.ready
+      policiesApproved,
+      policiesApproved
         ? "Approved Terms, Privacy, and subscription/refund policy versions are configured for acceptance tracking."
-        : policies.problems.join(" ")
+        : policies.problems.join(" ") || "Match policy identifiers to the approved release documents."
     ),
-    check("apple-bundle", Boolean(String(environment.APPLE_BUNDLE_ID || "").trim()), "Configure the App Store bundle identifier."),
-    check("apple-pro-product", Boolean(String(environment.STOREKIT_PRO_PRODUCT_ID || "").trim()), "Configure the App Store Pro product identifier."),
+    check("apple-bundle", String(environment.APPLE_BUNDLE_ID || "").trim() === expectedAppleSandboxBundleID, "Configure the App Store bundle identifier."),
+    check("apple-pro-product", String(environment.STOREKIT_PRO_PRODUCT_ID || "").trim() === expectedAppleSandboxProProductID, "Configure the App Store Pro product identifier."),
     check(
       "stripe-research-turn-packs",
       !paidTurnsEnabled || stripeResearchPackPriceIDs.every((value) => String(value || "").startsWith("price_")),
@@ -128,7 +134,7 @@ export function beta1ConfigurationReadiness(environment = process.env) {
         : "Paid Research turns are disabled; App Store pack products are not required."
     ),
     check("apple-production-only", environment.PERMITEXT_REQUIRE_PRODUCTION_APPLE_TRANSACTIONS === "1" || environment.VERCEL_ENV === "production", "Production must reject Sandbox and Xcode transactions."),
-    check("apple-root-pins", Boolean(String(environment.APPLE_APP_STORE_ROOT_SHA256_FINGERPRINTS || "").trim()), "Pin the trusted Apple App Store root certificate fingerprints."),
+    check("apple-root-pins", expectedAppleRootsConfigured(environment.APPLE_APP_STORE_ROOT_SHA256_FINGERPRINTS), "Pin the trusted Apple App Store root certificate fingerprints."),
     check("clerk", clerk.webReady, clerk.webReady ? "Clerk production identity and hosted web sign-in are configured." : clerk.webMessage),
     check("research-cost-guardrails", research.ready, research.ready ? "Research per-turn, per-user daily/monthly, and system daily/monthly caps are configured." : research.problems.join(" ")),
     check(
@@ -159,6 +165,8 @@ export function beta1ConfigurationReadiness(environment = process.env) {
 
 async function stripeRequest(path, secretKey, fetchImplementation) {
   const response = await fetchImplementation(`https://api.stripe.com${path}`, {
+    signal: AbortSignal.timeout(8000),
+    redirect: "error",
     headers: {
       authorization: `Basic ${Buffer.from(`${secretKey}:`).toString("base64")}`
     }
@@ -168,20 +176,46 @@ async function stripeRequest(path, secretKey, fetchImplementation) {
   return payload;
 }
 
+// Check the same offer during the release audit and immediately before Checkout.
+// A monthly interval with interval_count=3 is quarterly. A price without an
+// explicit tax behavior inherits the Stripe account default, which can change.
+export async function checkStripeProOffer(environment, {fetchImplementation = fetch, live = true} = {}) {
+  const key = String(environment.STRIPE_SECRET_KEY || "").trim();
+  const id = String(environment.STRIPE_PRO_PRICE_ID || "").trim();
+  if (!key || !id) throw new Error("Missing Stripe price configuration.");
+  const price = await stripeRequest(`/v1/prices/${encodeURIComponent(id)}`, key, fetchImplementation);
+  let accountDefault = null;
+  if (!price.tax_behavior || price.tax_behavior === "unspecified") {
+    const settings = await stripeRequest("/v1/tax/settings", key, fetchImplementation);
+    accountDefault = settings.defaults?.tax_behavior;
+  }
+  const resolvedPriceTaxBehavior = resolvedStripePriceTaxBehavior(price, accountDefault);
+  const stripeTax = stripeTaxConfiguration(environment);
+  const taxReady = stripeTax.ready && stripeTax.taxBehavior === "exclusive" &&
+    resolvedPriceTaxBehavior === stripeTax.taxBehavior;
+  const ready = price.id === id && price.active === true && price.livemode === live &&
+    price.type === "recurring" && price.currency === expectedStripeProPrice.currency &&
+    price.unit_amount === expectedStripeProPrice.unitAmount &&
+    price.recurring?.interval === expectedStripeProPrice.interval &&
+    price.recurring.interval_count === 1 && price.recurring.usage_type === "licensed" &&
+    !price.transform_quantity && !price.custom_unit_amount &&
+    !price.recurring.trial_period_days && taxReady;
+  return {price, ready, taxReady, resolvedPriceTaxBehavior};
+}
+
 export async function verifyLiveStripeReadiness(
   environment = process.env,
   { fetchImplementation = fetch } = {}
 ) {
   const secretKey = String(environment.STRIPE_SECRET_KEY || "").trim();
-  const priceID = String(environment.STRIPE_PRO_PRICE_ID || "").trim();
   const stripeTax = stripeTaxConfiguration(environment);
   const webhook = stripeWebhookConfiguration(environment);
   if (!webhook.ready) throw new Error("The Stripe webhook URL must be a valid supported HTTPS webhook endpoint.");
   if (!liveKey(secretKey, "sk") && !liveKey(secretKey, "rk")) {
     throw new Error("Live Stripe verification requires a live secret or restricted key.");
   }
-  const [price, endpointList] = await Promise.all([
-    stripeRequest(`/v1/prices/${encodeURIComponent(priceID)}`, secretKey, fetchImplementation),
+  const [{price, ready, taxReady, resolvedPriceTaxBehavior}, endpointList] = await Promise.all([
+    checkStripeProOffer(environment, {fetchImplementation}),
     stripeRequest("/v1/webhook_endpoints?limit=100", secretKey, fetchImplementation)
   ]);
   // Canonical browser returns can move before an existing signed webhook does.
@@ -189,21 +223,13 @@ export async function verifyLiveStripeReadiness(
   const expectedURL = webhook.url;
   const endpoint = (endpointList.data || []).find((candidate) => candidate.url === expectedURL);
   const enabledEvents = new Set(endpoint?.enabled_events || []);
-  const resolvedPriceTaxBehavior = resolvedStripePriceTaxBehavior(price);
   const receivesAllEvents = enabledEvents.has("*");
   const missingEvents = receivesAllEvents
     ? []
     : requiredStripeWebhookEvents.filter((event) => !enabledEvents.has(event));
   return {
     ready: Boolean(
-      price.livemode === true &&
-      price.active === true &&
-      price.type === "recurring" &&
-      price.currency === expectedStripeProPrice.currency &&
-      price.unit_amount === expectedStripeProPrice.unitAmount &&
-      price.recurring?.interval === expectedStripeProPrice.interval &&
-      stripeTax.ready &&
-      resolvedPriceTaxBehavior === stripeTax.taxBehavior &&
+      ready &&
       endpoint?.status === "enabled" &&
       missingEvents.length === 0
     ),
@@ -218,7 +244,7 @@ export async function verifyLiveStripeReadiness(
       taxBehavior: price.tax_behavior || null
     },
     tax: {
-      ready: stripeTax.ready && resolvedPriceTaxBehavior === stripeTax.taxBehavior,
+      ready: taxReady,
       mode: stripeTax.mode,
       configuredPriceBehavior: stripeTax.taxBehavior,
       providerPriceBehavior: price.tax_behavior || null,

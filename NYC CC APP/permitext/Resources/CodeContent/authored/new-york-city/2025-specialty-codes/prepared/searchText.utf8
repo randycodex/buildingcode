@@ -716,7 +716,9 @@ portions of the building where work not initially intended by the owner is speci
 required by this code.
 ZONE. A space or group of spaces within a building with heating or cooling requirements
 that are sufficiently similar so that desired conditions can be maintained throughout
-using a single controlling device.R301.1 General. For projects in the City of New York, Climate Zone 4A shall be used in
+using a single controlling device.Official DOB publication · Figure R301.1 · Climate zones
+
+R301.1 General. For projects in the City of New York, Climate Zone 4A shall be used in
 determining the applicable requirements from Chapter R4.
 FIGURE R301.1
 CLIMATE ZONES
@@ -4914,7 +4916,9 @@ where incidental work entailed by the intended work must be performed and portio
 building where work not initially intended by the owner is specifically required by this code.
 ZONE. A space or group of spaces within a building with heating or cooling requirements that
 are sufficiently similar so that desired conditions can be maintained throughout using a single
-controlling device.C301.1 General. For projects in the City of New York, Climate Zone 4A shall be used in
+controlling device.Official DOB publication · Figure C301.1 · Climate zones
+
+C301.1 General. For projects in the City of New York, Climate Zone 4A shall be used in
 determining the applicable requirements from Chapter C4.
 FIGURE C301.1
 CLIMATE ZONES
@@ -10522,7 +10526,9 @@ renewable energy system, covers or other vapor-retardant means shall not be requ
 On-site renewable energy used to meet Section C405.15.1 or C406.3.1 shall not be used
 to meet this exception.
 C404.10 Portable spas. The energy consumption of electric-powered portable spas shall be
-controlled by the requirements of APSP 14.C405.1 General. Electrical power and lighting systems and generation shall comply with this
+controlled by the requirements of APSP 14.Official DOB publication · Figures C405.2.4.2(1)–(3), C405.2.4.3 and C405.2.4.4 · PDF pages 106–107
+
+C405.1 General. Electrical power and lighting systems and generation shall comply with this
 section. General lighting consists of all lighting included when calculating the total connected
 interior lighting power in accordance with Section C405.3.1 and which does not require specific
 application controls in accordance with Section C405.2.5.
@@ -13605,7 +13611,9 @@ setpoint.
 3.2.4. Local time is between 10:00 p.m. and 6:00 a.m.
 3.3. When night flush is active, automatic night flush controls shall operate outdoor air
 economizers at low fan speed not exceeding 66 percent during the unoccupied
-period with mechanical cooling and heating locked out.[Reserved; no operative text in source.]C408.1 General. This section covers the provision of maintenance information and the
+period with mechanical cooling and heating locked out.[Reserved; no operative text in source.]Official DOB publication · Figure C408.2.4 · Commissioning compliance checklist
+
+C408.1 General. This section covers the provision of maintenance information and the
 commissioning of, and the functional testing requirements for, building systems.
 C408.1.1 Building operations and maintenance information. The building operations and
 maintenance documents shall be provided to the owner and shall consist of manufacturers’
@@ -15849,7 +15857,9 @@ C303.1.4
 WDMA
 Window & Door Manufacturers Association, 2001 K Street NW, 3rd Floor North, Washington, DC 20006
 AAMA/WDMA/CSA 101/I.S.2/A440—22: North American Fenestration Standard/Specification for windows, doors and skylights
-Table C402.6.3linear thermal bridge: a length-based element associated with horizontal, vertical, or diagonal
+Table C402.6.3Official DOB publication · NYC ASHRAE 90.1 figures · PDF page 8 onward
+
+linear thermal bridge: a length-based element associated with horizontal, vertical, or diagonal
 elements that penetrates the insulation in the building envelope and with length measured along
 the exterior sur- face of the building envelope. Examples of linear thermal bridges include edges
 of floors, balconies, columns and beams in the plane of an assembly, parapets, roof-wall-floor
@@ -25126,7 +25136,9 @@ Individual Chiller Plant Capacity Electric Chiller Type Fossil Fuel Chiller Type
 Table 12.5.2-4 Cooling Tower Leaving Water Temperature
 Climate Zone Leaving Water Temperature
 5A, 6A 70°F
-4A 75°FReference Section
+4A 75°FOfficial DOB publication · NYC ASHRAE 90.1 · Figure A9.4.6.3
+
+Reference Section
 Air Conditioning, Heating and Refrigeration Institute (AHRI)
 2311 Wilson Blvd., Arlington, VA 22201
 AHRI 210/240 (2017) with addendum 1 Unitary Air Conditioning and Air-Source Heat Pump Equipment Table 6.8.1-1,
@@ -31236,7 +31248,9 @@ the time of occupancy permit issuance.
 NYC ASHRAE 90.1-2025
 NYC ASHRAE 90.1-2025
 (This is a normative appendix and is part of this standard.)
-NYS NORMATIVE APPENDIX I USING OTHER METRICS IN CONJUNCTION WITHI1. GENERAL
+NYS NORMATIVE APPENDIX I USING OTHER METRICS IN CONJUNCTION WITHOfficial DOB publication · NYC ASHRAE 90.1 · Appendix K illustrations and Appendix L charts · PDF pages 370–388
+
+I1. GENERAL
 This normative appendix is an alternative compliance path allowed to be used in conjunction with appendix
 G Performance Rating Method where the use of fossil fuels is prohibited by NYCRR Part 1240. It includes
 changes to Section 3, Section 4, and Normative Appendix G for using a site energy metric in lieu of energy
@@ -32824,7 +32838,9 @@ av 3.2, 3.3, 5.5.3.2, 5.5.5, Adds requirements to address the impacts of thermal
 Table 12.5.1 (5), 13, A1,
 A10, C1.2.7, C2.9,
 C3.5.5.4, C3.6, Appendix
-E, Table G3.1 (5),aw 3.2, 3.3, 6.4.1.1, Table Adds the minimum energy efficiency requirements (and new CFEI metric) for large-diameter ceiling fans from 1/21/2022 1/18/2022 N/A 1/21/2022
+E, Table G3.1 (5),Official DOB publication · NYC ASHRAE 90.1 · Figure C301.1
+
+aw 3.2, 3.3, 6.4.1.1, Table Adds the minimum energy efficiency requirements (and new CFEI metric) for large-diameter ceiling fans from 1/21/2022 1/18/2022 N/A 1/21/2022
 6.8.1-21, Table F-6, 13 10 CFR 430.
 ay Modifies Tables 6.8.1-8 and 6.8.1-9 for variable refrigerant flow (VRF) equipment based on the new AHRI 1230-2021 7/20/2022 9/8/2022 8/15/2022 9/9/2022
 test procedure which required an adjustment to EER and IEER values.

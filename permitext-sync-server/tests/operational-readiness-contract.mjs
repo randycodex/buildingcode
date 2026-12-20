@@ -99,6 +99,36 @@ assert.equal(report.releaseID, "0123456789ab");
 assert.equal(report.fingerprint.length, 24);
 assert.equal(report.line, 42);
 
+const privateError = sanitizedClientErrorReport({
+  name: "client-name", message: "unsaved project body",
+  source: "https://host/secret-in-path?id=123", route: "/invite/client-name"
+});
+assert.equal(privateError.name, "Error");
+assert.equal(privateError.source, null);
+assert.equal(privateError.route, "/other");
+assert.doesNotMatch(JSON.stringify(privateError), /client-name|unsaved project|secret-in-path/);
+
+const providerReport = sanitizedServerErrorReport(new Error(
+  "Checkout https://example.com/session/private-uri?foo=secret-value " +
+  "cs_live_customer pi_checkout_secret_sensitive client_secret=private-form " +
+  "/return#access_token=private-token postgres://user:password@host/db"
+));
+assert.doesNotMatch(providerReport.message, /private|customer|sensitive|password|secret-value/);
+
+const { readFileSync } = await import("node:fs");
+const { runInNewContext } = await import("node:vm");
+const browserSource = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const handler = browserSource.slice(browserSource.indexOf("function reportClientError("),
+  browserSource.indexOf("async function fetchCodeSearch("));
+let sent;
+runInNewContext(handler + '\nreportClientError("error", new TypeError("private-project"), {source:"/web/app.js?private-session",line:12})', {
+  window: {location: {origin:"https://per.codes",pathname:"/invite/private-project"}},
+  URL, fetch: async (_, options) => { sent = options.body; }
+});
+assert.doesNotMatch(sent, /private-/);
+assert.equal(JSON.parse(sent).source, "/web/app.js");
+assert.equal(JSON.parse(sent).line, 12);
+
 const serverReport = sanitizedServerErrorReport(
   new Error("Database failed for admin@example.com?key=private"),
   { route: "research/conversations", method: "post", requestID: "iad1::abc" },

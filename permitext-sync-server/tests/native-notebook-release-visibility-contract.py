@@ -23,14 +23,19 @@ struct ProjectNotebookCardSummary: Codable, Sendable, Equatable {
 }
 struct NotebookAccess: Codable, Sendable { let role: String; let readOnly: Bool }
 struct NotebookCardListResponse: Codable, Sendable { let cards: [ProjectNotebookCardSummary]; var access: NotebookAccess? = nil }
-struct NotebookCard: Codable, Sendable { let id: String; let cardType: String; var version = 1 }
+struct NotebookCard: Codable, Sendable { let id: String; let cardType: String; var version = 1; var deletedAt: String?; var archivedAt: String?; var title = "" }
 struct NativeNotebookDraft: Codable, Sendable { var cardID: String?; var editedAt: Date? = nil; var hasUnsynchronizedChanges = true }
 enum ResearchQuestionAttempt { static let cacheScope = "research-question-attempt" }
 struct Owner { let accountID = "A" }
-struct Editor { var isReady = false }
+struct Editor {
+ var isReady = false
+ func permitsRemoteRefresh() async -> Bool { isReady }
+ func releaseIdleCaretForUpdate() async -> Bool { isReady }
+}
 enum CardReadFailure: Error { case forbidden }
 struct PermitextBackendHTTPError: Error { let statusCode: Int? }
 enum NativePrivateCachePolicy {
+ static func isConnectionFailure(after error: Error) -> Bool { permitsOfflineFallback(after: error) }
  static func requiresInvalidation(after error: Error) -> Bool { error is CardReadFailure }
  static func permitsOfflineFallback(after error: Error) -> Bool {
   (error as? URLError)?.code == .notConnectedToInternet
@@ -45,6 +50,7 @@ enum NativeNotebookRefreshDecision {
  static func resolve(draft: NativeNotebookDraft?, serverVersion: Int, serverContent: String) -> Self { draft == nil ? .applyServer : .preserveDraft }
 }
 @MainActor final class Library {
+ var isNetworkAvailable = true
  var rows: [ProjectNotebookCardSummary] = []
  var card: NotebookCard = .init(id: "note", cardType: "finding")
  var offline = false; var cardReads = 0
@@ -66,6 +72,14 @@ enum NativeNotebookRefreshDecision {
  }
 }
 @MainActor final class Harness {
+ enum Phase { case active }
+ var scenePhase = Phase.active
+ var isDeleting = false, isEditorVisible = true, isKeyboardPresented = false, isTitleFocused = false
+ var version = 1, title = ""
+ var hasResolvedAccess = false, didLoseConnection = false
+ static let pinsScope = "native-notebook-pins"
+ var pinnedNoteIDs = Set<String>()
+ var downloadBatch: [ProjectNotebookCardSummary] = []
  let cache: ProjectHubOfflineCache; let library = Library()
  var owner: Owner? = .init(); var isCurrentOwner = true
  let projectID = "P"; var routeID = "note"; var cardID: String? = "note"; var currentCardID: String?
@@ -86,7 +100,7 @@ enum NativeNotebookRefreshDecision {
  func scheduleAutomaticSaveRetry() {}
  func editableContent(for card: NotebookCard) -> String { card.id }
  func apply(_ card: NotebookCard) {
-  applied.append(card.cardType); appliedVersions.append(card.version); hasLoaded = true; currentCardID = card.id
+  version = card.version; applied.append(card.cardType); appliedVersions.append(card.version); hasLoaded = true; currentCardID = card.id
  }
  func apply(_ draft: NativeNotebookDraft) { appliedDraft = true; hasLoaded = true; currentCardID = draft.cardID }
  METHODS

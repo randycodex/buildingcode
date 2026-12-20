@@ -25,7 +25,15 @@ try {
   page.on('pageerror',error=>errors.push(error.message));
   page.on('request',request=>{if(request.method()==='POST')requests.push({path:new URL(request.url()).pathname,body:request.postDataJSON()});});
   await page.route(url=>!url.toString().startsWith(origin),route=>route.abort());
-  await page.goto(start);await page.locator('#workspace-actions').filter({hasText:'Synthetic Project 1'}).waitFor();
+  await page.goto(start);
+  const menu = page.locator('#workspace-actions');
+  await menu.waitFor();
+  if (!(await menu.innerText()).includes('Synthetic Project 1')) {
+   await menu.click();
+   await page.getByRole('menuitemradio', {name:'Synthetic Project 1', exact:true}).click();
+  }
+  await page.locator('#workspace-actions').filter({hasText:'Synthetic Project 1'}).waitFor();
+  await page.getByRole('button', {name:'Search',exact:true}).click();
   await page.locator('#panel-track > .workspace-panel:not(.is-workflow-hidden)').first().waitFor();
   await page.waitForTimeout(1500);
   return {context,page,requests};
@@ -35,7 +43,7 @@ try {
  const originalB=await panes(b.page);
  await a.page.locator('#toggle-calculator').click();await a.page.locator('[data-pane-id="utility:calculator"]').waitFor();
  const before=a.requests.length;
- for(let i=0;i<4;i++)await a.page.getByRole('separator',{name:'Resize adjacent columns',exact:true}).press('ArrowLeft');
+ for(let i=0;i<4;i++)await a.page.getByRole('separator',{name:/^(Resize adjacent columns|Resize column)$/}).first().press('ArrowLeft');
  const expectedA=await panes(a.page);
  await a.page.waitForTimeout(2200);
  const changes=a.requests.slice(before);

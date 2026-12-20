@@ -296,8 +296,22 @@ for (const account of [accountA, accountB]) {
 database.stores.get("metadata").set("active-library", { key: "active-library", installID: "synthetic-install" });
 database.stores.get("chapters").set("synthetic-chapter", { key: "synthetic-chapter" });
 database.stores.get("sections").set("synthetic-section", { key: "synthetic-section" });
-await offline.saveOfflineSyncSnapshot(accountA, { mutations: [{ synthetic: "A" }] });
-await offline.saveOfflineSyncSnapshot(accountB, { mutations: [{ synthetic: "B" }] });
+await offline.saveOfflineSyncSnapshot(accountA, { userID: accountA, mutations: [{ synthetic: "A" }] });
+await offline.saveOfflineSyncSnapshot(accountB, { userID: accountB, mutations: [{ synthetic: "B" }] });
+const snapshots = database.stores.get("sync-snapshots");
+const originalA = structuredClone(snapshots.get(accountA));
+for (const onlineBaseline of [false, true]) {
+  for (const userID of [undefined, accountB]) {
+    assert.equal(await offline.saveOfflineSyncSnapshot(accountA, {userID, mutations: [{synthetic:"B"}]}, {onlineBaseline}), false);
+    assert.deepEqual(snapshots.get(accountA), originalA);
+    const inconsistent = {...originalA, content: {...snapshots.get(accountB).content, userID}};
+    snapshots.set(accountA, inconsistent);
+    assert.equal(await offline.loadOfflineSyncSnapshot(accountA, {onlineBaseline}), null);
+    assert.deepEqual(snapshots.get(accountA), inconsistent);
+    snapshots.set(accountA, structuredClone(originalA));
+    assert.deepEqual(await offline.loadOfflineSyncSnapshot(accountA, {onlineBaseline}), originalA.content);
+  }
+}
 const reportInput = {accountUserID:accountA,projectID,editorID:"first-tab",draft:{id:"report",version:1,title:"Local",blocks:[]}};
 const reportRecovery = await offline.saveReportDraftRecovery(reportInput);
 await offline.saveReportDraftRecovery({...reportInput,editorID:"second-tab",draft:{...reportInput.draft,title:"Other tab"}});
@@ -355,7 +369,7 @@ assert.ok((await offline.pendingNotebookImages(accountB)).length);
 await offline.removeOfflineLibrary();
 assert.ok(database.stores.get("deleted-accounts").has(accountA), "Public download cleanup cannot remove account deletion tombstones.");
 database.stores.get("metadata").set("active-library", { key: "active-library", installID: "replacement-install" });
-await assert.rejects(() => offline.saveOfflineSyncSnapshot(accountA, { mutations: [] }), (error) => error.code === "OFFLINE_ACCOUNT_DELETED");
+await assert.rejects(() => offline.saveOfflineSyncSnapshot(accountA, { userID: accountA, mutations: [] }), (error) => error.code === "OFFLINE_ACCOUNT_DELETED");
 await assert.rejects(() => offline.loadOfflineSyncSnapshot(accountA), (error) => error.code === "OFFLINE_ACCOUNT_DELETED");
 assert.ok(await offline.loadOfflineSyncSnapshot(accountB));
 const rollbackAccount = "web:rollback-synthetic";

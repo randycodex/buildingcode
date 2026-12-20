@@ -11,14 +11,14 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+import { approvedPolicyEnvironment } from "../approved-policy-artifacts.mjs";
+import { expectedAppleRootFingerprints } from "../apple-sandbox-readiness.mjs";
+
 const completeEnvironment = {
   VERCEL_ENV: "production",
   DATABASE_URL: "postgres://contract",
   BLOB_READ_WRITE_TOKEN: "vercel_blob_contract",
-  PERMITEXT_PUBLIC_BASE_URL: "https://permitext.com",
-  PERMITEXT_TERMS_VERSION: "terms-contract-v1",
-  PERMITEXT_PRIVACY_VERSION: "privacy-contract-v1",
-  PERMITEXT_SUBSCRIPTION_POLICY_VERSION: "subscriptions-contract-v1",
+  ...approvedPolicyEnvironment("https://permitext.com"),
   STRIPE_SECRET_KEY: "sk_live_contract",
   STRIPE_PRO_PRICE_ID: "price_contract",
   STRIPE_WEBHOOK_SECRET: "whsec_contract",
@@ -26,7 +26,7 @@ const completeEnvironment = {
   PERMITEXT_STRIPE_PRICE_TAX_BEHAVIOR: "exclusive",
   APPLE_BUNDLE_ID: "com.randycodex.permitext",
   STOREKIT_PRO_PRODUCT_ID: "com.randycodex.permitext.pro.monthly",
-  APPLE_APP_STORE_ROOT_SHA256_FINGERPRINTS: "AABBCC",
+  APPLE_APP_STORE_ROOT_SHA256_FINGERPRINTS: expectedAppleRootFingerprints.join(","),
   CLERK_PUBLISHABLE_KEY: "pk_live_contract",
   CLERK_SECRET_KEY: "sk_live_contract",
   CLERK_AUTHORIZED_PARTIES: "https://permitext.com,https://www.permitext.com",
@@ -101,7 +101,7 @@ assert(
   "Beta 1 readiness accepted an unspecified Stripe Price tax behavior."
 );
 assert(
-  resolvedStripePriceTaxBehavior({ currency: "usd", tax_behavior: "unspecified" }) === "exclusive",
+  resolvedStripePriceTaxBehavior({ currency: "usd", tax_behavior: "unspecified" }, "inferred_by_currency") === "exclusive",
   "Stripe's documented USD inferred tax behavior did not resolve to exclusive."
 );
 assert(
@@ -148,6 +148,7 @@ assert(
 
 const liveStripe = await verifyLiveStripeReadiness(completeEnvironment, {
   fetchImplementation: async (url) => {
+    if (url.endsWith("/v1/tax/settings")) return Response.json({ defaults: { tax_behavior: "inferred_by_currency" } });
     if (url.includes("/v1/prices/")) {
       return new Response(JSON.stringify({
         id: "price_contract",
@@ -156,7 +157,7 @@ const liveStripe = await verifyLiveStripeReadiness(completeEnvironment, {
         type: "recurring",
         currency: expectedStripeProPrice.currency,
         unit_amount: expectedStripeProPrice.unitAmount,
-        recurring: { interval: expectedStripeProPrice.interval },
+        recurring: { interval_count: 1, usage_type: "licensed", interval: expectedStripeProPrice.interval },
         tax_behavior: "unspecified"
       }), { status: 200 });
     }
@@ -189,7 +190,7 @@ const wrongAmountStripe = await verifyLiveStripeReadiness(completeEnvironment, {
         type: "recurring",
         currency: "usd",
         unit_amount: 1_499,
-        recurring: { interval: "month" },
+        recurring: { interval_count: 1, usage_type: "licensed", interval: "month" },
         tax_behavior: "exclusive"
       }), { status: 200 });
     }
@@ -214,7 +215,7 @@ const mismatchedTaxStripe = await verifyLiveStripeReadiness(completeEnvironment,
         type: "recurring",
         currency: "usd",
         unit_amount: 2_000,
-        recurring: { interval: "month" },
+        recurring: { interval_count: 1, usage_type: "licensed", interval: "month" },
         tax_behavior: "inclusive"
       }), { status: 200 });
     }
@@ -239,7 +240,7 @@ const migrationEnvironment = {
 const migrationStripeFetch = (endpoint, status = "enabled", events = requiredStripeWebhookEvents) => async (url) =>
   Response.json(url.includes("/v1/prices/") ? {
     id: "price_contract", livemode: true, active: true, type: "recurring",
-    currency: "usd", unit_amount: 2000, recurring: { interval: "month" }, tax_behavior: "exclusive"
+    currency: "usd", unit_amount: 2000, recurring: { interval_count: 1, usage_type: "licensed", interval: "month" }, tax_behavior: "exclusive"
   } : { data: [{ url: endpoint, status, enabled_events: events }] });
 for (const endpoint of [
   "https://permitext.com/billing/stripe/webhook",
@@ -298,4 +299,17 @@ assert(
   "The Production deploy gate no longer verifies configuration, live Stripe, release identity, and external monitoring."
 );
 
+
+
+assert(resolvedStripePriceTaxBehavior({currency:"usd", tax_behavior:"unspecified"}) === null, "Do not guess the account default.");
+assert(resolvedStripePriceTaxBehavior({currency:"usd", tax_behavior:"unspecified"}, "inclusive") === "inclusive", "Honor an explicit account override.");
+for (const override of [
+  {APPLE_APP_STORE_ROOT_SHA256_FINGERPRINTS: "AABBCC"},
+  {STOREKIT_PRO_PRODUCT_ID: "wrong"}, {APPLE_BUNDLE_ID: "wrong"},
+  {PERMITEXT_STRIPE_PRICE_TAX_BEHAVIOR: "inclusive"},
+  {PERMITEXT_PUBLIC_BASE_URL: "https://invalid.example"},
+  {PERMITEXT_PRIVACY_VERSION: "stale"}
+]) {
+  assert(!beta1ConfigurationReadiness({...completeEnvironment,...override}).ready, "Invalid production identifiers passed.");
+}
 console.log("permitext Beta 1 readiness contract passed");

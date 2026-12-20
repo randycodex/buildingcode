@@ -6431,7 +6431,10 @@ enum StoreKitAccountBindingPolicy {
         signedInUserID: String?,
         boundTestUserID: String?,
         allowsNewTestBinding: Bool,
-        allowsSandboxBackendVerification: Bool = false
+        allowsSandboxBackendVerification: Bool = false,
+        verifiedPro: VerifiedProTransaction? = nil,
+        storedOwner: String? = nil,
+        accountTokenForUser: UUID? = nil
     ) -> StoreKitAccountBindingDecision {
         guard snapshotPlan == .pro else { return .inactive }
         guard let signedInUserID, !signedInUserID.isEmpty else { return .signInRequired }
@@ -6442,6 +6445,12 @@ enum StoreKitAccountBindingPolicy {
                 ? .requiresBackendVerification
                 : .missingTransactionEvidence
         case "xcode", "sandbox":
+            if let verifiedPro {
+                return verifiedPro.localDecision(
+                    storedOwner: storedOwner, accountTokenForUser: accountTokenForUser,
+                    legacyOwner: boundTestUserID, userID: signedInUserID, explicit: allowsNewTestBinding
+                )
+            }
             if let boundTestUserID, !boundTestUserID.isEmpty {
                 return boundTestUserID == signedInUserID
                     ? .authorizedLocalTest
@@ -6478,6 +6487,44 @@ enum StoreKitBackendVerificationContinuityPolicy {
     }
 }
 
+// Keep the signed payload and ownership metadata from the same verified Pro transaction.
+struct VerifiedProTransaction: Sendable {
+    let jws: String
+    let environment: String
+    let originalID: UInt64
+    let accountToken: UUID?
+
+    static let ownerPrefix = "permitext.storeKit.test.owner.v2."
+
+    var testOwnerKey: String? {
+        let name = environment.lowercased()
+        guard name == "sandbox" || name == "xcode" else { return nil }
+        return Self.ownerPrefix + "\(name).\(originalID)"
+    }
+
+    func localDecision(
+        storedOwner: String?, accountTokenForUser: UUID?, legacyOwner: String?,
+        userID: String, explicit: Bool
+    ) -> StoreKitAccountBindingDecision {
+        guard testOwnerKey != nil, !jws.isEmpty else { return .missingTransactionEvidence }
+        // Never let a renewal change an established subscription owner.
+        if let storedOwner {
+            return storedOwner == userID ? .authorizedLocalTest : .ownedByAnotherAccount
+        }
+        if let accountToken {
+            if accountTokenForUser == nil && !explicit { return .explicitRestoreRequired }
+            guard accountToken == accountTokenForUser else { return .ownedByAnotherAccount }
+            // An unrelated legacy installation-wide owner cannot veto a matching purchase.
+            return .bindLocalTest
+        }
+        // Older purchases without a token still need their previous owner or explicit restore.
+        if let legacyOwner, !legacyOwner.isEmpty {
+            return legacyOwner == userID ? .bindLocalTest : .ownedByAnotherAccount
+        }
+        return explicit ? .bindLocalTest : .explicitRestoreRequired
+    }
+}
+
 struct StoreKitSubscriptionSnapshot: Sendable {
     let plan: AppPlan
     let researchActive: Bool
@@ -6485,8 +6532,9 @@ struct StoreKitSubscriptionSnapshot: Sendable {
     let researchDisplayPrice: String?
     let loadedProductIDs: [String]
     let debugSummary: String
-    let signedTransactionInfo: String?
-    let transactionEnvironment: String?
+    let verifiedPro: VerifiedProTransaction?
+    var signedTransactionInfo: String? { verifiedPro?.jws }
+    var transactionEnvironment: String? { verifiedPro?.environment }
     let researchSignedTransactionInfo: String?
     let researchTransactionEnvironment: String?
 }
@@ -6524,11 +6572,8 @@ actor StoreKitSubscriptionService {
     private var cachedResearchProduct: Product?
     private let finishBarrier = StoreKitTransactionFinishBarrier()
 
-    func snapshot(
-        signedTransactionInfo: String? = nil,
-        transactionEnvironment: String? = nil
-    ) async -> StoreKitSubscriptionSnapshot {
-        async let planResult = verifiedPlanAndSignedTransactionInfo()
+    func snapshot(purchase: VerifiedProTransaction? = nil) async -> StoreKitSubscriptionSnapshot {
+        async let planResult = verifiedProTransaction()
         async let products = proProducts()
         async let researchResult = verifiedResearchAndSignedTransactionInfo()
         async let debugSummary = transactionDebugSummary()
@@ -6536,14 +6581,13 @@ actor StoreKitSubscriptionService {
         let resolvedPlanResult = await planResult
         let resolvedResearchResult = await researchResult
         return StoreKitSubscriptionSnapshot(
-            plan: resolvedPlanResult.plan,
+            plan: resolvedPlanResult == nil ? .free : .pro,
             researchActive: resolvedResearchResult.active,
             proDisplayPrice: loadedProducts.first { $0.id == proProductID }?.displayPrice,
             researchDisplayPrice: loadedProducts.first { $0.id == researchProductID }?.displayPrice,
             loadedProductIDs: loadedProducts.map(\.id),
             debugSummary: await debugSummary,
-            signedTransactionInfo: signedTransactionInfo ?? resolvedPlanResult.signedTransactionInfo,
-            transactionEnvironment: transactionEnvironment ?? resolvedPlanResult.transactionEnvironment,
+            verifiedPro: purchase ?? resolvedPlanResult,
             researchSignedTransactionInfo: resolvedResearchResult.signedTransactionInfo,
             researchTransactionEnvironment: resolvedResearchResult.transactionEnvironment
         )
@@ -6605,17 +6649,12 @@ actor StoreKitSubscriptionService {
                 return await snapshot()
             }
 
-            var purchaseSnapshot = await snapshot(
-                signedTransactionInfo: verification.jwsRepresentation,
-                transactionEnvironment: transaction.environment.rawValue
-            )
+            let purchase = proEvidence(transaction, verification.jwsRepresentation)
+            var purchaseSnapshot = await snapshot(purchase: purchase)
             if verifiedPurchaseIsActive, purchaseSnapshot.plan != .pro {
                 for _ in 0..<7 {
                     try? await Task.sleep(nanoseconds: 250_000_000)
-                    purchaseSnapshot = await snapshot(
-                        signedTransactionInfo: verification.jwsRepresentation,
-                        transactionEnvironment: transaction.environment.rawValue
-                    )
+                    purchaseSnapshot = await snapshot(purchase: purchase)
                     if purchaseSnapshot.plan == .pro { break }
                 }
             }
@@ -6635,8 +6674,7 @@ actor StoreKitSubscriptionService {
                 researchDisplayPrice: purchaseSnapshot.researchDisplayPrice,
                 loadedProductIDs: purchaseSnapshot.loadedProductIDs,
                 debugSummary: purchaseSnapshot.debugSummary,
-                signedTransactionInfo: purchaseSnapshot.signedTransactionInfo,
-                transactionEnvironment: purchaseSnapshot.transactionEnvironment,
+                verifiedPro: purchaseSnapshot.verifiedPro,
                 researchSignedTransactionInfo: purchaseSnapshot.researchSignedTransactionInfo,
                 researchTransactionEnvironment: purchaseSnapshot.researchTransactionEnvironment
             )
@@ -6689,12 +6727,9 @@ actor StoreKitSubscriptionService {
                             continue
                         }
                         guard isActiveOwnedTransaction(transaction) else { continue }
-                        continuation.yield(
-                            await snapshot(
-                                signedTransactionInfo: result.jwsRepresentation,
-                                transactionEnvironment: transaction.environment.rawValue
-                            )
-                        )
+                        let pro = isActiveProTransaction(transaction)
+                            ? proEvidence(transaction, result.jwsRepresentation) : nil
+                        continuation.yield(await snapshot(purchase: pro))
                     case .unverified:
                         guard let inactiveTransaction = inactiveKnownTransaction(from: result) else { continue }
                         await finishTransactionOnce(inactiveTransaction)
@@ -6780,22 +6815,23 @@ actor StoreKitSubscriptionService {
         return products.filter { [proProductID, researchProductID].contains($0.id) }
     }
 
-    private func verifiedPlanAndSignedTransactionInfo() async -> (
-        plan: AppPlan,
-        signedTransactionInfo: String?,
-        transactionEnvironment: String?
-    ) {
+    private func proEvidence(_ transaction: Transaction, _ jws: String) -> VerifiedProTransaction {
+        VerifiedProTransaction(jws: jws, environment: transaction.environment.rawValue,
+                               originalID: transaction.originalID, accountToken: transaction.appAccountToken)
+    }
+
+    private func verifiedProTransaction() async -> VerifiedProTransaction? {
         for await verification in Transaction.currentEntitlements {
             guard case .verified(let transaction) = verification else { continue }
             guard isActiveProTransaction(transaction) else { continue }
-            return (.pro, verification.jwsRepresentation, transaction.environment.rawValue)
+            return proEvidence(transaction, verification.jwsRepresentation)
         }
         if let verification = await Transaction.latest(for: proProductID),
            case .verified(let transaction) = verification,
            isActiveProTransaction(transaction) {
-            return (.pro, verification.jwsRepresentation, transaction.environment.rawValue)
+            return proEvidence(transaction, verification.jwsRepresentation)
         }
-        return (.free, nil, nil)
+        return nil
     }
 
     private nonisolated func isActiveProTransaction(_ transaction: Transaction) -> Bool {

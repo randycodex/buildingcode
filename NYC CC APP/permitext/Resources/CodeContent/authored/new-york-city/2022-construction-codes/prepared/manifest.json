@@ -585,12 +585,12 @@
       "sectionCount" : 4
     },
     {
-      "blockCount" : 413,
+      "blockCount" : 414,
       "chapterID" : 74,
       "chapterNumber" : "1",
       "codeSectionID" : 3,
-      "preparedSectionCount" : 413,
-      "sectionCount" : 476
+      "preparedSectionCount" : 414,
+      "sectionCount" : 477
     },
     {
       "blockCount" : 0,
@@ -601,12 +601,12 @@
       "sectionCount" : 238
     },
     {
-      "blockCount" : 0,
+      "blockCount" : 1,
       "chapterID" : 76,
       "chapterNumber" : "3",
       "codeSectionID" : 3,
-      "preparedSectionCount" : 0,
-      "sectionCount" : 317
+      "preparedSectionCount" : 1,
+      "sectionCount" : 318
     },
     {
       "blockCount" : 0,

@@ -67,6 +67,8 @@
 		<string>LaunchBackground</string>
 		<key>UIImageName</key>
 		<string>LaunchSection</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<false/>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

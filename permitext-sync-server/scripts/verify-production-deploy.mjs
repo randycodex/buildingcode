@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { approvedPolicyArtifacts } from "../approved-policy-artifacts.mjs";
 import { researchModelConfiguration } from "../research-config.mjs";
 import { researchModelRoutingConfiguration } from "../research-model-routing.mjs";
 import { researchV2Configuration } from "../research-v2-runtime.mjs";
@@ -21,6 +24,12 @@ if (process.env.VERCEL_ENV !== "production") {
 } else {
   console.log("Research deployment configuration:", JSON.stringify({
     ...researchModelConfiguration(), routing: researchModelRoutingConfiguration()
+  }));
+  await Promise.all(Object.values(approvedPolicyArtifacts).map(async artifact => {
+    const bytes = await readFile(new URL("../" + artifact.sourcePath, import.meta.url));
+    if (createHash("sha256").update(bytes).digest("hex") !== artifact.sha256) {
+      throw new Error("Unapproved policy contents at " + artifact.sourcePath);
+    }
   }));
   const configuration = beta1ConfigurationReadiness();
   const release = productionReleaseReadiness();

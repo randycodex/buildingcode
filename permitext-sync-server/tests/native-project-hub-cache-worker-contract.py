@@ -16,6 +16,7 @@ methods = method('    func projectHubSnapshot(folderID:', '    func refreshOrgan
 methods += method('    func organizationProjectSnapshot(', '    func organizationProjectReportURL(')
 
 io = r'''
+struct NotebookCard: Codable, Sendable { let id: String; let version: Int }
 struct OffMainValue: Codable, Sendable, Equatable {
  let text: String
  init(_ text: String) { self.text = text }

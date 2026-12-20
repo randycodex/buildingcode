@@ -32,7 +32,9 @@ const [
 assert.match(webClient, /firmCollaboration:\s*false/);
 assert.match(webClient, /if \(!releaseSurfaceVisibility\.firmCollaboration\) return projects;/);
 assert.doesNotMatch(webClient, /renderFirmWorkspaceSettings\(|organizationInvitationTokenFromURL\(/);
-assert.doesNotMatch(webIndex, /Firm|Organization|Collaboration/i);
+// /subscription-confirmation contains the letters "firm" inside a longer word.
+assert.doesNotMatch(webIndex, /(?<![a-z])(?:firm|organization|collaboration)/i);
+assert.match(webIndex, /href="\/subscription-confirmation"[^>]*>Save or print the renewal and cancellation terms/);
 
 assert.match(iosLibrary, /static let firmCollaboration = false/);
 assert.match(

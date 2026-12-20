@@ -12,6 +12,7 @@ import {
   entitlementAfterPackageRemoval,
   sameOriginAbsoluteURL,
   stripeConfigurationStatus,
+  stripePortalConfigurationStatus,
   stripeEventIsCurrent,
   stripePackageIDFromObject,
   stripeSecretKeyMode,
@@ -388,6 +389,14 @@ assert(
   }).ready,
   "Local/test checkout did not accept an explicit Stripe test configuration."
 );
+
+const suspendedSales = {secretKey: "sk_live_contract", priceID: "", requireLive: true};
+assert(!stripeConfigurationStatus(suspendedSales).ready, "Checkout needs a current price.");
+assert(stripePortalConfigurationStatus(suspendedSales).ready, "Cancellation must remain available during a sales pause.");
+for (const secretKey of ["", "invalid", "sk_test_contract"]) {
+  assert(!stripePortalConfigurationStatus({...suspendedSales, secretKey}).ready,
+    "The live billing portal must still require valid live credentials.");
+}
 
 const productionTestStripe = stripeConfigurationStatus({
   secretKey: "sk_test_contract",

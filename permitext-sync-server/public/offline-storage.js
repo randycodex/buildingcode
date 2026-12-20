@@ -25,7 +25,7 @@ const reportDraftsStoreName = "report-drafts";
 const notebookProjectsStoreName = "notebook-projects";
 const deletedAccountsStoreName = "deleted-accounts";
 const activeLibraryKey = "active-library";
-const shellCacheName = "permitext-pro-shell-v2838";
+const shellCacheName = "permitext-pro-shell-v2840";
 const shellAssetVersion = "20261025-workspace-chrome-v1379";
 const offlineAssetVersion = "20260901-2014-code-assets-v15";
 const offlineAssetCacheName = `permitext-pro-code-assets-${offlineAssetVersion}`;
@@ -68,6 +68,7 @@ const shellURLs = [
   "/web/calculation-drafts.js?v=4",
   "/web/calculation-project-sync.js?v=4",
   "/web/notebook-passage-blocks.js?v=11",
+  "/web/code-amendments.js?v=1",
   "/web/evidence-comments.js?v=6",
   "/web/notebook-passage-disclosure.js?v=9",
   "/web/notebook-answer-format.js?v=1",
@@ -121,7 +122,7 @@ const shellURLs = [
   "/web/return-sync.js?v=2",
   "/web/project-update-policy.js?v=2",
   "/web/project-fact-edits.js?v=1",
-  "/web/web-client-version.js?v=20261219-symbol-v2838",
+  "/web/web-client-version.js?v=20261219-commercial-v2840",
   "/web/web-app-update.js?v=20261206-homepage-brand-v2770",
   "/web/research-delete-controls.js?v=15",
   "/web/assistant-composer-hint.js?v=2",
@@ -146,21 +147,21 @@ const shellURLs = [
   "/",
   "/marketing/home.css?v=20261218-brand",
   "/marketing/home.js?v=20261213-scroll",
-  "/web/manifest.webmanifest?v=20261219-symbol-v2838",
+  "/web/manifest.webmanifest?v=20261219-commercial-v2840",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
-  "/web/styles.css?v=20261219-symbol-v2838",
+  "/web/styles.css?v=20261219-commercial-v2840",
   "/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0",
   "/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0",
   "/web/fonts/source-serif-4-latin-wght-normal.woff2",
   "/web/fonts/source-serif-4-latin-wght-italic.woff2",
-  "/web/app.js?v=20261219-symbol-v2838",
-  "/web/settings-copy.js?v=20261219-symbol-v2838",
+  "/web/app.js?v=20261219-commercial-v2840",
+  "/web/settings-copy.js?v=20261219-commercial-v2840",
   "/web/project-artifact-checkpoints.js?v=20260817-research-live-sync-v3",
   "/web/research-progress.js?v=20261005-natural-recovery-v127",
   "/web/research-failure-recovery.js?v=20261005-natural-recovery-v4",
   "/web/client-reliability.js?v=20260923-request-cancellation-v2",
-  "/web/offline-storage.js?v=20261219-symbol-v2838",
+  "/web/offline-storage.js?v=20261219-commercial-v2840",
   "/web/research-intent-state.js?v=20261010-project-message-timeout-v780",
   "/web/sync-conflict-resolution.js?v=20260914-question-opt-in-v2",
   "/web/column-expansion.js?v=20261111-selective-menus-v3",
@@ -191,7 +192,7 @@ const shellURLs = [
   "/web/settings-saved-content.js?v=5",
   "/web/profile-preference-menu.js?v=4",
   "/web/report-library.js?v=20261118-report-resize-v17",
-  "/web/notebook-note-menu.js?v=20261219-symbol-v2838",
+  "/web/notebook-note-menu.js?v=20261219-commercial-v2840",
   "/web/notebook-columns.js?v=4",
   "/web/notebook-columns.js?v=20261202-catalog-cache-v6",
   "/web/reader-block-window.js?v=11",
@@ -1291,7 +1292,7 @@ export async function offlineLibraryStatus() {
 
 export async function saveOfflineSyncSnapshot(userID, content, {onlineBaseline = false} = {}) {
   const normalizedUserID = String(userID || "").trim();
-  if (!normalizedUserID || !content || typeof indexedDB === "undefined") return false;
+  if (!normalizedUserID || content?.userID !== normalizedUserID || typeof indexedDB === "undefined") return false;
   if (!onlineBaseline && !(await offlineLibraryStatus())?.installID) return false;
   return withOfflineStore(syncSnapshotsStoreName, "readwrite", (store) => {
     store.put({
@@ -1318,7 +1319,10 @@ export async function loadOfflineSyncSnapshot(userID, {onlineBaseline = false} =
   if (!onlineBaseline && !(await offlineLibraryStatus())?.installID) return null;
   return withOfflineStore(syncSnapshotsStoreName, "readonly", async (store) => {
     const record = await requestResult(store.get(normalizedUserID), "Could not read the offline account snapshot.");
-    return record?.content || null;
+    // Never reassign a mismatched snapshot to the active account, including
+    // during foreground refresh or recovery. Leave stored bytes untouched.
+    return record?.userID === normalizedUserID && record.content?.userID === normalizedUserID
+      ? record.content : null;
   }, "Could not read the offline account snapshot.", normalizedUserID);
 }
 

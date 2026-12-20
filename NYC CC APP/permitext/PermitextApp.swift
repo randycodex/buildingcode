@@ -37,7 +37,8 @@ private struct PermitextAuthenticationView: View {
     @State private var signUp: SignUp?
     @State private var factor: SignIn.MfaType?
 
-    private enum Step { case methods, email, password, code }
+    private enum Step { case methods, email, password, code, consent }
+    @State private var acceptedTerms = false
     private var registering: Bool { createsAccount != switched }
     private var welcome: Bool { onBrowse != nil }
     private var title: String {
@@ -47,6 +48,7 @@ private struct PermitextAuthenticationView: View {
         case .email: registering ? "Create your account" : "Sign in with email"
         case .password: resetting ? "Choose a new password" : (signUp == nil ? "Enter your password" : "Create a password")
         case .code: "Enter verification code"
+        case .consent: "Finish creating your account"
         }
     }
 
@@ -101,7 +103,8 @@ private struct PermitextAuthenticationView: View {
                     if busy || library.isAccountBusy { ProgressView() }
                     if step != .methods {
                         action(step == .code ? "Verify" : "Continue", primary: true, perform: submit)
-                            .disabled(step == .email ? email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty : secret.isEmpty)
+                            .disabled(step == .consent ? !acceptedTerms :
+                                step == .email ? email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty : secret.isEmpty)
                     }
                     if step == .email || (!welcome && step == .methods) {
                         Button(registering ? "Already have an account? Sign in" : "New to per codes? Create account") {
@@ -156,6 +159,9 @@ private struct PermitextAuthenticationView: View {
                 SecureField("Password", text: $secret).textContentType(signUp == nil && !resetting ? .password : .newPassword)
             case .code:
                 TextField("Verification code", text: $secret).textContentType(.oneTimeCode).keyboardType(.numberPad)
+            case .consent:
+                Toggle("I agree to the Terms of Use and acknowledge the Privacy Policy.", isOn: $acceptedTerms)
+                    .accessibilityIdentifier("authentication-legal-consent")
             }
         }
         .multilineTextAlignment(.leading).padding(16)
@@ -209,6 +215,7 @@ private struct PermitextAuthenticationView: View {
     }
 
     private func reset() {
+        acceptedTerms = false
         step = .methods
         secret = ""
         signIn = nil
@@ -259,6 +266,9 @@ private struct PermitextAuthenticationView: View {
         run { clerk in
             switch step {
             case .methods: break
+            case .consent:
+                guard acceptedTerms, let signUp, signUp.missingFields.contains(.legalAccepted) else { return }
+                try await advance(.signUp(signUp.update(legalAccepted: true)))
             case .email:
                 let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
                 if registering {
@@ -298,6 +308,11 @@ private struct PermitextAuthenticationView: View {
             if attempt.unverifiedFields.contains(.emailAddress) {
                 signUp = try await attempt.sendEmailCode()
                 step = .code
+                return
+            }
+            if attempt.missingFields.contains(.legalAccepted) {
+                acceptedTerms = false
+                step = .consent
                 return
             }
         case .signIn(let attempt):
@@ -2626,6 +2641,7 @@ private struct LaunchWordmark: View {
             let gap = 1 - ease(480, 1180)
             ZStack {
                 Image("LaunchSection")
+                    .fixedSize()
                     .scaleEffect(1 - 0.8 * ease(300, 840))
                     .opacity(1 - ease(480, 820))
 
@@ -2640,12 +2656,14 @@ private struct LaunchWordmark: View {
                     }
                 }
                 .frame(width: 2172 * unit, height: 724 * unit)
+                // The pointed lettering spans y ≈ 202...610 on the 724-unit canvas.
+                .offset(y: -44 * unit)
                 .foregroundStyle(scheme == .dark ? Color.white : Color.black)
                 .scaleEffect(0.84 + 0.16 * ease(500, 1300))
                 .overlay {
-                    // The final glyph ends 930 units to the right of the center.
+                    // Align Beta with the upper edge, just beyond the final s.
                     LaunchBeta()
-                        .offset(x: 930 * unit + 21, y: -187 * unit + 5)
+                        .offset(x: 977 * unit + 21, y: -204 * unit + 5)
                         .opacity(ease(1200, Self.revealMilliseconds))
                 }
             }
@@ -2716,8 +2734,13 @@ private struct LaunchRoot: View {
                 Color("LaunchBackground").ignoresSafeArea()
             }
         }
-        .task {
-            guard !finished else { return }
+        // Keep the launch image still through activation. Once started, transient
+        // inactive periods must not restart the reveal.
+        .task(id: scenePhase == .active || started != nil) {
+            guard scenePhase == .active, !finished, started == nil, !skipIntro else { return }
+            // Let the full-screen layout settle before the existing 300 ms hold.
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, !finished else { return }
             started = Date()
             try? await Task.sleep(for: .milliseconds(LaunchWordmark.revealMilliseconds))
             guard !Task.isCancelled, !finished else { return }

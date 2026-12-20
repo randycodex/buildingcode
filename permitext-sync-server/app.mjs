@@ -117,7 +117,7 @@ import {
   sendClerkLifetimeGrantInvitation,
   verifiedClerkUserIdentity
 } from "./lifetime-grant-admin.mjs";
-import { beta1ConfigurationReadiness } from "./beta1-readiness.mjs";
+import { beta1ConfigurationReadiness, checkStripeProOffer } from "./beta1-readiness.mjs";
 import {
   stripeCheckoutTaxParameters,
   stripeTaxConfiguration
@@ -1152,6 +1152,16 @@ export function createFileStoreAdapter() {
   }));
   return {
     kind: "file",
+    async recordSandboxInitialNotice(receipt) {
+      // Store separately from the entitlement snapshot, including during concurrent sign-in.
+      const path = dataPath + ".sandbox-initial." + receipt.eventHash;
+      await withFileStoreLock(path, async () => {
+        try { await stat(path); } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+          await writeJSONFileAtomically(path, receipt);
+        }
+      });
+    },
     async pushUserContent(userID, incoming, {projectTrashOnly = false} = {}) {
       return withFileStoreLock(dataPath, async () => {
         const store = await readUnlocked();
@@ -4000,6 +4010,22 @@ async function createPostgresStoreAdapter() {
 
   return {
     kind: "postgres",
+    async recordSandboxInitialNotice({ eventHash, purchaseHash, signedDate }) {
+      // Serialize first-use DDL across cold starts. Never advance the entitlement
+      // ordering cursor before an authenticated client has claimed the purchase.
+      await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(1479730021, 639)`,
+        sql`CREATE TABLE IF NOT EXISTS permitext_sandbox_initial_notices (
+          event_hash TEXT PRIMARY KEY,
+          purchase_hash TEXT NOT NULL,
+          signed_date BIGINT NOT NULL,
+          received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`,
+        sql`INSERT INTO permitext_sandbox_initial_notices (event_hash, purchase_hash, signed_date)
+            VALUES (${eventHash}, ${purchaseHash}, ${signedDate})
+            ON CONFLICT (event_hash) DO NOTHING`
+      ]);
+    },
     schema: "normalized-v4",
     rateLimitMode: "postgres",
     async consumeRateLimit(input) {
@@ -26730,6 +26756,16 @@ function stripePriceID(packageID) {
 }
 
 export function stripeConfigurationStatus(options = {}) {
+  return stripeAccessStatus(options, true);
+}
+
+// Existing subscribers must retain access to cancellation when sales are paused.
+export function stripePortalConfigurationStatus(options = {}) {
+  return stripeAccessStatus(options, false);
+}
+
+function stripeAccessStatus(options, requirePrice) {
+  const service = requirePrice ? "Stripe checkout" : "Stripe subscription management";
   const packageID = normalizedCommercialPackageID(options.packageID);
   const secretKey = options.secretKey ?? process.env.STRIPE_SECRET_KEY;
   const priceID = options.priceID ?? stripePriceID(packageID);
@@ -26744,26 +26780,26 @@ export function stripeConfigurationStatus(options = {}) {
       message: "Stripe checkout requested an unsupported Per Codes package."
     };
   }
-  if (!String(priceID || "").trim()) missing.push(stripePriceEnvironmentKey(packageID));
+  if (requirePrice && !String(priceID || "").trim()) missing.push(stripePriceEnvironmentKey(packageID));
   if (missing.length) {
     return {
       ready: false,
       mode,
-      message: `Stripe checkout is not configured. Missing ${missing.join(" and ")}.`
+      message: `${service} is not configured. Missing ${missing.join(" and ")}.`
     };
   }
   if (mode === "unknown") {
     return {
       ready: false,
       mode,
-      message: "Stripe checkout uses an unrecognized secret-key format."
+      message: `${service} uses an unrecognized secret-key format.`
     };
   }
   if (requireLive && mode !== "live") {
     return {
       ready: false,
       mode,
-      message: "Stripe checkout is still in test mode. Configure live Stripe credentials before accepting purchases."
+      message: `${service} is still in test mode. Configure live Stripe credentials.`
     };
   }
   return { ready: true, mode, message: null };
@@ -27400,6 +27436,10 @@ async function activeStripeSubscriptionForUserID(userID, packageID = entitlement
   if (!stripeConfigured(packageID) || !userID) {
     return null;
   }
+  return searchActiveStripeSubscription(userID, packageID);
+}
+
+async function searchActiveStripeSubscription(userID, packageID) {
   const query = `metadata['accountUserID']:'${stripeSearchValue(userID)}'`;
   const searchParams = new URLSearchParams({ query, limit: "10" });
   const payload = await stripeAPI(`/v1/subscriptions/search?${searchParams.toString()}`);
@@ -30440,7 +30480,8 @@ async function handleWebCheckout(request, response) {
     });
     return;
   }
-  if (!currentPolicyAcceptance(accountContext.account)) {
+  const acceptance = currentPolicyAcceptance(accountContext.account);
+  if (!acceptance) {
     sendJSON(response, 409, {
       error: "Review and accept the current Terms, Privacy Policy, and Subscription and Refund Policy before starting checkout.",
       code: "POLICY_ACCEPTANCE_REQUIRED"
@@ -30467,6 +30508,14 @@ async function handleWebCheckout(request, response) {
     return;
   }
 
+  if (body.recurringChargeConsent !== true || body.policySetID !== policyConfiguration.policySetID) {
+    sendJSON(response, 409, {
+      code: "RENEWAL_CONSENT_REQUIRED",
+      error: "Reload Per Codes and confirm the current monthly charge before starting checkout."
+    });
+    return;
+  }
+
   const baseURL = configuredPublicBaseURL(request);
   const successURL = sameOriginAbsoluteURL(
     baseURL,
@@ -30478,6 +30527,20 @@ async function handleWebCheckout(request, response) {
     sendError(response, 400, "Checkout return URLs must use the Per Codes origin.");
     return;
   }
+  const offer = await checkStripeProOffer(process.env, {live: stripeStatus.mode === "live"})
+    .catch(() => null);
+  if (!offer?.ready) {
+    sendJSON(response, 503, {
+      code: "CHECKOUT_OFFER_UNVERIFIED",
+      error: "We could not verify the monthly price and tax settings. No checkout was started."
+    });
+    return;
+  }
+  const metadata = {
+    accountUserID: userID, permitextPackage: packageID,
+    policySetID: policyConfiguration.policySetID, policyAcceptanceID: acceptance.id,
+    renewalConsent: "usd-2000-monthly-plus-tax", renewalConsentAt: new Date().toISOString()
+  };
   const taxParameters = stripeCheckoutTaxParameters();
   const formBody = encodedFormBody({
     mode: "subscription",
@@ -30485,11 +30548,9 @@ async function handleWebCheckout(request, response) {
     success_url: successURL,
     cancel_url: cancelURL,
     allow_promotion_codes: true,
-    line_items: [{ price: stripePriceID(packageID), quantity: 1 }],
-    metadata: { accountUserID: userID, permitextPackage: packageID },
-    subscription_data: {
-      metadata: { accountUserID: userID, permitextPackage: packageID }
-    },
+    line_items: [{ price: offer.price.id, quantity: 1 }],
+    metadata,
+    subscription_data: { metadata },
     ...(taxParameters || {})
   });
 
@@ -30596,7 +30657,7 @@ async function handleResearchCreditCheckout(request, response) {
 }
 
 async function handleWebPortal(request, response) {
-  const stripeStatus = stripeConfigurationStatus();
+  const stripeStatus = stripePortalConfigurationStatus();
   if (!stripeStatus.ready) {
     sendError(response, 503, stripeStatus.message);
     return;
@@ -30617,7 +30678,7 @@ async function handleWebPortal(request, response) {
     context.entitlement?.addOns?.research?.provider?.stripeCustomerID
   );
   if (!customerID) {
-    const subscription = await activeStripeSubscriptionForUserID(userID);
+    const subscription = await searchActiveStripeSubscription(userID, entitlementPackageIDs.pro);
     customerID = stripeSubscriptionID(subscription?.customer);
   }
   if (!customerID) {
@@ -31390,6 +31451,24 @@ async function handleAppleServerNotification(request, response) {
   if (!context.userID) {
     if (context.ownerAccountDeleted) {
       sendJSON(response, 200, { received: true, changed: false, reason: "owner-account-deleted" });
+      return;
+    }
+    // Sandbox sends no retry. INITIAL_BUY can arrive before the signed-in
+    // app verifies the same transaction. Receipt alone conveys no access.
+    if (!productionAppleTransactionsRequired() &&
+        process.env.PERMITEXT_APPLE_SANDBOX_EXERCISE === "1" &&
+        process.env.PERMITEXT_APPLE_SANDBOX_ISOLATED_DATABASE === "1" &&
+        String(transaction.environment).toLowerCase() === "sandbox" &&
+        notificationType === "SUBSCRIBED" && notification.subtype === "INITIAL_BUY" &&
+        decision.packageID === entitlementPackageIDs.pro && decision.action === "grant" &&
+        transactionID && transaction.originalTransactionId) {
+      await context.adapter.recordSandboxInitialNotice({
+        eventHash: createHash("sha256").update(notificationUUID).digest("hex"),
+        purchaseHash: createHash("sha256").update(originalTransactionID).digest("hex"),
+        signedDate
+      });
+      console.info("Apple Sandbox initial notification recorded before account verification.");
+      sendJSON(response, 200, { received: true, changed: false, recorded: true, reason: "awaiting-account-verification" });
       return;
     }
     sendError(response, 503, "Apple purchase ownership is not available yet; retry this notification.");

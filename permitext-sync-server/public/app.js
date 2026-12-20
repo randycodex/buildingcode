@@ -1,3 +1,4 @@
+import { amendmentDisclosure } from "./code-amendments.js?v=1";
 import {applyReportTemplate} from './report-templates.js';
 import {mergeReportEdits,mappedReportOffset,reviewReportChanges,canEditSharedReport} from './report-collaboration.js?v=2';
 import {openReportReview} from './report-review.js?v=1';
@@ -23,7 +24,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261219-symbol-v2838";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261219-commercial-v2840";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -44,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261219-symbol-v2838";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261219-commercial-v2840";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -118,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261219-symbol-v2838";
+} from "./settings-copy.js?v=20261219-commercial-v2840";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -189,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261219-symbol-v2838";
+} from "./offline-storage.js?v=20261219-commercial-v2840";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8200,12 +8201,26 @@ function wireOperationalSupport(panel) {
 }
 
 function reportClientError(kind, error, details = {}) {
+  // Exceptions can contain customer text, URLs and provider responses. Keep
+  // diagnostics structural before they leave the browser.
+  const candidate = error?.name || details.name;
+  const name = ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "AbortError", "NetworkError"].includes(candidate)
+    ? candidate : "Error";
+  let source = null;
+  if (details.source) {
+    try {
+      const url = new URL(details.source, window.location.origin);
+      if (url.origin === window.location.origin && /^\/(?:web\/)?(?:app\.js|account-deletion)$/.test(url.pathname)) {
+        source = url.pathname;
+      }
+    } catch { /* Ignore unknown sources. */ }
+  }
   const payload = {
     kind,
-    name: error?.name || details.name || "Error",
-    message: error?.message || String(error || details.message || "Client error"),
-    source: details.source || null,
-    route: window.location.pathname,
+    name,
+    message: name,
+    source,
+    route: /^\/(?:web|account|research|open)?\/?$/.test(window.location.pathname) ? window.location.pathname : "/other",
     line: details.line || null,
     column: details.column || null
   };
@@ -8394,7 +8409,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261219-symbol-v2838");
+  return import("/web/account-verification-assets/account-verification.js?v=20261219-commercial-v2840");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -19008,6 +19023,10 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   }
   headingRow.append(sectionHeading);
   sectionWrapper.append(headingRow);
+  if (sectionWrapper.dataset.codeVersion.includes("/2022-construction-codes/")) {
+    const amendment = amendmentDisclosure(section, reader.codePrefix);
+    if (amendment) sectionWrapper.append(amendment);
+  }
 
   if (privateContentAllowed) {
     const calculation = renderOccupantLoadCalculation(readerPassagePayload(section, reader, annotationTargetForSection(section, reader)), {getConversation:()=>calculatorConversationForPane(reader.sourceAnchorPaneID)});
@@ -40362,7 +40381,8 @@ function showProAccountCheckout(dialog) {
     accessNote.className = "settings-card-copy";
     accessNote.textContent = "Cancel before renewal to stop the next charge. Export reports before Pro ends. Projects and notes require Pro.";
     if (currentEntitlement()?.source === "lifetimeGrant") accessNote.hidden = true;
-    plan.replaceChildren(heading, accessNote, checkoutButton, status, secondaryActions);
+    const renewalTerms = plan.querySelector(".web-renewal-terms");
+    plan.replaceChildren(heading, accessNote, checkoutButton, renewalTerms, status, secondaryActions);
   } else {
     const summary = document.createElement("div");
     summary.className = "pro-checkout-summary";
@@ -41070,6 +41090,7 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
   const syncConflictsList = panel.querySelector(".settings-sync-conflicts-list");
   const checkoutButton = panel.querySelector(".account-checkout");
   const purchaseConsent = panel.querySelector(".settings-purchase-consent");
+  const webRenewalTerms = panel.querySelector(".web-renewal-terms");
   const policyAcceptance = panel.querySelector(".settings-policy-acceptance");
   const policyDocumentLinks = Array.from(panel.querySelectorAll("[data-policy-document]"));
   const planSecondaryButton = panel.querySelector(".account-plan-secondary");
@@ -41515,6 +41536,7 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
     stripeTaxDisclosure.hidden = pro;
     stripeTaxDisclosure.textContent = webStripePriceDisclosure;
     purchaseConsent.hidden = pro;
+    webRenewalTerms.hidden = !pro || source !== "webSubscription";
     policyAcceptance.disabled = checkoutInFlight || pro || !account || !currentPolicyConfiguration?.configured;
     planSecondaryButton.hidden = !account || source === "lifetimeGrant";
     planSecondaryButton.textContent = "Restore Purchases";
@@ -41899,6 +41921,7 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
       try {
         const payload = await postJSON("/billing/web/portal", { auth: { accountUserID: account.userID } }, { token: account.sessionToken });
         if (!payload.url) throw new Error("Subscription management did not return a URL.");
+        requireCurrentAccountRequest(settingsIdentity);
         window.location.href = payload.url;
       } catch (error) {
         setStatus(error.message || "Could not open subscription management.", true);
@@ -41944,6 +41967,8 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
         {
           auth: { accountUserID: account.userID },
           packageID: "pro",
+          policySetID: latestPolicyConfiguration.policySetID,
+          recurringChargeConsent: policyAcceptance.checked,
           ...(upgrade ? { cancelURL: new URL(`/workspace?intent=${proIntent}`, location.origin).href } : {})
         },
         { token: account.sessionToken }

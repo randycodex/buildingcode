@@ -27,7 +27,7 @@ const server = http.createServer(async (request, response) => {
       const start = source.indexOf("function notebookRecoveryPlainText(");
       const end = source.indexOf("async function appendNotebookDeviceRecovery(", start);
       if (start < 0 || end < start) throw new Error("Recovery UI boundary missing");
-      body = source.slice(start, end) + "\nexport { appendNotebookDraftCopyReview };\n";
+      body = "import { notebookQuestionsText } from '/notebook-questions.js';\n" + source.slice(start, end) + "\nexport { appendNotebookDraftCopyReview };\n";
     } else body = await readFile(file);
     response.writeHead(200, {
       "Content-Type": path === "/" ? "text/html; charset=utf-8" : "text/javascript; charset=utf-8",

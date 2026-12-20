@@ -88,6 +88,7 @@ final class CodeLibraryViewModel {
  var externallyLoadedBookmarksByCodeVersion: [String: [Row]] = [:]
  var projectBookmarksByFolderID: [Int64: [Row]] = [:]
  var projectEvidenceRecordCountByFolderID: [Int64: Int] = [:]
+ var recoveryEvidenceByFolderID: [Int64: String] = [:]
  var bookmarkRevision = 0; var statusMessage: String?
  weak var sharedAccountLibrary: CodeLibraryViewModel?
  var activeCodeSources: Set<Int> = []

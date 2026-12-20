@@ -5351,7 +5351,7 @@ final class CodeLibraryViewModel: ObservableObject {
             )
 
             var product = try await storeKitSubscriptionService.proProductForPurchase(refresh: true)
-            let appAccountToken = storeKitAppAccountToken(for: purchasingAccount.appUserID)
+            let appAccountToken = try await accountBackendClient.appleBillingAccountToken(account: purchasingAccount)
             for attempt in 1...2 {
                 storeKitOperationMessage = attempt == 1
                     ? "Waiting for Apple to open the purchase confirmation..."
@@ -5384,7 +5384,8 @@ final class CodeLibraryViewModel: ObservableObject {
                     }
                     let authorized = await authorizeStoreKitSnapshot(
                         snapshot,
-                        allowsNewTestBinding: true
+                        allowsNewTestBinding: true,
+                        purchaseToken: appAccountToken
                     )
                     if authorized, currentPlan == .pro {
                         let purchasedSession = privateSessionID
@@ -5490,13 +5491,17 @@ final class CodeLibraryViewModel: ObservableObject {
         }
 
         do {
+            let identity = privateRequestIdentity
             let snapshot = try await storeKitSubscriptionService.restorePurchases()
+            guard identity == privateRequestIdentity else { return }
             let authorized = await authorizeStoreKitSnapshot(
                 snapshot,
                 allowsNewTestBinding: true
             )
+            guard identity == privateRequestIdentity else { return }
             if authorized, currentPlan == .pro {
                 await storeKitSubscriptionService.finishActiveProTransactions()
+                guard identity == privateRequestIdentity else { return }
                 resumePendingProSave()
                 isProSubscriptionStorePresented = false
                 if isStoreKitTestTransaction {
@@ -6908,6 +6913,10 @@ final class CodeLibraryViewModel: ObservableObject {
             return AccountDeletionExecutionResult(response: response, deviceCleanupError: deviceCleanupError)
         }
         stopForegroundAutomaticSync()
+        for (key, value) in preferencesDefaults.dictionaryRepresentation()
+            where key.hasPrefix(VerifiedProTransaction.ownerPrefix) && (value as? String) == account.appUserID {
+            preferencesDefaults.removeObject(forKey: key)
+        }
         if preferencesDefaults.string(forKey: AccountDefaults.storeKitTestOwnerUserIDKey) == account.appUserID {
             preferencesDefaults.removeObject(forKey: AccountDefaults.storeKitTestOwnerUserIDKey)
         }
@@ -7103,12 +7112,43 @@ final class CodeLibraryViewModel: ObservableObject {
     @discardableResult
     private func authorizeStoreKitSnapshot(
         _ snapshot: StoreKitSubscriptionSnapshot,
-        allowsNewTestBinding: Bool
+        allowsNewTestBinding: Bool,
+        purchaseToken: UUID? = nil
     ) async -> Bool {
+        let identity = privateRequestIdentity
         let account = signedInAccount
         let boundTestUserID = preferencesDefaults.string(
             forKey: AccountDefaults.storeKitTestOwnerUserIDKey
         )
+        let ownerKey = snapshot.verifiedPro?.testOwnerKey
+        let storedOwner = ownerKey.flatMap { preferencesDefaults.string(forKey: $0) }
+        let legacyToken = account.flatMap {
+            preferencesDefaults.string(forKey: storeKitTokenKey(for: $0.appUserID)).flatMap(UUID.init(uuidString:))
+        }
+        let staging = PermitextBackendConfiguration.allowsAppleSandboxBackendVerification(
+            apiBaseURLString: PermitextBackendConfiguration.load(defaults: preferencesDefaults).apiBaseURLString
+        )
+        // Old installs used a device-local token. New purchases use the account's
+        // stable server token so an explicit restore can prove ownership after reinstall.
+        var matchingToken = legacyToken
+        if let account, snapshot.plan == .pro, ownerKey != nil, storedOwner == nil,
+           !staging, let token = snapshot.verifiedPro?.accountToken, token != legacyToken {
+            if let purchaseToken {
+                matchingToken = purchaseToken
+            } else if allowsNewTestBinding {
+                do {
+                    matchingToken = try await accountBackendClient.appleBillingAccountToken(account: account)
+                } catch {
+                    guard identity == privateRequestIdentity else { return false }
+                    applyStoreKitSnapshot(snapshot, authorizedForCurrentAccount: false)
+                    storeKitOperationMessage = "Could not verify this test purchase. Reconnect and try Restore Purchases again."
+                    return false
+                }
+                guard identity == privateRequestIdentity else { return false }
+            } else {
+                matchingToken = nil
+            }
+        }
         let decision = StoreKitAccountBindingPolicy.decision(
             snapshotPlan: snapshot.plan,
             transactionEnvironment: snapshot.transactionEnvironment,
@@ -7116,12 +7156,10 @@ final class CodeLibraryViewModel: ObservableObject {
             signedInUserID: account?.appUserID,
             boundTestUserID: boundTestUserID,
             allowsNewTestBinding: allowsNewTestBinding,
-            allowsSandboxBackendVerification: PermitextBackendConfiguration
-                .allowsAppleSandboxBackendVerification(
-                    apiBaseURLString: PermitextBackendConfiguration
-                        .load(defaults: preferencesDefaults)
-                        .apiBaseURLString
-                )
+            allowsSandboxBackendVerification: staging,
+            verifiedPro: snapshot.verifiedPro,
+            storedOwner: storedOwner,
+            accountTokenForUser: matchingToken
         )
 
         switch decision {
@@ -7140,11 +7178,8 @@ final class CodeLibraryViewModel: ObservableObject {
             return true
 
         case .bindLocalTest:
-            guard let account else { return false }
-            preferencesDefaults.set(
-                account.appUserID,
-                forKey: AccountDefaults.storeKitTestOwnerUserIDKey
-            )
+            guard let account, let ownerKey else { return false }
+            preferencesDefaults.set(account.appUserID, forKey: ownerKey)
             applyStoreKitSnapshot(snapshot, authorizedForCurrentAccount: true)
             await storeKitSubscriptionService.finishActiveProTransactions()
             return true
@@ -7183,9 +7218,7 @@ final class CodeLibraryViewModel: ObservableObject {
                     account: account,
                     signedTransactionInfo: signedTransactionInfo
                 )
-                guard signedInAccount?.appUserID == account.appUserID else {
-                    throw CancellationError()
-                }
+                guard identity == privateRequestIdentity else { return false }
                 applyBackendEntitlement(entitlement)
                 guard let entitlement, entitlement.grantsPro() else {
                     applyStoreKitSnapshot(snapshot, authorizedForCurrentAccount: false)
@@ -7198,6 +7231,7 @@ final class CodeLibraryViewModel: ObservableObject {
                 await storeKitSubscriptionService.finishActiveProTransactions()
                 return true
             } catch {
+                guard identity == privateRequestIdentity else { return false }
                 if Self.isApplePurchaseOwnershipConflict(error) {
                     applyStoreKitSnapshot(snapshot, authorizedForCurrentAccount: false)
                     await storeKitSubscriptionService.finishActiveProTransactions()
@@ -7230,18 +7264,11 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    private func storeKitAppAccountToken(for appUserID: String) -> UUID {
+    private func storeKitTokenKey(for appUserID: String) -> String {
         let accountDigest = SHA256.hash(data: Data(appUserID.utf8))
             .map { String(format: "%02x", $0) }
             .joined()
-        let key = AccountDefaults.storeKitAppAccountTokenPrefix + accountDigest
-        if let storedValue = preferencesDefaults.string(forKey: key),
-           let storedToken = UUID(uuidString: storedValue) {
-            return storedToken
-        }
-        let token = UUID()
-        preferencesDefaults.set(token.uuidString, forKey: key)
-        return token
+        return AccountDefaults.storeKitAppAccountTokenPrefix + accountDigest
     }
 
     private static func isApplePurchaseOwnershipConflict(_ error: Error) -> Bool {

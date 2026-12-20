@@ -11,6 +11,8 @@ export const expectedAppleRootFingerprints = Object.freeze([
 ]);
 
 const productionHosts = new Set([
+  "per.codes",
+  "www.per.codes",
   "permitext.com",
   "www.permitext.com",
   "permitext-sync.vercel.app"
@@ -48,7 +50,7 @@ function configuredAppleRootFingerprints(value) {
     .filter(Boolean);
 }
 
-function expectedAppleRootsConfigured(value) {
+export function expectedAppleRootsConfigured(value) {
   const configured = new Set(configuredAppleRootFingerprints(value));
   return configured.size === expectedAppleRootFingerprints.length &&
     expectedAppleRootFingerprints.every((fingerprint) => configured.has(fingerprint));
@@ -64,7 +66,7 @@ function parsedPublicURL(environment) {
 
 function nonProductionRuntime(environment) {
   if (String(environment.VERCEL || "").trim() || String(environment.VERCEL_ENV || "").trim()) {
-    return environment.VERCEL_ENV !== "production";
+    return ["preview", "development"].includes(environment.VERCEL_ENV);
   }
   return environment.NODE_ENV !== "production";
 }
@@ -72,6 +74,12 @@ function nonProductionRuntime(environment) {
 export function appleSandboxConfigurationReadiness(environment = process.env) {
   const publicURL = parsedPublicURL(environment);
   const clerk = clerkConfigurationStatus(environment);
+  const currentFrontend = "https://clerk.per.codes";
+  const currentPortal = "https://accounts.per.codes/sign-in";
+  const encodedFrontend = Buffer.from("clerk.per.codes$").toString("base64").replace(/=+$/, "");
+  const matchesHostedSandbox = publicURL?.hostname !== "permitext-apple-sandbox.vercel.app" ||
+    (clerk.frontendAPIURL === currentFrontend && clerk.accountPortalSignInURL === currentPortal &&
+      clerk.publishableKey?.replace(/=+$/, "") === "pk_live_" + encodedFrontend);
   const policies = policyVersionConfiguration(environment);
   const paidTurnsEnabled = paidResearchTurnsEnabled(environment);
   const checks = [
@@ -92,7 +100,8 @@ export function appleSandboxConfigurationReadiness(environment = process.env) {
     ),
     check(
       "staging-public-url",
-      publicURL?.protocol === "https:" && !productionHosts.has(publicURL.hostname.toLowerCase()),
+      publicURL?.protocol === "https:" && !publicURL.username && !publicURL.password &&
+        !productionHosts.has(publicURL.hostname.toLowerCase().replace(/\.$/, "")),
       "Use a dedicated HTTPS staging hostname that is not a per codes Production hostname."
     ),
     check(
@@ -137,8 +146,8 @@ export function appleSandboxConfigurationReadiness(environment = process.env) {
     ),
     check(
       "clerk",
-      clerk.ready,
-      clerk.ready ? "A Clerk identity configuration is available for the test account." : clerk.message
+      clerk.webReady && matchesHostedSandbox && clerk.authorizedParties.includes(publicURL?.origin),
+      clerk.webMessage || "Use the staging origin and matching Clerk publishable key, frontend and sign-in portal."
     ),
     check(
       "approved-policy-versions",

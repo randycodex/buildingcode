@@ -21870,3 +21870,16 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
   display: flex; grid-column: 1 / -1; padding: 0; margin: 0; border: 0; background: transparent;
 }
 .rv2-composer .research-project-context button { padding: 6px 0; font-size: 12px; }
+
+.code-amendment {
+  grid-column: 1 / -1;
+  padding: var(--space-2);
+  margin-block-end: var(--space-2);
+  border-inline-start: 2px solid currentColor;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.code-amendment summary { cursor: pointer; font-weight: 600; }
+.code-amendment label, .code-amendment a { display: block; margin-top: var(--space-2); color: inherit; }
+.code-amendment input { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; }
+.code-amendment p { white-space: pre-line; }

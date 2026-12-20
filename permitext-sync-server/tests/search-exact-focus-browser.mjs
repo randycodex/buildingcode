@@ -10,6 +10,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 });
 const errors = [];
+const searchOnly = process.argv.includes("--search-only");
 
 async function openProject(viewport, { hasTouch = false, colorScheme = "dark" } = {}) {
   const page = await browser.newPage({ viewport, hasTouch, colorScheme, reducedMotion: "reduce" });
@@ -237,7 +238,7 @@ try {
     .filter({ has: desktop.locator(".result-number", { hasText: /^FC 201$/ }) });
   await definitionRow.waitFor();
   assert.equal(await fireDefinitions.locator(".search-chapter-title").count(), 1);
-  assert.match(await definitionRow.locator(".result-heading").innerText(), /^1\.\s*FC 201 General$/);
+  assert.match(await definitionRow.locator(".result-heading").innerText(), /^1\.\s*FC 201 General · Chapter 2: New York City Fire Code$/);
   assert.match(await definitionRow.locator("p").innerText(), /^201\.1 Scope\./);
   assert.equal(await definitionRow.locator(".result-chapter, .result-parent-scope").count(), 0);
 
@@ -248,7 +249,7 @@ try {
   const activePassage = searchDetail.locator(".is-source-target :is(.section-block, .section-html, p)").first();
   await activePassage.waitFor();
   await runQuery(desktop, "");
-  const recentFire = desktop.getByRole("button", { name: /^\d+\.\s*FC 201.*General.*Fire Code/i });
+  const recentFire = desktop.locator(".search-jump-list").getByRole("button", { name: /\b201\b.*General.*Fire Code/i });
   const currentRecentFire = recentFire.and(desktop.locator('[aria-current="true"]'));
   await currentRecentFire.waitFor();
   const color = node => getComputedStyle(node).color;
@@ -303,13 +304,16 @@ try {
     const page = await openSearch({ width: 1600, height: 900 }, { colorScheme: scheme });
     await runQuery(page, "fire escape");
     await verifySourceDetail(page, { owner: "search", rows: page.locator(".search-panel .result-row-main:visible"), title: ".result-title", scheme });
-    await page.getByRole("button", { name: "Evidence", exact: true }).click();
-    await verifySourceDetail(page, { owner: "saved", rows: page.locator(".saved-panel .saved-section-open:visible"), title: ".saved-section-title", scheme });
-    await verifyEvidenceSaveHighlight(page, scheme);
+    if (!searchOnly) {
+      await page.getByRole("button", { name: "Evidence", exact: true }).click();
+      await verifySourceDetail(page, { owner: "saved", rows: page.locator(".saved-panel .saved-section-open:visible"), title: ".saved-section-title", scheme });
+      await verifyEvidenceSaveHighlight(page, scheme);
+    }
     await page.close();
   }
   assert.deepEqual(errors, []);
-  console.log("Search and Evidence detail cards match their current rows in light and dark. Evidence highlights track whole-section and passage bookmarks without a save banner. Search focus returns on desktop and tablet.");
+  console.log("Search detail matches the current row in light and dark. Search focus returns on desktop and tablet.");
+  if (!searchOnly) console.log("Evidence highlights track whole-section and passage bookmarks without a save banner.");
 } finally {
   await browser.close();
 }

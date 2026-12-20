@@ -1,3 +1,4 @@
+import {rewritePublishedLocalLawLinks} from "../public/code-reference-resolution.js";
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -15,7 +16,7 @@ function actual(name) {
   return source.slice(start, source.indexOf('\n}', start) + 2);
 }
 const renderer = vm.createContext({
-  rewriteCodeHTML: html => html,
+  rewritePublishedLocalLawLinks, rewriteCodeHTML: html => html,
   decorateCodeHTML() {},
   document: { createElement: () => ({
     dataset: {}, attributes: {}, listeners: [],
@@ -29,7 +30,7 @@ function check(block, identity) {
   if (block.kind !== 'table' && !/<table\b/i.test(block.html || '')) return 0;
   const node = renderer.renderCodeBlock(block);
   assert.equal(node.className, 'code-table', `${identity}: table must use the shared scroll container`);
-  assert.equal(node.innerHTML, block.html || '', `${identity}: preserve all authored table markup`);
+  assert.equal(node.innerHTML, rewritePublishedLocalLawLinks(block.html || ''), `${identity}: preserve all authored table markup`);
   assert.equal(node.tabIndex, 0, `${identity}: keyboard access`);
   assert.equal(node.attributes.role, 'region');
   assert.equal(node.attributes['aria-label'], 'Code table');

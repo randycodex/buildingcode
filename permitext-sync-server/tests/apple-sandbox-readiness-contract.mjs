@@ -22,6 +22,8 @@ const completeEnvironment = {
   PERMITEXT_REQUIRE_APPLE_TRANSACTION_ROOT_PIN: "1",
   APPLE_APP_STORE_ROOT_SHA256_FINGERPRINTS: expectedAppleRootFingerprints.join(","),
   CLERK_PUBLISHABLE_KEY: "pk_test_contract",
+  CLERK_FRONTEND_API_URL: "https://clerk.example.test",
+  CLERK_ACCOUNT_PORTAL_URL: "https://accounts.example.test/sign-in",
   CLERK_SECRET_KEY: "sk_test_contract",
   CLERK_AUTHORIZED_PARTIES: "https://permitext-apple-sandbox.example.test",
   PERMITEXT_TERMS_VERSION: "terms-2026-08-28",
@@ -33,6 +35,15 @@ const completeEnvironment = {
 };
 
 const complete = appleSandboxConfigurationReadiness(completeEnvironment);
+const hosted = {
+  ...completeEnvironment,
+  PERMITEXT_PUBLIC_BASE_URL: "https://permitext-apple-sandbox.vercel.app",
+  CLERK_AUTHORIZED_PARTIES: "https://permitext-apple-sandbox.vercel.app,https://staging.permitext.com",
+  CLERK_FRONTEND_API_URL: "https://clerk.per.codes",
+  CLERK_ACCOUNT_PORTAL_URL: "https://accounts.per.codes/sign-in",
+  CLERK_PUBLISHABLE_KEY: "pk_live_" + Buffer.from("clerk.per.codes$").toString("base64")
+};
+assert.equal(appleSandboxConfigurationReadiness(hosted).ready, true);
 assert.equal(complete.ready, true);
 assert.equal(
   appleSandboxConfigurationReadiness({ ...completeEnvironment, NODE_ENV: "production" }).ready,
@@ -45,9 +56,16 @@ assert.equal(
 );
 
 for (const [name, environment] of [
+  ["Retired frontend", { ...hosted, CLERK_FRONTEND_API_URL: "https://clerk.permitext.com" }],
+  ["Retired portal", { ...hosted, CLERK_ACCOUNT_PORTAL_URL: "https://accounts.permitext.com/sign-in" }],
+  ["Mismatched publishable key", { ...hosted, CLERK_PUBLISHABLE_KEY: "pk_live_stale" }],
+  ["Missing staging origin", { ...hosted, CLERK_AUTHORIZED_PARTIES: "https://per.codes" }],
   ["Production runtime", { ...completeEnvironment, VERCEL_ENV: "production" }],
   ["Standalone Production runtime", { ...completeEnvironment, VERCEL: "", VERCEL_ENV: "", NODE_ENV: "production" }],
   ["Production Apple enforcement", { ...completeEnvironment, PERMITEXT_REQUIRE_PRODUCTION_APPLE_TRANSACTIONS: "1" }],
+  ["Canonical domain", { ...completeEnvironment, PERMITEXT_PUBLIC_BASE_URL: "https://per.codes" }],
+  ["WWW production domain", { ...completeEnvironment, PERMITEXT_PUBLIC_BASE_URL: "https://WWW.PER.CODES." }],
+  ["Ambiguous Vercel environment", { ...completeEnvironment, VERCEL_ENV: "" }],
   ["Production hostname", { ...completeEnvironment, PERMITEXT_PUBLIC_BASE_URL: "https://permitext.com" }],
   ["Shared database", { ...completeEnvironment, PERMITEXT_APPLE_SANDBOX_ISOLATED_DATABASE: "0" }],
   ["Shared Blob", { ...completeEnvironment, PERMITEXT_APPLE_SANDBOX_ISOLATED_BLOB: "0" }],

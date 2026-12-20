@@ -1,3 +1,4 @@
+import {rewritePublishedLocalLawLinks} from "../public/code-reference-resolution.js";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -127,7 +128,7 @@ function scrollElement(width = 400, scrollWidth = 900) {
 }
 const tableContext = vm.createContext({
   document: { createElement: () => scrollElement() },
-  rewriteCodeHTML: value => value, decorateCodeHTML() {}
+  rewritePublishedLocalLawLinks, rewriteCodeHTML: value => value, decorateCodeHTML() {}
 });
 function actual(name) {
   const start = source.indexOf(`function ${name}(`);

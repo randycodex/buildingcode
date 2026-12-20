@@ -1,6 +1,6 @@
 {
   "compression" : "lzfse",
-  "corpusSHA256" : "2700b1d263c6a02071bb10a23d88f34970cd3c6393db1e02166b7ab5a413e437",
+  "corpusSHA256" : "dbaebc56921462152fd88bda87486d27ad6a563d59059d33bcf27a65470fc4ef",
   "documentSchemaVersion" : 2,
   "entries" : [
     {
@@ -118,12 +118,12 @@
       "uncompressedByteCount" : 190925
     },
     {
-      "blockCount" : 1590,
-      "compressedByteCount" : 202658,
-      "compressedSHA256" : "6b6b46f166d6130729e532063d1b2f1797f3b253af1f01fd1fa44ee3f04be39c",
+      "blockCount" : 1599,
+      "compressedByteCount" : 203442,
+      "compressedSHA256" : "c4905e64721ebfdf463b5633f76a2ebbd4b3e8a0b65f042e7dba8514c2b95636",
       "documentID" : "4b9377e130113c3e756042e8611fc7be68cc84a1845df61845a9bb0d732ad06b",
       "documentPath" : "2014-construction-codes/prepared/native-reader-v1/chapters/4b9377e130113c3e756042e8611fc7be68cc84a1845df61845a9bb0d732ad06b.json.lzfse",
-      "documentSHA256" : "03aed37f4cb68799d815f38039950cdab6b1bca9a7c7ff69020bbf1ef2ec6d50",
+      "documentSHA256" : "93f3414dd9ae75e39f23e2d78c4083bc540771e0e071b2a2edab5be931c12d10",
       "eligibility" : {
         "reasons" : [
 
@@ -133,8 +133,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2014-construction-codes/chapters/bc-10.html",
       "rolloutTier" : "nativeTable",
-      "sourceSHA256" : "bb5f5db2ee6d593e8ff6ba4a2ca9c4c010594c0072b218e3032d5e32b7269d83",
-      "uncompressedByteCount" : 1333951
+      "sourceSHA256" : "7edf5a328d317f8b87687e4d1e77518d182be694471e93e4f57182bf963a40b5",
+      "uncompressedByteCount" : 1338639
     },
     {
       "blockCount" : 459,
@@ -707,12 +707,12 @@
       "uncompressedByteCount" : 52398
     },
     {
-      "blockCount" : 1520,
-      "compressedByteCount" : 259661,
-      "compressedSHA256" : "0f7aab990433f294d26a6e8fee208b12fd65746181275bcc06ebfe3c01c39e21",
+      "blockCount" : 1494,
+      "compressedByteCount" : 237563,
+      "compressedSHA256" : "b0261d7249286afe590dd1b4fd876cd55d02c6eebb66b23b6e68ae071cb50590",
       "documentID" : "e00d856314545dba51bb78b08fc029ae52da3e9fe0344ea6636b8f79ad70154f",
       "documentPath" : "2014-construction-codes/prepared/native-reader-v1/chapters/e00d856314545dba51bb78b08fc029ae52da3e9fe0344ea6636b8f79ad70154f.json.lzfse",
-      "documentSHA256" : "5887a4e1e707efde2230bda8199c4680ecff9311b199b20c251e058847595143",
+      "documentSHA256" : "33bcbbab9421da3d1f160a02057a8bdf661f6706a3c4337acdabd89fdb21a0a3",
       "eligibility" : {
         "reasons" : [
 
@@ -722,8 +722,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2014-construction-codes/chapters/bc-7.html",
       "rolloutTier" : "nativeTable",
-      "sourceSHA256" : "63ca4e6a15381ccb50bc0aceb6017dddb290e44a2ae1b668465fe9a83fb53d07",
-      "uncompressedByteCount" : 2117773
+      "sourceSHA256" : "b8ad1245efa7dda0df268571aedfcf0d851575d745f04de444668dcdf10e1ffe",
+      "uncompressedByteCount" : 1924074
     },
     {
       "blockCount" : 122,
@@ -2113,12 +2113,12 @@
       "uncompressedByteCount" : 2549
     },
     {
-      "blockCount" : 306,
-      "compressedByteCount" : 41362,
-      "compressedSHA256" : "9fc9e68569c07583f1500833c172ff1238210bab206216d759dac05af2f61a93",
+      "blockCount" : 296,
+      "compressedByteCount" : 40353,
+      "compressedSHA256" : "e84e51b8728010559b30ad9fb6dcd98fea7ff792fd8f0d6bb076018965045eeb",
       "documentID" : "ce86e3d5485b84e0700bcf2882bd4c713afa572ac0e28cad967a503c5067594c",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/ce86e3d5485b84e0700bcf2882bd4c713afa572ac0e28cad967a503c5067594c.json.lzfse",
-      "documentSHA256" : "d9187c379a71bcc0df074cce9cfea15511b3bae98bc3f8c7c8a73fb21271d0ab",
+      "documentSHA256" : "3edee40d2d65291ca01aa42d742f50c0f24918887a4103c824725a14f4f99a9e",
       "eligibility" : {
         "reasons" : [
 
@@ -2128,16 +2128,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/1.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "10456f1c1e57f252281af38744468b6981d5a7f02d03b997d21f3056e4651927",
-      "uncompressedByteCount" : 303535
+      "sourceSHA256" : "c061b4df140e319e9cc316c8c3b142d3cc35fc31f99f47d2950c168a03ea23b0",
+      "uncompressedByteCount" : 294127
     },
     {
-      "blockCount" : 1964,
-      "compressedByteCount" : 331650,
-      "compressedSHA256" : "c5eb0d7fb943dfd41915f8cb67ab2f2d3f0c09d22cfb8a8bcdea162360a83ec0",
+      "blockCount" : 1949,
+      "compressedByteCount" : 330204,
+      "compressedSHA256" : "3abf5ba7b8a589cdefd667085ec27ca101fc7f00a70701e9b561f2da75fd2691",
       "documentID" : "16ef78ca6f679332ec52f9a573dedae3cf8007261cd9cde0b04fbe362ea9f8bb",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/16ef78ca6f679332ec52f9a573dedae3cf8007261cd9cde0b04fbe362ea9f8bb.json.lzfse",
-      "documentSHA256" : "dc62d6d316fe0a2443696b0913eab2ea6ccfc52e7978352137d8b9f1add280de",
+      "documentSHA256" : "fe39e280d2b2b10489d5ce469fea057a342ca942747dcecebdd4777c6aeac17e",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 15"
@@ -2147,16 +2147,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/10.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "4fd0fc8a3f660169cc57543509e861f4872c905932965e1eb75eaf9738a0f193",
-      "uncompressedByteCount" : 2282375
+      "sourceSHA256" : "7d1dab9f2ba4163681a4fb2f932201cba03116737ff6de4633d580201076971b",
+      "uncompressedByteCount" : 2269147
     },
     {
-      "blockCount" : 929,
-      "compressedByteCount" : 145550,
-      "compressedSHA256" : "d805924219959312e2e25081323107e6b200883d136946535d3e52bf01b26fa4",
+      "blockCount" : 922,
+      "compressedByteCount" : 144502,
+      "compressedSHA256" : "4305cf0ee0f104b671ca662a409273725cbd0d579ed469d941a80ba74221e480",
       "documentID" : "b53c49dddf9dac0e7b08e18791d76ccd639100d060756eec33773e8ca0f57fa9",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/b53c49dddf9dac0e7b08e18791d76ccd639100d060756eec33773e8ca0f57fa9.json.lzfse",
-      "documentSHA256" : "d1ebd047a2d88cfc1644e24346aae478149bec7d8644d977f997d32e55eeed64",
+      "documentSHA256" : "46efa183aca43a24a24aba26fbc9990b09f0cd657c8f21aa045c12bf20f7d923",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 8"
@@ -2166,16 +2166,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/11.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "692ec25dd8edbc6c1a36394f4902d75765540d12e55a3b7321bfb0d4d2d875ab",
-      "uncompressedByteCount" : 1021482
+      "sourceSHA256" : "fdb54f60dcd289be8d168c11e0b58f907b4f2cfe3432f4c53d07e184eb552b90",
+      "uncompressedByteCount" : 1015140
     },
     {
-      "blockCount" : 387,
-      "compressedByteCount" : 58598,
-      "compressedSHA256" : "53c858795f9fde876800fd47d8f310baca8e71507b4a54f136747858b885c26b",
+      "blockCount" : 381,
+      "compressedByteCount" : 57782,
+      "compressedSHA256" : "d3440dbd23052836e743ab7a4b6c6881aaa4aeb436656e7964514ddce4fff7b9",
       "documentID" : "6ec4fb90de42cf4d1c76c2c3e6b86cfe3f0de8cc1f6f3ecffe739a7ea59a92a6",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/6ec4fb90de42cf4d1c76c2c3e6b86cfe3f0de8cc1f6f3ecffe739a7ea59a92a6.json.lzfse",
-      "documentSHA256" : "788bd3a16aba1f4aee7d00febcbcc17d47ac79a67f79f7d0503f9fddc134c326",
+      "documentSHA256" : "c4562ef55ac1637207789e1b65f6910ce4d7e8194db35f63ef536f1227c4d9bc",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 4"
@@ -2185,16 +2185,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/12.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "75e244f730d9ec6c3d5532f55279ac29569c060d6eb9ec43889a958627dc0ee3",
-      "uncompressedByteCount" : 456681
+      "sourceSHA256" : "83acd5366eeb6fc3948f584f3fac7e0702644ac41c663551068e822dcbea3bef",
+      "uncompressedByteCount" : 451484
     },
     {
-      "blockCount" : 7,
-      "compressedByteCount" : 1740,
-      "compressedSHA256" : "fb078b9d0dd50c8b0184b028b21017fb95d9e3052b021032b0f93d13e475277b",
+      "blockCount" : 6,
+      "compressedByteCount" : 1506,
+      "compressedSHA256" : "9229df686191b968a2698afefa7dc510c1106ff97ccd60d2580b477c62a0cf29",
       "documentID" : "f51f674974cca8fcfdbfa57d089e2939cac34c619cce61248dc5fc31dfd0e9b3",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/f51f674974cca8fcfdbfa57d089e2939cac34c619cce61248dc5fc31dfd0e9b3.json.lzfse",
-      "documentSHA256" : "925161a080d1af82d90268a977e94e6a3417d9cb89aabcf0bc2649d9872e456e",
+      "documentSHA256" : "3efad585f1eb32fa083b67d5935e240aa70563dc4af4140281145627cb787f51",
       "eligibility" : {
         "reasons" : [
 
@@ -2204,16 +2204,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/13.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "0da138a63020ee54ad091529ecb082b1a5f2d1c7e036f2e9d49887aeda5e5e4f",
-      "uncompressedByteCount" : 6475
+      "sourceSHA256" : "f43ac632034c1dbf53a4ce59d94185b88dfc785350ea55f6953fd4d2b9d7fef7",
+      "uncompressedByteCount" : 5545
     },
     {
-      "blockCount" : 437,
-      "compressedByteCount" : 69699,
-      "compressedSHA256" : "44861dd53aaa111acaec56e27859896f25a81334b633f5cb83b827fa3e3d5929",
+      "blockCount" : 428,
+      "compressedByteCount" : 68473,
+      "compressedSHA256" : "08f8bc7b3d8db3ecdab2cedbaf0a4c42b9948d6b0a0f0700b90456048fca9153",
       "documentID" : "066eae4701885b05038bfb1449adf63a4cf1c65e356eefb72a52788530b7dbaa",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/066eae4701885b05038bfb1449adf63a4cf1c65e356eefb72a52788530b7dbaa.json.lzfse",
-      "documentSHA256" : "bd9ea7092cfe945711f5db331bdbbce2cc408f70ba368591acae72a2e0da9751",
+      "documentSHA256" : "11aa0c5f81f6280a643db3b8f0980afcf614b2ec8eff103ebfbb4d9681370506",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -2223,16 +2223,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/14.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "cf44bb32a571c3d02b1fa1df266da049d64271ca1589ed5a9dde6c4e08031df0",
-      "uncompressedByteCount" : 572451
+      "sourceSHA256" : "9c11ab08a0d12557231a77ed83fc94daaf4070d11a32b9d407fb276df8583d78",
+      "uncompressedByteCount" : 564632
     },
     {
-      "blockCount" : 598,
-      "compressedByteCount" : 100071,
-      "compressedSHA256" : "760c556c9b0a6766665f501e1bb314e4c72785f3a6c18bb59908a1d4d5e0c625",
+      "blockCount" : 588,
+      "compressedByteCount" : 98705,
+      "compressedSHA256" : "323a9c2fc8d0464d93bedd53534088ae79c7c7c6ad7da60e6a4f05895b8af1a4",
       "documentID" : "f437a2da7186b494cb571320b8f6720d1ffd0e6ad539163b1db7496f35d5c576",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/f437a2da7186b494cb571320b8f6720d1ffd0e6ad539163b1db7496f35d5c576.json.lzfse",
-      "documentSHA256" : "da503ecfe6d7d2e863832aba3b04266b4e49a625225f810d5e072b4e410bb2e1",
+      "documentSHA256" : "80397bd0bcdb0e6834de04f13b3d6c1a86d2c19a1f5341690b958d43028bf2b7",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 15"
@@ -2242,16 +2242,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/15.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "85332a18b5e820942716ee2e0bf8194e4d2c570f79f950a3c435c3156eb602db",
-      "uncompressedByteCount" : 1067512
+      "sourceSHA256" : "73869b4d5eb75e6d7ebbb7693c3f52e24c0b9b96f63728ba042cabb59d1e2eb7",
+      "uncompressedByteCount" : 1058427
     },
     {
-      "blockCount" : 1097,
-      "compressedByteCount" : 221222,
-      "compressedSHA256" : "4812cbcced1c7a21ba3676fa36587fd2fb98102269f1c5b1dc1bae1f8a43fce8",
+      "blockCount" : 1088,
+      "compressedByteCount" : 220058,
+      "compressedSHA256" : "f7b0d33f51601ad47f6ab0bf62bdfcc7f6df14a128aba772aeab817765427c78",
       "documentID" : "545ea0f145151e594e6fc00376f57214a49cd0b102e38fce8508d909e4b8d22f",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/545ea0f145151e594e6fc00376f57214a49cd0b102e38fce8508d909e4b8d22f.json.lzfse",
-      "documentSHA256" : "ecb4182d7e91dd618f693ab6bf2c0c5e13f0d05b897fd1bff24065d2693817d4",
+      "documentSHA256" : "6a1df0d9f36aceafee8ff0b6fafc3a307cbb674d875e6e3ab45db77ff94355a6",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 29"
@@ -2261,16 +2261,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/16.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "216dc8c6716b3eef10964e2ea0af640a4d3b51d9a11e1d9829409ee46f859930",
-      "uncompressedByteCount" : 2926790
+      "sourceSHA256" : "9f5265a3672bf716261f8f75e830842ce9d0f0cd164267772cf4a79c24dd82c4",
+      "uncompressedByteCount" : 2918630
     },
     {
-      "blockCount" : 729,
-      "compressedByteCount" : 142189,
-      "compressedSHA256" : "358280db9871adcd5fb2272bd73b7bdbb9f433669ede5359e2f0f9eac0a80da8",
+      "blockCount" : 705,
+      "compressedByteCount" : 139121,
+      "compressedSHA256" : "ab171309ee4283f24e07c0512eb11b5134318930651b5e0feb5d083ec76607da",
       "documentID" : "3d6797975f00ae884ec6d2b69f87d3869157cc6b8e183240d3ebaba24bc4fe95",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/3d6797975f00ae884ec6d2b69f87d3869157cc6b8e183240d3ebaba24bc4fe95.json.lzfse",
-      "documentSHA256" : "e52ad029acfef993c5b4824aa41d56dc3645acde27a9b0d490c2c16211f1319a",
+      "documentSHA256" : "7cc5767ce8dac94b86bab93575291b4978295fcc680e7b2f8f1ef1e548fda55c",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 14"
@@ -2280,16 +2280,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/17.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "1408771baf4e6d8f5538f1938047dc0aba368be4bab6dd8c9d4738d2939bc3a5",
-      "uncompressedByteCount" : 1827149
+      "sourceSHA256" : "2d5d9a90bad3dcdd209d2b94ceece768033319196e07c1c5189ab4123e79fbfd",
+      "uncompressedByteCount" : 1805077
     },
     {
-      "blockCount" : 1297,
-      "compressedByteCount" : 223716,
-      "compressedSHA256" : "d734e990b338f513810372601b5cd7d7a1130161c724a47689ac5b9994474b91",
+      "blockCount" : 1282,
+      "compressedByteCount" : 221681,
+      "compressedSHA256" : "61afcae17b1543e795dfdb779bf7d50259df687170ebecb781a6b37e27d58d3f",
       "documentID" : "efc8d41a93adb3a81e5875a26802d9511bd6f3239b17bbd38595b52870d4cd64",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/efc8d41a93adb3a81e5875a26802d9511bd6f3239b17bbd38595b52870d4cd64.json.lzfse",
-      "documentSHA256" : "e6ecd2c0419bb99b4c14c0301702af59e914b26ad1640e5270b151ecbbbaa297",
+      "documentSHA256" : "a582c181b6a4eb0008707b52e3b6ae3498e0b47e028b4dadd5274a76fe6fd203",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 8"
@@ -2299,16 +2299,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/18.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "7920ebe767cf353a28799158284eac29016761a7488763bd35c06f627ea8d67e",
-      "uncompressedByteCount" : 1544788
+      "sourceSHA256" : "72474218cb78f96442517810662ed3aed9d83041b2350ef29906237b8765e732",
+      "uncompressedByteCount" : 1531419
     },
     {
-      "blockCount" : 608,
-      "compressedByteCount" : 92148,
-      "compressedSHA256" : "22f4f0169da0a422dd221b7fa1c44c56b2fb39cb9311424a9580f9be118df97b",
+      "blockCount" : 605,
+      "compressedByteCount" : 91737,
+      "compressedSHA256" : "bd3f1853096c023d0f2309416b521f513cf9a9fe013ab2c17b07ce16e544a617",
       "documentID" : "7c6b50f71ec0caa01e49b42420db0435ff15de0e916be4214a2b843d91d0fe0a",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/7c6b50f71ec0caa01e49b42420db0435ff15de0e916be4214a2b843d91d0fe0a.json.lzfse",
-      "documentSHA256" : "ec6f05d090dbf970ddc82636c4e9323acea1b9c05c22245feda36855e380a22a",
+      "documentSHA256" : "6d6933491a099112c88bba4573aee4981f0ad42a55bc28d3446e326d7dfb4783",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -2318,16 +2318,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/19.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "79314936331c5c9dfb88031b3c5b081018275ec0ac90559f23b016d5d46c731b",
-      "uncompressedByteCount" : 558301
+      "sourceSHA256" : "591b7a60d0c1b8adc494794b83e0598f654c01e90bf3fc46af809bbbd3f13ba0",
+      "uncompressedByteCount" : 555552
     },
     {
-      "blockCount" : 1330,
-      "compressedByteCount" : 244900,
-      "compressedSHA256" : "a232cfd30b868c1de52ef694056289ba23eb386cf5a522f174837a0e3680cb60",
+      "blockCount" : 1327,
+      "compressedByteCount" : 244050,
+      "compressedSHA256" : "06df9eabc3584a3f07f39f505c44899331b02f9fbe0eee141e255d8cda0e16b4",
       "documentID" : "d15db66313dc960a7f1c3576aa1abd54feb7b04516e0e38d93ab3f230c795979",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/d15db66313dc960a7f1c3576aa1abd54feb7b04516e0e38d93ab3f230c795979.json.lzfse",
-      "documentSHA256" : "f323031c142f81e7469205b369cd9be2acd81e98b42322ee9c7e01f90f1c18ae",
+      "documentSHA256" : "860950c45b0893075dba7da1fb0834df257dc20459470a0cbfdebb30aa109c16",
       "eligibility" : {
         "reasons" : [
 
@@ -2337,8 +2337,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/2.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "1df5c0160a9f6199e155f375beb6e75b6c303061ac7a51bca8abb9534efd5425",
-      "uncompressedByteCount" : 1262142
+      "sourceSHA256" : "ac7fec718734b2508926feecbfe3fe6f966dad2d10eccaaf397d3ce4c53b8c0b",
+      "uncompressedByteCount" : 1256697
     },
     {
       "blockCount" : 18,
@@ -2360,12 +2360,12 @@
       "uncompressedByteCount" : 16401
     },
     {
-      "blockCount" : 587,
-      "compressedByteCount" : 93505,
-      "compressedSHA256" : "fa760a8d863075d1e2dfd843f52e3f68685ca5b2114255a379a96cd67dd7f4df",
+      "blockCount" : 585,
+      "compressedByteCount" : 93148,
+      "compressedSHA256" : "32ca42c0da0f4e82389c1ffcfc4c218bb487afc5524ab24718108b8c58b47d14",
       "documentID" : "7a06347f0484e32bfc9bec5df40827cf0843c2612bf15b644ccd94c909c75ff9",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/7a06347f0484e32bfc9bec5df40827cf0843c2612bf15b644ccd94c909c75ff9.json.lzfse",
-      "documentSHA256" : "a9cdb90ae7ccb5399aa50caee61448b2a2ba01d3d554bc03efae4469039e3542",
+      "documentSHA256" : "4ba50938910787f6718b4ee2f7f051b0c7e3186406fe7a6727f7c47154b63a4d",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 7"
@@ -2375,16 +2375,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/21.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "fc11cae5ebefd37f337d8de722263d76bb16a42a6d0fe612753156203e593554",
-      "uncompressedByteCount" : 724113
+      "sourceSHA256" : "0f0b219366083be9093f7163ae4b76a730cad3d9e4f3f2abf512847b4d9331b2",
+      "uncompressedByteCount" : 722301
     },
     {
-      "blockCount" : 202,
-      "compressedByteCount" : 25007,
-      "compressedSHA256" : "b65ac290482a9735a76f76485dbd0fd912feef498e716a8263a50b77144d6a56",
+      "blockCount" : 200,
+      "compressedByteCount" : 24828,
+      "compressedSHA256" : "d1d23ea9165c8f26a2c752372da37ad1a99ce07ed2c6b0c67968ce8c01986b6f",
       "documentID" : "af331fcae3e708b6d169f9b1b76fd7da594ab12f450b98e0a3b5c016c8cd5cb1",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/af331fcae3e708b6d169f9b1b76fd7da594ab12f450b98e0a3b5c016c8cd5cb1.json.lzfse",
-      "documentSHA256" : "7fc744e995b2a63466de15ac3856dbaef74d7a1f2d353d0e4eb699fc15fe5465",
+      "documentSHA256" : "3f3fffc617dd1dc9ffeb8aa3742b995a30bae7eda0ab4d202603ead21fc1ce8d",
       "eligibility" : {
         "reasons" : [
 
@@ -2394,16 +2394,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/22.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "9da48b7a35e8ae5a48cbcc18a7ea5a145362fcda515e26e698eac4d3f5d162c1",
-      "uncompressedByteCount" : 177987
+      "sourceSHA256" : "dba8f727429fd458dbaa9b277ca87572ae49e0dba956d4d9f4f6f4283a430000",
+      "uncompressedByteCount" : 176180
     },
     {
-      "blockCount" : 1105,
-      "compressedByteCount" : 382838,
-      "compressedSHA256" : "57f6059153e015297140d2dc936f40a1a3eb86174a218d5622cc57917c120a93",
+      "blockCount" : 1090,
+      "compressedByteCount" : 380028,
+      "compressedSHA256" : "b4f960c54c53b9029ad0dea1753cc729dc4f67e28ae7b7420df9a1ea56445ba0",
       "documentID" : "250baaee48d6078759be1e5713f3f215cbad0b8aab5d2ac3d63199ce49edb5e5",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/250baaee48d6078759be1e5713f3f215cbad0b8aab5d2ac3d63199ce49edb5e5.json.lzfse",
-      "documentSHA256" : "a5c33fcfaf7b33dda636e863da755bca6954971e0f844c53ccf360cdc37c87b9",
+      "documentSHA256" : "72762c7b00eee50f370b746cc0957b47b5b12453e474b16e8dbe5ddad3f64b5a",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 50"
@@ -2413,16 +2413,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/23.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "25a6caf728a7e0013cfad6b1621f4e48214751b06c863eac7dd89664c82fa892",
-      "uncompressedByteCount" : 13961916
+      "sourceSHA256" : "cac1094a122addf6923d393953a4a23217ab9be491f9d1d4525a64e02ad12daf",
+      "uncompressedByteCount" : 13948605
     },
     {
-      "blockCount" : 304,
-      "compressedByteCount" : 38318,
-      "compressedSHA256" : "70f7dacd6ff7ed55514f479fc9998b6e3584619f7ec6de719218d4524262175f",
+      "blockCount" : 300,
+      "compressedByteCount" : 37966,
+      "compressedSHA256" : "ed20e12aa1b8ca44af5a513f060a29a972e6e87c83032a60413145f95ec3d305",
       "documentID" : "257d12061b95bb154f4633de5204a445ea539af0a4d4ccf7202805bae6c5ac18",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/257d12061b95bb154f4633de5204a445ea539af0a4d4ccf7202805bae6c5ac18.json.lzfse",
-      "documentSHA256" : "e43f50409338a3c887b6c531441be6c6b4b22875d461828565709a9fe3deb7a0",
+      "documentSHA256" : "f1065eb8b3bf7635a6df57648c0baf4e94a7ed047f21cc2fe5729b755fbf4bc2",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -2432,16 +2432,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/24.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "d158b03cc543b164a5051bdbc28c864b6dc9ba3b4257042bb01c19df36cf6090",
-      "uncompressedByteCount" : 309460
+      "sourceSHA256" : "e8a2cab16cacb99c59fcc8930d816c48b5462aa41f6096f56f01b497118c65eb",
+      "uncompressedByteCount" : 305836
     },
     {
-      "blockCount" : 221,
-      "compressedByteCount" : 35501,
-      "compressedSHA256" : "6f60f46bc205d39cb1efa8eaf5117eba68546c5b44f4552fafa55051ec6e312e",
+      "blockCount" : 216,
+      "compressedByteCount" : 35028,
+      "compressedSHA256" : "f2e45462bff6882feb988969a070087509254eb90fb05d8dc9428927f7f1721f",
       "documentID" : "b336f62b4ddd07eb1ae9f464fcda167ad76fd38912d2bacf1f91a6c781038ce1",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/b336f62b4ddd07eb1ae9f464fcda167ad76fd38912d2bacf1f91a6c781038ce1.json.lzfse",
-      "documentSHA256" : "e37b568aab5b2f536dd76bd1247e274b385cee20de6e36af6420d3fc75f1e390",
+      "documentSHA256" : "4b728f50415c39ef3b9ca30eca9672069975d9d0c424274a432d098bef911609",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 7"
@@ -2451,16 +2451,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/25.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "80b9f96c081769827649d95a0e20901fed1d4e42676b133d22e83d2ae0940212",
-      "uncompressedByteCount" : 370773
+      "sourceSHA256" : "202db71778600e202e26e0f089627f73e9d55920588a94a5c1da1dd4c83d6e8b",
+      "uncompressedByteCount" : 366253
     },
     {
-      "blockCount" : 395,
-      "compressedByteCount" : 64824,
-      "compressedSHA256" : "72149aebbc58a0789de9a1a7e7105626ee77a8111de98e33981805d8b4276771",
+      "blockCount" : 392,
+      "compressedByteCount" : 64150,
+      "compressedSHA256" : "1aac452c92201a2462bd19669f166ee6d11bc0f0ae2114692bc93a25859e3730",
       "documentID" : "a3bab3ac6ef31d8d00f7020ddf3edc9d9200df401b280404b7283fb3065ad2a8",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/a3bab3ac6ef31d8d00f7020ddf3edc9d9200df401b280404b7283fb3065ad2a8.json.lzfse",
-      "documentSHA256" : "59c42e74a713bec8b0f083b236c09539b2bf2cd6735d912d9742c86b5d1784ec",
+      "documentSHA256" : "359922c559f834b4b86ed1e2e3166aeb1e49b31799bbca96fa61e97f4bf54e3d",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 4"
@@ -2470,8 +2470,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/26.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "7aa75ec56923b60638333cf24a8111e8de847d843cb325d1420761f0f3f15f17",
-      "uncompressedByteCount" : 680626
+      "sourceSHA256" : "60c92c5734bdb7bce7bf3e21d87a4570b5cbd3682546bd2a80478752a231d5bc",
+      "uncompressedByteCount" : 677576
     },
     {
       "blockCount" : 119,
@@ -2531,12 +2531,12 @@
       "uncompressedByteCount" : 4717
     },
     {
-      "blockCount" : 624,
-      "compressedByteCount" : 91489,
-      "compressedSHA256" : "823e91c0ee86da0bc8a7f1af2a151010fe9a1c8e132e4c305e89385ce05bcc70",
+      "blockCount" : 622,
+      "compressedByteCount" : 91171,
+      "compressedSHA256" : "0230ef4a4a6dfec9a1566ed63b61608e3d1fb870efd561352f531d8c09932042",
       "documentID" : "9608f7dc3ac46c84e88c3e59f2364f7ed15a9a3476bed5af3a893b61e1a10000",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/9608f7dc3ac46c84e88c3e59f2364f7ed15a9a3476bed5af3a893b61e1a10000.json.lzfse",
-      "documentSHA256" : "d026f84ea1d595a5ae4bddb4005b7fd0bf39046a2cad1c5296afadbb38e4e5b0",
+      "documentSHA256" : "fd01db298c572ea8981032ac5f410763a5a9b7712d50d0e824666df850b19bed",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -2546,16 +2546,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/3.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "3d3cbd7ffcea8b43cc1962e35ec41a4808550f7c366fa006b2fe6659bf8b2984",
-      "uncompressedByteCount" : 989467
+      "sourceSHA256" : "b824c20652216d27eb70969a9f6880b68cdb77ffa972861b6c5af37c5fa09657",
+      "uncompressedByteCount" : 987657
     },
     {
-      "blockCount" : 399,
-      "compressedByteCount" : 52063,
-      "compressedSHA256" : "4ec425e27a0619bd47f0b33a2b381e2cfd0af787f694ab24f69e99893391496b",
+      "blockCount" : 396,
+      "compressedByteCount" : 51594,
+      "compressedSHA256" : "b529f04bfd4d8603cb2019e8bc93a917838bd97a6d8c71eebcd8a2b61a823db6",
       "documentID" : "e506448c64943c1f227ddfb876f83f3211c698595981e501f6678762527eb5ba",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/e506448c64943c1f227ddfb876f83f3211c698595981e501f6678762527eb5ba.json.lzfse",
-      "documentSHA256" : "964c7fc71f09d81fd1b84a25d54689e5fdb4ef6362df6949549902958af31b27",
+      "documentSHA256" : "ce0e9c94d59aa9b18c40e5cc4f9eb43b42b8e337223b837496a63be902ac7f09",
       "eligibility" : {
         "reasons" : [
 
@@ -2565,16 +2565,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/30.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "bd60bb838ed8570ec0626aa714f7a7aada45b89ff896c03322d1ace0883e2c60",
-      "uncompressedByteCount" : 352284
+      "sourceSHA256" : "cf532ddcf00a607e00af23d23df67ce2e665ab4fe73caecb6c725ab47b1b7ea1",
+      "uncompressedByteCount" : 349571
     },
     {
-      "blockCount" : 446,
-      "compressedByteCount" : 59027,
-      "compressedSHA256" : "3e075e07f6921532f2e30302f6b4b36f232d34275c16a9a1bd9364781c11d99c",
+      "blockCount" : 433,
+      "compressedByteCount" : 57385,
+      "compressedSHA256" : "b2913ccd59edcff01c91782b2d479db00ad1dfd5fe73ff1b2d112747724fd95c",
       "documentID" : "9e6e55777b46002e8af8830f479a378aac61f42f3cad3033615fca73b6b20a1e",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/9e6e55777b46002e8af8830f479a378aac61f42f3cad3033615fca73b6b20a1e.json.lzfse",
-      "documentSHA256" : "ec8b7633e1dc4e61597a083d3c46b5574b948368d3c5dd43a01fb06800675677",
+      "documentSHA256" : "1943b81f6ed406d366f5f5544bfef252233d4a55ea6add53d29fb5d5e80cde49",
       "eligibility" : {
         "reasons" : [
 
@@ -2584,16 +2584,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/31.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "ff7db8ecc7467a75c86c96ed21a6ce0a85270e911439ca0406526555c8817d48",
-      "uncompressedByteCount" : 392990
+      "sourceSHA256" : "de3a61abd94bc590ea20099a0a7c37bd117214fa6a8389c1016c57943b171000",
+      "uncompressedByteCount" : 381220
     },
     {
-      "blockCount" : 232,
-      "compressedByteCount" : 27843,
-      "compressedSHA256" : "b72fbaad82130e4ca7a893e4114a1db489e222636be4534f236eab6ac12a8e6b",
+      "blockCount" : 223,
+      "compressedByteCount" : 27018,
+      "compressedSHA256" : "7065ddb5c26f47acba9ee7210915c2ef5758e3d3d7a3a61a4dc011fcdeb36b14",
       "documentID" : "9021d7f3f0199dd43223b12e72ca9febb00014f717d77125f2d6eb2a3e0f9d93",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/9021d7f3f0199dd43223b12e72ca9febb00014f717d77125f2d6eb2a3e0f9d93.json.lzfse",
-      "documentSHA256" : "35c01ac09e6ce29a88ab1a3fbf2ee5d921a978693c0a9b5107101b0c7b8e1a3e",
+      "documentSHA256" : "6926d090b29bd6822675214e3760fe6caddc8d226c24d2ce3f738eb45eed7dce",
       "eligibility" : {
         "reasons" : [
 
@@ -2603,16 +2603,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/32.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "504d44780f09672b310e8942f339ba4fb3e606d3ca523382d1ab2355a50487e8",
-      "uncompressedByteCount" : 197768
+      "sourceSHA256" : "0723b26bca5710491fa2ee8378a0190b83a1e77f5827ff13f34c8cdfcc270024",
+      "uncompressedByteCount" : 188874
     },
     {
-      "blockCount" : 3397,
-      "compressedByteCount" : 563161,
-      "compressedSHA256" : "694427b34134dcc9ebc9126c464a5a2a5aa5d31b9bf8af3f046c46f6a01c435f",
+      "blockCount" : 3318,
+      "compressedByteCount" : 554332,
+      "compressedSHA256" : "0b78d159713adc1cc5b0dbeda91170eef4b47ecda673f58b7da075fc2ca771f6",
       "documentID" : "313777a213315342946819e9f7e5e6a9e6a1ed73956a1d7161f57130e131f85b",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/313777a213315342946819e9f7e5e6a9e6a1ed73956a1d7161f57130e131f85b.json.lzfse",
-      "documentSHA256" : "ad0828c87a0664f90c6c17a2edb0d8d2808108a5a7fe52e111448a1e8e20f40e",
+      "documentSHA256" : "7c2d8440905673afdf451594ad36d358a4ebf0613db0aab633aa48c963452dab",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 14"
@@ -2622,8 +2622,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/33.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "659f1a7bdd959776b43659e436e14919e1387d2d714c85ef839b7abb3c4c13c3",
-      "uncompressedByteCount" : 3599674
+      "sourceSHA256" : "93a9d0330d3a3eb9f6f9dc076aa2b1a7956a07c4f38bc8d524eaad9f41f1f283",
+      "uncompressedByteCount" : 3525196
     },
     {
       "blockCount" : 1,
@@ -2645,12 +2645,12 @@
       "uncompressedByteCount" : 1762
     },
     {
-      "blockCount" : 73,
-      "compressedByteCount" : 119564,
-      "compressedSHA256" : "c59848ec55a79df4852b711f4d66b4530d4ee7ef3088d3a5ae9ab9c506c0bfaa",
+      "blockCount" : 72,
+      "compressedByteCount" : 119179,
+      "compressedSHA256" : "77b3b62f59b2f44d2bac375a148224a60f763d288daed612dbe070e761e4096d",
       "documentID" : "704f9d54f4688c7d10cb67e6d50f975e722f91dad01e136bbe73dab6ae58eef8",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/704f9d54f4688c7d10cb67e6d50f975e722f91dad01e136bbe73dab6ae58eef8.json.lzfse",
-      "documentSHA256" : "025c39ec52995bfc7a0c724da10e791a1a5f42a2da81f9fe5f720583b93164c2",
+      "documentSHA256" : "35c5977031dfffeec0ba451ecf5eb745dc35906c53367de4502a60de459fccca",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 62"
@@ -2660,16 +2660,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/35.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "f1d3d273da361a0bb228ff56655ac5b4b6110cb2f972db67d3db22765f677ba8",
-      "uncompressedByteCount" : 4203066
+      "sourceSHA256" : "d7ac455cd9214f8ad037d7bd0cc0c150cd8334e61c94960cd603d51fbed6cdd2",
+      "uncompressedByteCount" : 4199901
     },
     {
-      "blockCount" : 1908,
-      "compressedByteCount" : 322418,
-      "compressedSHA256" : "6e0c9f45f1e13005f62fa011c327789efefebb51e5d8549b9af02f9812070b9a",
+      "blockCount" : 1898,
+      "compressedByteCount" : 321084,
+      "compressedSHA256" : "235983d5147fba1d9d63b41505dd56b980d9c76912a1e8c2e312862de274ebe7",
       "documentID" : "cc1fe387e1ed9f7328100bb95efb0f50093725df8950c2100c5e9a5d43d7f59e",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/cc1fe387e1ed9f7328100bb95efb0f50093725df8950c2100c5e9a5d43d7f59e.json.lzfse",
-      "documentSHA256" : "b9b504bd5798c24a64e06d1fcc73e8d3eb5a98b8c67fbb7a56c8ca4ed4e0765a",
+      "documentSHA256" : "6c8ad06bd3b541e73013b750654579821aa734aaceb8860a31ac648c40a24962",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 12"
@@ -2679,16 +2679,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/4.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "6063dbe9fa9179c795ee0d912dc41cd576dfa1eb307a4212bbf8ef0d377cb7d6",
-      "uncompressedByteCount" : 2448584
+      "sourceSHA256" : "c1fac5be75abeeb42d22a74cabad802a9d338225e1e3935e22f38cb85d639da8",
+      "uncompressedByteCount" : 2438776
     },
     {
-      "blockCount" : 446,
-      "compressedByteCount" : 109239,
-      "compressedSHA256" : "2be0eab2d387722e61d31837c0bc4f55628383e54138223713b415b2cb930fb2",
+      "blockCount" : 435,
+      "compressedByteCount" : 107664,
+      "compressedSHA256" : "cacc33216ce50caa57de524cd7d2a14dbfdadff6460a85748bbcff007019bd87",
       "documentID" : "d2e16803f9a9d9b0566b50931775901cf12d0c44f1ab2d6779eefcb5966b1f83",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/d2e16803f9a9d9b0566b50931775901cf12d0c44f1ab2d6779eefcb5966b1f83.json.lzfse",
-      "documentSHA256" : "217962157b586523afc274531b25dcfd93f2d75a334a480706ed5c9440de99a5",
+      "documentSHA256" : "da3eef36bf23686b46b86dff48da95d4604298ba22157fc87aede6d640a70ee8",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 8"
@@ -2698,16 +2698,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/5.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "6562530cfcb211c3f58582cff7723119233c9f29392ae941ec2e5ced2e647fab",
-      "uncompressedByteCount" : 3548495
+      "sourceSHA256" : "93bdeb63363613a718f6719901bc844e7be978c19eadcc29034896bf29e49502",
+      "uncompressedByteCount" : 3538516
     },
     {
-      "blockCount" : 120,
-      "compressedByteCount" : 18834,
-      "compressedSHA256" : "7c376627c21e7a9f600e8d3435e740e5f932d1ded2ff53a9733e26cd3fe2a18b",
+      "blockCount" : 119,
+      "compressedByteCount" : 18678,
+      "compressedSHA256" : "38fe966937cc3e328ea980437203b0b65a2f420fd283b78bed99f9fdfde86df9",
       "documentID" : "5f14ae8f79c155126ada0522a17a4d499be1b74a45263d7abaa09b416920d404",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/5f14ae8f79c155126ada0522a17a4d499be1b74a45263d7abaa09b416920d404.json.lzfse",
-      "documentSHA256" : "4564f95ed60d1cc2abb09ea5fd71997d6a48e9926900d82bf37c1de788b0cef4",
+      "documentSHA256" : "c99444d49a19d35fb8d7030eb78779502b2d341182d9e1b6818b6d583a66b842",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -2717,16 +2717,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/6.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "38d14455bf298079738d668f3f5c05b4d032d1de4171f76278a11b6e70e27c52",
-      "uncompressedByteCount" : 242026
+      "sourceSHA256" : "0307eac22f7249f76fe777f42de6a31059f8b64159af80aa334d0954f3ab4458",
+      "uncompressedByteCount" : 241122
     },
     {
-      "blockCount" : 1929,
-      "compressedByteCount" : 441152,
-      "compressedSHA256" : "ab2b5942892984a04b8c47ab3683e93423acce776f947ca1a9aa3dd917e8b461",
+      "blockCount" : 1921,
+      "compressedByteCount" : 439738,
+      "compressedSHA256" : "3d1c248372030971f7a86ab466f00af6bb02c55f68e688c8fb4a1a1f2945aad2",
       "documentID" : "1db2ef2bdc3299e1b9ae28d0fa8b1924558cee684af07d614514f10ad6a10bcf",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/1db2ef2bdc3299e1b9ae28d0fa8b1924558cee684af07d614514f10ad6a10bcf.json.lzfse",
-      "documentSHA256" : "40b9724527e672a3dfc08885ffc87f113e5a461c03cf5af24a91d7ac6a7dd24f",
+      "documentSHA256" : "c28c90dd28241d45c36716f504775305fa7730b46d50bcb84b737924ae1171f2",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 47"
@@ -2736,8 +2736,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/7.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "c6c023d433a5e445b461cf90fe6e0ddd8213c937e562bfdb48cc130e85674b97",
-      "uncompressedByteCount" : 7693845
+      "sourceSHA256" : "6cba2641db64fdfdc3b138c3cf8b56529d774d78057c87f85f1c4d60f82754b1",
+      "uncompressedByteCount" : 7686599
     },
     {
       "blockCount" : 183,
@@ -2759,12 +2759,12 @@
       "uncompressedByteCount" : 305711
     },
     {
-      "blockCount" : 1829,
-      "compressedByteCount" : 295398,
-      "compressedSHA256" : "fcfd14c1758c44d019660aa27f897ee98fed2dc4a8899aba8bfff9c0a831ac63",
+      "blockCount" : 1801,
+      "compressedByteCount" : 292459,
+      "compressedSHA256" : "4016dc33b1676f50c77f5e569fe5129b0b7b1ca378eff964ff8d88abaecb40e0",
       "documentID" : "5c445e73549f402fb5ef8710a7f4280fea5cc34a05341cd0e97cb985fb02c69f",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/5c445e73549f402fb5ef8710a7f4280fea5cc34a05341cd0e97cb985fb02c69f.json.lzfse",
-      "documentSHA256" : "4c717e1d2c542bc75d75f5f2bc781ce37c8743f39801a81d55fbf401f942619c",
+      "documentSHA256" : "a5d8fd1cc2c567bc533ad2af1e9717cae570601fd83d2a1a72f51e6a3e7f321b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -2774,8 +2774,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/9.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "b4a6e90d7961d9a3a597a7af06d78871c5ce0ce0f4bdb4730cc1163ea999cee8",
-      "uncompressedByteCount" : 1850336
+      "sourceSHA256" : "b2e30d1026a8e550df797069e5475a79583c9a483348cb3f99d19c7903058172",
+      "uncompressedByteCount" : 1825292
     },
     {
       "blockCount" : 1,
@@ -2836,11 +2836,11 @@
     },
     {
       "blockCount" : 101,
-      "compressedByteCount" : 16764,
-      "compressedSHA256" : "51e9e8564f12f960f38a6ff9d4301ff9e270005ee4b8f22bb87676f55c503970",
+      "compressedByteCount" : 16747,
+      "compressedSHA256" : "f2e7acb16fe248f75924afe26e8bb8eae24a5d641aba46b732114589866724f2",
       "documentID" : "433519bfbba0c99a643602508394de337a693377611d16db4616aebb0dd53833",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/433519bfbba0c99a643602508394de337a693377611d16db4616aebb0dd53833.json.lzfse",
-      "documentSHA256" : "43ff3b2ad40d487c88e2f2d20603c2d243c906ece7b8f99d30c0e4cfde5c67ee",
+      "documentSHA256" : "8734ee29ade9cc16764a4ad0af7090379d28f208e1536cdb88b10cdf70c6ce8d",
       "eligibility" : {
         "reasons" : [
 
@@ -2850,7 +2850,7 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/D.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "d841a28ce203bfa10a76d6c67acbfc919581eaa1b229447cebd76d98ec82b2fe",
+      "sourceSHA256" : "988512f308bde5ac1af26c8e5701a6517e3fc0ddd32317c4dfea19d0eaffd2a4",
       "uncompressedByteCount" : 93225
     },
     {
@@ -2892,12 +2892,12 @@
       "uncompressedByteCount" : 28040
     },
     {
-      "blockCount" : 736,
-      "compressedByteCount" : 120930,
-      "compressedSHA256" : "2e40167e89153c91013d19d29a8e7c691bdcb0be5afebf8917bf545a02ae2f51",
+      "blockCount" : 728,
+      "compressedByteCount" : 119375,
+      "compressedSHA256" : "7b355d6444e5f5f2874fec9c0735017302620d8033be1ddc73497e25281843c0",
       "documentID" : "753205ef2c88a08abe378563aebdf1a3225069ce901eead44d93b535558243c4",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/753205ef2c88a08abe378563aebdf1a3225069ce901eead44d93b535558243c4.json.lzfse",
-      "documentSHA256" : "8eeab79dff7e2c259c77f196ec2b3b572ef3e0d3a691a35ad310b1c49b47b961",
+      "documentSHA256" : "c84136917897c399586ceaf209529697ce960beb7c24d788bba6746fb9d05b27",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 7"
@@ -2907,8 +2907,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/G.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "34ce0e653cca922df51f64c085e1d363485ed3cda478d4a9eb261e33d6d16c1e",
-      "uncompressedByteCount" : 878611
+      "sourceSHA256" : "468416f6d8c63940e5f66a99308b50be5dbfe0e524f1d8bc0ec2e680a854f4a8",
+      "uncompressedByteCount" : 870684
     },
     {
       "blockCount" : 192,
@@ -2968,12 +2968,12 @@
       "uncompressedByteCount" : 1784
     },
     {
-      "blockCount" : 1860,
-      "compressedByteCount" : 291099,
-      "compressedSHA256" : "c80ba0f585b2f9d724cf27e952dae3fcd4ef9f1a6422da5c929706184535b8a6",
+      "blockCount" : 1847,
+      "compressedByteCount" : 289526,
+      "compressedSHA256" : "4dc99acbd0faf476f8597ab390cb7100467f4da06f21731daee9e0943f4a5b53",
       "documentID" : "660a425372acbccce3b6a9a7231c2d07f2709aa0af2706e33df49f219486595e",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/660a425372acbccce3b6a9a7231c2d07f2709aa0af2706e33df49f219486595e.json.lzfse",
-      "documentSHA256" : "3c9a5b32ee5f75687538f62efb11d1422b158a2fd4fbed23cb69253578eb86e5",
+      "documentSHA256" : "f61dff8808e249ab978ebb2e03f9c19111488426b53110f78b0fd0232104a944",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -2983,16 +2983,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/K.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "c70c0c070012d80770942dd760239f874c131912e0058f21fcc8ebc5e598506b",
-      "uncompressedByteCount" : 2107442
+      "sourceSHA256" : "8320bed274fb618ecab82f6c9927ef211028e0ea5fb3d76c197f5870efe1a402",
+      "uncompressedByteCount" : 2094818
     },
     {
       "blockCount" : 1860,
-      "compressedByteCount" : 290619,
-      "compressedSHA256" : "c22a5c0d5082bf0db7a2eb6f8e7e82dc12d8213f3ad6991fbab03d054181307f",
+      "compressedByteCount" : 290814,
+      "compressedSHA256" : "a7d387442fc05e506201094a62faa26146e63ef6b9b3d7fb531a688e76e50006",
       "documentID" : "c59961fc58939be2d374ccd3fb11ac857dd0d3978d526040cf86599db6a6233f",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/c59961fc58939be2d374ccd3fb11ac857dd0d3978d526040cf86599db6a6233f.json.lzfse",
-      "documentSHA256" : "0369afa572ab137775a474ec0381b9c8608bf0dc4a0a8b289885e1cc03a1380c",
+      "documentSHA256" : "9859fd1dc0fcca4d6b0b855ec0deffafc5760239f6a258be692363189b628226",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -3002,16 +3002,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/K1.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "c70c0c070012d80770942dd760239f874c131912e0058f21fcc8ebc5e598506b",
-      "uncompressedByteCount" : 2109316
+      "sourceSHA256" : "41669dde596627497b5fab133411a8211ef56d33d47eee78f41c685285e5d51c",
+      "uncompressedByteCount" : 2109556
     },
     {
       "blockCount" : 1860,
-      "compressedByteCount" : 291062,
-      "compressedSHA256" : "049412844bb364fab79a86cbe30f5866d5e317237f11b73576bd4aa22c6deb43",
+      "compressedByteCount" : 291235,
+      "compressedSHA256" : "e07cdfeaed1a1e8bffabc244dcf61b682760dc14e1fa7cf8f9a74253cf2389fe",
       "documentID" : "466c4c57174b83544ad3524306518e2cf0d06dc848e87c9e0060697a02f8dc56",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/466c4c57174b83544ad3524306518e2cf0d06dc848e87c9e0060697a02f8dc56.json.lzfse",
-      "documentSHA256" : "34bea8659bad015e27bec80de8a8e6152d8d89796cb898a6a46941e88c45ad1b",
+      "documentSHA256" : "5d4b96c991f0065af6400200fdf46a1fd1fe42e396d82245164dea321d1a187b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -3021,16 +3021,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/K2.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "c70c0c070012d80770942dd760239f874c131912e0058f21fcc8ebc5e598506b",
-      "uncompressedByteCount" : 2109327
+      "sourceSHA256" : "41669dde596627497b5fab133411a8211ef56d33d47eee78f41c685285e5d51c",
+      "uncompressedByteCount" : 2109567
     },
     {
       "blockCount" : 1860,
-      "compressedByteCount" : 290832,
-      "compressedSHA256" : "da76d86ddc1e0ad8d24119acf0073a22c805889be8e012d5baa1762ccd55abb8",
+      "compressedByteCount" : 291068,
+      "compressedSHA256" : "100f3edf49d21e034d069fb49cd52363c890c3ccc61a3edae1d07ad3ae9c0b9c",
       "documentID" : "ba93a312183571c7962f640608b3da7d4922dcf948007795e0923f457107c823",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/ba93a312183571c7962f640608b3da7d4922dcf948007795e0923f457107c823.json.lzfse",
-      "documentSHA256" : "4b235ae247a5f30f365347a78ad7aff7359c3db32c9df0c5f822ccae2f7c53d0",
+      "documentSHA256" : "ae8cd381df667ee6dc5332bb40fa029bd196ee1825cad5b8f0e3d8cf96bd5663",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -3040,8 +3040,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/K3.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "c70c0c070012d80770942dd760239f874c131912e0058f21fcc8ebc5e598506b",
-      "uncompressedByteCount" : 2109325
+      "sourceSHA256" : "41669dde596627497b5fab133411a8211ef56d33d47eee78f41c685285e5d51c",
+      "uncompressedByteCount" : 2109565
     },
     {
       "blockCount" : 1,
@@ -3063,12 +3063,12 @@
       "uncompressedByteCount" : 1756
     },
     {
-      "blockCount" : 23,
-      "compressedByteCount" : 4270,
-      "compressedSHA256" : "e26a438b70c61154148c808a1433a366fb5d815c5141e2452316da8175172d1f",
+      "blockCount" : 22,
+      "compressedByteCount" : 4188,
+      "compressedSHA256" : "c45931e5ff8acf4bdf96fc60fd323aacdd4207aab2ce0ca026125a93bece391b",
       "documentID" : "23859b79f709978202508a64029ee80152431e54d898d84b43696d65db560596",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/23859b79f709978202508a64029ee80152431e54d898d84b43696d65db560596.json.lzfse",
-      "documentSHA256" : "7466832a0f5e52268ec97f8ce1d318b67dfde1c7acb865f69765c0fb8af32d5b",
+      "documentSHA256" : "8f3f421e8c8376dcefdc2b2698df086ce533afc3f262e1b098c356c5b8eb092a",
       "eligibility" : {
         "reasons" : [
 
@@ -3078,8 +3078,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/M.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "d33fba28df1843d3f8861ec83bdf59501c92803231ec6b6716becf47ab31b26c",
-      "uncompressedByteCount" : 22613
+      "sourceSHA256" : "59636a46cb0f4b764353504717ff8c918f61979ab3b846f74b19b70ec21dd468",
+      "uncompressedByteCount" : 21892
     },
     {
       "blockCount" : 42,
@@ -3139,12 +3139,12 @@
       "uncompressedByteCount" : 1756
     },
     {
-      "blockCount" : 1053,
-      "compressedByteCount" : 160379,
-      "compressedSHA256" : "cf26edc8f8cb717b2abec14b08aa4c42dfef3c4ad7e402f13a197e9c30cbf7c3",
+      "blockCount" : 1049,
+      "compressedByteCount" : 159544,
+      "compressedSHA256" : "ea9e55c4cf61c636a98488ac743be30053e9e8892087324b95641c8bb612c461",
       "documentID" : "7b9ce00ff86e90ae0fc993fd85ccd657223871455a22c2086f9271cfdfe3cf45",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/7b9ce00ff86e90ae0fc993fd85ccd657223871455a22c2086f9271cfdfe3cf45.json.lzfse",
-      "documentSHA256" : "066a12544c10555ce198f0046a9cda0d8e0af551da71f8549262bbb6d90c1e6f",
+      "documentSHA256" : "f0042cc884bae0129f0e43eb57338eb08246208414b1ac75c8057152aeaa4e4e",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -3154,16 +3154,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/Q.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "56cd829ce0b96972ac7b5469a3b2e89c54bc51064301f4f4cbdbcd5da10b41b3",
-      "uncompressedByteCount" : 958067
+      "sourceSHA256" : "d22b2bfc62bde82b44684e40adeb5018620d907215137bca4e1b3ef0ae91f5eb",
+      "uncompressedByteCount" : 954447
     },
     {
-      "blockCount" : 71,
-      "compressedByteCount" : 10323,
-      "compressedSHA256" : "b717d420512dd9c26ceb9648808c81bb0cd6f101d006059375e21987cfa992a7",
+      "blockCount" : 70,
+      "compressedByteCount" : 10275,
+      "compressedSHA256" : "6f9151d8ca2a9dce91845007c353bf772a1a545c99b4d721b3da435f44b9bf28",
       "documentID" : "c4fc734d82041c4eaef8798130c0416d823270d21fa8fa0a36cd5ab70cbfe0b3",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/c4fc734d82041c4eaef8798130c0416d823270d21fa8fa0a36cd5ab70cbfe0b3.json.lzfse",
-      "documentSHA256" : "360e455bc15609f41c8b1408da1058a84be4a0d1163dda0c88d1052cfe4eb0cb",
+      "documentSHA256" : "41d52dfb09334615e902562f6b43521a9818260a98d6b75d5b5e29f54e86bfab",
       "eligibility" : {
         "reasons" : [
 
@@ -3173,16 +3173,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/R.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "3c7d63bb6db9c8c8f061eab39cace3fc7db4da8fd3c6072ada32fb674e577203",
-      "uncompressedByteCount" : 65329
+      "sourceSHA256" : "998244e3b884df389c8e553dd0e71e7d40159f63224d530643cbbdc9f55c70ed",
+      "uncompressedByteCount" : 65033
     },
     {
       "blockCount" : 34,
-      "compressedByteCount" : 5386,
-      "compressedSHA256" : "ef0a27237fa3bf3324c84c6bffd70ebfc3202692b201b95ab8b001d0ec21d29b",
+      "compressedByteCount" : 5882,
+      "compressedSHA256" : "261e73abd1aaf17f96ae2421098be9a7d3d868dc6ce816ad3c250549b2cc824a",
       "documentID" : "7aebad98f91e2be484e28929a393fa860b31cdc30af4db2f694cae33ed4d8d77",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/7aebad98f91e2be484e28929a393fa860b31cdc30af4db2f694cae33ed4d8d77.json.lzfse",
-      "documentSHA256" : "affaa9f1612ced2bb776024c1853c12162b57402d21281bf600823e3cffe2516",
+      "documentSHA256" : "cf6009bbe500571cb05960afa38a512c46cc03df17f338729a7be3ec31ccae44",
       "eligibility" : {
         "reasons" : [
 
@@ -3192,8 +3192,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/chapters/S.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "4b2c58610be338040db8f4005408fede6f77ec7dad716bde9fa6fbc49b76cefe",
-      "uncompressedByteCount" : 30187
+      "sourceSHA256" : "9151dbe48c67e2c1962daa130b7ec24d50f5525e61a17fa7d358690542a13145",
+      "uncompressedByteCount" : 32793
     },
     {
       "blockCount" : 208,
@@ -3215,12 +3215,12 @@
       "uncompressedByteCount" : 245103
     },
     {
-      "blockCount" : 306,
-      "compressedByteCount" : 41421,
-      "compressedSHA256" : "37af81224dd173ff3add683d25abdc8891dc7501048c692f73def7546dc2a6f2",
+      "blockCount" : 296,
+      "compressedByteCount" : 40421,
+      "compressedSHA256" : "5fd37c05995c6ffaca7a7f596c7bb527b723c48fd4c2a9e18cb58f23edacc5e4",
       "documentID" : "a462b59ba4bbbd5ed2ad907ce89a87604c0e5a5f4dd13f3b6b01d05fcfa5dae3",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/a462b59ba4bbbd5ed2ad907ce89a87604c0e5a5f4dd13f3b6b01d05fcfa5dae3.json.lzfse",
-      "documentSHA256" : "cceab302d3bfa054f4f16647ed5cc5c1675d67579944a603032cf52fca7b8367",
+      "documentSHA256" : "6a65dfcc7da2ea1ac30d91056bf66f92de007585fd78d2fb253f91efd6e3ee7e",
       "eligibility" : {
         "reasons" : [
 
@@ -3230,16 +3230,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/1.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "5223ad09efa16a5f4efa42417919f840367d24e74e8aefe7f0e08f6829817fb8",
-      "uncompressedByteCount" : 312137
+      "sourceSHA256" : "f8c82c6f17cc1636c0280f08aa77c0c04da1b978f4e22c40fa7eebafeaa5bc54",
+      "uncompressedByteCount" : 302449
     },
     {
-      "blockCount" : 1964,
-      "compressedByteCount" : 331954,
-      "compressedSHA256" : "204809d1c0d2b626690e611f5e32376f7cb59d107960eeb771aff829d9a8bee6",
+      "blockCount" : 1949,
+      "compressedByteCount" : 330405,
+      "compressedSHA256" : "600bef753febc14a6d466f58124001dbfb7f1d784aeda8f2ec27618984af24da",
       "documentID" : "ee077be7319ca1668e45193c0a878f9bd6e677da83f219ee657da3fb73c7c7c2",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/ee077be7319ca1668e45193c0a878f9bd6e677da83f219ee657da3fb73c7c7c2.json.lzfse",
-      "documentSHA256" : "875d944db64cb8f36f93d70e081a1f73e1dbf3a85adb18c7f8b0745a2a66fadd",
+      "documentSHA256" : "e1a261ec7364c78b52f81308ddeecf725ce6e363f9473b46bc8af1538785cb6b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 15"
@@ -3249,16 +3249,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/10.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "bcd0144f59fce3902beff150683b665769367cfcc81e27a2555c6b615333e23f",
-      "uncompressedByteCount" : 2337401
+      "sourceSHA256" : "3e7fd355348fecbbf96fc763d949d6c5c39947d4cc9693891b5e851da4742e68",
+      "uncompressedByteCount" : 2323753
     },
     {
-      "blockCount" : 929,
-      "compressedByteCount" : 145597,
-      "compressedSHA256" : "97aa273c05264ab401b3440538bde6bd4e7ab5d1c0f07d6d6cb89c24c0430856",
+      "blockCount" : 922,
+      "compressedByteCount" : 144647,
+      "compressedSHA256" : "3c41048014139526428704fe8e0b98d863450db613108445599236fd06612e20",
       "documentID" : "88c5df950743b0a2e7d6e33418c17da00ce07bbf00bb3783d7d99b94b8ad178f",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/88c5df950743b0a2e7d6e33418c17da00ce07bbf00bb3783d7d99b94b8ad178f.json.lzfse",
-      "documentSHA256" : "289fb16c4d19adb7fec022be2a24dcf014e0036f19d62d6a7e64c080cf0c235e",
+      "documentSHA256" : "bfde739d76bbd924414b2b9d2d5291894d4198239cf0b2047bafcaec1bb12fa8",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 8"
@@ -3268,16 +3268,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/11.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "bf004b8f4dd9dfc69e1e3f672bbdb0a4d99cf5166284480c56a2aa3f6d867d96",
-      "uncompressedByteCount" : 1047660
+      "sourceSHA256" : "b8ff59b08bf51dea9b441eb805e4dc1a282c0cfb629af22b07a44d1207768267",
+      "uncompressedByteCount" : 1041122
     },
     {
-      "blockCount" : 387,
-      "compressedByteCount" : 59081,
-      "compressedSHA256" : "81cfbf367a302687512be5f1fdec45126be6ec2821588cf3a747a82f6b80b814",
+      "blockCount" : 381,
+      "compressedByteCount" : 58263,
+      "compressedSHA256" : "ef5b019fe9fb3ba3d5821e6158f1646b8200942bbc9ef076e284dd6b3093eb6a",
       "documentID" : "ff70b630a8428b3c6728489834e0897d07a85f0f269668450c5580478c1a2889",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/ff70b630a8428b3c6728489834e0897d07a85f0f269668450c5580478c1a2889.json.lzfse",
-      "documentSHA256" : "61cb5bdb5d790fdffa4a2cc055ce8d55c517ee147e5d7a1d0afbab2466f921ad",
+      "documentSHA256" : "97fe2a00e3a33410f2d6bb4d29ab3bd2fb972a32ce0098ec87fb66dbb7fcc41a",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 4"
@@ -3287,16 +3287,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/12.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "a71385f66d2008c0d5dced2c7b45ef6c042f32e3831cd45760e91929c973c5a2",
-      "uncompressedByteCount" : 467551
+      "sourceSHA256" : "c3c2d7071f4e0954450a23e78e7db3bbd179190f3ee85d3162d0e277e2f5e654",
+      "uncompressedByteCount" : 462186
     },
     {
-      "blockCount" : 7,
-      "compressedByteCount" : 1747,
-      "compressedSHA256" : "9c8aff9aef08de43fe6b07389e8020aec7ee896c60edd4c98878e1643c5a5ed6",
+      "blockCount" : 6,
+      "compressedByteCount" : 1509,
+      "compressedSHA256" : "8fc04ef3dfd3f0a8dc1af1d3d420f0cf6537751825192fa13b9233b94bd225fd",
       "documentID" : "8defa103fd8202932cb30800433bae9ca0c55eaeac73327b4e80ab9f35829514",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/8defa103fd8202932cb30800433bae9ca0c55eaeac73327b4e80ab9f35829514.json.lzfse",
-      "documentSHA256" : "df9d43faf89aa2cc56ca23c01bcf4a7418de4173598a8453f27008a6aff1586e",
+      "documentSHA256" : "d4714bd6420476444e176538a71359e5b618cd88632a8dab811c04ba02c8fe25",
       "eligibility" : {
         "reasons" : [
 
@@ -3306,16 +3306,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/13.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "274981b54d2c714f495208a45ceb282607bf51f43739984fd4a578ca059e51b5",
-      "uncompressedByteCount" : 6705
+      "sourceSHA256" : "ae29a37e4f7ee8172f4e10922296978628c661a80cd526a43fda0101faeeb778",
+      "uncompressedByteCount" : 5747
     },
     {
-      "blockCount" : 437,
-      "compressedByteCount" : 69925,
-      "compressedSHA256" : "76d3c67c6d169f311cbd0b82e85d2a3d9e2ded08cf1a01e110cdbb37c0041f6c",
+      "blockCount" : 428,
+      "compressedByteCount" : 68729,
+      "compressedSHA256" : "a0449255d57cfca947d1f6c9796fdfa633b22a21b57671e94252f91acc5e4195",
       "documentID" : "de750e3bcfc4ac96678400426b7b90286a6dea91db65e7d5f392213aaacd7bba",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/de750e3bcfc4ac96678400426b7b90286a6dea91db65e7d5f392213aaacd7bba.json.lzfse",
-      "documentSHA256" : "2cd474afc276686bcd964ab2e8686718bc8281774ac58fa074a7dbb1235fcdba",
+      "documentSHA256" : "b26e462ad07883482414dfa23d2d4f065e4301c6c4b33361236bf3f92d5a23b5",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -3325,16 +3325,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/14.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "eb031d425a6cb7cf09d7090a00c8371d7e8c7e2e11677f4ae15eed3d65050c9e",
-      "uncompressedByteCount" : 584721
+      "sourceSHA256" : "952b2c9c9f7b50c6903fa994db6c88d1da92a9975763624fe55b6bfbd6acc26d",
+      "uncompressedByteCount" : 576650
     },
     {
-      "blockCount" : 598,
-      "compressedByteCount" : 100046,
-      "compressedSHA256" : "08e1aba8435e581982f392f900528eefab1623abb991748b19384aadfac5d57e",
+      "blockCount" : 588,
+      "compressedByteCount" : 98966,
+      "compressedSHA256" : "20eeac8d260a225b4bd2b5e6e3f2cab0860f43060e045c9adecea170dbda834d",
       "documentID" : "a72ef96405c4fd314ef9cc57095f28b4b69bf2e524570b244cccf0b9b0d79d51",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/a72ef96405c4fd314ef9cc57095f28b4b69bf2e524570b244cccf0b9b0d79d51.json.lzfse",
-      "documentSHA256" : "e97aa8c15599f20ff7dcf04587cb8394b657dac28b06820819c52179cad85956",
+      "documentSHA256" : "0c3b4354de65449d838342cc85d12b879a3029a54823dee115ed0fc12922c2b4",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 15"
@@ -3344,16 +3344,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/15.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "fcdc0f8913c23d34d2cfd9803318682e5a76ae4615c2e438587d59dbe6c6828c",
-      "uncompressedByteCount" : 1084290
+      "sourceSHA256" : "9bd708b9b6c964a3d47d84fd33fceb1b5028a597e3482352873425c0c8553ce6",
+      "uncompressedByteCount" : 1074925
     },
     {
-      "blockCount" : 1097,
-      "compressedByteCount" : 221256,
-      "compressedSHA256" : "e5ceefbde1543fc73fd1e4fc534d611a650d13d2ce07e6196e0e8df08d3d4d2c",
+      "blockCount" : 1088,
+      "compressedByteCount" : 220000,
+      "compressedSHA256" : "22fa143cb9a7fc8b2fad1471b419cbb6ef161599ef6fb7080b90217aa9e28c93",
       "documentID" : "0d56b3833993b170158f8eab0360d527430cbb796eacf053e356fabcf231ebde",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/0d56b3833993b170158f8eab0360d527430cbb796eacf053e356fabcf231ebde.json.lzfse",
-      "documentSHA256" : "e200864d9454eada6afac8cbf81808ad0bc6e73559f13c2b9e15ea330ea91ae7",
+      "documentSHA256" : "563fcb6dbb1e0efb4f580d044091db8e9257674ed9d42e0078fdd49f8db63afc",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 29"
@@ -3363,16 +3363,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/16.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "352dc482792897e172b737677bd02007ddd7f505f8ec2016691a911f57d2dbac",
-      "uncompressedByteCount" : 2960448
+      "sourceSHA256" : "6344194575c47bd1acf4d71637937fda794eb7fef8eb06717fe926a26c95efa3",
+      "uncompressedByteCount" : 2952036
     },
     {
-      "blockCount" : 729,
-      "compressedByteCount" : 142070,
-      "compressedSHA256" : "4da951207888374d8204dcd0f73aa869715aab67991405eec1b9a1e972635cb6",
+      "blockCount" : 705,
+      "compressedByteCount" : 139286,
+      "compressedSHA256" : "475bf3043d05d706ea9928033fe7e6bae3fc4036534052c89bbac1b278fefdcb",
       "documentID" : "fdc62da6879d03cd7b7af4473b4acd1132fb2a6cf792feb6b2bbce218d27c1e5",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/fdc62da6879d03cd7b7af4473b4acd1132fb2a6cf792feb6b2bbce218d27c1e5.json.lzfse",
-      "documentSHA256" : "8633faf7c6b20e1dcc822fd50b577082f5862023fa54591afeb7a9800b05adfc",
+      "documentSHA256" : "fb2cae9974b5c622e0d00c9d992e355170118c84bf3959fc7038f228709a0d6e",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 14"
@@ -3382,16 +3382,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/17.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "ed591a675906939695fd07332fdb4634c311b1a4ff8acc378cb37297019410c5",
-      "uncompressedByteCount" : 1847595
+      "sourceSHA256" : "0326239ae380ca9429d745d3f10308047420750ac6e0df2d4600d3bf5f5ffc8b",
+      "uncompressedByteCount" : 1824851
     },
     {
-      "blockCount" : 1297,
-      "compressedByteCount" : 223904,
-      "compressedSHA256" : "790819ac791bf5738f79b6d701f8b8d632f544c5ae429f55e3f34c9a23ab75ec",
+      "blockCount" : 1282,
+      "compressedByteCount" : 222252,
+      "compressedSHA256" : "5cd632f04dd1f63ef9c03a8e0921b7a11b384ca30273ad6c179ced36c2549f8b",
       "documentID" : "e355d3b56808d53289549e9be897a331fca168d9c14f0641b3acf5710ef4e722",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/e355d3b56808d53289549e9be897a331fca168d9c14f0641b3acf5710ef4e722.json.lzfse",
-      "documentSHA256" : "92b734ae177f4c3197de25cad6c66887dc8c5465d6ed2df60ef0c549ed850ae2",
+      "documentSHA256" : "c53b628743e531fb856a2347a85952e135688f7384e29ffcdebd6bb5f4e2d6b4",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 8"
@@ -3401,16 +3401,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/18.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "4e1738c8861a94a0c92b187384f1031648624146c30c8e0c473ff5c90fe7d225",
-      "uncompressedByteCount" : 1581170
+      "sourceSHA256" : "7333ed872ae01657156d0ffeb5c5c80bf18170fb93dbea31c884ba89770387be",
+      "uncompressedByteCount" : 1567387
     },
     {
-      "blockCount" : 608,
-      "compressedByteCount" : 92704,
-      "compressedSHA256" : "3a9c314116cc98e2e5f9e3b46cefe5e88abb2dd0da1eb85df7e74dc2c90dbdca",
+      "blockCount" : 605,
+      "compressedByteCount" : 92155,
+      "compressedSHA256" : "1cd155dfc124968b64e889c4a83c1735c08980b9eae13d9f01658852bc7c7b73",
       "documentID" : "cca58248fef2411d6078312d4416a23be8424ba8ead512e747ed48bd6394e630",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/cca58248fef2411d6078312d4416a23be8424ba8ead512e747ed48bd6394e630.json.lzfse",
-      "documentSHA256" : "9ad323ab32380683b6760e777a816d70c4e316c9c46d89fbb8f8adc45a182fa1",
+      "documentSHA256" : "efa744b33fa968b4d961f60cacddb065bff7852af870906e36de1b59c0aafa76",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -3420,16 +3420,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/19.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "f6f9eecdb15ea033bdc31e7f9976faf5b2d9a4376e854bfbd38fcec4f4501361",
-      "uncompressedByteCount" : 575359
+      "sourceSHA256" : "6dec48973b22246f47f7cbaa4614cd13facdfe0da18eb1b2ac7e4c60d635a9c3",
+      "uncompressedByteCount" : 572526
     },
     {
-      "blockCount" : 1330,
-      "compressedByteCount" : 245495,
-      "compressedSHA256" : "e1369cf53ec326b61d58fde39847807db8ebf6a4b7fc004b7ca3ff929d8e6c86",
+      "blockCount" : 1327,
+      "compressedByteCount" : 244841,
+      "compressedSHA256" : "a4dba5bf4e7679441bbce23b05de2cc64723f4febc376eaffd8a87e2040b4603",
       "documentID" : "74dc882f8fa42c897951d9da9219000cc609e782ca6f0aa56f64c43a1d9e52e6",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/74dc882f8fa42c897951d9da9219000cc609e782ca6f0aa56f64c43a1d9e52e6.json.lzfse",
-      "documentSHA256" : "66bb7295a601221016154c1eebb7b67b16a72637948518bf81486665f5de88f8",
+      "documentSHA256" : "8a026f61309df3c6e947fbe9360fb87f631218485f2c3933483d6071b6e633d7",
       "eligibility" : {
         "reasons" : [
 
@@ -3439,8 +3439,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/2.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "4a0755055c2bc5bec21d0e8403d2bde5bd31aacfe993df9f4f85296d2f23559c",
-      "uncompressedByteCount" : 1299416
+      "sourceSHA256" : "c61462db3c2e4b03729d39a09e81d23f4bf76dc7e02ec491e39c70b912457140",
+      "uncompressedByteCount" : 1293887
     },
     {
       "blockCount" : 18,
@@ -3462,12 +3462,12 @@
       "uncompressedByteCount" : 16939
     },
     {
-      "blockCount" : 587,
-      "compressedByteCount" : 94146,
-      "compressedSHA256" : "35bb1e742d21266dcc9b6cdbb46506366155c799c9eb2e02468ec1b2cc79acd4",
+      "blockCount" : 585,
+      "compressedByteCount" : 93773,
+      "compressedSHA256" : "41aa98773ae733caa54a69dfe867925f7c1b823907d3a3352f0cadf03ce15ddd",
       "documentID" : "c5c8cac824bd6ab9fe6a11d21af28c436b309fa5a0705ae9827bea0f63c823eb",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/c5c8cac824bd6ab9fe6a11d21af28c436b309fa5a0705ae9827bea0f63c823eb.json.lzfse",
-      "documentSHA256" : "f28de8e268922a7b3fa8e01b69e002203147604e9b4bd3850f75763ffee18535",
+      "documentSHA256" : "02261bbe9baf9e204ea0ccce75b9e961b0f2456322be34c5cffcebc65691d044",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 7"
@@ -3477,16 +3477,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/21.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "b54f8bc2961b133878703a5fb37733b4150ef876ecef35e5e77cf11359e38493",
-      "uncompressedByteCount" : 740865
+      "sourceSHA256" : "e5645f3a6651a602318b59dc42aecce29f1bb387b63d0601c58f2078a8eb660a",
+      "uncompressedByteCount" : 738997
     },
     {
-      "blockCount" : 202,
-      "compressedByteCount" : 25107,
-      "compressedSHA256" : "ee360cb9f0bcef6ceca747556326e119db9bb4dc8be70dfa2bf102d944b05390",
+      "blockCount" : 200,
+      "compressedByteCount" : 24855,
+      "compressedSHA256" : "4a644b3e5c470bb7ccb5a1547a0f5147b517aa8d37818f055d4a11250d675c93",
       "documentID" : "71b2bed0f970f321a7f49db098fe671472bd9948f8e7b2e50c7ac8cf14825ce0",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/71b2bed0f970f321a7f49db098fe671472bd9948f8e7b2e50c7ac8cf14825ce0.json.lzfse",
-      "documentSHA256" : "7d6a8e8fb4640e93e896476a633907a4e1fc52b0afad94910012ba09180ac0da",
+      "documentSHA256" : "8c4157eaf68d4276e0b3ebfc5ae2e7732c38b8886a11738a295af363ed70b5c6",
       "eligibility" : {
         "reasons" : [
 
@@ -3496,16 +3496,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/22.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "c55f9c46ca525bf128e633df49528146c879c0fa3d7cb61dfee139a71dfb1554",
-      "uncompressedByteCount" : 183677
+      "sourceSHA256" : "af4c0ec2ffb88b0aa005e28405a0d92b7debf661e9d59b14b4a95a20226a9a70",
+      "uncompressedByteCount" : 181814
     },
     {
-      "blockCount" : 1105,
-      "compressedByteCount" : 382508,
-      "compressedSHA256" : "f2779e5a4ba1247d1b8b7a67b3293bb66c211490b950cf275456eb1b8ed05642",
+      "blockCount" : 1090,
+      "compressedByteCount" : 379851,
+      "compressedSHA256" : "2ed1be4b59aafb0349155abb923cd3c15a679301221d69cbc28c912836c5330e",
       "documentID" : "63cb0589b2e8facc2948c808ec8633e9780a5f86ab603e52177329521b787327",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/63cb0589b2e8facc2948c808ec8633e9780a5f86ab603e52177329521b787327.json.lzfse",
-      "documentSHA256" : "6d6e656c675af3cbd1991e0ff31840f129f1b33fcf341415681b89ebd752c0ed",
+      "documentSHA256" : "3b4a24ce89ed261737c279bf974927d71559060311d828e0bbd6cab0788e1b9b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 50"
@@ -3515,16 +3515,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/23.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "07039cd8e1daa941abc5215a4b135f226e271eba4100e409f8529ded55802b5d",
-      "uncompressedByteCount" : 13993386
+      "sourceSHA256" : "be2e0035caff4365e6f054dbcc92f65288fb0a949bd27dc14fbae983eb455d9e",
+      "uncompressedByteCount" : 13979655
     },
     {
-      "blockCount" : 304,
-      "compressedByteCount" : 38951,
-      "compressedSHA256" : "b3f07c92f8067ad87c521d23759cd41f983a0c4a335370fcae8ceba68952ce20",
+      "blockCount" : 300,
+      "compressedByteCount" : 38362,
+      "compressedSHA256" : "caffcc209f48fb8604172a2fb1a9877cfa9dde7876448b953c5bf418e8eac4d6",
       "documentID" : "77a44e9ff1d309e8f5ec37fc1563b742a48d471edd3b21ff612156718fad3521",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/77a44e9ff1d309e8f5ec37fc1563b742a48d471edd3b21ff612156718fad3521.json.lzfse",
-      "documentSHA256" : "ea7c9f2fd499841661f59d54cf997439e55533ebbd3533c60f362e851adb3d61",
+      "documentSHA256" : "f76e6c8bde8555db884782d8319539cd04a5d38ea542c9c5c9a57b29749b82e1",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -3534,16 +3534,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/24.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "858689fae83778a2ff879ed3aa11098429efeda2c39e2932d3f170dc5538b78e",
-      "uncompressedByteCount" : 318006
+      "sourceSHA256" : "2c9770694e0bc518f7b51dfaa581d9823df4c25999369acdd403a466b482caa9",
+      "uncompressedByteCount" : 314270
     },
     {
-      "blockCount" : 221,
-      "compressedByteCount" : 35596,
-      "compressedSHA256" : "7251ff09b75efd4d996627d950c35448e8300642801cecf7b4e80f3b14c80ef3",
+      "blockCount" : 216,
+      "compressedByteCount" : 35072,
+      "compressedSHA256" : "379302356bd3d610bf7ac28d7fe1607935e86762e67f2a11bbbeaca890e8d19c",
       "documentID" : "c92c4f34098405b2cc1429f905f591e250a30e46c17c567cbad5c0403eba52ac",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/c92c4f34098405b2cc1429f905f591e250a30e46c17c567cbad5c0403eba52ac.json.lzfse",
-      "documentSHA256" : "0b79dd8104689bb2b7643160ef16979be51c624d499ecaca2da6e0f2e89ec67e",
+      "documentSHA256" : "88afb1c90b1f2bfff1d713567471ee0ff4fa38a97dd386a6dcb20a96993787b5",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 7"
@@ -3553,16 +3553,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/25.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "8ca2dcfc416e78a3b5df4659765a075da7da134445727048951ef2a800921426",
-      "uncompressedByteCount" : 376995
+      "sourceSHA256" : "b425a30d5fe0b503d6f02677148badb4ef7b6096c82dd7d4488ffbf73a717274",
+      "uncompressedByteCount" : 372335
     },
     {
-      "blockCount" : 395,
-      "compressedByteCount" : 65032,
-      "compressedSHA256" : "2a4ad43fc7b675118df25c43f13922f29c5532377dce16cfd58781a2a18cfb94",
+      "blockCount" : 392,
+      "compressedByteCount" : 64609,
+      "compressedSHA256" : "da9856a8beb8758626b96b28e621c03985c3c320585762d669994593a9bbd964",
       "documentID" : "86c4a614817d8db93f2d426a1a82492455863c8f4b1be602ef37f685931a2507",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/86c4a614817d8db93f2d426a1a82492455863c8f4b1be602ef37f685931a2507.json.lzfse",
-      "documentSHA256" : "696395deafc7f204530cfc0fe1f3d465c4bfd8c61af6afbf2b45602aae1d6f21",
+      "documentSHA256" : "85204a9e6cb6abd309a0c7727ba1c961f43f6a085db48c21bb3092a69d6b8ee7",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 4"
@@ -3572,8 +3572,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/26.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "2525647744d9627d0615cf47969683e5030c945cddf598167711086b6038fc08",
-      "uncompressedByteCount" : 691772
+      "sourceSHA256" : "ee346728302e794b84383c757bdf4c2e41db0445220ed7e88000f9123760a838",
+      "uncompressedByteCount" : 688638
     },
     {
       "blockCount" : 119,
@@ -3633,12 +3633,12 @@
       "uncompressedByteCount" : 4863
     },
     {
-      "blockCount" : 624,
-      "compressedByteCount" : 91530,
-      "compressedSHA256" : "a28662de3b21ec8a53119860a360e52643b3dc30ca927e096c0188ae598e4d1c",
+      "blockCount" : 622,
+      "compressedByteCount" : 91258,
+      "compressedSHA256" : "a91afc2f47b39ebc9f90f19c9d02d512d4e6bb6e09b6a080cad534edc7ba8f80",
       "documentID" : "6681de21e4ab7500db89fc271b436f2c74d5d7058d9485285f43e355f584794a",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/6681de21e4ab7500db89fc271b436f2c74d5d7058d9485285f43e355f584794a.json.lzfse",
-      "documentSHA256" : "13203ddd5d8338c0745f3231ed5c4c0cd2e7d9376bad2fc591839d807f35cd67",
+      "documentSHA256" : "f9e984265b82e7e8717237bcb81118f5012c69469825347a763ac2a9351d1dc6",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -3648,16 +3648,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/3.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "c4cff72fc1a6532d82f62969922bb6116b698253a87897c82af4c2dbb7a974ce",
-      "uncompressedByteCount" : 1006973
+      "sourceSHA256" : "812bc86973ff2bfaf3ac49e8187865c0af83cd7f42bbe3d2b0fde8073be98eb1",
+      "uncompressedByteCount" : 1005107
     },
     {
-      "blockCount" : 399,
-      "compressedByteCount" : 52789,
-      "compressedSHA256" : "0ad90791bb3e6647813a3481f29fc8c82ea284a08b419caf684029498b03dbd8",
+      "blockCount" : 396,
+      "compressedByteCount" : 52265,
+      "compressedSHA256" : "ed2ae7116b16a280291a5edb0f7577ecccb6b8f52f05bd9cbf57cea1e550f944",
       "documentID" : "84309b0534912b9d0893334b4dd1f7173272760fc25c62de99b0c4cfead759d7",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/84309b0534912b9d0893334b4dd1f7173272760fc25c62de99b0c4cfead759d7.json.lzfse",
-      "documentSHA256" : "267c8fef0843ee00275c5cc617afe7f0fc6f492aaf0647bafdfe56f199a10393",
+      "documentSHA256" : "d2e569cb7c47728778bfab0ecedf07850b8b11496ff38441e243116369a1eb2d",
       "eligibility" : {
         "reasons" : [
 
@@ -3667,16 +3667,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/30.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "c01d5f106626f6cad8699aff02b2f0cd308c2c2a62e20d4c67a464ea50481bc1",
-      "uncompressedByteCount" : 363546
+      "sourceSHA256" : "300c4c6a20513d4dc3e415060ba4836f9e387bbc7e7030de45b60a5fdbe70929",
+      "uncompressedByteCount" : 360749
     },
     {
-      "blockCount" : 446,
-      "compressedByteCount" : 59837,
-      "compressedSHA256" : "eec1c51e279a035a56e76c30a631c844023bb6405de5e68ff428db8deb2b25f0",
+      "blockCount" : 433,
+      "compressedByteCount" : 58179,
+      "compressedSHA256" : "0cea24a32ef381ea52d28bf20591a786eb1a48dc9e3c16f4aec6fbbaa26ef8a5",
       "documentID" : "5a3f3a85992cb4a2566bdfd6ccd387009f3cc648f9fd862813c657e752a262e6",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/5a3f3a85992cb4a2566bdfd6ccd387009f3cc648f9fd862813c657e752a262e6.json.lzfse",
-      "documentSHA256" : "6b08d17bf6401ba0064cc723e49cd1b227982d06d55d09029eb0c5d2ec97b44a",
+      "documentSHA256" : "c01b3ab42cccf06cfcd5dcc5d78360745241b2ff551c6ede2f98745965478318",
       "eligibility" : {
         "reasons" : [
 
@@ -3686,16 +3686,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/31.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "e4bb5ac00027a50b07b1a24c31a3861d9bc155a700a6c0528cf61cdc3b56e24c",
-      "uncompressedByteCount" : 405512
+      "sourceSHA256" : "c9ebe4353ee0d645b40eb31b911b91d9d79b9dc0c9b7a3446c8d73f53b3e8259",
+      "uncompressedByteCount" : 393378
     },
     {
-      "blockCount" : 232,
-      "compressedByteCount" : 27911,
-      "compressedSHA256" : "2f2143a1a9c1e4ad37bfa962f3f6242f6679732a4e822da01f323594ab8fc5ce",
+      "blockCount" : 223,
+      "compressedByteCount" : 27134,
+      "compressedSHA256" : "458a2ea942c0a10dfc9b6351b5e1b94955214d9429d09dacb40b1407a3758733",
       "documentID" : "ba43bbe287d8147c7ba5e117d3f3007f1d7cbacd141ccedd4de1acffc2ce08b3",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/ba43bbe287d8147c7ba5e117d3f3007f1d7cbacd141ccedd4de1acffc2ce08b3.json.lzfse",
-      "documentSHA256" : "8a527afc1f655d554bb081f7409c208dfdf736e5ad83a009154c174bc5e964ca",
+      "documentSHA256" : "72d8faa6ec0ab0dec13285de2f2d890b41b40871dcaa4198b1b07d52add8b6fd",
       "eligibility" : {
         "reasons" : [
 
@@ -3705,16 +3705,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/32.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "523b437643a8f5cec7f969a7a12bfbe9dbd7906de8dbd1e0f93627a18727b22b",
-      "uncompressedByteCount" : 204298
+      "sourceSHA256" : "0727869af9d3d679497dc85ff62f7e1297209868da703693be057911f5c8cf15",
+      "uncompressedByteCount" : 195152
     },
     {
-      "blockCount" : 3397,
-      "compressedByteCount" : 564175,
-      "compressedSHA256" : "f7431fac8b955166b23e353ce313e84bfccf85c5bcf8baff3c1d3a388fea1a13",
+      "blockCount" : 3318,
+      "compressedByteCount" : 554983,
+      "compressedSHA256" : "7005086823875d455e4bff465c5480fdcb5dff224137ead10f9910d0b88ee2ff",
       "documentID" : "100ae36944dc14a207454679a206c99873ebc3e94ede66ccd9aa98c6e5916760",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/100ae36944dc14a207454679a206c99873ebc3e94ede66ccd9aa98c6e5916760.json.lzfse",
-      "documentSHA256" : "07dfdbd9b37af4bb4095add7b3c7a7e459d12e54c0fb018ac52f3d7e62a76818",
+      "documentSHA256" : "4289f415c12e3ab09fa71afe580aaca7243745473dd184336f36b1fbfcefb887",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 14"
@@ -3724,8 +3724,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/33.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "d8d7c56ec7de33c6ab8f81c495b646247061cfe1b77ddd8b21d66387a6dc2505",
-      "uncompressedByteCount" : 3695426
+      "sourceSHA256" : "79c1cf794a60f1850124e255b0886953b4a0dc2fa73ea7672049cccf6b502a81",
+      "uncompressedByteCount" : 3618736
     },
     {
       "blockCount" : 1,
@@ -3747,12 +3747,12 @@
       "uncompressedByteCount" : 1824
     },
     {
-      "blockCount" : 73,
-      "compressedByteCount" : 119636,
-      "compressedSHA256" : "0f2037df94accd64029dd267015d0dffd44751591763f259163a8298f2f4904b",
+      "blockCount" : 72,
+      "compressedByteCount" : 119235,
+      "compressedSHA256" : "c4928423ffb3d7b05447b30fa3f7203bdd79347a5ae4d3fc8e7db477d550ea69",
       "documentID" : "89682a89ea95b856b9409864074fb44a0fc136615e3423e81948e31f076b0d66",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/89682a89ea95b856b9409864074fb44a0fc136615e3423e81948e31f076b0d66.json.lzfse",
-      "documentSHA256" : "3150b6d61d3a2dd913c9796c5f685779b8fa6e6fe88d29fcf1c28fea52fdf28b",
+      "documentSHA256" : "bdc636c0e64d96383cbf5a8d1610e4bf7f27249743c276ac453bedac2413447b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 62"
@@ -3762,16 +3762,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/35.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "a495ab6fd15581c0d22af3dd9f5783bd2a3066e9f5ca0af39fa4d200243d4daa",
-      "uncompressedByteCount" : 4205144
+      "sourceSHA256" : "318f649130fd848a278b3db290074531266d2355c7df914c9af9ea5731529e71",
+      "uncompressedByteCount" : 4201951
     },
     {
-      "blockCount" : 1908,
-      "compressedByteCount" : 322655,
-      "compressedSHA256" : "bde6c9c4a8c7a069c6d924c93bd68254d26d1f4d1139e6ab779d4460fb26d689",
+      "blockCount" : 1898,
+      "compressedByteCount" : 321137,
+      "compressedSHA256" : "7b645d824d762102a3f8e90a6b5969df0d13b3f6760437ad99f779be98a3adf5",
       "documentID" : "30ae021a0b53c2fd4290269ba6c56737852cb3c22c2e8a90dd3ddda5e8b4ab2e",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/30ae021a0b53c2fd4290269ba6c56737852cb3c22c2e8a90dd3ddda5e8b4ab2e.json.lzfse",
-      "documentSHA256" : "0468dfa9305dee5c6e46d82ac09c06af1f329d272a31d06b23a7e7d34d794145",
+      "documentSHA256" : "bc20362fc08348af12bee9251e1ea3c1d220a1c3afec15440b4b9d2b75606a9c",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 12"
@@ -3781,16 +3781,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/4.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "e82c0e1e3b4c5ccfd36d4097b009ab71759ef6496b23e9d1f60c339456d32bde",
-      "uncompressedByteCount" : 2502042
+      "sourceSHA256" : "c285fb370dea2b01b38c690e9a6eb31a59492386e1b271118724e1fb0c927272",
+      "uncompressedByteCount" : 2491954
     },
     {
-      "blockCount" : 446,
-      "compressedByteCount" : 109382,
-      "compressedSHA256" : "25b02485fbfd98b5a966de062511d96d7771fc0153765c7760d089f89d4801b3",
+      "blockCount" : 435,
+      "compressedByteCount" : 107858,
+      "compressedSHA256" : "3df575859076539c64ab9bd6fda5d04c996f0aae1b8b34ff903500e40aef9ff2",
       "documentID" : "0ad357a4310d1bfb3a2aac8fedd92056710d5c82d022d8d4cbbf6872eb2d0712",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/0ad357a4310d1bfb3a2aac8fedd92056710d5c82d022d8d4cbbf6872eb2d0712.json.lzfse",
-      "documentSHA256" : "f701627f85e082f9456f73b8d28070fd534f1945eb1929a19ad3db1702eca7bb",
+      "documentSHA256" : "8ae70d2cd7835b78dc5692115b4a54cf91ba45fab7c1908a2107bb2330f0a79b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 8"
@@ -3800,16 +3800,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/5.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "8be1c74764933f929f408fc1435bc5380007a7d2813907555c70f4d399bbf9fd",
-      "uncompressedByteCount" : 3561017
+      "sourceSHA256" : "ce9940c4d045b9eb92015cdeb975e1f56594e481968c97ebc77771d2396ca203",
+      "uncompressedByteCount" : 3550730
     },
     {
-      "blockCount" : 120,
-      "compressedByteCount" : 18859,
-      "compressedSHA256" : "d30310eeabb5aef019fc2d7d873c4260e9ba6eb13fb6bd1b9a9164ca765fef6b",
+      "blockCount" : 119,
+      "compressedByteCount" : 18710,
+      "compressedSHA256" : "672eb9f5445295f0b7c3752a197f2830e01d907292dd3e0b06eaf3d3d84bff78",
       "documentID" : "9a521183b8a0faee77dfad29198b7b3078de444831c3903ee184989ddce0a036",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/9a521183b8a0faee77dfad29198b7b3078de444831c3903ee184989ddce0a036.json.lzfse",
-      "documentSHA256" : "edd047aef8f08fa243a32c9e60ad26948f4e85aace23b039f153714caeb75178",
+      "documentSHA256" : "b4d5439bee571db49a68bf167ddcb66c5735fe094e3bf2a7cbc6dd3c77397226",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -3819,16 +3819,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/6.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "669cc602dbe1e5015bc9b2b15925070dbaeed56e811b7caec7e51b8ab4690e77",
-      "uncompressedByteCount" : 245420
+      "sourceSHA256" : "8242f2bdfc03121c8866682f9ca5658af1444e244ee7ff90ba50c19c63a9afe2",
+      "uncompressedByteCount" : 244488
     },
     {
-      "blockCount" : 1929,
-      "compressedByteCount" : 441252,
-      "compressedSHA256" : "0d4193bb4f389749897d670378444315b6827c2472c42c3b285f8b64ed74dadc",
+      "blockCount" : 1921,
+      "compressedByteCount" : 440241,
+      "compressedSHA256" : "8f0392a6338234bcc315a0de130aa290252ed6b4d0f0ac817eacb21841a7f283",
       "documentID" : "cd71ab0aa600335b7cb4230ff6f6abe1cd8c3f44ea5ee7bbc189f07a03692cc9",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/cd71ab0aa600335b7cb4230ff6f6abe1cd8c3f44ea5ee7bbc189f07a03692cc9.json.lzfse",
-      "documentSHA256" : "85097e94bad65f9d194cdc51996afd4c4df2563794ed4eeb7c70a307e93ea55e",
+      "documentSHA256" : "33364e79ab69273e28e02cf6ecf5b5165cc4db959dc0a73df75d6868102150d1",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 47"
@@ -3838,8 +3838,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/7.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "fec6f1eacbce0707f16e2f4eae24b1001e5e312c577d8e180b549b937d62ef51",
-      "uncompressedByteCount" : 7749587
+      "sourceSHA256" : "2f65da17bfa5cb828c1336135f2512e11d456919a30c58b1e44b5c78dbc8bdc5",
+      "uncompressedByteCount" : 7742117
     },
     {
       "blockCount" : 183,
@@ -3861,12 +3861,12 @@
       "uncompressedByteCount" : 310869
     },
     {
-      "blockCount" : 1829,
-      "compressedByteCount" : 295625,
-      "compressedSHA256" : "9798638a43eb1470233210ce6231ae5dd4a40d7eedbf9a184464aa2af9fc86bd",
+      "blockCount" : 1801,
+      "compressedByteCount" : 292647,
+      "compressedSHA256" : "2d4f76855cd18a4bb6cf6d69a2f50a3bf87007eca96460caf4521d5770517016",
       "documentID" : "f914def0725c12d12acacd3f4b2ff4894534c67a339eabd376b59ef7f1c614c1",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/f914def0725c12d12acacd3f4b2ff4894534c67a339eabd376b59ef7f1c614c1.json.lzfse",
-      "documentSHA256" : "1cf61d3b3f4602f06df9378fcc9ba64b664a17727b2aeb4d4d8bf140d705d6dd",
+      "documentSHA256" : "03a2a7c1c90a0c232e92577f6edb34a79718c4192c648b0c15ead8ec98937006",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -3876,8 +3876,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/9.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "88d0b3180d4e535df4013fa144cd5c4e41ab24d025c66a91c3cbe70f35b0e1ff",
-      "uncompressedByteCount" : 1901582
+      "sourceSHA256" : "0fec398fa6a6984f55507374fb706596399acbf255e7b0205e63b5e2ce60f7d8",
+      "uncompressedByteCount" : 1875754
     },
     {
       "blockCount" : 1,
@@ -3938,11 +3938,11 @@
     },
     {
       "blockCount" : 101,
-      "compressedByteCount" : 15818,
-      "compressedSHA256" : "1bc09805499f1cf74175ed898898c3e9bce2d964e20b4be8283e9d9e1b77a1ff",
+      "compressedByteCount" : 15794,
+      "compressedSHA256" : "c944d1c1d1624fa07c751532b1ebc93ad65339ec538221ee2f332926cf4d3197",
       "documentID" : "419fcb59335f82247534119d7f8a9338f46ed61d66068310ab8558a390b04676",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/419fcb59335f82247534119d7f8a9338f46ed61d66068310ab8558a390b04676.json.lzfse",
-      "documentSHA256" : "c24ee03e4a680c8d142790be83604c7db209321a8fa5f05cc079637a898e0ecd",
+      "documentSHA256" : "34527341b94e6146a939c391c036ca42a42346a10baecb3b92f53090c5b20c47",
       "eligibility" : {
         "reasons" : [
 
@@ -3952,7 +3952,7 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/D.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "6437a7fe991f0b6a9239d3d6231d99e0cb5338bcf26d9cbee3c94875a42378f6",
+      "sourceSHA256" : "af8e3cb54d6fb1fbf63ef9ce82bc28790613ceddde5d923cbe1bd3c83bdd3ba1",
       "uncompressedByteCount" : 95717
     },
     {
@@ -3994,12 +3994,12 @@
       "uncompressedByteCount" : 28858
     },
     {
-      "blockCount" : 736,
-      "compressedByteCount" : 121561,
-      "compressedSHA256" : "951802a2aa23f96b3060e57f9ce130103281650eeab3334f0769da26a49df858",
+      "blockCount" : 728,
+      "compressedByteCount" : 120277,
+      "compressedSHA256" : "d3c239c76ee746f2be278fa5ecf1927581739b16d24261175bd5a6e79b40a3dd",
       "documentID" : "0686d2c40d63abaa8ba4f83515032a5020f70e7181bc6186e9e6e72f6dd6f7ac",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/0686d2c40d63abaa8ba4f83515032a5020f70e7181bc6186e9e6e72f6dd6f7ac.json.lzfse",
-      "documentSHA256" : "8e14fce03243eecddbaf4a7b3697bc01b8a0ceeefefafad9969bcc655caea77d",
+      "documentSHA256" : "8f6aa1cbe64e9f5fa20b12c75aad82650e2b88d2f479dbf60f4bef57fdaea6fd",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 7"
@@ -4009,8 +4009,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/G.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "45b4fac13859d74694245b1407873555b6ef24351ee537562640667911b3495e",
-      "uncompressedByteCount" : 899253
+      "sourceSHA256" : "97f291889e06727014da95fd7ec4cdf7746339b9709ef2d0efaf963221fe3e71",
+      "uncompressedByteCount" : 891102
     },
     {
       "blockCount" : 192,
@@ -4070,12 +4070,12 @@
       "uncompressedByteCount" : 1846
     },
     {
-      "blockCount" : 1860,
-      "compressedByteCount" : 291565,
-      "compressedSHA256" : "bf26d2b007326dd2e575620141eea00070c09a1ab5fda55075b8e5e38054f27e",
+      "blockCount" : 1847,
+      "compressedByteCount" : 289888,
+      "compressedSHA256" : "99203047fd8c6e9905e496c9fed3cc286955c99ca02e934124bf20a0fd50089c",
       "documentID" : "43280cec2645ec72241a710da38db93de42bae0a06c81fe6b16b582ae6b1f2f3",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/43280cec2645ec72241a710da38db93de42bae0a06c81fe6b16b582ae6b1f2f3.json.lzfse",
-      "documentSHA256" : "4958394ae7dc3a58c91496e6f2a8f5b6333eaa47d476fc33b121fc0ed3b7d2a5",
+      "documentSHA256" : "90271ae17a83de8253586b2f34f38a9f94738c13dbb4d2ab3360ca80b4556217",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -4085,8 +4085,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/K.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "59bdb0ab7abd731cfd2a3fab0ff90a4ef632bdb4e8a3b90ce251e33287ba15ef",
-      "uncompressedByteCount" : 2159820
+      "sourceSHA256" : "e7f80e4e2d12bb595d7ae1ea39d7d3b1303af91b3c9dfbc54ab74d1082dd0da8",
+      "uncompressedByteCount" : 2146592
     },
     {
       "blockCount" : 1,
@@ -4108,12 +4108,12 @@
       "uncompressedByteCount" : 1818
     },
     {
-      "blockCount" : 23,
-      "compressedByteCount" : 4354,
-      "compressedSHA256" : "e6a634852cf1d2ba91f4853d3b0d9dbc08e1b30f2d615ec195aca01e765e1ad0",
+      "blockCount" : 22,
+      "compressedByteCount" : 4207,
+      "compressedSHA256" : "561e08db5cf32460823014420cc2a20618ea1e12e01e6fe55c8884e4dbac019a",
       "documentID" : "4a5ef08d4c3a145d7647ecdccaf55ab6aeb04a1aebe2399ba53112d985b41d0e",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/4a5ef08d4c3a145d7647ecdccaf55ab6aeb04a1aebe2399ba53112d985b41d0e.json.lzfse",
-      "documentSHA256" : "402bf48fb0bf7335e37629319d68ec3cdd71288a342a1a0c53fb624496f6f9e3",
+      "documentSHA256" : "cc8aef0d0d696481bf6485ccf02be3698d33b1f0dae4b04f5a15d43610486f1f",
       "eligibility" : {
         "reasons" : [
 
@@ -4123,8 +4123,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/M.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "e2100fdcfb29706b8db85b175769f099b24451fb0a10674c4b9b358292a5617b",
-      "uncompressedByteCount" : 23515
+      "sourceSHA256" : "fec88441f71b6495023944b2106f2e0119f58478e1a85c466bd8989f0cf2a6c9",
+      "uncompressedByteCount" : 22554
     },
     {
       "blockCount" : 42,
@@ -4184,12 +4184,12 @@
       "uncompressedByteCount" : 1818
     },
     {
-      "blockCount" : 1053,
-      "compressedByteCount" : 160698,
-      "compressedSHA256" : "45736c2b3b04d8cf5bbd228a4cfa59ae165d7866db1254a120752a92b276dcaa",
+      "blockCount" : 1049,
+      "compressedByteCount" : 160056,
+      "compressedSHA256" : "727674fb5acfa50b9ff51af9902584f43aa3fe63ed3a3476fea1a9e65cbd9788",
       "documentID" : "132612ebc5ae73ab4dcfb865c31b9d928490c18256a2e9dcf05c3f4338dbb0c8",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/132612ebc5ae73ab4dcfb865c31b9d928490c18256a2e9dcf05c3f4338dbb0c8.json.lzfse",
-      "documentSHA256" : "29f05d17c9d7d7fbf6a405fc679e21420018a787497f0a5876de16ff2709e0ff",
+      "documentSHA256" : "5c0070548359d451620cdc62363bb411acff34f903a89b4b187f933275cb9b70",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -4199,16 +4199,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/Q.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "27361c0d2410936a4fc128088e1f058784b2f7c0ddd7f9b5d6742609280982bf",
-      "uncompressedByteCount" : 987585
+      "sourceSHA256" : "c351dc7aa6b557cb1d784bac09df066e5eaa54dec4c376a29beaa1ff46d6ed86",
+      "uncompressedByteCount" : 983853
     },
     {
-      "blockCount" : 71,
-      "compressedByteCount" : 10520,
-      "compressedSHA256" : "2acf3755baec1cd971b756de56e72e01256bf4ee226b626af7562ebe2d810237",
+      "blockCount" : 70,
+      "compressedByteCount" : 10405,
+      "compressedSHA256" : "e3a8439cc1fba8cc5bf3337cdbefd47e0dfede51ba2652deee271332e3c605e4",
       "documentID" : "b2b212252830984e5c52253d430fd0639100593ba149cc695e1d6c1532736ccc",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/b2b212252830984e5c52253d430fd0639100593ba149cc695e1d6c1532736ccc.json.lzfse",
-      "documentSHA256" : "c262855186c947cb52d8b37bb2180bf7e0649cd4ff5dc60d862f07832b39dd51",
+      "documentSHA256" : "cb961c6afd747ed7caef0f2ce665196807ec18e49053cd88045aa595bf86313c",
       "eligibility" : {
         "reasons" : [
 
@@ -4218,8 +4218,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/building-code/chapters/R.html",
       "rolloutTier" : "media",
-      "sourceSHA256" : "7790234c6c478050df6b4a8f105624a5d5b410eb21f9922c7d8357e85e6a8c74",
-      "uncompressedByteCount" : 68033
+      "sourceSHA256" : "16a521c12eb56cdaf23f24bfbc8ae5c170b22147eca912de298bc34e81eab32a",
+      "uncompressedByteCount" : 67383
     },
     {
       "blockCount" : 34,
@@ -4279,12 +4279,12 @@
       "uncompressedByteCount" : 154234
     },
     {
-      "blockCount" : 192,
-      "compressedByteCount" : 26348,
-      "compressedSHA256" : "8bc8f41e9f2f9a4253cc24e5072036bea63e3c632f1a71aea4010db0a94436de",
+      "blockCount" : 190,
+      "compressedByteCount" : 26061,
+      "compressedSHA256" : "9dacbc0a692b8f6920ae3a193f11dd3e0cabc6410f0df159060e5db83dd82a42",
       "documentID" : "3bee6048496b2bcca27ba203315e1e8cca18b6f6b3b32715d3b1ac3857aa9def",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/3bee6048496b2bcca27ba203315e1e8cca18b6f6b3b32715d3b1ac3857aa9def.json.lzfse",
-      "documentSHA256" : "34b7554ba7f20e4d92bf5d82051993cc71a43f14b56e74d5c9bec91378f93567",
+      "documentSHA256" : "53b4d0e28e3f10b8eab0f31c757db4aa87e8416deb1c66324fbe0f1341b204ae",
       "eligibility" : {
         "reasons" : [
 
@@ -4294,16 +4294,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/fuel-gas-code/chapters/Chapter 1.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "2902bcb46986e226a24962b9c6f1fc2620db2fd8ad4f23ab66a48f4c3455120d",
-      "uncompressedByteCount" : 186036
+      "sourceSHA256" : "3702f297844cb1b6ff21e373e03ab76e551d5240263524d4c9146af36417f9fd",
+      "uncompressedByteCount" : 184156
     },
     {
-      "blockCount" : 312,
-      "compressedByteCount" : 41148,
-      "compressedSHA256" : "101bf72143fcb2ef999f8f5186283bc98ca0ccc2290c73b52478cbbf6e68bfdf",
+      "blockCount" : 311,
+      "compressedByteCount" : 41030,
+      "compressedSHA256" : "cc03c25adb68308372b943e2bf0d46bbef31545a202beae68647394f26939e23",
       "documentID" : "54936e3c335ded786fcb5d913c356ca67eb9fe72313f3356bb49e63ee0d4ec03",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/54936e3c335ded786fcb5d913c356ca67eb9fe72313f3356bb49e63ee0d4ec03.json.lzfse",
-      "documentSHA256" : "70f6c806b1a4bc8867a4c6c0c2e2d0fb03a39ffc914e8e740161d282913ba136",
+      "documentSHA256" : "f9030d4c29e2517ac597e233f19522709ba121d0d958cfb8e7d828b529c5fbd5",
       "eligibility" : {
         "reasons" : [
 
@@ -4313,16 +4313,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/fuel-gas-code/chapters/Chapter 2.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "9ae9ad171256adc3b19eec429ceae4046bdfea3635d9e8149db6cbed03109ed7",
-      "uncompressedByteCount" : 272073
+      "sourceSHA256" : "f27594e29f4bcad6a7f4c682f840aca182db36ba33f507c94f0e8626739cccea",
+      "uncompressedByteCount" : 271133
     },
     {
-      "blockCount" : 408,
-      "compressedByteCount" : 64359,
-      "compressedSHA256" : "bcc831683ce61e09f367ce8d4bbb51032e8d7db2914effa80676db239d844a71",
+      "blockCount" : 404,
+      "compressedByteCount" : 63666,
+      "compressedSHA256" : "65e13c21cf77742700e4d0f70444b31229c06fc54e571fe24c3010a41d33a4ad",
       "documentID" : "4afd2fa34c29dca0d369e6bc0b200d89688e0b7dde9d87b5c5894b4a7f58de9a",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/4afd2fa34c29dca0d369e6bc0b200d89688e0b7dde9d87b5c5894b4a7f58de9a.json.lzfse",
-      "documentSHA256" : "ef6618c7b2bcee1dd55946968eaabd07710a138ff22decc483c1de37e6d84138",
+      "documentSHA256" : "c2810a028b60d90341ac835e8003631222a8735f1ffb7dd6095195e464db0948",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -4332,16 +4332,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/fuel-gas-code/chapters/Chapter 3.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "6d7604d86fdb114d298ee755f64bca8691b564bd49a4b8a6f655d0378a8d42c1",
-      "uncompressedByteCount" : 571471
+      "sourceSHA256" : "ebed000a2e393f98d1befe2271e9435378167cd722717e0a180a082c0b5ad123",
+      "uncompressedByteCount" : 567337
     },
     {
-      "blockCount" : 647,
-      "compressedByteCount" : 198519,
-      "compressedSHA256" : "ad3def590c595347dea095a738f8e9636684e312028233457f28f11d718f7c20",
+      "blockCount" : 644,
+      "compressedByteCount" : 198238,
+      "compressedSHA256" : "ee32091395a8687b05e0715a0a02f18a079c8040bddc75543060094885469ba4",
       "documentID" : "999af04e0f60595896f64baa67da6b0ccd7a8cedad5273d37f983fe4ec9433e5",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/999af04e0f60595896f64baa67da6b0ccd7a8cedad5273d37f983fe4ec9433e5.json.lzfse",
-      "documentSHA256" : "ee9f85c146a4e3fd32d572cdeeab901cc168874e70d7f4775110edf848ee30b4",
+      "documentSHA256" : "47cee16799fcf7166d6e78df6fe2e4521e475e31a15608d76ca82db897571862",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 15"
@@ -4351,16 +4351,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/fuel-gas-code/chapters/Chapter 4.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "92bd39bff2bc12d3de6222e1676fb59e75d1186282145902de555f7f373529f2",
-      "uncompressedByteCount" : 5597966
+      "sourceSHA256" : "03c4b3e0fc60d450f76d4cd98cdce4a10df7c1d80cdddcb6b16e3360ee5923a0",
+      "uncompressedByteCount" : 5595134
     },
     {
-      "blockCount" : 769,
-      "compressedByteCount" : 395217,
-      "compressedSHA256" : "e082dc4282f17ee92ac53e641d10dc6aeb13cb9109e84bf4aa1d44ac99acc23c",
+      "blockCount" : 759,
+      "compressedByteCount" : 394010,
+      "compressedSHA256" : "5c2803c9a5271c1b464afc1bc6033ceaa5b82eb15acd737973b684ade41ec0a2",
       "documentID" : "43b38b130828805e2434cbf9222feaa1b06c9e3a8ba51426737d92846367244a",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/43b38b130828805e2434cbf9222feaa1b06c9e3a8ba51426737d92846367244a.json.lzfse",
-      "documentSHA256" : "f039613f77a2865e406a7e09f9f166f9c02050071419908a9c231a28b13aad50",
+      "documentSHA256" : "ca7bd63afaab7e52b8684b75ddf11b1c74833ac7b0ad5b79997969bac693fd2b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 49"
@@ -4370,16 +4370,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/fuel-gas-code/chapters/Chapter 5.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "59410139a4ce7a9e910d8b582b4eafdcccc75d9bb4301a689b5dd6959359a726",
-      "uncompressedByteCount" : 20977205
+      "sourceSHA256" : "199988898781d50119d02709bc5d52803adddc662fe8981438cc4fb137d48bf0",
+      "uncompressedByteCount" : 20967794
     },
     {
-      "blockCount" : 345,
-      "compressedByteCount" : 46063,
-      "compressedSHA256" : "0fa21076b7f958520f6751ae86dafcd4c036cbeb1c7864746cefe775564ccea7",
+      "blockCount" : 344,
+      "compressedByteCount" : 45856,
+      "compressedSHA256" : "9b6922a5f8d0ef3a74320fbd1141c7780ac73a75e4c6509271f4b1163b772597",
       "documentID" : "4199be34cf6f738f0f90265667d7f94df3579d5f8bc06b2490ccdccf34d67c75",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/4199be34cf6f738f0f90265667d7f94df3579d5f8bc06b2490ccdccf34d67c75.json.lzfse",
-      "documentSHA256" : "19be9529c614adf9a29bc299a64a5b3343fbccd5b943a017cb84b16cbe32fdbd",
+      "documentSHA256" : "140e9407f9601a90c14a527523e269295c54cad22cb0ba10bf38832748e729da",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 1"
@@ -4389,8 +4389,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/fuel-gas-code/chapters/Chapter 6.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "f5d86bc21452a5a69e24c938f211aa41c1e5ee72c7b8a5f32bbd45907025d344",
-      "uncompressedByteCount" : 390695
+      "sourceSHA256" : "4a981e94b680406083219453d94fd625a1c05239cf1712eaf30909eb84188b6f",
+      "uncompressedByteCount" : 389754
     },
     {
       "blockCount" : 21,
@@ -4431,12 +4431,12 @@
       "uncompressedByteCount" : 609207
     },
     {
-      "blockCount" : 1942,
-      "compressedByteCount" : 363386,
-      "compressedSHA256" : "df6092422f8a25ba1937b6e93bd56b4d156cd33e8dd8a1480838311142c41bad",
+      "blockCount" : 1747,
+      "compressedByteCount" : 340656,
+      "compressedSHA256" : "21c1bc07c727209b5debbd5bafd0c4bd943cfa205255238646860544af304070",
       "documentID" : "d6d08b1adde9fa5ce91646946aa42a78c34cfa6dd0bc1c4ea65b6b92fea60260",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/d6d08b1adde9fa5ce91646946aa42a78c34cfa6dd0bc1c4ea65b6b92fea60260.json.lzfse",
-      "documentSHA256" : "dc96f9a9a7a19897337b2b37b802864df41ffad05b498c7fbd929fe7740d92fd",
+      "documentSHA256" : "536a5615470927b922782103b76caeee33a0c33724f1afb127574a030ead7ca5",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 11"
@@ -4446,16 +4446,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 1.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "ca8188132a0300c58cbe0945a5df15a7eb07221a3b51f0b9d4cba7ada6c5e738",
-      "uncompressedByteCount" : 3128757
+      "sourceSHA256" : "a0c86558a673392f372b6f67f4b7c0743597bef68ef921484c064b8f0018b8a5",
+      "uncompressedByteCount" : 2921105
     },
     {
-      "blockCount" : 816,
-      "compressedByteCount" : 140173,
-      "compressedSHA256" : "fa59f4ed89503abea18cbe6d1c5498b5455294022cedf65727e44f75eb7cb0eb",
+      "blockCount" : 725,
+      "compressedByteCount" : 130591,
+      "compressedSHA256" : "dc701064598c1a396046b3b474eb70e6dcfa38de98526376eda261d2f0f8fda3",
       "documentID" : "a248b4c1d53053a7ce70900526575000bf32d7b93b697d2085c0fcf65a56943b",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/a248b4c1d53053a7ce70900526575000bf32d7b93b697d2085c0fcf65a56943b.json.lzfse",
-      "documentSHA256" : "c9f59590dff2a97e3d515e6ad7dd8eff2cd2b5f545cde4092d8598f049240cf9",
+      "documentSHA256" : "ce20e7852ddca63984a3c2558c74cf7038883d44ccdc6765d7b7815dcd61d6be",
       "eligibility" : {
         "reasons" : [
 
@@ -4465,16 +4465,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 2.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "71500da148c284bd0565399b684be0b514725ef517bdf0bd2566b7aba7b0bc87",
-      "uncompressedByteCount" : 967495
+      "sourceSHA256" : "8ddddfe0fe25a7a4c1df113fc18162565dd85594f1f62f69bb84eeb32987dd9c",
+      "uncompressedByteCount" : 873034
     },
     {
-      "blockCount" : 1426,
-      "compressedByteCount" : 235835,
-      "compressedSHA256" : "9b0d9fbca4abe04d33e8566fa6f65fee89d39649c6d700244d392631c2009524",
+      "blockCount" : 1242,
+      "compressedByteCount" : 215266,
+      "compressedSHA256" : "3b511113aa66605301269373ae73999ddc164c7a88db06bc7216294f6839dddd",
       "documentID" : "bced4685a9893d76720760899541c07ac8293db3103f4c2b7c8b735530489007",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/bced4685a9893d76720760899541c07ac8293db3103f4c2b7c8b735530489007.json.lzfse",
-      "documentSHA256" : "69ffea0f3961b8b002a6f57ec5147c20648c767f049c43109bd5ac9a626dae3f",
+      "documentSHA256" : "ff8ff6fc3568b676ff59e8c50349bb7d579043686777a13369fbb9a575f193d3",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 1"
@@ -4484,16 +4484,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 3.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "89b43d26332c45c9b7c561b21e303a9455d81af6d738fd9b56f259a5ff2578b5",
-      "uncompressedByteCount" : 1561340
+      "sourceSHA256" : "3b22583360cfc0eccf97caa9ffd1c531405d5465c52a39e374c57af515b05bf7",
+      "uncompressedByteCount" : 1370157
     },
     {
-      "blockCount" : 1310,
-      "compressedByteCount" : 212197,
-      "compressedSHA256" : "e4579a3ccf5bd356a50ccea900fd52ac7804b35b45bb86969f5b08f8462ae169",
+      "blockCount" : 1094,
+      "compressedByteCount" : 188394,
+      "compressedSHA256" : "c1d030808ef3d11bbb0dc03e61d4efb5f67ffa7c855ce280edb6d297ad735066",
       "documentID" : "179e518dd1acb3596c7bf96e87a9b4cfd68d9d7693b061c6581819153b849c12",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/179e518dd1acb3596c7bf96e87a9b4cfd68d9d7693b061c6581819153b849c12.json.lzfse",
-      "documentSHA256" : "4f7e2adb93cc400bcf9e42c39fdfba8832202004d833ce3d12d20ab3f6e5d85f",
+      "documentSHA256" : "56c0c41ad7320418ac150a178ec089a88b4d094f06dd1b4c4af9c6c0c70210ba",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 1"
@@ -4503,16 +4503,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 4.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "bc488baee3a986c5b4d5039eab233adbc2c23181823b6f59f2f6615df1db979c",
-      "uncompressedByteCount" : 1585450
+      "sourceSHA256" : "bf53287eb927c29ce493f494bf75e61d4e91f8ec6330ea0260cf0c5a23f8668b",
+      "uncompressedByteCount" : 1360966
     },
     {
-      "blockCount" : 399,
-      "compressedByteCount" : 64937,
-      "compressedSHA256" : "7f2fd7d708cccfec958da5de77bd9960a9f877982287301069f6a9aa80364377",
+      "blockCount" : 380,
+      "compressedByteCount" : 61971,
+      "compressedSHA256" : "65f40004eacfd8a3c95f0bd61e7d5a7d31c5c9d74be788c471cea265e57591b5",
       "documentID" : "9cedcedbb6c71497a75f77991333fa31b4dfc0f593cac767d3336dee5a1d0372",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/9cedcedbb6c71497a75f77991333fa31b4dfc0f593cac767d3336dee5a1d0372.json.lzfse",
-      "documentSHA256" : "514b2fc67b8e7f721cdbccef602eb34fc6c71ceb69b879e2f5e5c5950f620ecf",
+      "documentSHA256" : "051b77770aa2e8955a6743283e435b31b29286a73ac576c244034b56a2c17dba",
       "eligibility" : {
         "reasons" : [
 
@@ -4522,8 +4522,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 5.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "5dc10705f6847976a6232f87771f1579ce2db7cfffb63109fbebd11655134f66",
-      "uncompressedByteCount" : 475608
+      "sourceSHA256" : "379f5731d70011ddde3e6e1b1d23be8cdb2a0201f15915e69c38f667c254015b",
+      "uncompressedByteCount" : 448769
     },
     {
       "blockCount" : 16,
@@ -4545,12 +4545,12 @@
       "uncompressedByteCount" : 15889
     },
     {
-      "blockCount" : 175,
-      "compressedByteCount" : 24200,
-      "compressedSHA256" : "9ef09a96ed270b0571edebde9e6b9f3d4287301087c18f9f75b679e33f2b11e8",
+      "blockCount" : 171,
+      "compressedByteCount" : 23694,
+      "compressedSHA256" : "e07eb960a82d2e706b6dded4d77e2c2166e76f954e4468e0cba718f05934d67d",
       "documentID" : "7957dd99b6a51055e02ae2d603f0997ec6c543aec0bd025f6017d5325d63d3de",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/7957dd99b6a51055e02ae2d603f0997ec6c543aec0bd025f6017d5325d63d3de.json.lzfse",
-      "documentSHA256" : "395d2671cf582f6a6756f34fa0c5b185d444e42dd014a5b37376dbb6b6990502",
+      "documentSHA256" : "e14e3347387b5787c241b9f91aaa3a34e29babe3bac2e7beb5a384254429d043",
       "eligibility" : {
         "reasons" : [
 
@@ -4560,16 +4560,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 1.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "7262ed2f7308776e9147cc9632b502c4dd3e95f13679cb2ba38c05c6ad620141",
-      "uncompressedByteCount" : 169553
+      "sourceSHA256" : "44af430ec72195657a5908f99941369d3afd57117b9aabd34249f9a24000fe19",
+      "uncompressedByteCount" : 165573
     },
     {
-      "blockCount" : 162,
-      "compressedByteCount" : 26508,
-      "compressedSHA256" : "8869f583d100b6fb268f49b959978dedd3f51ae6edb4807627872e23e7597932",
+      "blockCount" : 161,
+      "compressedByteCount" : 26378,
+      "compressedSHA256" : "3c57ae18a57084c31a70bd763743a5af836f6c4fc3e5906f3127918deafa3b41",
       "documentID" : "2f7efc0cf187309135abcd3756c8198e2833b9793bff7978a3b6a384cd7f3df6",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/2f7efc0cf187309135abcd3756c8198e2833b9793bff7978a3b6a384cd7f3df6.json.lzfse",
-      "documentSHA256" : "92f37b6632e8d75f9b34c0f45e5ebcf871f9fe325bf0535233253db8139ae1cc",
+      "documentSHA256" : "3e5feebcb3a51a200d1d7e3bd854441e49cf11119353cb413c8de7f04ca388b4",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 5"
@@ -4579,16 +4579,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 10.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "f3808ee0a331eea569841bea13f0bc9b791468203108ad8873e5ce3dd78d4ed4",
-      "uncompressedByteCount" : 251772
+      "sourceSHA256" : "08480f841ce3355af5ab44cc56e872ed0c4a349f9e60b5fe03ff68a41279c176",
+      "uncompressedByteCount" : 250828
     },
     {
-      "blockCount" : 364,
-      "compressedByteCount" : 85714,
-      "compressedSHA256" : "2de83f072d5ccffc854457fa779878d69f72e1806fdc1d51ce0c1a336e8076e5",
+      "blockCount" : 358,
+      "compressedByteCount" : 84927,
+      "compressedSHA256" : "a41e1f00aac8777c52492553a9c17b4d20d8d432a7d173fffc997168253431b4",
       "documentID" : "5b1ce12167d75fdcc2266459942a71a8e60cc54fa261735b96721c27b35a9231",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/5b1ce12167d75fdcc2266459942a71a8e60cc54fa261735b96721c27b35a9231.json.lzfse",
-      "documentSHA256" : "fbbdda349ed27701e48d844037d63ddcda6bf354be99c17a779735f3714b7642",
+      "documentSHA256" : "db0396dc041461b1c176b65793da56d9bc58e772bdd9b5540993bbee282e5c22",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -4598,16 +4598,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 11.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "a4902064a65ef25640d91444499b166e02b7146c13d8458e47613017c942dedb",
-      "uncompressedByteCount" : 1613146
+      "sourceSHA256" : "71824d6fcaa8200be886770fa0d877e08db7096786203f32f526f920a9157096",
+      "uncompressedByteCount" : 1607485
     },
     {
-      "blockCount" : 343,
-      "compressedByteCount" : 49468,
-      "compressedSHA256" : "c9cc371c7f02e9e0c8a9607084e56cf386417d7b4d6374c8edeb596eb2554812",
+      "blockCount" : 340,
+      "compressedByteCount" : 48969,
+      "compressedSHA256" : "06be4503a1d1035175321f81c82c760058d8891a122b5a36a135ceee6b508ef4",
       "documentID" : "bb4fb9edfc9a8b5b9ec93e18bb9576c1cd0f2f9cdf3ec256ba2ae623fa71bf12",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/bb4fb9edfc9a8b5b9ec93e18bb9576c1cd0f2f9cdf3ec256ba2ae623fa71bf12.json.lzfse",
-      "documentSHA256" : "100f90804a56d2486ea3447f63af82668287bd016a0045f28f258af8b90e4a60",
+      "documentSHA256" : "f68ec43cf876e46f85fb69b5b3341da1d1df8b9eb90f4aaac3719ada6ec63835",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 5"
@@ -4617,16 +4617,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 12.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "a652971e4e608887a716c9365c92742407d34b33c3a09f1716866a6291b95af7",
-      "uncompressedByteCount" : 411320
+      "sourceSHA256" : "665514a0eeaacf56cdfde08245a77084f3aecb88274f8c0045e69d44a16ecaa0",
+      "uncompressedByteCount" : 408491
     },
     {
-      "blockCount" : 469,
-      "compressedByteCount" : 72848,
-      "compressedSHA256" : "c7a54bf29822037016fb4251b35e9141483ea447c5862758e367d2ba9cf6b0b9",
+      "blockCount" : 463,
+      "compressedByteCount" : 72074,
+      "compressedSHA256" : "3d37fae52a2be45728ea9d646948832cbdac9f4fd7f3c4b5c400ff32f07c380a",
       "documentID" : "f8bb313006df173bad1409f0049b95c2049e1d1742e9177061f059ef783b7b3d",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/f8bb313006df173bad1409f0049b95c2049e1d1742e9177061f059ef783b7b3d.json.lzfse",
-      "documentSHA256" : "c2d18f7c4b0f537e858d8b0b8ff93fe176c5c8fef40eabc3a8c4429e07c30a6c",
+      "documentSHA256" : "e3d98bbb44186be82a1baa2987562fa37247054a098a2f5dfd7f6396ac3f7a81",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 8"
@@ -4636,8 +4636,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 13.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "0362e3d4e7627ffe2b8cdb3eb10929063928ce33eb3c262f8dd7f5cb131783a6",
-      "uncompressedByteCount" : 524411
+      "sourceSHA256" : "46cab54205e03df832dac7307ae8ded0281ba6ecaa542d12093dffdae0fc0273",
+      "uncompressedByteCount" : 518374
     },
     {
       "blockCount" : 57,
@@ -4659,12 +4659,12 @@
       "uncompressedByteCount" : 52067
     },
     {
-      "blockCount" : 35,
-      "compressedByteCount" : 34934,
-      "compressedSHA256" : "cb1af9bc5eaaa9bcec797156ff261dab3713a79940887a4b61d7c3d645ea2cfd",
+      "blockCount" : 34,
+      "compressedByteCount" : 34728,
+      "compressedSHA256" : "3b8783c5e1ebe6a3a0d824551fcdb1f1b5de0337cf2c5f4aa9031924288c703c",
       "documentID" : "1753042b320d56b046b613d3b97c5b6a2d5f686984f82d5a18b9cdbc0a493007",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/1753042b320d56b046b613d3b97c5b6a2d5f686984f82d5a18b9cdbc0a493007.json.lzfse",
-      "documentSHA256" : "b041443565759fad405b0ff3a692d1cf83508e6dbb9f1ef21afe6c69632e0131",
+      "documentSHA256" : "c4a437c0aaf756e7ca5e3e4f65b5c721a47ea124152f146058c862244292f279",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 24"
@@ -4674,16 +4674,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 15.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "b66ce87f9df8d3281c030ac23a60e554352d3f5685a2c0da77c7910effea1eb0",
-      "uncompressedByteCount" : 1175692
+      "sourceSHA256" : "003721d1049910cd0dd447e671b969e1a9e58d7de347866fdacaeff6eb73d33f",
+      "uncompressedByteCount" : 1174717
     },
     {
-      "blockCount" : 388,
-      "compressedByteCount" : 57453,
-      "compressedSHA256" : "19d9b65819b8c29a250117cb608bd50c30b71593bc9f850679b837918f21db33",
+      "blockCount" : 387,
+      "compressedByteCount" : 57321,
+      "compressedSHA256" : "13a9b180d5ec24d5008db466714981aa7ce8e9c9eee1eeff8d23b60486031924",
       "documentID" : "dea73c948e22c8407116db56a4c6a4a238d783ffba92f977feeddc15dea64890",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/dea73c948e22c8407116db56a4c6a4a238d783ffba92f977feeddc15dea64890.json.lzfse",
-      "documentSHA256" : "40a26188de22dbc8b166110fac0c5a4b6d4416b58e9f47be0d2c2520f226a8e6",
+      "documentSHA256" : "5f1131ae353e27bead1e7a65f3e78998343053f4540d338488e5123d80ceb68d",
       "eligibility" : {
         "reasons" : [
 
@@ -4693,16 +4693,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 2.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "538d412dd3d0fdb5a07d66c9049d2b1c942aca702f9a998c199ebf841b609b86",
-      "uncompressedByteCount" : 360346
+      "sourceSHA256" : "07671dce7c23d595aef8aeeb63b22cb7d02a4437ec8583fbf097fbb6cf7bcb1f",
+      "uncompressedByteCount" : 359404
     },
     {
-      "blockCount" : 330,
-      "compressedByteCount" : 55648,
-      "compressedSHA256" : "b6ed35f30f81da58af303598705baf7024438cb3c4ea6c0ca4f19f91bde3e208",
+      "blockCount" : 324,
+      "compressedByteCount" : 54672,
+      "compressedSHA256" : "10e909c650e3a5cfd0f92beb6f43e6217a64bd910d15943ba59351afc9d8a83f",
       "documentID" : "7fa9c6bee82a2270a32af5635997b89cf9f009e80eeb430766ea1bb18436e7f1",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/7fa9c6bee82a2270a32af5635997b89cf9f009e80eeb430766ea1bb18436e7f1.json.lzfse",
-      "documentSHA256" : "0132039c1d0c7043667e436223a3e0bc2c26a5bdc4823734ade9a527027829ce",
+      "documentSHA256" : "2561a6558f92b0697a967040f4b35ce6de916d3628d0244715dac5bf3d6511bd",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -4712,16 +4712,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 3.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "efe381e5d059fcfc45a8edfb98667e210d986eb2ad13e5c99f157d728049030c",
-      "uncompressedByteCount" : 524296
+      "sourceSHA256" : "217c115b1c6065d4c1dc5b9850d7ff9265d38d74e959462d6b4d59dbe13c31f1",
+      "uncompressedByteCount" : 518649
     },
     {
-      "blockCount" : 190,
-      "compressedByteCount" : 54347,
-      "compressedSHA256" : "6a43ffc752722e1a39c6b05af149812430e39e8432a102f04ca2b9ca490012e3",
+      "blockCount" : 187,
+      "compressedByteCount" : 53988,
+      "compressedSHA256" : "958382b2dab60d78c601e8b511149e14468607344819a9c387230b895da9a851",
       "documentID" : "a8d718cab5f4b8e9747e6a14322540f7ba7d4bdc3a50306cc2a89c5d3faab3fc",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/a8d718cab5f4b8e9747e6a14322540f7ba7d4bdc3a50306cc2a89c5d3faab3fc.json.lzfse",
-      "documentSHA256" : "d8262e8ad1103404c259c6b54b6d42409ed3cad6c89de6753fae2e17aa777cc3",
+      "documentSHA256" : "286e201a0969308b60bb67493efa18bdf6e6534b3476045a6c1799b634f40b84",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 18"
@@ -4731,16 +4731,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 4.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "aa987a57bc2d68b95016e8e5fae77e5e4982ce7e80f6fb92081c850075bda40d",
-      "uncompressedByteCount" : 1214559
+      "sourceSHA256" : "b87cb7ec9a291afe12fceef62762788af5d7ee7237ce6062cb4c4d4ca29bf698",
+      "uncompressedByteCount" : 1211736
     },
     {
-      "blockCount" : 830,
-      "compressedByteCount" : 138725,
-      "compressedSHA256" : "934d89144fe1fa116518d30e1913d3ae95050d8e825c2ecda886b185035e479b",
+      "blockCount" : 827,
+      "compressedByteCount" : 138318,
+      "compressedSHA256" : "466eb8cca8b7703ee4de9e7e5039f948f27f132a5adb923f25d21df733fd3c76",
       "documentID" : "f16e9c41666f36ec77f3e9f277c5b719417810c3837f8ea55ba268f87ad73043",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/f16e9c41666f36ec77f3e9f277c5b719417810c3837f8ea55ba268f87ad73043.json.lzfse",
-      "documentSHA256" : "ad335b93920775afdf78e689b799c46a0344ba74b86e81bb3e2e1c970d26633a",
+      "documentSHA256" : "781a7faaa78c7ddd6e4f44ea9b24ed1a4e4ebbb8b8f394ad4d4af5aaadef4b68",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 11"
@@ -4750,16 +4750,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 5.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "28f46999f485048d8c06e1410e4b00c9442f1fe90b8dc8643081434274579fbe",
-      "uncompressedByteCount" : 1000522
+      "sourceSHA256" : "72b8346a30dce3e5f8c0477b60b13eaa62e24b344ce33de09fcc422d4bb8aecc",
+      "uncompressedByteCount" : 997693
     },
     {
-      "blockCount" : 503,
-      "compressedByteCount" : 79866,
-      "compressedSHA256" : "a27fa75b936cedf8a88ae7c450939fc17291a15b8a622ba9e23fc687cfc2998c",
+      "blockCount" : 500,
+      "compressedByteCount" : 79417,
+      "compressedSHA256" : "af11799e2bc547a413ce6b78acd78fe20651d1d5868c1ebf3efd84ec8c7be210",
       "documentID" : "033e69b7b7239e946a6e1e6b18ce887d0e6af30e51eec7cc45dd7c80afc1f3d6",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/033e69b7b7239e946a6e1e6b18ce887d0e6af30e51eec7cc45dd7c80afc1f3d6.json.lzfse",
-      "documentSHA256" : "0da1d96711de49fb189bb0ff224b48b91feb7b57e2ccba5cd99066ab01b365d2",
+      "documentSHA256" : "47c4fa972a603bae10e4b34edc19ac5b373391404c358d289811a8c7fc9eb7a1",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -4769,8 +4769,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 6.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "42e85c923a0a99c78726c2aebf70929d2b7e3037e369653fcfd4e0e0c5c554c9",
-      "uncompressedByteCount" : 576513
+      "sourceSHA256" : "7d6b23b9e8b911889a4a232910918de9e47ca9fdb5a4fabc205e15cf6ca5ba96",
+      "uncompressedByteCount" : 573684
     },
     {
       "blockCount" : 93,
@@ -4792,12 +4792,12 @@
       "uncompressedByteCount" : 100718
     },
     {
-      "blockCount" : 373,
-      "compressedByteCount" : 59965,
-      "compressedSHA256" : "1afc0a5d13f4ce977375e4b5eccdccc8dc11b69c11fb7644bbaed561d2b30dc1",
+      "blockCount" : 366,
+      "compressedByteCount" : 59157,
+      "compressedSHA256" : "65775e7282e67d294f76a0751c5b9535c20a6e95ab7993bfe0e91c9de0364c51",
       "documentID" : "9601df856b3345354982eef58fefc8231ab644c4cf986a995e41321b996a2359",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/9601df856b3345354982eef58fefc8231ab644c4cf986a995e41321b996a2359.json.lzfse",
-      "documentSHA256" : "81824241d988f8d6be39571b6eb15d5eb5045db4ca1b5f1c4616bcfcb33dcd63",
+      "documentSHA256" : "fc504f8881f4ae2d6cf1ec541ba450afe04e5fcdbe51fac23f3e0b1532ff0e8a",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 9"
@@ -4807,16 +4807,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 8.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "4b085c7e523cd28b54692695c482e8de2a797d0b3b5a59eb77e489d83f7615b9",
-      "uncompressedByteCount" : 510316
+      "sourceSHA256" : "db53c31c651a88cfc233cde8b589d118e5a73f53b366d186216b330111070e5a",
+      "uncompressedByteCount" : 503716
     },
     {
-      "blockCount" : 275,
-      "compressedByteCount" : 33208,
-      "compressedSHA256" : "6a3dfb63661370bd001abc9ce6683b92597a849b08d39c8b4e6a1473716f7356",
+      "blockCount" : 270,
+      "compressedByteCount" : 32651,
+      "compressedSHA256" : "33fe2d7f99ccacaa6fa660d273af86330e44a93cb44284ee1defeee61e8aad39",
       "documentID" : "6dd64cad22ee980403b919d0eeeb730bd666c978b56be59a4b0ecd22fc67dfda",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/6dd64cad22ee980403b919d0eeeb730bd666c978b56be59a4b0ecd22fc67dfda.json.lzfse",
-      "documentSHA256" : "5aea45e3a07bc36ffaf0741ab8f08b976f023ac0271b2160c0dcf571dc4a15a1",
+      "documentSHA256" : "e7a19ffdfdd13afb878de25d2011fabdac4f539c837071548ae13f991cfaa496",
       "eligibility" : {
         "reasons" : [
 
@@ -4826,8 +4826,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/mechanical-code/chapters/Chapter 9.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "5eabbb6e0e677b2f27035c6848fbdab8778dcbe87d47af3fe434e1a16a7e81b2",
-      "uncompressedByteCount" : 243289
+      "sourceSHA256" : "4b993776df4804dfd8ef06a68ea520117e6aea97d1e31819dfb59296997c0bab",
+      "uncompressedByteCount" : 238579
     },
     {
       "blockCount" : 176,
@@ -4849,12 +4849,12 @@
       "uncompressedByteCount" : 1951396
     },
     {
-      "blockCount" : 223,
-      "compressedByteCount" : 29874,
-      "compressedSHA256" : "8d9a229dd11f04895ee38aa25dcd49c4431f010f7fe54f7a1aa583190f0ce332",
+      "blockCount" : 215,
+      "compressedByteCount" : 29125,
+      "compressedSHA256" : "618f66845a64a7c4389985ec498a04827dd7a72ea6c82479004ba6e39801e454",
       "documentID" : "1c3890f954e61c1fd66f97b0f736c254b0fe41ae2142be9c108a2a19da6e4189",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/1c3890f954e61c1fd66f97b0f736c254b0fe41ae2142be9c108a2a19da6e4189.json.lzfse",
-      "documentSHA256" : "536757a2a64cf709167193c175497ce5549a061649c57226277a360f43c51b72",
+      "documentSHA256" : "ef443e3c744ce9c155757e12f0d18f02385405d88cfe45e5a88a08fcc9026c7a",
       "eligibility" : {
         "reasons" : [
 
@@ -4864,8 +4864,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 1.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "cc2b970f6e023ba6f66657169ddff26af3b7433b2e8e8e4827624c6f4fb92f77",
-      "uncompressedByteCount" : 225747
+      "sourceSHA256" : "5cfed528011ce61b43fa49eec8d1f4018cf3b97c1b25b26a5bb8f987e745fa68",
+      "uncompressedByteCount" : 218225
     },
     {
       "blockCount" : 98,
@@ -4887,12 +4887,12 @@
       "uncompressedByteCount" : 91348
     },
     {
-      "blockCount" : 310,
-      "compressedByteCount" : 55391,
-      "compressedSHA256" : "19ded121be1ae7e8f43bec7fc3bd3c78a9c2568e3d6f5fe2d17cf0d104282f3d",
+      "blockCount" : 307,
+      "compressedByteCount" : 54946,
+      "compressedSHA256" : "cad57a8633331251c8e6f195ce5908e92cc94831166bf6d1a24c1a7c99d1366e",
       "documentID" : "477468b7bab8b99ac678c62e055e9d397f71ee0911298445747f53d681160957",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/477468b7bab8b99ac678c62e055e9d397f71ee0911298445747f53d681160957.json.lzfse",
-      "documentSHA256" : "c17a7212c88c47b9dfadaaa3d1b80576d46b89bfb5ffd3fcae005410bd7309be",
+      "documentSHA256" : "c66e141bf2871819e3d71e4d5b67b7f3d6f4a0b9b5231460e5a3012e526643f5",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 6"
@@ -4902,8 +4902,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 11.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "a4be09ada1250f543c43a4e6779112ec1e7134d539dd03ae3410c99ca876b70d",
-      "uncompressedByteCount" : 688213
+      "sourceSHA256" : "662b9a96970f3f0b9ee5c61ec0e53e4d57917e9e366f4d2559169ae75f04eac6",
+      "uncompressedByteCount" : 685387
     },
     {
       "blockCount" : 20,
@@ -4925,12 +4925,12 @@
       "uncompressedByteCount" : 16669
     },
     {
-      "blockCount" : 291,
-      "compressedByteCount" : 40400,
-      "compressedSHA256" : "cd15ec0c5167c8c0caa107b03265c82ba117d131367bff8098a40979744c3b02",
+      "blockCount" : 288,
+      "compressedByteCount" : 39964,
+      "compressedSHA256" : "02c389db4a324edd0df343a780c7628c4857c05d42886d3df11b905e8bb1bb97",
       "documentID" : "fd4f35039177fe91514926a0e85db681189bb0ab81eb1efea68355cf86a26109",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/fd4f35039177fe91514926a0e85db681189bb0ab81eb1efea68355cf86a26109.json.lzfse",
-      "documentSHA256" : "e6e46019503a13f18bc079aae5619124282392c4d0b0703610581e78e4ed3397",
+      "documentSHA256" : "8dc966fcaa36ee699d07eee73b4260b387096decd3a27bb42bccd6d5e8daa298",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 3"
@@ -4940,8 +4940,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 13.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "d43ba3ac8d75e225a7d70bb73184b71afe445112625362b8fedf20bd9244bf26",
-      "uncompressedByteCount" : 345783
+      "sourceSHA256" : "86e673b530611e146b18343192ca043f30de0e28e12bb9009f9d2610b628d7d1",
+      "uncompressedByteCount" : 342957
     },
     {
       "blockCount" : 77,
@@ -4963,12 +4963,12 @@
       "uncompressedByteCount" : 194251
     },
     {
-      "blockCount" : 32,
-      "compressedByteCount" : 39420,
-      "compressedSHA256" : "b7283a070f9df0f02bccd37cab6cdb534f6e9bfe30061061b90757a06629d5a7",
+      "blockCount" : 31,
+      "compressedByteCount" : 39289,
+      "compressedSHA256" : "d6859dc58ee75a80d9c2d51e8ed42af80312a7da21f7e4410d493628f2933fe5",
       "documentID" : "d273825e4482291d7714943214813c4bb3da99d5eb0951f67b31825924c8f23e",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/d273825e4482291d7714943214813c4bb3da99d5eb0951f67b31825924c8f23e.json.lzfse",
-      "documentSHA256" : "cca1d1db204e031faa228d146c1e7504d9ef4360f0333e8b22ca9df9bf794870",
+      "documentSHA256" : "384394342f832e504f409f634fa08eef8f4007e9823b64b7e826b8857747de3b",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 21"
@@ -4978,16 +4978,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 15.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "a43c08ec934e47393928551045a472637afaa54e05840882a7050499b357da4b",
-      "uncompressedByteCount" : 1551275
+      "sourceSHA256" : "4cd73dba8c7e11a7a4c4d229c7cf5bc0c1e0e64777e19fda38599f313bdae5b0",
+      "uncompressedByteCount" : 1550339
     },
     {
-      "blockCount" : 328,
-      "compressedByteCount" : 43590,
-      "compressedSHA256" : "f7e5e4f07b044d82cef1fdbe0c8de98911a6264e95a2fe822e24559cdbdea7c7",
+      "blockCount" : 327,
+      "compressedByteCount" : 43374,
+      "compressedSHA256" : "f0e94bee14620bcdaa003bca3eb94da4968323c0aa46d42d1a2ae30f94650017",
       "documentID" : "530036d2a0cf525d8def7e3f8f62a5ca13130ef1bc64cc279a37dd364ffd3f8a",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/530036d2a0cf525d8def7e3f8f62a5ca13130ef1bc64cc279a37dd364ffd3f8a.json.lzfse",
-      "documentSHA256" : "89e0a35d1eef0ce059095eca21b48ec452f0fcee7c96dbf7ae5f8d89ed65ab99",
+      "documentSHA256" : "69c00ef92af493fb44c8d6a31cabc4ed1672566625bd29bbe863666221b22e10",
       "eligibility" : {
         "reasons" : [
 
@@ -4997,16 +4997,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 2.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "f8eb789a247a8c84bfcb95324a8d7b77120daad7f6682bd50773d89dd12a29a5",
-      "uncompressedByteCount" : 282314
+      "sourceSHA256" : "0fedf0a73d0bce5e37352a8646bc4a5ca43dde1359646052e8c9baf0bfddbe8e",
+      "uncompressedByteCount" : 281373
     },
     {
-      "blockCount" : 244,
-      "compressedByteCount" : 36261,
-      "compressedSHA256" : "985256ec32180123a2c0f2144ad57f4f181ab6f91274c01cdae6cb650b7e65fd",
+      "blockCount" : 239,
+      "compressedByteCount" : 35713,
+      "compressedSHA256" : "e3e3fab93dfadafc0aa8072a521074e7904222af51cea025d3dea20df68ef6ed",
       "documentID" : "5b637e9d4a13a45a25e1588329b06218dd77e03edeff6056ad4cf80230386c38",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/5b637e9d4a13a45a25e1588329b06218dd77e03edeff6056ad4cf80230386c38.json.lzfse",
-      "documentSHA256" : "1ddc7fb6d2733f2d0c7555480cf6743089d10d87543f6c9518e60fdc43e99399",
+      "documentSHA256" : "aab807c61726ddbea87a2959bd9a157ba78f307ff18b38c5092245c7cf6f35a6",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -5016,16 +5016,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 3.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "219d1015e05530a5da54a8fe61c9c87f5ddd929d6af52b82316ede92e77c5f72",
-      "uncompressedByteCount" : 291283
+      "sourceSHA256" : "7cdd79c2bd2bfaa1ac0b2915f6e39651f65ad69cfebddc0a502c031bb607b68b",
+      "uncompressedByteCount" : 286206
     },
     {
-      "blockCount" : 401,
-      "compressedByteCount" : 74335,
-      "compressedSHA256" : "c04292813e2619ec92ea3c9dc28d03b6a6f10adaac7dfc45d560b2712cf357ef",
+      "blockCount" : 397,
+      "compressedByteCount" : 73640,
+      "compressedSHA256" : "0cacdb3798f531397b05b9e03cbee0e158937fcf4a3c4cde645038b9355b3028",
       "documentID" : "a8413cdc8ad46a36c8196e0e50bb4741a8bc53373ab45285b0037f4ddbc8f31c",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/a8413cdc8ad46a36c8196e0e50bb4741a8bc53373ab45285b0037f4ddbc8f31c.json.lzfse",
-      "documentSHA256" : "5e20970b4df77256e1a5306db909d8723f645abbb300722df382c5004a273770",
+      "documentSHA256" : "b021459e7fdee77690525a4dc71a6fbb20f300316004ccdeb25509026ded61ef",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 1"
@@ -5035,16 +5035,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 4.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "e24b3242e8e14af6fe95a8876bd57fe6500a3f8d04f0ecf85f183c7cc19d66cc",
-      "uncompressedByteCount" : 805942
+      "sourceSHA256" : "c4ee3d9a616cae9d41ece44a03759fcbb8fa87a1beee51cf0d0e2ae477f1d6ad",
+      "uncompressedByteCount" : 802397
     },
     {
-      "blockCount" : 85,
-      "compressedByteCount" : 12454,
-      "compressedSHA256" : "45e16b15d7d545d8422bd18fa4357d26624ac6b4220dc393d4a6b814bccce0c1",
+      "blockCount" : 84,
+      "compressedByteCount" : 12279,
+      "compressedSHA256" : "13b34032a7fc0cdddec29b74aaadf48335a3a3e5f4c01f58e748b2a2b27287aa",
       "documentID" : "2eef24fd0e261b3728e4e964e011f41badd1c8df42bb23203235cdd9a4848137",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/2eef24fd0e261b3728e4e964e011f41badd1c8df42bb23203235cdd9a4848137.json.lzfse",
-      "documentSHA256" : "d45ca10b93d66702e5050fc77c222de9cccfe013c9f621bf1058546956f444cd",
+      "documentSHA256" : "42060f94529fc5e91941e334be7b058004f63abc0e1355f2a4c4540980bf1279",
       "eligibility" : {
         "reasons" : [
 
@@ -5054,16 +5054,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 5.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "970775ced4ab2323588f288fb1929386b684f042d9ab35fe8972151dead4707d",
-      "uncompressedByteCount" : 80621
+      "sourceSHA256" : "5e55fa35bcafb8191023007ee73b59431819f179261efe29fca242b41208ea9a",
+      "uncompressedByteCount" : 79683
     },
     {
-      "blockCount" : 545,
-      "compressedByteCount" : 98402,
-      "compressedSHA256" : "c582ec7ea158857a5c1d4a6522ca35d16e1880ad286bcf6d7676ec9cdbb65c09",
+      "blockCount" : 537,
+      "compressedByteCount" : 97179,
+      "compressedSHA256" : "04439feaa14fbbf6ef9601b47551561b5a40923392ac587c1f35de1e5211cb20",
       "documentID" : "37db16a65b820e00a139a9bfafa71b38b80672006214b41a37ad2f260af3d2a8",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/37db16a65b820e00a139a9bfafa71b38b80672006214b41a37ad2f260af3d2a8.json.lzfse",
-      "documentSHA256" : "216d281f1187a8f9dbc795838f5726808eab57d327e9497f01218842fe0eaed5",
+      "documentSHA256" : "d1fd2683d44017e33653b31ff347ced92c234c19ebb4ce9fe8fd26833b9d2756",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 14"
@@ -5073,16 +5073,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 6.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "b2c38a2562f235b73c7b8bdb546bd602e6a482ebeced87f93aaac7c943f81ea7",
-      "uncompressedByteCount" : 986277
+      "sourceSHA256" : "17a7b6c13cacd09edd5d37b9618de2d596f62ab06b1bd37b5d7b247da0a0d77e",
+      "uncompressedByteCount" : 978749
     },
     {
-      "blockCount" : 465,
-      "compressedByteCount" : 84569,
-      "compressedSHA256" : "690c81bbc927eeaccc75f2923537bf49efb194a986f076b8ec976cebf7bcde98",
+      "blockCount" : 461,
+      "compressedByteCount" : 84058,
+      "compressedSHA256" : "227487f3b1ff88af58004eb130aac3484cc2115168fea7193d948564ce8bb5ef",
       "documentID" : "5841542d589b97a5e3438b9668f4b939a6ca684f06d3b0756a0dfaad1d752ea5",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/5841542d589b97a5e3438b9668f4b939a6ca684f06d3b0756a0dfaad1d752ea5.json.lzfse",
-      "documentSHA256" : "1f7c7c4000c2848c039bd8527fb0c790530054b62738a9937126c4b752eb6275",
+      "documentSHA256" : "0675ad6c7f598ec781502b03a8af1267ddeaac0c4e886231dbb3b3e55abfa65e",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 15"
@@ -5092,16 +5092,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 7.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "b8667ab777f7c9ec5584e75d4513026d649e9d5f9e8e64d6590b8cafb35b157b",
-      "uncompressedByteCount" : 1037604
+      "sourceSHA256" : "159cc1917c6140c1064043e978923276dcbdaa6e404078fd9c15249ccc140cdf",
+      "uncompressedByteCount" : 1033846
     },
     {
-      "blockCount" : 106,
-      "compressedByteCount" : 15403,
-      "compressedSHA256" : "43d91f332f621fffc7a5b8bc8cac035dfc0f59cc9eaa04b8627cc87f9d03e92a",
+      "blockCount" : 105,
+      "compressedByteCount" : 15220,
+      "compressedSHA256" : "d983310dd8df51ae97a8f36b0d207b17e8743dd51143d9a1687cf4303338b2f2",
       "documentID" : "6c328e8a3ba67ad7218cb8ffeed0295b810ae67ec99491db79f29a843cec18fc",
       "documentPath" : "2022-construction-codes/prepared/native-reader-v1/chapters/6c328e8a3ba67ad7218cb8ffeed0295b810ae67ec99491db79f29a843cec18fc.json.lzfse",
-      "documentSHA256" : "25e20764d74a666b42186b7bafd80cf6be6064a7bcd4540631c37d9927ab830a",
+      "documentSHA256" : "929c088d746a62f16debf4b6130b9642180be0ce6fa834833e4fbfa73222c969",
       "eligibility" : {
         "reasons" : [
           "isolatedHTMLTableCount: 2"
@@ -5111,8 +5111,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2022-construction-codes/code-sections/plumbing-code/chapters/Chapter 8.html",
       "rolloutTier" : "isolatedTableFallback",
-      "sourceSHA256" : "c59e54a1e8557fead7bc6bc99876738b6b892937a43a49ddd6d6e22fc5ae837b",
-      "uncompressedByteCount" : 140360
+      "sourceSHA256" : "4242a794edc2a21829ef8de121f668359b0661744b1b21ccf62855cf5ad36567",
+      "uncompressedByteCount" : 139422
     },
     {
       "blockCount" : 231,
@@ -5172,12 +5172,12 @@
       "uncompressedByteCount" : 67057
     },
     {
-      "blockCount" : 9,
-      "compressedByteCount" : 5790,
-      "compressedSHA256" : "3a160a693dd98764e258a6f507f548de1e539010494a496f5d550a8393bd839f",
+      "blockCount" : 10,
+      "compressedByteCount" : 6005,
+      "compressedSHA256" : "6d9defadd8651d9afd4e8adc130a60c922b08f6054e88c9f76b923e51c4e7e3a",
       "documentID" : "559e6061b28f6714e68f45f65a61c6f10b5dda59970b8bba9744fca0a1643ae2",
       "documentPath" : "2025-specialty-codes/prepared/native-reader-v1/chapters/559e6061b28f6714e68f45f65a61c6f10b5dda59970b8bba9744fca0a1643ae2.json.lzfse",
-      "documentSHA256" : "6f7ec77a7ef86c1c0a86f2c6a89303827a7941c0e4eef314a960428a5d6c45bd",
+      "documentSHA256" : "2ff40e0b43e0c977413e548d2454f2955b0ce6af49a994e5e5bb9b1e5572cc62",
       "eligibility" : {
         "reasons" : [
 
@@ -5187,8 +5187,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2025-specialty-codes/chapters/32000003.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "01884eafc6290e93e60027899f88247311b479bb40ee45ad34df12b8f7b04a11",
-      "uncompressedByteCount" : 23969
+      "sourceSHA256" : "7ca4316ac1884683fc1b5a753d870a946b1ac3a2b24b75a5317a6facbc2e73a8",
+      "uncompressedByteCount" : 24835
     },
     {
       "blockCount" : 24,
@@ -5286,12 +5286,12 @@
       "uncompressedByteCount" : 121715
     },
     {
-      "blockCount" : 9,
-      "compressedByteCount" : 6709,
-      "compressedSHA256" : "0fecdc8da503be8aae7f12193903631e65c661885a0ec1cfdd80ed98f3764c9a",
+      "blockCount" : 10,
+      "compressedByteCount" : 6924,
+      "compressedSHA256" : "396fd3c2e4d0451a354af6df3220e2936cd04b816dd8d0ef7a4b5a69c5668388",
       "documentID" : "aef72b3e8670349715ea155b71c0ee3d26e0556c58b2571dc998fdc939bbdbca",
       "documentPath" : "2025-specialty-codes/prepared/native-reader-v1/chapters/aef72b3e8670349715ea155b71c0ee3d26e0556c58b2571dc998fdc939bbdbca.json.lzfse",
-      "documentSHA256" : "7b3fe5561bebac34c15688aab9cf614593fc4ead7da8737edf14e0ad0c56723b",
+      "documentSHA256" : "7254db8d7f07c1cfb1d6e7b0ec22bc4a35af1820828c584c5d47d016e6e0b6b1",
       "eligibility" : {
         "reasons" : [
 
@@ -5301,16 +5301,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2025-specialty-codes/chapters/32000009.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "ecfb35c7fa039d54d55f97b22446665022a10965ce1269b49c12eb56f441ca83",
-      "uncompressedByteCount" : 28344
+      "sourceSHA256" : "e634187846c130bd759a252805b20a125a94e2450f885926f051c07b748cf47e",
+      "uncompressedByteCount" : 29210
     },
     {
-      "blockCount" : 27,
-      "compressedByteCount" : 205876,
-      "compressedSHA256" : "a9642d8c0884f7371b4ec361663fc1b37f0584b4da9cf34f429b28fef320bb4e",
+      "blockCount" : 29,
+      "compressedByteCount" : 206419,
+      "compressedSHA256" : "ae240a67e8efe3b0852ce75729990040c90659e6195dac19da80c8b0a5359443",
       "documentID" : "8b45857c808f35f18e72063ea7b1c189edbace1f0fe46dbe56c30faff44d2edd",
       "documentPath" : "2025-specialty-codes/prepared/native-reader-v1/chapters/8b45857c808f35f18e72063ea7b1c189edbace1f0fe46dbe56c30faff44d2edd.json.lzfse",
-      "documentSHA256" : "752a2a0c6373e8037a18c7171e1200f7e6d67bb76d740fb4c0045610bca141a2",
+      "documentSHA256" : "0bc1a07ef4dc4b17674c593814e271938a5a78a06f6cd41d97ed74698ba46fd9",
       "eligibility" : {
         "reasons" : [
 
@@ -5320,8 +5320,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2025-specialty-codes/chapters/32000010.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "b02a77d5d5359370292643777fa170bf1efd1c54326e03096434a0a2de1544df",
-      "uncompressedByteCount" : 1023606
+      "sourceSHA256" : "d9cd9add1a41d4ef1d9c59e29bb45bec09f9d5b8f138f444a642744899fa2ca7",
+      "uncompressedByteCount" : 1025575
     },
     {
       "blockCount" : 15,
@@ -5362,12 +5362,12 @@
       "uncompressedByteCount" : 44498
     },
     {
-      "blockCount" : 57,
-      "compressedByteCount" : 434265,
-      "compressedSHA256" : "d006592b597c3916babed4bc9de62f06f8c078e225ff5f20ad0c6054298340bb",
+      "blockCount" : 61,
+      "compressedByteCount" : 435041,
+      "compressedSHA256" : "fc0f135562991783077e5dcd38593369bc0750f65da1782c85dd2e4122571520",
       "documentID" : "97c69c75b0afcf7bc746043d9657123b3d20192f9608888b5619fe0b55068bfa",
       "documentPath" : "2025-specialty-codes/prepared/native-reader-v1/chapters/97c69c75b0afcf7bc746043d9657123b3d20192f9608888b5619fe0b55068bfa.json.lzfse",
-      "documentSHA256" : "834002a161e0938dfddd4234d517b61bffcadd76607a98fbc5f6b468c352b2a7",
+      "documentSHA256" : "274f1f55b29da846db07585fc202651086410d1be97a8b59e1a69e0c8b0d76c3",
       "eligibility" : {
         "reasons" : [
 
@@ -5377,8 +5377,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2025-specialty-codes/chapters/32000013.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "04b326010afbf452d5c7ff07f8a6930202292bd4388bc4eb721a9503cd615a74",
-      "uncompressedByteCount" : 2326133
+      "sourceSHA256" : "2aa448946c020c6e6be24c818247bcd771b0bbadc1bd307ca1d19a692458a7c5",
+      "uncompressedByteCount" : 2329887
     },
     {
       "blockCount" : 27,
@@ -5761,12 +5761,12 @@
       "uncompressedByteCount" : 30321
     },
     {
-      "blockCount" : 201,
-      "compressedByteCount" : 28854,
-      "compressedSHA256" : "4ad0a3951f14c28b50c0fc5057068372fdee0d7af4c291c87346a2384fea6433",
+      "blockCount" : 202,
+      "compressedByteCount" : 29027,
+      "compressedSHA256" : "fdd53d9389c8cccbcad1325c99b05cb91faa087a5839dfbdaab3ffadf6706b0b",
       "documentID" : "10e1bf41a9ce19752d017b69dec36658d97e8738b737aefefd504ce213b3b47d",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/10e1bf41a9ce19752d017b69dec36658d97e8738b737aefefd504ce213b3b47d.json.lzfse",
-      "documentSHA256" : "3352e5b081d125f41d2752e90ba01195de9566dfa510dee806d8b0f30233df38",
+      "documentSHA256" : "947e5555604d552afe940bac81d44721fd7c38bcc8a69e149e7f34b43d32c5fd",
       "eligibility" : {
         "reasons" : [
 
@@ -5776,8 +5776,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000012.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "4e66940092220dbdf2426f9e0165993c17f5bd14e8b5ec6a9c7ae5f8d33ee3bf",
-      "uncompressedByteCount" : 199841
+      "sourceSHA256" : "3ebe6005557787cfeffcfa40194318a7512fa3f59ba9bd88e282fd295350e86c",
+      "uncompressedByteCount" : 200958
     },
     {
       "blockCount" : 104,
@@ -5932,12 +5932,12 @@
       "uncompressedByteCount" : 81285
     },
     {
-      "blockCount" : 348,
-      "compressedByteCount" : 73521,
-      "compressedSHA256" : "4d9d4efda63441bef471a9f12b8d507709c8b31befbc58b3af1143bb62fdb7ba",
+      "blockCount" : 349,
+      "compressedByteCount" : 73836,
+      "compressedSHA256" : "3385e9edddc6c213c886336131799cb47efc4b8b09a76628ca38a658512a5972",
       "documentID" : "f22a9fea2f9693980816390280c2d87db32024b7136f0c143598880ccfe31090",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/f22a9fea2f9693980816390280c2d87db32024b7136f0c143598880ccfe31090.json.lzfse",
-      "documentSHA256" : "c53c0a4830d3e8d31df91f5248d68403eaaea77eb5b2035faf1453acf4a3e46e",
+      "documentSHA256" : "21d3174d13a27eefab93cb67cc70a28d7179e0a069267a3fa2380ecc35ece2f6",
       "eligibility" : {
         "reasons" : [
 
@@ -5947,16 +5947,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000021.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "3cc36664cfa01d538a8cdbd144185ac1778e94220c9ef069b2ada6db06cac5ab",
-      "uncompressedByteCount" : 537534
+      "sourceSHA256" : "f7755800e6c1f9d26a2c76646cb6981917bf02ef4d80fb0c30bb00d69c58290e",
+      "uncompressedByteCount" : 538693
     },
     {
-      "blockCount" : 273,
-      "compressedByteCount" : 55491,
-      "compressedSHA256" : "bfb7315c38d8098137c4e67aaa955dec1831872263ca2ce098db1726a9db4c38",
+      "blockCount" : 274,
+      "compressedByteCount" : 55944,
+      "compressedSHA256" : "00b4864586f17928af895264689664901552722e76b53f269571f03c147fc0c1",
       "documentID" : "b2187b83dfb8e6e39b8562dd2de26af33c56edc9914aefbde908f3b71cc67a26",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/b2187b83dfb8e6e39b8562dd2de26af33c56edc9914aefbde908f3b71cc67a26.json.lzfse",
-      "documentSHA256" : "a51b72d5d782cb51b6d1038cb96f78dd263e5a79f4ba2e1e031b49e777b10cea",
+      "documentSHA256" : "99839a1c960a43c13796c443c90cb31c68c50dcb0778c8dafb9163afa147e19d",
       "eligibility" : {
         "reasons" : [
 
@@ -5966,8 +5966,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000022.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "a64f32174db67f78a76a5307ef171d278f98c0b0f384c9e3b84f5edf00a4e106",
-      "uncompressedByteCount" : 403439
+      "sourceSHA256" : "117e7d89410617f105e0864742e811f8dbfcd416177e4e581da2b1e6d2958b5b",
+      "uncompressedByteCount" : 404596
     },
     {
       "blockCount" : 28,
@@ -6008,12 +6008,12 @@
       "uncompressedByteCount" : 6135
     },
     {
-      "blockCount" : 120,
-      "compressedByteCount" : 19530,
-      "compressedSHA256" : "fbdaba386cd03c059e985cd0340cf1b4dd50a581936bd3c6ba0115d3258f91c5",
+      "blockCount" : 122,
+      "compressedByteCount" : 19877,
+      "compressedSHA256" : "883da5049cd7d50842b6ed74f8d7b973b3a8bc43edc28ed20e15ceb3fcdf927c",
       "documentID" : "c38f4b638ace682116dffc9bfd4be10ca12a3fc9a92c0fdd4bb652a52a959c79",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/c38f4b638ace682116dffc9bfd4be10ca12a3fc9a92c0fdd4bb652a52a959c79.json.lzfse",
-      "documentSHA256" : "97057f75aff9f02daf602fadfc7ef7ca882dd9b7f522399ac8676d781c14397f",
+      "documentSHA256" : "9331388dbecdabf4ad5e6edf03a30da060025c5cf287b6a24e659693492fdf21",
       "eligibility" : {
         "reasons" : [
 
@@ -6023,8 +6023,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000025.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "b0ceef041e32d15422e67e661f27ff15add1bee484f02ba46039a1814c6c800b",
-      "uncompressedByteCount" : 139129
+      "sourceSHA256" : "7223b3f0141811990a5d8bc463686b1dc0c5223a0829f3760ca4ddfba85579cf",
+      "uncompressedByteCount" : 141446
     },
     {
       "blockCount" : 35,
@@ -6388,12 +6388,12 @@
       "uncompressedByteCount" : 26568
     },
     {
-      "blockCount" : 18,
-      "compressedByteCount" : 2800,
-      "compressedSHA256" : "db158d7b7a9b1b50c6862e4f75234197164e77543203209a5882d028afbeccd0",
+      "blockCount" : 19,
+      "compressedByteCount" : 3055,
+      "compressedSHA256" : "6dd9141e31a7a6bfdc8f5269a7422f0981a8692818c8b7c7d74533ac6b0d1031",
       "documentID" : "715bbd13cb306c2cbadcc62207b84c8869e7b1f3730068104c91bcd9c0385791",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/715bbd13cb306c2cbadcc62207b84c8869e7b1f3730068104c91bcd9c0385791.json.lzfse",
-      "documentSHA256" : "6a047376b270743cada2f7d48b3a57ab508e736bf7ea94990a5f18c67727b2c3",
+      "documentSHA256" : "8a33762d00c8dee0301911fe42cfed360e7608a5508dd6ae7a8614c4d4fe10b6",
       "eligibility" : {
         "reasons" : [
 
@@ -6403,8 +6403,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000045.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "71b2911888d15134f0017f1b4f854d4337dcc01c6e4d94ede358b9c485a4edb3",
-      "uncompressedByteCount" : 13820
+      "sourceSHA256" : "14d23b007091fe0de2f67ccd8f0999d6fa988011c41e11b29a4fb2088476076a",
+      "uncompressedByteCount" : 15107
     },
     {
       "blockCount" : 26,
@@ -7091,12 +7091,12 @@
       "uncompressedByteCount" : 486722
     },
     {
-      "blockCount" : 2249,
-      "compressedByteCount" : 258516,
-      "compressedSHA256" : "f0363f4e6a4d4e9dcbbf23bd35965b420636412e8c5071e083abb1988b937488",
+      "blockCount" : 2250,
+      "compressedByteCount" : 258793,
+      "compressedSHA256" : "bf323f79d9c8c1f4cef9af0d5000a8cd53af28ad17926288a86911b7dd545406",
       "documentID" : "3f0a7f363b93b39f97ff4613e2fc21f34c0fbf6a5dd91af5f17c8e0e5fd955e4",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/3f0a7f363b93b39f97ff4613e2fc21f34c0fbf6a5dd91af5f17c8e0e5fd955e4.json.lzfse",
-      "documentSHA256" : "5d582b0db42455d774db430472892e63ea3a27d030dd5c4978329141303ae2b8",
+      "documentSHA256" : "0fd8bfb6d2af724daa1a9e9da0972b22c8db56ff8159e6b24ca6fbc7f248310e",
       "eligibility" : {
         "reasons" : [
 
@@ -7106,16 +7106,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000082.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "8279efad48d8079e9d3459e1d685710b3bbf75998eeda0ecceff437644e306ea",
-      "uncompressedByteCount" : 1776138
+      "sourceSHA256" : "a17ed3b8c3ab53c6a39ccd4b3df3ac4efd644afc86cb542820f941c119ba71bf",
+      "uncompressedByteCount" : 1777150
     },
     {
-      "blockCount" : 742,
-      "compressedByteCount" : 97812,
-      "compressedSHA256" : "5362cab50f8b0b8a276c9bd1786f1fd0fd8a5eec27c0d8d0d0f6f0f1e59c8138",
+      "blockCount" : 743,
+      "compressedByteCount" : 98341,
+      "compressedSHA256" : "81d8bb86c9c2647d5fbc5d0d82c3df830b0e89b7b1185ed09af956d18df42f57",
       "documentID" : "30156a72c2cc591346d833fbfaaa7cc85afd067ef85a3a034809c34862c98b71",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/30156a72c2cc591346d833fbfaaa7cc85afd067ef85a3a034809c34862c98b71.json.lzfse",
-      "documentSHA256" : "f3fad992dc075191271087073a07e0a4eb7bcdad4f67d1971ffd611d6f9d9f8a",
+      "documentSHA256" : "2b5f3a4d730c1e3c7957e0e466e9d2b75b97fcde0632a1892a6810e846e27dca",
       "eligibility" : {
         "reasons" : [
 
@@ -7125,16 +7125,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000083.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "7cea96983124e5739524400bb7665df8a7f9f365ed6935e5a72cf835ccc23f7d",
-      "uncompressedByteCount" : 670521
+      "sourceSHA256" : "8c89c8eca2e73145eadac8925255908451779c51886a1da90b6ecce479cdf290",
+      "uncompressedByteCount" : 671578
     },
     {
-      "blockCount" : 1278,
-      "compressedByteCount" : 150010,
-      "compressedSHA256" : "bb71205a7741be3e53519f3eb27e1607e8a1761ece633386fa54f769ce445d81",
+      "blockCount" : 1281,
+      "compressedByteCount" : 151121,
+      "compressedSHA256" : "beb27bcadd7138496f16aaaedb0c3536d16e236a9ca1883b619389c2b234bcdc",
       "documentID" : "53ef68ac045a99c4559db3a7dc90d8cadb75f92e63b0dcf580199a34fb8cbdee",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/53ef68ac045a99c4559db3a7dc90d8cadb75f92e63b0dcf580199a34fb8cbdee.json.lzfse",
-      "documentSHA256" : "99fe7bbe69f1e2ebb4b43bf8f5b2179c3c55de2e7b9188d6f75a5e990fa419c7",
+      "documentSHA256" : "217bc86610a8315d4ca2f5b41d65743ca6e6d0775f433de6ba230a81c728184d",
       "eligibility" : {
         "reasons" : [
 
@@ -7144,8 +7144,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000084.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "f6b389e21ac626e792f8158321345573ae139c51594481ca467614ebb483221a",
-      "uncompressedByteCount" : 1046900
+      "sourceSHA256" : "db37eda35def0a31172cdfafa8f00e17832b493210ea4b81432dac8cefb0f5cb",
+      "uncompressedByteCount" : 1050821
     },
     {
       "blockCount" : 1229,
@@ -7205,12 +7205,12 @@
       "uncompressedByteCount" : 1379533
     },
     {
-      "blockCount" : 50625,
-      "compressedByteCount" : 3152364,
-      "compressedSHA256" : "31b466af7cd043a9dd00e00fe8cbbf15f4a0ff2e058e2e6056d6800b06edb385",
+      "blockCount" : 50626,
+      "compressedByteCount" : 3152006,
+      "compressedSHA256" : "a9327d18a59294b4a7e513654c7ea99c0cd17a998b1d5a1eb91d2764f0c2d156",
       "documentID" : "b32c3826855ea693195d7d0c62a4c0532ee0be56b279a1355254e444574d56f8",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/b32c3826855ea693195d7d0c62a4c0532ee0be56b279a1355254e444574d56f8.json.lzfse",
-      "documentSHA256" : "6ed3cf8c17ae704207a6f99f7868c0cb87cc4b3b9e1a872e028ab622fc4247cf",
+      "documentSHA256" : "2567da520db6208295f71a4f0b3192f261148dd87999b7ccdef44b0f27d3c00a",
       "eligibility" : {
         "reasons" : [
 
@@ -7220,8 +7220,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000088.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "2b64013a712f50d3fb37cc72f16966812f6129888a960569df18ea1049c4d355",
-      "uncompressedByteCount" : 9700682
+      "sourceSHA256" : "5a69fd771fb2c65793a690205926dd812071fffc8573c8a25acf26b4b545576a",
+      "uncompressedByteCount" : 9701823
     },
     {
       "blockCount" : 7558,
@@ -8270,11 +8270,11 @@
     },
     {
       "blockCount" : 34,
-      "compressedByteCount" : 34617,
-      "compressedSHA256" : "1930caf4adef59a220f358bf397cfd960dad0a2541ea426b2800d8ae14923e8a",
+      "compressedByteCount" : 34697,
+      "compressedSHA256" : "c2c6d11bee2e80a8dd3e43057d6c996aebf78eeb858e54ba944881b0ebbedc9f",
       "documentID" : "3df5beda2e880f9a3ecff242b6017d2855547f56febea77ec42995d0d321a077",
       "documentPath" : "2026-existing-building-code/prepared/native-reader-v1/chapters/3df5beda2e880f9a3ecff242b6017d2855547f56febea77ec42995d0d321a077.json.lzfse",
-      "documentSHA256" : "1b3749f86548696855f324d550be11e888afb0954af0ba722e48074a1f8be8d1",
+      "documentSHA256" : "78a81e5dad58ef9078e7064d7d595a0fd08f85b624a486aac548583239396220",
       "eligibility" : {
         "reasons" : [
 
@@ -8284,8 +8284,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-existing-building-code/chapters/3.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "276a79e369b70647246f99644c346819a9e9239ef4d0a00e131084327d6cecc5",
-      "uncompressedByteCount" : 191425
+      "sourceSHA256" : "f488d8aadd5202ae8498943f6006dd0d3f5abfd371d4f20fd2d209107067cbe2",
+      "uncompressedByteCount" : 191710
     },
     {
       "blockCount" : 6,
@@ -8402,12 +8402,12 @@
       "uncompressedByteCount" : 57105
     },
     {
-      "blockCount" : 10,
-      "compressedByteCount" : 4065,
-      "compressedSHA256" : "3ca263ca78e7613b9122a8780581f8e597649a804e3bb68b556f113554e7adb4",
+      "blockCount" : 11,
+      "compressedByteCount" : 4193,
+      "compressedSHA256" : "91471deb50d2b09014d296cf2d8a221d21b15570770a96a10ec4d934635dd014",
       "documentID" : "149b963e7ef14e1e958884dd2125b347c070d3d4249c834d516a95871612c9d3",
       "documentPath" : "2026-existing-building-code/prepared/native-reader-v1/chapters/149b963e7ef14e1e958884dd2125b347c070d3d4249c834d516a95871612c9d3.json.lzfse",
-      "documentSHA256" : "8b9e3a03c8405ecafd7e7b19b307c7954c7f7be3045a64cac8317f8d4fca9184",
+      "documentSHA256" : "6c001cfd2811792477c360cbcd3dafa412f5f94fe02027de7cf9f17209251936",
       "eligibility" : {
         "reasons" : [
 
@@ -8417,8 +8417,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-existing-building-code/chapters/A1.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "07290aef0d45e61173af514c95124fe1803c6c3bcb8561864eb6ad6eee8c3cb8",
-      "uncompressedByteCount" : 16415
+      "sourceSHA256" : "5be9b27199783165c70ad2ceb60ed610a050f0adcb0a064ad20339e140496696",
+      "uncompressedByteCount" : 17411
     },
     {
       "blockCount" : 6,
@@ -8440,12 +8440,12 @@
       "uncompressedByteCount" : 4267
     },
     {
-      "blockCount" : 6,
-      "compressedByteCount" : 2176,
-      "compressedSHA256" : "91284dd2f503abb7c74173b6860be4bf049c7572668f67d42414fe3f6691f3f6",
+      "blockCount" : 7,
+      "compressedByteCount" : 2309,
+      "compressedSHA256" : "3ef45984774545df2c690da19c4299f0fa4ce940f75315936bf48021d5f7e897",
       "documentID" : "6c919400b8aaa32155e88ab48ba066e49b974a1673e7de20e7cd5eadc9f9ba50",
       "documentPath" : "2026-existing-building-code/prepared/native-reader-v1/chapters/6c919400b8aaa32155e88ab48ba066e49b974a1673e7de20e7cd5eadc9f9ba50.json.lzfse",
-      "documentSHA256" : "ce721024a4fea5adcfeec675481c94f67a733fa4edf8a4655de9d814ae5cf051",
+      "documentSHA256" : "271577de8ea1bb5e7b47a72197b94090e7bb05cb4cb174798ce4798e514bccef",
       "eligibility" : {
         "reasons" : [
 
@@ -8455,16 +8455,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-existing-building-code/chapters/A3.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "7413c7b6e516aaf97677a10615198bfade92e0a0bdd030ee0b749813792d2a4b",
-      "uncompressedByteCount" : 7288
+      "sourceSHA256" : "89166785673ac07280b2f42a2f780a9ebc61934d5e1a253114ef37f1a984fa2c",
+      "uncompressedByteCount" : 8281
     },
     {
-      "blockCount" : 8,
-      "compressedByteCount" : 3206,
-      "compressedSHA256" : "a04089744d78bcb50bdec8a2efe54b411f89c9a7be3c0f1276efb8f11115637c",
+      "blockCount" : 9,
+      "compressedByteCount" : 3351,
+      "compressedSHA256" : "5f2e09905e008945e4349a4e55798111e3a8dc99f71b68c582fef3b6ee16d540",
       "documentID" : "6a1b7a067dc0767d70a250a8e873f7c148ed548411f3e7fe87e457b09c4d1f04",
       "documentPath" : "2026-existing-building-code/prepared/native-reader-v1/chapters/6a1b7a067dc0767d70a250a8e873f7c148ed548411f3e7fe87e457b09c4d1f04.json.lzfse",
-      "documentSHA256" : "10968d1245ec3ca6e5be98b898da74aab6d889cd59169d2674abd721a135556f",
+      "documentSHA256" : "8be477ec01bc4f7311f087f8671c3bc0902fa06467d6f72452ac7f525f9b96e4",
       "eligibility" : {
         "reasons" : [
 
@@ -8474,8 +8474,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-existing-building-code/chapters/A4.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "d735f8fb62d294f4476e24984b49a680fb446d644b51f18fcfa62115716ab54f",
-      "uncompressedByteCount" : 11645
+      "sourceSHA256" : "e793114a40743d67a30593e799f3ee7f6e6aed389398676d97445077070cbae3",
+      "uncompressedByteCount" : 12641
     },
     {
       "blockCount" : 14,
@@ -8669,11 +8669,11 @@
     },
     {
       "blockCount" : 10,
-      "compressedByteCount" : 11444,
-      "compressedSHA256" : "f1d3d57d40fc6c49343ec2850f930cb40e66046a2869e7012129e8763117628b",
+      "compressedByteCount" : 11468,
+      "compressedSHA256" : "1a01d88ca2a1edb8c6be336157b9e849fc3196b2fefaa379d88b5a700b50a5b1",
       "documentID" : "d52b78d22f67f5de870b284d7df6bcd22f46a6eb23ef90034fe67e3d20143be3",
       "documentPath" : "2026-existing-building-code/prepared/native-reader-v1/chapters/d52b78d22f67f5de870b284d7df6bcd22f46a6eb23ef90034fe67e3d20143be3.json.lzfse",
-      "documentSHA256" : "4d44d7bd2c03042b5b7233a9a2080d856a43a0df3674b7a448e2af8bc0c1fae9",
+      "documentSHA256" : "2c65f5760208aad08edb9222ee6412c5bdee1089198eb8176912392304f7284f",
       "eligibility" : {
         "reasons" : [
 
@@ -8683,8 +8683,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-existing-building-code/chapters/H.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "ea574c5ec87da777662b078eb45d7e295a98f3c3760d86838ec6a27b8790e2d0",
-      "uncompressedByteCount" : 50753
+      "sourceSHA256" : "35c0cd1b46d6373a068dafbd8dbc733df46363974c5382280966460744287349",
+      "uncompressedByteCount" : 50865
     },
     {
       "blockCount" : 12,

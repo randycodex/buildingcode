@@ -8,13 +8,19 @@ function compactText(value, maximumLength) {
 }
 
 function redactedErrorText(value, maximumLength = 500) {
-  return compactText(value, maximumLength)
+  // Redact before truncating. Cutting an address or token first can retain a
+  // partial credential that no longer matches its recognizable format.
+  return String(value || "").replace(/\s+/g, " ").trim()
+    .replace(/\b(?:https?|postgres(?:ql)?):\/\/[^\s]+/gi, "[url]")
+    .replace(/[?#][^\s]+/g, "[parameters]")
+    .replace(/\b(?:cs_(?:test|live)|sess|whsec|pi|seti|sk_(?:test|live))_[A-Za-z0-9_-]+/g, "[credential]")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email]")
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [redacted]")
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[token]")
     .replace(/\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9_-]+\b/g, "[provider-key]")
     .replace(/\bwhsec_[A-Za-z0-9_-]+\b/g, "[webhook-secret]")
-    .replace(/([?&](?:token|code|state|key|secret|session|authorization)=)[^&#\s]+/gi, "$1[redacted]");
+    .replace(/\b(?:access_token|refresh_token|client_secret|session_id|password|secret|token)=[^\s]+/gi, "[credential]")
+    .slice(0, maximumLength);
 }
 
 function safePath(value) {
@@ -121,10 +127,14 @@ export function sanitizedClientErrorReport(input, environment = process.env) {
   const kind = ["error", "unhandledrejection", "startup"].includes(input?.kind)
     ? input.kind
     : "error";
-  const name = redactedErrorText(input?.name, 80) || "Error";
-  const message = redactedErrorText(input?.message) || "Client error without a message";
-  const source = safePath(input?.source);
-  const route = safePath(input?.route);
+  // Older web clients can still submit raw exception payloads.
+  const name = ["TypeError", "RangeError", "ReferenceError", "SyntaxError", "AbortError", "NetworkError"].includes(input?.name)
+    ? input.name : "Error";
+  const message = name;
+  const sourcePath = safePath(input?.source);
+  const source = /^\/(?:web\/)?(?:app\.js|account-deletion)$/.test(sourcePath) ? sourcePath : null;
+  const routePath = safePath(input?.route);
+  const route = /^\/(?:web|account|research|open|open\/section\/\d+)?\/?$/.test(routePath) ? routePath : "/other";
   const fingerprint = createHash("sha256")
     .update([kind, name, message, source || "", route || ""].join("\u0000"))
     .digest("hex")

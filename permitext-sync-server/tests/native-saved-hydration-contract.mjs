@@ -14,7 +14,7 @@ methods=methods.slice(0,signpostStart)+methods.slice(signpostEnd);
 const dir=await mkdtemp(join(tmpdir(),'permitext-saved-hydration-'));
 await writeFile(join(dir,'Verify.swift'),`import Foundation
 struct ProjectPresentationSnapshot: Sendable {}
-struct Result: Sendable { let rowsByFolderID = [1:[9]]; let recordCountByFolderID = [1:1] }
+struct Result: Sendable { let recoveryEvidence: [Int: String] = [:]; let rowsByFolderID = [1:[9]]; let recordCountByFolderID = [1:1] }
 class Repository {}
 final class UserDataStore: Repository { let databaseURL = URL(fileURLWithPath:"/unused") }
 actor SnapshotBuilder { func build(databaseURL: URL, folders:[Int], availableVersions:[Int]) throws -> ProjectPresentationSnapshot { .init() } }
@@ -39,6 +39,7 @@ actor Builder {
  let projectPresentationBuilder=Builder()
  var projectBookmarksByFolderID:[Int:[Int]]=[1:[2]]
  var projectEvidenceRecordCountByFolderID:[Int:Int]=[1:1]
+ var recoveryEvidenceByFolderID: [Int: String] = [:]
  var isPullingUserContent=false
  var projectPresentationDeferredForPull=false
  var hasDeferredSavedPresentation=true

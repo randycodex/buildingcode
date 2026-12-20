@@ -2530,12 +2530,14 @@ private struct NotebookCardEditorView: View {
             } else {
                 currentCardID = cardID
                 hasLoaded = cardID == nil
-                if let cardID, let saved = try? cache.load(NotebookCard.self, accountID: accountID,
+                // When online, verify access and the current revision before showing a saved copy.
+                if !library.isNetworkAvailable, !forceNetwork, let cardID,
+                   let saved = try? cache.load(NotebookCard.self, accountID: accountID,
                     projectID: projectID, scope: "native-notebook-card:\(cardID)")?.value,
                    saved.id == cardID, saved.deletedAt == nil, saved.archivedAt == nil,
                    PermitextReleaseSurfaceVisibility.notebookCardIsVisible(saved.cardType) {
                     apply(saved)
-                    if !library.isNetworkAvailable && !forceNetwork { return }
+                    return
                 }
             }
         }
@@ -2615,7 +2617,8 @@ private struct NotebookCardEditorView: View {
                         projectID: projectID,
                         scope: "native-notebook-card:\(cardID)"
                       )?.value {
-                guard PermitextReleaseSurfaceVisibility.notebookCardIsVisible(cachedCard.cardType) else {
+                guard cachedCard.id == cardID, cachedCard.deletedAt == nil, cachedCard.archivedAt == nil,
+                      PermitextReleaseSurfaceVisibility.notebookCardIsVisible(cachedCard.cardType) else {
                     showUnavailableCoordinationCard()
                     return
                 }

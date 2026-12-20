@@ -26,15 +26,20 @@ try{
     const sources=(await offlineAPI('/code/libraries')).codeSources;
     const enabled=sources.filter(s=>s.canonicalEdition.includes('/2022-')||s.canonicalEdition.includes('/2014-'));
     const scoped=await offlineAPI('/code/search?'+new URLSearchParams({q:'concrete',version:'all',sourceScope:JSON.stringify({version:1,enabledSources:enabled})}));
+    const all=await offlineAPI('/code/search?q=concrete&version=all');
+    const expected=all.results.filter(r=>enabled.some(s=>s.canonicalEdition===r.codeVersion&&s.codePrefix===r.codePrefix));
+    const identities=results=>results.map(r=>r.codeVersion+'|'+r.codePrefix+'|'+r.sectionNumber+'|'+r.id).sort();
+    if(!expected.length || expected.length===all.results.length ||
+       JSON.stringify(identities(expected))!==JSON.stringify(identities(scoped.results)))throw Error('Scoped results differ from selected installed sources');
     const alloff=await offlineAPI('/code/search?'+new URLSearchParams({q:'concrete',sourceScope:JSON.stringify({version:1,enabledSources:[]})}));
-    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('permitext-offline',5);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('permitext-offline');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
     const representatives=await new Promise((resolve,reject)=>{const found=new Map();const r=db.transaction('sections').objectStore('sections').openCursor();r.onerror=()=>reject(r.error);r.onsuccess=()=>{const c=r.result;if(!c)return resolve([...found.values()]);const v=c.value;const source=sources.find(s=>s.canonicalEdition===v.codeVersion&&s.categoryID===v.codeSectionID&&s.codePrefix===v.codePrefix);if(source&&!found.has(JSON.stringify(source)))found.set(JSON.stringify(source),v);c.continue();};});db.close();
     const refs=[];for(const row of representatives){const meta=await offlineAPI('/code/sections/'+row.id+'?include=metadata&version='+encodeURIComponent(row.codeVersion));if(meta.section.codeSource.categoryID!==row.codeSectionID)throw Error('Wrong source');refs.push(row.id);}
     return{networkRejected,shellDOM:true,url:location.pathname,serviceWorkerControlled:!!navigator.serviceWorker.controller,sourceCount:sources.length,representativeMetadataCount:refs.length,scopedConcreteResults:scoped.results.length,alloff:alloff.results.length};
   })()`,awaitPromise:true,returnByValue:true});
   if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));if(r.result.value)return r.result.value;
  }throw Error('Offline workspace did not load');})(),new Promise((_,j)=>{timer=setTimeout(()=>j(Error('Full offline timeout')),60000);})]);
- assert.equal(result.networkRejected,true);assert.equal(result.shellDOM,true);assert.equal(result.serviceWorkerControlled,true);assert.equal(result.sourceCount,22);assert.equal(result.representativeMetadataCount,22);assert.equal(result.scopedConcreteResults,1232);assert.equal(result.alloff,0);
+ assert.equal(result.networkRejected,true);assert.equal(result.shellDOM,true);assert.equal(result.serviceWorkerControlled,true);assert.equal(result.sourceCount,22);assert.equal(result.representativeMetadataCount,22);assert(result.scopedConcreteResults>0);assert.equal(result.alloff,0);
  result.elapsedSeconds=(Date.now()-start)/1000;result.networkMode='CDP offline on page and running service worker targets; actual workspace navigation via installed service worker';
  await writeFile(join(profile,'result-full-network-offline.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
 }finally{clearTimeout(timer);for(const c of clients)c.ws.close();}
