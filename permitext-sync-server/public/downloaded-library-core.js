@@ -1,4 +1,4 @@
-import { historicalConstructionSyncCodeVersion } from "./sync-identity.js?v=20261021-identity-fast-path-v8";
+import { historicalConstructionSyncCodeVersion } from "./sync-identity.js?v=20261220-project-identity-v9";
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import {
   searchWords,

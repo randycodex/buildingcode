@@ -85,6 +85,40 @@ export function syncProjectIdentity(value, userID = null) {
   return null;
 }
 
+// SQLite row numbers are scoped to a single device. Keep legacy-only keys
+// separate from stable identities even when the two happen to be numeric.
+export function projectAliases(project) {
+  const ids = [project?.clientID, project?.id].map(nonEmpty).filter(Boolean);
+  if (!ids.length && nonEmpty(project?.localFolderID)) return [`legacy-project-${project.localFolderID}`];
+  return [...new Set(ids.flatMap(id => [id, syncProjectIdentity(id, project.userID)]))];
+}
+
+export function sameProject(left, right) {
+  if (!left || !right) return false;
+  if (left.clientID && right.clientID) {
+    return syncProjectIdentity(left.clientID, left.userID) === syncProjectIdentity(right.clientID, right.userID);
+  }
+  const ids = projectAliases(left);
+  return projectAliases(right).some(id => ids.includes(id));
+}
+
+export function passageProjectKey(link) {
+  const stable = syncProjectIdentity(link.folderClientID, link.userID) || syncProjectIdentity(link.projectID, link.userID);
+  if (stable) return stable;
+  const row = nonEmpty(link.localFolderID) || nonEmpty(link.folderID);
+  return row ? `legacy-project-${row}` : null;
+}
+
+export function passageInProject(link, project) {
+  const clientID = nonEmpty(link?.folderClientID) || nonEmpty(link?.projectID);
+  if (clientID) return projectAliases(project).includes(syncProjectIdentity(clientID, link.userID));
+  const row = nonEmpty(link?.localFolderID) || nonEmpty(link?.folderID);
+  if (!row) return false;
+  const ids = projectAliases(project);
+  return ids.includes(`legacy-project-${row}`) ||
+    Boolean(link.userID && link.codeVersion && ids.includes(`${link.userID}:project:${link.codeVersion}:${row}`));
+}
+
 export function syncMutationRecordID(mutation) {
   const [kind, record] = Object.entries(mutation || {})[0] || [];
   if (!kind || !record?.userID) return null;

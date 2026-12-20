@@ -298,7 +298,7 @@ import {
 import { codeMemoHTML, codeMemoStructuredJSON } from "./public/code-question-issue.js";
 import { inlineCodeReferencePhrases } from "./public/code-references.js";
 import { codeReferenceRequest, indexCodeReferences, resolveIndexedCodeReference } from "./public/code-reference-resolution.js";
-import { syncProjectIdentity } from "./public/sync-identity.js";
+import { syncProjectIdentity, projectAliases } from "./public/sync-identity.js";
 import { mergeProjectURLNames, projectURLSlug } from './public/project-urls.js';
 import { recordSurvivesBulkClear } from "./public/sync-state.js";
 import {
@@ -28673,7 +28673,7 @@ function filterMutationsByExcludedKinds(mutations, excludedKinds) {
   });
 }
 
-function expandPullMutationsWithDependencies(filteredMutations, allMutations) {
+export function expandPullMutationsWithDependencies(filteredMutations, allMutations) {
   const expandedByID = new Map();
   for (const mutation of filteredMutations) {
     const id = mutationRecordID(mutation);
@@ -28683,21 +28683,28 @@ function expandPullMutationsWithDependencies(filteredMutations, allMutations) {
   }
 
   const parents = new Map();
-  const key = (record, kind, id) => JSON.stringify([record.userID, record.codeVersion, kind, id]);
-  for (const [index, mutation] of allMutations.entries()) {
+  // Projects are account-wide. Only a legacy local key needs an edition scope.
+  const key = (record, id) => JSON.stringify([record.userID,
+    id?.startsWith("legacy-project-") ? record.codeVersion : null, id]);
+  for (const mutation of allMutations) {
     const project = mutation.project;
     if (!project) continue;
-    const aliases = [key(project, "client", project.id), key(project, "client", project.clientID),
-      key(project, "local", project.localFolderID)];
-    for (const alias of aliases) {
-      if (!parents.has(alias)) parents.set(alias, index);
+    for (const alias of projectAliases(project)) {
+      const id = key(project, alias);
+      const previous = parents.get(id);
+      // An ambiguous alias must never pick whichever record arrived first.
+      if (previous === null || (previous && mutationRecordID(previous) !== mutationRecordID(mutation))) {
+        parents.set(id, null);
+      } else {
+        parents.set(id, mutation);
+      }
     }
   }
   for (const {projectSection: record} of filteredMutations) {
     if (!record) continue;
-    const client = record.folderClientID ? parents.get(key(record, "client", record.folderClientID)) : undefined;
-    const local = record.localFolderID != null ? parents.get(key(record, "local", record.localFolderID)) : undefined;
-    const parentProject = allMutations[Math.min(client ?? Infinity, local ?? Infinity)];
+    const identity = syncProjectIdentity(record.folderClientID, record.userID) ||
+      (record.localFolderID == null ? null : `legacy-project-${record.localFolderID}`);
+    const parentProject = parents.get(key(record, identity));
     const parentID = parentProject ? mutationRecordID(parentProject) : null;
     if (parentProject && parentID && !expandedByID.has(parentID)) {
       expandedByID.set(parentID, parentProject);
