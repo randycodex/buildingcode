@@ -116,9 +116,9 @@
       "chapterNumber": "ASHRAE",
       "codeSectionID": 1,
       "codePrefix": "ECC",
-      "sectionCount": 19,
-      "preparedSectionCount": 19,
-      "blockCount": 19
+      "sectionCount": 32,
+      "preparedSectionCount": 32,
+      "blockCount": 32
     },
     {
       "chapterID": 32000014,

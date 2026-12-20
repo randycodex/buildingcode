@@ -800,16 +800,46 @@
       32000013,
       [
         [
+          "specialty-32000013-group-314",
+          "2025 NYC ASHRAE 90.1 — 1",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000362,
+              "ASHRAE-1",
+              "Purpose",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-315",
+          "2025 NYC ASHRAE 90.1 — 2",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000363,
+              "ASHRAE-2",
+              "Scope",
+              "section"
+            ]
+          ]
+        ],
+        [
           "specialty-32000013-group-001",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-A",
+          "2025 NYC ASHRAE 90.1 — 3",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000049,
-              "ASHRAE-APPENDIX-A",
-              "are not considered nor separately defined as point thermal bridges.",
+              "ASHRAE-3",
+              "Definitions, abbreviations, and acronyms",
               "section"
             ]
           ]
@@ -824,7 +854,7 @@
             [
               33000050,
               "ASHRAE-4",
-              "Administration And Enforcement",
+              "Administration and enforcement",
               "section"
             ]
           ]
@@ -839,7 +869,7 @@
             [
               33000051,
               "ASHRAE-5",
-              "Building Envelope",
+              "Building envelope",
               "section"
             ]
           ]
@@ -854,67 +884,82 @@
             [
               33000052,
               "ASHRAE-6",
-              "Heating, Ventilating, And Air Conditioning",
+              "Heating, ventilating, and air conditioning",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-005",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-L",
+          "2025 NYC ASHRAE 90.1 — 6.7",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000053,
-              "ASHRAE-APPENDIX-L",
-              "by replacing Table 6.6.2.2 MPF values with those in Informative Table L5-4.",
+              "ASHRAE-6.7",
+              "Submittals and equipment requirements",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-006",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-N",
+          "2025 NYC ASHRAE 90.1 — 6.8.1-5",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000054,
-              "ASHRAE-APPENDIX-N",
-              "g",
+              "ASHRAE-6.8.1-5",
+              "Equipment tables from Table 6.8.1-5",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-316",
+          "2025 NYC ASHRAE 90.1 — 7",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000364,
+              "ASHRAE-7",
+              "Service water heating",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-007",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-E",
+          "2025 NYC ASHRAE 90.1 — 7.4-1",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000055,
-              "ASHRAE-APPENDIX-E",
-              "Appendix",
+              "ASHRAE-7.4-1",
+              "Table 7.4-1",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-008",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-P",
+          "2025 NYC ASHRAE 90.1 — 7.4-1-CONT",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000056,
-              "ASHRAE-APPENDIX-P",
-              "Appendix",
+              "ASHRAE-7.4-1-CONT",
+              "Table 7.4-1 continued and remaining Section 7 provisions",
               "section"
             ]
           ]
@@ -959,7 +1004,7 @@
             [
               33000059,
               "ASHRAE-10",
-              "Other Equipment",
+              "Other equipment",
               "section"
             ]
           ]
@@ -974,22 +1019,22 @@
             [
               33000060,
               "ASHRAE-11",
-              "Additional Efficiency Requirements",
+              "Additional efficiency requirements",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-013",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-F",
+          "2025 NYC ASHRAE 90.1 — 11.5.2.2.3",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000061,
-              "ASHRAE-APPENDIX-F",
-              ". For water-cooled chiller plants, heat rejection efficiency shall also exceed the minimum efficiency listed in",
+              "ASHRAE-11.5.2.2.3",
+              "Cooling performance and remaining Section 11 provisions",
               "section"
             ]
           ]
@@ -1004,7 +1049,7 @@
             [
               33000062,
               "ASHRAE-12",
-              "Energy Cost Budget Method",
+              "Energy cost budget method",
               "section"
             ]
           ]
@@ -1019,67 +1064,217 @@
             [
               33000063,
               "ASHRAE-13",
-              "Normative References",
+              "Normative references",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-317",
+          "2025 NYC ASHRAE 90.1 — Appendix A",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000365,
+              "ASHRAE-APPENDIX-A",
+              "Rated R-value and assembly determinations",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-318",
+          "2025 NYC ASHRAE 90.1 — Appendix B",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000366,
+              "ASHRAE-APPENDIX-B",
+              "Retained for future use",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-319",
+          "2025 NYC ASHRAE 90.1 — Appendix C",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000367,
+              "ASHRAE-APPENDIX-C",
+              "Building envelope trade-off methodology",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-320",
+          "2025 NYC ASHRAE 90.1 — Appendix D",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000368,
+              "ASHRAE-APPENDIX-D",
+              "Retained for future use",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-321",
+          "2025 NYC ASHRAE 90.1 — Appendix E",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000369,
+              "ASHRAE-APPENDIX-E",
+              "Informative references",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-016",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-U",
+          "2025 NYC ASHRAE 90.1 — Appendix F",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000064,
-              "ASHRAE-APPENDIX-U",
-              ". DOE also specifies, in 10 CFR 430.32, design requirements for ceiling fans, and for ceiling",
+              "ASHRAE-APPENDIX-F",
+              "Federal minimum efficiency information",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-322",
+          "2025 NYC ASHRAE 90.1 — Appendix G",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000370,
+              "ASHRAE-APPENDIX-G",
+              "Performance rating method",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-323",
+          "2025 NYC ASHRAE 90.1 — Appendix H",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000371,
+              "ASHRAE-APPENDIX-H",
+              "Verification and testing guidance",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-017",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-G",
+          "2025 NYC ASHRAE 90.1 — Appendix I",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000065,
-              "ASHRAE-APPENDIX-G",
-              "PERFORMANCE RATING METHOD",
+              "ASHRAE-APPENDIX-I",
+              "Other metrics with Appendix G",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-324",
+          "2025 NYC ASHRAE 90.1 — Appendix J",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000372,
+              "ASHRAE-APPENDIX-J",
+              "Performance curves",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-325",
+          "2025 NYC ASHRAE 90.1 — Appendix K",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000373,
+              "ASHRAE-APPENDIX-K",
+              "Thermal bridge figures",
+              "section"
+            ]
+          ]
+        ],
+        [
+          "specialty-32000013-group-326",
+          "2025 NYC ASHRAE 90.1 — Appendix L",
+          "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
+          null,
+          null,
+          [
+            [
+              33000374,
+              "ASHRAE-APPENDIX-L",
+              "Mechanical system performance rating method",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-018",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-K",
+          "2025 NYC ASHRAE 90.1 — Appendix M",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000066,
-              "ASHRAE-APPENDIX-K",
-              "new metric—total system performance ratio (TSPR)—to ensure that equivalent energy savings are maintained",
+              "ASHRAE-APPENDIX-M",
+              "Addenda descriptions",
               "section"
             ]
           ]
         ],
         [
           "specialty-32000013-group-019",
-          "2025 NYC ASHRAE 90.1 — APPENDIX-J",
+          "2025 NYC ASHRAE 90.1 — Annex 1",
           "2025 NYC ASHRAE 90.1 — MODIFIED ENERGY STANDARD",
           null,
           null,
           [
             [
               33000067,
-              "ASHRAE-APPENDIX-J",
-              "Appendix",
+              "ASHRAE-ANNEX-1",
+              "ASHRAE Standard 169 extracts",
               "section"
             ]
           ]

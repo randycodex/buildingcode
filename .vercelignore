@@ -17,3 +17,10 @@ permitext-sync-server/data/
 permitext-sync-server/tests/
 permitext-sync-server/evals/results/
 permitext-sync-server/.vercel/
+
+permitext-sync-server/generated/search-catalogs/
+permitext-sync-server/public/downloaded-library/
+permitext-sync-server/prepared/research-passages/
+permitext-sync-server/evals/fixtures/
+permitext-sync-server/evals/baselines/
+permitext-sync-server/evals/comparisons/

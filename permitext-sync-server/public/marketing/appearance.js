@@ -6,7 +6,7 @@ const appearance = (() => {
     document.documentElement.dataset.mode = system.matches ? "light" : "dark";
     for (const img of document.images) {
       if (
-        img.matches(".taskshots img[aria-hidden=true]") &&
+        img.matches(".taskshots img[aria-hidden=true], .shot-window[hidden] img, [role=tabpanel][inert] .walk-shot img") &&
         !img.hasAttribute("src")
       )
         continue;

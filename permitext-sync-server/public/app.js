@@ -24,7 +24,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261219-commercial-v2840";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261220-reader-v2845";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -33,7 +33,7 @@ import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-ed
 import {observeSyncPolicy, syncInterval, bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=2";
 import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComparison } from "./report-note-review.js?v=3";
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
-import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=22';
+import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=23';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=11";
 import { formatSavedNotebookAnswers, notebookAnswerTextBlocks } from "./notebook-answer-format.js?v=1";
@@ -45,11 +45,11 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261219-commercial-v2840";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261220-reader-v2845";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
-import { createReaderBlockWindow } from "./reader-block-window.js?v=11";
+import { createReaderBlockWindow } from "./reader-block-window.js?v=12";
 import { createReaderSectionVisibility } from "./reader-section-visibility.js?v=4";
 import { renderReaderBlockBatches } from "./reader-render-batches.js?v=20261012-reader-batches-v1";
 import { withoutPersistentSearchQueries, writeSearchQuerySession, restoreSearchQuerySession, startSearchQuerySession } from "./search-query-session.js?v=20261012-search-session-v2";
@@ -83,7 +83,7 @@ import { searchWords, searchWordPattern } from "./search-words.js?v=20261025-wor
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { buildReaderChapterContents, readerContentsLabel, readerContentsChapterKey, readerContentsNodeCanExpand } from "./reader-navigation-tree.js?v=20261112-label-case-v3";
 import { createReaderChapterExtent } from "./reader-chapter-extent.js?v=20261118-reader-chapter-start-v5";
-import { setReaderDefinitionContext, decorateReaderDefinitions } from './reader-definitions.js?v=20261208-definitions-v88';
+import { setReaderDefinitionContext, decorateReaderDefinitions } from './reader-definitions.js?v=20261220-definitions-v89';
 import { sharedGroup, mergeGroupCatalogs, applySharedGroups } from "./group-catalog.js?v=20260914-v1";
 import { isWorkspaceLayoutOnlyMutation, onlyWorkspaceLayoutsChanged, withoutWorkspaceLayoutSync, retireWorkspaceLayoutSyncEntries } from "./workspace-layout-sync.js?v=5";
 import { mergeWorkspaceCatalogs } from "./workspace-catalog.js?v=20260914-v1";
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261219-commercial-v2840";
+} from "./settings-copy.js?v=20261220-reader-v2845";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261219-commercial-v2840";
+} from "./offline-storage.js?v=20261220-reader-v2845";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8409,7 +8409,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261219-commercial-v2840");
+  return import("/web/account-verification-assets/account-verification.js?v=20261220-reader-v2845");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -18355,6 +18355,10 @@ function organizedSpecialtyProvisionBlocks(section, sourceBlocks) {
   const source = sourceBlocks[0];
   if (source.kind !== "html" || !String(source.plainText || "").trim()) return sourceBlocks;
 
+  // Rebuilding these paragraphs from plain text drops the official page links.
+  if (codePrefix === "ECC" && /^ASHRAE-/.test(section.sectionNumber) &&
+      source.html?.includes("/2025nyc_ashrae.pdf#page=")) return sourceBlocks;
+
   const sectionRoot = normalizedSpecialtySectionRoot(section.sectionNumber);
   if (!sectionRoot || sectionRoot.includes("APPENDIX")) return sourceBlocks;
   const lines = String(source.plainText).split(/\r?\n/);
@@ -18462,12 +18466,32 @@ function codeBlockHasVisibleContent(block) {
 // uncached projection contract below. No private workspace data enters this LRU.
 const readerSplitHTMLCache = new Map();
 let readerSplitHTMLCharacters = 0;
+// Apply NYC DOB 2014 corrections only when projecting the public Reader.
+// Keep source blocks, research evidence and saved report snapshots immutable.
+function readerDOB2014Block(block) {
+  if (!block.html?.includes('data-table-id="nyc-2014-table-bc-')) return block;
+  const html = block.html.replace(/<table data-table-id="nyc-2014-table-bc-(7-715-5|10-1028-6-2|7-721-2-3-3)">[\s\S]*?<\/table>/g, (table, id) => {
+    if (id === "7-715-5") return table.replace("<td>Fire partitions</td><td></td>", "<td>Fire partitions</td><td>1</td>");
+    if (id === "10-1028-6-2") return table.replace("<td>Equal to or greater than</td>", "<td>Equal to or greater than 25,000</td>");
+    const fraction = "<sup>3</sup>/<sub>4</sub>";
+    return table.replaceAll("5<br>7 ≥ 10", "5<br>7<br>≥ 10")
+      .replaceAll(fraction + fraction, fraction + "<br>" + fraction)
+      .replace("—<br>1" + fraction + "1", "—<br>1" + fraction + "<br>1")
+      .replace("—<br>3 1" + fraction, "—<br>3<br>1" + fraction);
+  });
+  if (html === block.html) return block;
+  const plainText = block.plainText?.replace("Fire partitions\n3 / 4", "Fire partitions\n1\n3 / 4")
+    .replace("Equal to or greater than\n0.060", "Equal to or greater than 25,000\n0.060");
+  return {...block, html, plainText};
+}
+
 function readerAnnotatedBlocksForSection(section) {
   const source = section.blocks?.length === 1 ? section.blocks[0] : null;
   const projectBlocks = () => annotatedBlocksForSection({
     ...section,
     blocks: section.blocks?.map(block => {
       if (!block.html) return block;
+      block = readerDOB2014Block(block);
       const html = rewritePublishedLocalLawLinks(block.html);
       return html === block.html ? block : {...block, html};
     })
@@ -41470,11 +41494,11 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
     offlineUse.closest("label").hidden = !pro || library.librarySchemaVersion !== 4;
     offlineUse.checked = usesDownloadedLibrary();
     if (!pro) {
-      offlineCopy.textContent = "Download the complete searchable code library for use without an internet connection.";
+      offlineCopy.textContent = "Download the code library for offline reading and search. NYC ASHRAE 90.1 includes citations offline. Connect to read the full text.";
       offlineStatus.textContent = "Available with Pro.";
       return;
     }
-    offlineCopy.textContent = "Optional: keep the complete searchable enacted-code library on this device for faster readers and search, and access without internet. Allow about 400 MB; an update temporarily needs room for a second copy. Projects and Notes continue to sync normally.";
+    offlineCopy.textContent = "Download the code library for offline reading and search. NYC ASHRAE 90.1 includes citations offline. Connect to read the full text. Allow about 400 MB. An update temporarily needs room for a second copy. Projects and Notes continue to sync normally.";
     if (!library.supported || library.downloadSupported === false) {
       offlineStatus.textContent = library.available ? "Your existing offline package remains available. This browser cannot install the new library." : "This browser does not provide the storage required for downloaded codes.";
       offlineDownload.textContent = "Download unavailable"; offlineDownload.disabled = true; return;

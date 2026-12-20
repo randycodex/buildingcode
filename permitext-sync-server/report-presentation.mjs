@@ -1,4 +1,5 @@
 // Render only from the immutable manifest. No live source lookup or snapshot rewrite.
+import { ashraeCitation } from './public/ashrae-citation.js';
 import {createHash} from 'node:crypto';
 const text = (value) => String(value || '').trim();
 
@@ -132,6 +133,9 @@ export function reportItemPreview(item) {
     if (value.trim()) parts.push({kind:'text',label,text:item.kind === 'researchAnswer' ? reportResearchDisplayText(value) : item.kind === 'evidence' ? reportEvidenceDisplayText(value.trim()) : value.trim()});
   };
   if (item.kind === 'evidence') {
+    const citation = ashraeCitation(item);
+    if (citation) return [{kind:'text', label:'', text:citation.text,
+      citationRuns:[{text:citation.label+'\n'}, {text:citation.url, href:citation.url}]}];
     let remaining = item.passageText || '';
     const visuals = [...(item.tables || []).map(table=>({...table,kind:'table'})),...(item.figures || []).map(figure=>({...figure,kind:'image'}))]
       .sort((a,b)=>remaining.indexOf(a.text)-remaining.indexOf(b.text));
