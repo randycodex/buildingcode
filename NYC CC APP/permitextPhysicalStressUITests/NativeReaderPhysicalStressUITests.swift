@@ -298,6 +298,25 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testPullFromProjectCardShowsOnlyTemporaryFailure() throws {
+#if DEBUG
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
+                               "--permitext-disable-clerk", "--simulate-project-refresh-failure"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "saved-folder-")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let message = element(in: app, identifier: "projects-sync-failure")
+        XCTAssertFalse(message.exists)
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 300)))
+        XCTAssertTrue(message.waitForExistence(timeout: 3))
+        XCTAssertTrue(message.waitForNonExistence(timeout: 7))
+        XCTAssertTrue(card.isHittable)
+#endif
+    }
+
     func testProjectCardsReorderWithPressAndDrag() throws {
 #if !DEBUG
         throw XCTSkip("Project navigation uses the isolated Debug fixture.")

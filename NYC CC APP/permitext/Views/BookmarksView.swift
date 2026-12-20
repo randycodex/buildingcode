@@ -79,6 +79,10 @@ struct BookmarksView: View {
     @State private var projectCardTapBlockedUntil: ContinuousClock.Instant?
     @State private var selectedProjectCardID: Int64?
     @GestureState private var isDraggingProjectCard = false
+    @State private var syncFailure: UUID?
+    @State private var projectsAtTop = true
+    @State private var projectRefreshStarted: ContinuousClock.Instant?
+    @State private var refreshingProjects = false
     private static let projectGridSpace = "project-card-grid"
 
     private static let filterCodeSectionIDsDefaultsKey = "BookmarksView.sourceFilters.v2"
@@ -250,13 +254,33 @@ struct BookmarksView: View {
         }
     }
 
+    @MainActor
+    private func refreshProjects(fromCard: Bool = false) async {
+        guard onOpenProject != nil, library.signedInAccount != nil, !refreshingProjects else { return }
+        // The card and native scroll view can both recognize one pull.
+        let now = ContinuousClock.now
+        if let start = projectRefreshStarted, now - start < .seconds(1) { return }
+        projectRefreshStarted = now
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--simulate-project-refresh-failure") {
+            syncFailure = UUID()
+            return
+        }
+        #endif
+        guard library.isNetworkAvailable else {
+            syncFailure = UUID()
+            return
+        }
+        syncFailure = nil
+        refreshingProjects = fromCard
+        defer { refreshingProjects = false }
+        await library.pullRemoteUserContentIfPossible(fullSnapshot: true)
+    }
+
     private var savedContent: some View {
         ScrollView {
             VStack(spacing: 16) {
                 if onOpenProject != nil {
-                    if library.signedInAccount != nil {
-                        projectSyncStatus
-                    }
                     workspaceNotices
                 }
                 savedScreenContent
@@ -265,14 +289,42 @@ struct BookmarksView: View {
                 .padding(.horizontal, contentHorizontalInset)
                 .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle)
                 .padding(.bottom, tabBarClearance)
+                .onGeometryChange(for: Bool.self) { proxy in
+                    proxy.frame(in: .scrollView).minY >= -1
+                } action: { projectsAtTop = $0 }
         }
         .scrollBounceBehavior(onOpenProject == nil ? .automatic : .always, axes: .vertical)
-        .refreshable {
-            guard onOpenProject != nil, library.signedInAccount != nil,
-                  library.isNetworkAvailable else { return }
-            await library.pullRemoteUserContentIfPossible(fullSnapshot: true)
+        .refreshable { await refreshProjects() }
+        .overlay(alignment: .top) {
+            if refreshingProjects {
+                ProgressView().padding(10).background(.regularMaterial, in: Circle())
+                    .allowsHitTesting(false)
+            }
         }
         .accessibilityIdentifier("projects-root")
+        .onChange(of: library.userContentSyncCheckpoint) { _, checkpoint in
+            guard onOpenProject != nil, let checkpoint else { return }
+            if let error = checkpoint.lastErrorMessage {
+                if error.lowercased() != "cancelled" { syncFailure = UUID() }
+            } else {
+                syncFailure = nil
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let failure = syncFailure {
+                Text("Couldn’t sync. Pull down to retry.")
+                    .font(.footnote)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.bottom, tabBarClearance)
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier("projects-sync-failure")
+                    .task(id: failure) {
+                        do { try await Task.sleep(for: .seconds(4)) } catch { return }
+                        if syncFailure == failure { syncFailure = nil }
+                    }
+            }
+        }
         .codePinnedTopBar {
             pinnedSavedHeader
                 .padding(.horizontal, contentHorizontalInset)
@@ -312,9 +364,10 @@ struct BookmarksView: View {
             // tabs.
             rebuildBookmarkCaches()
         }
-        .onDisappear { projectCardDrag = nil }
+        .onDisappear { projectCardDrag = nil; syncFailure = nil }
         .onChange(of: library.privateSessionID) { _, _ in
             showPlanRecovery = false
+            syncFailure = nil
             projectCardDrag = nil
             projectCardTapBlockedUntil = nil
             selectedProjectCardID = nil
@@ -400,35 +453,6 @@ struct BookmarksView: View {
             SettingsView(initialSection: openingPlan ? .plan : .account)
                 .environmentObject(library)
         }
-    }
-
-    private var projectSyncStatus: some View {
-        let checkpoint = library.userContentSyncCheckpoint
-        return HStack(spacing: 4) {
-            if !library.isNetworkAvailable {
-                Text("Offline ·")
-            } else if checkpoint?.lastErrorMessage != nil {
-                Text("Sync failed ·")
-            } else if library.pendingUserContentSyncCount > 0 {
-                Text("Changes pending ·")
-            }
-            if let date = checkpoint?.lastSuccessfulPullAt {
-                TimelineView(.periodic(from: date, by: 60)) { tick in
-                    if tick.date.timeIntervalSince(date) < 60 {
-                        Text("Last synced just now")
-                    } else {
-                        Text("Last synced \(date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))")
-                    }
-                }
-            } else {
-                Text("Not yet synced")
-            }
-        }
-        .font(.caption2)
-        .foregroundStyle(.secondary)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("projects-sync-status")
-        .accessibilityHint("Pull down to refresh projects.")
     }
 
     @ViewBuilder
@@ -753,6 +777,15 @@ private var filteredSavedEmptyState: some View {
                         }
                         .onDisappear { projectCardFrames.removeValue(forKey: folder.id) }
                         .simultaneousGesture(projectCardReorderGesture(folder, folders: folders))
+                        .simultaneousGesture(DragGesture(minimumDistance: 16, coordinateSpace: .global)
+                            .onEnded { value in
+                                guard onOpenProject != nil, projectsAtTop, projectCardDrag == nil,
+                                      projectCardTapBlockedUntil.map({ ContinuousClock.now >= $0 }) ?? true,
+                                      value.translation.height > 85,
+                                      value.translation.height > abs(value.translation.width) * 1.5 else { return }
+                                projectCardTapBlockedUntil = .now + .milliseconds(300)
+                                Task { await refreshProjects(fromCard: true) }
+                            })
                         .accessibilityHint("Open Project. Touch and hold, then drag to reorder.")
                         .accessibilityAction(named: "Move earlier") { moveProject(folder, offset: -1) }
                         .accessibilityAction(named: "Move later") { moveProject(folder, offset: 1) }
