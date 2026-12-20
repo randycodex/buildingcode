@@ -80,8 +80,12 @@ struct BookmarksView: View {
     @State private var selectedProjectCardID: Int64?
     @GestureState private var isDraggingProjectCard = false
     @State private var syncFailure: UUID?
-    @State private var projectsAtTop = true
-    @State private var projectRefreshStarted: ContinuousClock.Instant?
+    @State private var projectScrollY: CGFloat = 0
+    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.34, bounce: 0.1)))
+    private var pullDistance: CGFloat = 0
+    #if DEBUG
+    @State private var observedPullMotion = false
+    #endif
     @State private var showingPullSpinner = false
     private static let projectGridSpace = "project-card-grid"
 
@@ -254,14 +258,22 @@ struct BookmarksView: View {
         }
     }
 
+    private static let refreshThreshold: CGFloat = 86
+
+    private var pullAnimation: Animation? {
+        reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.1)
+    }
+
+    private var pullHeight: CGFloat {
+        if showingPullSpinner { return 54 }
+        // Rubber-band resistance increases as the user pulls farther.
+        return 140 * pullDistance / (140 + pullDistance)
+    }
+
     @MainActor
-    private func refreshProjects(fromDrag: Bool = false) async {
-        guard onOpenProject != nil, library.signedInAccount != nil, !showingPullSpinner,
-              !isDraggingProjectCard, projectCardDrag == nil else { return }
-        // The fallback gesture and native scroll view can both recognize one pull.
-        let now = ContinuousClock.now
-        if let start = projectRefreshStarted, now - start < .seconds(1) { return }
-        projectRefreshStarted = now
+    private func refreshProjects() async {
+        let started = ContinuousClock.now
+        defer { withAnimation(pullAnimation) { showingPullSpinner = false } }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--simulate-project-refresh-failure") {
             syncFailure = UUID()
@@ -273,49 +285,83 @@ struct BookmarksView: View {
             return
         }
         syncFailure = nil
-        showingPullSpinner = fromDrag
-        defer { showingPullSpinner = false }
         await library.pullRemoteUserContentIfPossible(fullSnapshot: true)
+        // Keep the spinner visible through the settling animation on fast connections.
+        try? await Task.sleep(until: started + .milliseconds(350), clock: .continuous)
     }
 
-    // Observe the scroll view instead of competing with its pan on each button.
-    // A deliberate hold owns the gesture until the lifted card is released.
+    private func verticalPull(_ value: DragGesture.Value) -> CGFloat {
+        guard projectScrollY >= -1, !isDraggingProjectCard, projectCardDrag == nil,
+              !showingPullSpinner, library.signedInAccount != nil,
+              projectCardTapBlockedUntil.map({ ContinuousClock.now >= $0 }) ?? true,
+              value.translation.height > abs(value.translation.width) * 1.5 else { return 0 }
+        return value.translation.height
+    }
+
     private var projectPull: some Gesture {
-        DragGesture(minimumDistance: 24, coordinateSpace: .global)
-            .onEnded { value in
-                guard projectsAtTop, !isDraggingProjectCard, projectCardDrag == nil,
-                      projectCardTapBlockedUntil.map({ ContinuousClock.now >= $0 }) ?? true,
-                      value.translation.height >= 72,
-                      value.translation.height > abs(value.translation.width) * 1.5 else { return }
-                projectCardTapBlockedUntil = .now + .milliseconds(300)
-                Task { await refreshProjects(fromDrag: true) }
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .updating($pullDistance) { value, distance, _ in
+                distance = verticalPull(value)
             }
+            .onEnded { value in
+                guard verticalPull(value) >= Self.refreshThreshold else { return }
+                projectCardTapBlockedUntil = .now + .milliseconds(300)
+                withAnimation(pullAnimation) { showingPullSpinner = true }
+                Task { await refreshProjects() }
+            }
+    }
+
+    private var projectRefreshIndicator: some View {
+        let progress = min(1, pullDistance / Self.refreshThreshold)
+        return ZStack {
+            if showingPullSpinner {
+                ProgressView()
+            } else {
+                Circle().trim(from: 0, to: progress * 0.95)
+                    .stroke(.secondary, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .frame(width: 18, height: 18)
+                    .rotationEffect(.degrees(-90))
+                    .opacity(progress)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(height: max(pullHeight, projectScrollY))
+        .allowsHitTesting(false)
     }
 
     private var savedScrollView: some View {
         ScrollView {
-            VStack(spacing: 16) {
-                if onOpenProject != nil {
-                    workspaceNotices
+            VStack(spacing: 0) {
+                VStack(spacing: 16) {
+                    if onOpenProject != nil {
+                        workspaceNotices
+                    }
+                    savedScreenContent
                 }
-                savedScreenContent
-            }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.horizontal, contentHorizontalInset)
                 .padding(.top, CodeScreenMetrics.contentSpacingBelowTitle)
                 .padding(.bottom, tabBarClearance)
+                #if DEBUG
                 .onGeometryChange(for: Bool.self) { proxy in
-                    proxy.frame(in: .scrollView).minY >= -1
-                } action: { projectsAtTop = $0 }
-        }
-        .scrollBounceBehavior(onOpenProject == nil ? .automatic : .always, axes: .vertical)
-        .simultaneousGesture(onOpenProject == nil ? nil : projectPull)
-        .refreshable { await refreshProjects() }
-        .overlay(alignment: .top) {
-            if showingPullSpinner {
-                ProgressView().padding(10).background(.regularMaterial, in: Circle())
-                    .allowsHitTesting(false)
+                    proxy.frame(in: .scrollView).minY > 30
+                } action: { moved in
+                    if moved && pullDistance > 0 && !showingPullSpinner { observedPullMotion = true }
+                }
+                #endif
+                // Only supply travel the scroll view hasn't already provided.
+                .offset(y: max(0, pullHeight - max(0, projectScrollY)))
             }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .scrollView).minY
+            } action: { y in
+                if onOpenProject != nil { projectScrollY = max(-2, y) }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+        .simultaneousGesture(onOpenProject == nil ? nil : projectPull)
+        .overlay(alignment: .top) {
+            if onOpenProject != nil { projectRefreshIndicator }
         }
         .accessibilityIdentifier("projects-root")
         .onChange(of: library.userContentSyncCheckpoint) { _, checkpoint in
@@ -335,9 +381,17 @@ struct BookmarksView: View {
                     .padding(.bottom, tabBarClearance)
                     .allowsHitTesting(false)
                     .accessibilityIdentifier("projects-sync-failure")
+                    #if DEBUG
+                    .accessibilityValue(observedPullMotion ? "Grid moved" : "Grid stationary")
+                    #endif
                     .task(id: failure) {
                         do { try await Task.sleep(for: .seconds(4)) } catch { return }
-                        if syncFailure == failure { syncFailure = nil }
+                        if syncFailure == failure {
+                            syncFailure = nil
+                            #if DEBUG
+                            observedPullMotion = false
+                            #endif
+                        }
                     }
             }
         }
