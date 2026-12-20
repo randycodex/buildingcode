@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "artifactVersion": "20261003-private-current-corpus-v1",
   "vectorFile": "current-vectors.bin",
-  "byteLength": 56704400,
-  "sha256": "d865825dfa14959e78781d43d974fbd961a79c29ae2b5c4478b797149ad7edd4",
+  "byteLength": 56695952,
+  "sha256": "383854c3a42cbfeaff040350d4c9c08151b088e07d13460f6f9e22a85a558437",
   "model": "text-embedding-3-small",
   "dimensions": 256,
   "embeddingTextVersion": "20261002-passage-title-context-v1",
   "passageIndexVersion": "20261007-published-text-context-v7",
-  "inputCount": 53697,
-  "currentCorpusFingerprint": "82dc2888d6d07c7a8676cae590ca2f91773b0cd3fcb2b41de1d0fc63e89e2b8c",
+  "inputCount": 53689,
+  "currentCorpusFingerprint": "35ee537bf8f89add8d460b28869db8500080d635191a68ffe24d0155d3c906d0",
   "currentCorpora": [
     {
       "id": "nyc-2022-construction-codes",
@@ -34,8 +34,8 @@
   ],
   "authorizedIndexes": [
     {
-      "fingerprint": "71723f6d5fd54ff6b0241a4fcb659de7e434fb78aa0a19e32facedae3c69c331",
-      "passageCount": 20184,
+      "fingerprint": "5e69d6652175759714e985326722d3a16b2cfa693b636bc0b96f854b32c3ebc0",
+      "passageCount": 20172,
       "corpusIDs": [
         "nyc-2022-construction-codes"
       ]
@@ -48,39 +48,39 @@
       ]
     },
     {
-      "fingerprint": "dc18368af8270d4eb692aeb6f7f43d7381b6311af1dd3eb83a5b5742f07ddbc1",
-      "passageCount": 24885,
+      "fingerprint": "9daf9354984364f83f0d91bb6661d76512b8659be2ab01c05532f6cfafb5b9a1",
+      "passageCount": 24873,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code"
       ]
     },
     {
-      "fingerprint": "c3561c54e12a397732e9d6b6eefefa1d4855cccb846ba2210b2985d08733f2b9",
-      "passageCount": 1674,
+      "fingerprint": "ce00d3c12d33af38a964535994e879cc70173c2593d37a0690210791cbd9999e",
+      "passageCount": 1678,
       "corpusIDs": [
         "nyc-2025-energy-code"
       ]
     },
     {
-      "fingerprint": "6cc4b7c8fa527aded121ce480dc47e6b96fb6a722121b0ca2b85cb5205befb59",
-      "passageCount": 21858,
+      "fingerprint": "4e1a687e9f65d507f238ee8bf56e84260e0c0fc3d8644a948c44ba06dbf0929b",
+      "passageCount": 21850,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2025-energy-code"
       ]
     },
     {
-      "fingerprint": "8248354fa368f37e7f8fe6b2582d55f29a49003308bf182efefdaaa17ff4f0d9",
-      "passageCount": 6375,
+      "fingerprint": "c2eedaa4f8c63b6f323d859cbbc249657ae5aed685130aa9f4414e1e8ab0dfd5",
+      "passageCount": 6379,
       "corpusIDs": [
         "nyc-2022-fire-code",
         "nyc-2025-energy-code"
       ]
     },
     {
-      "fingerprint": "53f9b5ea7aa210568947d66f3c1650eceb8c7b62c1dcca73e46c53f6cde09056",
-      "passageCount": 26559,
+      "fingerprint": "b3e9ca02a5038d0b9ce92ca1524d47428d1241ff9a7a454832c00be058222615",
+      "passageCount": 26551,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code",
@@ -95,8 +95,8 @@
       ]
     },
     {
-      "fingerprint": "24d0edf5b2e7c22db2d9cdc83edc27b5299f9b6d4059bb1a45586e60a8ab4d8c",
-      "passageCount": 20531,
+      "fingerprint": "1c87132b80bcc47135392b69169d9ef18b08244f62a90a931bcb70d8f38116da",
+      "passageCount": 20519,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2025-electrical-amendments"
@@ -111,8 +111,8 @@
       ]
     },
     {
-      "fingerprint": "0094bbd32b0400d4141341dd1c56da33b4b4c5ce744b41b139b100010ae086db",
-      "passageCount": 25232,
+      "fingerprint": "51dc903017fb5a3bac1bd30194f9e4467db0c8bc96ed39ae0998051c15b2217c",
+      "passageCount": 25220,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code",
@@ -120,16 +120,16 @@
       ]
     },
     {
-      "fingerprint": "bb40da26ab8ee0e51acd48d77456a85ea291c3ca360bace00b7f1bc5268c1db0",
-      "passageCount": 2021,
+      "fingerprint": "549ebc9356d5d2773a67def2ba2135ef66d0e9be2583a9b77d94de3ffb2c9b31",
+      "passageCount": 2025,
       "corpusIDs": [
         "nyc-2025-electrical-amendments",
         "nyc-2025-energy-code"
       ]
     },
     {
-      "fingerprint": "5ae1734ed166f92085e37ac81bac00b88b813cc4a0c5048a4f6eac3836ad623d",
-      "passageCount": 22205,
+      "fingerprint": "9036476c20295c4611faecf5eebe2dfd25b0ce0aaa4865bf39c9a3d8ea73a6e7",
+      "passageCount": 22197,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2025-electrical-amendments",
@@ -137,8 +137,8 @@
       ]
     },
     {
-      "fingerprint": "a61d2a2afea6d7e8c4d8147c88b8181e13da8bbff88fd2f9769738d406fd6332",
-      "passageCount": 6722,
+      "fingerprint": "83218ca2340ae7d43d0f977e3024ef23158a23397d1de77bd71751c5c020b0e5",
+      "passageCount": 6726,
       "corpusIDs": [
         "nyc-2022-fire-code",
         "nyc-2025-electrical-amendments",
@@ -146,8 +146,8 @@
       ]
     },
     {
-      "fingerprint": "76cdde16f986edee98025f135dd1f62711960bb0ad0f1b5e4a0e637eefaf1795",
-      "passageCount": 26906,
+      "fingerprint": "6fbf48bbe43d063aae75b711534c92a15b6495906cd9f07b12005c43a2190238",
+      "passageCount": 26898,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code",
@@ -163,8 +163,8 @@
       ]
     },
     {
-      "fingerprint": "9113ef99ffbf9882ce9ed72b653c975093adce1b2e5a44c48edca7cf3452d267",
-      "passageCount": 49751,
+      "fingerprint": "7364f5bdb24ea1b898b2662b5930a8c5227bfc058cd74f438752d7388274bf67",
+      "passageCount": 49739,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-zoning-resolution"
@@ -179,8 +179,8 @@
       ]
     },
     {
-      "fingerprint": "90fc6daa2f14fd61a0ef30524bfa6168b35303563734190d1c0560f68f06ad09",
-      "passageCount": 54452,
+      "fingerprint": "4504d26b8981ecc050e2e275a19ecb7c2c22e8cbdb614c3434325f53e4b56f59",
+      "passageCount": 54440,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code",
@@ -188,16 +188,16 @@
       ]
     },
     {
-      "fingerprint": "a3784168baf8644d5f7653fd790ddd8d8320e93683760d3c1653133b727c5d9c",
-      "passageCount": 31241,
+      "fingerprint": "b127d0d517bae7e77d19f7c4b8824734186290c99e78f2fec4c20b24d5757574",
+      "passageCount": 31245,
       "corpusIDs": [
         "nyc-2025-energy-code",
         "nyc-zoning-resolution"
       ]
     },
     {
-      "fingerprint": "34e4fbad98c5cae2c4922eae9ed49f21854b2399c2b64f44fc23ea4ab1fe442f",
-      "passageCount": 51425,
+      "fingerprint": "cce1db576cf1f03c056859c22abe5201a9162bdcae6db774b9547e07782be014",
+      "passageCount": 51417,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2025-energy-code",
@@ -205,8 +205,8 @@
       ]
     },
     {
-      "fingerprint": "b904209b119627099819025460eaf2d6c091205ffcc5b200e55647c2980ac195",
-      "passageCount": 35942,
+      "fingerprint": "d3decdf1bdb8bf18c8ce0e59463c00eeba4ccb4861b5031dab2b9458796fb6f9",
+      "passageCount": 35946,
       "corpusIDs": [
         "nyc-2022-fire-code",
         "nyc-2025-energy-code",
@@ -214,8 +214,8 @@
       ]
     },
     {
-      "fingerprint": "cc5915cc07904754875d6b8b11ae1abb52655fbbda40a158910f7365afab9d4c",
-      "passageCount": 56126,
+      "fingerprint": "3904eb68c47569485f8706cc6e0b8f03a2bc18d2f83563b72cf76423c2bb9c10",
+      "passageCount": 56118,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code",
@@ -232,8 +232,8 @@
       ]
     },
     {
-      "fingerprint": "853aa6adaddbc6dcb37fb24e8a17f7137184ae3f244c9bfd5e5741b14c41d02e",
-      "passageCount": 50098,
+      "fingerprint": "57ee99a2a4edc9103b8f0a1e518d325b373a2fc881ea8f34271d12e7db8f13ec",
+      "passageCount": 50086,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2025-electrical-amendments",
@@ -250,8 +250,8 @@
       ]
     },
     {
-      "fingerprint": "59dcb9b790c22006b5694f117b93c55bb875bcbb29869c725a1eb2d3d5b3bf53",
-      "passageCount": 54799,
+      "fingerprint": "d42834f17d2b1fdb50a485628e4ed3a70b0d315de5d6dc618c1a8cd1841da723",
+      "passageCount": 54787,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code",
@@ -260,8 +260,8 @@
       ]
     },
     {
-      "fingerprint": "86fa0a5d6802aca0436f4be31ab13cdca000620d538dfa5b07bb8a60fecbef9c",
-      "passageCount": 31588,
+      "fingerprint": "009737caa2bb28dd975468c5f8d8547ab4a9ba18ba0312257a499f1800aa004a",
+      "passageCount": 31592,
       "corpusIDs": [
         "nyc-2025-electrical-amendments",
         "nyc-2025-energy-code",
@@ -269,8 +269,8 @@
       ]
     },
     {
-      "fingerprint": "bdc1e6481a2e43ffe310e6af9a32ac69cdb7a88854f14270d5751c9a1b2d077b",
-      "passageCount": 51772,
+      "fingerprint": "af4af4e22b65a80f34941c8d1d570cc087fd82916ae923811be1ad0781c11df3",
+      "passageCount": 51764,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2025-electrical-amendments",
@@ -279,8 +279,8 @@
       ]
     },
     {
-      "fingerprint": "dade6bc1dd4708f3bec1ab319fa5cb84bab243543febf958afa2629859535cc1",
-      "passageCount": 36289,
+      "fingerprint": "9175f38a8ed08df69a5fc3760ec05cac178b8dec9e1e9defabf38ef362bb8871",
+      "passageCount": 36293,
       "corpusIDs": [
         "nyc-2022-fire-code",
         "nyc-2025-electrical-amendments",
@@ -289,8 +289,8 @@
       ]
     },
     {
-      "fingerprint": "82dc2888d6d07c7a8676cae590ca2f91773b0cd3fcb2b41de1d0fc63e89e2b8c",
-      "passageCount": 56473,
+      "fingerprint": "35ee537bf8f89add8d460b28869db8500080d635191a68ffe24d0155d3c906d0",
+      "passageCount": 56465,
       "corpusIDs": [
         "nyc-2022-construction-codes",
         "nyc-2022-fire-code",
