@@ -82,7 +82,7 @@ struct BookmarksView: View {
     @State private var syncFailure: UUID?
     @State private var projectsAtTop = true
     @State private var projectRefreshStarted: ContinuousClock.Instant?
-    @State private var refreshingProjects = false
+    @State private var showingPullSpinner = false
     private static let projectGridSpace = "project-card-grid"
 
     private static let filterCodeSectionIDsDefaultsKey = "BookmarksView.sourceFilters.v2"
@@ -255,9 +255,10 @@ struct BookmarksView: View {
     }
 
     @MainActor
-    private func refreshProjects(fromCard: Bool = false) async {
-        guard onOpenProject != nil, library.signedInAccount != nil, !refreshingProjects else { return }
-        // The card and native scroll view can both recognize one pull.
+    private func refreshProjects(fromDrag: Bool = false) async {
+        guard onOpenProject != nil, library.signedInAccount != nil, !showingPullSpinner,
+              !isDraggingProjectCard, projectCardDrag == nil else { return }
+        // The fallback gesture and native scroll view can both recognize one pull.
         let now = ContinuousClock.now
         if let start = projectRefreshStarted, now - start < .seconds(1) { return }
         projectRefreshStarted = now
@@ -272,12 +273,26 @@ struct BookmarksView: View {
             return
         }
         syncFailure = nil
-        refreshingProjects = fromCard
-        defer { refreshingProjects = false }
+        showingPullSpinner = fromDrag
+        defer { showingPullSpinner = false }
         await library.pullRemoteUserContentIfPossible(fullSnapshot: true)
     }
 
-    private var savedContent: some View {
+    // Observe the scroll view instead of competing with its pan on each button.
+    // A deliberate hold owns the gesture until the lifted card is released.
+    private var projectPull: some Gesture {
+        DragGesture(minimumDistance: 24, coordinateSpace: .global)
+            .onEnded { value in
+                guard projectsAtTop, !isDraggingProjectCard, projectCardDrag == nil,
+                      projectCardTapBlockedUntil.map({ ContinuousClock.now >= $0 }) ?? true,
+                      value.translation.height >= 72,
+                      value.translation.height > abs(value.translation.width) * 1.5 else { return }
+                projectCardTapBlockedUntil = .now + .milliseconds(300)
+                Task { await refreshProjects(fromDrag: true) }
+            }
+    }
+
+    private var savedScrollView: some View {
         ScrollView {
             VStack(spacing: 16) {
                 if onOpenProject != nil {
@@ -294,9 +309,10 @@ struct BookmarksView: View {
                 } action: { projectsAtTop = $0 }
         }
         .scrollBounceBehavior(onOpenProject == nil ? .automatic : .always, axes: .vertical)
+        .simultaneousGesture(onOpenProject == nil ? nil : projectPull)
         .refreshable { await refreshProjects() }
         .overlay(alignment: .top) {
-            if refreshingProjects {
+            if showingPullSpinner {
                 ProgressView().padding(10).background(.regularMaterial, in: Circle())
                     .allowsHitTesting(false)
             }
@@ -325,6 +341,10 @@ struct BookmarksView: View {
                     }
             }
         }
+    }
+
+    private var savedContent: some View {
+        savedScrollView
         .codePinnedTopBar {
             pinnedSavedHeader
                 .padding(.horizontal, contentHorizontalInset)
@@ -777,15 +797,6 @@ private var filteredSavedEmptyState: some View {
                         }
                         .onDisappear { projectCardFrames.removeValue(forKey: folder.id) }
                         .simultaneousGesture(projectCardReorderGesture(folder, folders: folders))
-                        .simultaneousGesture(DragGesture(minimumDistance: 16, coordinateSpace: .global)
-                            .onEnded { value in
-                                guard onOpenProject != nil, projectsAtTop, projectCardDrag == nil,
-                                      projectCardTapBlockedUntil.map({ ContinuousClock.now >= $0 }) ?? true,
-                                      value.translation.height > 85,
-                                      value.translation.height > abs(value.translation.width) * 1.5 else { return }
-                                projectCardTapBlockedUntil = .now + .milliseconds(300)
-                                Task { await refreshProjects(fromCard: true) }
-                            })
                         .accessibilityHint("Open Project. Touch and hold, then drag to reorder.")
                         .accessibilityAction(named: "Move earlier") { moveProject(folder, offset: -1) }
                         .accessibilityAction(named: "Move later") { moveProject(folder, offset: 1) }
@@ -827,8 +838,8 @@ private var filteredSavedEmptyState: some View {
     }
 
     private func projectCardReorderGesture(_ folder: CodeFolder, folders: [CodeFolder]) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.32)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.projectGridSpace)))
+        LongPressGesture(minimumDuration: 0.65, maximumDistance: 7)
+            .sequenced(before: DragGesture(minimumDistance: 12, coordinateSpace: .named(Self.projectGridSpace)))
             .updating($isDraggingProjectCard) { value, active, _ in
                 if case .second(true, _) = value { active = true }
             }

@@ -309,11 +309,17 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         let message = element(in: app, identifier: "projects-sync-failure")
         XCTAssertFalse(message.exists)
-        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 300)))
-        XCTAssertTrue(message.waitForExistence(timeout: 3))
-        XCTAssertTrue(message.waitForNonExistence(timeout: 7))
-        XCTAssertTrue(card.isHittable)
+        let originalID = card.identifier
+        // The second pull starts after the former 0.32s reorder threshold.
+        for pause in [0.05, 0.4] {
+            let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: pause, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 250)))
+            XCTAssertTrue(message.waitForExistence(timeout: 3), "Pull after \(pause)s")
+            XCTAssertTrue(message.waitForNonExistence(timeout: 7))
+            XCTAssertFalse(element(in: app, identifier: "project-folder-root").exists)
+            XCTAssertTrue(card.isHittable)
+            XCTAssertEqual(card.identifier, originalID)
+        }
 #endif
     }
 
