@@ -3351,12 +3351,9 @@ final class UserDataStore: UserContentRepository {
                     firstID: localFolderID
                 )
             }
-            return try localMergeCandidate(
-                mutation: mutation,
-                sql: "SELECT sync_state, updated_at, deleted_at FROM folders WHERE code_version = ? AND id = ? LIMIT 1;",
-                codeVersion: record.codeVersion,
-                firstID: record.localFolderID
-            )
+            // Row numbers belong to the originating device. An unrelated local
+            // project can have the same number and a newer timestamp.
+            return nil
         case .workboard:
             return nil
         case .continuity(let record):
@@ -3502,12 +3499,9 @@ final class UserDataStore: UserContentRepository {
                 try upsertServerProject(record)
             }
         case .projectSection(let record):
-            let legacyID = record.localFolderID.map { "\(record.userID):project:\(record.codeVersion):\($0)" }
-            guard let folderID = try localFolderID(clientID: record.folderClientID ?? legacyID, codeVersion: record.codeVersion)
-                    ?? (record.folderClientID == nil ? record.localFolderID : nil) else {
-                if record.deletedAt != nil { try deleteServerProjectSection(record) }
-                return
-            }
+            // A remote row number can identify a legacy client key, never a local SQLite row.
+            // Ignore unaddressed removals instead of clearing every project's membership.
+            guard let folderID = try projectSectionFolderID(record) else { return }
             try performTransaction {
                 let siblings = try recordRemoteEvidence(localized, codeVersion: record.codeVersion, folderID: folderID, sectionID: record.sectionID)
                 if record.deletedAt != nil || record.selectionResetAt != nil {
@@ -3980,13 +3974,12 @@ final class UserDataStore: UserContentRepository {
     }
 
     private func deleteServerProject(_ record: ServerProjectRecord) throws {
-        var folderIDs = try localFolderIDs(
+        let folderIDs = try localFolderIDs(
             clientID: record.clientID ?? record.id,
             codeVersion: record.codeVersion
         )
-        if folderIDs.isEmpty, record.localFolderID > 0 {
-            folderIDs = [record.localFolderID]
-        }
+        // A tombstone for an unknown identity must never delete another device’s row.
+        guard !folderIDs.isEmpty else { return }
         try performTransaction {
             for folderID in folderIDs {
                 try deleteRows(sql: "DELETE FROM folder_sections WHERE code_version = ? AND folder_id = ?;", codeVersion: record.codeVersion, sectionID: folderID)
@@ -4011,16 +4004,13 @@ final class UserDataStore: UserContentRepository {
         return try connection.step(statement) == SQLITE_ROW
     }
 
+    private func projectSectionFolderID(_ record: ServerProjectSectionRecord) throws -> Int64? {
+        let legacy = record.localFolderID.map { "\(record.userID):project:\(record.codeVersion):\($0)" }
+        return try localFolderID(clientID: record.folderClientID ?? legacy, codeVersion: record.codeVersion)
+    }
+
     private func upsertServerProjectSection(_ record: ServerProjectSectionRecord, rebuildingSibling: Bool = false) throws {
-        let legacyClientID = record.localFolderID.map {
-            "\(record.userID):project:\(record.codeVersion):\($0)"
-        }
-        guard let folderID = try localFolderID(
-            clientID: record.folderClientID ?? legacyClientID,
-            codeVersion: record.codeVersion
-        ) else {
-            return
-        }
+        guard let folderID = try projectSectionFolderID(record) else { return }
         let isManualSibling = try isSeparateManualLink(record, folderID: folderID)
         let previous = try folderSectionEvidence(sectionID: record.sectionID, folderID: folderID, codeVersion: record.codeVersion)
         let incoming = record.selectedExcerpts ?? []
@@ -4094,32 +4084,21 @@ final class UserDataStore: UserContentRepository {
     }
 
     private func deleteServerProjectSection(_ record: ServerProjectSectionRecord) throws {
-        let legacyClientID = record.localFolderID.map {
-            "\(record.userID):project:\(record.codeVersion):\($0)"
+        guard let folderID = try projectSectionFolderID(record) else { return }
+        if try isSeparateManualLink(record, folderID: folderID) {
+            guard record.blockID?.isEmpty != false else { return }
+            let statement = try connection.prepare("""
+                UPDATE folder_sections SET includes_whole_section = NULL
+                WHERE code_version = ? AND folder_id = ? AND section_id = ?;
+                """)
+            defer { connection.finalize(statement) }
+            try connection.bind(text: record.codeVersion, index: 1, to: statement)
+            sqlite3_bind_int64(statement, 2, folderID)
+            sqlite3_bind_int64(statement, 3, record.sectionID)
+            _ = try connection.step(statement)
+            return
         }
-        if let folderID = try localFolderID(
-            clientID: record.folderClientID ?? legacyClientID,
-            codeVersion: record.codeVersion
-        ) ?? (record.folderClientID == nil ? record.localFolderID : nil) {
-            if try isSeparateManualLink(record, folderID: folderID) {
-                guard record.blockID?.isEmpty != false else { return }
-                let statement = try connection.prepare("""
-                    UPDATE folder_sections SET includes_whole_section = NULL
-                    WHERE code_version = ? AND folder_id = ? AND section_id = ?;
-                    """)
-                defer { connection.finalize(statement) }
-                try connection.bind(text: record.codeVersion, index: 1, to: statement)
-                sqlite3_bind_int64(statement, 2, folderID)
-                sqlite3_bind_int64(statement, 3, record.sectionID)
-                _ = try connection.step(statement)
-                return
-            }
-            try deleteRows(sql: "DELETE FROM folder_sections WHERE code_version = ? AND folder_id = ? AND section_id = ?;", codeVersion: record.codeVersion, firstID: folderID, secondID: record.sectionID)
-        } else if record.folderClientID == nil && record.localFolderID == nil {
-            // Legacy untargeted removals cover all memberships. An unknown explicit
-            // project must leave other projects and their selection locations intact.
-            try deleteRows(sql: "DELETE FROM folder_sections WHERE code_version = ? AND section_id = ?;", codeVersion: record.codeVersion, sectionID: record.sectionID)
-        }
+        try deleteRows(sql: "DELETE FROM folder_sections WHERE code_version = ? AND folder_id = ? AND section_id = ?;", codeVersion: record.codeVersion, firstID: folderID, secondID: record.sectionID)
     }
 
     private func applyServerCodeVersionClear(_ record: ServerContinuityRecord) throws {

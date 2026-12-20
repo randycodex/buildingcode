@@ -2731,6 +2731,61 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertEqual(deletedRecord.folderType, .reference)
     }
 
+    func testAmbiguousPassageDeletionPreservesProjectsAndNotes() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".sqlite")
+        defer {
+            for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
+        }
+        let store = try UserDataStore(databaseURL: url)
+        let account = SignedInAccount(appUserID: "apple:collision", appleUserID: "collision", displayName: "Fixture", signedInAt: Date())
+        let version = UserContentSyncCodeVersion.localNYC2022
+        let local = try store.createFolder(name: "Local", address: "", description: "",
+            colorHex: CodeFolder.defaultColorHex, folderType: .project, codeVersion: version)
+        let other = try store.createFolder(name: "Other", address: "", description: "",
+            colorHex: CodeFolder.defaultColorHex, folderType: .project, codeVersion: version)
+        try store.saveSection(1026, toFolderIDs: [local, other], codeVersion: version)
+        try store.saveNote(sectionID: 1026, codeVersion: version, body: "Private note")
+        func remove(_ client: String?, _ number: Int64?) throws {
+            let link = ServerProjectSectionRecord(id: UUID().uuidString, userID: account.appUserID,
+                codeVersion: version, folderClientID: client, folderType: .project, localFolderID: number,
+                sectionID: 1026, scope: nil, updatedAt: Date(), deletedAt: Date())
+            try store.applyServerUserContentMutation(.projectSection(link))
+        }
+        try remove(nil, local)
+        try remove(nil, nil)
+        try remove("another-device", local)
+        XCTAssertEqual(Set(try store.folderMembership(codeVersion: version)[1026] ?? []), [local, other])
+        let target = try XCTUnwrap(store.allFolders().first { $0.id == other })
+        try remove(target.clientID, local)
+        XCTAssertEqual(try store.folderMembership(codeVersion: version)[1026], [local])
+        XCTAssertTrue(try store.isBookmarked(sectionID: 1026, codeVersion: version))
+        XCTAssertEqual(try store.noteBody(sectionID: 1026, codeVersion: version), "Private note")
+    }
+
+    func testRemoteProjectRowNumberCannotSuppressOrDeleteAnotherProject() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".sqlite")
+        defer {
+            for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
+        }
+        let store = try UserDataStore(databaseURL: url)
+        let account = SignedInAccount(appUserID: "apple:collision", appleUserID: "collision", displayName: "Fixture", signedInAt: Date())
+        let version = UserContentSyncCodeVersion.localNYC2022
+        let local = try store.createFolder(name: "Local", address: "", description: "",
+            colorHex: CodeFolder.defaultColorHex, folderType: .project, codeVersion: version)
+        func incoming(_ id: String, deleted: Bool) -> ServerUserContentMutation {
+            .project(ServerProjectRecord(id: id, userID: account.appUserID, codeVersion: version,
+                clientID: id, localFolderID: local, name: "Remote", address: nil, description: nil,
+                colorHex: nil, sortOrder: 0, archivedAt: nil, updatedAt: Date(), deletedAt: deleted ? Date() : nil))
+        }
+        let remote = incoming("web-project-other", deleted: false)
+        XCTAssertNil(try store.localMergeCandidates(for: [remote], account: account)[remote.recordID])
+        try store.applyServerUserContentMutation(remote)
+        try store.applyServerUserContentMutation(incoming("web-project-gone", deleted: true))
+        XCTAssertEqual(Set(try store.allFolders().map(\.name)), ["Local", "Remote"])
+        try store.applyServerUserContentMutation(incoming("web-project-other", deleted: true))
+        XCTAssertEqual(try store.allFolders().map(\.name), ["Local"])
+    }
+
     func testProjectsRemainAccountWideWhileEvidenceKeepsItsOwnCodeVersion() throws {
         let databaseURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("permitext-account-wide-project-\(UUID().uuidString).sqlite")

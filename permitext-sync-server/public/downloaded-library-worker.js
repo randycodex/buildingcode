@@ -21,7 +21,7 @@ import { searchReaderTextSections } from "./reader-search-match.js?v=20261211-ma
 import {
   defaultSyncCodeVersion,
   historicalConstructionSyncCodeVersion,
-} from "./sync-identity.js?v=20261021-identity-fast-path-v8";
+} from "./sync-identity.js?v=20261220-project-identity-v9";
 
 const databaseName = "permitext-downloaded-library-v1";
 const storeNames = [

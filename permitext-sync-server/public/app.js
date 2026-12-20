@@ -24,7 +24,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261219-commercial-v2840";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261220-reader-v2846";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -45,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261219-commercial-v2840";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261220-reader-v2846";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -85,7 +85,7 @@ import { buildReaderChapterContents, readerContentsLabel, readerContentsChapterK
 import { createReaderChapterExtent } from "./reader-chapter-extent.js?v=20261118-reader-chapter-start-v5";
 import { setReaderDefinitionContext, decorateReaderDefinitions } from './reader-definitions.js?v=20261208-definitions-v88';
 import { sharedGroup, mergeGroupCatalogs, applySharedGroups } from "./group-catalog.js?v=20260914-v1";
-import { isWorkspaceLayoutOnlyMutation, onlyWorkspaceLayoutsChanged, withoutWorkspaceLayoutSync, retireWorkspaceLayoutSyncEntries } from "./workspace-layout-sync.js?v=5";
+import { isWorkspaceLayoutOnlyMutation, onlyWorkspaceLayoutsChanged, withoutWorkspaceLayoutSync, retireWorkspaceLayoutSyncEntries } from "./workspace-layout-sync.js?v=6";
 import { mergeWorkspaceCatalogs } from "./workspace-catalog.js?v=20260914-v1";
 import { planLegacyWorkspaceRestore, commitLegacyWorkspaceRestore, legacyWorkspaceRestoreReceipt } from "./legacy-workspace-restore.js?v=20261115-project-url-cache-v6";
 import {
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261219-commercial-v2840";
+} from "./settings-copy.js?v=20261220-reader-v2846";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -138,9 +138,9 @@ import {
   specialtyCodesSyncCodeVersion,
   syncCodeVersion,
   syncCodeVersionForPrefix,
-  syncProjectIdentity,
+  syncProjectIdentity, projectAliases, sameProject, passageInProject, passageProjectKey,
   syncMutationRecordID
-} from "./sync-identity.js?v=20261021-identity-fast-path-v8";
+} from "./sync-identity.js?v=20261220-project-identity-v9";
 import {
   annotationAfterBulkClears,
   bulkClearKey,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261219-commercial-v2840";
+} from "./offline-storage.js?v=20261220-reader-v2846";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -223,7 +223,7 @@ import {
   renameWorkspace,
   reorderWorkspace,
   workspaceLayoutHasVisiblePanes
-} from "./workspace-state.js?v=20261114-notebook-reference-motion-v1307";
+} from "./workspace-state.js?v=20261220-project-identity-v1308";
 import {
   clearPendingResearchIntent,
   readPendingResearchIntent,
@@ -1534,7 +1534,7 @@ function writeProjectUpdateRecords(records) {
 }
 function canonicalUpdateProjectID(projectID) {
   const project = (syncedContent?.summary?.projects || []).find(item =>
-    [item.id, item.clientID, item.localFolderID].map(String).includes(String(projectID)));
+    projectAliases(item).includes(String(projectID)));
   return project ? projectRecordID(project) : String(projectID || "__account__");
 }
 function rememberProjectUpdate(event) {
@@ -8409,7 +8409,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261219-commercial-v2840");
+  return import("/web/account-verification-assets/account-verification.js?v=20261220-reader-v2846");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -13647,7 +13647,7 @@ function currentContentSummary() {
   });
   const projectSectionIdentity = (item) => [
     syncCodeVersion(item.codeVersion),
-    item.folderClientID || item.projectID || item.localFolderID || "project",
+    passageProjectKey(item) || item.id || "project",
     item.sectionID || item.savedSectionID || item.itemID || item.id || "section",
     normalizeAnnotationBlockID(item.blockID), item.scope || ""
   ].map(String).join(":");
@@ -15042,7 +15042,6 @@ function discardLocalMutationOverlay(mutation) {
   if (!recordID) return;
   if (kind === "savedItem") {
     state.localSavedItems = (state.localSavedItems || []).filter((item) =>
-      String(item.id || "") !== String(record.id || "") &&
       savedEvidenceKey(item) !== savedEvidenceKey(record)
     );
     const localSavedKey = savedEvidenceKey(record);
@@ -15050,25 +15049,21 @@ function discardLocalMutationOverlay(mutation) {
       .filter((sectionID) => String(sectionID) !== localSavedKey && String(sectionID) !== String(record.id || ""));
   } else if (kind === "annotation") {
     state.localAnnotations = (state.localAnnotations || []).filter((item) =>
-      String(item.id || "") !== String(record.id || "") &&
-      !(
-        String(item.sectionID || "") === String(record.sectionID || "") &&
-        normalizeAnnotationBlockID(item.blockID) === normalizeAnnotationBlockID(record.blockID)
-      )
+      savedEvidenceKey(item) !== savedEvidenceKey(record)
     );
   } else if (kind === "project") {
     state.localProjects = (state.localProjects || []).filter((item) => !projectDetailMatches(item, record));
   } else if (kind === "projectSection") {
     const identity = [
       syncCodeVersion(record.codeVersion),
-      record.folderClientID || record.localFolderID || "",
+      passageProjectKey(record) || record.id || "",
       record.sectionID || "",
       normalizeAnnotationBlockID(record.blockID),
       record.scope || ""
     ].map(String).join(":");
     state.localProjectSections = (state.localProjectSections || []).filter((item) => [
       syncCodeVersion(item.codeVersion),
-      item.folderClientID || item.localFolderID || "",
+      passageProjectKey(item) || item.id || "",
       item.sectionID || "",
       normalizeAnnotationBlockID(item.blockID),
       item.scope || ""
@@ -15414,7 +15409,7 @@ function refreshMountedProjectChrome(project) {
     projectRecordID(identity),
     String(identity.id || ""),
     String(identity.clientID || ""),
-    String(identity.localFolderID || "")
+    ...projectAliases(identity)
   ].filter(Boolean));
   const projectName = identity.name || identity.title || "Project";
   refreshOpenProjectPaneTheme(identity);
@@ -31033,13 +31028,7 @@ function projectIdentity(project) {
 }
 
 function projectSectionBelongsToProject(item, project) {
-  const itemIDs = [item?.folderClientID, item?.localFolderID, item?.folderID]
-    .filter((value) => value !== undefined && value !== null && value !== "")
-    .map(String);
-  const projectIDs = [project?.clientID, project?.id, project?.localFolderID]
-    .filter((value) => value !== undefined && value !== null && value !== "")
-    .map(String);
-  return itemIDs.some((id) => projectIDs.includes(id));
+  return passageInProject(item, project);
 }
 
 async function openProjectDetail(project) {
@@ -31058,10 +31047,8 @@ async function openProjectDetail(project) {
 
 function projectDetailMatches(project, detail) {
   if (!project || !detail) return false;
-  const ids = [project.id, project.clientID, project.localFolderID].filter(Boolean).map(String);
-  const detailIDs = [detail.id, detail.clientID, detail.localFolderID].filter(Boolean).map(String);
-  if (detailIDs.some((id) => ids.includes(id))) return true;
-  return Boolean(!ids.length && !detailIDs.length && projectDetailKey(project) === projectDetailKey(detail));
+  if (projectAliases(project).length || projectAliases(detail).length) return sameProject(project, detail);
+  return projectDetailKey(project) === projectDetailKey(detail);
 }
 
 function emptyNotebookDocument() {

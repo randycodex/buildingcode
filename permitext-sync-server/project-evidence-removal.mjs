@@ -1,3 +1,4 @@
+import { workspaceLinkKey } from "./workspace-content.mjs";
 import { syncCodeVersion, syncProjectIdentity } from "./public/sync-identity.js";
 import { recordSurvivesBulkClear } from "./public/sync-state.js";
 import { mergeProjectSectionSelection } from "./project-section-selections.mjs";
@@ -14,7 +15,7 @@ export function planProjectEvidenceRemovals(userID, existing, incoming, trashEnt
     const timestamp = Date.parse(action.evidenceActionAt);
     const projectID = syncProjectIdentity(action.folderClientID, userID);
     const version = syncCodeVersion(action.codeVersion);
-    const activeProject = existing.some(({project}) =>
+    const activeProject = projectID && existing.some(({project}) =>
       project?.userID === userID && !project.deletedAt && project.folderType !== "reference" &&
       syncProjectIdentity(project.clientID || project.id, userID) === projectID &&
       recordSurvivesBulkClear(project, clears, ["folders"]));
@@ -22,7 +23,7 @@ export function planProjectEvidenceRemovals(userID, existing, incoming, trashEnt
       link?.userID === userID && syncCodeVersion(link.codeVersion) === version
       && String(link.sectionID) === String(action.sectionID)
       && recordSurvivesBulkClear(link, clears, ["bookmarks", "folders"])
-      && syncProjectIdentity(link.folderClientID || link.localFolderID, userID) === projectID ? [link] : []) : [];
+      && workspaceLinkKey(link, userID) === projectID ? [link] : []) : [];
     let changes;
     if (action.deletedAt) {
       changes = matching.flatMap(link => {

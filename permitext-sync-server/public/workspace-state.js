@@ -1,3 +1,4 @@
+import { projectAliases, sameProject } from "./sync-identity.js?v=20261220-project-identity-v9";
 import { normalizeNoteResearch } from "./note-research.js?v=1";
 import { normalizeVisitedWorkflowViews } from "./minimal-workflow.js";
 import { normalizeNotebookColumns } from "./notebook-columns.js?v=4";
@@ -89,18 +90,8 @@ function copy(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function projectIdentityValues(project) {
-  return [project?.id, project?.clientID, project?.localFolderID]
-    .filter((value) => value !== undefined && value !== null && value !== "")
-    .map(String);
-}
-
 function projectRecordsMatch(left, right) {
-  const leftIDs = projectIdentityValues(left);
-  const rightIDs = projectIdentityValues(right);
-  if (leftIDs.length && rightIDs.length) {
-    return leftIDs.some((id) => rightIDs.includes(id));
-  }
+  if (projectAliases(left).length || projectAliases(right).length) return sameProject(left, right);
   const leftName = String(left?.name || left?.title || "").trim();
   const rightName = String(right?.name || right?.title || "").trim();
   return Boolean(leftName && rightName && leftName === rightName);
@@ -118,7 +109,7 @@ function genericWorkboardState(records) {
   const workboard = records.find((record) =>
     record &&
     typeof record === "object" &&
-    projectIdentityValues(record).includes("permitext-generic-workboard")
+    projectAliases(record).includes("permitext-generic-workboard")
   );
   return workboard ? [copy(workboard)] : [];
 }

@@ -876,13 +876,16 @@ export function createPostgresSyncRepository(sql) {
             SELECT 1 FROM permitext_user_content_records AS sections
             WHERE sections.user_id = ${userID}
               AND sections.entity_kind = 'projectSection'
-              AND sections.code_version IS NOT DISTINCT FROM records.code_version
               AND (
-                (sections.mutation->'projectSection'->>'folderClientID') IN
+                NULLIF(sections.mutation->'projectSection'->>'folderClientID', '') IN
                   (records.mutation->'project'->>'clientID', records.mutation->'project'->>'id')
                 OR (
-                  sections.mutation->'projectSection'->>'localFolderID' IS NOT NULL
-                  AND sections.mutation->'projectSection'->'localFolderID' = records.mutation->'project'->'localFolderID'
+                  sections.code_version IS NOT DISTINCT FROM records.code_version
+                  AND NULLIF(sections.mutation->'projectSection'->>'folderClientID', '') IS NULL
+                  AND 'legacy-project-' || (sections.mutation->'projectSection'->>'localFolderID') =
+                    COALESCE(NULLIF(records.mutation->'project'->>'clientID', ''),
+                      NULLIF(records.mutation->'project'->>'id', ''),
+                      'legacy-project-' || (records.mutation->'project'->>'localFolderID'))
                 )
               )
               AND (

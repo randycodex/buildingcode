@@ -2,7 +2,7 @@
 // module independent of account storage, service workers, and app releases.
 import { parseActiveCodeSearchScope } from "./active-code-search-scope.js";
 import { codeSourceIdentity, codeSourceKey } from "./active-code-sources.js?v=2";
-import { syncCodeVersion } from "./sync-identity.js?v=20261021-identity-fast-path-v8";
+import { syncCodeVersion } from "./sync-identity.js?v=20261220-project-identity-v9";
 
 function normalizedOfflineAssetName(value) {
   const source = String(value || "").split(/[?#]/, 1)[0];

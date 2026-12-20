@@ -1,3 +1,4 @@
+import { projectAliases } from "./sync-identity.js?v=20261220-project-identity-v9";
 // Account-owned presentation metadata only. Never send documents, drafts,
 // cached section bodies, search text, or Code Question domain records here.
 import { readerTabs, activateReaderTab } from './reader-tabs.js?v=4';
@@ -101,9 +102,9 @@ export function mergeWorkspaceLayouts(...catalogs) {
 }
 
 export function applySharedWorkspaceLayout(local, record, project) {
-  if (!record || !project || ![project.id, project.clientID, project.localFolderID].includes(record.projectID)) return local;
+  const projectIDs = new Set(projectAliases(project));
+  if (!record || !project || !projectIDs.has(String(record.projectID))) return local;
   const shared = sharedWorkspaceLayout(record.layout);
-  const projectIDs = new Set([project.id, project.clientID, project.localFolderID].filter(value => value !== undefined && value !== null && value !== "").map(String));
   const match = (items, id) => list(items).find(item => item.id === id) || {};
   const {tools, codeQuestionWorkspace, researchViewState, ...presentation} = shared;
   const result = {...local, ...presentation,
