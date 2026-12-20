@@ -133,11 +133,28 @@
     let revision = 0;
     async function prepare(image) {
       if (!image) return true;
+      image.decoding = "sync";
       image.loading = "eager";
       if (!image.hasAttribute("src")) image.src = appearance.path(image.dataset.shot);
+      // Wait for the whole transfer before decoding a hidden gallery frame.
+      if (!image.complete) {
+        await new Promise(resolve => {
+          function done() {
+            image.removeEventListener("load", done);
+            image.removeEventListener("error", done);
+            resolve();
+          }
+          image.addEventListener("load", done);
+          image.addEventListener("error", done);
+        });
+      }
+      if (!image.naturalWidth) {
+        image.removeAttribute("src");
+        return false;
+      }
       try {
         await image.decode();
-        return true;
+        return image.complete && image.naturalWidth > 0;
       } catch {
         return false;
       }
