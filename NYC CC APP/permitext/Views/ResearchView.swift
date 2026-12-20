@@ -166,6 +166,32 @@ enum ResearchConversationCacheLifecycle {
         )
     }
 
+    // A history page only contains summaries. Fetch missing bodies serially without
+    // blocking the list or overwriting edits made during a background request.
+    @MainActor
+    static func prepareOfflineCopy(
+        _ summary: ResearchConversationSummary, cache: ProjectHubOfflineCache, accountID: String,
+        isCurrent: () -> Bool, fetch: () async throws -> ResearchConversation
+    ) async throws {
+        let previous = try await ProjectHubOfflineCacheWorker.shared.load(
+            ResearchConversation.self, from: cache, accountID: accountID,
+            projectID: summary.id, scope: conversationScope
+        )?.value
+        guard isCurrent(), !Task.isCancelled else { return }
+        if let previous, previous.id == summary.id,
+           previous.primaryProjectID == summary.primaryProjectID,
+           previous.updatedAt == summary.updatedAt, previous.messages.count >= summary.messageCount { return }
+        let body = try await fetch()
+        guard !Task.isCancelled, isCurrent(), body.id == summary.id,
+              body.primaryProjectID == summary.primaryProjectID,
+              body.messages.count >= summary.messageCount,
+              body.updatedAt >= summary.updatedAt else { return }
+        let latest = try load(ResearchConversation.self, cache: cache, accountID: accountID,
+                              conversationID: summary.id)?.value
+        guard latest == previous, latest.map({ $0.updatedAt <= body.updatedAt }) ?? true else { return }
+        try store(body, cache: cache, accountID: accountID, conversationID: summary.id)
+    }
+
     static func invalidateServerCopy(
         cache: ProjectHubOfflineCache, accountID: String, conversationID: String, error: Error
     ) throws {
@@ -558,6 +584,7 @@ private struct ResearchSessionView: View {
     @State private var conversationViewportHeight: CGFloat = 0
     @State private var isLoadingHistory = true
     @State private var isLoadingConversation = false
+    @State private var offlineHistoryPage: [ResearchConversationSummary] = []
     @State private var historyLoadID: UUID?
     @State private var conversationLoadID: UUID?
     @State private var conversationPublicationID = UUID()
@@ -817,6 +844,9 @@ private struct ResearchSessionView: View {
                 if let last = historyLastNetworkLoad, last.filterKey == historyFilterKey,
                    historyLoadedFilterKey == historyFilterKey, Date().timeIntervalSince(last.completedAt) < 60 { return }
                 await loadHistory()
+            }
+            .task(id: offlineHistoryPage, priority: .background) {
+                await prepareOfflineHistory(offlineHistoryPage)
             }
             .onChange(of: library.activeResearchConversationID) { previousID, id in
                 guard isCurrentOwner else { return }
@@ -1968,10 +1998,36 @@ private struct ResearchSessionView: View {
         questionErrorMessage = nil
     }
 
+    private func prepareOfflineHistory(_ page: [ResearchConversationSummary]) async {
+        guard let owner, let loadID = historyLoadID else { return }
+        for item in page {
+            guard !Task.isCancelled, isCurrentOwner, canPresentResearch, historyLoadID == loadID else { return }
+            let current = {
+                isCurrentOwner && canPresentResearch && historyLoadID == loadID &&
+                !isDeletingHistoryBatch && deletingConversationID != item.id &&
+                library.activeResearchConversationID != item.id &&
+                summaries.contains { $0.id == item.id && $0.updatedAt == item.updatedAt }
+            }
+            do {
+                try await ResearchConversationCacheLifecycle.prepareOfflineCopy(
+                    item, cache: cache, accountID: owner.accountID, isCurrent: current
+                ) { try await library.researchConversation(id: item.id) }
+            } catch {
+                guard !Task.isCancelled, current() else { continue }
+                if NativePrivateCachePolicy.requiresInvalidation(after: error) {
+                    invalidateConversationIfRequired(error, id: item.id)
+                    return
+                }
+                if NativePrivateCachePolicy.permitsOfflineFallback(after: error) { return }
+            }
+        }
+    }
+
     private func loadHistory(forceNetwork: Bool = false, allowDuringDeletion: Bool = false) async {
         guard isCurrentOwner, let owner, !isDeletingHistoryBatch || allowDuringDeletion else { return }
         let loadID = UUID()
         let filterKey = historyFilterKey
+        offlineHistoryPage = []
         historyLoadID = loadID
         isLoadingHistory = true
         isLoadingMoreHistory = false
@@ -1987,7 +2043,7 @@ private struct ResearchSessionView: View {
                 historyPreviewRevisions = historyPreviewRevisions.filter { visibleIDs.contains($0.key) }
             }
         }
-        if !forceNetwork, let cached = try? cache.load(
+        if !forceNetwork || summaries.isEmpty, let cached = try? cache.load(
             [ResearchConversationSummary].self, accountID: owner.accountID,
             projectID: "all-research", scope: "research-history"
         ) {
@@ -2018,6 +2074,7 @@ private struct ResearchSessionView: View {
             historyLoadedFilterKey = filterKey
             historyLastNetworkLoad = (filterKey, Date())
             historyErrorMessage = nil
+            offlineHistoryPage = summaries
         } catch {
             guard isCurrentOwner, historyLoadID == loadID, historyFilterKey == filterKey, !Task.isCancelled else { return }
             if !NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
@@ -2028,7 +2085,11 @@ private struct ResearchSessionView: View {
             if NativePrivateCachePolicy.requiresInvalidation(after: error) {
                 invalidateHistoryCache(accountID: owner.accountID)
             }
-            historyErrorMessage = summaries.isEmpty ? error.localizedDescription : "Showing saved Assistant history. Could not refresh: \(error.localizedDescription)"
+            if NativePrivateCachePolicy.isConnectionFailure(after: error), !summaries.isEmpty {
+                historyErrorMessage = nil
+            } else {
+                historyErrorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -2040,6 +2101,7 @@ private struct ResearchSessionView: View {
             summaries = Array(legacy.prefix(summaries.count + NativeResearchHistory.pageSize))
             historyHasMore = legacy.count > summaries.count
             cacheHistory(summaries, accountID: owner.accountID)
+            if historyLastNetworkLoad?.filterKey == historyFilterKey { offlineHistoryPage = summaries }
             return
         }
         guard let cursor = historyNextCursor else { return }
@@ -2055,6 +2117,7 @@ private struct ResearchSessionView: View {
             historyHasMore = page.hasMore == true && page.nextCursor != nil && page.nextCursor != cursor
             cacheHistory(summaries, accountID: owner.accountID, replacingAll: page.hasMore == false)
             historyErrorMessage = nil
+            offlineHistoryPage = summaries
         } catch {
             guard isCurrentOwner, historyLoadID == loadID, historyFilterKey == filterKey, !Task.isCancelled else { return }
             if NativePrivateCachePolicy.requiresInvalidation(after: error) {
@@ -2116,7 +2179,7 @@ private struct ResearchSessionView: View {
             )
             guard isCurrent(identity), !Task.isCancelled,
                   conversationLoadID == loadID, conversationPublicationID == publicationID else { return }
-            if let cached, acceptsConversation(cached.value) { publishLoadedConversation(cached.value) }
+            if let cached, cached.value.id == id, acceptsConversation(cached.value) { publishLoadedConversation(cached.value) }
         }
         // Restore local edits before publishing a cached conversation's composer.
         // A slow refresh must not expose an empty, editable field over a saved draft.
@@ -2149,7 +2212,16 @@ private struct ResearchSessionView: View {
                 return
             }
             if !NativePrivateCachePolicy.permitsOfflineFallback(after: error) { conversation = nil }
-            errorMessage = conversation == nil ? error.localizedDescription : "Showing a saved conversation. Could not refresh: \(error.localizedDescription)"
+            if NativePrivateCachePolicy.isConnectionFailure(after: error) {
+                if conversation == nil {
+                    returnToProjectHistory()
+                    historyErrorMessage = "This conversation hasn’t downloaded yet. Connect to the internet to open it."
+                } else {
+                    errorMessage = "Offline · Showing saved messages"
+                }
+            } else {
+                errorMessage = conversation == nil ? error.localizedDescription : "Showing a saved conversation. Could not refresh: \(error.localizedDescription)"
+            }
         }
         guard isCurrent(identity) else { return }
         if let current = conversation {

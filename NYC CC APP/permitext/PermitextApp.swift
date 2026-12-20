@@ -1053,6 +1053,17 @@ private struct Phase3EntitledResearchConfiguration {
                 initialSignedInAccount: ProcessInfo.processInfo.arguments.contains("--native-access-guest") ? nil : account,
                 privateCacheDirectoryURL: testDirectory.appendingPathComponent("research-cache", isDirectory: true)
             )
+            if ProcessInfo.processInfo.arguments.contains("--assistant-cold-offline-fixture") {
+                let cache = ProjectHubOfflineCache(directoryURL: testDirectory.appendingPathComponent("research-cache"))
+                let chat = ResearchConversation(id: "cached-chat", title: "Cached history", createdAt: "2026-12-01T12:00:00Z",
+                    updatedAt: "2026-12-01T12:00:00Z", messages: [
+                        ResearchMessage(id: "q", role: "user", question: "Saved offline question", createdAt: "2026-12-01T12:00:00Z"),
+                        ResearchMessage(id: "a", role: "assistant", answer: ResearchAnswer(answerText: "Saved offline answer"),
+                                        createdAt: "2026-12-01T12:00:00Z")
+                    ])
+                try cache.store([chat.summary], accountID: account.appUserID, projectID: "all-research", scope: "research-history")
+                try ResearchConversationCacheLifecycle.store(chat, cache: cache, accountID: account.appUserID, conversationID: chat.id)
+            }
             if ProcessInfo.processInfo.arguments.contains("--native-new-account-plan-fixture") {
                 library.offerNewAccountPlanChoice(accountID: account.appUserID)
             }

@@ -6669,6 +6669,51 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertEqual(reopenedGuest.selectedReaderContext, .primary)
     }
 
+    @MainActor
+    func testAssistantOfflineCopies() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = ProjectHubOfflineCache(directoryURL: directory)
+        let chat = ResearchConversation(id: "chat", title: "History", createdAt: "1", updatedAt: "2",
+            primaryProjectID: "project", messages: [
+                ResearchMessage(id: "q", role: "user", question: "Question", createdAt: "1"),
+                ResearchMessage(id: "a", role: "assistant", answer: ResearchAnswer(answerText: "Saved answer"), createdAt: "2")
+            ])
+        try await ResearchConversationCacheLifecycle.prepareOfflineCopy(chat.summary, cache: cache,
+            accountID: "owner", isCurrent: { true }, fetch: { chat })
+        let reopened = ProjectHubOfflineCache(directoryURL: directory)
+        func read(_ account: String) throws -> ResearchConversation? {
+            try ResearchConversationCacheLifecycle.load(ResearchConversation.self, cache: reopened,
+                accountID: account, conversationID: chat.id)?.value
+        }
+        XCTAssertEqual(try read("owner"), chat)
+        XCTAssertNil(try read("other"))
+        try await ResearchConversationCacheLifecycle.prepareOfflineCopy(chat.summary, cache: reopened,
+            accountID: "owner", isCurrent: { true }) {
+            XCTFail("An unchanged local conversation should not need a download")
+            throw URLError(.notConnectedToInternet)
+        }
+        var newer = chat
+        newer.updatedAt = "3"
+        do {
+            try await ResearchConversationCacheLifecycle.prepareOfflineCopy(newer.summary, cache: reopened,
+                accountID: "owner", isCurrent: { true }) { throw URLError(.notConnectedToInternet) }
+            XCTFail("Expected offline fetch failure")
+        } catch { XCTAssertTrue(NativePrivateCachePolicy.permitsOfflineFallback(after: error)) }
+        XCTAssertEqual(try read("owner")?.messages.last?.answer?.answerText, "Saved answer")
+        var current = true
+        try await ResearchConversationCacheLifecycle.prepareOfflineCopy(newer.summary, cache: reopened,
+            accountID: "owner", isCurrent: { current }) { current = false; return newer }
+        XCTAssertEqual(try read("owner"), chat)
+        try await ResearchConversationCacheLifecycle.prepareOfflineCopy(newer.summary, cache: reopened,
+            accountID: "owner", isCurrent: { true }) {
+            try ResearchConversationCacheLifecycle.removeDeletedConversation(cache: reopened,
+                accountID: "owner", conversationID: chat.id)
+            return newer
+        }
+        XCTAssertNil(try read("owner"))
+    }
+
     func testProjectResearchCacheRetainsOtherProjectsAndPartialPages() {
         func summary(_ id: String, project: String?) -> ResearchConversationSummary {
             ResearchConversation(id: id, title: id, createdAt: "2026-11-12T12:00:00Z",

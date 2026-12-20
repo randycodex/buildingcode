@@ -4106,6 +4106,25 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(details.isHittable)
     }
 
+    func testAssistantOpensSavedChatWithoutNetwork() throws {
+#if !DEBUG
+        throw XCTSkip("Requires the isolated offline Assistant fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk", "--assistant-cold-offline-fixture"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 45))
+        navigationButton(in: app, title: "Assistant").tap()
+        let row = app.buttons.matching(identifier: "research-history-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Retry history"].exists)
+        row.tap()
+        XCTAssertTrue(app.buttons["Assistant history"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Saved offline answer")).firstMatch.waitForExistence(timeout: 10))
+        keepScreenshot(named: "Offline Assistant chat", from: app)
+#endif
+    }
+
     func testAssistantSwipeDeleteOpensConfirmation() throws {
 #if !DEBUG
         throw XCTSkip("Requires the isolated Assistant conversation fixture.")

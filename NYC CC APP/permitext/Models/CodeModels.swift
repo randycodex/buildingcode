@@ -3853,6 +3853,9 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
 
     func researchConversationList(_ request: ResearchConversationListRequest) async throws -> ResearchConversationListResponse {
         #if DEBUG
+        if phase3ResearchFixtureEnabled && ProcessInfo.processInfo.arguments.contains("--assistant-cold-offline-fixture") {
+            throw URLError(.notConnectedToInternet)
+        }
         if phase3ResearchFixtureEnabled {
             return ResearchConversationListResponse(
                 conversations: phase3ResearchConversations.values
@@ -3895,6 +3898,9 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
 
     func researchConversationGet(_ request: ResearchConversationGetRequest) async throws -> ResearchConversationResponse {
         #if DEBUG
+        if phase3ResearchFixtureEnabled && ProcessInfo.processInfo.arguments.contains("--assistant-cold-offline-fixture") {
+            throw URLError(.notConnectedToInternet)
+        }
         if phase3ResearchFixtureEnabled,
            let conversation = phase3ResearchConversations[request.conversationID] {
             if ProcessInfo.processInfo.arguments.contains("--native-notebook-answer-lookup-delay") {
