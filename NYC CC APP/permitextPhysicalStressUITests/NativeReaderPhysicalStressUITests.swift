@@ -4120,7 +4120,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Retry history"].exists)
         row.tap()
         XCTAssertTrue(app.buttons["Assistant history"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Saved offline answer")).firstMatch.waitForExistence(timeout: 10))
+        let lastAnswer = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Saved offline answer")).firstMatch
+        XCTAssertTrue(lastAnswer.waitForExistence(timeout: 10))
+        XCTAssertTrue(lastAnswer.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertFalse(app.staticTexts["Earlier question 0"].isHittable)
         keepScreenshot(named: "Offline Assistant chat", from: app)
 #endif
     }

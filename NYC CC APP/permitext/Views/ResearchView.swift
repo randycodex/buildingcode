@@ -903,7 +903,10 @@ private struct ResearchSessionView: View {
                 if tab != .research { clearCitationPreview() }
             }
             .onChange(of: library.researchHistoryIsPresented) { _, presented in
-                if presented { clearCitationPreview() }
+                if presented {
+                    clearCitationPreview()
+                    conversationScrollTarget = nil
+                }
             }
     }
 
@@ -1422,6 +1425,7 @@ private struct ResearchSessionView: View {
                 .codeTabAlignedHorizontalPadding()
                 .padding(.bottom, CodeScreenMetrics.contentSpacingBelowTitle)
             }
+            .defaultScrollAnchor(visibleMessages.isEmpty ? .top : .bottom)
             .scrollIndicators(.hidden, axes: .vertical)
             .scrollDismissesKeyboard(.interactively)
             .contentShape(Rectangle())

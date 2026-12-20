@@ -1055,8 +1055,12 @@ private struct Phase3EntitledResearchConfiguration {
             )
             if ProcessInfo.processInfo.arguments.contains("--assistant-cold-offline-fixture") {
                 let cache = ProjectHubOfflineCache(directoryURL: testDirectory.appendingPathComponent("research-cache"))
+                let earlier = (0..<24).map { index in
+                    ResearchMessage(id: "earlier-\(index)", role: "user",
+                                    question: "Earlier question \(index)", createdAt: "2026-11-30T12:00:00Z")
+                }
                 let chat = ResearchConversation(id: "cached-chat", title: "Cached history", createdAt: "2026-12-01T12:00:00Z",
-                    updatedAt: "2026-12-01T12:00:00Z", messages: [
+                    updatedAt: "2026-12-01T12:00:00Z", messages: earlier + [
                         ResearchMessage(id: "q", role: "user", question: "Saved offline question", createdAt: "2026-12-01T12:00:00Z"),
                         ResearchMessage(id: "a", role: "assistant", answer: ResearchAnswer(answerText: "Saved offline answer"),
                                         createdAt: "2026-12-01T12:00:00Z")
