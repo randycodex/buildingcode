@@ -309,7 +309,7 @@
     "@blocknote/react": "^0.57.0",
     "@clerk/backend": "^3.17.0",
     "@clerk/react": "6.21.0",
-    "@clerk/shared": "4.53.1",
+    "@clerk/shared": "4.55.0",
     "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
     "@neondatabase/serverless": "^1.2.2",
