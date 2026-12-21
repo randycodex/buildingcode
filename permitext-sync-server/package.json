@@ -350,7 +350,7 @@
     "node": "^24.22.3"
   },
   "devDependencies": {
-    "@vercel/routing-utils": "6.6.1",
+    "@vercel/routing-utils": "6.6.4",
     "@vitejs/plugin-react": "^6.3.1",
     "lightningcss": "1.33.0",
     "parse5": "^8.0.0",
