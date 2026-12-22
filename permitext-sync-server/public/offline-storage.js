@@ -25,7 +25,7 @@ const reportDraftsStoreName = "report-drafts";
 const notebookProjectsStoreName = "notebook-projects";
 const deletedAccountsStoreName = "deleted-accounts";
 const activeLibraryKey = "active-library";
-const shellCacheName = "permitext-pro-shell-v2846";
+const shellCacheName = "permitext-pro-shell-v2847";
 const shellAssetVersion = "20261025-workspace-chrome-v1379";
 const offlineAssetVersion = "20260901-2014-code-assets-v15";
 const offlineAssetCacheName = `permitext-pro-code-assets-${offlineAssetVersion}`;
@@ -122,7 +122,7 @@ const shellURLs = [
   "/web/return-sync.js?v=2",
   "/web/project-update-policy.js?v=2",
   "/web/project-fact-edits.js?v=1",
-  "/web/web-client-version.js?v=20261220-reader-v2846",
+  "/web/web-client-version.js?v=20261222-reader-v2847",
   "/web/web-app-update.js?v=20261206-homepage-brand-v2770",
   "/web/research-delete-controls.js?v=15",
   "/web/assistant-composer-hint.js?v=2",
@@ -147,21 +147,21 @@ const shellURLs = [
   "/",
   "/marketing/home.css?v=20261218-brand",
   "/marketing/home.js?v=20261213-scroll",
-  "/web/manifest.webmanifest?v=20261220-reader-v2846",
+  "/web/manifest.webmanifest?v=20261222-reader-v2847",
   "/web/icons/permitext-192.png",
   "/web/icons/permitext-512.png",
-  "/web/styles.css?v=20261220-reader-v2846",
+  "/web/styles.css?v=20261222-reader-v2847",
   "/web/fonts/ibm-plex-sans-variable-roman.woff2?v=1da12f0",
   "/web/fonts/ibm-plex-sans-variable-italic.woff2?v=1da12f0",
   "/web/fonts/source-serif-4-latin-wght-normal.woff2",
   "/web/fonts/source-serif-4-latin-wght-italic.woff2",
-  "/web/app.js?v=20261220-reader-v2846",
-  "/web/settings-copy.js?v=20261220-reader-v2846",
+  "/web/app.js?v=20261222-reader-v2847",
+  "/web/settings-copy.js?v=20261222-reader-v2847",
   "/web/project-artifact-checkpoints.js?v=20260817-research-live-sync-v3",
   "/web/research-progress.js?v=20261005-natural-recovery-v127",
   "/web/research-failure-recovery.js?v=20261005-natural-recovery-v4",
   "/web/client-reliability.js?v=20260923-request-cancellation-v2",
-  "/web/offline-storage.js?v=20261220-reader-v2846",
+  "/web/offline-storage.js?v=20261222-reader-v2847",
   "/web/research-intent-state.js?v=20261010-project-message-timeout-v780",
   "/web/sync-conflict-resolution.js?v=20260914-question-opt-in-v2",
   "/web/column-expansion.js?v=20261111-selective-menus-v3",
@@ -192,7 +192,7 @@ const shellURLs = [
   "/web/settings-saved-content.js?v=5",
   "/web/profile-preference-menu.js?v=4",
   "/web/report-library.js?v=20261118-report-resize-v17",
-  "/web/notebook-note-menu.js?v=20261220-reader-v2846",
+  "/web/notebook-note-menu.js?v=20261222-reader-v2847",
   "/web/notebook-columns.js?v=4",
   "/web/notebook-columns.js?v=20261202-catalog-cache-v6",
   "/web/reader-block-window.js?v=11",
