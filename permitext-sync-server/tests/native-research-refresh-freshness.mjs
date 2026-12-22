@@ -7,6 +7,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const source = await readFile(new URL('../../NYC CC APP/permitext/Views/ResearchView.swift', import.meta.url), 'utf8');
 const models = await readFile(new URL('../../NYC CC APP/permitext/Models/ResearchNotebookModels.swift', import.meta.url), 'utf8');
+const cacheSource = await readFile(new URL('../../NYC CC APP/permitext/Data/ProjectHubOfflineCache.swift', import.meta.url), 'utf8');
+const policy = cacheSource.match(/^enum NativePrivateCachePolicy \{[\s\S]*?^\}/m);
+assert.ok(policy, 'The production cache policy must be available to the refresh fixture');
 function method(signature) {
  const start = source.indexOf(`    private func ${signature}`);
  assert.ok(start >= 0);
@@ -53,10 +56,7 @@ enum ResearchConversationCacheLifecycle {
 }
 enum ResearchComposerDraftCache { static func load(cache: Cache, accountID: String, conversationID: String) throws -> String? { nil } }
 struct PermitextBackendHTTPError: Error { var statusCode: Int? }
-enum NativePrivateCachePolicy {
- static func permitsOfflineFallback(after e: Error) -> Bool { ![401,403].contains((e as? PermitextBackendHTTPError)?.statusCode ?? 0) }
- static func requiresInvalidation(after e: Error) -> Bool { !permitsOfflineFallback(after: e) }
-}
+${policy[0]}
 @MainActor final class Library {
  var privateRequestIdentity: Account? = Account()
  var activeResearchConversationID: String? = "conversation"
@@ -80,6 +80,7 @@ enum NativePrivateCachePolicy {
  ${method('acceptsConversation(_ value:')}
  ${method('returnToProjectHistory()')}
  var historyLoadID: UUID?; var summaries: [ResearchConversationSummary] = []; var historyPreviews: [String: String] = [:]
+ var offlineHistoryPage: [ResearchConversationSummary] = []
  var conversationLoadID: UUID?; var conversationPublicationID = UUID()
  var historyPreviewRevisions: [String: String] = [:]
  var historyNextCursor: String?

@@ -1,4 +1,5 @@
 import { createReaderEvidenceSection } from "../public/reader-evidence-selection.js";
+import { parseCodeJumpAnchor } from "../public/code-references.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -80,11 +81,11 @@ console.log("Reader public presentation passed: no pending saved/research/projec
 const priorMatches=Node.prototype.matches;
 Node.prototype.matches=function(selector){return selector==='[data-code-jump-anchor]'
   ? Boolean(this.dataset.codeJumpAnchor) : priorMatches.call(this,selector);};
-Object.assign(context,{NodeFilter:{SHOW_TEXT:4,FILTER_REJECT:2,FILTER_ACCEPT:1},
+Object.assign(context,{parseCodeJumpAnchor,NodeFilter:{SHOW_TEXT:4,FILTER_REJECT:2,FILTER_ACCEPT:1},
   inlineCodeReferencePhrases:()=>[],openStructuredCodeReference:(_reader,anchor)=>{context.clickedReference=anchor;}});
 context.document.createTreeWalker=()=>({nextNode:()=>false});
 context.renderCodeBlock=()=>{const body=new Node('div');const link=new Node('button');link.dataset.codeJumpAnchor='T28C001';body.append(link);return body;};
-vm.runInContext(actual('linkInlineCodeReferences'),context);
+vm.runInContext(actual('bindReferenceActions') + '\n' + actual('linkInlineCodeReferences'),context);
 panel._shareChapter = {firstID:"section", title:"Chapter 2: Definitions", number:"2"};
 const groups = new Map([["section", "Section BC 201: General"]]);
 for(let cycle=0;cycle<3;cycle++){

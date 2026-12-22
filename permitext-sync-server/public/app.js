@@ -24,7 +24,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2851";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2852";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -33,7 +33,7 @@ import { changedProjectFactKeys, mergeProjectFactEdits } from "./project-fact-ed
 import {observeSyncPolicy, syncInterval, bindReturnSyncChecks, observeReturnRevision, returnRevisionIsNewer, acknowledgeReturnRevision, hasNewReturnContent} from "./return-sync.js?v=2";
 import { reportNoteSourceChanged, reviewReportNoteSnapshot, createReportNoteComparison } from "./report-note-review.js?v=3";
 import { readProjectUpdateNotices, observeProjectUpdate, projectUpdateNotice, acknowledgeProjectUpdates, requireProjectUpdateReview } from "./project-update-notices.js?v=8";
-import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=23';
+import {downloadLocalLibrary, readDownloadedLibrary, useDownloadedLibrary, usesDownloadedLibrary, checkDownloadedLibraryUpdate} from './downloaded-library.js?v=24';
 import { evidenceComments, evidenceCommentsText, createEvidenceCommentsEditor } from "./evidence-comments.js?v=6";
 import { notebookPassageBodyText, notebookReferenceBlocks, restoreNotebookPassageText } from "./notebook-passage-blocks.js?v=11";
 import { formatSavedNotebookAnswers, notebookAnswerTextBlocks } from "./notebook-answer-format.js?v=1";
@@ -45,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2851";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2852";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -82,7 +82,7 @@ import { searchReaderTextSections, rankReaderSearchResults } from "./reader-sear
 import { searchWords, searchWordPattern } from "./search-words.js?v=20261025-workspace-chrome-v1379";
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { buildReaderChapterContents, readerContentsLabel, readerContentsChapterKey, readerContentsNodeCanExpand } from "./reader-navigation-tree.js?v=20261112-label-case-v3";
-import { createReaderChapterExtent } from "./reader-chapter-extent.js?v=20261118-reader-chapter-start-v5";
+import { createReaderChapterExtent } from "./reader-chapter-extent.js?v=20261222-reader-chapter-start-v6";
 import { setReaderDefinitionContext, decorateReaderDefinitions } from './reader-definitions.js?v=20261220-definitions-v89';
 import { sharedGroup, mergeGroupCatalogs, applySharedGroups } from "./group-catalog.js?v=20260914-v1";
 import { isWorkspaceLayoutOnlyMutation, onlyWorkspaceLayoutsChanged, withoutWorkspaceLayoutSync, retireWorkspaceLayoutSyncEntries } from "./workspace-layout-sync.js?v=6";
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261222-reader-v2851";
+} from "./settings-copy.js?v=20261222-reader-v2852";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261222-reader-v2851";
+} from "./offline-storage.js?v=20261222-reader-v2852";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8418,7 +8418,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2851");
+  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2852");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -19203,6 +19203,7 @@ async function progressivelyRenderReaderChapter(
   let pendingWindow;
   let hydrationInFlight = false;
   let hydrationCompleted = false;
+  let warmTimer = 0, idleHandle = 0, warmed = false;
   let scrollFrame = 0;
   let connectionTimer = 0;
   let connectionWaitCount = 0;
@@ -19222,6 +19223,8 @@ async function progressivelyRenderReaderChapter(
     content.removeEventListener("touchmove", onScroll);
     if (scrollFrame) cancelAnimationFrame(scrollFrame);
     if (connectionTimer) window.clearTimeout(connectionTimer);
+    if (warmTimer) window.clearTimeout(warmTimer);
+    if (idleHandle) window.cancelIdleCallback?.(idleHandle);
     resizeObserver?.disconnect();
     viewportObserver?.disconnect();
     if (content._readerChapterExtent === extent) delete content._readerChapterExtent;
@@ -19253,13 +19256,13 @@ async function progressivelyRenderReaderChapter(
       : `${loadedCount} of ${sections.length} sections loaded · scroll to continue`;
   };
 
-  const hydrateWindow = async ({ start, end }) => {
+  const hydrateWindow = async ({ start, end }, prefetched = null) => {
     if (hydrationInFlight) return;
     hydrationInFlight = true;
     hydrationCompleted = false;
-    updateStatus(true);
+    if (!prefetched) updateStatus(true);
     try {
-      const windowChapter = await fetchChapterBodyWindow(reader.chapterID, start, end - start, chapter, { signal: requestController.signal });
+      const windowChapter = prefetched ?? await fetchChapterBodyWindow(reader.chapterID, start, end - start, chapter, { signal: requestController.signal });
       if (stopped || !panel.isConnected || panel.dataset.readerRenderToken !== renderToken) return;
       const nodes = sections.slice(start, end).map((section) =>
         renderReaderChapterSection(
@@ -19284,6 +19287,9 @@ async function progressivelyRenderReaderChapter(
       restorePendingReaderScrollPosition(panel);
       requestAnimationFrame(() => updateReaderScrollIndicator(panel));
     } catch (error) {
+      // A speculative miss must not disturb the active passage. Normal
+      // demand will retry through the existing revision recovery path.
+      if (prefetched) return;
       if (!stopped && panel.isConnected && panel.dataset.readerRenderToken === renderToken) {
         if (error.code === "CHAPTER_WINDOW_MISMATCH") {
           const scrollPosition = captureReaderScrollPositions().get(panel.dataset.paneId);
@@ -19306,6 +19312,34 @@ async function progressivelyRenderReaderChapter(
       hydrationInFlight = false;
       if (hydrationCompleted && status.isConnected) maybeHydrate();
     }
+  };
+
+  // Once the initial anchor has settled, use one idle window to prepare the
+  // next nearby text before the first scroll. Never chain speculative reads.
+  const warmNextWindow = async () => {
+    warmTimer = 0;
+    const nearby = () => {
+      if (stopped || hydrationInFlight || document.hidden || !panel.isConnected || panel.classList.contains("is-collapsed") ||
+          panel.dataset.readerRenderToken !== renderToken || panel.classList.contains("is-workflow-hidden") ||
+          !readerPanelIntersectsTrack(panel) || !content.clientWidth || !content.clientHeight) return null;
+      return extent.nextWindow(readerProgressiveSectionBatchSize, 0, content.clientHeight * 3);
+    };
+    const next = nearby();
+    if (!next) return;
+    const position = content.scrollTop;
+    // Keep the network wait outside the foreground lock. A scroll or deep
+    // link can still fetch a different range or share this cached request.
+    const body = await fetchChapterBodyWindow(reader.chapterID, next.start, next.end - next.start, chapter,
+      { signal: requestController.signal }).catch(() => null);
+    if (!body || stopped) return;
+    const commit = () => {
+      idleHandle = 0;
+      if (content.scrollTop !== position) return;
+      const range = nearby();
+      if (range?.start === next.start && range.end === next.end) pendingWindow = hydrateWindow(next, body);
+    };
+    if (window.requestIdleCallback) idleHandle = window.requestIdleCallback(commit);
+    else commit();
   };
 
   const maybeHydrate = (prepareSource = false) => {
@@ -19336,13 +19370,16 @@ async function progressivelyRenderReaderChapter(
     if (prepareSource) return;
     if (hydrationInFlight) return;
     const threshold = Math.max(320, content.clientHeight * 0.6);
-    const window = extent.nextWindow(readerProgressiveSectionBatchSize, threshold);
+    const range = extent.nextWindow(readerProgressiveSectionBatchSize, threshold);
     restorePendingReaderScrollPosition(panel);
-    if (window) pendingWindow = hydrateWindow(window);
+    if (range) pendingWindow = hydrateWindow(range);
     else if (extent.loadedCount === sections.length) {
       content.dataset.chapterFullyLoaded = "true";
       cleanup();
       delete content._readerProgressiveCleanup;
+    } else if (!warmed && !window.navigator?.connection?.saveData && Number(reader.chapterID) !== 32000013) {
+      warmed = true;
+      warmTimer = window.setTimeout(warmNextWindow, 0);
     }
   };
 

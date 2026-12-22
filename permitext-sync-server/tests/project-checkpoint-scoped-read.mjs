@@ -98,6 +98,40 @@ test('Checkpoint authorization uses owner scoped reads once per request, never w
  await assert.rejects(h.context.handleProjectArtifactCheckpoint({userID:'owner',body:{projectIDs:['p2']}},{}),/Quota unavailable/);
 });
 
+test('A guarded sync cursor never bypasses fresh watched project authorization', async () => {
+ const h=harness({owner:[identity({id:'p'})]});
+ const accountRequestGuards=new WeakMap();
+ let fallbackReads=0;
+ Object.assign(h.context, {
+  accountRequestGuards, performance, maxSyncRecordIDCharacters:100,
+  readJSON:async request=>request, authenticatedUserContext:async()=>({entitlement:null}),
+  latestSyncEventID:async()=>{fallbackReads++;return 2;},
+  canonicalSectionIDs:async()=>({schemaVersion:1}),syncEntitlementFingerprint:()=>"",
+  recordCheck:()=>{},logSyncTelemetry:()=>{}
+ });
+ vm.runInContext(actualFunction('handleSyncCheckpoint'),h.context);
+ async function check(userID,watchProjectID,guarded=true) {
+  const response={};
+  if(guarded)accountRequestGuards.set(response,{entries:new Map([[userID,{syncRevision:'0'}]])});
+  await h.context.handleSyncCheckpoint({auth:{accountUserID:userID},watchProjectID},response);
+  assert.equal(response.status,200);
+  assert.equal(response.json.latestEventID,guarded?0:2);
+  return response.json.projectAvailable;
+ }
+ h.ownerships.set('p',{owner:{kind:'user',id:'owner'},storageOwnerUserID:'owner'});
+ assert.equal(await check('other','p'),false);
+ assert.equal(await check('other','missing'),false);
+ assert.equal(await check('owner','p'),true);
+ h.ownerships.set('p',{owner:{kind:'organization',id:'org'},storageOwnerUserID:'owner'});
+ h.memberships.set('p:member',{status:'active',role:'viewer'});
+ assert.equal(await check('member','p'),true);
+ h.memberships.set('p:member',{status:'revoked',role:'viewer'});
+ assert.equal(await check('member','p'),false);
+ assert.equal(fallbackReads,0);
+ assert.equal(await check('member','p',false),false);
+ assert.equal(fallbackReads,1);
+});
+
 
 test('Checkpoint request cache never combines distinct storage owners',async()=>{
  const h=harness({one:[identity({id:'p1'})],two:[identity({id:'p2'})]});

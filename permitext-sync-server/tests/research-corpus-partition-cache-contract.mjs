@@ -30,14 +30,15 @@ assert.deepEqual([...new Set(one.passageIndex.passages.map(passage => passage.co
 assert.equal(await researchCorpusResources(plan), combined);
 assert.equal(externalCalls, 0);
 
-// Hosted semantic retrieval must remain observable lexical fallback until
-// retrieval itself has a durable reservation, rather than dispatching outside
-// the normal Research spending guardrails.
+// Reach the hosted reservation check even on machines without credentials.
+// No turn has reserved spend here. The provider must never be contacted.
 process.env.VERCEL = "1";
 process.env.PERMITEXT_RESEARCH_SEMANTIC_SEARCH = "1";
+process.env.OPENAI_API_KEY = "fixture-never-send";
 const packet = await assembledResearchEvidenceForTurn({ question: "What clearance is needed for an egress corridor?",
   messages: [], pinnedEvidence: [], projectFacts: [], corpusPlan: oneCorpusPlan });
-assert.equal(packet.discovery.semanticSearch.fallbackReason, "semantic_production_spend_integration_required");
+assert.equal(packet.discovery.semanticSearch.fallbackReason, "RESEARCH_SPEND_CAP");
+assert.equal(packet.discovery.semanticSearch.hitCount, 0);
 assert(packet.sources.length);
 assert.equal(externalCalls, 0);
 console.log("Corpus partition caching passed: canonical record reuse, selected corpus boundaries, stable combined views and observable hosted spend fallback; no provider calls.");

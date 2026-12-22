@@ -89,8 +89,8 @@ export function createPostgresAccountLifecycle(sql) {
     throw inactiveAccountError();
   }
   return {
-    async begin(userID, id, { sessionToken = null, kind = "request" } = {}) {
-      const rows = await sql`
+    async begin(userID, id, { sessionToken = null, kind = "request", readSyncRevision = false } = {}) {
+      const register = sql`
         INSERT INTO permitext_account_lifecycle (user_id, operations)
         SELECT users.id, jsonb_build_object(${id}::text, jsonb_build_object('kind', ${kind}::text, 'startedAt', now()))
         FROM permitext_users AS users WHERE users.id = ${userID}
@@ -104,7 +104,23 @@ export function createPostgresAccountLifecycle(sql) {
         WHERE permitext_account_lifecycle.deletion_id IS NULL
         RETURNING user_id
       `;
+      if (!readSyncRevision) {
+        const rows = await register;
+        if (!rows.length) await failure(userID, false, sessionToken);
+        return;
+      }
+      // Use a second statement so the cursor sees the registered operation
+      // and any commits made while waiting for the guard. An unsuccessful
+      // registration has no matching operation and cannot return a cursor.
+      const [rows, revisions] = await sql.transaction([
+        register,
+        sql`SELECT (SELECT COALESCE(MAX(event_id), 0)::bigint FROM permitext_sync_events
+                    WHERE user_id = ${userID}) AS latest_event_id
+            FROM permitext_account_lifecycle
+            WHERE user_id = ${userID} AND deletion_id IS NULL AND operations ? ${id}::text`
+      ], { isolationLevel: "ReadCommitted" });
       if (!rows.length) await failure(userID, false, sessionToken);
+      return revisions[0]?.latest_event_id;
     },
     async finish(userID, id) {
       // Keep the empty row until account deletion. Removing it separately would

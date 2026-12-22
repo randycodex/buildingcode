@@ -240,8 +240,11 @@ async function fetchResponse(path, signal, read) {
       cache: "no-cache",
       signal: controller.signal,
     });
-    if (!response.ok)
-      throw Error(`Download failed (${response.status}). Resume to try again.`);
+    if (!response.ok) {
+      const error = Error(`Download failed (${response.status}). Resume to try again.`);
+      error.status = response.status;
+      throw error;
+    }
     return await read(response);
   } finally {
     clearTimeout(timer);
@@ -306,12 +309,19 @@ async function chapterDownload(summary, pin, signal, onPage) {
     return {...chapter, sections: chapter.sections.map(offlineReference)};
   }
   const sections = chapter.sections.map((s) => ({ ...s }));
-  const pageSize = 25;
+  let pageSize = 50;
   for (let start = 0; start < sections.length; start += pageSize) {
-    const { chapter: page } = await json(
+    const readPage = () => json(
       `${route}?bodyContract=2&include=body&bodyStart=${start}&bodyLimit=${pageSize}&expectedCorpusRevision=${chapter.corpusRevision}&${pin}`,
       signal,
     );
+    const { chapter: page } = await readPage().catch((error) => {
+      // Large tables may exceed the host's response limit. Retry only the
+      // uncommitted range, at the previous page size and the same revision.
+      if (error.status !== 413 || pageSize <= 25) throw error;
+      pageSize = 25;
+      return readPage();
+    });
     const end = Math.min(start + pageSize, sections.length);
     if (
       page?.corpusRevision !== chapter.corpusRevision ||
@@ -331,6 +341,37 @@ async function chapterDownload(summary, pin, signal, onPage) {
     onPage?.(end, sections.length);
   }
   return { ...chapter, sections };
+}
+// Overlap network reads only. The consumer still checkpoints one complete
+// chapter at a time in catalog order, even if later reads finish first.
+async function* downloadChapters(summaries, pin, signal, onPage) {
+  const controller = new AbortController();
+  const cancel = () => controller.abort(signal.reason);
+  signal.throwIfAborted();
+  signal.addEventListener("abort", cancel, { once: true });
+  const queue = [];
+  let next = 0, current = 0;
+  try {
+    for (; current < summaries.length; current++) {
+      signal.throwIfAborted();
+      while (queue.length < 4 && next < summaries.length) {
+        const index = next++, summary = summaries[index];
+        // Handle rejection immediately, including while an earlier chapter
+        // is still loading. Report progress only for the next commit.
+        queue.push(chapterDownload(summary, pin, controller.signal, (done, total) => {
+          if (index === current) onPage(summary, done, total);
+        }).then(chapter => ({ chapter }), error => ({ error })));
+      }
+      const result = await queue.shift();
+      signal.throwIfAborted();
+      if ("error" in result) throw result.error;
+      yield result.chapter;
+    }
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    controller.abort();
+    await Promise.all(queue);
+  }
 }
 async function saveChapter(pending, chapter) {
   const { generation } = pending;
@@ -477,27 +518,22 @@ async function install(id, signal) {
       }
       const assets = new Set(pending.assets);
       const chapterRevisions = new Map();
-      for (const summary of pending.catalog) {
+      const completedChapters = new Set(pending.chaptersDone);
+      const remainingChapters = pending.catalog.filter(c => !completedChapters.has(String(c.id)));
+      const reportPage = (summary, done, total) => progress(
+        id,
+        `Downloading chapter ${summary.chapterNumber || summary.id} · ${done}/${total} sections`,
+        pending.chaptersDone.length,
+        pending.catalog.length,
+        "chapters",
+      );
+      for await (const chapter of downloadChapters(remainingChapters, pin, signal, reportPage)) {
         signal.throwIfAborted();
-        if (pending.chaptersDone.includes(String(summary.id))) continue;
-        const chapter = await chapterDownload(
-          summary,
-          pin,
-          signal,
-          (done, total) =>
-            progress(
-              id,
-              `Downloading chapter ${summary.chapterNumber || summary.id} · ${done}/${total} sections`,
-              pending.chaptersDone.length,
-              pending.catalog.length,
-              "chapters",
-            ),
-        );
         offlineAssetNamesForChapter(chapter).forEach((name) =>
           assets.add(name),
         );
         chapterRevisions.set(String(chapter.id), chapter.corpusRevision);
-        pending.chaptersDone.push(String(summary.id));
+        pending.chaptersDone.push(String(chapter.id));
         pending.sectionCount += chapter.sections.length;
         pending.assets = [...assets];
         await saveChapter(pending, chapter);

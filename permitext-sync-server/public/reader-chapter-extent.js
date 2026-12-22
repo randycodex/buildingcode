@@ -145,7 +145,7 @@ export function createReaderChapterExtent(content, sections, initialStart, initi
       return { contentKey, sectionID: String(sections[saved.index].id), blockID: "",
         anchorOffset: saved.offset, sectionOffset: saved.offset, estimatedFraction: saved.fraction };
     },
-    nextWindow(limit, threshold) {
+    nextWindow(limit, threshold, ahead = threshold) {
       refreshLayout();
       if (content.scrollTop === 0 && !loaded[0]) return readerExtentWindow(loaded, 0, limit);
       const bounds = {top: viewportTop(), bottom: content.getBoundingClientRect().bottom};
@@ -158,7 +158,7 @@ export function createReaderChapterExtent(content, sections, initialStart, initi
       }
       const near = firstAfter(bounds.top - threshold);
       item = near;
-      while (item && item.node.getBoundingClientRect().top < bounds.bottom + threshold) {
+      while (item && item.node.getBoundingClientRect().top < bounds.bottom + ahead) {
         if (!loaded[item.index]) return readerExtentWindow(loaded, item.index, limit);
         item = live[live.indexOf(item) + 1];
       }

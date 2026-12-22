@@ -631,7 +631,7 @@ const server = createServer(async (req, res) => {
           },
         });
       const start = Number(url.searchParams.get("bodyStart")),
-        end = Math.min(chapter.sections.length, start + 25);
+        end = Math.min(chapter.sections.length, start + Number(url.searchParams.get("bodyLimit")));
       return send({
         chapter: {
           ...chapter,
