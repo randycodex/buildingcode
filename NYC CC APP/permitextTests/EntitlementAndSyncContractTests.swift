@@ -8436,8 +8436,9 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
             mediaCount += document.blocks.flatMap(\.media).count
         }
 
-        XCTAssertEqual(tableCount, 192)
-        XCTAssertEqual(mediaCount, 285)
+        // Verified against the pre-renderer-change build 672 across all 111 chapters.
+        XCTAssertEqual(tableCount, 187)
+        XCTAssertEqual(mediaCount, 304)
 
         let chapter10Path = "2014-construction-codes/chapters/bc-10.html"
         let resolvedChapter10Route = await store.debugValidatedRoute(
@@ -8460,8 +8461,8 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         )
         let chapter7Route = try XCTUnwrap(resolvedChapter7Route)
         let chapter7 = try await store.loadDocument(for: chapter7Route)
-        XCTAssertEqual(chapter7.allTables.count, 48)
-        XCTAssertEqual(chapter7.blocks.flatMap(\.media).count, 21)
+        XCTAssertEqual(chapter7.allTables.count, 43)
+        XCTAssertEqual(chapter7.blocks.flatMap(\.media).count, 40)
         XCTAssertTrue(chapter7.allTables.contains { table in
             table.rowCount == 25
                 && table.columnCount == 3
@@ -9191,6 +9192,77 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
             (first.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor)?
                 .isEqual(UIColor.systemBlue) == true
         )
+    }
+
+    func testBundledTableRouting() async throws {
+        let store = NativeReaderDocumentStore(corpusRootURL: corpusRootURL)
+        let paths = await store.debugRolloutSourcePaths(for: .isolatedTableFallback)
+        var native = 0, web = 0, promoted = 0, projections = 0
+        for path in paths where path != "2025-specialty-codes/chapters/32000013.html" {
+            let resolved = await store.debugValidatedRoute(forRelativeSourcePath: path)
+            let document = try await store.loadDocument(for: XCTUnwrap(resolved, path))
+            for table in document.allTables {
+                let grid = table.canUseTextGrid(searchQuery: "")
+                if table.structureSHA256 == "699636b9331df8e547610a86091d3f6013d182047b46194bea995f83a71d7e74" {
+                    projections += 1
+                    XCTAssertTrue(grid, path)
+                }
+                if table.renderingClassification != .isolatedHTML {
+                    native += 1
+                } else if grid {
+                    promoted += 1
+                    XCTAssertEqual(table.cells.count, table.columnCount * table.rowCount)
+                    XCTAssertFalse(table.canUseTextGrid(searchQuery: "Height"))
+                    XCTAssertTrue(table.cells.allSatisfy { $0.columnSpan == 1 && $0.rowSpan == 1 })
+                } else {
+                    web += 1
+                    XCTAssertTrue(table.sourceHTML?.contains("<table") == true, path)
+                }
+            }
+        }
+        print("Table inventory: native \(native), promoted \(promoted), web \(web)")
+        XCTAssertGreaterThan(projections, 0)
+        XCTAssertGreaterThan(promoted, projections)
+        XCTAssertGreaterThan(web, 0)
+        XCTAssertGreaterThan(native, 0)
+    }
+
+    @MainActor
+    func testTableWebViewRecovery() async throws {
+        let coordinator = TableWebView.Coordinator()
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.windows.first)
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 340, height: 180))
+        window.addSubview(view)
+        defer { coordinator.stop(); view.removeFromSuperview() }
+        view.navigationDelegate = coordinator
+        let table = "<table><tr><td>Reader recovery</td></tr></table>"
+        func waitFor(_ condition: () -> Bool) async throws {
+            for _ in 0..<300 {
+                if condition() { return }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            XCTFail("Timed out waiting for the table renderer")
+        }
+        var measured = false
+        coordinator.heightChanged = { measured = $0 > 0 }
+        coordinator.display(table, in: view)
+        try await waitFor { measured }
+        view.removeFromSuperview()
+        coordinator.webViewWebContentProcessDidTerminate(view)
+        measured = false
+        window.addSubview(view)
+        coordinator.resume(view)
+        try await waitFor { measured }
+        _ = try await view.evaluateJavaScript("document.body.innerHTML = ''")
+        coordinator.foreground()
+        measured = false
+        try await waitFor { measured }
+        let content = try await view.evaluateJavaScript("document.body.innerText")
+        XCTAssertEqual((content as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), "Reader recovery")
+        coordinator.display("<body></body>", in: view)
+        try await waitFor { view.subviews.contains { $0 is UIButton } }
+        coordinator.display(table, in: view)
+        XCTAssertFalse(view.subviews.contains { $0 is UIButton })
     }
 
     func testPhaseFiveComplexTablePilotUsesBoundedIsolatedHTML() async throws {

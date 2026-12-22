@@ -303,6 +303,26 @@ private struct TableBlockView: View {
     }
 }
 
+extension NativeReaderRuntimeTable {
+    // Use the structured cells only for complete, bounded text grids. Preserve
+    // the source markup for diagrams, spans, links, complex styling and search.
+    func canUseTextGrid(searchQuery: String) -> Bool {
+        guard searchQuery.isEmpty, renderingClassification == .isolatedHTML,
+              (1...6).contains(columnCount), (1...90).contains(rowCount),
+              cells.count == rowCount * columnCount, cells.count <= 180,
+              let html = sourceHTML, html.utf8.count < 300_000 else { return false }
+        guard cells.allSatisfy({ cell in
+            cell.rowSpan == 1 && cell.columnSpan == 1 && cell.linkTargets.isEmpty
+                && cell.anchorIDs.isEmpty && cell.classNames.isEmpty
+                && cell.runs.allSatisfy { $0.linkTarget == nil }
+                && cell.runs.map(\.text).joined().filter { !$0.isWhitespace }
+                    == cell.plainText.filter { !$0.isWhitespace }
+        }) else { return false }
+        return html.range(of: #"<(?!/?(?:table|thead|tbody|tr|th|td|colgroup|col|p|div|span|br|sup|sub|strong|em|b|i|u)\b)|background|line-through|dashed|dotted|display\s*:\s*none"#,
+                          options: [.regularExpression, .caseInsensitive]) == nil
+    }
+}
+
 struct NativeReaderTableBlockView: View {
     let table: NativeReaderRuntimeTable
     let baseURL: URL?
@@ -317,10 +337,7 @@ struct NativeReaderTableBlockView: View {
         case .nativeSimple, .nativeComplex:
             nativeTable
         case .isolatedHTML:
-            // BC 2022 Table 705.2 has complete formatted runs for each cell.
-            // Render its grid directly, retaining HTML for in-table search highlighting.
-            if table.structureSHA256 == "699636b9331df8e547610a86091d3f6013d182047b46194bea995f83a71d7e74",
-               searchQuery.isEmpty {
+            if table.canUseTextGrid(searchQuery: searchQuery) {
                 nativeTable
             } else if let sourceHTML = table.sourceHTML {
                 NativeReaderPreparedTableHTMLView(
@@ -1037,7 +1054,15 @@ private struct TableHTMLView: View {
     }
 }
 
-private struct TableWebView: UIViewRepresentable {
+private final class ReaderTableWebView: WKWebView {
+    var attached: (() -> Void)?
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { attached?() }
+    }
+}
+
+struct TableWebView: UIViewRepresentable {
     let html: String
     let tableID: String
     let baseURL: URL?
@@ -1046,7 +1071,14 @@ private struct TableWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        let webView = ReaderTableWebView(frame: .zero, configuration: configuration)
+        let coordinator = context.coordinator
+        webView.attached = { [weak coordinator, weak webView] in
+            guard let webView else { return }
+            coordinator?.resume(webView)
+        }
+        NotificationCenter.default.addObserver(coordinator, selector: #selector(Coordinator.foreground),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
         webView.navigationDelegate = context.coordinator
         // The web document is sized to its full vertical content, so its own
         // scroll view has no vertical range. Keep touch delivery enabled for
@@ -1070,37 +1102,117 @@ private struct TableWebView: UIViewRepresentable {
             TableHTMLHeightCache.setHeight(resolvedHeight, for: tableID)
             height = maximumHeight.map { min(resolvedHeight, $0) } ?? resolvedHeight
         }
-        guard context.coordinator.loadedHTML != html else { return }
-        context.coordinator.loadedHTML = html
-        webView.loadHTMLString(
-            ContentBlockHTMLAssetResolver.resolveSharedAssetPaths(in: html, baseURL: baseURL),
-            baseURL: baseURL
-        )
+        context.coordinator.display(html, in: webView)
     }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    @MainActor final class Coordinator: NSObject, WKNavigationDelegate {
         var heightChanged: ((CGFloat) -> Void)?
         var loadedHTML: String?
         var tableID: String?
         var readAccessURL: URL?
 
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            // SwiftUI may retain a measured table after WebKit discards its content.
-            guard let loadedHTML, webView.window != nil else {
-                loadedHTML = nil
-                return
-            }
-            webView.loadHTMLString(
+        private weak var view: WKWebView?
+        private var navigation: WKNavigation?
+        private var retries = 0
+        private var needsLoad = false
+        private var watchdog: Task<Void, Never>?
+        private var retryButton: UIButton?
+
+        func display(_ html: String, in webView: WKWebView) {
+            guard loadedHTML != html else { return }
+            view = webView
+            loadedHTML = html
+            retries = 0
+            load(webView)
+        }
+
+        private func load(_ webView: WKWebView) {
+            guard let loadedHTML else { return }
+            watchdog?.cancel()
+            retryButton?.removeFromSuperview()
+            retryButton = nil
+            needsLoad = false
+            navigation = webView.loadHTMLString(
                 ContentBlockHTMLAssetResolver.resolveSharedAssetPaths(in: loadedHTML, baseURL: readAccessURL),
                 baseURL: readAccessURL
             )
+            watchdog = Task { @MainActor [weak self, weak webView] in
+                do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                guard let self, let webView else { return }
+                self.recover(webView)
+            }
+        }
+
+        @objc func foreground() {
+            if let view { resume(view) }
+        }
+
+        func resume(_ webView: WKWebView) {
+            guard webView.window != nil, loadedHTML != nil, retryButton == nil else { return }
+            if needsLoad { load(webView) }
+            else if !webView.isLoading && watchdog == nil {
+                measureHeight(in: webView, remainingPasses: 1)
+            }
+        }
+
+        private func recover(_ webView: WKWebView) {
+            guard loadedHTML != nil, retryButton == nil else { return }
+            watchdog?.cancel()
+            watchdog = nil
+            navigation = nil
+            webView.stopLoading()
+            guard webView.window != nil, UIApplication.shared.applicationState == .active else {
+                needsLoad = true
+                return
+            }
+            if retries == 0 {
+                retries += 1
+                load(webView)
+                return
+            }
+            var configuration = UIButton.Configuration.tinted()
+            configuration.title = "Reload table"
+            configuration.image = UIImage(systemName: "arrow.clockwise")
+            configuration.imagePadding = 6
+            let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self, weak webView] _ in
+                guard let self, let webView else { return }
+                self.retries = 0
+                self.load(webView)
+            })
+            button.translatesAutoresizingMaskIntoConstraints = false
+            webView.addSubview(button)
+            NSLayoutConstraint.activate([
+                button.centerXAnchor.constraint(equalTo: webView.centerXAnchor),
+                button.topAnchor.constraint(equalTo: webView.topAnchor, constant: 12)
+            ])
+            retryButton = button
+        }
+
+        func stop() {
+            NotificationCenter.default.removeObserver(self)
+            watchdog?.cancel()
+            navigation = nil
+            view = nil
+        }
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            recover(webView)
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            if let navigation, navigation === self.navigation { recover(webView) }
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            if let navigation, navigation === self.navigation { recover(webView) }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard let navigation, navigation === self.navigation else { return }
             os_signpost(
                 .event,
                 log: AppSignpost.reader,
@@ -1128,18 +1240,28 @@ private struct TableWebView: UIViewRepresentable {
         }
 
         private func measureHeight(in webView: WKWebView, remainingPasses: Int) {
-            webView.evaluateJavaScript("Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)") { [weak self, weak webView] result, _ in
-                guard let self else { return }
-                if let value = result as? CGFloat {
-                    self.heightChanged?(value)
-                } else if let value = result as? Double {
-                    self.heightChanged?(CGFloat(value))
-                } else if let value = result as? Int {
-                    self.heightChanged?(CGFloat(value))
+            guard let navigation else { return }
+            let script = """
+            (() => {
+              const table = document.querySelector('table');
+              if (!table || !table.offsetHeight || !table.offsetWidth ||
+                  !(table.innerText.trim() || table.querySelector('img,svg,canvas'))) return 0;
+              return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+            })()
+            """
+            webView.evaluateJavaScript(script) { [weak self, weak webView] result, _ in
+                guard let self, let webView, navigation === self.navigation else { return }
+                if let height = result as? Double, height > 0 {
+                    self.watchdog?.cancel()
+                    self.watchdog = nil
+                    self.retries = 0
+                    self.heightChanged?(CGFloat(height))
+                } else if remainingPasses == 0 {
+                    self.recover(webView)
                 }
-                guard remainingPasses > 0, let webView else { return }
+                guard remainingPasses > 0 else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self, weak webView] in
-                    guard let self, let webView else { return }
+                    guard let self, let webView, navigation === self.navigation else { return }
                     self.measureHeight(in: webView, remainingPasses: remainingPasses - 1)
                 }
             }
@@ -1147,6 +1269,7 @@ private struct TableWebView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
+        coordinator.stop()
         uiView.navigationDelegate = nil
         uiView.stopLoading()
         coordinator.heightChanged = nil
