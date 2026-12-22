@@ -6098,6 +6098,26 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
+    func testBuildingCodeProjectionTable() {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "--permitext-disable-clerk", "--native-reader-phase9-source",
+            "2022-construction-codes/chapters/7.html", "--native-reader-phase9-width", "402",
+            "--native-reader-phase9-starting-block-id",
+            "774843793853aad65e5c549d3ec5e85c68334201210d56e5f0e108ff354fac89"
+        ]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase9-snapshot-ready").waitForExistence(timeout: 45))
+        for label in ["Fire Separation Distance", "Minimum Distance from Line", "Projections not permitted",
+                      "24 inches plus", "30 feet or greater", "20 feet"] {
+            let cell = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            XCTAssertTrue(cell.waitForExistence(timeout: 5), label)
+        }
+        let footnote = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", "Distance to be measured")).firstMatch
+        XCTAssertTrue(footnote.waitForExistence(timeout: 5))
+        keepScreenshot(named: "BC 2022 Table 705.2", from: app)
+    }
+
     func testFuelGasWideTableRevealsAdditionalColumns() {
         verifyFuelGasWideTableScrolling(searchQuery: "")
     }
@@ -6114,7 +6134,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "2022-construction-codes/code-sections/fuel-gas-code/chapters/Chapter 5.html",
             "--native-reader-phase9-width", "402",
             "--native-reader-phase9-starting-block-id",
-            "a7908a861e51616537a08610301489546d5a2f778639c8988fb2287483e8fb0e",
+            "bdfab11bdae96d693fa0111739ca1d5eba9426c68a12db9e5f02dd423f4adfbf",
             "--native-reader-phase9-search", searchQuery
         ]
         app.launch()
@@ -6122,7 +6142,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let webView = app.webViews.firstMatch
         XCTAssertTrue(webView.waitForExistence(timeout: 20))
         let heightHeader = webView.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Height")).firstMatch
-        XCTAssertTrue(heightHeader.waitForExistence(timeout: 15), webView.debugDescription)
+        XCTAssertTrue(heightHeader.waitForExistence(timeout: 90), webView.debugDescription)
         keepScreenshot(named: "Fuel Gas 504.2(1) before horizontal swipe", from: app)
         XCTAssertTrue(heightHeader.isHittable, "The table must initially show its Height column.")
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.30))

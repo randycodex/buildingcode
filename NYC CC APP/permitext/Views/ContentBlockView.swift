@@ -317,7 +317,12 @@ struct NativeReaderTableBlockView: View {
         case .nativeSimple, .nativeComplex:
             nativeTable
         case .isolatedHTML:
-            if let sourceHTML = table.sourceHTML {
+            // BC 2022 Table 705.2 has complete formatted runs for each cell.
+            // Render its grid directly, retaining HTML for in-table search highlighting.
+            if table.structureSHA256 == "699636b9331df8e547610a86091d3f6013d182047b46194bea995f83a71d7e74",
+               searchQuery.isEmpty {
+                nativeTable
+            } else if let sourceHTML = table.sourceHTML {
                 NativeReaderPreparedTableHTMLView(
                     sourceHTML: sourceHTML,
                     tableID: table.id,
@@ -1082,6 +1087,18 @@ private struct TableWebView: UIViewRepresentable {
         var loadedHTML: String?
         var tableID: String?
         var readAccessURL: URL?
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            // SwiftUI may retain a measured table after WebKit discards its content.
+            guard let loadedHTML, webView.window != nil else {
+                loadedHTML = nil
+                return
+            }
+            webView.loadHTMLString(
+                ContentBlockHTMLAssetResolver.resolveSharedAssetPaths(in: loadedHTML, baseURL: readAccessURL),
+                baseURL: readAccessURL
+            )
+        }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             os_signpost(
