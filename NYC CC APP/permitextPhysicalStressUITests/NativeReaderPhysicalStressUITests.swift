@@ -8041,9 +8041,13 @@ extension NativeReaderPhysicalStressUITests {
         app.buttons["Saved Passages"].tap()
         let scope = app.buttons.matching(NSPredicate(format: "label CONTAINS '101.2'")).firstMatch
         XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Acceptance Project"].exists)
+        keepScreenshot(named: "Assistant saved passages by project", from: app)
         scope.tap()
         let attach = app.buttons["Attach section"]
         XCTAssertTrue(attach.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(attach.frame.height, 44)
+        keepScreenshot(named: "Assistant attach button", from: app)
         attach.tap()
         let remove = app.buttons["Remove passage"]
         XCTAssertTrue(remove.waitForExistence(timeout: 8))

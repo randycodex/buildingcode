@@ -1499,8 +1499,10 @@ private struct ResearchSessionView: View {
                         } label: { Label(mode.rawValue, systemImage: mode.icon) }
                     }
                 } label: {
-                    Image(systemName: "plus").font(.title3)
+                    Image(systemName: "plus").font(.title3.weight(.semibold))
+                        .foregroundStyle(.primary)
                         .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
+                        .background(.primary.opacity(0.09), in: Circle().inset(by: 5))
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Attach passage")
@@ -3156,7 +3158,7 @@ private struct ResearchVisualReviewSheet: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
                         .background(Color.appChrome, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .disabled(selectedSourceIDs.isEmpty)
@@ -3918,8 +3920,8 @@ private struct ResearchAnswerView: View {
 #endif
 
 private enum AssistantPassageMode: String, CaseIterable, Identifiable {
-    case reader = "Choose from Reader"
     case saved = "Saved Passages"
+    case reader = "Choose from Reader"
     case recent = "Recent Sections"
 
     var id: Self { self }
@@ -3958,20 +3960,61 @@ private struct AssistantPassagePicker: View {
     let attach: (AssistantPassage) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    private var choices: [AssistantSectionChoice] {
-        if mode == .recent {
-            return library.workspaceRecentlyViewedSections.compactMap { entry in
-                guard let version = entry.sourceVersion else { return nil }
-                return AssistantSectionChoice(version: version, id: entry.sectionID,
-                    label: "\(entry.sectionNumber) \(entry.title.displayTitle(for: entry.sectionNumber))")
+    private struct PassageGroup: Identifiable {
+        let id: Int64?
+        let title: String
+        let rows: [AssistantSectionChoice]
+    }
+
+    private var savedGroups: [PassageGroup] {
+        var groups: [PassageGroup] = []
+        var filed = Set<String>()
+        for folder in library.folders where folder.deletedAt == nil {
+            let items = library.bookmarks(inFolder: folder.id)
+            let rows = choices(for: items)
+            guard !rows.isEmpty else { continue }
+            for row in rows {
+                filed.insert(SavedEvidenceIdentity.section(version: row.version, sectionID: row.id))
+            }
+            let group = PassageGroup(id: folder.id, title: folder.name, rows: rows)
+            if folder.id == library.openProjectID { groups.insert(group, at: 0) }
+            else { groups.append(group) }
+        }
+        let remaining = library.bookmarks.filter {
+            $0.isBookmarked && !filed.contains(SavedEvidenceIdentity.section(version: $0.codeVersion, sectionID: $0.id))
+        }
+        let rows = choices(for: remaining)
+        if !rows.isEmpty { groups.append(PassageGroup(id: nil, title: "Other saved passages", rows: rows)) }
+        return groups
+    }
+
+    private func choices(for items: [BookmarkedSection]) -> [AssistantSectionChoice] {
+        var seen = Set<AssistantSectionChoice>()
+        var rows: [AssistantSectionChoice] = []
+        for item in items where item.deletedAt == nil {
+            var excerpts: [String?] = item.selectedExcerpts.filter {
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }.map { Optional($0) }
+            if item.includesWholeSection || (item.isBookmarked && excerpts.isEmpty) { excerpts.insert(nil, at: 0) }
+            for excerpt in excerpts {
+                let row = AssistantSectionChoice(version: item.codeVersion, id: item.id,
+                    label: "\(item.sectionNumber) \(item.evidenceDisplayTitle)", excerpt: excerpt)
+                if seen.insert(row).inserted { rows.append(row) }
             }
         }
-        let bookmarks = library.openProjectID.map { library.projectBookmarksByFolderID[$0] ?? [] } ?? library.bookmarks
-        return bookmarks.filter { $0.deletedAt == nil && $0.isBookmarked }.flatMap { item in
-            var excerpts: [String?] = item.selectedExcerpts.map { Optional($0) }
-            if item.includesWholeSection || excerpts.isEmpty { excerpts.insert(nil, at: 0) }
-            return excerpts.map { AssistantSectionChoice(version: item.codeVersion, id: item.id,
-                label: "\(item.sectionNumber) \(item.evidenceDisplayTitle)", excerpt: $0) }
+        return rows
+    }
+
+    private func passageRows(_ rows: [AssistantSectionChoice]) -> some View {
+        ForEach(rows, id: \.self) { row in
+            NavigationLink(value: row) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(row.label).font(.body.weight(.medium)).foregroundStyle(.primary)
+                    Text(NativeReaderEditionLabel.label(for: row.version)).font(.subheadline).foregroundStyle(.secondary)
+                    if let excerpt = row.excerpt { Text(excerpt).font(.subheadline).lineLimit(3) }
+                }
+                .padding(.vertical, 4)
+            }
         }
     }
 
@@ -3985,21 +4028,27 @@ private struct AssistantPassagePicker: View {
                         }
                     }
                 } else {
-                    let rows = choices
-                    if rows.isEmpty {
-                        ContentUnavailableView("No \(mode.rawValue)", systemImage: mode.icon)
-                    }
-                    ForEach(rows, id: \.self) { row in
-                        NavigationLink(value: row) {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(row.label)
-                                Text(NativeReaderEditionLabel.label(for: row.version)).font(.caption).foregroundStyle(.secondary)
-                                if let excerpt = row.excerpt { Text(excerpt).font(.footnote).lineLimit(3) }
-                            }
+                    if mode == .saved {
+                        let groups = savedGroups
+                        if groups.isEmpty {
+                            ContentUnavailableView("No Saved Passages", systemImage: mode.icon,
+                                description: Text("Save a passage in Reader to find it here."))
                         }
+                        ForEach(groups) { group in
+                            Section(group.title) { passageRows(group.rows) }
+                        }
+                    } else {
+                        let rows = library.workspaceRecentlyViewedSections.compactMap { entry -> AssistantSectionChoice? in
+                            guard let version = entry.sourceVersion else { return nil }
+                            return AssistantSectionChoice(version: version, id: entry.sectionID,
+                                label: "\(entry.sectionNumber) \(entry.title.displayTitle(for: entry.sectionNumber))")
+                        }
+                        if rows.isEmpty { ContentUnavailableView("No Recent Sections", systemImage: mode.icon) }
+                        passageRows(rows)
                     }
                 }
             }
+            .tint(Color.appChrome)
             .navigationTitle(mode.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -4059,6 +4108,17 @@ private struct AssistantEditionBrowser: View {
     }
 }
 
+private struct AssistantAttachButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(Color(uiColor: .systemBackground))
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(Color.appChrome, in: Capsule())
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
 private struct AssistantExcerptPicker: View {
     let library: CodeLibraryViewModel
     let row: AssistantSectionChoice
@@ -4099,7 +4159,8 @@ private struct AssistantExcerptPicker: View {
                         } catch { if !Task.isCancelled { problem = error.localizedDescription } }
                     }
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large).disabled(reviewing)
+                .buttonStyle(AssistantAttachButtonStyle())
+                .disabled(reviewing)
                 if reviewing { ProgressView() }
             } else if let problem {
                 ContentUnavailableView(problem, systemImage: "book.closed")
