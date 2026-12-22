@@ -4053,29 +4053,51 @@ private struct AssistantAttachmentReview: View {
     private var attachmentCards: some View {
         LazyVStack(spacing: 8) {
             ForEach(stagedNotes) { note in
-                attachmentCard(title: note.title, preview: note.text, isNote: true) {
+                attachmentCard(title: note.title, text: note.text, isNote: true) {
                     stagedNotes.removeAll { $0.id == note.id }
                 }
             }
             ForEach(Array(stagedPassages.enumerated()), id: \.offset) { _, passage in
-                attachmentCard(title: passage.title, preview: passage.request.selectedText, isNote: false) {
+                attachmentCard(title: passage.title, text: passage.request.selectedText, isNote: false) {
                     stagedPassages.removeAll { $0 == passage }
                 }
             }
         }
     }
 
-    private func attachmentCard(title: String, preview: String, isNote: Bool,
+    private func attachmentCard(title: String, text: String, isNote: Bool,
                                 remove: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label(title, systemImage: isNote ? "note.text" : "book")
-                    .font(.caption.bold()).lineLimit(isNote ? 1 : 2)
-                Text(preview).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            NavigationLink {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(verbatim: title).font(.headline)
+                        Text(verbatim: text)
+                            .font(.body)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("attachment-full-text")
+                    }
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+                }
+                .navigationTitle(isNote ? "Note" : "Passage")
+                .pickerClose("Close attachments") { dismiss() }
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(title, systemImage: isNote ? "note.text" : "book")
+                        .font(.caption.bold()).lineLimit(isNote ? 1 : 2)
+                    Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 12)
+            .buttonStyle(.plain)
+            .accessibilityHint(isNote ? "Read attached note" : "Read attached passage")
+            .accessibilityIdentifier(isNote ? "review-note" : "review-passage")
             Button(action: remove) {
                 Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
             }

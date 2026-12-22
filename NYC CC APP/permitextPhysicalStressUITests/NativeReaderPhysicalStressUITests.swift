@@ -8132,6 +8132,22 @@ extension NativeReaderPhysicalStressUITests {
         summary.tap()
         XCTAssertTrue(app.buttons["Remove passage"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertEqual(app.buttons.matching(identifier: "Remove passage").count, 2)
+        for kind in ["note", "passage"] {
+            let card = app.buttons["review-" + kind].firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 5))
+            card.tap()
+            let body = app.staticTexts["attachment-full-text"]
+            XCTAssertTrue(body.waitForExistence(timeout: 8))
+            if kind == "note" {
+                XCTAssertTrue(body.label.hasSuffix("Final line."))
+            } else {
+                XCTAssertTrue(body.label.contains("ICC A117.1"))
+            }
+            keepScreenshot(named: "Full attached " + kind, from: app)
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(app.buttons["Remove note"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.buttons.matching(identifier: "Remove passage").count, 2)
+        }
         app.buttons["Remove passage"].firstMatch.tap()
         let remove = app.buttons["Remove passage"]
         XCTAssertTrue(remove.waitForExistence(timeout: 8))
