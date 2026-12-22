@@ -8059,15 +8059,22 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertFalse(app.buttons["Attached"].isEnabled)
         keepScreenshot(named: "Notes attachment footer", from: app)
         app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["2 notes"].waitForExistence(timeout: 5))
+        app.buttons["2 notes"].tap()
         let removeNotes = app.buttons.matching(identifier: "Remove note")
         XCTAssertTrue(removeNotes.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(removeNotes.count, 2)
         removeNotes.element(boundBy: 1).tap()
+        app.buttons["Close attachments"].tap()
+        XCTAssertTrue(app.buttons["1 note"].waitForExistence(timeout: 5))
         XCTAssertEqual(composer.value as? String, question)
         plus.tap()
         app.buttons["Choose from Reader"].tap()
         for predicate in ["label CONTAINS '2022'", "label ==[c] 'Building Code'", "label BEGINSWITH 'Chapter 11 ·'"] {
             let row = app.buttons.matching(NSPredicate(format: predicate)).firstMatch
+            if predicate.contains("Chapter 11"), !row.waitForExistence(timeout: 2) {
+                app.swipeUp(velocity: .slow)
+            }
             XCTAssertTrue(row.waitForExistence(timeout: 10))
             row.tap()
         }
@@ -8094,6 +8101,7 @@ extension NativeReaderPhysicalStressUITests {
         forward.tap()
         XCTAssertTrue(app.staticTexts["2 of 304"].waitForExistence(timeout: 5))
         XCTAssertTrue(attach.waitForExistence(timeout: 10))
+        let buttonY = attach.frame.midY
         keepScreenshot(named: "Assistant attach button", from: app)
         XCTAssertTrue(app.buttons["Close Reader"].exists)
         attach.tap()
@@ -8101,6 +8109,7 @@ extension NativeReaderPhysicalStressUITests {
         let attached = app.buttons["Attached"]
         XCTAssertTrue(attached.waitForExistence(timeout: 5))
         XCTAssertFalse(attached.isEnabled)
+        XCTAssertEqual(attached.frame.midY, buttonY, accuracy: 1)
         forward.tap()
         XCTAssertTrue(app.staticTexts["3 of 304"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["1 of 24 attached"].exists)
@@ -8116,12 +8125,16 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertTrue(attached.waitForExistence(timeout: 5))
         keepScreenshot(named: "Reader attachment footer", from: app)
         app.buttons["Close Reader"].tap()
+        let summary = app.buttons["2 passages · 1 note"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Remove note"].exists)
+        keepScreenshot(named: "Attachment bubble", from: app)
+        summary.tap()
         XCTAssertTrue(app.buttons["Remove passage"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertEqual(app.buttons.matching(identifier: "Remove passage").count, 2)
         app.buttons["Remove passage"].firstMatch.tap()
         let remove = app.buttons["Remove passage"]
         XCTAssertTrue(remove.waitForExistence(timeout: 8))
-        XCTAssertEqual(composer.value as? String, question)
         let removeNote = app.buttons["Remove note"]
         XCTAssertTrue(removeNote.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(remove.frame.minY - removeNote.frame.maxY, 24)
@@ -8129,7 +8142,8 @@ extension NativeReaderPhysicalStressUITests {
         removeNote.tap()
         XCTAssertFalse(removeNote.exists)
         remove.tap()
-        XCTAssertFalse(remove.exists)
+        XCTAssertTrue(app.buttons["Close attachments"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
         XCTAssertEqual(composer.value as? String, question)
     }
 }

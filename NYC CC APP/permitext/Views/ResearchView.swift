@@ -601,6 +601,7 @@ private struct ResearchSessionView: View {
     @State private var historyErrorMessage: String?
     @State private var questionErrorMessage: String?
     @State private var passagePicker: AssistantPassageMode?
+    @State private var showingAttachments = false
     @State private var stagedNotes: [AssistantNoteAttachment] = []
     @State private var stagedPassages: [AssistantPassage] = []
     @State private var attachingPassage = false
@@ -1441,6 +1442,7 @@ private struct ResearchSessionView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 conversationViewportHeight = height
             }
+            .codeTransparentBottomScrollEdge()
             .codePinnedTopBar { researchConversationHeader(conversation) }
             .workspaceBackSwipe(library, enabled: library.previousVisit?.destination == .research)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -1472,40 +1474,15 @@ private struct ResearchSessionView: View {
         question.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var attachmentCards: some View {
-        VStack(spacing: 8) {
-            ForEach(stagedNotes) { note in
-                attachmentCard(title: note.title, preview: note.text, isNote: true) {
-                    stagedNotes.removeAll { $0.id == note.id }
-                }
-            }
-            ForEach(Array(stagedPassages.enumerated()), id: \.offset) { _, passage in
-                attachmentCard(title: passage.title, preview: passage.request.selectedText, isNote: false) {
-                    stagedPassages.removeAll { $0 == passage }
-                }
-            }
+    private var attachmentSummary: String {
+        var parts: [String] = []
+        if !stagedPassages.isEmpty {
+            parts.append(stagedPassages.count == 1 ? "1 passage" : "\(stagedPassages.count) passages")
         }
-    }
-
-    private func attachmentCard(title: String, preview: String, isNote: Bool,
-                                remove: @escaping () -> Void) -> some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label(title, systemImage: isNote ? "note.text" : "book")
-                    .font(.caption.bold()).lineLimit(isNote ? 1 : 2)
-                Text(preview).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 12)
-            Button(action: remove) {
-                Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(isNote ? "Remove note" : "Remove passage")
-            .disabled(attachingPassage)
+        if !stagedNotes.isEmpty {
+            parts.append(stagedNotes.count == 1 ? "1 note" : "\(stagedNotes.count) notes")
         }
-        .padding(.leading, 16)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+        return parts.joined(separator: " · ")
     }
 
     private var researchComposer: some View {
@@ -1516,12 +1493,24 @@ private struct ResearchSessionView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            let attachmentCount = stagedNotes.count + stagedPassages.count
-            if attachmentCount > 2 {
-                ScrollView { attachmentCards }
-                    .frame(height: 168)
-            } else if attachmentCount > 0 {
-                attachmentCards
+            if !stagedNotes.isEmpty || !stagedPassages.isEmpty {
+                Button { showingAttachments = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "paperclip")
+                        Text(attachmentSummary)
+                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 36)
+                    .codeLiquidGlassCapsule()
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(attachmentSummary)
+                .accessibilityHint("Review or remove attachments")
+                .disabled(attachingPassage)
             }
             if composedQuestion.utf16.count > 2000 {
                 Text("Shorten your question to 2,000 characters.").font(.caption)
@@ -1599,6 +1588,9 @@ private struct ResearchSessionView: View {
             .codeLiquidGlassRoundedRectangle(cornerRadius: CodeScreenMetrics.researchComposerCornerRadius)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("research-composer-bar")
+        }
+        .sheet(isPresented: $showingAttachments) {
+            AssistantAttachmentReview(stagedNotes: $stagedNotes, stagedPassages: $stagedPassages)
         }
         .codeTabAlignedHorizontalPadding()
         .padding(.bottom, CodeScreenMetrics.sectionSpacingBelowEyebrow)
@@ -3227,8 +3219,9 @@ private struct ResearchVisualReviewSheet: View {
                 .disabled(selectedSourceIDs.isEmpty)
                 .opacity(selectedSourceIDs.isEmpty ? 0.45 : 1)
                 .padding(16)
-                .background(.regularMaterial)
             }
+            .codeNavigationTopScrollEdge()
+            .codeTransparentBottomScrollEdge()
             .navigationTitle("Visual Evidence")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -4029,7 +4022,9 @@ private extension BundledCodeVersion {
 
 private extension View {
     func pickerClose(_ label: String, _ close: @escaping () -> Void) -> some View {
-        navigationBarTitleDisplayMode(.inline)
+        codeNavigationTopScrollEdge()
+            .codeTransparentBottomScrollEdge()
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: close) { Image(systemName: "xmark") }
@@ -4039,28 +4034,81 @@ private extension View {
     }
 }
 
+private struct AssistantAttachmentReview: View {
+    @Binding var stagedNotes: [AssistantNoteAttachment]
+    @Binding var stagedPassages: [AssistantPassage]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView { attachmentCards.padding() }
+                .navigationTitle("Attachments")
+                .pickerClose("Close attachments") { dismiss() }
+                .onChange(of: stagedNotes.count + stagedPassages.count) { _, count in
+                    if count == 0 { dismiss() }
+                }
+        }
+    }
+
+    private var attachmentCards: some View {
+        LazyVStack(spacing: 8) {
+            ForEach(stagedNotes) { note in
+                attachmentCard(title: note.title, preview: note.text, isNote: true) {
+                    stagedNotes.removeAll { $0.id == note.id }
+                }
+            }
+            ForEach(Array(stagedPassages.enumerated()), id: \.offset) { _, passage in
+                attachmentCard(title: passage.title, preview: passage.request.selectedText, isNote: false) {
+                    stagedPassages.removeAll { $0 == passage }
+                }
+            }
+        }
+    }
+
+    private func attachmentCard(title: String, preview: String, isNote: Bool,
+                                remove: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(title, systemImage: isNote ? "note.text" : "book")
+                    .font(.caption.bold()).lineLimit(isNote ? 1 : 2)
+                Text(preview).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+            Button(action: remove) {
+                Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(isNote ? "Remove note" : "Remove passage")
+        }
+        .padding(.leading, 16)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
 private struct AssistantAttachmentFooter: View {
     let count: Int
     let limit: Int
     let done: () -> Void
 
     var body: some View {
-        if count > 0 {
-            HStack {
-                Text("\(count) of \(limit) attached").font(.subheadline)
-                Spacer()
-                Button(action: done) {
-                    Text("Done")
-                        .font(.headline)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
-                        .padding(.horizontal, 20)
-                        .frame(minHeight: 44)
-                        .background(Color.appChrome, in: Capsule())
-                }
-                .buttonStyle(.plain)
+        HStack {
+            Text("\(count) of \(limit) attached").font(.subheadline)
+            Spacer()
+            Button(action: done) {
+                Text("Done")
+                    .font(.headline)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 44)
+                    .background(Color.appChrome, in: Capsule())
             }
-            .padding().background(.regularMaterial)
+            .buttonStyle(.plain)
         }
+        .padding()
+        .opacity(count == 0 ? 0 : 1)
+        .allowsHitTesting(count > 0)
+        .accessibilityHidden(count == 0)
     }
 }
 
@@ -4389,7 +4437,12 @@ private struct AssistantExcerptPicker: View {
                 }
                 .buttonStyle(AssistantAttachButtonStyle())
                 .disabled(reviewing || attached || candidate == nil)
-                if reviewing { ProgressView() }
+                .overlay(alignment: .trailing) {
+                    if reviewing {
+                        ProgressView().tint(Color(uiColor: .systemBackground))
+                            .padding(.trailing, 16).allowsHitTesting(false)
+                    }
+                }
             } else {
                 ContentUnavailableView("Section text unavailable", systemImage: "book.closed")
             }
