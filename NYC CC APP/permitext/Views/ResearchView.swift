@@ -4001,6 +4001,7 @@ private enum AssistantPassageMode: String, CaseIterable, Identifiable {
 }
 
 struct AssistantPassage: Equatable {
+    let original: ResearchSelectionRequest
     let title: String
     var request: ResearchSelectionRequest
 
@@ -4008,8 +4009,9 @@ struct AssistantPassage: Equatable {
         let excerpt = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !excerpt.isEmpty, !version.isEmpty else { return nil }
         self.title = title
-        request = ResearchSelectionRequest(sectionID: String(sectionID), selectedText: excerpt,
+        original = ResearchSelectionRequest(sectionID: String(sectionID), selectedText: excerpt,
                                            codeVersion: UserContentSyncCodeVersion.server(version))
+        request = original
     }
 }
 
@@ -4141,9 +4143,9 @@ private struct AssistantEditionBrowser: View {
     private func chapters(_ model: CodeLibraryViewModel, category: Int64?) -> some View {
         ForEach(model.chapters(for: category)) { chapter in
             NavigationLink("\(chapter.displayLabel) · \(chapter.title)") {
-                AssistantChapterOutline(reader: model, chapter: chapter) { section, label in
+                AssistantChapterOutline(reader: model, chapter: chapter) { section, label, text in
                     AssistantExcerptPicker(library: library, row: AssistantSectionChoice(
-                        version: version.codeVersion, id: section.id, label: label), staged: $staged, attach: attach)
+                        version: version.codeVersion, id: section.id, label: label), text: text, staged: $staged, attach: attach)
                         .pickerClose("Close Reader", close)
                 }
                 .navigationTitle(chapter.displayLabel)
@@ -4156,7 +4158,7 @@ private struct AssistantEditionBrowser: View {
 private struct AssistantChapterOutline<Destination: View>: View {
     let reader: CodeLibraryViewModel
     let chapter: CodeChapter
-    let destination: (CodeSectionSummary, String) -> Destination
+    let destination: (CodeSectionSummary, String, String?) -> Destination
     @State private var toggled: Set<String> = []
 
     var body: some View {
@@ -4231,20 +4233,46 @@ private struct AssistantChapterOutline<Destination: View>: View {
         let groups = reader.sectionGroups(for: chapter)
         let entries = groups.isEmpty ? outline(reader.sections(for: chapter), header: "")
             : groups.flatMap { outline($0.sections, header: $0.headerLine) }
-        return Pager(entries: entries.isEmpty ? [row] : entries, start: row, destination: destination)
+        return Pager(reader: reader, entries: entries.isEmpty ? [row] : entries, start: row, destination: destination)
     }
 
     private struct Pager: View {
+        let reader: CodeLibraryViewModel
         let entries: [Row]
         let start: Row
-        let destination: (CodeSectionSummary, String) -> Destination
+        let destination: (CodeSectionSummary, String, String?) -> Destination
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var position: Int?
+        @State private var displayed: Page?
+
+        private struct Page {
+            let row: Row
+            let text: String?
+        }
 
         var body: some View {
             let index = position ?? entries.firstIndex { $0.id == start.id } ?? 0
             let current = entries[index]
-            destination(current.section, current.label)
-                .id(current.id)
+            ZStack {
+                if let displayed {
+                    destination(displayed.row.section, displayed.row.label, displayed.text)
+                        .id(displayed.row.id)
+                        .transition(.opacity)
+                        .allowsHitTesting(displayed.row.id == current.id)
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task(id: current.id) {
+                guard displayed?.row.id != current.id else { return }
+                let text = await reader.loadSectionDetailAsync(sectionID: current.id)?.officialText
+                guard !Task.isCancelled else { return }
+                let page = Page(row: current, text: text)
+                withAnimation(displayed == nil || reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+                    displayed = page
+                }
+            }
                 .toolbar {
                     ToolbarItem(placement: .principal) {
                         HStack(spacing: 4) {
@@ -4306,17 +4334,15 @@ private struct AssistantAttachButtonStyle: ButtonStyle {
 private struct AssistantExcerptPicker: View {
     let library: CodeLibraryViewModel
     let row: AssistantSectionChoice
+    let text: String?
     @Binding var staged: [AssistantPassage]
-    @Environment(\.dismiss) private var back
 
     private func add(_ passage: AssistantPassage) {
         guard staged.count < 24 else { problem = "You can attach up to 24 passages."; return }
         guard !staged.contains(passage) else { problem = "Already attached."; return }
         attach(passage)
-        back()
     }
     let attach: (AssistantPassage) -> Void
-    @State private var text: String?
     @State private var selection = ""
     @State private var problem: String?
     @State private var reviewing = false
@@ -4328,13 +4354,15 @@ private struct AssistantExcerptPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline).lineLimit(3)
-            if let text {
+            if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let candidate = AssistantPassage(title: title, version: row.version, sectionID: row.id,
+                    text: selection.isEmpty ? text : selection)
+                let attached = staged.contains { $0.original == candidate?.original }
                 Text("Select text to attach just part of this passage.").font(.footnote).foregroundStyle(.secondary)
                 AssistantSelectableText(text: text, selection: $selection)
                 if let problem { Text(problem).font(.footnote).foregroundStyle(.secondary) }
-                Button(selection.isEmpty ? "Attach section" : "Attach selection") {
-                    guard let passage = AssistantPassage(title: title, version: row.version, sectionID: row.id,
-                        text: selection.isEmpty ? text : selection) else { return }
+                Button(attached ? "Attached" : (selection.isEmpty ? "Attach section" : "Attach selection")) {
+                    guard let passage = candidate else { return }
                     reviewing = true
                     problem = nil
                     reviewTask = Task {
@@ -4353,24 +4381,14 @@ private struct AssistantExcerptPicker: View {
                     }
                 }
                 .buttonStyle(AssistantAttachButtonStyle())
-                .disabled(reviewing)
+                .disabled(reviewing || attached || candidate == nil)
                 if reviewing { ProgressView() }
-            } else if let problem {
-                ContentUnavailableView(problem, systemImage: "book.closed")
-            } else { ProgressView() }
+            } else {
+                ContentUnavailableView("Section text unavailable", systemImage: "book.closed")
+            }
         }
         .padding()
         .navigationTitle("Attach passage")
-        .task {
-            let model = library.makeSearchReaderLibrary(sourceVersion: row.version)
-            guard await model.prepareCodeVersionForEvidence(row.version),
-                  let detail = await model.loadSectionDetailAsync(sectionID: row.id),
-                  !detail.officialText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                problem = "Section text unavailable"
-                return
-            }
-            text = detail.officialText
-        }
         .onDisappear { reviewTask?.cancel() }
         .sheet(item: $visual) { pending in
             ResearchVisualReviewSheet(review: pending.review, onCancel: { visual = nil }) { ids in
