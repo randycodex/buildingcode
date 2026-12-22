@@ -111,7 +111,7 @@ const shellURLs = [
   "/web/research-v2-rollout.js?v=2",
   "/web/research-v2.css?v=78",
   "/web/reader-shortcuts.js?v=22",
-  "/web/reader-shortcuts.css?v=35",
+  "/web/reader-shortcuts.css?v=36",
   "/web/reader-tabs.js?v=4",
   "/web/reader-tabs.js?v=5",
   "/workspace",
