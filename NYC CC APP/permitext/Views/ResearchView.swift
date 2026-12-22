@@ -4039,51 +4039,97 @@ private struct AssistantAttachmentReview: View {
     @Binding var stagedPassages: [AssistantPassage]
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var position = 0
+    @State private var reading = false
+
+    private var count: Int { stagedNotes.count + stagedPassages.count }
+
     var body: some View {
         NavigationStack {
             ScrollView { attachmentCards.padding() }
                 .navigationTitle("Attachments")
                 .pickerClose("Close attachments") { dismiss() }
-                .onChange(of: stagedNotes.count + stagedPassages.count) { _, count in
-                    if count == 0 { dismiss() }
+                .navigationDestination(isPresented: $reading) {
+                    if count > 0 { preview }
                 }
+        }
+        .onChange(of: count) { _, remaining in
+            if remaining == 0 { dismiss() }
+        }
+    }
+
+    private func remove(at index: Int) {
+        guard (0..<count).contains(index) else { return }
+        if index < stagedNotes.count {
+            stagedNotes.remove(at: index)
+        } else {
+            stagedPassages.remove(at: index - stagedNotes.count)
+        }
+        position = min(index, max(0, count - 1))
+    }
+
+    private var preview: some View {
+        let index = min(position, count - 1)
+        let isNote = index < stagedNotes.count
+        let title = isNote ? stagedNotes[index].title : stagedPassages[index - stagedNotes.count].title
+        let text = isNote ? stagedNotes[index].text : stagedPassages[index - stagedNotes.count].request.selectedText
+        let page = "\(count)-\(index)"
+        return ZStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(verbatim: title).font(.headline)
+                    Text(verbatim: text)
+                        .font(.body)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("attachment-full-text")
+                }
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+            }
+            .id(page)
+            .transition(.opacity)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: page)
+        .navigationTitle(isNote ? "Note" : "Passage")
+        .pickerClose("Close attachments") { dismiss() }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                AttachmentArrows(index: index, count: count, kind: "attachment") { position = $0 }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button { remove(at: index) } label: {
+                Label("Remove attachment", systemImage: "minus.circle")
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .codeLiquidGlassCapsule()
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, 8)
         }
     }
 
     private var attachmentCards: some View {
         LazyVStack(spacing: 8) {
-            ForEach(stagedNotes) { note in
-                attachmentCard(title: note.title, text: note.text, isNote: true) {
-                    stagedNotes.removeAll { $0.id == note.id }
-                }
+            ForEach(Array(stagedNotes.enumerated()), id: \.element.id) { index, note in
+                attachmentCard(title: note.title, text: note.text, isNote: true, index: index)
             }
-            ForEach(Array(stagedPassages.enumerated()), id: \.offset) { _, passage in
-                attachmentCard(title: passage.title, text: passage.request.selectedText, isNote: false) {
-                    stagedPassages.removeAll { $0 == passage }
-                }
+            ForEach(Array(stagedPassages.enumerated()), id: \.offset) { index, passage in
+                attachmentCard(title: passage.title, text: passage.request.selectedText,
+                               isNote: false, index: stagedNotes.count + index)
             }
         }
     }
 
-    private func attachmentCard(title: String, text: String, isNote: Bool,
-                                remove: @escaping () -> Void) -> some View {
+    private func attachmentCard(title: String, text: String, isNote: Bool, index: Int) -> some View {
         HStack(spacing: 8) {
-            NavigationLink {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(verbatim: title).font(.headline)
-                        Text(verbatim: text)
-                            .font(.body)
-                            .lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("attachment-full-text")
-                    }
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
-                }
-                .navigationTitle(isNote ? "Note" : "Passage")
-                .pickerClose("Close attachments") { dismiss() }
+            Button {
+                position = index
+                reading = true
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     Label(title, systemImage: isNote ? "note.text" : "book")
@@ -4098,7 +4144,7 @@ private struct AssistantAttachmentReview: View {
             .buttonStyle(.plain)
             .accessibilityHint(isNote ? "Read attached note" : "Read attached passage")
             .accessibilityIdentifier(isNote ? "review-note" : "review-passage")
-            Button(action: remove) {
+            Button { remove(at: index) } label: {
                 Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
             }
             .accessibilityLabel(isNote ? "Remove note" : "Remove passage")

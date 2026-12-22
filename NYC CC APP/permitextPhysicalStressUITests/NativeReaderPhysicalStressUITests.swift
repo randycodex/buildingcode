@@ -8148,16 +8148,27 @@ extension NativeReaderPhysicalStressUITests {
             XCTAssertTrue(app.buttons["Remove note"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.buttons.matching(identifier: "Remove passage").count, 2)
         }
-        app.buttons["Remove passage"].firstMatch.tap()
-        let remove = app.buttons["Remove passage"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 8))
-        let removeNote = app.buttons["Remove note"]
-        XCTAssertTrue(removeNote.waitForExistence(timeout: 5))
-        XCTAssertGreaterThanOrEqual(remove.frame.minY - removeNote.frame.maxY, 24)
-        keepScreenshot(named: "Assistant mixed attachments", from: app)
-        removeNote.tap()
-        XCTAssertFalse(removeNote.exists)
-        remove.tap()
+        app.buttons["review-note"].firstMatch.tap()
+        let nextAttachment = app.buttons["Next attachment"]
+        let previousAttachment = app.buttons["Previous attachment"]
+        let removeAttachment = app.buttons["Remove attachment"]
+        XCTAssertTrue(nextAttachment.waitForExistence(timeout: 5))
+        XCTAssertFalse(previousAttachment.isEnabled)
+        nextAttachment.tap()
+        XCTAssertTrue(app.staticTexts["2 of 3"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["attachment-full-text"].label.contains("ICC A117.1"))
+        nextAttachment.tap()
+        XCTAssertTrue(app.staticTexts["3 of 3"].waitForExistence(timeout: 5))
+        XCTAssertFalse(nextAttachment.isEnabled)
+        previousAttachment.tap()
+        XCTAssertTrue(app.staticTexts["2 of 3"].waitForExistence(timeout: 5))
+        removeAttachment.tap()
+        XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["attachment-full-text"].label.contains("ICC A117.1"))
+        removeAttachment.tap()
+        XCTAssertTrue(app.staticTexts["1 of 1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["attachment-full-text"].label.hasSuffix("Final line."))
+        removeAttachment.tap()
         XCTAssertTrue(app.buttons["Close attachments"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         XCTAssertEqual(composer.value as? String, question)
