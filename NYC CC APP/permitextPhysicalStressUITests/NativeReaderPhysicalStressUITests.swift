@@ -8019,7 +8019,7 @@ extension NativeReaderPhysicalStressUITests {
     func testComposerPassageRoundTrip() {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
-                               "--phase3-seeded-selection-fixture", "--native-reader-bookmark-alignment-fixture"]
+                               "--phase3-seeded-selection-fixture"]
         app.launch()
         let composer = element(in: app, identifier: "research-composer")
         XCTAssertTrue(composer.waitForExistence(timeout: 45))
@@ -8030,19 +8030,21 @@ extension NativeReaderPhysicalStressUITests {
         plus.tap()
         XCTAssertTrue(app.buttons["Choose from Reader"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["Recent Sections"].exists)
-        for label in ["Recent Sections", "Choose from Reader"] {
-            app.buttons[label].tap()
-            let cancel = app.buttons["Cancel"].firstMatch
-            XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-            cancel.tap()
-            XCTAssertEqual(composer.value as? String, question)
-            plus.tap()
+        XCTAssertFalse(app.buttons["Saved Passages"].exists)
+        app.buttons["Recent Sections"].tap()
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertEqual(composer.value as? String, question)
+        plus.tap()
+        app.buttons["Choose from Reader"].tap()
+        for predicate in ["label CONTAINS '2022'", "label ==[c] 'Building Code'", "label BEGINSWITH 'Chapter 1 ·'"] {
+            let row = app.buttons.matching(NSPredicate(format: predicate)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.tap()
         }
-        app.buttons["Saved Passages"].tap()
-        let scope = app.buttons.matching(NSPredicate(format: "label CONTAINS '101.2'")).firstMatch
+        let scope = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '101.2 '")).firstMatch
         XCTAssertTrue(scope.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Acceptance Project"].exists)
-        keepScreenshot(named: "Assistant saved passages by project", from: app)
         scope.tap()
         let attach = app.buttons["Attach section"]
         XCTAssertTrue(attach.waitForExistence(timeout: 10))
