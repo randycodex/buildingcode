@@ -303,6 +303,87 @@ private struct TableBlockView: View {
     }
 }
 
+// NYC DOB 2014 Chapters 7 and 10, checked against LL 141/2013.
+// Reader presentation only. Keep the signed-off source and saved research snapshots intact.
+enum DOB2014ReaderTables {
+    private static let partitions = "nyc-2014-table-bc-7-715-5"
+    private static let seats = "nyc-2014-table-bc-10-1028-6-2"
+    private static let beams = "nyc-2014-table-bc-7-721-2-3-3"
+    private static let threshold = "Equal to or greater than"
+    private static let fraction = "<sup>3</sup>/<sub>4</sub>"
+
+    private static func beamHTML(_ html: String) -> String {
+        html.replacingOccurrences(of: "5<br>7 ≥ 10", with: "5<br>7<br>≥ 10")
+            .replacingOccurrences(of: fraction + fraction, with: fraction + "<br>" + fraction)
+            .replacingOccurrences(of: "—<br>1" + fraction + "1", with: "—<br>1" + fraction + "<br>1")
+            .replacingOccurrences(of: "—<br>3 1" + fraction, with: "—<br>3<br>1" + fraction)
+    }
+
+    static func cellHTML(_ value: String, tableID: String, row: Int, column: Int) -> String {
+        switch (tableID, row, column) {
+        case (partitions, 4, 2) where value.isEmpty: return "1"
+        case (seats, 6, 0) where value == threshold: return threshold + " 25,000"
+        case (beams, 2...3, 1...6): return beamHTML(value)
+        default: return value
+        }
+    }
+
+    static func html(_ source: String) -> String {
+        guard source.contains("nyc-2014-table-bc-") else { return source }
+        var result = source
+        for id in [partitions, seats, beams] {
+            guard let start = result.range(of: "<table data-table-id=\"\(id)\">"),
+                  let end = result.range(of: "</table>", range: start.upperBound..<result.endIndex)
+            else { continue }
+            let range = start.upperBound..<end.lowerBound
+            let body = String(result[range])
+            let replacement: String
+            switch id {
+            case partitions:
+                replacement = body.replacingOccurrences(of: "<td>Fire partitions</td><td></td>",
+                                                       with: "<td>Fire partitions</td><td>1</td>")
+            case seats:
+                replacement = body.replacingOccurrences(of: "<td>\(threshold)</td>",
+                                                       with: "<td>\(threshold) 25,000</td>")
+            default: replacement = beamHTML(body)
+            }
+            result.replaceSubrange(range, with: replacement)
+        }
+        return result
+    }
+
+    static func runs(_ cell: NativeReaderRuntimeTableCell, tableID: String) -> [NativeReaderRuntimeTextRun] {
+        func plain(_ text: String) -> NativeReaderRuntimeTextRun {
+            NativeReaderRuntimeTextRun(text: text, styles: [], linkTarget: nil)
+        }
+        var runs = cell.runs
+        // Native table IDs identify the exact chapter and table, including the edition.
+        switch (tableID, cell.row, cell.column) {
+        case ("005e9ba638bbb39f82f078abc745d89a8136918226d0717485f91f753febc01e", 4, 2)
+            where cell.plainText.isEmpty:
+            return [plain("1")]
+        case ("2d1df41a127d7a232cfd11f4bdcb858a82969c7158b15a11e41f0f485f291190", 6, 0)
+            where cell.plainText == threshold:
+            return [plain(threshold + " 25,000")]
+        case ("860475b246b7d8c614e442ab1e0828165a0e2a7a6a7d9ad217763a82b3cdf913", 2...3, 1...6):
+            // Retain every styled numerator, denominator and note marker.
+            let text = runs.map(\.text).joined()
+            guard text.filter({ $0 == "\n" }).count == 1 else { break }
+            if text == "5\n7 ≥ 10" {
+                return [plain("5\n7\n≥ 10")]
+            } else if text == "—\n3 13/4", runs.first?.text == "—\n3 1" {
+                runs[0] = plain("—\n3\n1")
+            } else if text == "—\n13/41", runs.last?.text == "1" {
+                runs.insert(plain("\n"), at: runs.count - 1)
+            } else if text.hasSuffix("3/43/4"), runs.suffix(3).map(\.text) == ["3", "/", "4"] {
+                runs.insert(plain("\n"), at: runs.count - 3)
+            }
+        default: break
+        }
+        return runs
+    }
+}
+
 extension NativeReaderRuntimeTable {
     // Use the structured cells only for complete, bounded text grids. Preserve
     // the source markup for diagrams, spans, links, complex styling and search.
@@ -375,7 +456,7 @@ struct NativeReaderTableBlockView: View {
                 ) {
                     ForEach(table.cells) { cell in
                         NativeReaderTableCellView(
-                            cell: cell,
+                            tableID: table.id, cell: cell,
                             theme: theme,
                             accentColor: accentColor,
                             onOpenLink: onOpenLink
@@ -411,6 +492,7 @@ struct NativeReaderTableBlockView: View {
 }
 
 private struct NativeReaderTableCellView: View {
+    let tableID: String
     let cell: NativeReaderRuntimeTableCell
     let theme: ReaderTheme
     let accentColor: UIColor
@@ -439,9 +521,10 @@ private struct NativeReaderTableCellView: View {
     }
 
     private var attributedText: NSAttributedString {
-        var runs = cell.runs.isEmpty
+        let corrected = DOB2014ReaderTables.runs(cell, tableID: tableID)
+        var runs = corrected.isEmpty
             ? [NativeReaderRuntimeTextRun(text: cell.plainText, styles: [], linkTarget: nil)]
-            : cell.runs
+            : corrected
         if cell.isHeader {
             runs = runs.map { run in
                 let styles = run.styles.contains(.bold) ? run.styles : [.bold] + run.styles
@@ -1378,7 +1461,7 @@ private enum TableHTMLRenderer {
         return TableHTMLDocumentCache.shared.document(
             for: "raw|\(tableID)|\(fragment.count)|\(normalizedSearchQuery)|\(activeIndex)"
         ) {
-            let bodyHTML = fragment
+            let bodyHTML = DOB2014ReaderTables.html(fragment)
                 .replacingOccurrences(of: "<ScrollTable", with: "<div class=\"scroll-table\"", options: .caseInsensitive)
                 .replacingOccurrences(of: "</ScrollTable>", with: "</div>", options: .caseInsensitive)
 
@@ -1567,7 +1650,7 @@ private enum TableHTMLRenderer {
                 let cells = table.cells
                     .filter { $0.row == rowIndex }
                     .sorted { $0.column < $1.column }
-                    .map(cellHTML)
+                    .map { cellHTML($0, tableID: table.id) }
                     .joined()
                 if rowStyle.isEmpty {
                     return "<tr>\(cells)</tr>"
@@ -1621,7 +1704,7 @@ private enum TableHTMLRenderer {
         }
     }
 
-    private static func cellHTML(_ cell: CodeTableCell) -> String {
+    private static func cellHTML(_ cell: CodeTableCell, tableID: String) -> String {
         var attributes: [String] = []
         if cell.rowSpan > 1 {
             attributes.append("rowspan=\"\(cell.rowSpan)\"")
@@ -1633,7 +1716,8 @@ private enum TableHTMLRenderer {
         if !style.isEmpty {
             attributes.append("style=\"\(style)\"")
         }
-        return "<td \(attributes.joined(separator: " "))>\(cell.html)</td>"
+        let value = DOB2014ReaderTables.cellHTML(cell.html, tableID: tableID, row: cell.row, column: cell.column)
+        return "<td \(attributes.joined(separator: " "))>\(value)</td>"
     }
 
     private static func cellStyle(_ cell: CodeTableCell) -> String {

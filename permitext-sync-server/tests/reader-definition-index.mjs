@@ -468,6 +468,8 @@ test('reviewed title-28 prefix omissions retain the exact edition and section',(
  for(const [bundle,label,citation,actual,note] of [
   ['2014-construction-codes','FLOOR SURFACE AREA','101.4.5.2','28-101.4.5.2',''],
   ['2014-construction-codes','MINOR ALTERATIONS','105.4.2','28-105.4.2.1',''],
+  ['2022-construction-codes','ORDINARY REPAIRS','105.4.2','28-105.4.2.1',''],
+  ['2022-construction-codes','MINOR ALTERATIONS','105.4.2','28-105.4.2.1',''],
   ['2022-construction-codes','ORDINARY REPAIRS','105.4.2','28-105.4.2.1'," * Editor's note: correct reference should be Section 28-105.4.2."],
  ]) {
   const term={bundle,code:'BUILDING CODE',scope:'general',term:label,key:label.toLowerCase(),text:`See Section ${citation} of the Administrative Code.${note}`,referenceOnly:true};

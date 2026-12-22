@@ -1,4 +1,5 @@
 import SwiftUI
+import Network
 
 private final class CachedChapterSearchEntries: NSObject {
     let entries: [ChapterSearchSourceEntry]
@@ -105,6 +106,7 @@ struct ChapterHTMLReaderView: View {
 
     @State private var htmlScrollCheckpoint = ChapterHTMLScrollCheckpoint()
     @State private var readerIsVisible = false
+    @State private var onlinePathAvailable = true
     @State private var targetAnchorID: String?
     // A native fallback destination supersedes the old HTML pixel offset for
     // this chapter instance. The ordinary target remains free to change later.
@@ -320,10 +322,16 @@ struct ChapterHTMLReaderView: View {
         return firstContentAnchor?.anchorID == targetAnchorID ? nil : targetAnchorID
     }
 
+
     var body: some View {
         Group {
             if let chapterURL, let readAccessURL {
-                if !isRolloutRouteResolved {
+                if chapter.id == 32000013 && (!readerIsVisible || !isBrowserTabActive || scenePhase == .background) {
+                    chapterLoadingShell
+                } else if chapter.id == 32000013 && !onlinePathAvailable {
+                    ContentUnavailableView("ASHRAE is online only", systemImage: "wifi.slash",
+                                           description: Text("Reconnect to continue reading."))
+                } else if !isRolloutRouteResolved {
                     chapterLoadingShell
                 } else if usesNativeRolloutReader, let nativeReaderRoute = effectiveNativeReaderRoute {
                     ChapterReaderView(
@@ -449,6 +457,19 @@ struct ChapterHTMLReaderView: View {
             nativeReaderRoute = resolvedRoute
             readerPresentation = resolvedRoute == nil ? .html : .native
             rolloutRouteResolved = true
+        }
+        .task(id: readerIsVisible && isBrowserTabActive && scenePhase != .background) {
+            guard chapter.id == 32000013, readerIsVisible, isBrowserTabActive, scenePhase != .background else { return }
+            let monitor = NWPathMonitor()
+            let paths = AsyncStream<Bool> { continuation in
+                monitor.pathUpdateHandler = { path in continuation.yield(path.status != .unsatisfied) }
+                monitor.start(queue: DispatchQueue(label: "codes.ashrae.connection"))
+            }
+            defer { monitor.cancel() }
+            for await available in paths {
+                if Task.isCancelled { return }
+                onlinePathAvailable = available
+            }
         }
         .onAppear {
             readerIsVisible = true

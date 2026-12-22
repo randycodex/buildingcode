@@ -472,6 +472,9 @@ struct NativeReaderDocumentRoute: Hashable, Sendable {
 
     var id: String { documentID }
 
+    static let onlineASHRAEPath = "2025-specialty-codes/chapters/32000013.html"
+    var isOnlineASHRAE: Bool { relativeSourcePath == Self.onlineASHRAEPath }
+
     var corpusRootURL: URL? {
         let components = relativeSourcePath.split(separator: "/")
         guard !components.isEmpty,
@@ -923,6 +926,7 @@ final class NativeReaderDocumentStore: @unchecked Sendable {
         onAcquired: (@Sendable () async -> Void)? = nil
     ) async throws -> NativeReaderPreparedDocument {
         try Task.checkCancellation()
+        if speculative && route.isOnlineASHRAE { throw CancellationError() }
         switch beginPreparation(for: route, speculative: speculative) {
         case .cached(let prepared):
             await onAcquired?()
@@ -974,7 +978,7 @@ final class NativeReaderDocumentStore: @unchecked Sendable {
                 os_signpost(.end, log: AppSignpost.reader, name: "nativeDocumentPrepare",
                             signpostID: signpostID)
             }
-            let document = try Self.loadDocumentSynchronously(for: route)
+            let document = try await Self.loadDocument(for: route)
             try Task.checkCancellation()
             let displayBlocks = NativeReaderDisplayBlock.blocks(from: document.blocks)
             try Task.checkCancellation()
@@ -1035,7 +1039,8 @@ final class NativeReaderDocumentStore: @unchecked Sendable {
         mutableMetrics.diskLoadCount += 1
         // An in-flight load may serve its Reader after a memory warning, but
         // must not refill the cache that the warning just purged.
-        if preparation.generation == cacheGeneration {
+        if preparation.generation == cacheGeneration,
+           prepared.document.sourcePath != NativeReaderDocumentRoute.onlineASHRAEPath {
             storePreparedDocumentLocked(prepared, for: documentID, speculative: !preparation.hasDemandConsumer)
         }
     }
@@ -1096,12 +1101,41 @@ final class NativeReaderDocumentStore: @unchecked Sendable {
         return .success(index)
     }
 
-    private static func loadDocumentSynchronously(
+    private static func fetchOnlineDocument(_ route: NativeReaderDocumentRoute) async throws -> Data {
+        guard let base = PermitextBackendConfiguration.load().apiBaseURLString,
+              let server = URL(string: base), server.scheme == "https" else {
+            throw URLError(.badURL)
+        }
+        let url = server.appendingPathComponent("code/native/ashrae").appendingPathComponent(route.compressedSHA256)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 15
+        configuration.timeoutIntervalForResource = 30
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let (data, response) = try await session.data(from: url)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+              http.url == url, http.mimeType == "application/octet-stream" else {
+            throw URLError(.badServerResponse)
+        }
+        return data
+    }
+
+    private static func loadDocument(
         for route: NativeReaderDocumentRoute
-    ) throws -> NativeReaderRuntimeDocument {
+    ) async throws -> NativeReaderRuntimeDocument {
         try Task.checkCancellation()
-        guard let compressedData = try? Data(contentsOf: route.documentURL) else {
-            throw NativeReaderDocumentStoreError.documentUnavailable(route.relativeSourcePath)
+        let compressedData: Data
+        if route.isOnlineASHRAE {
+            compressedData = try await fetchOnlineDocument(route)
+        } else {
+            guard let data = try? Data(contentsOf: route.documentURL) else {
+                throw NativeReaderDocumentStoreError.documentUnavailable(route.relativeSourcePath)
+            }
+            compressedData = data
         }
         guard compressedData.count == route.compressedByteCount else {
             throw NativeReaderDocumentStoreError.byteCountMismatch(route.relativeSourcePath)
@@ -1139,10 +1173,13 @@ final class NativeReaderDocumentStore: @unchecked Sendable {
         guard document.isValidatedNativeContent else {
             throw NativeReaderDocumentStoreError.unsupportedContent(route.relativeSourcePath)
         }
-        guard let sourceData = try? Data(contentsOf: route.sourceURL),
-              sha256(sourceData) == route.sourceSHA256
-        else {
-            throw NativeReaderDocumentStoreError.sourceMismatch(route.relativeSourcePath)
+        // For the online chapter the server verifies the original HTML. The
+        // signed index pins both that hash and the exact native bytes above.
+        if !route.isOnlineASHRAE {
+            guard let sourceData = try? Data(contentsOf: route.sourceURL),
+                  sha256(sourceData) == route.sourceSHA256 else {
+                throw NativeReaderDocumentStoreError.sourceMismatch(route.relativeSourcePath)
+            }
         }
         try Task.checkCancellation()
         try validateTables(in: document, for: route)

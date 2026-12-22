@@ -163,7 +163,7 @@ enum PreparedChapterHTMLCache {
         }
 
         let normalizedAssetsHTML = HTMLAssetPathResolver.resolveSharedAssetPaths(
-            in: NativeReaderLinkResolver.rewritePublishedLocalLawLinks(in: html),
+            in: NativeReaderLinkResolver.rewritePublishedLocalLawLinks(in: DOB2014ReaderTables.html(html)),
             readAccessURL: readAccessURL
         )
         let preparedHTML = HTMLAssetPathResolver.injectInitialReaderStyle(

@@ -255,7 +255,10 @@ final class PublishedHTMLContentStore {
         guard let html = try? String(contentsOf: chapterURL, encoding: .utf8) else {
             return []
         }
-        let parsedAnchors = sortedAnchors(parseAnchors(in: html).values)
+        // The specialty chapter uses stable section IDs and paired h2/h3
+        // headings. Numeric sorting would put the newly split sections last.
+        let ashrae = chapterURL.lastPathComponent == "32000013.html" ? ashraeAnchors(in: html) : []
+        let parsedAnchors = ashrae.isEmpty ? sortedAnchors(parseAnchors(in: html).values) : ashrae
         let parsedFeatures = parseInlineFeatures(in: html)
 
         anchorCacheLock.lock()
@@ -360,6 +363,17 @@ final class PublishedHTMLContentStore {
         )
         chapterCache[key] = cache
         return cache
+    }
+
+    static func ashraeAnchors(in html: String) -> [PublishedHTMLAnchor] {
+        let pattern = #"<section id="(section-[0-9]+)">\s*<h2>[^<]+</h2>\s*<h3>(ASHRAE-[^ <]+) ([^<]+)</h3>"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let source = html as NSString
+        return regex.matches(in: html, range: NSRange(location: 0, length: source.length)).map { match in
+            PublishedHTMLAnchor(sectionNumber: source.substring(with: match.range(at: 2)),
+                                title: source.substring(with: match.range(at: 3)),
+                                anchorID: source.substring(with: match.range(at: 1)), level: 2)
+        }
     }
 
     static func parseAnchors(in html: String) -> [String: PublishedHTMLAnchor] {

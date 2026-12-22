@@ -148,7 +148,7 @@
 		A2000000000000000000001A /* PublishedHTMLContentStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublishedHTMLContentStore.swift; sourceTree = "<group>"; };
 		A2000000000000000000001B /* ChapterHTMLWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterHTMLWebView.swift; sourceTree = "<group>"; };
 		A2000000000000000000001C /* ChapterHTMLReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterHTMLReaderView.swift; sourceTree = "<group>"; };
-		A2000000000000000000001D /* CodeContent */ = {isa = PBXFileReference; lastKnownFileType = folder; path = CodeContent; sourceTree = "<group>"; };
+		A2000000000000000000001D /* CodeContent */ = {isa = PBXFileReference; lastKnownFileType = folder; path = CodeContent; sourceTree = PERMITEXT_IPHONE_RESOURCES; };
 		A2000000000000000000001F /* Signposts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signposts.swift; sourceTree = "<group>"; };
 		A20000000000000000000020 /* BrowserContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserContext.swift; sourceTree = "<group>"; };
 		A20000000000000000000021 /* CodeSectionMultiFilterChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeSectionMultiFilterChips.swift; sourceTree = "<group>"; };

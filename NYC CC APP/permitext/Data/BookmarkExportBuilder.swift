@@ -2,6 +2,52 @@ import Foundation
 import UIKit
 import CoreText
 
+// NYC DOB 2025 ASHRAE section start pages. Never fall back to an excerpt for this chapter.
+private enum ASHRAEExport {
+    private static let pages: [Int64: Int] = [
+        33000362: 2,
+        33000363: 2,
+        33000049: 2,
+        33000050: 35,
+        33000051: 41,
+        33000052: 63,
+        33000053: 94,
+        33000054: 107,
+        33000364: 130,
+        33000055: 132,
+        33000056: 133,
+        33000057: 137,
+        33000058: 141,
+        33000059: 171,
+        33000060: 183,
+        33000061: 188,
+        33000062: 208,
+        33000063: 225,
+        33000365: 231,
+        33000366: 286,
+        33000367: 288,
+        33000368: 296,
+        33000369: 298,
+        33000064: 302,
+        33000370: 308,
+        33000371: 347,
+        33000065: 357,
+        33000372: 361,
+        33000373: 369,
+        33000374: 375,
+        33000066: 397,
+        33000067: 403,
+    ]
+
+    static func citation(id: Int64?, number: String?, chapter: String?) -> String? {
+        let page = id.flatMap { pages[$0] }
+        guard page != nil || number?.uppercased().hasPrefix("ASHRAE-") == true ||
+                chapter?.uppercased() == "ASHRAE" else { return nil }
+        let target = page.map { "#page=\($0)" } ?? ""
+        return "2025 NYC ASHRAE 90.1 · NYC Department of Buildings\nhttps://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nyc_ashrae.pdf\(target)"
+    }
+}
+
 /// Generates a multi-page PDF research packet from a set of bookmarked
 /// sections. Pure value type — no SwiftUI, no view model coupling. The
 /// caller hands in already-loaded bookmarks, a closure for fetching full
@@ -71,8 +117,11 @@ struct BookmarkExportBuilder {
         var bodies: [Int64: String] = [:]
         for (index, bookmark) in bookmarks.enumerated() {
             if Task.isCancelled { throw BuildError.cancelled }
-            let body = await loadFullBody(bookmark.id) ?? bookmark.previewText
-            bodies[bookmark.id] = body
+            if let citation = ASHRAEExport.citation(id: bookmark.id, number: bookmark.sectionNumber, chapter: bookmark.chapterNumber) {
+                bodies[bookmark.id] = citation
+            } else {
+                bodies[bookmark.id] = await loadFullBody(bookmark.id) ?? bookmark.previewText
+            }
             await onProgress(index + 1, bookmarks.count)
         }
 
@@ -120,7 +169,9 @@ struct BookmarkExportBuilder {
             ))
 
             // Section heading: number + title
-            let heading = bookmark.kind == .textBlock
+            let heading = ASHRAEExport.citation(id: bookmark.id, number: bookmark.sectionNumber, chapter: bookmark.chapterNumber) != nil
+                ? bookmark.sectionNumber
+                : bookmark.kind == .textBlock
                 ? bookmark.displayTitle
                 : "\(bookmark.sectionNumber)  \(bookmark.displayTitle)"
             result.append(NSAttributedString(
@@ -573,11 +624,12 @@ struct ProjectReportExportBuilder: Sendable {
                 spacingAfter: 10
             )
         case "evidence":
+            let citation = ASHRAEExport.citation(id: item.sectionID.flatMap { Int64($0) }, number: item.sectionNumber, chapter: item.chapter)
             let heading = [
                 item.codeBook,
                 Self.evidenceEdition(item),
                 item.sectionNumber,
-                item.title
+                citation == nil ? item.title : nil
             ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
             append(
                 "\(heading)\n",
@@ -586,7 +638,7 @@ struct ProjectReportExportBuilder: Sendable {
                 spacingAfter: 5
             )
             append(
-                "\(item.passageText ?? "")\n",
+                "\(citation ?? item.passageText ?? "")\n",
                 to: result,
                 font: .systemFont(ofSize: 10),
                 color: UIColor(white: 0.18, alpha: 1),

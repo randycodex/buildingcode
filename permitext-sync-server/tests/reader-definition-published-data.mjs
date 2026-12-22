@@ -388,7 +388,7 @@ test('reviewed references preserve original citations and both required-strength
  for(const term of ['MINOR ALTERATIONS','ORDINARY REPAIRS']){
   const entry=current.entries.find(e=>e.term===term);
   assert.equal(entry.resolution,'resolved-reference');
-  assert.match(entry.referenceText,/correct reference should be Section 28-105\.4\.2/);
+  assert.match(entry.referenceText,/^See Section 105\.4\.2\* of the Administrative Code\s*\.$/);
   assert.equal(entry.source.sectionNumber,'28-105.4.2.1');
  }
 });
@@ -824,5 +824,12 @@ test('Title 26 buyout index preserves three exact source meanings with exact cha
  }
  for(const chapterNumber of ['24','21','37'])for(const sectionNumber of ['26-2401','26-2402','26-2403',undefined]){
   assert.equal(definitionsForReader(registry,{bundle:book.bundle,codeSectionID:3,chapterNumber,chapterID:30000042,sectionNumber}).length,chapterNumber==='24'&&['26-2401','26-2403'].includes(sectionNumber)?3:0);
+ }
+});
+
+test('reader definitions exclude publisher notes while preserving the printed citations',()=>{
+ for(const book of registry.books.filter(b=>b.bundle==='2022-construction-codes')){
+  for(const entry of book.entries) for(const text of [entry.text, entry.referenceText])
+   assert.doesNotMatch(text || '', /editor['’]s note:/i,entry.term);
  }
 });

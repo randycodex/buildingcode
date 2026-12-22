@@ -241,7 +241,7 @@ struct PreparedSearchReaderDestination: Identifiable {
            let nativeRoute = await NativeReaderDocumentStore.shared.rolloutRoute(for: sourceURL) {
             // Invalid/unsupported native content still takes the Reader's existing
             // HTML fallback. Never substitute a different edition or source.
-            if let prepared = try? await NativeReaderDocumentStore.shared.loadPreparedDocument(for: nativeRoute) {
+            if !nativeRoute.isOnlineASHRAE, let prepared = try? await NativeReaderDocumentStore.shared.loadPreparedDocument(for: nativeRoute) {
                 let sectionNumber = route.sharedHeading ?? route.fireSubsection?.number ?? section.sectionNumber
                 let headingTarget = NativeReaderLocationResolver.initialBlockID(in: prepared.document, prepared: prepared,
                     rememberedBlockID: nil, rememberedAnchorID: nil, initialAnchorID: nil,

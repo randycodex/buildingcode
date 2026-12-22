@@ -12,7 +12,7 @@ globalThis.IntersectionObserver=class{constructor(fn){intersection=fn;}observe()
 globalThis.ResizeObserver=class{constructor(fn){resize=fn;}observe(){}unobserve(){}disconnect(){}};
 const panel={isConnected:true,classList:{contains:()=>false},getBoundingClientRect:()=>({top:0,width:600,left:offscreen?1400:0,right:offscreen?2000:600})};
 const blocks=Array.from({length:1319},(_,i)=>({id:`b${i}`,plainText:`Original authoritative passage ${i}`}));
-const controller=createReaderBlockWindow({root,content,panel,blocks,blockID:b=>b.id,render(b){mounts++;const n=node();n.textContent=b.plainText;n.dataset.blockId=b.id;return n;},release(){releases++;},beforeMount(){},isCurrent:()=>true});
+const controller=createReaderBlockWindow({root,content,panel,blocks,blockID:b=>b.id,render(b){mounts++;const n=node();n.textContent=b.plainText;n.dataset.blockId=b.id;return n;},release(){releases++;},isCurrent:()=>true});
 const notifyResize=()=>resize([]);
 const flush=()=>{const fn=frame;frame=null;fn?.();};flush();
 assert.equal(root.children.filter(n=>n.textContent).length,40);

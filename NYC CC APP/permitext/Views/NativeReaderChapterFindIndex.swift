@@ -142,7 +142,7 @@ struct NativeReaderChapterFindIndex: Sendable {
 
     private func sectionNumberMatch(_ query: String) -> NativeReaderChapterFindHit? {
         let number = Self.normalizedNumber(query)
-        guard number.contains(where: \.isNumber),
+        guard number.contains(where: \.isNumber) || number.hasPrefix("ASHRAE-APPENDIX-"),
               let provision = provisions.first(where: { $0.number == number }) else { return nil }
         let heading = blocks[provision.headingIndex]
         let range = NativeReaderSearchIndex.exactRanges(of: number, in: heading.text).first

@@ -155,6 +155,8 @@ struct NativeChapterTextReaderView: View {
         Color(uiColor: library.accentColor(for: chapter.codeSectionID))
     }
 
+    @State private var onlineRetry = 0
+
     var body: some View {
         ScrollViewReader { proxy in
             Group {
@@ -171,7 +173,7 @@ struct NativeChapterTextReaderView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .task(id: "\(route.id)|\(isBrowserTabActive)") {
+            .task(id: "\(route.id)|\(isBrowserTabActive)|\(onlineRetry)") {
                 guard isBrowserTabActive else { return }
                 await loadDocument()
             }
@@ -795,12 +797,15 @@ struct NativeChapterTextReaderView: View {
 
     private func failureView(message: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Using HTML reader", systemImage: "arrow.uturn.backward.circle.fill")
+            Label(route.isOnlineASHRAE ? "ASHRAE unavailable" : "Using HTML reader", systemImage: route.isOnlineASHRAE ? "wifi.exclamationmark" : "arrow.uturn.backward.circle.fill")
                 .font(.headline)
                 .foregroundStyle(accentColor)
             Text(message)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if route.isOnlineASHRAE {
+                Button("Try Again") { onlineRetry += 1 }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(24)
@@ -1079,6 +1084,12 @@ struct NativeChapterTextReaderView: View {
 
     @MainActor
     private func requestFallbackToHTML(_ message: String, atLinkedSource: Bool = false) {
+        if route.isOnlineASHRAE {
+            failureMessage = atLinkedSource ? "This saved passage could not be located. Open the section from the library." :
+                "This chapter requires an internet connection. Check your connection and try again. If the problem continues, check for an app update."
+            opening?.contentReady()
+            return
+        }
         failureMessage = message
         guard !hasRequestedFallback else { return }
         hasRequestedFallback = true
@@ -1286,7 +1297,7 @@ struct NativeChapterTextReaderView: View {
         var previousY: CGFloat?
         let allowsClampedPosition = isInitialEvidenceOpen || isResumingChapter
         let resumeDeadline = ContinuousClock.now + .milliseconds(400)
-        for attempt in 0..<100 {
+        for attempt in 0..<(chapter.id == 32000013 ? 200 : 100) {
             guard !Task.isCancelled, isBrowserTabActive, pendingInitialBlockID == targetBlockID else { return nil }
             if isResumingChapter, ContinuousClock.now >= resumeDeadline { return nil }
             let minY = initialTargetY(for: targetBlockID)
@@ -1635,6 +1646,14 @@ struct NativeChapterTextReaderView: View {
         guard appliedSearchQuery == searchQuery, searchMatches.contains(where: { $0.id == hit.id }) else { return }
         activeSearchMatchID = hit.id
         scrollState.chapterSelection.clear()
+        // Use the same measured landing as the outline for ASHRAE headings
+        // and source labels. Earlier tables can still be laying out.
+        if chapter.id == 32000013, let index = hit.sectionIndex,
+           sectionTargets.indices.contains(index),
+           hit.kind == .sectionNumber || displayBlocks[hit.displayIndex].block.plainText.hasPrefix("NYC Department of Buildings") {
+            scroll(to: sectionTargets[index].blockID, proxy: proxy, document: document)
+            return
+        }
         releaseRestorationLease(reason: "find-match")
         scrollState.settledScrollTask?.cancel()
         scrollState.settledScrollTask = nil
@@ -1651,7 +1670,7 @@ struct NativeChapterTextReaderView: View {
             let end = NativeChapterSelectionPosition(address: address, offset: max(start.offset, NSMaxRange(hit.anchor.range) - 1))
             var didReposition = false
             var alignedPasses = 0
-            for _ in 0..<24 {
+            for _ in 0..<(chapter.id == 32000013 ? 120 : 24) {
                 guard !Task.isCancelled, let view = scrollState.scrollView,
                       !view.isDragging, !view.isTracking else { return }
                 let viewport = findViewport(in: view)
@@ -2222,6 +2241,9 @@ enum NativeReaderSectionNavigator {
     }
 
     static func sectionNumber(from heading: String, anchorID: String?) -> String? {
+        if heading.hasPrefix("ASHRAE-"), let label = heading.split(separator: " ").first {
+            return String(label)
+        }
         // Enacted HMC headings include separately numbered sections such as “27- 2017.4”.
         let normalizedHeading = housingHeadingExpression?.stringByReplacingMatches(
             in: heading,

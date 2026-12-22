@@ -1689,6 +1689,7 @@ final class CodeLibraryViewModel: ObservableObject {
         // work while removing unrelated preparation from the foreground wait.
         // Also retire warmups on fallback or cancellation before acquisition.
         defer { cancelSpeculativeChapterWork() }
+        if chapter.id == 32000013 { return nil }
         if let target = authoredHTMLWarmupTarget(for: chapter),
            let route = await NativeReaderDocumentStore.shared.rolloutRoute(for: target.chapterURL),
            let prepared = try? await NativeReaderDocumentStore.shared.loadPreparedDocument(
