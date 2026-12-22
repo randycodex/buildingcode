@@ -8061,13 +8061,21 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertEqual(composer.value as? String, question)
         plus.tap()
         app.buttons["Choose from Reader"].tap()
-        for predicate in ["label CONTAINS '2022'", "label ==[c] 'Building Code'", "label BEGINSWITH 'Chapter 1 ·'"] {
+        for predicate in ["label CONTAINS '2022'", "label ==[c] 'Building Code'", "label BEGINSWITH 'Chapter 11 ·'"] {
             let row = app.buttons.matching(NSPredicate(format: predicate)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
             row.tap()
         }
-        let scope = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '101.2 '")).firstMatch
+        let scope = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1101.2 '")).firstMatch
         XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1101.3.1 · Item 2.1.'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        keepScreenshot(named: "Chapter 11 outline", from: app)
+        let general = app.buttons.matching(NSPredicate(format: "label CONTAINS 'SECTION BC 1101'")).firstMatch
+        general.tap()
+        XCTAssertTrue(scope.waitForNonExistence(timeout: 4))
+        general.tap()
+        XCTAssertTrue(scope.waitForExistence(timeout: 4))
         scope.tap()
         let attach = app.buttons["Attach section"]
         XCTAssertTrue(attach.waitForExistence(timeout: 10))
@@ -8076,7 +8084,7 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertTrue(app.buttons["Close Reader"].exists)
         attach.tap()
         XCTAssertTrue(app.staticTexts["1 of 24 attached"].waitForExistence(timeout: 8))
-        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '101.3 '")).firstMatch
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1101.3 '")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         next.tap()
         XCTAssertTrue(attach.waitForExistence(timeout: 8))

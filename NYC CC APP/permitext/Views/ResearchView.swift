@@ -4141,17 +4141,109 @@ private struct AssistantEditionBrowser: View {
     private func chapters(_ model: CodeLibraryViewModel, category: Int64?) -> some View {
         ForEach(model.chapters(for: category)) { chapter in
             NavigationLink("\(chapter.displayLabel) · \(chapter.title)") {
-                List(model.sections(for: chapter)) { section in
-                    let label = section.displayLabel
-                    NavigationLink(label) {
-                        AssistantExcerptPicker(library: library, row: AssistantSectionChoice(
-                            version: version.codeVersion, id: section.id, label: label), staged: $staged, attach: attach)
-                            .pickerClose("Close Reader", close)
-                    }
+                AssistantChapterOutline(reader: model, chapter: chapter) { section, label in
+                    AssistantExcerptPicker(library: library, row: AssistantSectionChoice(
+                        version: version.codeVersion, id: section.id, label: label), staged: $staged, attach: attach)
+                        .pickerClose("Close Reader", close)
                 }
                 .navigationTitle(chapter.displayLabel)
                 .pickerClose("Close Reader", close)
             }
+        }
+    }
+}
+
+private struct AssistantChapterOutline<Destination: View>: View {
+    let reader: CodeLibraryViewModel
+    let chapter: CodeChapter
+    let destination: (CodeSectionSummary, String) -> Destination
+    @State private var toggled: Set<String> = []
+
+    var body: some View {
+        let groups = reader.sectionGroups(for: chapter).filter { !$0.sections.isEmpty }
+        List {
+            if groups.isEmpty {
+                rows(reader.sections(for: chapter), header: "")
+            } else {
+                ForEach(groups) { group in
+                    let expanded = (group.id == groups.first?.id) != toggled.contains(group.id)
+                    Section {
+                        Button {
+                            withAnimation { toggled.formSymmetricDifference([group.id]) }
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(group.headerLine).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                    if let heading = group.headingLine, !heading.isEmpty {
+                                        Text(heading).font(.headline)
+                                    }
+                                }
+                                Spacer()
+                                Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                                    .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+                        if expanded { rows(group.sections, header: group.headerLine) }
+                    }
+                }
+            }
+        }
+    }
+
+    private struct Row: Identifiable {
+        let section: CodeSectionSummary
+        let depth: Int
+        let parent: String?
+        var id: Int64 { section.id }
+        var label: String {
+            guard let parent else { return section.displayLabel }
+            return "\(parent) · Item \(section.displayLabel)"
+        }
+    }
+
+    private func rows(_ sections: [CodeSectionSummary], header: String) -> some View {
+        // Local list numbers (e.g. 2.1. in BC 1101.3.1) restart inside a provision.
+        // Only infer this relationship for matching numbered section groups.
+        let root = header.split(separator: " ").last.map(String.init) ?? ""
+        var parent: String?
+        var depth = 0
+        let outline = sections.map { section -> Row in
+            let number = section.sectionNumber
+            if !root.isEmpty, number.hasPrefix(root + ".") {
+                parent = number
+                depth = max(0, number.split(separator: ".").count - 2)
+                return Row(section: section, depth: depth, parent: nil)
+            }
+            if let parent, section.kind == .title,
+               number.range(of: #"^\d{1,2}\.\d+(?:\.\d+)*\.?$"#, options: .regularExpression) != nil {
+                return Row(section: section, depth: depth + 1, parent: parent)
+            }
+            parent = nil
+            return Row(section: section, depth: 0, parent: nil)
+        }
+        return ForEach(outline) { row in
+            NavigationLink {
+                destination(row.section, row.label)
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    if row.section.kind == .title {
+                        let number = row.section.sectionNumber.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+                        Text(row.parent == nil ? number : "Item " + number)
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    Text(row.section.displayTitle)
+                        .font(row.parent == nil ? .body : .subheadline)
+                        .foregroundStyle(row.parent == nil ? Color.primary : Color.secondary)
+                        .lineLimit(row.parent == nil ? 3 : 2)
+                }
+                .padding(.leading, CGFloat(min(row.depth, 3)) * 14)
+                .padding(.vertical, 3)
+            }
+            .accessibilityLabel(row.label)
         }
     }
 }
