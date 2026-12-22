@@ -8039,6 +8039,18 @@ extension NativeReaderPhysicalStressUITests {
         note.tap()
         XCTAssertTrue(app.buttons["Attach note"].waitForExistence(timeout: 8))
         app.buttons["Attach note"].tap()
+        XCTAssertTrue(app.staticTexts["1 of 24 attached"].waitForExistence(timeout: 5))
+        let second = app.buttons["Second analysis"]
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        second.tap()
+        XCTAssertTrue(app.buttons["Close Notes"].waitForExistence(timeout: 5))
+        app.buttons["Attach note"].tap()
+        XCTAssertTrue(app.staticTexts["2 of 24 attached"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        let removeNotes = app.buttons.matching(identifier: "Remove note")
+        XCTAssertTrue(removeNotes.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(removeNotes.count, 2)
+        removeNotes.firstMatch.tap()
         let removeNote = app.buttons["Remove note"]
         XCTAssertTrue(removeNote.waitForExistence(timeout: 5))
         XCTAssertEqual(composer.value as? String, question)

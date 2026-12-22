@@ -1552,10 +1552,9 @@ private struct ResearchSessionView: View {
                     if mode == .notes {
                         AssistantNotesPicker(library: library,
                             projectID: scopedProjectID ?? conversation?.primaryProjectID ?? library.activeBackendProjectID,
-                            staged: stagedNotes) { note in
+                            staged: $stagedNotes) { note in
                             guard isCurrentOwner, library.activeResearchConversationID == conversation?.id else { return }
                             stagedNotes.append(note)
-                            passagePicker = nil
                         }
                     } else {
                         AssistantPassagePicker(library: library, staged: $stagedPassages) { passage in
@@ -4031,14 +4030,31 @@ private extension BundledCodeVersion {
 }
 
 private extension View {
-    func readerClose(_ close: @escaping () -> Void) -> some View {
+    func pickerClose(_ label: String, _ close: @escaping () -> Void) -> some View {
         navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: close) { Image(systemName: "xmark") }
-                        .accessibilityLabel("Close Reader")
+                        .accessibilityLabel(label)
                 }
             }
+    }
+}
+
+private struct AssistantAttachmentFooter: View {
+    let count: Int
+    let limit: Int
+    let done: () -> Void
+
+    var body: some View {
+        if count > 0 {
+            HStack {
+                Text("\(count) of \(limit) attached").font(.subheadline)
+                Spacer()
+                Button("Done", action: done).buttonStyle(.borderedProminent)
+            }
+            .padding().background(.regularMaterial)
+        }
     }
 }
 
@@ -4067,17 +4083,10 @@ private struct AssistantPassagePicker: View {
                     }
                 }
                 .navigationTitle("Choose from Reader")
-                .readerClose { dismiss() }
+                .pickerClose("Close Reader") { dismiss() }
             }
             .tint(Color.appChrome)
-            if !staged.isEmpty {
-                HStack {
-                    Text("\(staged.count) of 24 attached").font(.subheadline)
-                    Spacer()
-                    Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
-                }
-                .padding().background(.regularMaterial)
-            }
+            AssistantAttachmentFooter(count: staged.count, limit: 24) { dismiss() }
         }
     }
 }
@@ -4101,7 +4110,7 @@ private struct AssistantEditionBrowser: View {
                         ForEach(reader.codeSections) { category in
                             if library.isBrowseSourceEnabled(version: version, categoryName: category.name) {
                                 NavigationLink(category.name) {
-                                    List { chapters(reader, category: category.id) }.navigationTitle(category.name).readerClose(close)
+                                    List { chapters(reader, category: category.id) }.navigationTitle(category.name).pickerClose("Close Reader", close)
                                 }
                             }
                         }
@@ -4112,7 +4121,7 @@ private struct AssistantEditionBrowser: View {
             } else { ProgressView() }
         }
         .navigationTitle(version.pickerLines[0])
-        .readerClose(close)
+        .pickerClose("Close Reader", close)
         .task {
             guard reader == nil else { return }
             let model = library.makeSearchReaderLibrary(sourceVersion: version.codeVersion)
@@ -4129,11 +4138,11 @@ private struct AssistantEditionBrowser: View {
                     NavigationLink(label) {
                         AssistantExcerptPicker(library: library, row: AssistantSectionChoice(
                             version: version.codeVersion, id: section.id, label: label), staged: $staged, attach: attach)
-                            .readerClose(close)
+                            .pickerClose("Close Reader", close)
                     }
                 }
                 .navigationTitle(chapter.displayLabel)
-                .readerClose(close)
+                .pickerClose("Close Reader", close)
             }
         }
     }
@@ -4263,13 +4272,13 @@ private struct AssistantSelectableText: UIViewRepresentable {
 private struct AssistantNotesPicker: View {
     @ObservedObject var library: CodeLibraryViewModel
     let projectID: String?
-    let staged: [AssistantNoteAttachment]
+    @Binding var staged: [AssistantNoteAttachment]
     let attach: (AssistantNoteAttachment) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Group {
+        VStack(spacing: 0) {
+            NavigationStack {
                 if let projectID {
                     notes(in: projectID)
                 } else {
@@ -4278,25 +4287,27 @@ private struct AssistantNotesPicker: View {
                             NavigationLink(folder.name) { notes(in: id) }
                         }
                     }
+                    .navigationTitle("Notes")
+                    .pickerClose("Close Notes") { dismiss() }
                 }
             }
-            .navigationTitle("Notes")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .tint(Color.appChrome)
+            AssistantAttachmentFooter(count: staged.count, limit: AssistantNoteAttachment.maximumNotes) { dismiss() }
         }
-        .tint(Color.appChrome)
     }
 
     private func notes(in id: String) -> some View {
-        AssistantNoteList(library: library, projectID: id, staged: staged, attach: attach)
+        AssistantNoteList(library: library, projectID: id, staged: $staged, attach: attach, close: { dismiss() })
+            .pickerClose("Close Notes") { dismiss() }
     }
 }
 
 private struct AssistantNoteList: View {
     let library: CodeLibraryViewModel
     let projectID: String
-    let staged: [AssistantNoteAttachment]
+    @Binding var staged: [AssistantNoteAttachment]
     let attach: (AssistantNoteAttachment) -> Void
+    let close: () -> Void
     @State private var cards: [ProjectNotebookCardSummary]?
     @State private var failed = false
     @State private var retry = 0
@@ -4305,13 +4316,21 @@ private struct AssistantNoteList: View {
         Group {
             if let cards, !cards.isEmpty {
                 List(cards) { card in
+                    let attached = staged.contains { $0.id == card.id }
                     NavigationLink {
                         AssistantNotePreview(library: library, projectID: projectID, cardID: card.id,
-                            staged: staged, attach: attach)
+                            staged: $staged, attach: attach)
+                            .pickerClose("Close Notes", close)
                     } label: {
-                        Text(card.title.isEmpty ? "Untitled note" : card.title).lineLimit(2)
+                        HStack {
+                            Text(card.title.isEmpty ? "Untitled note" : card.title).lineLimit(2)
+                            if attached {
+                                Spacer()
+                                Image(systemName: "checkmark.circle.fill").accessibilityLabel("Attached")
+                            }
+                        }
                     }
-                    .disabled(staged.contains { $0.id == card.id })
+                    .disabled(attached || staged.count >= AssistantNoteAttachment.maximumNotes)
                 }
             } else if failed {
                 Button("Retry loading notes") { retry += 1 }
@@ -4336,8 +4355,9 @@ private struct AssistantNotePreview: View {
     let library: CodeLibraryViewModel
     let projectID: String
     let cardID: String
-    let staged: [AssistantNoteAttachment]
+    @Binding var staged: [AssistantNoteAttachment]
     let attach: (AssistantNoteAttachment) -> Void
+    @Environment(\.dismiss) private var back
     @State private var card: NotebookCard?
     @State private var selection = ""
     @State private var failed = false
@@ -4356,7 +4376,11 @@ private struct AssistantNotePreview: View {
                 if !fits {
                     Text("Attach up to 24 notes totaling 100,000 characters. Remove a note or select an excerpt.").font(.subheadline.bold())
                 }
-                Button(selection.isEmpty ? "Attach note" : "Attach selection") { attach(note) }
+                Button(selection.isEmpty ? "Attach note" : "Attach selection") {
+                    guard !staged.contains(where: { $0.id == note.id }) else { return }
+                    attach(note)
+                    back()
+                }
                     .buttonStyle(AssistantAttachButtonStyle())
                     .disabled(note.text.isEmpty || !fits)
                     .opacity(note.text.isEmpty || !fits ? 0.55 : 1)

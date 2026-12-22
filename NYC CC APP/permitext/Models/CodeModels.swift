@@ -3559,6 +3559,11 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
         ) : nil
         if ProcessInfo.processInfo.arguments.contains("--assistant-note-picker-fixture") {
             notebookFixtureCard?.plainText = String(repeating: "Long note. ", count: 4500) + "Final line."
+            notebookReferenceTarget = NotebookCard(
+                id: "second-note", version: 1, createdAt: "2026-09-01T12:00:00Z", updatedAt: "2026-09-01T12:00:00Z",
+                projectIDs: ["native-notebook-fixture"], title: "Second analysis",
+                document: NotebookDocument(document: [.paragraph("Second note text.")]), plainText: "Second note text."
+            )
         }
         if notebookReferenceFixture {
             var mixedReference = NotebookBlock.reference(kind: "notebookCard", id: "native-reference-target", label: "Linked sample note")
@@ -4307,9 +4312,15 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
             throw URLError(.notConnectedToInternet)
         }
         if let card = notebookFixtureCard {
+            var cards = [card]
+            if ProcessInfo.processInfo.arguments.contains("--assistant-note-picker-fixture"), let notebookReferenceTarget {
+                cards.append(notebookReferenceTarget)
+            }
             return NotebookCardListResponse(schemaVersion: 1, projectID: request.projectID,
-                cards: [ProjectNotebookCardSummary(id: card.id, version: card.version, cardType: card.cardType, title: card.title,
-                    plainText: card.plainText, referenceCount: 0, createdAt: card.createdAt, updatedAt: card.updatedAt, openQuestions: card.openQuestions)],
+                cards: cards.map { card in
+                    ProjectNotebookCardSummary(id: card.id, version: card.version, cardType: card.cardType, title: card.title,
+                        plainText: card.plainText, referenceCount: 0, createdAt: card.createdAt, updatedAt: card.updatedAt, openQuestions: card.openQuestions)
+                },
                 access: NotebookAccess(role: "owner", readOnly: false))
         }
         #endif
