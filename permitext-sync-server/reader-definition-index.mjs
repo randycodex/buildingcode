@@ -290,14 +290,13 @@ export function resolveDefinitionReferences(terms, allEntries) {
     const targetKey = quoted || unquoted ? definitionKey((quoted || unquoted)[1].trim().replace(/\s+([,.])/g, '$1').replace(/\.$/, '')) : term.key;
     let section = term.text.match(/\b(?:See|defined in)\s+Section\s+((?:\d{2}-)?[A-Z]?\d+(?:\.\d+)*)/i)?.[1];
     // These printed Administrative Code referrals omit the Title 28 prefix.
-    // The 2022 source includes an explicit editor correction; the 2014 targets
-    // were reviewed in that edition's administrative chapter. Preserve the
-    // original referral as referenceText and publish the actual target citation.
+    // Keep the printed referral intact. Resolve these reviewed terms by
+    // edition and target without depending on a publisher's correction.
     if (/(?:of|in) the Administrative Code/i.test(term.text) && term.code === 'BUILDING CODE') {
       if (term.bundle === '2014-construction-codes' && term.key === 'floor surface area' && section === '101.4.5.2') section = '28-101.4.5.2';
       if (term.bundle === '2014-construction-codes' && term.key === 'minor alterations' && section === '105.4.2') section = '28-105.4.2';
       if (term.bundle === '2022-construction-codes' && ['minor alterations','ordinary repairs'].includes(term.key) &&
-          section === '105.4.2' && /correct reference should be Section 28-105\.4\.2/i.test(term.text)) section = '28-105.4.2';
+          section === '105.4.2') section = '28-105.4.2';
     }
     const appendix = term.text.match(/^See Appendix ([A-Z])\.$/i)?.[1]?.toUpperCase()
       || ((term.scope || 'general') === 'general' ? section?.match(/^([A-Z])\d/i)?.[1]?.toUpperCase() : null);

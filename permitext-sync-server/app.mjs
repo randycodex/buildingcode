@@ -1,3 +1,4 @@
+import {serveNativeASHRAE} from "./ashrae-native.mjs";
 import {prepareLetterhead,prepareTemplateLibrary} from './report-letterhead.mjs';
 import { renderPlatformPage } from "./marketing-pages/render.mjs";
 import {authenticatedSync, finishSyncUsage, instrumentNeon, recordCheck, syncSeconds, syncUsageReport, withSyncUsage} from './sync-usage.mjs';
@@ -504,7 +505,7 @@ import {
 import {
   enactedChapter,
   enactedChapterByAnyID,
-  enactedChapterIndex,
+  researchEdition,
   enactedCodePrefixes,
   enactedContentMetadata,
   enactedNavigationChapterIndex,
@@ -8833,7 +8834,7 @@ async function buildSectionCatalog() {
   return sectionSummaries;
 }
 
-const shippedSearchIndex = createRetryableLazyLoader(async () => {
+const publicConstructionIndex = createRetryableLazyLoader(async () => {
   const payload = await readJSONFile(shippedSearchIndexPath);
   return new Map(
     Object.entries(payload.tokens || {}).map(([token, sectionIDs]) => [
@@ -8841,6 +8842,29 @@ const shippedSearchIndex = createRetryableLazyLoader(async () => {
       normalizedSortedPostingList(sectionIDs)
     ])
   );
+});
+
+// Preserve the previous research postings while the reader uses cleaned text.
+// Clone only affected lists so public search never sees this compatibility data.
+const shippedSearchIndex = createRetryableLazyLoader(async () => {
+  const index = new Map(await publicConstructionIndex());
+  const previousPostings = {
+    "085": [10280],
+    "2009": [10280],
+    "editor": [8264, 10280, 11811],
+    "note": [8264, 10280, 11811],
+    "provisions": [8264, 10280, 11811],
+    "related": [8264, 10280],
+    "unconsolidated": [8264, 10280, 11811],
+    "056": [11811],
+    "2010": [11811],
+    "appendix": [8264],
+    "see": [8264]
+  };
+  for (const [term, ids] of Object.entries(previousPostings)) {
+    index.set(term, normalizedSortedPostingList([...new Set([...(index.get(term) ?? []), ...ids])]));
+  }
+  return index;
 });
 
 let cachedResearchCorpusRegistry = null;
@@ -9008,20 +9032,20 @@ export async function researchCorpusResources(corpusPlan) {
             catalog = (await historicalConstructionSectionCatalog()).map((section) => researchCatalogEntry(section, corpus));
             invertedIndex = await historicalConstructionSearchIndex();
           } else if (corpus.id === "nyc-1968-building-code") {
-            catalog = (await enactedSectionCatalog()).filter((section) => section.codePrefix === "BC68")
+            catalog = (await researchEdition.enactedSectionCatalog()).filter((section) => section.codePrefix === "BC68")
               .map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await enactedSearchIndex();
+            invertedIndex = await researchEdition.enactedSearchIndex();
           } else if (corpus.id === "nyc-existing-building-code-2027") {
             catalog = (await existingBuildingSectionCatalog()).map((section) => researchCatalogEntry(section, corpus));
             invertedIndex = await existingBuildingSearchIndex();
           } else if (corpus.id === "nyc-2022-fire-code") {
-            catalog = (await enactedSectionCatalog()).filter((section) => section.codePrefix === "FC")
+            catalog = (await researchEdition.enactedSectionCatalog()).filter((section) => section.codePrefix === "FC")
               .map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await enactedSearchIndex();
+            invertedIndex = await researchEdition.enactedSearchIndex();
           } else if (["nyc-2025-energy-code", "nyc-2025-electrical-amendments"].includes(corpus.id)) {
-            catalog = (await enactedSectionCatalog()).filter(section => corpus.codePrefixes.includes(section.codePrefix))
+            catalog = (await researchEdition.enactedSectionCatalog()).filter(section => corpus.codePrefixes.includes(section.codePrefix))
               .map(section => researchCatalogEntry(section, corpus));
-            invertedIndex = await enactedSearchIndex();
+            invertedIndex = await researchEdition.enactedSearchIndex();
           } else if (corpus.id === "nyc-zoning-resolution") {
             catalog = (await zoningSectionCatalog()).map((section) => researchCatalogEntry(section, corpus));
             invertedIndex = await zoningSearchIndex();
@@ -9097,10 +9121,15 @@ export async function researchBodyForCatalogSection(section) {
     return await existingBuildingSection(section.id) || { blocks: [] };
   }
   if (section?.corpusID === "nyc-2022-fire-code" || isEnactedCodeSectionID(section?.id)) {
-    return await enactedSection(section.id) || { blocks: [] };
+    return await researchEdition.enactedSection(section.id) || { blocks: [] };
   }
   if (section?.corpusID === "nyc-zoning-resolution" || isZoningSectionID(section?.id)) {
     return await zoningSection(section.id) || { blocks: [] };
+  }
+  // Private pre-release source snapshot for the existing vector index only.
+  // Public chapter, section, search and export paths use the reviewed edition.
+  if (String(section?.id) === "6719") {
+    return JSON.parse(await readFile(new URL("./prepared/research-semantic/section-6719.json", import.meta.url), "utf8"));
   }
   return withReservedCatalogTitle(await sectionBody(section?.webSectionID || section?.id, {
     allowMissing: true,
@@ -9324,7 +9353,7 @@ async function researchEvidenceForSectionIDs(sectionIDs, options = {}) {
         corpus = registry.find((candidate) => candidate.id === "nyc-2014-construction-codes");
         summary = await historicalConstructionSectionSummary(requestedID);
       } else if (isEnactedCodeSectionID(requestedID)) {
-        summary = await enactedSectionSummary(requestedID);
+        summary = await researchEdition.enactedSectionSummary(requestedID);
       } else if (isExistingBuildingSectionID(requestedID)) {
         summary = await existingBuildingSectionSummary(requestedID);
       } else if (isZoningSectionID(requestedID)) {
@@ -9393,7 +9422,7 @@ async function researchEvidenceForSectionIDs(sectionIDs, options = {}) {
       : summary.corpusID === "nyc-zoning-resolution"
       ? await zoningChapterIndex()
       : summary.corpusID === "nyc-2022-fire-code"
-      ? await enactedChapterIndex()
+      ? await researchEdition.enactedChapterIndex()
       : [];
     const chapterSummary = sourceChapterSummaries.find((chapter) =>
           chapter.codePrefix === String(summary.codePrefix || body.codePrefix || "") &&
@@ -17330,6 +17359,7 @@ async function reportSavedEvidenceResolver() {
     if (!resolved.has(key)) resolved.set(key, (async () => {
       const body = isHistoricalConstructionSectionID(section.id)
         ? await historicalConstructionSection(section.id)
+        : isEnactedCodeSectionID(section.id) ? await enactedSection(section.id)
         : await researchBodyForCatalogSection(section);
       const source = await findActiveCodeSource({ canonicalEdition: selection.codeVersion, codePrefix: section.codePrefix });
       return { section, body, source };
@@ -25508,7 +25538,7 @@ export async function publicSearchCatalogs() {
 export async function publicSearchIndexes() {
   const families = ["construction", "historical2014", "zoning", "existingBuilding", "enacted"];
   const catalogs = await publicSearchCatalogs();
-  const loaders = [shippedSearchIndex, historicalConstructionSearchIndex,
+  const loaders = [publicConstructionIndex, historicalConstructionSearchIndex,
     zoningSearchIndex, existingBuildingSearchIndex, enactedSearchIndex];
   const indexes = await Promise.all(families.map((family, index) =>
     completePublicSearchIndex(family, () => catalogs[family], loaders[index])));
@@ -25963,7 +25993,7 @@ async function handleCodeSearch(request, response) {
   if (includeConstruction && familyEnabled("construction")) {
     familySearches.push((async () => {
       const candidates = [];
-      const [scopedCatalog, index, allowedSectionIDs] = await loadSearchFamily(sectionCatalog, shippedSearchIndex, "construction");
+      const [scopedCatalog, index, allowedSectionIDs] = await loadSearchFamily(sectionCatalog, publicConstructionIndex, "construction");
       rememberSpellingSections(scopedCatalog, allowedSectionIDs);
       const candidateIDs = timePublicCodePhase("candidate_match", () => candidateSectionIDs(index, queryTokens, normalizedQuery, query, allowedSectionIDs, matchMode));
       candidates.push(...(scopedCatalog ?? await timePublicCodePhase("catalog_load", () => sectionCatalog())).filter((section) =>
@@ -36308,6 +36338,10 @@ async function handleRequestUnlocked(request, response) {
     }
     if (request.method === "GET" && path.startsWith("web/")) {
       await handleWebStatic(request, path, response);
+      return;
+    }
+    if (request.method === "GET" && path.startsWith("code/native/ashrae/")) {
+      await serveNativeASHRAE(path, response);
       return;
     }
     if (request.method === "GET" && path.startsWith("code/assets/")) {

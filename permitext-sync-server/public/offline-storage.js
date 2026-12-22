@@ -1,8 +1,9 @@
+import { offlineReference } from "./ashrae-citation.js?v=1";
 import { searchCitationQuery } from "./search-citation-query.js?v=1";
 import { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata } from "./offline-code-metadata.js?v=2";
 import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=5";
 export { offlineAssetNamesForChapter, validatedOfflineCodeSources, offlineSourceIdentity, offlineSourceScope, offlineSectionMetadata, resolveOfflineSectionMetadata };
-import {downloadedLibraryStatus, readDownloadedLibrary, removeDownloadedLibrary, requestPersistentLibraryStorage} from './downloaded-library.js?v=22';
+import {downloadedLibraryStatus, readDownloadedLibrary, removeDownloadedLibrary, requestPersistentLibraryStorage} from './downloaded-library.js?v=23';
 import { searchRelevanceRank, matchingSearchDefinition, initialSearchGroupLimit, searchVocabulary, searchSpellingSuggestions } from "./search-relevance.js?v=20261110-general-provisions-v2";
 import { searchWords, matchesSearchWords, searchWordsSnippet } from "./search-words.js?v=20261025-workspace-chrome-v1379";
 import { withCodeAssetRevision } from "./code-asset-identity.js?v=20260923-asset-identity-v1";
@@ -53,8 +54,9 @@ const shellURLs = [
   "/web/active-code-sources.js",
   "/web/offline-code-metadata.js?v=2",
   "/web/code-reference-resolution.js?v=5",
-  "/web/downloaded-library.js?v=22",
-  "/web/downloaded-library-worker.js?v=21",
+  "/web/ashrae-citation.js?v=1",
+  "/web/downloaded-library.js?v=23",
+  "/web/downloaded-library-worker.js?v=22",
   "/web/downloaded-library-core.js?v=16",
   "/web/search-citation-query.js?v=1",
   "/web/settings-columns.js?v=3",
@@ -109,12 +111,12 @@ const shellURLs = [
   "/favicon.ico",
   "/favicon-32.png",
   "/favicon-16.png",
-  "/web/reader-definitions.js?v=20261208-definitions-v88",
+  "/web/reader-definitions.js?v=20261220-definitions-v89",
   "/web/reader-definition-registry.js?v=20260917-definitions-v87",
   "/web/reader-definition-popover.js?v=20260917-definitions-v87",
   "/web/reader-definition-popover.css?v=20261018-definition-theme-v90",
   "/web/definition-matcher.js?v=20260917-definitions-v87",
-  "/web/reader-definition-registry.json?v=20260917-definitions-v87",
+  "/web/reader-definition-registry.json?v=20261220-definitions-v89",
   "/web/group-catalog.js?v=20260914-v1",
   "/web/workspace-catalog.js?v=20260914-v1",
   "/web/workspace-layout-sync.js?v=6",
@@ -195,7 +197,7 @@ const shellURLs = [
   "/web/notebook-note-menu.js?v=20261222-reader-v2850",
   "/web/notebook-columns.js?v=4",
   "/web/notebook-columns.js?v=20261202-catalog-cache-v6",
-  "/web/reader-block-window.js?v=11",
+  "/web/reader-block-window.js?v=12",
   "/web/reader-section-visibility.js?v=4",
   "/web/reader-render-batches.js?v=20261012-reader-batches-v1",
   "/web/search-query-session.js?v=20261012-search-session-v2",
@@ -992,6 +994,13 @@ async function downloadOfflineChapter(summary, signal, onProgress, publicCorpusR
     throw new Error("A code chapter changed during download or its revision is unavailable. Try the download again.");
   }
   const chapter = { ...manifest, sections: manifest.sections.map(section => ({ ...section })) };
+  if (Number(summary.id) === 32000013) {
+    chapter.sections = manifest.sections.map(offlineReference);
+    const total = chapter.sections.length;
+    chapter.bodyRange = {start: 0, end: total, total, complete: true};
+    onProgress?.({completed: total, total});
+    return {chapter, downloadedBytes: JSON.stringify(chapter).length};
+  }
   let downloadedBytes = JSON.stringify(manifestPayload).length;
   let start = 0;
   while (start < chapter.sections.length) {

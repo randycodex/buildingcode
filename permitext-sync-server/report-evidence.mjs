@@ -1,3 +1,4 @@
+import { ashraeCitation } from './public/ashrae-citation.js';
 import { evidenceCommentsText } from "./public/evidence-comments.js";
 import { reportCommentKey } from "./public/project-workflow.js";
 import { createHash } from "node:crypto";
@@ -179,6 +180,13 @@ function nodeText(node) {
   }
   if (node.tagName === "table") return `\n${tableText(node)}\n`;
   const content = (node.childNodes || []).map(nodeText).join("");
+  // Plain-text report snapshots otherwise discard the DOB page target.
+  if (node.tagName === "a" && /^(?:Informative note · DOB page |Open .+ · NYC DOB pages |NYC Department of Buildings · PDF page |Official DOB figures · page )/.test(content)) {
+    const {href} = attributes(node);
+    if (/^https:\/\/www\.nyc\.gov\/assets\/buildings\/codes-pdf\/energy_code_2025\/2025nyc_ashrae\.pdf#page=[1-9]\d{0,2}$/.test(href)) {
+      return content + " (" + href + ")";
+    }
+  }
   if (["td", "th"].includes(node.tagName)) return `${content.trim()} | `;
   if (["p", "div", "tr", "li", "table", "h1", "h2", "h3", "h4"].includes(node.tagName)) return `${content}\n`;
   if (node.tagName === "br") return "\n";
@@ -234,7 +242,8 @@ function selectedSourceContent(body, blockID, includeMedia) {
 }
 
 export function savedExportSourceText(body, blockID = "") {
-  return selectedSourceContent(body, blockID, false).passageText;
+  const selected = selectedSourceContent(body, blockID, false);
+  return ashraeCitation(body)?.text ?? selected.passageText;
 }
 
 function fullTextChunks(value, maximum = 45_000) {
@@ -259,7 +268,11 @@ export async function prepareSavedEvidenceItems({ selections, resolveSource }) {
     if (!section || !source || source.canonicalEdition !== selection.codeVersion) {
       throw new Error("The selected source does not match its saved code edition. Reopen the source and try again.");
     }
-    const {passageText, hasTables, figureReferences, tables} = selectedSourceContent(body, selection.blockID, true);
+    const citation = ashraeCitation(section);
+    const selected = selectedSourceContent(body, selection.blockID, !citation);
+    const {passageText, hasTables, figureReferences, tables} = citation
+      ? {passageText: citation.text, hasTables: false, figureReferences: [], tables: []}
+      : selected;
     const selectionKind = !selection.blockID ? "section" : hasTables ? "table" : figureReferences.length ? "figure" : "passage";
     const codeEdition = section.codePrefix === "FC" && source.family === "enacted"
       ? source.editionLabel.replace("NYC Enacted Administrative Code", "2022 NYC Fire Code") : source.editionLabel;
@@ -301,7 +314,7 @@ export async function prepareSavedEvidenceItems({ selections, resolveSource }) {
       if (notes.has(key)) return;
       notes.add(key);
       items.push({ id: `note-label-${sourceIndex}-${index}`, kind: "heading",
-        reportCommentKey: reportCommentKey(note), presentationRole: "comment", text: `Your comment · ${section.codePrefix} § ${section.sectionNumber}${note.label ? ` · ${note.label}` : ""}` });
+        reportCommentKey: reportCommentKey(note), presentationRole: "comment", text: `Your comment · ${section.codePrefix} § ${section.sectionNumber}${!citation && note.label ? ` · ${note.label}` : ""}` });
       items.push({ id: `note-${sourceIndex}-${index}`, kind: "paragraph", reportCommentKey: reportCommentKey(note), text: evidenceCommentsText(note.body) });
     });
   }

@@ -41,7 +41,7 @@ export function createReaderBlockWindow({root, content, panel, blocks, blockID, 
     const end = Math.min(blocks.length, start + windowSize);
     const anchor = slots[center], top = preserveAnchor && root.isConnected ? anchor.getBoundingClientRect().top : null;
     for (const old of [...mounted]) if ((old < start || old >= end) && !protectedNode(slots[old])) evict(old);
-    beforeMount();
+    beforeMount?.();
     for (let next = start; next < end; next++) {
       if (mounted.has(next)) continue;
       const node = render(blocks[next], next);

@@ -1,3 +1,4 @@
+import { ashraeCitation } from './public/ashrae-citation.js';
 import {computeReportTableWidths} from './public/report-table-layout.js';
 import {drawLetterhead,letterheadMargins} from './report-letterhead-pdf.mjs';
 import PDFDocument from "pdfkit";
@@ -202,7 +203,7 @@ function reportSourceTitle(item) {
 function drawEvidenceTitle(document, item) {
   drawReportRichText(document, [{text:reportSourceTitle(item),href:reportSectionURL(item.sectionID)}],
     {size:12,bold:true,paragraphGap:5});
-  const scope = {section:'Whole section',table:'Table',passage:'Passage',figure:'Figure'}[item.selectionKind];
+  const scope = ashraeCitation(item) ? 'Citation only' : {section:'Whole section',table:'Table',passage:'Passage',figure:'Figure'}[item.selectionKind];
   document.font('Report-Regular').fontSize(9).fillColor(colors.muted)
     .text([`Edition: ${reportEvidenceEdition(item)}`,scope].filter(Boolean).join(' · '),{paragraphGap:8});
 }
@@ -251,7 +252,8 @@ function drawSourceItem(document, item, projectMaterialBySourceID, presentation,
         ensureVerticalSpace(document,90);document.font('Report-Regular').fontSize(8);
         drawReportTable(document,part,startX,contentWidth);
         document.x=startX;document.moveDown(0.7);
-      } else document.font('Report-Regular').fontSize(9.5).text(part.text,{width:contentWidth,lineGap:2,paragraphGap:8});
+      } else if (part.citationRuns) drawReportRichText(document, part.citationRuns, {size:9.5,paragraphGap:8});
+      else document.font('Report-Regular').fontSize(9.5).text(part.text,{width:contentWidth,lineGap:2,paragraphGap:8});
     }
   } else if (item.kind === 'calculation') {
     drawCalculation(document, item, startX, contentWidth);

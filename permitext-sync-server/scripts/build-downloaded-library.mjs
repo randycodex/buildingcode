@@ -1,3 +1,4 @@
+import { searchWords } from "../public/search-words.js";
 // Public, content-addressed search packages derived from the same prepared
 // catalog/text/postings as online Search. No account or project data is read.
 import {
@@ -8,7 +9,8 @@ import {
   rename,
   rm,
 } from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
+import { ashraeCitation } from '../public/ashrae-citation.js';
+import { gzipSync, gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { deserialize } from "node:v8";
 import { publicCodeCorpusRevision } from "../chapter-body-contract.mjs";
@@ -25,6 +27,8 @@ const staging = new URL(
 );
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const parts = [];
+const citationIDs = new Set();
+const referenceTerms = new Map();
 await mkdir(staging, { recursive: true });
 try {
   const [textIndex, text] = await Promise.all([
@@ -74,6 +78,12 @@ try {
     await chunks(
       "documents",
       catalog.sections.map((section) => {
+        const citation = ashraeCitation(section);
+        if (citation) {
+          citationIDs.add(Number(section.id));
+          referenceTerms.set(Number(section.id), searchWords([section.sectionNumber, section.title, citation.label].join(' ')));
+          return {...section, plainText: citation.text};
+        }
         const key = `${section.codeVersion || ""}:${section.codePrefix}:${section.webSectionID || section.id}`;
         const range = textIndex.records[key];
         if (!range) throw Error(`Missing exact search text: ${key}`);
@@ -124,14 +134,20 @@ try {
       for (let i = 0; i < tokens.length; i++) {
         if (!postings.has(tokens[i])) postings.set(tokens[i], new Set());
         const target = postings.get(tokens[i]);
-        for (const id of words.subarray(begin, ends[i])) target.add(id);
+        for (const id of words.subarray(begin, ends[i])) if (!citationIDs.has(id)) target.add(id);
         begin = ends[i];
       }
     }
   }
+  for (const [id, terms] of referenceTerms) {
+    for (const term of terms) {
+      if (!postings.has(term)) postings.set(term, new Set());
+      postings.get(term).add(id);
+    }
+  }
   await chunks(
     "postings",
-    [...postings]
+    [...postings].filter(([, ids]) => ids.size)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([word, ids]) => [word, [...ids].sort((a, b) => a - b)]),
   );
@@ -144,7 +160,7 @@ try {
   for (const file of (await readdir(readerDirectory))
     .filter((n) => n.endsWith(".json.gz"))
     .sort()) {
-    const bytes = await readFile(new URL(file, readerDirectory));
+    let bytes = await readFile(new URL(file, readerDirectory));
     const reader = JSON.parse(gunzipSync(bytes));
     if (
       reader.schemaVersion !== 1 ||
@@ -152,6 +168,14 @@ try {
       !Array.isArray(reader.sections)
     )
       throw Error("Invalid Reader index");
+    if (Number(reader.chapterID) === 32000013) {
+      for (const section of reader.sections) {
+        const citation = ashraeCitation({...section, chapterID: reader.chapterID});
+        section.blocks = [{blockID: section.blocks[0]?.blockID, text: citation.text}];
+      }
+      reader.projectionRevision = hash(JSON.stringify(reader.sections));
+      bytes = gzipSync(JSON.stringify(reader));
+    }
     const sha256 = hash(bytes),
       name = `reader-index-${sha256}.gz`;
     await writeFile(new URL(name, staging), bytes);

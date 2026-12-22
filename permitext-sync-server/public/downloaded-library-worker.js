@@ -1,3 +1,4 @@
+import { ashraeCitation, offlineReference } from "./ashrae-citation.js?v=1";
 import {codeReferenceRequest, createInstalledCodeReferenceResolver} from "./code-reference-resolution.js?v=5";
 import { searchSpellingSuggestions } from "./search-relevance.js?v=20261110-general-provisions-v2";
 import { createPublicContentCache } from "./public-content-cache.js?v=1";
@@ -301,6 +302,9 @@ async function chapterDownload(summary, pin, signal, onPage) {
     throw Error(
       "The chapter edition changed. Resume to check for a new package.",
     );
+  if (Number(summary.id) === 32000013) {
+    return {...chapter, sections: chapter.sections.map(offlineReference)};
+  }
   const sections = chapter.sections.map((s) => ({ ...s }));
   const pageSize = 25;
   for (let start = 0; start < sections.length; start += pageSize) {
@@ -988,6 +992,10 @@ async function read(path, offline, signal) {
       // When online, an older download must never impersonate the latest server
       // revision. Normal online transport remains the fallback until updated.
       if (!offline && expected && expected !== m.corpusRevision) return null;
+      // Prefer the full online edition. A failed network request retries with offline=true.
+      const sectionID = url.pathname.match(/^\/code\/sections\/(\d+)$/)?.[1];
+      if (!offline && (url.pathname === "/code/chapters/32000013" ||
+          (sectionID && ashraeCitation({sectionID})))) return null;
       let payload;
       if (url.pathname === "/code/revision")
         payload = {
