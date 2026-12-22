@@ -752,7 +752,7 @@ private struct ProjectNotebookSessionView: View {
     private var notebookList: some View {
         let rows = noteRows
         let isEmpty = rows.isEmpty
-        let dates = HistoryListDates()
+        let dates = HistoryListDates(separateLastWeek: false)
         let groups = rows.map { $0.isPinned ? "Pinned" : $0.cardID == nil ? "Drafts" : dates.label(for: $0.date) }
         let rowInset = CodeScreenMetrics.bottomControlHorizontalPadding - tabNavigationHorizontalInset
         return List {

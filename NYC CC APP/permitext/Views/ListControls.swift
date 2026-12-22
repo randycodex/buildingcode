@@ -208,8 +208,8 @@ struct HistoryListDates {
     private let month = DateFormatter()
     private let monthAndYear = DateFormatter()
 
-    init(now: Date = Date()) {
-        sevenDaysAgo = calendar.date(byAdding: .day, value: -7, to: now)
+    init(now: Date = Date(), separateLastWeek: Bool = true) {
+        sevenDaysAgo = separateLastWeek ? calendar.date(byAdding: .day, value: -7, to: now) : nil
         thirtyDaysAgo = calendar.date(byAdding: .day, value: -30, to: now)
         currentYear = calendar.component(.year, from: now)
         month.dateFormat = "MMMM"
