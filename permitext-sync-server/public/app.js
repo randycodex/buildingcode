@@ -24,7 +24,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2849";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2850";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -45,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2849";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2850";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261222-reader-v2849";
+} from "./settings-copy.js?v=20261222-reader-v2850";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261222-reader-v2849";
+} from "./offline-storage.js?v=20261222-reader-v2850";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8409,7 +8409,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2849");
+  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2850");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -20588,6 +20588,9 @@ function jumpToReaderReference(panel, content, target, trigger, reader, fields) 
           : previous.top;
       content.scrollTo({top, behavior});
       previous.trigger.focus({preventScroll:true});
+      if (previous.position && previous.section?.isConnected) {
+        watchReaderSourcePosition(content, previous.section, previous.position, behavior === "smooth" ? 480 : 0);
+      }
     };
     panel.append(back);
   }
@@ -20596,12 +20599,15 @@ function jumpToReaderReference(panel, content, target, trigger, reader, fields) 
   content._readerSourcePosition?.abort();
   const section = trigger.closest(".chapter-section");
   history.push({trigger, fields, section,
+    position:section && {contentKey:panel.dataset.readerContentKey, sectionID:section.dataset.sectionId,
+      sectionOffset:section.getBoundingClientRect().top - content.getBoundingClientRect().top},
     sectionOffset:section?.getBoundingClientRect().top - content.getBoundingClientRect().top,
     top:content.scrollTop, mark:content.querySelector(".is-navigation-target"),
     offset:trigger.getBoundingClientRect().top - content.getBoundingClientRect().top});
   updateReaderLocationTitle(panel, fields);
   highlightReaderDestination(content, target);
   scrollReaderContentToNode(content, readerSectionTitleNode(target), behavior);
+  watchReaderSourcePosition(content, target, null, behavior === "smooth" ? 480 : 0);
 }
 
 async function handleReaderReference(reader, detail, context, trigger, action, current) {
@@ -39193,7 +39199,7 @@ async function confirmSearchReaderReplacement(reader, detail, anchorPaneID = "")
   );
 }
 
-function watchReaderSourcePosition(content, target, position = null) {
+function watchReaderSourcePosition(content, target, position = null, settleDelay = 0) {
   content._readerSourcePosition?.abort();
   if (typeof ResizeObserver !== 'function' || typeof MutationObserver !== 'function') return;
   const controller = new AbortController();
@@ -39240,7 +39246,12 @@ function watchReaderSourcePosition(content, target, position = null) {
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
     (content.closest('.reader-panel') || content).addEventListener(event, () => controller.abort(), {signal: controller.signal, passive: true});
   }
-  observe();
+  // Let native smooth scrolling finish before correcting layout shifts.
+  // The input listeners above also cancel this pending correction.
+  if (settleDelay) {
+    const timer = setTimeout(observe, settleDelay);
+    controller.signal.addEventListener('abort', () => clearTimeout(timer), {once:true});
+  } else observe();
 }
 
 function positionReaderSourceBeforePaint(content, target) {

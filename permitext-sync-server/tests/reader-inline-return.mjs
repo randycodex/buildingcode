@@ -19,7 +19,7 @@ const env = vm.createContext({
   document: {createElement: () => ({setAttribute() {}, remove() { delete panel.back; }})},
   matchMedia: () => ({matches:reduced}), cancelReaderScrollRestore() {}, cancelReaderSectionAlignment() {},
   updateReaderLocationTitle: (_, fields) => { heading = fields.sectionNumber; },
-  readerSectionTitleNode: node => node, highlightReaderDestination: (_, node) => { marked = node; },
+   watchReaderSourcePosition() {}, readerSectionTitleNode: node => node, highlightReaderDestination: (_, node) => { marked = node; },
   scrollReaderContentToNode: (_, node, behavior) => content.scrollTo({top:node.position, behavior}),
   activeCodeSourcesController:{isCurrent: () => true}, readerFieldsForSectionDetail: item => item,
   readerReferenceNeedsPassage: () => false, savedReaderTarget: (_, fields) => fields,
