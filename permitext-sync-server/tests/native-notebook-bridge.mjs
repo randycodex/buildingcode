@@ -117,6 +117,30 @@ const environment = {
 };
 const context = vm.createContext(environment);
 vm.runInContext(source, context, { filename: "native-notebook.js" });
+// A long range can span more than the visible editor. Only the moving
+// endpoint should be revealed, even if WebKit leaves focus at the other end.
+{
+  const node = {};
+  const range = {
+    startContainer: node, endContainer: node, startOffset: 10, endOffset: 200,
+    cloneRange() {
+      return {
+        collapse(start) { this.start = start; },
+        getBoundingClientRect() { return { y: this.start ? 40 : 1200, height: 20 }; }
+      };
+    },
+    getBoundingClientRect() { throw new Error("Do not scroll the full range"); }
+  };
+  const selection = { rangeCount: 1, getRangeAt: () => range, focusNode: node, focusOffset: 200 };
+  assert.equal(context.revealRect(selection).y, 1200);
+  range.startOffset = 5;
+  assert.equal(context.revealRect(selection).y, 40);
+  selection.focusOffset = 5;
+  range.endOffset = 220;
+  assert.equal(context.revealRect(selection).y, 1200);
+  assert.equal(context.revealRect(selection), null);
+  assert.equal(context.revealRect(null), null);
+}
 const dispatch = (command) => context.window.PermitextNativeNotebook.dispatch({ session: "account/project/draft", ...command });
 const document = {
   schema: "permitext-notebook-card", schemaVersion: 2, format: "blocknote-json",

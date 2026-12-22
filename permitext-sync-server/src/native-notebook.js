@@ -172,6 +172,32 @@ function restoreInsertionPosition(position = insertionPosition) {
   }
 }
 
+// WebKit can leave focus at the stationary end when dragging the start handle.
+// Snapshot offsets because the DOM range itself is live.
+let lastRange;
+function revealRect(selection) {
+  if (!selection?.rangeCount) {
+    lastRange = null;
+    return null;
+  }
+  const range = selection.getRangeAt(0);
+  const { startContainer, startOffset, endContainer, endOffset } = range;
+  const previous = lastRange;
+  lastRange = { startContainer, startOffset, endContainer, endOffset };
+  if (range.collapsed) return range.getBoundingClientRect();
+  const sameStart = previous?.startContainer === startContainer && previous.startOffset === startOffset;
+  const sameEnd = previous?.endContainer === endContainer && previous.endOffset === endOffset;
+  if (sameStart && sameEnd) return null;
+  const atStart = sameStart !== sameEnd ? sameEnd :
+    selection.focusNode === startContainer && selection.focusOffset === startOffset;
+  const endpoint = range.cloneRange();
+  endpoint.collapse(atStart);
+  const rect = endpoint.getBoundingClientRect();
+  if (rect.height > 0) return rect;
+  const lines = range.getClientRects();
+  return lines[atStart ? 0 : lines.length - 1];
+}
+
 function measure(revealCaret = false) {
   revealPending ||= revealCaret;
   cancelAnimationFrame(measureFrame);
@@ -186,8 +212,7 @@ function measure(revealCaret = false) {
     }
     positionAddColumnButton();
     if (shouldRevealCaret && editor?.isFocused()) {
-      const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
-      const rect = range?.getBoundingClientRect();
+      const rect = revealRect(window.getSelection());
       if (rect && rect.height > 0) post("caret", { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
     }
   });

@@ -707,20 +707,26 @@ final class ExpandedMediaTracker: ObservableObject {
 }
 
 extension View {
-    func sourceProblemReporting(sectionID: Int64?) -> some View {
-        modifier(SourceProblemReportingModifier(sectionID: sectionID))
+    func sourceProblemReporting(sectionID: Int64?, planningURL: URL? = nil) -> some View {
+        modifier(SourceProblemReportingModifier(sectionID: sectionID, planningURL: planningURL))
     }
 }
 
 /// Reporting stays secondary to the existing section navigation controls.
 private struct SourceProblemReportingModifier: ViewModifier {
     let sectionID: Int64?
+    let planningURL: URL?
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var showsReport = false
 
     func body(content: Content) -> some View {
         content
             .contextMenu {
+                if let planningURL {
+                    Link(destination: planningURL) {
+                        Label("Official NYC Planning source", systemImage: "arrow.up.right.square")
+                    }
+                }
                 if sectionID != nil {
                     Button("Report a source problem", systemImage: "exclamationmark.bubble") {
                         showsReport = true

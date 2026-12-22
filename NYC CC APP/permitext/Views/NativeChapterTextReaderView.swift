@@ -1831,7 +1831,7 @@ private struct NativeReaderTrackedChapterTitle: View {
             at: index, targets: targets, resolve: resolveSection
         )
         ReaderChapterTitle(title: title, currentSection: current?.menuLabel ?? "", accent: accent)
-            .sourceProblemReporting(sectionID: sectionID)
+            .sourceProblemReporting(sectionID: sectionID, planningURL: isRestoring ? nil : current?.planningURL)
     }
 }
 
@@ -1981,6 +1981,15 @@ private struct NativeReaderBlockOffsetPreferenceKey: PreferenceKey {
     }
 }
 
+private extension NativeReaderRuntimeBlock {
+    var planningSourceURL: URL? {
+        guard kind == .sourceNote, plainText == "Official NYC Planning source",
+              let target = runs.first?.linkTarget, let url = URL(string: target),
+              url.scheme == "https", url.host == "zr.planning.nyc.gov" else { return nil }
+        return url
+    }
+}
+
 struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
     let id: String
     let sourceBlockID: String
@@ -1992,7 +2001,7 @@ struct NativeReaderDisplayBlock: Identifiable, Equatable, Sendable {
         var currentIndentation: CGFloat = 0
         var result: [NativeReaderDisplayBlock] = []
         result.reserveCapacity(blocks.count)
-        for block in blocks {
+        for block in blocks where block.planningSourceURL == nil {
             if block.kind == .heading {
                 currentIndentation = NativeReaderHeadingPresentation(block: block).indentation
             }
@@ -2116,6 +2125,7 @@ struct NativeReaderSectionTarget: Identifiable, Hashable, Sendable {
     let title: String
     let anchorID: String?
     let level: Int
+    var planningURL: URL? = nil
 
     var menuLabel: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2143,6 +2153,16 @@ enum NativeReaderSectionNavigator {
             displayBlocks.map { ($0.sourceBlockID, $0.id) },
             uniquingKeysWith: { first, _ in first }
         )
+        // Zoning source footers follow their section, including any nested headings.
+        var planningURLs: [String: URL] = [:]
+        var footer: URL?
+        for block in document.blocks.reversed() {
+            if let url = block.planningSourceURL { footer = url }
+            if block.kind == .heading, let url = footer {
+                planningURLs[block.id] = url
+                if block.anchorIDs.contains(where: { $0.hasPrefix("zr-") }) { footer = nil }
+            }
+        }
         let headingTargets = document.blocks.compactMap { block -> NativeReaderSectionTarget? in
             guard block.kind == .heading,
                   let displayBlockID = displayIDBySourceID[block.id] else { return nil }
@@ -2156,7 +2176,8 @@ enum NativeReaderSectionNavigator {
                 sectionNumber: sectionNumber(from: block.plainText, anchorID: anchor),
                 title: block.plainText,
                 anchorID: anchor,
-                level: min(max(block.headingLevel ?? 3, 1), 6)
+                level: min(max(block.headingLevel ?? 3, 1), 6),
+                planningURL: planningURLs[block.id]
             )
         }
         guard headingTargets.isEmpty,

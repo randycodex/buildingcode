@@ -10031,6 +10031,19 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
         }
     }
 
+    func testZoningSourceMenu() async throws {
+        let store = NativeReaderDocumentStore(corpusRootURL: corpusRootURL)
+        let route = await store.debugValidatedRoute(forRelativeSourcePath: "2026-zoning-resolution/chapters/II-4.html")
+        let document = try await store.loadDocument(for: XCTUnwrap(route))
+        let rows = NativeReaderDisplayBlock.blocks(from: document.blocks)
+        let targets = NativeReaderSectionNavigator.targets(in: document, displayBlocks: rows)
+        XCTAssertFalse(rows.contains { $0.block.plainText == "Official NYC Planning source" })
+        for section in ["24-02", "24-03", "24-04"] {
+            let target = try XCTUnwrap(targets.first { $0.title.hasPrefix(section) })
+            XCTAssertEqual(target.planningURL?.absoluteString, "https://zr.planning.nyc.gov/article-ii/chapter-4/" + section)
+        }
+    }
+
     func testPhaseSixSectionNavigatorTracksNearestPublishedHeading() async throws {
         let store = NativeReaderDocumentStore(corpusRootURL: corpusRootURL)
         let sourcePath = "2026-existing-building-code/chapters/1.html"
