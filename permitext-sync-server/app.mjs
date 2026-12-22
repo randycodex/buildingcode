@@ -21000,7 +21000,49 @@ export function researchRequestReservationID(userID, conversationID, requestID) 
   return `${identity}:usage`;
 }
 
-export function researchRequestQuestionFingerprint(question) {
+// A note is an explicit snapshot of user text, never a lookup key or code authority.
+export function assistantNoteAttachments(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 24) throw new Error("Attach up to 24 notes.");
+  const ids = new Set();
+  let total = 0;
+  return value.map(note => {
+    const {id, title, text} = note ?? {};
+    if (typeof id !== "string" || !id.trim() || id.length > 300 || ids.has(id) ||
+        typeof title !== "string" || !title.trim() || title.length > 300 ||
+        typeof text !== "string" || !text.trim() || [id,title,text].some(field => field.includes("\0"))) {
+      throw new Error("Choose a valid note with text. Attach each note only once.");
+    }
+    ids.add(id);
+    total += text.length;
+    if (total > 100_000) throw new Error("Attach up to 100,000 characters of note text per question.");
+    return {id, title, text};
+  });
+}
+
+function readAssistantNotes(body, response, supported) {
+  try {
+    const notes = assistantNoteAttachments(body.noteAttachments);
+    if (notes.length && !supported) throw new Error("Attach notes in an Assistant conversation.");
+    if (notes.length && (typeof body.question !== "string" || body.question.trim().length > 2000))
+      throw new Error("Keep the question within 2,000 characters. Notes have a separate allowance.");
+    return notes;
+  } catch (error) {
+    sendError(response, 400, error.message);
+    return null;
+  }
+}
+
+function sameAssistantNotes(a, b) {
+  return canonicalJSONString(a ?? []) === canonicalJSONString(b ?? []);
+}
+
+export function researchRequestQuestionFingerprint(question, noteAttachments = []) {
+  if (noteAttachments.length) {
+    return createHash("sha256").update(canonicalJSONString({
+      question: normalizedResearchText(question, 2_000), noteAttachments
+    })).digest("hex");
+  }
   return createHash("sha256")
     .update(normalizedResearchText(question, 2_000))
     .digest("hex");
@@ -21024,15 +21066,15 @@ function researchRequestStoppedSince(conversation, requestID, revision) {
 
 // A failed question is history, not an answer or a charge. Merge only into the
 // latest same-context conversation; a concurrent successful answer wins.
-export function researchConversationWithFailedQuestion(current, { userID, requestID, question, contextRevision, projectID, startedAt, code, origin = "server", status = "failed", stoppedRevision, failedAt = new Date().toISOString() }) {
+export function researchConversationWithFailedQuestion(current, { userID, requestID, question, noteAttachments = [], contextRevision, projectID, startedAt, code, origin = "server", status = "failed", stoppedRevision, failedAt = new Date().toISOString() }) {
   if (!current || !requestID || researchContextRevision(current) !== contextRevision ||
       String(current.primaryProjectID || "") !== String(projectID || "")) return null;
   const prior = researchMessagesForRequest(current, requestID);
-  if (prior.assistant || (prior.user && normalizedResearchText(prior.user.question, 2_000) !== question)) return null;
+  if (prior.assistant || (prior.user && (normalizedResearchText(prior.user.question, 2_000) !== question || !sameAssistantNotes(prior.user.noteAttachments, noteAttachments)))) return null;
   const next = structuredClone(current);
   const message = {
     id: `${researchRequestMessageIdentity(userID, current.id, requestID)}:question`,
-    role: "user", contextRevision, question,
+    role: "user", contextRevision, question, ...(noteAttachments.length ? {noteAttachments} : {}),
     createdAt: prior.user?.createdAt || startedAt,
     researchRequestID: requestID,
     failure: {
@@ -21083,6 +21125,8 @@ async function handleRetainInterruptedResearchQuestion(request, response) {
   if (!conversation) return;
   const requestID = normalizedResearchText(context.body.requestID, 100);
   const question = normalizedResearchText(context.body.question, 2_000);
+  const noteAttachments = readAssistantNotes(context.body, response, isConversationOnly(conversation));
+  if (!noteAttachments) return;
   const stoppedRevision = context.body.stoppedRevision;
   const explicitlyStopped = stoppedRevision != null;
   if (!requestID || question.length < 3 || !Number.isSafeInteger(context.body.contextRevision)) {
@@ -21095,7 +21139,7 @@ async function handleRetainInterruptedResearchQuestion(request, response) {
     return;
   }
   const prior = researchMessagesForRequest(conversation, requestID);
-  if (prior.user && normalizedResearchText(prior.user.question, 2_000) !== question) {
+  if (prior.user && (normalizedResearchText(prior.user.question, 2_000) !== question || !sameAssistantNotes(prior.user.noteAttachments, noteAttachments))) {
     sendJSON(response, 409, { code: "RESEARCH_REQUEST_ID_CONFLICT", error: "That request identifier belongs to another question." });
     return;
   }
@@ -21109,8 +21153,8 @@ async function handleRetainInterruptedResearchQuestion(request, response) {
     ? new Date(parsedStart).toISOString() : new Date().toISOString();
   const saved = prior.assistant || (prior.user && !explicitlyStopped) ? conversation :
     await persistFailedResearchQuestion(context.userID, conversation, explicitlyStopped
-      ? { requestID, question, startedAt, code: "RESEARCH_CANCELLED", origin: "client-stop", status: "cancelled", stoppedRevision }
-      : { requestID, question, startedAt, code: "RESEARCH_INTERRUPTED", origin: "client-recovery" });
+      ? { requestID, question, noteAttachments, startedAt, code: "RESEARCH_CANCELLED", origin: "client-stop", status: "cancelled", stoppedRevision }
+      : { requestID, question, noteAttachments, startedAt, code: "RESEARCH_INTERRUPTED", origin: "client-recovery" });
   const retained = researchMessagesForRequest(saved, requestID);
   if (retained.user && normalizedResearchText(retained.user.question, 2_000) !== question) {
     sendJSON(response, 409, { code: "RESEARCH_REQUEST_ID_CONFLICT", error: "That request identifier belongs to another question." });
@@ -21154,14 +21198,15 @@ export function researchDuplicateReservationDisposition({
   conversation,
   question,
   requestID,
-  reservationRequestFingerprint
+  reservationRequestFingerprint,
+  noteAttachments = []
 }) {
-  const requestedFingerprint = researchRequestQuestionFingerprint(question);
+  const requestedFingerprint = researchRequestQuestionFingerprint(question, noteAttachments);
   const requestMessages = researchMessagesForRequest(conversation, requestID);
   const storedQuestion = normalizedResearchText(requestMessages.user?.question, 2_000);
   if (
     (reservationRequestFingerprint && reservationRequestFingerprint !== requestedFingerprint) ||
-    (requestMessages.user && storedQuestion !== normalizedResearchText(question, 2_000))
+    (requestMessages.user && (storedQuestion !== normalizedResearchText(question, 2_000) || !sameAssistantNotes(requestMessages.user.noteAttachments, noteAttachments)))
   ) {
     return { outcome: "conflict" };
   }
@@ -21431,6 +21476,8 @@ async function handleResearchConversationMessage(request, response) {
     return;
   }
   const question = normalizedResearchText(context.body.question, 2_000);
+  const noteAttachments = readAssistantNotes(context.body, response, conversationOnly);
+  if (!noteAttachments) return;
   const selectedPassagesOnly = conversationOnly && asksForOnlySelectedPassages(question);
   let conversationScope = conversationOnly ? assistantPassageScope(conversation, {selectedPassagesOnly}) : null;
   if (question.length < 3) {
@@ -21485,7 +21532,8 @@ async function handleResearchConversationMessage(request, response) {
   const priorRequestMessage = requestMessages.user;
   if (
     priorRequestMessage?.role === "user" &&
-    normalizedResearchText(priorRequestMessage.question, 2_000) !== question
+    (normalizedResearchText(priorRequestMessage.question, 2_000) !== question ||
+     !sameAssistantNotes(priorRequestMessage.noteAttachments, noteAttachments))
   ) {
     researchOperation.failureCode = "RESEARCH_REQUEST_ID_CONFLICT";
     researchOperation.durationMilliseconds = Math.round(
@@ -21586,7 +21634,7 @@ async function handleResearchConversationMessage(request, response) {
       paidContinuationEnabled: paidResearchTurnsEnabled(process.env),
       maximumRequestUSD: spendGuardrails.maximumRequestUSD || 0,
       pricingVersion: spendGuardrails.pricingVersion,
-      requestFingerprint: researchRequestQuestionFingerprint(question),
+      requestFingerprint: researchRequestQuestionFingerprint(question, noteAttachments),
       createdAt: researchReservationCreatedAt
     });
     researchOperation.fundingSource = reservation.fundingSource || null;
@@ -21601,6 +21649,7 @@ async function handleResearchConversationMessage(request, response) {
           conversation: duplicateConversation,
           question,
           requestID: researchRequestID,
+          noteAttachments,
           reservationRequestFingerprint: reservation.requestFingerprint
         });
         if (duplicateDisposition.outcome === "conflict") {
@@ -21907,7 +21956,7 @@ async function handleResearchConversationMessage(request, response) {
         // Navigation and recall append to sources while the Assistant is running.
         // Only selections present before the turn belong to attachedPassages.
         const attachedSources = sources.slice();
-        assistantResult=await runAssistant({question,history:selectedPassagesOnly ? [] : activeMessages,priorEvidence,attachedImages,selectedPassagesOnly,
+        assistantResult=await runAssistant({question,noteAttachments,history:selectedPassagesOnly ? [] : activeMessages,priorEvidence,attachedImages,selectedPassagesOnly,
           projectContext:conversationScope?.includeProjectContext?conversationScope.projectContext:null,
           attachedSources,privateIdentifiers:[projectInformation?.name,projectInformation?.address]}, {
           call:v2Call,signal:progressResponse.signal,
@@ -22054,6 +22103,7 @@ async function handleResearchConversationMessage(request, response) {
         .map(source=>({...source,authorityClass:assistantResult?"web_source":"official_guidance",role:"supporting",controlling:false}));
       const identity = researchRequestMessageIdentity(context.userID,conversation.id,researchRequestID);
       const userMessage = {id:`${identity}:question`,role:"user",question,createdAt:now,
+        ...(noteAttachments.length ? {noteAttachments} : {}),
         contextRevision:researchContextRevision(conversation),researchRequestID};
       const assistantMessage = {id:`${identity}:answer`,role:"assistant",answer,createdAt:now,
         contextRevision:researchContextRevision(conversation),researchRequestID};
@@ -23976,7 +24026,7 @@ async function handleResearchConversationMessage(request, response) {
         !["RESEARCH_CONTEXT_CHANGED", "RESEARCH_CONVERSATION_CHANGED", "RESEARCH_CONVERSATION_DELETED"].includes(failureCode)) {
       try {
         await persistFailedResearchQuestion(context.userID, conversation, {
-          requestID: researchRequestID, question, startedAt: researchOperationCreatedAt,
+          requestID: researchRequestID, question, noteAttachments, startedAt: researchOperationCreatedAt,
           code: failureCode || "UNKNOWN_RESEARCH_ERROR",
           status: ["RESEARCH_CANCELLED", "AbortError"].includes(failureCode) ? "cancelled" : "failed"
         });
@@ -36348,6 +36398,7 @@ async function handleRequestUnlocked(request, response) {
       return;
     }
     if (request.method === "GET" && path === "health") {
+      response.setHeader("X-Assistant-Note-Attachments", "1");
       const adapter = await storeAdapter();
       if (typeof adapter.initialize === "function") {
         await adapter.initialize();
