@@ -658,9 +658,9 @@ private struct ProjectNotebookSessionView: View {
                         projectID: projectID, projectName: projectName,
                         routeID: directEditorID, cardID: initialCardID,
                         readOnly: access.readOnly && !permitsLocalDraftEditing, localDraftOnly: permitsLocalDraftEditing,
-                        notebookRole: access.role, accentColor: accentColor,
+                        accentColor: accentColor,
                         referenceCandidates: editorReferenceCandidates, owner: owner,
-                        onSaved: { onChanged?() }, onDeleted: { removeDeletedNotes([$0]) }, cache: cache
+                        onSaved: { onChanged?() }, cache: cache
                     )
                 } else if let errorMessage {
                     ContentUnavailableView("Note unavailable", systemImage: "note.text",
@@ -726,7 +726,6 @@ private struct ProjectNotebookSessionView: View {
                     cardID: route.cardID,
                     readOnly: access.readOnly && !permitsLocalDraftEditing,
                     localDraftOnly: permitsLocalDraftEditing,
-                    notebookRole: access.role,
                     accentColor: accentColor,
                     referenceCandidates: editorReferenceCandidates,
                     owner: owner,
@@ -735,7 +734,6 @@ private struct ProjectNotebookSessionView: View {
                         Task { await loadCards(forceNetwork: true) }
                         onChanged?()
                     },
-                    onDeleted: { removeDeletedNotes([$0]) },
                     cache: cache
                 )
                 .id(route)
@@ -1472,13 +1470,11 @@ private struct NotebookCardEditorView: View {
     let cardID: String?
     let readOnly: Bool
     var localDraftOnly: Bool = false
-    var notebookRole: String = "viewer"
     let accentColor: Color
     let referenceCandidates: [NativeNotebookReferenceCandidate]
     let owner: NativePrivateRequestIdentity?
     private var isCurrentOwner: Bool { owner != nil && owner == library.privateRequestIdentity }
     let onSaved: () -> Void
-    var onDeleted: (String) -> Void = { _ in }
 
     @State private var hasDeniedWriteAccess = false
     private var editingReadOnly: Bool { readOnly || hasDeniedWriteAccess }
@@ -1494,7 +1490,6 @@ private struct NotebookCardEditorView: View {
     @State private var openQuestions: [NotebookQuestion] = []
     @State private var isLoading = false
     @State private var isSaving = false
-    @State private var isDeleting = false
     @State private var needsSave = false
     @State private var hasLoaded = false
     @State private var errorMessage: String?
@@ -1510,7 +1505,6 @@ private struct NotebookCardEditorView: View {
     @State private var linkURL = ""
     @State private var linkError: String?
     @State private var pendingLinkInsertion: (url: String, text: String)?
-    @State private var showingDeleteConfirmation = false
     @State private var lastSyncedContent: NativeNotebookEditableContent?
     @State private var lastLocalEditAt: Date?
     @State private var draftMutationID = UUID().uuidString.lowercased()
@@ -1592,7 +1586,6 @@ private struct NotebookCardEditorView: View {
                             answerReferenceTitles: answerReferenceTitles,
                             initialCollapsedReferenceIDs: { disclosureState?.load(for: disclosureNoteID) ?? [] },
                             onCollapsedReferenceIDsChange: { ids in
-                                guard !isDeleting else { return }
                                 try? disclosureState?.store(ids, for: disclosureNoteID)
                             },
                             onHeightChange: { editorHeight = max(300, $0) },
@@ -1604,7 +1597,7 @@ private struct NotebookCardEditorView: View {
                             onRequestInsertImage: { showingPhotoPicker = true },
                             onError: { errorMessage = $0 },
                             onProcessExit: {
-                                guard isCurrentOwner, !isLeaving, !isDeleting else { return }
+                                guard isCurrentOwner, !isLeaving else { return }
                                 if hasLoaded && !editingReadOnly && currentDraft.hasUnsynchronizedChanges { cacheDraft() }
                                 editorRecovery.pending = true
                                 recoverEditorIfNeeded()
@@ -1637,13 +1630,12 @@ private struct NotebookCardEditorView: View {
                 .codeTransparentBottomScrollEdge()
             }
         }
-        .disabled(isDeleting)
         .workspaceBackSwipe(library, enabled: returnsToWorkspace, prepare: prepareWorkspaceReturn)
         .navigationTitle("Note")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .background {
-            DetailBackSwipe(isEnabled: !returnsToWorkspace && !isLeaving && !isUploadingImage && !isDeleting,
+            DetailBackSwipe(isEnabled: !returnsToWorkspace && !isLeaving && !isUploadingImage,
                             usesSlideFade: true, prepareToClose: prepareToLeaveEditor) {
                 Task { await finishLeavingEditor() }
             }
@@ -1651,18 +1643,6 @@ private struct NotebookCardEditorView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 backButton
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                if canPerformNetworkWrites && (freshWriteRole ?? notebookRole) == "owner" && hasLoaded && currentCardID != nil {
-                    Menu {
-                        Button("Move to Trash", systemImage: "trash", role: .destructive) {
-                            showingDeleteConfirmation = true
-                        }
-                        .accessibilityIdentifier("native-notebook-delete")
-                        .disabled(isSaving || isDeleting)
-                    } label: { ToolbarActionIcon(systemImage: "ellipsis") }
-                    .accessibilityLabel("Note actions")
-                }
             }
         }
         .modifier(NotebookKeyboardToolbar(isVisible: hasLoaded && !editingReadOnly,
@@ -1695,9 +1675,8 @@ private struct NotebookCardEditorView: View {
                 NotebookCardEditorView(
                     projectID: projectID, projectName: projectName,
                     routeID: route.id, cardID: route.cardID, readOnly: !editingLinkedNote,
-                    notebookRole: notebookRole,
                     accentColor: accentColor, referenceCandidates: referenceCandidates,
-                    owner: owner, onSaved: onSaved, onDeleted: onDeleted, cache: cache
+                    owner: owner, onSaved: onSaved, cache: cache
                 )
                 .id(editingLinkedNote)
                 .safeAreaInset(edge: .top) {
@@ -1898,14 +1877,6 @@ private struct NotebookCardEditorView: View {
                 }
             }
         }
-        .alert("Move this note to Trash?", isPresented: $showingDeleteConfirmation) {
-            Button("Move to Trash", role: .destructive) {
-                Task { await deleteCard() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(noteDeletionMessage)
-        }
         .onChange(of: library.selectedTab) { _, _ in openingReferenceRequest = nil }
         .onDisappear {
             isEditorVisible = false
@@ -1923,7 +1894,7 @@ private struct NotebookCardEditorView: View {
     private var editorSessionID: String { "\(owner?.accountID ?? ""):\(projectID):\(routeID):\(editorRecovery.generation)" }
 
     private func recoverEditorIfNeeded(manual: Bool = false) {
-        guard isCurrentOwner, !isDeleting, !isLeaving, scenePhase == .active, isEditorVisible else { return }
+        guard isCurrentOwner, !isLeaving, scenePhase == .active, isEditorVisible else { return }
         guard editorRecovery.resume(manual: manual) else { return }
         // Rebuild only the WebKit view. SwiftUI owns the document, receipt,
         // draft queue and conflict state. Never reload a server copy here.
@@ -1936,7 +1907,7 @@ private struct NotebookCardEditorView: View {
     }
 
     private func prepareWorkspaceReturn() async -> Bool {
-        guard !isLeaving, !isUploadingImage, !isDeleting else { return false }
+        guard !isLeaving, !isUploadingImage else { return false }
         await captureEditorSelection()
         return await flushEditorDraft(finalizeEditing: true)
     }
@@ -1944,10 +1915,10 @@ private struct NotebookCardEditorView: View {
     @ViewBuilder private var backButton: some View {
         if returnsToWorkspace {
             WorkspaceBackButton(library: library, prepare: prepareWorkspaceReturn)
-                .disabled(isLeaving || isUploadingImage || isDeleting)
+                .disabled(isLeaving || isUploadingImage)
         } else {
             Button { Task { await leaveEditor() } } label: { Label("Back", systemImage: "chevron.left") }
-                .disabled(isLeaving || isUploadingImage || isDeleting)
+                .disabled(isLeaving || isUploadingImage)
                 .accessibilityIdentifier("native-notebook-back")
         }
     }
@@ -2181,7 +2152,7 @@ private struct NotebookCardEditorView: View {
 
     @MainActor
     private func prepareToLeaveEditor() async -> Bool {
-        guard !isLeaving, !isUploadingImage, !isDeleting else { return false }
+        guard !isLeaving, !isUploadingImage else { return false }
         isLeaving = true
         guard await flushEditorDraft(finalizeEditing: true) else { isLeaving = false; return false }
         autosaveDebounceTask?.cancel()
@@ -2461,7 +2432,7 @@ private struct NotebookCardEditorView: View {
 
     private var canRefreshCleanNote: Bool {
         scenePhase == .active && UIApplication.shared.isProtectedDataAvailable && isEditorVisible && isCurrentOwner && hasLoaded && !isSaving && !isLoading &&
-        !isLeaving && !isDeleting && !isKeyboardPresented && !requiresConflictReview &&
+        !isLeaving && !isKeyboardPresented && !requiresConflictReview &&
         library.isNetworkAvailable && !currentDraft.hasUnsynchronizedChanges
     }
 
@@ -2551,7 +2522,7 @@ private struct NotebookCardEditorView: View {
             guard isCurrentOwner, !Task.isCancelled, !isLeaving else { return }
             if automatic || (hasLoaded && !currentDraft.hasUnsynchronizedChanges && !forceNetwork) {
                 guard await documentEditor.permitsRemoteRefresh(), !Task.isCancelled,
-                      isCurrentOwner, !isLeaving, !isDeleting, scenePhase == .active, isEditorVisible,
+                      isCurrentOwner, !isLeaving, scenePhase == .active, isEditorVisible,
                       currentCardID == cardID, card.version > version, !isKeyboardPresented,
                       !currentDraft.hasUnsynchronizedChanges, !requiresConflictReview else { return }
                 // iOS can focus the title automatically with a hardware keyboard.
@@ -2588,7 +2559,7 @@ private struct NotebookCardEditorView: View {
             case .applyServer:
                 if automatic {
                     guard await documentEditor.releaseIdleCaretForUpdate(), !Task.isCancelled,
-                          isCurrentOwner, isEditorVisible, scenePhase == .active, !isLeaving, !isDeleting,
+                          isCurrentOwner, isEditorVisible, scenePhase == .active, !isLeaving,
                           currentCardID == cardID, card.version > version, !isKeyboardPresented,
                           !currentDraft.hasUnsynchronizedChanges, !requiresConflictReview else { return }
                 }
@@ -2685,7 +2656,7 @@ private struct NotebookCardEditorView: View {
 
     private func scheduleAutosave() {
         guard isCurrentOwner else { return }
-        guard hasLoaded, !editingReadOnly, !isDeleting else { return }
+        guard hasLoaded, !editingReadOnly else { return }
         guard editObservation.consumeChange(to: editableContent) else { return }
         if editableContent == lastSyncedContent {
             // A reverted edit still matters while an earlier write is uncertain:
@@ -2732,7 +2703,7 @@ private struct NotebookCardEditorView: View {
     @MainActor
     private func retryOfflineSaveIfReady() async {
         guard retryAfterReconnect, library.isNetworkAvailable, isCurrentOwner, isEditorVisible,
-              hasLoaded, !editingReadOnly, !isLoading, !isSaving, !isLeaving, !isDeleting,
+              hasLoaded, !editingReadOnly, !isLoading, !isSaving, !isLeaving,
               !requiresConflictReview else { return }
         automaticSaveRetryTask?.cancel()
         automaticSaveRetryTask = nil
@@ -2754,7 +2725,7 @@ private struct NotebookCardEditorView: View {
 
     @MainActor
     private func saveNow() async {
-        guard isCurrentOwner, hasLoaded, !editingReadOnly, !isLoading, !isDeleting, !requiresConflictReview else { return }
+        guard isCurrentOwner, hasLoaded, !editingReadOnly, !isLoading, !requiresConflictReview else { return }
         if isSaving { needsSave = true; return }
         guard pendingSave != nil || editableContent != lastSyncedContent else { return }
         autosaveDebounceTask?.cancel()
@@ -2836,48 +2807,6 @@ private struct NotebookCardEditorView: View {
             retryAfterReconnect = NativeNotebookSaveRetryPolicy.isTransient(error)
             guard cacheDraft() else { return }
             if !retryAfterReconnect { errorMessage = nativeNotebookRequestErrorMessage(error) }
-        }
-    }
-
-    private func deleteCard() async {
-        guard isCurrentOwner, canPerformNetworkWrites, !isSaving, !isDeleting, !isLeaving else { return }
-        guard let currentCardID, let accountID = owner?.accountID, (freshWriteRole ?? notebookRole) == "owner",
-              !isLoading, !isUploadingImage, await flushEditorDraft(finalizeEditing: true),
-              isCurrentOwner, !isSaving, !isLoading, !isLeaving, !isDeleting else { return }
-        do {
-            guard !requiresConflictReview, !currentDraft.hasUnsynchronizedChanges,
-                  try notebookTrashIsSafe(cache: cache, accountID: accountID, projectID: projectID, ids: [currentCardID]) else {
-                errorMessage = noteTrashBlockedMessage
-                return
-            }
-        } catch {
-            errorMessage = nativeNotebookRequestErrorMessage(error)
-            return
-        }
-        isDeleting = true
-        autosaveDebounceTask?.cancel()
-        defer { if !isLeaving { isDeleting = false } }
-        do {
-            try await library.deleteNotebookCard(
-                projectID: projectID,
-                cardID: currentCardID,
-                expectedVersion: version,
-                recoverable: true
-            )
-            guard isCurrentOwner, !Task.isCancelled else { return }
-            // Keep the editor rendered through the navigation pop and suppress
-            // onDisappear autosave so it cannot recreate the deleted draft.
-            isLeaving = true
-            library.releaseNotebookDraftEditor(documentEditor, retry: false)
-            if let owner {
-                try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-notebook-card:\(currentCardID)")
-                try? cache.remove(accountID: owner.accountID, projectID: projectID, scope: "native-notebook-draft:\(routeID)")
-            }
-            onDeleted(currentCardID)
-            dismiss()
-        } catch {
-            guard isCurrentOwner else { return }
-            errorMessage = nativeNotebookRequestErrorMessage(error)
         }
     }
 

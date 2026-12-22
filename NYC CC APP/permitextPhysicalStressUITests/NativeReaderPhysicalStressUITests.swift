@@ -3735,7 +3735,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
     }
 
     func testNativeNotebookConflictRequiresReviewAndDeletionDoesNotRestoreDraft() throws {
-        try verifyNotebookDeletionAfterConflict(fromEditor: true)
+        try verifyNotebookDeletionAfterConflict(reopenBeforeDeletion: true)
     }
 
     func testNativeNotebookSwipeReturnsToNotesWithDraftIntact() {
@@ -3761,7 +3761,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
     }
 
     func testNativeNotebookSelectionDeletionReturnsToEmptyList() throws {
-        try verifyNotebookDeletionAfterConflict(fromEditor: false)
+        try verifyNotebookDeletionAfterConflict(reopenBeforeDeletion: false)
     }
 
     func testNativeNotebookProtectsUnsyncedEditsFromTrash() throws {
@@ -3795,7 +3795,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 #endif
     }
 
-    private func verifyNotebookDeletionAfterConflict(fromEditor: Bool) throws {
+    private func verifyNotebookDeletionAfterConflict(reopenBeforeDeletion: Bool) throws {
         let app = XCUIApplication()
         app.launchArguments += ["--phase3-entitled-research-fixture", "--permitext-disable-clerk", "--native-notebook-conflict-fixture"]
         app.launchArguments.append("--native-notebook-save-diagnostics")
@@ -3852,30 +3852,21 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let selectionConfirmation = app.alerts["Move this note to Trash?"]
         let deletionMessage = "Restore from Trash in Settings within 30 days."
         XCTAssertTrue(selectionConfirmation.staticTexts[deletionMessage].waitForExistence(timeout: 5))
-        if fromEditor {
+        if reopenBeforeDeletion {
             selectionConfirmation.buttons["Cancel"].tap()
             app.buttons["Cancel"].tap()
             savedNote.tap()
             XCTAssertTrue(title.waitForExistence(timeout: 10))
             XCTAssertEqual(title.value as? String, editedTitle)
-            let noteActions = app.buttons["Note actions"]
-            XCTAssertTrue(noteActions.waitForExistence(timeout: 5) && noteActions.isHittable)
-            noteActions.tap()
-            let deleteAction = app.buttons["native-notebook-delete"]
-            XCTAssertTrue(deleteAction.waitForExistence(timeout: 5) && deleteAction.isHittable)
-            deleteAction.tap()
-            let deletionAlert = app.alerts["Move this note to Trash?"]
-            XCTAssertTrue(deletionAlert.waitForExistence(timeout: 5),
-                          "Delete must present a separate explicit confirmation.\n\(app.debugDescription)")
-            XCTAssertTrue(deletionAlert.staticTexts[deletionMessage].exists)
-            let confirmDelete = deletionAlert.buttons["Move to Trash"]
-            XCTAssertTrue(confirmDelete.isHittable && deletionAlert.buttons["Cancel"].isHittable, app.debugDescription)
-            XCTAssertTrue(title.exists, "Opening confirmation must keep the current note open.")
-            keepScreenshot(named: "Native Notebook deletion requires confirmation after reviewed conflict", from: app)
-            confirmDelete.tap()
-        } else {
-            selectionConfirmation.buttons["Move to Trash"].tap()
+            XCTAssertFalse(app.buttons["Note actions"].exists)
+            back.tap()
+            XCTAssertTrue(selectNotes.waitForExistence(timeout: 10))
+            selectNotes.tap()
+            savedNote.tap()
+            app.buttons["Move selected notes to Trash"].tap()
+            XCTAssertTrue(selectionConfirmation.staticTexts[deletionMessage].waitForExistence(timeout: 5))
         }
+        selectionConfirmation.buttons["Move to Trash"].tap()
         let newNote = app.buttons["New Note"]
         XCTAssertTrue(newNote.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Loading Notebook…"].exists)
