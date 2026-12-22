@@ -21721,8 +21721,7 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 }
 
 /* Assistant's sidebars expand into space reserved after the panel. */
-#panel-track:is([data-workspace-theme="tinted"], [data-workspace-theme="warm"],
-  [data-workspace-theme="cool-slate"]) > .research-v2-panel {
+#panel-track > .research-v2-panel {
   box-shadow: calc(var(--rv2-history-space, 0px) + var(--rv2-sources-space, 0px)) 0 var(--surface);
   transition: margin-inline-end var(--workspace-sidebar-motion), box-shadow var(--workspace-sidebar-motion);
 }
