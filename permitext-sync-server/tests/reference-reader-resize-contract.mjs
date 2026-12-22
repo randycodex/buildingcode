@@ -127,9 +127,9 @@ shared.state.paneWeights = {'reader:0':600,'reader:1':600,'reader:2':600};
 shared.context.startPaneResize(shared.event(800), 'reader:0', 'reader:1');
 shared.move(900); shared.frame();
 assert.deepEqual(shared.panes.map(pane => pane.width), [900,700,800], 'Pointer resizing changes only the selected pair, preserving previously shared space.');
-shared.move(1200); shared.frame();
-assert.deepEqual(shared.panes.map(pane => pane.width), [970,630,800], 'The Reader stops at the neighboring minimum.');
-shared.finish('pointerup',1200);
+shared.move(1400); shared.frame();
+assert.deepEqual(shared.panes.map(pane => pane.width), [1240,360,800], 'The Reader stops at the neighboring minimum.');
+shared.finish('pointerup',1400);
 assert.equal(shared.state.paneWeights['reader:2'],800,'The untouched rendered width also survives saving.');
 
 // Preserve edge-driven growth for ordinary workspace columns at the viewport edge.

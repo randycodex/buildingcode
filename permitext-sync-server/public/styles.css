@@ -21917,3 +21917,9 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 .reader-reference-preview footer { display: flex; justify-content: flex-end; gap: 8px; }
 .reader-reference-preview button { padding: 8px 12px; color: inherit; border: 0; border-radius: 8px; background: var(--toolbar-active); cursor: pointer; }
 .reader-reference-preview button:hover, .reader-reference-return:hover { color: var(--code-accent); }
+
+@media (min-width: 681px) {
+  .panel-track[data-research-column-sizing="manual"] > .research-v2-panel:not(.is-collapsed) {
+    min-width: var(--pane-default-min-width);
+  }
+}

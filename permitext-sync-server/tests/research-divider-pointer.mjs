@@ -140,19 +140,31 @@ assert.deepEqual(assistantPair.widths(), [1200,1200], 'Reset returns Assistant t
 const fixedPair = fixture(['utility:search:one', 'reader:one']);
 assert.equal(fixedPair.context.singleExpandedDividerEdge('utility:search:one', 'reader:one'), null);
 fixedPair.context.startPaneResize(fixedPair.event(1201), 'utility:search:one', 'reader:one');
-for (const [x, expected] of [[971, [970,1430]], [1, [600,1800]], [2400, [1770,630]]]) {
+for (const [x, expected] of [[971, [970,1430]], [1, [300,2100]], [2400, [2040,360]]]) {
   fixedPair.move(x); fixedPair.frame();
   assert.deepEqual(fixedPair.widths(), expected);
   assert.equal(fixedPair.track.scrollLeft, 0);
 }
 fixedPair.finish(2400);
-assert.deepEqual(fixedPair.widths(), [1770,630]);
+assert.deepEqual(fixedPair.widths(), [2040,360]);
 assert.equal(fixedPair.saves, 1);
+
+const compact = fixture(['reader:one', 'utility:search:one', 'utility:analysis:one'], 1014);
+assert.deepEqual(compact.widths(), [630,600,1000]);
+compact.context.startPaneResize(compact.event(631), 'reader:one', 'utility:search:one');
+compact.move(531); compact.frame();
+assert.deepEqual(compact.widths(), [530,700,1000]);
+compact.move(731); compact.frame(); compact.finish(731);
+assert.deepEqual(compact.widths(), [730,500,1000]);
+compact.context.syncResearchColumnLayout();
+assert.deepEqual(compact.widths(), [730,500,1000]);
+compact.context.syncResearchColumnLayout({reset:true});
+assert.deepEqual(compact.widths(), [630,600,1000]);
 
 const minimumPair = fixture(['reader:one', 'reader:two', 'reader:three', 'reader:four'], 2405);
 minimumPair.context.startPaneResize(minimumPair.event(601), 'reader:one', 'reader:two');
 minimumPair.move(1801); minimumPair.frame(); minimumPair.finish(1801);
-assert.deepEqual(minimumPair.widths(), [630,630,630,630], 'Neither column can give up space at minimum width');
+assert.deepEqual(minimumPair.widths(), [900,360,630,630], 'Manual resizing can redistribute default widths without changing unrelated Readers');
 
 const unrelated = fixture(['reader:one', 'reader:two', 'reader:three'], 2404);
 unrelated.context.startPaneResize(unrelated.event(801), 'reader:one', 'reader:two');
@@ -233,9 +245,9 @@ assert.deepEqual(evidence.widths(),[1600,writingWidth],'Pinned Evidence expands 
 evidence.context.startPaneEdgeResize(evidence.event(0),evidenceID,'left');
 evidence.move(1000); evidence.frame(); evidence.finish(1000);
 assert.equal(evidence.widths()[0],600,'The outer left grip uses the same minimum');
-assert.equal(evidence.context.minimumPaneWidthForID('project:notebook:one'),800);
+assert.equal(evidence.context.minimumPaneWidthForID('project:notebook:one'),480);
 assert.equal(evidence.context.maximumPaneWidthForID('reader:one'),Infinity);
-console.log('Evidence uses a 600px minimum for pointer resizing and restored widths; Note and Reader bounds are preserved.');
+console.log('Evidence uses a 600px minimum for pointer resizing and restored widths; compact manual limits are available.');
 
 // Notebook reference columns borrow from the notepad, even when another
 // reference is at its minimum. The fitted layout must preserve that choice.
