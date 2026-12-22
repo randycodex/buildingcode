@@ -4269,26 +4269,11 @@ private struct AssistantChapterOutline<Destination: View>: View {
                     displayed = page
                 }
             }
-                .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        HStack(spacing: 4) {
-                            Button { position = index - 1 } label: {
-                                Image(systemName: "chevron.up").frame(width: 44, height: 44)
-                            }
-                            .accessibilityLabel("Previous passage")
-                            .disabled(index == 0)
-                            Text("\(index + 1) of \(entries.count)")
-                                .font(.subheadline.weight(.medium)).monospacedDigit()
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                            Button { position = index + 1 } label: {
-                                Image(systemName: "chevron.down").frame(width: 44, height: 44)
-                            }
-                            .accessibilityLabel("Next passage")
-                            .disabled(index == entries.count - 1)
-                        }
-                        .buttonStyle(.plain)
-                    }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AttachmentArrows(index: index, count: entries.count, kind: "passage") { position = $0 }
                 }
+            }
         }
     }
 
@@ -4313,6 +4298,32 @@ private struct AssistantChapterOutline<Destination: View>: View {
             }
             .accessibilityLabel(row.label)
         }
+    }
+}
+
+private struct AttachmentArrows: View {
+    let index: Int
+    let count: Int
+    let kind: String
+    let move: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button { move(index - 1) } label: {
+                Image(systemName: "chevron.up").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Previous \(kind)")
+            .disabled(index == 0)
+            Text("\(index + 1) of \(count)")
+                .font(.subheadline.weight(.medium)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Button { move(index + 1) } label: {
+                Image(systemName: "chevron.down").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Next \(kind)")
+            .disabled(index == count - 1)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -4476,7 +4487,7 @@ private struct AssistantNoteList: View {
                 List(cards) { card in
                     let attached = staged.contains { $0.id == card.id }
                     NavigationLink {
-                        AssistantNotePreview(library: library, projectID: projectID, cardID: card.id,
+                        AssistantNotePreview(library: library, projectID: projectID, cards: cards, startID: card.id,
                             staged: $staged, attach: attach)
                             .pickerClose("Close Notes", close)
                     } label: {
@@ -4488,7 +4499,6 @@ private struct AssistantNoteList: View {
                             }
                         }
                     }
-                    .disabled(attached || staged.count >= AssistantNoteAttachment.maximumNotes)
                 }
             } else if failed {
                 Button("Retry loading notes") { retry += 1 }
@@ -4512,53 +4522,84 @@ private struct AssistantNoteList: View {
 private struct AssistantNotePreview: View {
     let library: CodeLibraryViewModel
     let projectID: String
-    let cardID: String
+    let cards: [ProjectNotebookCardSummary]
+    let startID: String
     @Binding var staged: [AssistantNoteAttachment]
     let attach: (AssistantNoteAttachment) -> Void
-    @Environment(\.dismiss) private var back
-    @State private var card: NotebookCard?
-    @State private var selection = ""
-    @State private var failed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selectedID: String?
+    @State private var displayed: Page?
+
+    private struct Page {
+        let id: String
+        let card: NotebookCard?
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let card {
+        let index = cards.firstIndex { $0.id == (selectedID ?? startID) } ?? 0
+        let id = cards[index].id
+        ZStack {
+            if let displayed {
+                Group {
+                    if let card = displayed.card {
+                        NoteContent(card: card, staged: $staged, attach: attach)
+                    } else {
+                        ContentUnavailableView("Note text unavailable", systemImage: "note.text")
+                    }
+                }
+                .id(displayed.id)
+                .transition(.opacity)
+                .disabled(displayed.id != id)
+            } else { ProgressView() }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+        .navigationTitle("Attach note")
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                AttachmentArrows(index: index, count: cards.count, kind: "note") { selectedID = cards[$0].id }
+            }
+        }
+        .task(id: id) {
+            guard displayed?.id != id else { return }
+            let loaded = try? await library.notebookCard(projectID: projectID, cardID: id)
+            guard !Task.isCancelled else { return }
+            let valid = loaded?.id == id && loaded?.archivedAt == nil && loaded?.deletedAt == nil
+                && loaded?.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            withAnimation(displayed == nil || reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+                displayed = Page(id: id, card: valid ? loaded : nil)
+            }
+        }
+    }
+
+    private struct NoteContent: View {
+        let card: NotebookCard
+        @Binding var staged: [AssistantNoteAttachment]
+        let attach: (AssistantNoteAttachment) -> Void
+        @State private var selection = ""
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 12) {
                 let note = AssistantNoteAttachment(id: card.id,
                     title: card.title.isEmpty ? "Untitled note" : card.title,
                     text: (selection.isEmpty ? card.plainText : selection).trimmingCharacters(in: .whitespacesAndNewlines))
+                let attached = staged.contains { $0.id == note.id }
                 let fits = AssistantNoteAttachment.fits(staged + [note])
                 Text(note.title).font(.headline).lineLimit(2)
                 Text("Select an excerpt or attach the full text. The title and attached text will be sent to OpenAI with your question.")
                     .font(.footnote).foregroundStyle(.secondary)
                 AssistantSelectableText(text: card.plainText, selection: $selection)
-                if !fits {
+                if !attached && !fits {
                     Text("Attach up to 24 notes totaling 100,000 characters. Remove a note or select an excerpt.").font(.subheadline.bold())
                 }
-                Button(selection.isEmpty ? "Attach note" : "Attach selection") {
+                Button(attached ? "Attached" : (selection.isEmpty ? "Attach note" : "Attach selection")) {
                     guard !staged.contains(where: { $0.id == note.id }) else { return }
                     attach(note)
-                    back()
                 }
                     .buttonStyle(AssistantAttachButtonStyle())
-                    .disabled(note.text.isEmpty || !fits)
-                    .opacity(note.text.isEmpty || !fits ? 0.55 : 1)
-            } else if failed {
-                ContentUnavailableView("Note text unavailable", systemImage: "note.text")
-            } else { ProgressView() }
-        }
-        .padding()
-        .navigationTitle("Attach note")
-        .task {
-            do {
-                let loaded = try await library.notebookCard(projectID: projectID, cardID: cardID)
-                guard !Task.isCancelled else { return }
-                guard loaded.id == cardID, loaded.archivedAt == nil, loaded.deletedAt == nil,
-                      !loaded.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    failed = true
-                    return
-                }
-                card = loaded
-            } catch { if !Task.isCancelled { failed = true } }
+                    .disabled(attached || note.text.isEmpty || !fits)
+                    .opacity(!attached && (note.text.isEmpty || !fits) ? 0.55 : 1)
+            }
         }
     }
 }
