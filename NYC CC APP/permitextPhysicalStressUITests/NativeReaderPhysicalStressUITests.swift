@@ -8080,6 +8080,15 @@ extension NativeReaderPhysicalStressUITests {
         let attach = app.buttons["Attach section"]
         XCTAssertTrue(attach.waitForExistence(timeout: 10))
         XCTAssertGreaterThanOrEqual(attach.frame.height, 44)
+        let previous = app.buttons["Previous passage"]
+        let forward = app.buttons["Next passage"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        previous.tap()
+        XCTAssertTrue(app.staticTexts["1 of 304"].waitForExistence(timeout: 5))
+        XCTAssertFalse(previous.isEnabled)
+        forward.tap()
+        XCTAssertTrue(app.staticTexts["2 of 304"].waitForExistence(timeout: 5))
+        XCTAssertTrue(attach.waitForExistence(timeout: 10))
         keepScreenshot(named: "Assistant attach button", from: app)
         XCTAssertTrue(app.buttons["Close Reader"].exists)
         attach.tap()
@@ -8087,6 +8096,11 @@ extension NativeReaderPhysicalStressUITests {
         let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1101.3 '")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         next.tap()
+        XCTAssertTrue(forward.waitForExistence(timeout: 5))
+        forward.tap()
+        XCTAssertTrue(app.staticTexts["4 of 304"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["1 of 24 attached"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '1101.3.1 Requirements'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(attach.waitForExistence(timeout: 8))
         attach.tap()
         XCTAssertTrue(app.staticTexts["2 of 24 attached"].waitForExistence(timeout: 8))

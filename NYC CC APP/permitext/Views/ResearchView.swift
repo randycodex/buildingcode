@@ -4205,13 +4205,13 @@ private struct AssistantChapterOutline<Destination: View>: View {
         }
     }
 
-    private func rows(_ sections: [CodeSectionSummary], header: String) -> some View {
+    private func outline(_ sections: [CodeSectionSummary], header: String) -> [Row] {
         // Local list numbers (e.g. 2.1. in BC 1101.3.1) restart inside a provision.
         // Only infer this relationship for matching numbered section groups.
         let root = header.split(separator: " ").last.map(String.init) ?? ""
         var parent: String?
         var depth = 0
-        let outline = sections.map { section -> Row in
+        return sections.map { section -> Row in
             let number = section.sectionNumber
             if !root.isEmpty, number.hasPrefix(root + ".") {
                 parent = number
@@ -4225,9 +4225,53 @@ private struct AssistantChapterOutline<Destination: View>: View {
             parent = nil
             return Row(section: section, depth: 0, parent: nil)
         }
-        return ForEach(outline) { row in
+    }
+
+    private func pager(startingAt row: Row) -> some View {
+        let groups = reader.sectionGroups(for: chapter)
+        let entries = groups.isEmpty ? outline(reader.sections(for: chapter), header: "")
+            : groups.flatMap { outline($0.sections, header: $0.headerLine) }
+        return Pager(entries: entries.isEmpty ? [row] : entries, start: row, destination: destination)
+    }
+
+    private struct Pager: View {
+        let entries: [Row]
+        let start: Row
+        let destination: (CodeSectionSummary, String) -> Destination
+        @State private var position: Int?
+
+        var body: some View {
+            let index = position ?? entries.firstIndex { $0.id == start.id } ?? 0
+            let current = entries[index]
+            destination(current.section, current.label)
+                .id(current.id)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        HStack(spacing: 4) {
+                            Button { position = index - 1 } label: {
+                                Image(systemName: "chevron.up").frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("Previous passage")
+                            .disabled(index == 0)
+                            Text("\(index + 1) of \(entries.count)")
+                                .font(.subheadline.weight(.medium)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                            Button { position = index + 1 } label: {
+                                Image(systemName: "chevron.down").frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("Next passage")
+                            .disabled(index == entries.count - 1)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+        }
+    }
+
+    private func rows(_ sections: [CodeSectionSummary], header: String) -> some View {
+        ForEach(outline(sections, header: header)) { row in
             NavigationLink {
-                destination(row.section, row.label)
+                pager(startingAt: row)
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     if row.section.kind == .title {
