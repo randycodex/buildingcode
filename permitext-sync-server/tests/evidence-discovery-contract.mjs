@@ -164,6 +164,29 @@ const bodies = new Map([
   ,["18", { blocks: [{ id: "zr-text-control", plainText: "The particular shall control the general. In case of any difference of meaning or implication between the text of this Resolution and any caption, illustration, summary table or illustrative table, the text shall control." }] }]
 ]);
 
+// Normalizing the vocabulary must not visit every source ID in the corpus.
+let requestedReads = 0;
+const monitored = new Map(invertedIndex);
+monitored.set("unrelatedphrase", {
+  *[Symbol.iterator]() { assert.fail("An unused posting was expanded"); }
+});
+monitored.set("office", {
+  *[Symbol.iterator]() { requestedReads++; yield "2"; yield "7"; }
+});
+monitored.set("offices", ["7", 2]); // Overlapping IDs and the same singular form.
+const lookup = async index => discoverRelevantEvidence({
+  question: "How is an office classified?",
+  catalog, invertedIndex: index, readSectionBody: async section => bodies.get(section.id), limit: 12
+});
+const expectedOffice = await lookup(invertedIndex);
+assert(expectedOffice.candidates.length > 0);
+for (let i = 0; i < 2; i++) {
+  const result = await lookup(monitored);
+  assert.deepEqual(result.candidates.map(item => [item.sectionID, item.score]),
+    expectedOffice.candidates.map(item => [item.sectionID, item.score]));
+}
+assert.equal(requestedReads, 1, "Repeated lookups must reuse the expanded section IDs");
+
 const zoningTextControl = await discoverRelevantEvidence({
   question: "How does the Zoning Resolution instruct a reader to resolve a conflict between the enacted text and an illustration or summary table?",
   catalog,

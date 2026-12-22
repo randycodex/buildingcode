@@ -13,7 +13,7 @@ const dir=await mkdtemp(join(tmpdir(),'permitext-native-open-'));
 try {
  const path=join(dir,'check.swift');
  await writeFile(path,`import Foundation
-struct CodeChapter {}
+struct CodeChapter { var id: Int64 = 10 }
 struct Route {}
 struct Prepared {}
 struct NativeReaderPreparedOpening { let route: Route; let prepared: Prepared }
@@ -68,6 +68,8 @@ ${source.slice(start,end)}
   }
   let cancelled = await task.value
   precondition(cancelled && h.fallback == 2 && ChapterHTMLWebProcessWarmup.calls == 2)
+  let onlineOnly = try await h.prepareChapterForOpening(CodeChapter(id: 32000013))
+  precondition(onlineOnly == nil && h.fallback == 2 && ChapterHTMLWebProcessWarmup.calls == 2)
   print("PASS: validated native skips fallback; missing/invalid native retains fallback; cancellation prevents opening")
  }
 }

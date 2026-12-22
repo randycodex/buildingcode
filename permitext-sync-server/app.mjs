@@ -1821,6 +1821,24 @@ export function createFileStoreAdapter() {
         )
         .slice();
     },
+    async saveMigratedProjectLinks(userID, links) {
+      if (!links.length) return;
+      validateMigrationLinkOwners(userID, links);
+      await this.withMutation((store) => {
+        store.projectLinksByUserID ||= {};
+        const entries = store.projectLinksByUserID[userID] ||= [];
+        const byID = new Map(entries.map((entry, index) => [entry.id, index]));
+        for (const link of links) {
+          const index = byID.get(link.id);
+          if (index === undefined) {
+            byID.set(link.id, entries.length);
+            entries.push(link);
+          } else if (Date.parse(entries[index].updatedAt) <= Date.parse(link.updatedAt)) {
+            entries[index] = link;
+          }
+        }
+      });
+    },
     async saveProjectLink(userID, link) {
       return this.withMutation((store) => {
         store.projectLinksByUserID ||= {};
@@ -1991,8 +2009,16 @@ export function createFileStoreAdapter() {
       return Object.values(store.organizations || {})
         .find((organization) => organization.slug === slug) || null;
     },
-    async listOrganizationsForUser(userID) {
-      const store = await this.read();
+    async syncResponseMetadata(userID, checkpointName) {
+      const snapshot = await this.read();
+      return {
+        organizationEntries: await this.listOrganizationsForUser(userID, snapshot),
+        projectMemberships: await this.listProjectMembershipsForUser(userID, snapshot),
+        migrationCheckpoint: await this.migrationCheckpoint(userID, checkpointName, snapshot)
+      };
+    },
+    async listOrganizationsForUser(userID, snapshot) {
+      const store = snapshot ?? await this.read();
       const results = [];
       for (const [organizationID, memberships] of Object.entries(
         store.organizationMembershipsByOrganizationID || {}
@@ -2218,8 +2244,8 @@ export function createFileStoreAdapter() {
       const store = await this.read();
       return (store.projectMembershipsByProjectID?.[projectID] || []).slice();
     },
-    async listProjectMembershipsForUser(userID) {
-      const store = await this.read();
+    async listProjectMembershipsForUser(userID, snapshot) {
+      const store = snapshot ?? await this.read();
       return Object.values(store.projectMembershipsByProjectID || {})
         .flatMap((entries) => entries || [])
         .filter((item) => item.userID === userID && item.status === "active");
@@ -2262,17 +2288,17 @@ export function createFileStoreAdapter() {
         return { outcome: "saved", membership, seats };
       });
     },
-    async migrationCheckpoint(userID, checkpointName) {
-      const store = await this.read();
+    async migrationCheckpoint(userID, checkpointName, snapshot) {
+      const store = snapshot ?? await this.read();
       return store.migrationCheckpointsByUserID?.[userID]?.[checkpointName] || null;
     },
     async saveMigrationCheckpoint(userID, checkpointName, checkpoint) {
-      const store = await this.read();
-      store.migrationCheckpointsByUserID ||= {};
-      store.migrationCheckpointsByUserID[userID] ||= {};
-      store.migrationCheckpointsByUserID[userID][checkpointName] = checkpoint;
-      await this.write(store);
-      return checkpoint;
+      return this.withMutation((store) => {
+        store.migrationCheckpointsByUserID ||= {};
+        store.migrationCheckpointsByUserID[userID] ||= {};
+        store.migrationCheckpointsByUserID[userID][checkpointName] = checkpoint;
+        return checkpoint;
+      });
     },
     async researchUsageSince(userID, since) {
       const store = await this.read();
@@ -2621,7 +2647,6 @@ async function createPostgresStoreAdapter() {
   const sql = neon(databaseURL);
   const lifecycle = createPostgresAccountLifecycle(sql);
   const organizationRepository = createPostgresOrganizationRepository(sql);
-  const rateLimitRepository = createPostgresRateLimitRepository(sql, {cleanupEvery: 16});
   const accountRepository = createPostgresAccountRepository(sql, {
     mergeUserQueries: (sourceUserID, targetUserID) => [
       ...organizationRepository.mergeUserQueries(sourceUserID, targetUserID),
@@ -3322,6 +3347,18 @@ async function createPostgresStoreAdapter() {
   const ensureSchema = createSingleFlightInitializer(() =>
     ensurePostgresNormalizedSchema(sql, initializeSchema)
   );
+  const rateLimitRepository = createPostgresRateLimitRepository(sql, {cleanupEvery: 16, ensureSchema});
+
+  const projectLinksQuery = (userID, projectID) => sql`
+    SELECT link FROM permitext_project_links
+    WHERE user_id = ${userID} AND project_id = ${projectID}
+    ORDER BY updated_at DESC
+  `;
+  const projectActivityQuery = (userID, projectID) => sql`
+    SELECT event FROM permitext_project_activity
+    WHERE user_id = ${userID} AND project_id = ${projectID}
+    ORDER BY created_at DESC
+  `;
 
   async function readLegacyStore() {
     const rows = await sql`
@@ -3988,20 +4025,22 @@ async function createPostgresStoreAdapter() {
   }
 
   const migrateLegacyStateIfNeeded = createSingleFlightInitializer(async () => {
-    const [{ count }] = await sql`
-      SELECT (
-        (SELECT count(*) FROM permitext_users) +
-        (SELECT count(*) FROM permitext_entitlements) +
-        (SELECT count(*) FROM permitext_sessions) +
-        (SELECT count(*) FROM permitext_passkey_credentials) +
-        (SELECT count(*) FROM permitext_user_content_records) +
-        (SELECT count(*) FROM permitext_saved_items) +
-        (SELECT count(*) FROM permitext_annotations) +
-        (SELECT count(*) FROM permitext_projects) +
-        (SELECT count(*) FROM permitext_project_items)
-      )::int AS count
+    // One row anywhere is enough to disqualify the empty-store migration.
+    const [{ populated }] = await sql`
+      SELECT EXISTS (
+        SELECT 1 FROM permitext_users
+        UNION ALL SELECT 1 FROM permitext_entitlements
+        UNION ALL SELECT 1 FROM permitext_sessions
+        UNION ALL SELECT 1 FROM permitext_passkey_credentials
+        UNION ALL SELECT 1 FROM permitext_user_content_records
+        UNION ALL SELECT 1 FROM permitext_saved_items
+        UNION ALL SELECT 1 FROM permitext_annotations
+        UNION ALL SELECT 1 FROM permitext_projects
+        UNION ALL SELECT 1 FROM permitext_project_items
+      ) AS populated
     `;
-    if (Number(count) === 0) {
+    if (typeof populated !== "boolean") throw new Error("Missing normalized store readiness result.");
+    if (!populated) {
       const legacyStore = await readLegacyStore();
       if (storeHasData(legacyStore)) {
         await writeNormalizedStore(legacyStore, { backupLegacy: false });
@@ -4030,7 +4069,6 @@ async function createPostgresStoreAdapter() {
     schema: "normalized-v4",
     rateLimitMode: "postgres",
     async consumeRateLimit(input) {
-      await ensureSchema();
       return rateLimitRepository.consume(input);
     },
     async initialize() {
@@ -5349,6 +5387,17 @@ async function createPostgresStoreAdapter() {
       `;
       return entry;
     },
+    async projectLinksAndActivity(userID, projectID) {
+      await ensureSchema();
+      const [links, activity] = await sql.transaction([
+        projectLinksQuery(userID, projectID),
+        projectActivityQuery(userID, projectID)
+      ], { isolationLevel: "RepeatableRead", readOnly: true });
+      return {
+        links: links.map(row => safeJSON(row.link, {})),
+        activity: activity.map(row => safeJSON(row.event, {}))
+      };
+    },
     async listProjectLinks(userID, options = {}) {
       await ensureSchema();
       const projectID = String(options.projectID || "").trim();
@@ -5374,13 +5423,7 @@ async function createPostgresStoreAdapter() {
             ORDER BY updated_at DESC
           `
         : projectID
-          ? await sql`
-              SELECT link
-              FROM permitext_project_links
-              WHERE user_id = ${userID}
-                AND project_id = ${projectID}
-              ORDER BY updated_at DESC
-            `
+          ? await projectLinksQuery(userID, projectID)
           : targetKind
             ? await sql`
                 SELECT link
@@ -5396,6 +5439,40 @@ async function createPostgresStoreAdapter() {
                 ORDER BY updated_at DESC
               `;
       return rows.map((row) => safeJSON(row.link, {}));
+    },
+    async saveMigratedProjectLinks(userID, links) {
+      if (!links.length) return;
+      validateMigrationLinkOwners(userID, links);
+      await ensureSchema();
+      // Bound each statement, lock in a stable order and roll back every batch on failure.
+      const ordered = links.slice().sort((a, b) => a.id.localeCompare(b.id));
+      const batchSize = 500;
+      const writes = [];
+      for (let offset = 0; offset < ordered.length; offset += batchSize) {
+        const batch = ordered.slice(offset, offset + batchSize);
+        writes.push(sql`
+          INSERT INTO permitext_project_links (
+            id, user_id, project_id, target_kind, target_id, relationship,
+            link, created_at, updated_at, deleted_at
+          )
+          SELECT item->>'id', ${userID}, item->>'projectID', item->>'targetKind',
+                 item->>'targetID', item->>'relationship', item,
+                 (item->>'createdAt')::timestamptz, (item->>'updatedAt')::timestamptz,
+                 (item->>'deletedAt')::timestamptz
+          FROM jsonb_array_elements(${JSON.stringify(batch)}::jsonb) AS candidates(item)
+          ON CONFLICT (id) DO UPDATE SET
+            project_id = EXCLUDED.project_id,
+            target_kind = EXCLUDED.target_kind,
+            target_id = EXCLUDED.target_id,
+            relationship = EXCLUDED.relationship,
+            link = EXCLUDED.link,
+            updated_at = EXCLUDED.updated_at,
+            deleted_at = EXCLUDED.deleted_at
+          WHERE permitext_project_links.user_id = ${userID}
+            AND permitext_project_links.updated_at <= EXCLUDED.updated_at
+        `);
+      }
+      await sql.transaction(writes);
     },
     async saveProjectLink(userID, link) {
       await ensureSchema();
@@ -5643,13 +5720,7 @@ async function createPostgresStoreAdapter() {
       await ensureSchema();
       const projectID = String(options.projectID || "").trim();
       const rows = projectID
-        ? await sql`
-            SELECT event
-            FROM permitext_project_activity
-            WHERE user_id = ${userID}
-              AND project_id = ${projectID}
-            ORDER BY created_at DESC
-          `
+        ? await projectActivityQuery(userID, projectID)
         : await sql`
             SELECT event
             FROM permitext_project_activity
@@ -6533,6 +6604,10 @@ async function createPostgresStoreAdapter() {
     async listOrganizationsForUser(userID) {
       await ensureSchema();
       return organizationRepository.listOrganizationsForUser(userID);
+    },
+    async syncResponseMetadata(userID, checkpointName) {
+      await ensureSchema();
+      return organizationRepository.syncResponseMetadata(userID, checkpointName);
     },
     async saveOrganization(organization) {
       await ensureSchema();
@@ -8149,14 +8224,18 @@ async function protectAccountOperation(request, response, userID, sessionToken =
   if (state.entries.has(userID)) return true;
   const lifecycle = await adapter.accountLifecycle();
   const id = randomUUID();
+  const path = normalizePath(request.url);
+  let syncRevision;
   try {
-    await lifecycle.begin(userID, id, { sessionToken, kind: requestTelemetryRoute(normalizePath(request.url)) });
+    syncRevision = await lifecycle.begin(userID, id, {
+      sessionToken, kind: requestTelemetryRoute(path), readSyncRevision: path === "sync/checkpoint"
+    });
   } catch (error) {
     if (throwOnFailure) throw error;
     if (sendAccountLifecycleError(response, error)) return false;
     throw error;
   }
-  state.entries.set(userID, { lifecycle, id });
+  state.entries.set(userID, { lifecycle, id, syncRevision });
   return true;
 }
 
@@ -8996,10 +9075,17 @@ function mergedResearchSearchIndex(indexes) {
   const merged = new Map();
   for (const index of indexes) {
     for (const [token, ids] of index) {
-      const existing = merged.get(token) || [];
-      merged.set(token, normalizedSortedPostingList([...existing, ...ids]));
+      const existing = merged.get(token);
+      if (existing) {
+        for (const id of ids) existing.push(id);
+      } else {
+        merged.set(token, Array.from(ids));
+      }
     }
   }
+  // Sort each combined list once, preserving duplicates and partition order
+  // for equal IDs without mutating any of the cached source lists.
+  for (const ids of merged.values()) normalizedSortedPostingList(ids);
   return merged;
 }
 
@@ -13807,11 +13893,12 @@ async function organizationAccessForUser(userID, organizationID) {
   };
 }
 
-async function projectAccessForUser(userID, projectID, projectMutationReads = null, summaryOnly = false) {
+async function projectAccessForUser(userID, projectID, projectMutationReads = null, summaryOnly = false, ownershipSnapshot = null) {
   const normalizedProjectID = String(projectID || "").trim();
   if (!normalizedProjectID) return null;
-  const ownership = projectMutationReads?.ownerships
-    ? projectMutationReads.ownerships.get(normalizedProjectID)
+  const ownerships = ownershipSnapshot?.has(normalizedProjectID) ? ownershipSnapshot : projectMutationReads?.ownerships;
+  const ownership = ownerships
+    ? ownerships.get(normalizedProjectID)
     : await storedProjectOwnership(normalizedProjectID);
   if (!ownership) {
     const project = await ownedProjectRecord(userID, normalizedProjectID, projectMutationReads, summaryOnly);
@@ -13902,11 +13989,7 @@ async function requireProjectPermission(response, userID, projectID, permission,
   return access;
 }
 
-async function organizationCapabilityAccess(userID) {
-  const [organizationEntries, projectMemberships] = await Promise.all([
-    listStoredOrganizationsForUser(userID),
-    listStoredProjectMembershipsForUser(userID)
-  ]);
+function organizationCapabilityAccess({ organizationEntries, projectMemberships }) {
   const activeOrganizations = organizationEntries.filter(({ organization, membership }) =>
     organization?.status === "active" && membership?.status === "active"
   );
@@ -13999,6 +14082,12 @@ async function ownedProjectTargetExists(userID, targetKind, targetID, validation
   return projectArtifactTargetTypes[targetKind].includes(artifact.envelope.type);
 }
 
+function validateMigrationLinkOwners(userID, links) {
+  if (links.some(link => link.owner?.kind !== "user" || link.owner.id !== userID)) {
+    throw new Error("Project migration link owner mismatch.");
+  }
+}
+
 function deterministicFoundationLinkID(userID, projectID, targetKind, targetID) {
   return `project-link-${createHash("sha256")
     .update([userID, projectID, targetKind, targetID].join("\u001f"))
@@ -14055,6 +14144,7 @@ async function migrateLegacyProjectFoundation(userID) {
   let migratedWorkboards = 0;
   let migratedResearchAnswers = 0;
   let unmigratedResearchAnswers = 0;
+  const missingLinks = [];
   for (const mutation of mutations) {
     const { kind, record } = mutationKindAndRecord(mutation);
     if (!record || Number.isFinite(Date.parse(record.deletedAt || ""))) continue;
@@ -14067,7 +14157,7 @@ async function migrateLegacyProjectFoundation(userID) {
       const targetID = String(record.sectionID);
       const key = [projectID, "canonicalSection", targetID].join("\u001f");
       if (knownKeys.has(key)) continue;
-      await saveStoredProjectLink(userID, projectLinkRecord({
+      missingLinks.push(projectLinkRecord({
         id: deterministicFoundationLinkID(userID, projectID, "canonicalSection", targetID),
         owner: ownerScope(userID),
         projectID,
@@ -14089,7 +14179,7 @@ async function migrateLegacyProjectFoundation(userID) {
       const projectID = syncProjectIdentity(record.projectID, userID) || record.projectID;
       const key = [projectID, "workboard", record.id].join("\u001f");
       if (knownKeys.has(key)) continue;
-      await saveStoredProjectLink(userID, projectLinkRecord({
+      missingLinks.push(projectLinkRecord({
         id: deterministicFoundationLinkID(userID, projectID, "workboard", record.id),
         owner: ownerScope(userID),
         projectID,
@@ -14104,6 +14194,7 @@ async function migrateLegacyProjectFoundation(userID) {
       migratedWorkboards += 1;
     }
   }
+  if (missingLinks.length) await adapter.saveMigratedProjectLinks(userID, missingLinks);
   for await (const conversation of pendingLegacyResearchConversations(userID)) {
     answerIDs ??= new Set((await listStoredResearchAnswers(userID, {idsOnly:true})).map(answer => answer.id));
     const messages = conversation.messages || [];
@@ -14211,7 +14302,10 @@ async function projectFoundationStateForStorageOwner(
     : allProjects;
   const scopedProjectID = String(projectID || "").trim();
   const scopeOptions = scopedProjectID ? { projectID: scopedProjectID } : {};
-  const links = await listStoredProjectLinks(storageOwnerUserID, scopeOptions);
+  const projectSnapshot = scopedProjectID && projectStore.projectLinksAndActivity
+    ? await projectStore.projectLinksAndActivity(storageOwnerUserID, scopedProjectID)
+    : null;
+  const links = projectSnapshot?.links ?? await listStoredProjectLinks(storageOwnerUserID, scopeOptions);
   const linkedTargetIDs = Array.from(new Set(
     links.filter((link) => !link.deletedAt).map((link) => link.targetID).filter(Boolean)
   ));
@@ -14275,7 +14369,7 @@ async function projectFoundationStateForStorageOwner(
     summaryOnly: true
   }))
     .map(researchConversationSummary);
-  const activity = await listStoredActivityEvents(storageOwnerUserID, scopeOptions);
+  const activity = projectSnapshot?.activity ?? await listStoredActivityEvents(storageOwnerUserID, scopeOptions);
   const workboardPreview = scopedProjectID
     ? workboardPreviewSummary(artifacts.filter(item => item.envelope?.type === 'workboardPreview' &&
         !item.envelope.deletedAt && links.some(link => !link.deletedAt && link.targetKind === 'workboardPreview' &&
@@ -14363,6 +14457,10 @@ function reportSummaries(manifests, files) {
 
 async function coordinationAssigneesForProject(storageOwnerUserID, projectID) {
   const ownership = await storedProjectOwnership(projectID);
+  // A personal project has just one candidate. Reuse the ownership lookup
+  // immediately below, but recheck ownership after any organization reads.
+  const personalOwnership = ownership?.owner?.kind === "organization"
+    ? undefined : new Map([[projectID, ownership]]);
   let candidateUserIDs = [storageOwnerUserID];
   if (ownership?.owner?.kind === "organization") {
     const organizationID = ownership.owner.organizationID || ownership.owner.id;
@@ -14377,7 +14475,7 @@ async function coordinationAssigneesForProject(storageOwnerUserID, projectID) {
   const uniqueUserIDs = Array.from(new Set(candidateUserIDs.filter(Boolean)));
   const accessibleUserIDs = [];
   for (const userID of uniqueUserIDs) {
-    const access = await projectAccessForUser(userID, projectID);
+    const access = await projectAccessForUser(userID, projectID, null, true, personalOwnership);
     if (access?.permissions.includes(organizationPermissions.projectView)) {
       accessibleUserIDs.push(userID);
     }
@@ -18666,7 +18764,8 @@ async function handleProjectHubBootstrap(request, response) {
     response,
     context.userID,
     projectID,
-    organizationPermissions.projectView
+    organizationPermissions.projectView,
+    true
   );
   if (!access) return;
 
@@ -30069,7 +30168,9 @@ async function handleWorkboardAssetRead(request, response) {
 }
 
 async function syncResponseContract(userID, entitlement, body, contentMapVersion) {
-  const organizationCapabilities = await organizationCapabilityAccess(userID);
+  const store = await storeAdapter();
+  const checkpointName = `project-foundation-v${projectFoundationSchemaVersion}`;
+  const metadata = await store.syncResponseMetadata(userID, checkpointName);
   const codeQuestionAccess = codeQuestionRolloutAccess({ userID });
   return syncContract({
     entitlement,
@@ -30079,11 +30180,8 @@ async function syncResponseContract(userID, entitlement, body, contentMapVersion
     researchMonthlyLimit: monthlyResearchRequestLimit(),
     evidenceDiscoveryEnabled: evidenceDiscoveryFeatureEnabled(),
     codeQuestionWorkspaceEnabled: codeQuestionAccess.enabled,
-    ...organizationCapabilities,
-    migrationCheckpoint: await storedMigrationCheckpoint(
-      userID,
-      `project-foundation-v${projectFoundationSchemaVersion}`
-    )
+    ...organizationCapabilityAccess(metadata),
+    migrationCheckpoint: metadata.migrationCheckpoint
   });
 }
 
@@ -30493,8 +30591,9 @@ async function handleSyncCheckpoint(request, response) {
   if (!context) return;
 
   const watchedProjectID = typeof body.watchProjectID === "string" ? body.watchProjectID.trim() : "";
+  const syncRevision = accountRequestGuards.get(response)?.entries.get(userID)?.syncRevision;
   const [latestEventID, watchedProject] = await Promise.all([
-    latestSyncEventID(userID),
+    syncRevision == null ? latestSyncEventID(userID) : Number(syncRevision),
     watchedProjectID && watchedProjectID.length <= maxSyncRecordIDCharacters
       ? projectAccessForUser(userID, watchedProjectID, null, true) : null
   ]);

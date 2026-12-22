@@ -15,7 +15,42 @@ async function withSerializableRetry(operation) {
 }
 
 export function createPostgresOrganizationRepository(sql) {
+  const organizationsForUser = userID => sql`
+    SELECT organizations.organization, memberships.membership
+    FROM permitext_organization_memberships AS memberships
+    JOIN permitext_organizations AS organizations
+      ON organizations.id = memberships.organization_id
+    WHERE memberships.user_id = ${userID}
+      AND memberships.status = 'active'
+      AND organizations.status = 'active'
+    ORDER BY organizations.updated_at DESC
+  `;
+  const projectMembershipsForUser = userID => sql`
+    SELECT membership
+    FROM permitext_project_memberships
+    WHERE user_id = ${userID} AND status = 'active'
+    ORDER BY updated_at DESC
+  `;
+  const organizationEntry = row => ({
+    organization: safeJSON(row.organization, {}),
+    membership: safeJSON(row.membership, {})
+  });
+  const projectMembership = row => safeJSON(row.membership, {});
+
   return {
+    async syncResponseMetadata(userID, checkpointName) {
+      const [organizations, memberships, checkpoints] = await sql.transaction([
+        organizationsForUser(userID),
+        projectMembershipsForUser(userID),
+        sql`SELECT checkpoint FROM permitext_migration_checkpoints
+            WHERE user_id = ${userID} AND checkpoint_name = ${checkpointName} LIMIT 1`
+      ], { isolationLevel: "RepeatableRead", readOnly: true });
+      return {
+        organizationEntries: organizations.map(organizationEntry),
+        projectMemberships: memberships.map(projectMembership),
+        migrationCheckpoint: safeJSON(checkpoints[0]?.checkpoint, null)
+      };
+    },
     mergeUserQueries(sourceUserID, targetUserID) {
       return [
         sql`
@@ -392,20 +427,7 @@ export function createPostgresOrganizationRepository(sql) {
     },
 
     async listOrganizationsForUser(userID) {
-      const rows = await sql`
-        SELECT organizations.organization, memberships.membership
-        FROM permitext_organization_memberships AS memberships
-        JOIN permitext_organizations AS organizations
-          ON organizations.id = memberships.organization_id
-        WHERE memberships.user_id = ${userID}
-          AND memberships.status = 'active'
-          AND organizations.status = 'active'
-        ORDER BY organizations.updated_at DESC
-      `;
-      return rows.map((row) => ({
-        organization: safeJSON(row.organization, {}),
-        membership: safeJSON(row.membership, {})
-      }));
+      return (await organizationsForUser(userID)).map(organizationEntry);
     },
 
     async saveOrganization(organization) {
@@ -1210,13 +1232,7 @@ export function createPostgresOrganizationRepository(sql) {
     },
 
     async listProjectMembershipsForUser(userID) {
-      const rows = await sql`
-        SELECT membership
-        FROM permitext_project_memberships
-        WHERE user_id = ${userID} AND status = 'active'
-        ORDER BY updated_at DESC
-      `;
-      return rows.map((row) => safeJSON(row.membership, {}));
+      return (await projectMembershipsForUser(userID)).map(projectMembership);
     },
 
     async saveProjectMembership(membership) {

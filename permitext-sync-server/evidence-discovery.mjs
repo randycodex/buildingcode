@@ -990,14 +990,28 @@ function rawTokens(value) {
 const normalizedIndexCache = new WeakMap();
 function normalizedSearchIndex(index) {
   if (normalizedIndexCache.has(index)) return normalizedIndexCache.get(index);
-  const normalized = new Map();
+  const terms = new Map();
   for (const [token, posting] of index) {
     for (const term of new Set(rawTokens(token).flatMap((value) => [...singularForms(value)]))) {
-      const ids = normalized.get(term) || new Set();
-      for (const id of posting) ids.add(comparableSectionID(id));
-      normalized.set(term, ids);
+      const sources = terms.get(term);
+      if (sources) sources.push(posting);
+      else terms.set(term, [posting]);
     }
   }
+  // The source postings are immutable. Keep their original order and defer
+  // expanding each term's set of unique section IDs until its first lookup.
+  const normalized = {
+    get(term) {
+      const sources = terms.get(term);
+      if (!sources || sources instanceof Set) return sources;
+      const ids = new Set();
+      for (const posting of sources) {
+        for (const id of posting) ids.add(comparableSectionID(id));
+      }
+      terms.set(term, ids);
+      return ids;
+    }
+  };
   normalizedIndexCache.set(index, normalized);
   return normalized;
 }

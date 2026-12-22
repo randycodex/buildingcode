@@ -38,9 +38,7 @@ export async function decodePreparedPassages(corpus, catalog, bytes, manifest) {
       manifest.catalogSHA256 !== catalogDigest(catalog) || manifest.sha256 !== digest(bytes)) {
     throw new Error('Prepared Research passage index is stale or corrupt');
   }
-  const packed = deserialize(gunzipSync(bytes));
-  const strings = new Map(packed.strings.map(entry => [entry, entry.value]));
-  const index = transform(packed.index, value => strings.get(value));
+  const index = restorePassages(gunzipSync(bytes));
   mergeResearchPassageIndexes([index]); // canonical identity/record invariants
   if (index.fingerprint !== manifest.fingerprint || index.passageCount !== manifest.passageCount ||
       catalogDigest([...index.sections.values()]) !== manifest.catalogSHA256) {
@@ -67,6 +65,43 @@ export async function loadPreparedPassages(corpus, catalog) {
   return decodePreparedPassages(corpus, catalog, bytes, manifest);
 }
 const currentPreparedCorpusIDs = new Set(preparedResearchSemanticCorpusIDs);
+
+// The deserialized graph is private to this load. Restore strings in place
+// without cloning every passage, section, posting map and source offset.
+function restorePassages(inflated) {
+  const packed = deserialize(inflated);
+  const restored = new Map();
+  for (const entry of packed.strings) restored.set(entry, entry.value);
+  function visit(node) {
+    if (!node || typeof node !== 'object') return node;
+    const previous = restored.get(node);
+    if (previous !== undefined) return previous;
+    if (ArrayBuffer.isView(node)) {
+      // V8 can point even a tiny posting at the entire inflated corpus.
+      if (!(node instanceof Uint32Array) || node.buffer !== inflated.buffer) return node;
+      const posting = node.slice();
+      restored.set(node, posting);
+      return posting;
+    }
+    // Record identity before visiting children. Records, passages and ID
+    // lookups must still refer to the exact same objects when restored.
+    restored.set(node, node);
+    if (node instanceof Map) {
+      for (const [key, value] of node) {
+        const decoded = visit(value);
+        if (decoded !== value) node.set(key, decoded);
+      }
+    } else {
+      for (const key of Object.keys(node)) {
+        const value = node[key];
+        const decoded = visit(value);
+        if (decoded !== value) node[key] = decoded;
+      }
+    }
+    return node;
+  }
+  return visit(packed.index);
+}
 
 // V8 preserves object aliases but repeats string bytes. Interning repeated
 // canonical text keeps the private artifact small without dropping any fields.

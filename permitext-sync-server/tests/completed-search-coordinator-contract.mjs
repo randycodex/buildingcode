@@ -75,7 +75,7 @@ struct SearchTextStore {
 struct BundleDatabaseLocator {}
 struct CodeDatabase {
  init(databaseURL: URL, locator: BundleDatabaseLocator) throws {}
- func search(query: String) throws -> [CodeSearchResult] { throw FixtureError.unavailable }
+ func search(query: String, matchLastPrefix: Bool) throws -> [CodeSearchResult] { throw FixtureError.unavailable }
 }
 actor CompletedSearchCache {
  static let shared = CompletedSearchCache()

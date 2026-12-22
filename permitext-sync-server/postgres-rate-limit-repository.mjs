@@ -12,7 +12,7 @@ function positiveInteger(value, name) {
   return value;
 }
 
-export function createPostgresRateLimitRepository(sql, {cleanupEvery = 1} = {}) {
+export function createPostgresRateLimitRepository(sql, {cleanupEvery = 1, ensureSchema} = {}) {
   positiveInteger(cleanupEvery, "Cleanup interval");
   let untilCleanup = 0;
   let initializationPromise = null;
@@ -50,7 +50,9 @@ export function createPostgresRateLimitRepository(sql, {cleanupEvery = 1} = {}) 
     async consume({ scope, principal, limit, windowMs, now = Date.now() }) {
       positiveInteger(limit, "Rate limit");
       positiveInteger(windowMs, "Rate-limit window");
-      await initialize();
+      // The normalized store already checks this table and its reset index.
+      // Standalone consumers still own their initialization.
+      await (ensureSchema ?? initialize)();
 
       const observedAt = new Date(now);
       if (!Number.isFinite(observedAt.getTime())) {
