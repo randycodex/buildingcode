@@ -4051,7 +4051,15 @@ private struct AssistantAttachmentFooter: View {
             HStack {
                 Text("\(count) of \(limit) attached").font(.subheadline)
                 Spacer()
-                Button("Done", action: done).buttonStyle(.borderedProminent)
+                Button(action: done) {
+                    Text("Done")
+                        .font(.headline)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 44)
+                        .background(Color.appChrome, in: Capsule())
+                }
+                .buttonStyle(.plain)
             }
             .padding().background(.regularMaterial)
         }
