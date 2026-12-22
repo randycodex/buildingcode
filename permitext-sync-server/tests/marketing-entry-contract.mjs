@@ -119,7 +119,7 @@ try {
     ["/privacy", "/support", "/terms", "/refunds", "/sources"].map(async path => (await request(path)).text())
   )]) {
     assert.equal(html.split('src="/marketing/wordmark.svg"').length - 1, 2);
-    assert.ok(html.includes('href="/marketing/pc.svg"'));
+    assert.ok(html.includes(html === workspace ? 'href="/marketing/pc.svg?v=951d7b607"' : 'href="/marketing/pc.svg"'));
   }
   for (const asset of ["wordmark", "pc"]) {
     const svg = await (await request(`/marketing/${asset}.svg`)).text();

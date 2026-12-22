@@ -14,9 +14,11 @@ for (const fileName of publicHTMLFiles) {
     /<meta name="description" content="[^"]+">/,
     `${fileName} is missing a meta description.`
   );
-  assert.match(html, /<link rel="icon" href="\/favicon\.ico" sizes="any">/);
-  assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="\/favicon-32\.png">/);
-  assert.match(html, /<link rel="icon" type="image\/png" sizes="16x16" href="\/favicon-16\.png">/);
+  const iconHTML = fileName === "index.html" ? html.replaceAll("?v=951d7b607", "") : html;
+  if (fileName === "index.html") assert.equal(html.match(/rel="icon"[^>]+\?v=951d7b607"/g)?.length, 4);
+  assert.match(iconHTML, /<link rel="icon" href="\/favicon\.ico" sizes="any">/);
+  assert.match(iconHTML, /<link rel="icon" type="image\/png" sizes="32x32" href="\/favicon-32\.png">/);
+  assert.match(iconHTML, /<link rel="icon" type="image\/png" sizes="16x16" href="\/favicon-16\.png">/);
 }
 
 for (const fileName of ["index.html", "privacy.html", "terms.html", "refunds.html", "support.html"]) {
