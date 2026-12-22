@@ -9670,7 +9670,11 @@ function openReaderCodePicker(anchor, onSelect) {
     }
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = readerCodeOptionLabel(code);
+    const fullLabel = readerCodeOptionLabel(code);
+    const groupYear = group.match(/^\d{4}\b/)?.[0];
+    button.textContent = fullLabel.replace(/ \((\d{4})(?: edition)?\)$/, (suffix, year) =>
+      year === groupYear ? "" : suffix);
+    if (button.textContent !== fullLabel) button.setAttribute("aria-label", fullLabel);
     button.addEventListener("click", async () => {
       button.disabled = true;
       try {
