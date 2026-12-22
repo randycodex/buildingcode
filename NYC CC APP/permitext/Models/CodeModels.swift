@@ -4037,6 +4037,13 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
                 sources: sources,
                 messages: []
             )
+            if ProcessInfo.processInfo.arguments.contains("--sent-attachments-fixture") {
+                conversation.sources = [ResearchSource(addedAt: phase3ResearchTimestamp(), id: "sent-source",
+                    kind: "selection", sectionNumber: "101", selectedText: "Full sent passage")]
+                conversation.messages = [ResearchMessage(id: "sent-question", role: "user",
+                    question: "Review these attachments?", createdAt: phase3ResearchTimestamp(adding: 1),
+                    noteAttachments: [AssistantNoteAttachment(id: "sent-note", title: "Sent note", text: "Full sent note")])]
+            }
             if ProcessInfo.processInfo.arguments.contains("--research-server-failure-fixture") {
                 conversation.messages = [ResearchMessage(id: "server-only-question", role: "user",
                     question: "Server-only retained question?", requestID: "server-original-request",

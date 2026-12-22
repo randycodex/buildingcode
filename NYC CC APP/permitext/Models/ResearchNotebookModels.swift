@@ -430,6 +430,7 @@ struct ResearchProjectInformation: Codable, Hashable, Sendable {
 }
 
 struct ResearchSource: Codable, Hashable, Identifiable, Sendable {
+    var addedAt: String? = nil
     let id: String
     let kind: String
     var relationship: String? = nil

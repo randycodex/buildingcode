@@ -602,6 +602,7 @@ private struct ResearchSessionView: View {
     @State private var questionErrorMessage: String?
     @State private var passagePicker: AssistantPassageMode?
     @State private var showingAttachments = false
+    @State private var sentReview: SentReview?
     @State private var stagedNotes: [AssistantNoteAttachment] = []
     @State private var stagedPassages: [AssistantPassage] = []
     @State private var attachingPassage = false
@@ -1493,29 +1494,10 @@ private struct ResearchSessionView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            if !stagedNotes.isEmpty || !stagedPassages.isEmpty {
-                Button { showingAttachments = true } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "paperclip")
-                        Text(attachmentSummary)
-                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
-                    }
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 36)
-                    .codeLiquidGlassCapsule()
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(attachmentSummary)
-                .accessibilityHint("Review or remove attachments")
-                .disabled(attachingPassage)
-            }
             if composedQuestion.utf16.count > 2000 {
                 Text("Shorten your question to 2,000 characters.").font(.caption)
             }
-            HStack(alignment: .bottom, spacing: 4) {
+            HStack(alignment: .bottom, spacing: 8) {
                 Menu {
                     ForEach(AssistantPassageMode.allCases) { mode in
                         Button {
@@ -1528,9 +1510,11 @@ private struct ResearchSessionView: View {
                     Image(systemName: "plus").font(.title3.weight(.semibold))
                         .foregroundStyle(.primary)
                         .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
-                        .background(.primary.opacity(0.09), in: Circle().inset(by: 5))
+                        .codeLiquidGlassCircle()
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .padding(.bottom, 4)
                 .accessibilityLabel("Add attachment")
                 .disabled(isSending || isGenerating || researchSendIsBlocked)
                 .sheet(item: $passagePicker) { mode in
@@ -1548,46 +1532,65 @@ private struct ResearchSessionView: View {
                         }
                     }
                 }
-                TextField("Message", text: Binding(
-                    get: { question },
-                    set: { text in
-                        question = text
-                        persistComposerDraft(text)
+                if !stagedNotes.isEmpty || !stagedPassages.isEmpty {
+                    Button { showingAttachments = true } label: {
+                        Image(systemName: "paperclip")
+                            .font(.title3.weight(.medium))
+                            .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
+                            .codeLiquidGlassCircle()
                     }
-                ), axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(.body)
-                    .lineLimit(1...6)
-                    .padding(.vertical, 4)
-                    .frame(maxWidth: .infinity, minHeight: CodeScreenMetrics.toolbarButtonSize, alignment: .leading)
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 4)
+                    .accessibilityLabel(attachmentSummary)
+                    .accessibilityIdentifier("draft-paperclip")
+                    .accessibilityHint("Review or remove attachments")
                     .disabled(attachingPassage)
-                    .focused($isComposerFocused)
-                    .accessibilityIdentifier("research-composer")
-                Button {
-                    if isGenerating {
-                        cancelActiveResearchRequest()
-                    } else {
-                        startQuestionRequest()
-                    }
-                } label: {
-                    Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
-                        .font(.title3.weight(isGenerating ? .semibold : .bold))
-                        .foregroundStyle(.primary)
-                        .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .disabled(!isGenerating && (isSending || composedQuestion.utf16.count > 2000 || question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || researchSendIsBlocked))
-                .accessibilityLabel(isGenerating ? "Stop response" : "Send message")
-                .accessibilityIdentifier(isGenerating ? "research-cancel-request" : "research-send-message")
+                HStack(alignment: .bottom, spacing: 4) {
+                    TextField("Message", text: Binding(
+                        get: { question },
+                        set: { text in
+                            question = text
+                            persistComposerDraft(text)
+                        }
+                    ), axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(.body)
+                        .lineLimit(1...6)
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, minHeight: CodeScreenMetrics.toolbarButtonSize, alignment: .leading)
+                        .disabled(attachingPassage)
+                        .focused($isComposerFocused)
+                        .accessibilityIdentifier("research-composer")
+                    Button {
+                        if isGenerating {
+                            cancelActiveResearchRequest()
+                        } else {
+                            startQuestionRequest()
+                        }
+                    } label: {
+                        Image(systemName: isGenerating ? "stop.fill" : "arrow.up")
+                            .font(.title3.weight(isGenerating ? .semibold : .bold))
+                            .foregroundStyle(.primary)
+                            .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!isGenerating && (isSending || composedQuestion.utf16.count > 2000 || question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || researchSendIsBlocked))
+                    .accessibilityLabel(isGenerating ? "Stop response" : "Send message")
+                    .accessibilityIdentifier(isGenerating ? "research-cancel-request" : "research-send-message")
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 4)
+                .padding(.vertical, 4)
+                .frame(minHeight: CodeScreenMetrics.bottomControlHeight)
+                .codeLiquidGlassRoundedRectangle(cornerRadius: CodeScreenMetrics.researchComposerCornerRadius)
             }
-            .padding(.leading, 4)
-            .padding(.trailing, 4)
-            .padding(.vertical, 4)
-            .frame(minHeight: CodeScreenMetrics.bottomControlHeight)
-            .codeLiquidGlassRoundedRectangle(cornerRadius: CodeScreenMetrics.researchComposerCornerRadius)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("research-composer-bar")
+        }
+        .sheet(item: $sentReview) { review in
+            AssistantAttachmentReview(sent: review, stagedNotes: .constant(review.notes), stagedPassages: .constant([]))
         }
         .sheet(isPresented: $showingAttachments) {
             AssistantAttachmentReview(stagedNotes: $stagedNotes, stagedPassages: $stagedPassages)
@@ -1814,6 +1817,19 @@ private struct ResearchSessionView: View {
         citationPreview = nil
     }
 
+    // Server timestamps are UTC ISO strings. Each selection belongs to the
+    // first question after it was added, even when later turns reuse context.
+    private func sentAttachments(_ message: ResearchMessage, sources: [ResearchSource]) -> SentReview {
+        let previous = conversation?.messages.prefix { $0.id != message.id }.last { $0.role == "user" }
+        let passages = sources.filter { source in
+            guard source.kind == "selection", source.selectionMode != "section_reference",
+                  let added = source.addedAt, added <= message.createdAt,
+                  !(source.selectedText ?? "").isEmpty else { return false }
+            return previous.map { $0.createdAt < added } ?? true
+        }
+        return SentReview(notes: message.noteAttachments ?? [], passages: passages)
+    }
+
     private func evidenceSummary(_ sources: [ResearchSource]) -> some View {
         let selected = sources.filter { $0.kind == "selection" }
         let figureCount = selected.reduce(0) { $0 + ($1.attachedFigureCount ?? 0) }
@@ -1832,10 +1848,15 @@ private struct ResearchSessionView: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(Color.appChrome)
                         if let selectedText = source.selectedText {
-                            Text(selectedText)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(5)
+                            Button { sentReview = SentReview(notes: [], passages: [source]) } label: {
+                                Text(verbatim: selectedText)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(5)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Review full selection")
                         }
                         if let notice = source.visualEvidenceNotice {
                             Text(notice)
@@ -1868,12 +1889,15 @@ private struct ResearchSessionView: View {
         } else if message.role == "user", let question = message.question {
             VStack(alignment: .trailing, spacing: 6) {
                 Text(question)
-                ForEach(message.noteAttachments ?? []) { note in
-                    DisclosureGroup {
-                        Text(note.text).font(.subheadline).textSelection(.enabled)
-                    } label: {
-                        Label(note.title, systemImage: "note.text").font(.subheadline)
+                let review = sentAttachments(message, sources: sources)
+                if review.count > 0 {
+                    Button { sentReview = review } label: {
+                        Label(review.count == 1 ? "1 attachment" : "\(review.count) attachments", systemImage: "paperclip")
+                            .font(.subheadline.weight(.medium))
+                            .frame(minHeight: 44)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("sent-attachments")
                 }
             }
                 .padding(.horizontal, 14)
@@ -4034,7 +4058,15 @@ private extension View {
     }
 }
 
+private struct SentReview: Identifiable {
+    let id = UUID()
+    let notes: [AssistantNoteAttachment]
+    let passages: [ResearchSource]
+    var count: Int { notes.count + passages.count }
+}
+
 private struct AssistantAttachmentReview: View {
+    var sent: SentReview? = nil
     @Binding var stagedNotes: [AssistantNoteAttachment]
     @Binding var stagedPassages: [AssistantPassage]
     @Environment(\.dismiss) private var dismiss
@@ -4043,7 +4075,17 @@ private struct AssistantAttachmentReview: View {
     @State private var position = 0
     @State private var reading = false
 
-    private var count: Int { stagedNotes.count + stagedPassages.count }
+    private var passages: [(title: String, text: String)] {
+        if let sent {
+            return sent.passages.map { source in
+                let title = [source.codePrefix, source.sectionNumber, source.title].compactMap { $0 }.joined(separator: " ")
+                return (title.isEmpty ? "Passage" : title, source.selectedText ?? "")
+            }
+        }
+        return stagedPassages.map { ($0.title, $0.request.selectedText) }
+    }
+
+    private var count: Int { stagedNotes.count + passages.count }
 
     var body: some View {
         NavigationStack {
@@ -4072,8 +4114,8 @@ private struct AssistantAttachmentReview: View {
     private var preview: some View {
         let index = min(position, count - 1)
         let isNote = index < stagedNotes.count
-        let title = isNote ? stagedNotes[index].title : stagedPassages[index - stagedNotes.count].title
-        let text = isNote ? stagedNotes[index].text : stagedPassages[index - stagedNotes.count].request.selectedText
+        let title = isNote ? stagedNotes[index].title : passages[index - stagedNotes.count].title
+        let text = isNote ? stagedNotes[index].text : passages[index - stagedNotes.count].text
         let page = "\(count)-\(index)"
         return ZStack {
             ScrollView {
@@ -4101,15 +4143,17 @@ private struct AssistantAttachmentReview: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button { remove(at: index) } label: {
-                Label("Remove attachment", systemImage: "minus.circle")
-                    .font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .codeLiquidGlassCapsule()
+            if sent == nil {
+                Button { remove(at: index) } label: {
+                    Label("Remove attachment", systemImage: "minus.circle")
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .codeLiquidGlassCapsule()
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 8)
             }
-            .buttonStyle(.plain)
-            .padding(.vertical, 8)
         }
     }
 
@@ -4118,8 +4162,8 @@ private struct AssistantAttachmentReview: View {
             ForEach(Array(stagedNotes.enumerated()), id: \.element.id) { index, note in
                 attachmentCard(title: note.title, text: note.text, isNote: true, index: index)
             }
-            ForEach(Array(stagedPassages.enumerated()), id: \.offset) { index, passage in
-                attachmentCard(title: passage.title, text: passage.request.selectedText,
+            ForEach(Array(passages.enumerated()), id: \.offset) { index, passage in
+                attachmentCard(title: passage.title, text: passage.text,
                                isNote: false, index: stagedNotes.count + index)
             }
         }
@@ -4144,11 +4188,14 @@ private struct AssistantAttachmentReview: View {
             .buttonStyle(.plain)
             .accessibilityHint(isNote ? "Read attached note" : "Read attached passage")
             .accessibilityIdentifier(isNote ? "review-note" : "review-passage")
-            Button { remove(at: index) } label: {
-                Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+            if sent == nil {
+                Button { remove(at: index) } label: {
+                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(isNote ? "Remove note" : "Remove passage")
             }
-            .accessibilityLabel(isNote ? "Remove note" : "Remove passage")
         }
+        .padding(.trailing, sent == nil ? 0 : 16)
         .padding(.leading, 16)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
     }

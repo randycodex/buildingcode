@@ -8016,6 +8016,28 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 }
 
 extension NativeReaderPhysicalStressUITests {
+    func testSentAttachments() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--phase3-seeded-selection-fixture", "--sent-attachments-fixture"]
+        app.launch()
+        let sent = app.buttons["sent-attachments"].firstMatch
+        XCTAssertTrue(sent.waitForExistence(timeout: 45))
+        XCTAssertFalse(app.buttons["draft-paperclip"].exists)
+        sent.tap()
+        let note = app.buttons["review-note"].firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Remove note"].exists)
+        note.tap()
+        let body = app.staticTexts["attachment-full-text"]
+        XCTAssertTrue(body.waitForExistence(timeout: 5))
+        XCTAssertEqual(body.label, "Full sent note")
+        XCTAssertFalse(app.buttons["Remove attachment"].exists)
+        app.buttons["Next attachment"].tap()
+        XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 5))
+        XCTAssertEqual(body.label, "Full sent passage")
+    }
+
     func testComposerPassageRoundTrip() {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
@@ -8023,6 +8045,7 @@ extension NativeReaderPhysicalStressUITests {
         app.launch()
         let composer = element(in: app, identifier: "research-composer")
         XCTAssertTrue(composer.waitForExistence(timeout: 45))
+        XCTAssertFalse(app.buttons["draft-paperclip"].exists)
         let question = "What is the scope?"
         composer.tap()
         composer.typeText(question)
@@ -8129,6 +8152,7 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertTrue(summary.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Remove note"].exists)
         keepScreenshot(named: "Attachment bubble", from: app)
+        XCTAssertTrue(app.buttons["draft-paperclip"].exists)
         summary.tap()
         XCTAssertTrue(app.buttons["Remove passage"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertEqual(app.buttons.matching(identifier: "Remove passage").count, 2)
@@ -8170,6 +8194,7 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertTrue(app.staticTexts["attachment-full-text"].label.hasSuffix("Final line."))
         removeAttachment.tap()
         XCTAssertTrue(app.buttons["Close attachments"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["draft-paperclip"].exists)
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         XCTAssertEqual(composer.value as? String, question)
     }
