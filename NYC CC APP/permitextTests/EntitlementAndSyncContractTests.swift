@@ -13331,3 +13331,16 @@ final class ProjectWorkflowSyncTests: XCTestCase {
         XCTAssertEqual(try store.allFolders().first?.recordsChecklist, [])
     }
 }
+
+extension EntitlementAndSyncContractTests {
+    func testResearchPassageAttachment() throws {
+        let version = UserContentSyncCodeVersion.canonicalNYC2022
+        let passage = try XCTUnwrap(AssistantPassage(title: "2022 · BC 101", version: version,
+            sectionID: 42, text: "  A façade\nwith openings.  "))
+        XCTAssertEqual(passage.request.sectionID, "42")
+        XCTAssertEqual(passage.request.codeVersion, version)
+        XCTAssertEqual(passage.request.selectedText, "A façade\nwith openings.")
+        XCTAssertNil(AssistantPassage(title: "", version: version, sectionID: 42, text: " \n"))
+        XCTAssertNil(AssistantPassage(title: "", version: "", sectionID: 42, text: "text"))
+    }
+}

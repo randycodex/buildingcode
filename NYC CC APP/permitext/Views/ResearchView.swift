@@ -599,6 +599,9 @@ private struct ResearchSessionView: View {
     @State private var errorMessage: String?
     @State private var historyErrorMessage: String?
     @State private var questionErrorMessage: String?
+    @State private var passagePicker: AssistantPassageMode?
+    @State private var stagedPassage: AssistantPassage?
+    @State private var attachingPassage = false
     @State private var pendingVisualReview: PendingResearchVisualReview?
     @State private var showingRename = false
     @State private var draftTitle = ""
@@ -855,6 +858,8 @@ private struct ResearchSessionView: View {
                     finishSelectingHistory()
                     library.researchHistoryIsPresented = false
                 }
+                passagePicker = nil
+                stagedPassage = nil
                 if conversation?.id != id { conversation = nil }
                 conversationLoadID = nil
                 isLoadingConversation = false
@@ -1414,7 +1419,7 @@ private struct ResearchSessionView: View {
                     if conversation.messages.isEmpty,
                        pendingQuestionAttempt == nil,
                        failedQuestionAttempt == nil {
-                        Text("Ask a question or attach a passage from Reader.")
+                        Text("Ask a question")
                             .font(.body)
                             .foregroundStyle(.secondary)
                             .padding(.top, 36)
@@ -1468,7 +1473,45 @@ private struct ResearchSessionView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if let passage = stagedPassage {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label(passage.title, systemImage: "book").font(.caption.bold()).lineLimit(2)
+                        Text(passage.request.selectedText).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    Spacer()
+                    Button { stagedPassage = nil } label: {
+                        Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Remove passage")
+                    .disabled(attachingPassage)
+                }
+                .padding(.leading, 14)
+                .padding(.vertical, 6)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+            }
             HStack(alignment: .bottom, spacing: 4) {
+                Menu {
+                    ForEach(AssistantPassageMode.allCases) { mode in
+                        Button {
+                            isComposerFocused = false
+                            passagePicker = mode
+                        } label: { Label(mode.rawValue, systemImage: mode.icon) }
+                    }
+                } label: {
+                    Image(systemName: "plus").font(.title3)
+                        .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Attach passage")
+                .disabled(isSending || isGenerating || researchSendIsBlocked || stagedPassage != nil)
+                .sheet(item: $passagePicker) { mode in
+                    AssistantPassagePicker(library: library, mode: mode) { passage in
+                        guard isCurrentOwner, library.activeResearchConversationID == conversation?.id else { return }
+                        stagedPassage = passage
+                        passagePicker = nil
+                    }
+                }
                 TextField("Message", text: Binding(
                     get: { question },
                     set: { text in
@@ -1481,6 +1524,7 @@ private struct ResearchSessionView: View {
                     .lineLimit(1...6)
                     .padding(.vertical, 4)
                     .frame(maxWidth: .infinity, minHeight: CodeScreenMetrics.toolbarButtonSize, alignment: .leading)
+                    .disabled(attachingPassage)
                     .focused($isComposerFocused)
                     .accessibilityIdentifier("research-composer")
                 Button {
@@ -1501,7 +1545,7 @@ private struct ResearchSessionView: View {
                 .accessibilityLabel(isGenerating ? "Stop response" : "Send message")
                 .accessibilityIdentifier(isGenerating ? "research-cancel-request" : "research-send-message")
             }
-            .padding(.leading, CodeScreenMetrics.cardPadding)
+            .padding(.leading, 4)
             .padding(.trailing, 4)
             .padding(.vertical, 4)
             .frame(minHeight: CodeScreenMetrics.bottomControlHeight)
@@ -1514,7 +1558,7 @@ private struct ResearchSessionView: View {
     }
 
     private var researchSendIsBlocked: Bool {
-        retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
+        attachingPassage || retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
         isLoadingConversation || isUpdatingProjectContext ||
         library.researchTurnAllowance?.purchaseRequired == true ||
             conversation?.sourceStatus == "changed" ||
@@ -2458,6 +2502,20 @@ private struct ResearchSessionView: View {
         )
         if ResearchDisclosureGate.requiresAcknowledgement(completedVersion: completedDisclosureVersion) {
             pendingDisclosureAttempt = attempt
+            return
+        }
+        if let passage = stagedPassage {
+            attachingPassage = true
+            Task {
+                defer { attachingPassage = false }
+                guard isCurrent(identity), await persistResearchSelections([passage.request]),
+                      isCurrent(identity), stagedPassage == passage else { return }
+                stagedPassage = nil
+                attachingPassage = false
+                var updated = attempt
+                updated.contextRevision = conversation?.contextRevision
+                startQuestionRequest(updated)
+            }
             return
         }
         if question.trimmingCharacters(in: .whitespacesAndNewlines) == attempt.question {
@@ -3858,3 +3916,246 @@ private struct ResearchAnswerView: View {
         .environmentObject(CodeLibraryViewModel())
 }
 #endif
+
+private enum AssistantPassageMode: String, CaseIterable, Identifiable {
+    case reader = "Choose from Reader"
+    case saved = "Saved Passages"
+    case recent = "Recent Sections"
+
+    var id: Self { self }
+    var icon: String {
+        switch self {
+        case .reader: "book"
+        case .saved: "bookmark"
+        case .recent: "clock"
+        }
+    }
+}
+
+struct AssistantPassage: Equatable {
+    let title: String
+    var request: ResearchSelectionRequest
+
+    init?(title: String, version: String, sectionID: Int64, text: String) {
+        let excerpt = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !excerpt.isEmpty, !version.isEmpty else { return nil }
+        self.title = title
+        request = ResearchSelectionRequest(sectionID: String(sectionID), selectedText: excerpt,
+                                           codeVersion: UserContentSyncCodeVersion.server(version))
+    }
+}
+
+private struct AssistantSectionChoice: Hashable {
+    let version: String
+    let id: Int64
+    let label: String
+    var excerpt: String? = nil
+}
+
+private struct AssistantPassagePicker: View {
+    @ObservedObject var library: CodeLibraryViewModel
+    let mode: AssistantPassageMode
+    let attach: (AssistantPassage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private var choices: [AssistantSectionChoice] {
+        if mode == .recent {
+            return library.workspaceRecentlyViewedSections.compactMap { entry in
+                guard let version = entry.sourceVersion else { return nil }
+                return AssistantSectionChoice(version: version, id: entry.sectionID,
+                    label: "\(entry.sectionNumber) \(entry.title.displayTitle(for: entry.sectionNumber))")
+            }
+        }
+        let bookmarks = library.openProjectID.map { library.projectBookmarksByFolderID[$0] ?? [] } ?? library.bookmarks
+        return bookmarks.filter { $0.deletedAt == nil && $0.isBookmarked }.flatMap { item in
+            var excerpts: [String?] = item.selectedExcerpts.map { Optional($0) }
+            if item.includesWholeSection || excerpts.isEmpty { excerpts.insert(nil, at: 0) }
+            return excerpts.map { AssistantSectionChoice(version: item.codeVersion, id: item.id,
+                label: "\(item.sectionNumber) \(item.evidenceDisplayTitle)", excerpt: $0) }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if mode == .reader {
+                    ForEach(library.availableVersions) { version in
+                        NavigationLink(version.displayName) {
+                            AssistantEditionBrowser(library: library, version: version)
+                        }
+                    }
+                } else {
+                    let rows = choices
+                    if rows.isEmpty {
+                        ContentUnavailableView("No \(mode.rawValue)", systemImage: mode.icon)
+                    }
+                    ForEach(rows, id: \.self) { row in
+                        NavigationLink(value: row) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(row.label)
+                                Text(NativeReaderEditionLabel.label(for: row.version)).font(.caption).foregroundStyle(.secondary)
+                                if let excerpt = row.excerpt { Text(excerpt).font(.footnote).lineLimit(3) }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(mode.rawValue)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .navigationDestination(for: AssistantSectionChoice.self) { row in
+                AssistantExcerptPicker(library: library, row: row, attach: attach)
+            }
+        }
+    }
+}
+
+private struct AssistantEditionBrowser: View {
+    let library: CodeLibraryViewModel
+    let version: BundledCodeVersion
+    @State private var reader: CodeLibraryViewModel?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let reader {
+                List {
+                    if reader.codeSections.isEmpty {
+                        chapters(reader, category: nil)
+                    } else {
+                        ForEach(reader.codeSections) { category in
+                            if library.isBrowseSourceEnabled(version: version, categoryName: category.name) {
+                                NavigationLink(category.name) {
+                                    List { chapters(reader, category: category.id) }.navigationTitle(category.name)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if failed {
+                ContentUnavailableView("Edition unavailable", systemImage: "book.closed")
+            } else { ProgressView() }
+        }
+        .navigationTitle(version.displayName)
+        .task {
+            guard reader == nil else { return }
+            let model = library.makeSearchReaderLibrary(sourceVersion: version.codeVersion)
+            if await model.prepareCodeVersionForEvidence(version.codeVersion) { reader = model }
+            else { failed = true }
+        }
+    }
+
+    private func chapters(_ model: CodeLibraryViewModel, category: Int64?) -> some View {
+        ForEach(model.chapters(for: category)) { chapter in
+            NavigationLink("\(chapter.displayLabel) · \(chapter.title)") {
+                List(model.sections(for: chapter)) { section in
+                    let label = section.displayLabel
+                    NavigationLink(label, value: AssistantSectionChoice(version: version.codeVersion,
+                        id: section.id, label: label))
+                }
+                .navigationTitle(chapter.displayLabel)
+            }
+        }
+    }
+}
+
+private struct AssistantExcerptPicker: View {
+    let library: CodeLibraryViewModel
+    let row: AssistantSectionChoice
+    let attach: (AssistantPassage) -> Void
+    @State private var text: String?
+    @State private var selection = ""
+    @State private var problem: String?
+    @State private var reviewing = false
+    @State private var visual: PendingResearchVisualReview?
+    @State private var reviewTask: Task<Void, Never>?
+
+    private var title: String { "\(NativeReaderEditionLabel.label(for: row.version)) · \(row.label)" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline).lineLimit(3)
+            if let text {
+                Text("Select text to attach just part of this passage.").font(.footnote).foregroundStyle(.secondary)
+                AssistantSelectableText(text: text, selection: $selection)
+                if let problem { Text(problem).font(.footnote).foregroundStyle(.secondary) }
+                Button(selection.isEmpty ? (row.excerpt == nil ? "Attach section" : "Attach passage") : "Attach selection") {
+                    guard let passage = AssistantPassage(title: title, version: row.version, sectionID: row.id,
+                        text: selection.isEmpty ? text : selection) else { return }
+                    reviewing = true
+                    problem = nil
+                    reviewTask = Task {
+                        defer { reviewing = false }
+                        do {
+                            let review = try await library.reviewResearchSelection(passage.request)
+                            guard !Task.isCancelled else { return }
+                            if review.requiresVisualReview {
+                                visual = PendingResearchVisualReview(originalSelection: passage.request, review: review)
+                            } else {
+                                var result = passage
+                                result.request = review.selection
+                                attach(result)
+                            }
+                        } catch { if !Task.isCancelled { problem = error.localizedDescription } }
+                    }
+                }
+                .buttonStyle(.borderedProminent).controlSize(.large).disabled(reviewing)
+                if reviewing { ProgressView() }
+            } else if let problem {
+                ContentUnavailableView(problem, systemImage: "book.closed")
+            } else { ProgressView() }
+        }
+        .padding()
+        .navigationTitle("Attach passage")
+        .task {
+            if let excerpt = row.excerpt { text = excerpt; return }
+            let model = library.makeSearchReaderLibrary(sourceVersion: row.version)
+            guard await model.prepareCodeVersionForEvidence(row.version),
+                  let detail = await model.loadSectionDetailAsync(sectionID: row.id),
+                  !detail.officialText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                problem = "Section text unavailable"
+                return
+            }
+            text = detail.officialText
+        }
+        .onDisappear { reviewTask?.cancel() }
+        .sheet(item: $visual) { pending in
+            ResearchVisualReviewSheet(review: pending.review, onCancel: { visual = nil }) { ids in
+                guard var result = AssistantPassage(title: title, version: row.version, sectionID: row.id,
+                    text: pending.originalSelection.selectedText), !ids.isEmpty else { return }
+                result.request = pending.review.selection
+                result.request.visualSourceIDs = ids
+                result.request.visualReviewConfirmed = true
+                visual = nil
+                attach(result)
+            }
+        }
+    }
+}
+
+private struct AssistantSelectableText: UIViewRepresentable {
+    let text: String
+    @Binding var selection: String
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.font = .preferredFont(forTextStyle: .body)
+        view.adjustsFontForContentSizeCategory = true
+        view.backgroundColor = .clear
+        view.text = text
+        view.delegate = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator($selection) }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        let selection: Binding<String>
+        init(_ selection: Binding<String>) { self.selection = selection }
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            selection.wrappedValue = textView.selectedTextRange.flatMap { textView.text(in: $0) } ?? ""
+        }
+    }
+}

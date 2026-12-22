@@ -8023,3 +8023,43 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         return "Phase 3 entitled Research fixture did not become ready within 45 seconds."
     }
 }
+
+extension NativeReaderPhysicalStressUITests {
+    func testComposerPassageRoundTrip() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--phase3-seeded-selection-fixture", "--native-reader-bookmark-alignment-fixture"]
+        app.launch()
+        let composer = element(in: app, identifier: "research-composer")
+        XCTAssertTrue(composer.waitForExistence(timeout: 45))
+        let question = "What is the scope?"
+        composer.tap()
+        composer.typeText(question)
+        let plus = app.buttons["Attach passage"]
+        plus.tap()
+        XCTAssertTrue(app.buttons["Choose from Reader"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Recent Sections"].exists)
+        for label in ["Recent Sections", "Choose from Reader"] {
+            app.buttons[label].tap()
+            let cancel = app.buttons["Cancel"].firstMatch
+            XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+            cancel.tap()
+            XCTAssertEqual(composer.value as? String, question)
+            plus.tap()
+        }
+        app.buttons["Saved Passages"].tap()
+        let scope = app.buttons.matching(NSPredicate(format: "label CONTAINS '101.2'")).firstMatch
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        scope.tap()
+        let attach = app.buttons["Attach section"]
+        XCTAssertTrue(attach.waitForExistence(timeout: 10))
+        attach.tap()
+        let remove = app.buttons["Remove passage"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 8))
+        XCTAssertEqual(composer.value as? String, question)
+        keepScreenshot(named: "Assistant staged passage", from: app)
+        remove.tap()
+        XCTAssertFalse(remove.exists)
+        XCTAssertEqual(composer.value as? String, question)
+    }
+}
