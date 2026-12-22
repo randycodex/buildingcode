@@ -24,7 +24,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2847";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2849";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -45,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2847";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2849";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261222-reader-v2847";
+} from "./settings-copy.js?v=20261222-reader-v2849";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261222-reader-v2847";
+} from "./offline-storage.js?v=20261222-reader-v2849";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -4982,10 +4982,10 @@ function prepareReaderSourceTab(reader, fields, { allowNewColumn = true } = {}) 
   return reader;
 }
 
-async function openReferenceInReaderTab(reader, detail, sourceContext) {
+async function openReferenceInReaderTab(reader, detail, sourceContext, prepared = false) {
   const workspaceID = activeWorkspaceID, identity = captureAccountRequest();
   const fields = readerFieldsForSectionDetail(detail);
-  reader = prepareReaderSourceTab(reader, fields);
+  if (!prepared) reader = prepareReaderSourceTab(reader, fields);
   if (!reader) return;
   Object.assign(reader, fields);
   const tabID = reader.activeTabID, paneID = paneIDForReader(reader);
@@ -4993,7 +4993,7 @@ async function openReferenceInReaderTab(reader, detail, sourceContext) {
   const current = () => state.readers.includes(reader) && activeWorkspaceID === workspaceID &&
     isCurrentAccountRequest(identity) && reader.activeTabID === tabID && activeCodeSourcesController.isCurrent(sourceContext) &&
     JSON.stringify([reader.codePrefix, reader.codeVersion, reader.chapterID, reader.sectionID].map(value => String(value ?? ''))) === target;
-  if (readerAlreadyAtReferenceTarget(reader, detail)) {
+  if (!prepared && readerAlreadyAtReferenceTarget(reader, detail)) {
     updateBrowserSectionURL(reader.sectionID); scrollPaneIntoView(paneID, 'auto'); return;
   }
   if (reader.sectionID) updateBrowserSectionURL(reader.sectionID);
@@ -8409,7 +8409,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2847");
+  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2849");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -19130,6 +19130,10 @@ function stopReaderProgressiveHydration(content) {
   if (content) {
     cancelReaderSectionAlignment(content);
     const panel = content.closest?.(".reader-panel");
+    if (content._referenceHistory) {
+      panel?.querySelector(".reader-reference-return")?.remove();
+      delete content._referenceHistory;
+    }
     if (panel && panel._readerSectionVisibility === content._readerSectionVisibility) delete panel._readerSectionVisibility;
     delete content._readerSectionVisibility;
     delete content._readerProgressiveCleanup;
@@ -19163,6 +19167,7 @@ async function progressivelyRenderReaderChapter(
 ) {
   const requestController = new AbortController();
   let extent = null;
+  let pendingWindow;
   let hydrationInFlight = false;
   let hydrationCompleted = false;
   let scrollFrame = 0;
@@ -19187,6 +19192,7 @@ async function progressivelyRenderReaderChapter(
     resizeObserver?.disconnect();
     viewportObserver?.disconnect();
     if (content._readerChapterExtent === extent) delete content._readerChapterExtent;
+    if (content._loadReferenceSection === loadReferenceSection) delete content._loadReferenceSection;
     if (content._readerPrepareSourceNavigation === prepareSourceNavigation) delete content._readerPrepareSourceNavigation;
     status.remove();
     scrollFrame = 0;
@@ -19299,7 +19305,7 @@ async function progressivelyRenderReaderChapter(
     const threshold = Math.max(320, content.clientHeight * 0.6);
     const window = extent.nextWindow(readerProgressiveSectionBatchSize, threshold);
     restorePendingReaderScrollPosition(panel);
-    if (window) void hydrateWindow(window);
+    if (window) pendingWindow = hydrateWindow(window);
     else if (extent.loadedCount === sections.length) {
       content.dataset.chapterFullyLoaded = "true";
       cleanup();
@@ -19312,6 +19318,19 @@ async function progressivelyRenderReaderChapter(
     scrollFrame = requestAnimationFrame(() => maybeHydrate());
   }
 
+  // A distant link can point beyond every loaded window. Fill just its
+  // reserved slot without moving the source or racing a nearby batch.
+  const loadReferenceSection = async (fields, current) => {
+    const index = readerTargetSectionIndex(sections, fields);
+    if (index < 0) return;
+    while (hydrationInFlight && !stopped && current()) await pendingWindow;
+    if (stopped || !current()) return;
+    maybeHydrate(true);
+    if (!extent || !content.querySelector(`.reader-section-placeholder[data-reader-extent-index="${index}"]`)) return;
+    pendingWindow = hydrateWindow({start:index, end:index + 1});
+    await pendingWindow;
+  };
+  content._loadReferenceSection = loadReferenceSection;
   // A staged Reader is laid out only after publication. Reserve and measure
   // its chapter extent synchronously before positioning the incoming passage.
   const prepareSourceNavigation = () => maybeHydrate(true);
@@ -20489,6 +20508,184 @@ function markResearchSelectable(element, source = {}) {
   return element;
 }
 
+function bindReferenceActions(trigger, reader, target) {
+  if (!target) return;
+  trigger.addEventListener("contextmenu", event => {
+    if (!trigger.closest(".reader-content")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const menu = document.createElement("div");
+    menu.className = "column-group-menu reference-actions";
+    menu.popover = "auto";
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", "Reference actions");
+    const add = (label, action, disabled = false) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.textContent = label;
+      button.disabled = disabled;
+      button.onclick = () => {
+        menu.hidePopover();
+        if (!trigger.isConnected) return;
+        void openInlineCodeReference(reader, target.codePrefix, target.sectionNumber || target.chapterNumber,
+          trigger, {target, action});
+      };
+      menu.append(button);
+    };
+    add("Preview " + trigger.textContent.trim(), "preview");
+    if (isProAccount()) {
+      add("Open in another Reader", "column");
+      add("Open in new tab", "tab", !canAddReaderTab(reader));
+      if (researchWorkspaceProjectID() && target.kind !== "chapter") {
+        if (hasCapability("notebook")) add("Add to Note", "note");
+        if (hasCapability("research")) add("Ask Assistant", "ask");
+      }
+    }
+    menu.onkeydown = e => {
+      if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      const items = [...menu.querySelectorAll("button:enabled")];
+      items[(items.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+    };
+    menu.addEventListener("toggle", () => {
+      if (!menu.matches(":popover-open")) menu.remove();
+    });
+    document.body.append(menu);
+    menu.showPopover();
+    const rect = trigger.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(event.clientX || rect.left, innerWidth - menu.offsetWidth - 8)) + "px";
+    menu.style.top = Math.max(8, Math.min(event.clientY || rect.bottom, innerHeight - menu.offsetHeight - 8)) + "px";
+    menu.querySelector("button").focus({preventScroll:true});
+  });
+}
+
+function jumpToReaderReference(panel, content, target, trigger, reader, fields) {
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+  let history = content._referenceHistory;
+  if (!history) {
+    history = content._referenceHistory = [];
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "reader-reference-return";
+    back.textContent = "↩ Return";
+    back.setAttribute("aria-label", "Return to previous passage");
+    back.onclick = () => {
+      const previous = history.pop();
+      if (!history.length) {
+        back.remove();
+        delete content._referenceHistory;
+      }
+      cancelReaderSectionAlignment(content);
+      cancelReaderScrollRestore(content);
+      content.querySelectorAll(".is-navigation-target").forEach(node => node.classList.remove("is-navigation-target"));
+      if (previous.mark?.isConnected) previous.mark.classList.add("is-navigation-target");
+      updateReaderLocationTitle(panel, history.at(-1)?.fields || reader);
+      const top = previous.trigger.isConnected
+        ? content.scrollTop + previous.trigger.getBoundingClientRect().top - content.getBoundingClientRect().top - previous.offset
+        : previous.section?.isConnected
+          ? content.scrollTop + previous.section.getBoundingClientRect().top - content.getBoundingClientRect().top - previous.sectionOffset
+          : previous.top;
+      content.scrollTo({top, behavior});
+      previous.trigger.focus({preventScroll:true});
+    };
+    panel.append(back);
+  }
+  cancelReaderSectionAlignment(content);
+  cancelReaderScrollRestore(content);
+  content._readerSourcePosition?.abort();
+  const section = trigger.closest(".chapter-section");
+  history.push({trigger, fields, section,
+    sectionOffset:section?.getBoundingClientRect().top - content.getBoundingClientRect().top,
+    top:content.scrollTop, mark:content.querySelector(".is-navigation-target"),
+    offset:trigger.getBoundingClientRect().top - content.getBoundingClientRect().top});
+  updateReaderLocationTitle(panel, fields);
+  highlightReaderDestination(content, target);
+  scrollReaderContentToNode(content, readerSectionTitleNode(target), behavior);
+}
+
+async function handleReaderReference(reader, detail, context, trigger, action, current) {
+  const content = trigger.closest(".reader-content");
+  const panel = content.closest(".reader-panel");
+  const fields = readerFieldsForSectionDetail(detail);
+  const valid = () => current() && trigger.isConnected && activeCodeSourcesController.isCurrent(context);
+  const sameChapter = ["codePrefix", "codeVersion", "chapterID"].every(key => String(reader[key]) === String(fields[key]));
+  if (action === "follow" && sameChapter) {
+    await content._loadReferenceSection?.(fields, valid);
+    if (!valid()) return;
+    const target = readerReferenceNeedsPassage(detail)
+      ? readerCodeReferenceTarget(content, detail) : savedReaderTarget(content, fields);
+    if (target) {
+      jumpToReaderReference(panel, content, target, trigger, reader, fields);
+      return;
+    }
+  }
+  if (action === "tab" || action === "column") {
+    if (!isProAccount()) return;
+    const destination = newReaderState(fields);
+    if (action === "column") {
+      if (notifyReaderColumnLimit()) return;
+      initializeReaderTabs(destination);
+      state.readers.push(destination);
+      state.workflowMembership = linkPaneToView(state.workflowMembership, paneIDForReader(destination), currentColumnWorkflowView());
+      placePaneAfter(paneIDForReader(reader), paneIDForReader(destination));
+      reader = destination;
+    } else {
+      if (!canAddReaderTab(reader)) return;
+      rememberReaderTabPosition(reader);
+      retainReaderColumn(reader);
+      addReaderTab(reader, destination);
+    }
+    await openReferenceInReaderTab(reader, detail, context, true);
+    return;
+  }
+  const {section, chapter} = fields.sectionID ? await resolveSectionDetail({...detail}) :
+    {chapter:await fetchChapter(fields.chapterID, {includeBody:true})};
+  if (!valid()) return;
+  const text = section ? sectionPlainText(section) : (chapter?.sections || []).slice(0, 3)
+    .map(item => [item.title, sectionPlainText(item)].filter(Boolean).join("\n")).join("\n\n");
+  if (action === "note" || action === "ask") {
+    if (!section || !text) throw new Error("Open this section in Reader to select a passage.");
+    const range = document.createRange();
+    range.selectNodeContents(trigger);
+    const selection = {panel, range, workspaceID:activeWorkspaceID, identity:captureAccountRequest(),
+      renderToken:panel.dataset.readerRenderToken, workflowGeneration:state.workflowNavigationGeneration || 0,
+      passages:[{source:fields, researchSectionID:String(fields.sectionID), selectedText:text}]};
+    if (action === "note") await addReaderSelectionToNotebook(trigger, selection);
+    else openResearchDestinationMenu(trigger, selectedReaderResearchPassages(selection));
+    return;
+  }
+  const dialog = document.createElement("dialog");
+  dialog.className = "reader-reference-preview";
+  dialog.setAttribute("aria-label", "Reference preview");
+  const heading = document.createElement("h2");
+  heading.textContent = [fields.codePrefix, researchCodeEdition(fields), fields.sectionNumber && "§ " + fields.sectionNumber].filter(Boolean).join(" · ");
+  const title = document.createElement("strong");
+  title.textContent = section ? sectionTitleWithoutNumber(section) : chapter?.fullTitle || fields.title;
+  const body = document.createElement("div");
+  body.textContent = text || "Open in Reader to view this reference.";
+  const footer = document.createElement("footer");
+  const close = document.createElement("button");
+  close.textContent = "Close";
+  close.onclick = () => dialog.close();
+  const open = document.createElement("button");
+  open.textContent = "Open in Reader";
+  open.onclick = () => {
+    dialog.close();
+    if (valid()) void openReferenceInAdjacentReader(reader, detail);
+  };
+  footer.append(close, open);
+  dialog.append(heading, title, body, footer);
+  dialog.onclose = () => { dialog.remove(); trigger.focus({preventScroll:true}); };
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const {left, right, top, bottom} = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
+  };
+  panel.append(dialog);
+  dialog.showModal();
+}
+
 function linkInlineCodeReferences(root, panel, reader) {
   if (!root || root.dataset.inlineReferencesLinked === "true") return;
   root.dataset.inlineReferencesLinked = "true";
@@ -20497,6 +20694,7 @@ function linkInlineCodeReferences(root, panel, reader) {
     const target = officialZoningSectionReference(link.href);
     if (!target || link.dataset.codeJumpBound === "true") return;
     link.dataset.codeJumpBound = "true";
+    bindReferenceActions(link, reader, target);
     link.addEventListener("click", event => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -20508,6 +20706,7 @@ function linkInlineCodeReferences(root, panel, reader) {
   root.querySelectorAll("[data-code-jump-anchor]").forEach((reference) => {
     if (reference.dataset.codeJumpBound === "true") return;
     reference.dataset.codeJumpBound = "true";
+    bindReferenceActions(reference, reader, parseCodeJumpAnchor(reference.dataset.codeJumpAnchor));
     reference.addEventListener("click", (event) => {
       openStructuredCodeReference(reader, reference.dataset.codeJumpAnchor, reference, { restoreFocus: event.detail === 0 });
     });
@@ -20562,6 +20761,8 @@ function linkInlineCodeReferences(root, panel, reader) {
         const reference = document.createElement("button");
         reference.type = "button";
         reference.className = "inline-code-reference";
+        bindReferenceActions(reference, reader, {...target, codePrefix, sectionNumber,
+          referenceNumber: renumberedSection || target.referenceNumber});
         reference.textContent = text.slice(target.start, target.end);
         reference.setAttribute("aria-label", `Open ${codePrefix} Section ${sectionNumber}`);
         if (renumberedSection) reference.title = `Open 2022 ${codePrefix} §${sectionNumber} (cited here as §${target.sectionNumber}, Exception ${exceptionNumber})`;
@@ -20644,14 +20845,16 @@ function readerAlreadyAtReferenceTarget(reader, detail) {
 }
 
 const readerReferenceOpeningAttempts = new Map();
-async function openReferenceInAdjacentReader(sourceReader, detail) {
+async function openReferenceInAdjacentReader(sourceReader, detail, navigation = null) {
   const attempt = Symbol();
   readerReferenceOpeningAttempts.set(sourceReader.id, attempt);
   const identity = captureAccountRequest();
   const workspaceID = activeWorkspaceID;
+  const originalTab = sourceReader.activeTabID;
   const original = JSON.stringify([sourceReader.codePrefix, sourceReader.codeVersion, sourceReader.chapterID, sourceReader.sectionID].map(value => String(value ?? "")));
   const isCurrent = () => isCurrentAccountRequest(identity) && activeWorkspaceID === workspaceID &&
     readerReferenceOpeningAttempts.get(sourceReader.id) === attempt && state.readers.includes(sourceReader) &&
+    sourceReader.activeTabID === originalTab && navigation?.trigger.isConnected !== false &&
     JSON.stringify([sourceReader.codePrefix, sourceReader.codeVersion, sourceReader.chapterID, sourceReader.sectionID].map(value => String(value ?? ""))) === original;
   let context;
   try {
@@ -20676,6 +20879,14 @@ async function openReferenceInAdjacentReader(sourceReader, detail) {
     return;
   }
   if (!isCurrent() || !activeCodeSourcesController.isCurrent(context)) return;
+  if (navigation?.trigger.closest?.(".reader-content")) {
+    try {
+      await handleReaderReference(sourceReader, detail, context, navigation.trigger, navigation.action, isCurrent);
+    } catch (error) {
+      if (isCurrent()) await showWebNotice("Reference unavailable", error.message);
+    }
+    return;
+  }
   if (isProAccount() && Array.isArray(sourceReader.tabs)) {
     await openReferenceInReaderTab(sourceReader, detail, context);
     return;
@@ -20764,7 +20975,7 @@ async function openInlineCodeReference(reader, codePrefix, sectionNumber, trigge
     await openReferenceInAdjacentReader(reader, {
       referenceRequest: {codePrefix: normalizedPrefix, sectionNumber, ...options.target,
         targetKind: options.target?.targetKind || options.target?.kind || "section"}
-    });
+    }, {trigger, action:options.action || "follow"});
   } finally {
     if (trigger.isConnected) {
       trigger.disabled = false;
