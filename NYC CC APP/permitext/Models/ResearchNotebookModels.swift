@@ -19,6 +19,7 @@ struct ResearchRetainInterruptedRequest: Codable, Hashable, Sendable {
     let contextRevision: Int
     var startedAt: String? = nil
     var stoppedRevision: Int? = nil
+    var noteAttachments: [AssistantNoteAttachment]? = nil
 }
 
 struct ResearchRetainInterruptedResponse: Codable, Hashable, Sendable {
@@ -126,6 +127,7 @@ struct ResearchConversationMessageRequest: Codable, Hashable, Sendable {
     var researchEngine: String = "v2"
     var analysisMode: String = "conversation_only"
     var supportsExplicitStop: Bool = true
+    var noteAttachments: [AssistantNoteAttachment]? = nil
 }
 
 struct ResearchProjectSnapshotRequest: Codable, Hashable, Sendable {
@@ -458,6 +460,7 @@ struct ResearchMessage: Codable, Hashable, Identifiable, Sendable {
     var feedback: ResearchFeedback? = nil
     var failure: ResearchMessageFailure? = nil
     let createdAt: String
+    var noteAttachments: [AssistantNoteAttachment]? = nil
 }
 
 struct ResearchFeedback: Codable, Hashable, Sendable {
@@ -1311,4 +1314,17 @@ struct NotebookEvidenceNoteTarget: Codable, Hashable, Sendable {
     let scope: String
     let blockID: String
     let exact: String
+}
+
+struct AssistantNoteAttachment: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let text: String
+
+    static let maximumCharacters = 100_000
+    static let maximumNotes = 24
+
+    static func fits(_ notes: [Self]) -> Bool {
+        notes.count <= maximumNotes && notes.reduce(0) { $0 + $1.text.utf16.count } <= maximumCharacters
+    }
 }

@@ -3557,6 +3557,9 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
             document: NotebookDocument(document: [.paragraph("Another device saved this analysis.")]),
             plainText: "Another device saved this analysis."
         ) : nil
+        if ProcessInfo.processInfo.arguments.contains("--assistant-note-picker-fixture") {
+            notebookFixtureCard?.plainText = String(repeating: "Long note. ", count: 4500) + "Final line."
+        }
         if notebookReferenceFixture {
             var mixedReference = NotebookBlock.reference(kind: "notebookCard", id: "native-reference-target", label: "Linked sample note")
             mixedReference.content?.insert(.text("Text before the reference. "), at: 0)
@@ -5891,7 +5894,8 @@ protocol AccountBackendClient {
         question: String,
         requestID: String,
         expectedRevision: Int,
-        expectedEvidenceSetVersion: Int
+        expectedEvidenceSetVersion: Int,
+        noteAttachments: [AssistantNoteAttachment]?
     ) async throws -> ResearchConversation
     func researchProjectSnapshot(account: SignedInAccount, conversationID: String) async throws -> ResearchProjectSnapshot
     func updateResearchProjectSnapshot(account: SignedInAccount, conversationID: String, include: Bool, snapshotHash: String?) async throws -> ResearchConversation

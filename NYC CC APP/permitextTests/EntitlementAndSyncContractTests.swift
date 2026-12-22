@@ -13344,3 +13344,20 @@ extension EntitlementAndSyncContractTests {
         XCTAssertNil(AssistantPassage(title: "", version: "", sectionID: 42, text: "text"))
     }
 }
+
+extension EntitlementAndSyncContractTests {
+    func testIndependentAssistantNoteAttachments() throws {
+        let question = String(repeating: "Q", count: 2000)
+        let note = AssistantNoteAttachment(id: "one", title: "Title", text: String(repeating: "a", count: 49997) + "END")
+        let second = AssistantNoteAttachment(id: "two", title: "More", text: note.text)
+        XCTAssertTrue(AssistantNoteAttachment.fits([note, second]))
+        XCTAssertFalse(AssistantNoteAttachment.fits([note, second, note]))
+        let attempt = ResearchQuestionAttempt(id: "request", question: question, noteAttachments: [note, second])
+        let data = try JSONEncoder().encode(attempt)
+        let retry = try JSONDecoder().decode(ResearchQuestionAttempt.self, from: data).retryAttempt
+        XCTAssertEqual(retry.question, question)
+        XCTAssertEqual(retry.noteAttachments, [note, second])
+        let legacy = try JSONDecoder().decode(ResearchQuestionAttempt.self, from: Data(#"{"id":"old","question":"Old question"}"#.utf8))
+        XCTAssertNil(legacy.noteAttachments)
+    }
+}

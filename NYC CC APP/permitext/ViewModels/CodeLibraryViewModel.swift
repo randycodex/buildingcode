@@ -4416,7 +4416,8 @@ final class CodeLibraryViewModel: ObservableObject {
         question: String,
         requestID: String = UUID().uuidString,
         expectedRevision: Int,
-        expectedEvidenceSetVersion: Int
+        expectedEvidenceSetVersion: Int,
+        noteAttachments: [AssistantNoteAttachment]? = nil
     ) async throws -> ResearchConversation {
         guard let signedInAccount else { throw ProjectHubLoadError.signInRequired }
         let identity = privateRequestIdentity
@@ -4427,7 +4428,8 @@ final class CodeLibraryViewModel: ObservableObject {
                 question: question,
                 requestID: requestID,
                 expectedRevision: expectedRevision,
-                expectedEvidenceSetVersion: expectedEvidenceSetVersion
+                expectedEvidenceSetVersion: expectedEvidenceSetVersion,
+                noteAttachments: noteAttachments
             )
             guard identity == privateRequestIdentity, !Task.isCancelled else { throw CancellationError() }
             await refreshResearchTurnAllowance(showsErrors: false)

@@ -27,6 +27,7 @@ function assertSelectedFigure(parts){
  const bytes=Buffer.from(images[0].image_url.split(',')[1],'base64');
  assert.equal(createHash('sha256').update(bytes).digest('hex'),figureHash);
 }
+let observedNotes;
 globalThis.fetch=async(url,options)=>{
  if(String(url)==='https://api.openai.com/v1/responses/input_tokens'){
   figureCounts++;
@@ -49,6 +50,10 @@ globalThis.fetch=async(url,options)=>{
  if(body.text?.format?.name==='assistant_conversational_intent'){const c=JSON.parse(body.input);if(c.currentQuestion==='Reconsider earlier evidence')assert(c.priorEvidence.length>0);output=text(JSON.stringify({question:c.currentQuestion,subject:'Current question',reference:'latest exchange',clarification:'',evidenceIDs:c.currentQuestion==='Reconsider earlier evidence'?[c.priorEvidence.find(s=>s.sectionID).id]:[]}));}
  else if(body.tools?.some(t=>t.type==='web_search'))output=[{type:'web_search_call',action:{type:'search'}},{type:'message',role:'assistant',content:[{type:'output_text',text:'Public source finding.',annotations:[{type:'url_citation',url:'https://www.nyc.gov/example',title:'Official example'}]}]}];
  else if(Array.isArray(body.input)){
+  if(typeof body.input[0].content==='string'){
+   const packet=JSON.parse(body.input[0].content);
+   if(packet.attachedNotes) observedNotes=packet;
+  }
   if(Array.isArray(body.input[0].content)){
    figureCalls++;
    const content=body.input[0].content;
@@ -217,6 +222,27 @@ try{
  assert.deepEqual(figureRecord.evidence[0].visualSources.map(image=>image.contentHash),[figureHash]);
  await send('Describe the attached figure and cite its source.','experimental','reader-figure');
  assert.deepEqual([figureCounts,figureCalls],[1,2],'Replaying the turn does not count or analyze the figure twice');
+ const thread=(await post('/research/conversations/create',{analysisMode:'conversation_only'},201)).conversation;
+ const question='Q'.repeat(2000);
+ const noteAttachments=['alpha','beta'].map(id=>({id,title:id,text:'a'.repeat(49990)+' END '+id.padEnd(5,'!')}));
+ const input={conversationID:thread.id,question,noteAttachments,requestID:'long-notes-1',researchEngine:'v2',
+  analysisMode:'conversation_only',expectedRevision:thread.revision,expectedEvidenceSetVersion:thread.evidenceSetVersion||1};
+ const path='/research/conversations/message';
+ const countBefore=calls;
+ await post(path,{...input,question:question+'!'},400);
+ await post(path,{...input,noteAttachments:[...noteAttachments,{id:'third',title:'third',text:'x'}]},400);
+ await post(path,{...input,noteAttachments:[noteAttachments[0],noteAttachments[0]]},400);
+ assert.equal(calls,countBefore);
+ const result=await post(path,input);
+ assert.equal(observedNotes.question,question);
+ assert.deepEqual(observedNotes.attachedNotes,noteAttachments.map(({title,text})=>({title,text})));
+ assert.equal(result.conversation.messages.at(-2).question,question);
+ assert.deepEqual(result.conversation.messages.at(-2).noteAttachments,noteAttachments);
+ const countAfter=calls;
+ await post(path,input);
+ await post(path,{...input,noteAttachments:noteAttachments.slice(1)},409);
+ assert.equal(calls,countAfter);
+ console.log('PASS separate notes: exact 100,000 characters plus 2,000 question, invalid inputs, retries and changed-note conflict.');
  if(production){const usage=await postgres.sql`SELECT count(*)::int AS n FROM permitext_research_usage WHERE user_id=${userID} AND mode='openai'`;assert(Number(usage[0].n)>0,'Hosted Assistant uses durable application accounting');}
  console.log('PASS Assistant HTTP: selected official chapter image reaches the multimodal request, with token counting, citation and replay; default engine and text flows also pass. No paid calls.');
 }finally{globalThis.fetch=nativeFetch;server?.closeAllConnections();if(server)await new Promise(resolve=>server.close(resolve));await rm(directory,{recursive:true,force:true});await postgres?.close();}

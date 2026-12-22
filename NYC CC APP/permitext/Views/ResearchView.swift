@@ -39,6 +39,7 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
     var contextRevision: Int? = nil
     var startedAt: String? = nil
     var stoppedRevision: Int? = nil
+    var noteAttachments: [AssistantNoteAttachment]? = nil
 
     var recoveryMessage: String {
         failure?.message ?? "Assistant was interrupted before an answer was saved. Retry to recover the same request. Your question is still here."
@@ -60,7 +61,7 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
         let presentation = failure.status == "cancelled"
             ? ResearchRequestFailurePresentation.resolve(URLError(.cancelled))
             : ResearchRequestFailurePresentation.resolve(PermitextBackendHTTPError.serverStatus(502, failure.message, code: failure.code))
-        return ResearchQuestionAttempt(id: requestID, question: question, failure: presentation, startedAt: message.createdAt)
+        return ResearchQuestionAttempt(id: requestID, question: question, failure: presentation, startedAt: message.createdAt, noteAttachments: message.noteAttachments)
     }
 
     static func recover(messages: [ResearchMessage], cached: ResearchQuestionAttempt?) -> ResearchQuestionAttempt? {
@@ -82,7 +83,7 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
     }
 
     var retryAttempt: ResearchQuestionAttempt {
-        ResearchQuestionAttempt(id: id, question: question, contextRevision: contextRevision, startedAt: startedAt)
+        ResearchQuestionAttempt(id: id, question: question, contextRevision: contextRevision, startedAt: startedAt, noteAttachments: noteAttachments)
     }
 }
 
@@ -1468,7 +1469,7 @@ private struct ResearchSessionView: View {
     }
 
     private var composedQuestion: String {
-        AssistantNoteAttachment.message(question: question, notes: stagedNotes)
+        question.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var researchComposer: some View {
@@ -1503,7 +1504,7 @@ private struct ResearchSessionView: View {
                 .frame(height: stagedNotes.count == 1 ? 62 : 126)
             }
             if composedQuestion.utf16.count > 2000 {
-                Text("Shorten your question or note text to 2,000 characters.").font(.caption)
+                Text("Shorten your question to 2,000 characters.").font(.caption)
             }
             if let passage = stagedPassage {
                 HStack {
@@ -1544,7 +1545,7 @@ private struct ResearchSessionView: View {
                     if mode == .notes {
                         AssistantNotesPicker(library: library,
                             projectID: scopedProjectID ?? conversation?.primaryProjectID ?? library.activeBackendProjectID,
-                            question: question, staged: stagedNotes) { note in
+                            staged: stagedNotes) { note in
                             guard isCurrentOwner, library.activeResearchConversationID == conversation?.id else { return }
                             stagedNotes.append(note)
                             passagePicker = nil
@@ -1872,7 +1873,16 @@ private struct ResearchSessionView: View {
                 }
             }
         } else if message.role == "user", let question = message.question {
-            Text(question)
+            VStack(alignment: .trailing, spacing: 6) {
+                Text(question)
+                ForEach(message.noteAttachments ?? []) { note in
+                    DisclosureGroup {
+                        Text(note.text).font(.subheadline).textSelection(.enabled)
+                    } label: {
+                        Label(note.title, systemImage: "note.text").font(.subheadline)
+                    }
+                }
+            }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .foregroundStyle(.primary)
@@ -1916,6 +1926,9 @@ private struct ResearchSessionView: View {
 
     private func pendingQuestionView(_ attempt: ResearchQuestionAttempt) -> some View {
         VStack(alignment: .trailing, spacing: 8) {
+            ForEach(attempt.noteAttachments ?? []) { note in
+                Label(note.title, systemImage: "note.text").font(.caption)
+            }
             Text(attempt.question)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -1931,6 +1944,9 @@ private struct ResearchSessionView: View {
 
     private func failedQuestionView(_ attempt: ResearchQuestionAttempt) -> some View {
         VStack(alignment: .trailing, spacing: 8) {
+            ForEach(attempt.noteAttachments ?? []) { note in
+                Label(note.title, systemImage: "note.text").font(.caption)
+            }
             Text(attempt.question)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -2501,7 +2517,7 @@ private struct ResearchSessionView: View {
         guard isCurrentOwner, activeResearchRequestTask == nil, !researchSendIsBlocked else { return }
         let normalized = composedQuestion
         guard question.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3, normalized.utf16.count <= 2000 else { return }
-        let attempt = ResearchQuestionAttempt(id: UUID().uuidString, question: normalized, contextRevision: conversation?.contextRevision ?? 0, startedAt: ISO8601DateFormatter().string(from: Date()))
+        let attempt = ResearchQuestionAttempt(id: UUID().uuidString, question: normalized, contextRevision: conversation?.contextRevision ?? 0, startedAt: ISO8601DateFormatter().string(from: Date()), noteAttachments: stagedNotes.isEmpty ? nil : stagedNotes)
         startQuestionRequest(attempt)
     }
 
@@ -2563,7 +2579,7 @@ private struct ResearchSessionView: View {
             }
             return
         }
-        if composedQuestion == attempt.question {
+        if composedQuestion == attempt.question, stagedNotes == (attempt.noteAttachments ?? []) {
             stagedNotes = []
             question = ""
         }
@@ -2618,7 +2634,8 @@ private struct ResearchSessionView: View {
                 question: attempt.question,
                 requestID: attempt.id,
                 expectedRevision: conversation?.revision ?? 0,
-                expectedEvidenceSetVersion: conversation?.evidenceSetVersion ?? 1
+                expectedEvidenceSetVersion: conversation?.evidenceSetVersion ?? 1,
+                noteAttachments: attempt.noteAttachments
             )
             try Task.checkCancellation()
             guard isCurrent(identity) else { return }
@@ -4179,21 +4196,9 @@ private struct AssistantSelectableText: UIViewRepresentable {
     }
 }
 
-struct AssistantNoteAttachment: Identifiable, Equatable {
-    let id: String
-    let title: String
-    let text: String
-
-    static func message(question: String, notes: [Self]) -> String {
-        ([question.trimmingCharacters(in: .whitespacesAndNewlines)] +
-            notes.map { "Note — \($0.title)\n\($0.text)" }).joined(separator: "\n\n")
-    }
-}
-
 private struct AssistantNotesPicker: View {
     @ObservedObject var library: CodeLibraryViewModel
     let projectID: String?
-    let question: String
     let staged: [AssistantNoteAttachment]
     let attach: (AssistantNoteAttachment) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -4219,14 +4224,13 @@ private struct AssistantNotesPicker: View {
     }
 
     private func notes(in id: String) -> some View {
-        AssistantNoteList(library: library, projectID: id, question: question, staged: staged, attach: attach)
+        AssistantNoteList(library: library, projectID: id, staged: staged, attach: attach)
     }
 }
 
 private struct AssistantNoteList: View {
     let library: CodeLibraryViewModel
     let projectID: String
-    let question: String
     let staged: [AssistantNoteAttachment]
     let attach: (AssistantNoteAttachment) -> Void
     @State private var cards: [ProjectNotebookCardSummary]?
@@ -4239,7 +4243,7 @@ private struct AssistantNoteList: View {
                 List(cards) { card in
                     NavigationLink {
                         AssistantNotePreview(library: library, projectID: projectID, cardID: card.id,
-                            question: question, staged: staged, attach: attach)
+                            staged: staged, attach: attach)
                     } label: {
                         Text(card.title.isEmpty ? "Untitled note" : card.title).lineLimit(2)
                     }
@@ -4268,7 +4272,6 @@ private struct AssistantNotePreview: View {
     let library: CodeLibraryViewModel
     let projectID: String
     let cardID: String
-    let question: String
     let staged: [AssistantNoteAttachment]
     let attach: (AssistantNoteAttachment) -> Void
     @State private var card: NotebookCard?
@@ -4281,19 +4284,18 @@ private struct AssistantNotePreview: View {
                 let note = AssistantNoteAttachment(id: card.id,
                     title: card.title.isEmpty ? "Untitled note" : card.title,
                     text: (selection.isEmpty ? card.plainText : selection).trimmingCharacters(in: .whitespacesAndNewlines))
-                let count = AssistantNoteAttachment.message(question: question, notes: staged + [note]).utf16.count
+                let fits = AssistantNoteAttachment.fits(staged + [note])
                 Text(note.title).font(.headline).lineLimit(2)
                 Text("Select an excerpt or attach the full text. The title and attached text will be sent to OpenAI with your question.")
                     .font(.footnote).foregroundStyle(.secondary)
                 AssistantSelectableText(text: card.plainText, selection: $selection)
-                if count > 2000 {
-                    Text("Select a shorter excerpt.").font(.subheadline.bold())
+                if !fits {
+                    Text("Attach up to 24 notes totaling 100,000 characters. Remove a note or select an excerpt.").font(.subheadline.bold())
                 }
-                Text("\(count) of 2,000 characters including your question").font(.footnote)
                 Button(selection.isEmpty ? "Attach note" : "Attach selection") { attach(note) }
                     .buttonStyle(AssistantAttachButtonStyle())
-                    .disabled(note.text.isEmpty || count > 2000)
-                    .opacity(note.text.isEmpty || count > 2000 ? 0.55 : 1)
+                    .disabled(note.text.isEmpty || !fits)
+                    .opacity(note.text.isEmpty || !fits ? 0.55 : 1)
             } else if failed {
                 ContentUnavailableView("Note text unavailable", systemImage: "note.text")
             } else { ProgressView() }
