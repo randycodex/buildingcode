@@ -2107,6 +2107,8 @@ struct ProjectFactsView: View {
     private var folder: CodeFolder? { library.folder(id: folderID) }
     private var editAnimation: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.2) }
 
+    private var modeAnimation: Animation? { reduceMotion ? nil : .smooth(duration: 0.34) }
+
     var initialFactID: String? = nil
 
     private var recordedFacts: [ProjectStructuredFact] {
@@ -2128,9 +2130,13 @@ struct ProjectFactsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if isEditing {
                         LazyVStack(alignment: .leading, spacing: 0) { factsEditor }
+                            .transition(.opacity.combined(with: .offset(y: 8)))
                     } else {
-                        propertyControls
-                        savedFacts
+                        VStack(alignment: .leading, spacing: 12) {
+                            propertyControls
+                            savedFacts
+                        }
+                        .transition(.opacity.combined(with: .offset(y: -8)))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -2161,8 +2167,8 @@ struct ProjectFactsView: View {
                                 isDisabled: folder == nil, action: beginEditing)
             }
         }
-        .onChange(of: library.privateSessionID) { _, _ in cancel() }
-        .onChange(of: folder?.clientID) { _, _ in cancel() }
+        .onChange(of: library.privateSessionID) { _, _ in resetEditor() }
+        .onChange(of: folder?.clientID) { _, _ in resetEditor() }
     }
 
     @ViewBuilder
@@ -2298,7 +2304,7 @@ struct ProjectFactsView: View {
             ProjectFactDraft(id: "project-fact:\(field.key)", key: field.key, label: field.label,
                              value: field.key == "address" ? folder.address : "")
         }
-        isEditing = true
+        withAnimation(modeAnimation) { isEditing = true }
     }
 
     private func save() {
@@ -2342,6 +2348,16 @@ struct ProjectFactsView: View {
     }
 
     private func cancel() {
+        guard !reduceMotion else { return resetEditor() }
+        // Keep text field bindings valid until the outgoing editor is gone.
+        withAnimation(modeAnimation, completionCriteria: .removed) {
+            isEditing = false
+        } completion: {
+            if !isEditing { resetEditor() }
+        }
+    }
+
+    private func resetEditor() {
         isEditing = false
         editingFolder = nil
         editingSessionID = nil
