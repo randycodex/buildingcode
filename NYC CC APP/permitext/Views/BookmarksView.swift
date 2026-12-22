@@ -531,9 +531,6 @@ struct BookmarksView: View {
 
     @ViewBuilder
     private var workspaceNotices: some View {
-        if library.proActivationNotice && library.currentPlan == .pro {
-            dismissibleNotice("Pro is active") { library.proActivationNotice = false }
-        }
         if showPlanRecovery && library.currentPlan == .free {
             VStack(spacing: 8) {
                 dismissibleNotice("Your plan is now Free.") {

@@ -1841,7 +1841,7 @@ struct ChapterHTMLWebView: UIViewRepresentable {
             let sectionHeadingSize = max(bodyFontSize * 1.18, bodyFontSize + 2)
             let subsectionHeadingSize = max(bodyFontSize * 1.08, bodyFontSize + 1)
             let tableFontSize = max(bodyFontSize * 0.82, 14)
-            let lineHeight = max(1.35, min(1.64, 1.28 + theme.lineSpacing / 28))
+            let lineHeight = 1.35 + theme.lineSpacing / bodyFontSize
             let paragraphSpacing = max(theme.paragraphSpacing / 20, 0.42)
             let fontFamily = #"-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif"#
 

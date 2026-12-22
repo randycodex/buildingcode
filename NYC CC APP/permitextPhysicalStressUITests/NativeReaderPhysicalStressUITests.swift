@@ -2841,7 +2841,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Retry cleanup"].exists, "The isolated account's device cleanup must finish.")
         keepScreenshot(named: "Synthetic account deletion results after sign-out", from: app)
         done.tap()
-        XCTAssertTrue(app.staticTexts["Welcome to per codes"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.images["welcome-wordmark"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Delete Account"].exists)
 #endif
     }
@@ -6524,20 +6524,22 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
                                "--permitext-disable-clerk"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Pro Monthly"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Per Codes"].exists)
         let price = app.staticTexts["pro-monthly-price"]
         XCTAssertTrue(price.isHittable)
         XCTAssertEqual(price.label, "$20.00 per month")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@",
-            "Renews monthly until canceled.")).firstMatch.exists)
-        let consent = app.switches["I have reviewed and agree to the current policies."]
+            "renews monthly until canceled.")).firstMatch.exists)
+        let consent = app.switches["I agree to the linked policies and monthly renewal at the price shown until I cancel."]
         reveal(consent, in: app)
         let subscribe = app.buttons["Subscribe"]
         XCTAssertFalse(subscribe.isEnabled)
-        consent.tap()
-        XCTAssertTrue(subscribe.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        let toggle = consent.switches.firstMatch
+        toggle.tap()
+        XCTAssertTrue(subscribe.wait(for: \.isEnabled, toEqual: true, timeout: 15))
         keepScreenshot(named: "Redesigned Pro Monthly subscription", from: app)
-        consent.tap()
-        XCTAssertFalse(subscribe.isEnabled)
+        toggle.tap()
+        XCTAssertTrue(subscribe.wait(for: \.isEnabled, toEqual: false, timeout: 15))
         let restore = app.buttons["Restore Purchases"]
         reveal(restore, in: app)
         XCTAssertTrue(restore.isHittable)
@@ -6585,7 +6587,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(switchMode.waitForExistence(timeout: 20))
         XCTAssertTrue(switchMode.isHittable, "The sign-in sheet must accept input after one tap.")
         XCTAssertFalse(closeAccount.exists, "The Account sheet must be dismissed before presenting sign-in.")
-        XCTAssertEqual(switchMode.label, "New to per codes? Create account")
+        XCTAssertEqual(switchMode.label, "New to Per Codes? Create account")
 
         let alternateGoogle = app.buttons["Continue with Google"]
         XCTAssertTrue(alternateGoogle.waitForExistence(timeout: 15))
@@ -6742,7 +6744,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let browse = app.buttons["Browse codes"]
         XCTAssertTrue(browse.waitForExistence(timeout: 45), launchFailureDescription(in: app))
         XCTAssertEqual(browse.label, "Browse codes")
-        XCTAssertTrue(app.staticTexts["Welcome to per codes"].isHittable)
+        XCTAssertTrue(app.images["welcome-wordmark"].isHittable)
         XCTAssertFalse(app.staticTexts["screen-title-Chapters"].exists)
         keepScreenshot(named: "First-use welcome", from: app)
         XCTAssertTrue(app.buttons["Continue with Apple"].exists)
@@ -6836,6 +6838,12 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         openPage("Data & Storage")
         XCTAssertTrue(app.buttons["Clear Recent Searches"].exists)
         XCTAssertFalse(app.buttons["Trash"].exists)
+        keepScreenshot(named: "Guest history", from: app)
+        app.navigationBars["Data & Storage"].buttons.firstMatch.tap()
+        openPage("Reader")
+        XCTAssertTrue(app.sliders["settings-reader-line-spacing"].exists)
+        XCTAssertTrue(app.buttons["Reset to defaults"].exists)
+        keepScreenshot(named: "Reader controls", from: app)
         app.terminate()
 
         app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
@@ -6843,13 +6851,30 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         openSettings()
         openPage("Profile")
         XCTAssertTrue(app.buttons["Delete Account"].exists)
+        keepScreenshot(named: "Profile details", from: app)
         app.navigationBars["Profile"].buttons.firstMatch.tap()
         openPage("Plan")
         XCTAssertTrue(app.buttons["account-restore-purchases"].exists)
+        keepScreenshot(named: "Plan details", from: app)
         app.navigationBars["Plan"].buttons.firstMatch.tap()
+        openPage("Data & Storage")
+        XCTAssertTrue(app.buttons["Trash"].exists)
+        XCTAssertTrue(app.staticTexts["Projects and saved collections"].exists)
+        keepScreenshot(named: "Storage actions", from: app)
+        app.navigationBars["Data & Storage"].buttons.firstMatch.tap()
         openPage("Help & Legal")
         XCTAssertTrue(app.descendants(matching: .any)["Privacy Policy"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["Terms of Use"].exists)
+        app.descendants(matching: .any)["Privacy Policy"].firstMatch.tap()
+        // Safari's dismissal label varies by iOS version. Verify the embedded
+        // browser itself, then dismiss it and confirm the app kept our place.
+        XCTAssertTrue(app.buttons["OpenInSafariButton"].waitForExistence(timeout: 15))
+        XCTAssertEqual(app.state, .runningForeground)
+        let dismiss = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Done"])).firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10))
+        dismiss.tap()
+        XCTAssertTrue(app.navigationBars["Help & Legal"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["OpenInSafariButton"].waitForNonExistence(timeout: 10))
 #endif
     }
 

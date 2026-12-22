@@ -247,7 +247,6 @@ final class CodeLibraryViewModel: ObservableObject {
     }
     private var pendingProjectIntent: ProjectIntent?
     @Published var presentNewProject = false
-    @Published var proActivationNotice = false
     @Published var completingAccountDeletion = false
     @Published var showsPostDeletionWelcome = false
     @Published var sessionExpired = false
@@ -314,7 +313,6 @@ final class CodeLibraryViewModel: ObservableObject {
             guard oldValue?.appUserID != signedInAccount?.appUserID else { return }
             pendingProjectIntent = nil
             presentNewProject = false
-            proActivationNotice = false
             showsPostDeletionWelcome = false
             sessionExpired = false
             settingsAccountProfile = nil
@@ -3430,6 +3428,11 @@ final class CodeLibraryViewModel: ObservableObject {
         queueContinuityContextForSync()
     }
 
+    var hasRecentHistory: Bool {
+        !recentSearches.isEmpty || !recentlyViewedSections.isEmpty ||
+            projectSearchActivity.values.contains { !$0.recentSearches.isEmpty || !$0.recentlyViewed.isEmpty }
+    }
+
     func clearRecentSearches() {
         for projectID in Array(projectSearchActivity.keys) {
             projectSearchActivity[projectID]?.recentSearches = []
@@ -5394,7 +5397,6 @@ final class CodeLibraryViewModel: ObservableObject {
                         let purchasedSession = privateSessionID
                         await storeKitSubscriptionService.finishActiveProTransactions()
                         guard purchasedSession == privateSessionID, currentPlan == .pro else { return }
-                        proActivationNotice = true
                         isProSubscriptionStorePresented = false
                         if isStoreKitTestProActive {
                             statusMessage = "Pro (Test) is active on this device."
@@ -6300,7 +6302,7 @@ final class CodeLibraryViewModel: ObservableObject {
         }
     }
 
-    func pullRemoteUserContentIfPossible(skipIfUnchanged: Bool = false) async {
+    func pullRemoteUserContentIfPossible(skipIfUnchanged: Bool = false, fullSnapshot: Bool = false) async {
         guard !isAccountBusy else { return }
         let identity = privateRequestIdentity
         isAccountBusy = true
@@ -6318,7 +6320,8 @@ final class CodeLibraryViewModel: ObservableObject {
             let report = try await syncEngine.pullRemoteChanges(
                 account: signedInAccount,
                 applySafeChanges: true,
-                skipIfUnchanged: skipIfUnchanged
+                skipIfUnchanged: skipIfUnchanged,
+                fullSnapshot: fullSnapshot && userContentSyncConflicts.isEmpty && (try? syncEngine.unresolvedCount()) == 0
             )
             guard identity == privateRequestIdentity else { return }
             if report.includesAuthoritativeAccountState {
@@ -6333,7 +6336,7 @@ final class CodeLibraryViewModel: ObservableObject {
             let receivedEvidence = report.mergePlan.decisions.contains {
                 $0.entityKind == .projectSection && ($0.action == .applyServer || $0.action == .noChange)
             }
-            if report.appliedCount > 0 || receivedEvidence {
+            if report.appliedCount > 0 || receivedEvidence || fullSnapshot {
                 let revision = bookmarkRevision
                 refreshBookmarks(deferRowHydration: true)
                 if receivedEvidence {

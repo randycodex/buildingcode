@@ -64,11 +64,11 @@ enum ReaderAccentPalette: String, Codable, Sendable {
 struct ReaderTheme: Codable, Equatable, Hashable, Sendable {
     static let minimumFontSize: Double = 10
     static let maximumFontSize: Double = 24
-    static let minimumLineSpacing: Double = -6
+    static let minimumLineSpacing: Double = 0
     static let maximumLineSpacing: Double = 6
 
     var fontChoice: ReaderFontChoice = .sfPro
-    var fontSize: Double = 17
+    var fontSize: Double = 13
     var lineSpacing: Double = 0
     var paragraphSpacing: Double = 9
     var accentPalette: ReaderAccentPalette = .codeBased

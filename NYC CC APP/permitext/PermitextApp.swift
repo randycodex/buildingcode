@@ -43,7 +43,6 @@ private struct PermitextAuthenticationView: View {
     private var welcome: Bool { onBrowse != nil }
     private var title: String {
         switch step {
-        case .methods where welcome: "Welcome to per codes"
         case .methods: registering ? "Create account" : "Sign in"
         case .email: registering ? "Create your account" : "Sign in with email"
         case .password: resetting ? "Choose a new password" : (signUp == nil ? "Enter your password" : "Create a password")
@@ -71,7 +70,26 @@ private struct PermitextAuthenticationView: View {
                     }
                     if step == .methods {
                         Spacer(minLength: 12)
-                        Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        if welcome {
+                            ZStack {
+                                ForEach(0..<8, id: \.self) { index in
+                                    Image("LaunchGlyph\(index)")
+                                        .resizable()
+                                        .scaledToFit()
+                                }
+                            }
+                            .aspectRatio(3, contentMode: .fit)
+                            .frame(maxWidth: 300)
+                            .offset(y: -6)
+                            .foregroundStyle(.primary)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Per Codes")
+                            .accessibilityAddTraits([.isImage, .isHeader])
+                            .accessibilityIdentifier("welcome-wordmark")
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        }
                         if welcome && library.sessionExpired {
                             Text("Your session expired. Sign in again to reconnect your saved work.")
                                 .foregroundStyle(.secondary)
@@ -107,7 +125,7 @@ private struct PermitextAuthenticationView: View {
                                 step == .email ? email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty : secret.isEmpty)
                     }
                     if step == .email || (!welcome && step == .methods) {
-                        Button(registering ? "Already have an account? Sign in" : "New to per codes? Create account") {
+                        Button(registering ? "Already have an account? Sign in" : "New to Per Codes? Create account") {
                             switched.toggle()
                             message = nil
                             recovery = false
@@ -2140,6 +2158,7 @@ private struct OnboardingPolicyLinks: View {
             .foregroundStyle(.secondary)
             .tint(.primary)
             .multilineTextAlignment(.center)
+            .modifier(AccountLinksInApp())
     }
 }
 

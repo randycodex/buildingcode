@@ -52,11 +52,11 @@
       "localizations" : [
         {
           "description" : "Unlock unlimited saved work, tags, PDF export, continuity, and cross-device sync.",
-          "displayName" : "per codes Pro",
+          "displayName" : "Per Codes Pro",
           "locale" : "en_US"
         }
       ],
-      "name" : "per codes Pro",
+      "name" : "Per Codes Pro",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -73,13 +73,13 @@
           "localizations" : [
             {
               "description" : "Unlimited saved sections, notes, projects, tags, PDF export, continuity, and cross-device sync.",
-              "displayName" : "per codes Pro Monthly",
+              "displayName" : "Per Codes Pro Monthly",
               "locale" : "en_US"
             }
           ],
           "productID" : "com.randycodex.permitext.pro.monthly",
           "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "per codes Pro Monthly",
+          "referenceName" : "Per Codes Pro Monthly",
           "subscriptionGroupID" : "3A08492E-C0C4-455D-9506-CAC386B21721",
           "type" : "RecurringSubscription"
         }

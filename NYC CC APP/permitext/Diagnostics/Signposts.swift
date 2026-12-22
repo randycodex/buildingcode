@@ -1088,6 +1088,7 @@ struct UserContentSyncEngine {
         localCandidates: [String: UserContentMergeCandidate] = [:],
         applySafeChanges: Bool = false,
         skipIfUnchanged: Bool = false,
+        fullSnapshot: Bool = false,
         excludedMutationKinds: [String] = UserContentSyncClientPolicy.excludedMutationKinds
     ) async throws -> UserContentSyncPullReport {
         guard let account else {
@@ -1106,7 +1107,7 @@ struct UserContentSyncEngine {
         }
 
         let checkpoint = checkpoint(for: account)
-        if skipIfUnchanged {
+        if skipIfUnchanged && !fullSnapshot {
             let mayHaveChanges = await remoteSyncMayHaveChanges(account: account)
             if !mayHaveChanges {
                 return UserContentSyncPullReport(
@@ -1127,12 +1128,12 @@ struct UserContentSyncEngine {
         do {
             var incoming = try await backend.pull(
                 account: account,
-                since: checkpoint.latestEventID == nil ? since ?? checkpoint.lastSuccessfulPullAt : nil,
-                sinceEventID: checkpoint.latestEventID,
+                since: !fullSnapshot && checkpoint.latestEventID == nil ? since ?? checkpoint.lastSuccessfulPullAt : nil,
+                sinceEventID: fullSnapshot ? nil : checkpoint.latestEventID,
                 contentMapVersion: checkpoint.contentMapVersion,
                 excludedMutationKinds: excludedMutationKinds
             )
-            if let requestedEventID = checkpoint.latestEventID,
+            if !fullSnapshot, let requestedEventID = checkpoint.latestEventID,
                let returnedEventID = incoming.latestEventID ?? incoming.syncRevision,
                returnedEventID < requestedEventID {
                 // A restored server can have an older event sequence. Its empty

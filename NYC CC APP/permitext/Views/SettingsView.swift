@@ -3,6 +3,72 @@ import ClerkKit
 import StoreKit
 import SwiftUI
 import UIKit
+import SafariServices
+import MessageUI
+
+private struct AccountLink: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+private struct AccountBrowser: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+
+private struct FeedbackComposer: UIViewControllerRepresentable {
+    let url: URL
+    final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
+        func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
+            controller.dismiss(animated: true)
+        }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIViewController(context: Context) -> MFMailComposeViewController {
+        let mail = MFMailComposeViewController()
+        mail.mailComposeDelegate = context.coordinator
+        let fields = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        mail.setToRecipients(["support@per.codes"])
+        mail.setSubject(fields?.first { $0.name == "subject" }?.value ?? "Per Codes feedback")
+        mail.setMessageBody(fields?.first { $0.name == "body" }?.value ?? "", isHTML: false)
+        return mail
+    }
+    func updateUIViewController(_ controller: MFMailComposeViewController, context: Context) {}
+}
+
+struct AccountLinksInApp: ViewModifier {
+    @State private var destination: AccountLink?
+    func body(content: Content) -> some View {
+        content.environment(\.openURL, OpenURLAction { url in
+            guard (url.scheme == "https" && url.host == "per.codes") ||
+                    (url.scheme == "mailto" && url.path == "support@per.codes") else { return .systemAction }
+            destination = AccountLink(url: url)
+            return .handled
+        })
+        .sheet(item: $destination) { link in
+            if link.url.scheme == "https" {
+                AccountBrowser(url: link.url).ignoresSafeArea()
+            } else if MFMailComposeViewController.canSendMail() {
+                FeedbackComposer(url: link.url).ignoresSafeArea()
+            } else {
+                NavigationStack {
+                    VStack(spacing: 16) {
+                        Text("Mail isn’t configured on this device. Send feedback to")
+                        Text("support@per.codes").font(.headline).textSelection(.enabled)
+                        Button("Copy email address") { UIPasteboard.general.string = "support@per.codes" }
+                    }
+                    .multilineTextAlignment(.center).padding()
+                    .navigationTitle("Send feedback").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("Done") { destination = nil } }
+                }
+            }
+        }
+    }
+}
+
 
 enum SettingsSection: Hashable {
     case plan
@@ -397,7 +463,7 @@ struct SettingsView: View {
     private var appVersionLabel: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
-        return "per codes \(version) (Build \(build))"
+        return "Per Codes \(version) (Build \(build))"
     }
 
     private var feedbackURL: URL {
@@ -520,6 +586,14 @@ struct SettingsView: View {
                     CodeHairline()
                     fontSizeSlider
                     lineSpacingSlider
+                    Button("Reset to defaults") {
+                        var theme = library.readerTheme
+                        theme.fontSize = ReaderTheme.default.fontSize
+                        theme.lineSpacing = ReaderTheme.default.lineSpacing
+                        library.updateReaderTheme(theme)
+                    }
+                    .disabled(library.readerTheme.fontSize == ReaderTheme.default.fontSize && library.readerTheme.lineSpacing == ReaderTheme.default.lineSpacing)
+                    Text("Applies to all readers on this iPhone.").font(.footnote).foregroundStyle(.secondary)
                 case .data:
                     dataAndStorageCard
                 case .help:
@@ -536,7 +610,7 @@ struct SettingsView: View {
                     Link("Terms of Use", destination: termsURL)
                     Link("Subscriptions & Refunds", destination: refundsURL)
                     CodeHairline()
-                    Text("per codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.")
+                    Text("Per Codes is an unofficial reference tool. Verify legal, permitting, design, and construction decisions against enacted code text and agency guidance.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Text("\(appVersionLabel) · Beta").font(.caption).foregroundStyle(.secondary)
                 }
@@ -544,6 +618,7 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(CodeScreenMetrics.screenHorizontalPadding)
         }
+        .modifier(AccountLinksInApp())
         .navigationTitle(page.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -661,9 +736,11 @@ struct SettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Billing: \(plan.billing)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                    if library.defersEntitlementPresentation || library.currentEntitlementSource != .lifetimeGrant {
+                        Text("Billing: \(plan.billing)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -821,9 +898,21 @@ struct SettingsView: View {
             Text("Assistant turns")
                 .font(.subheadline.weight(.semibold))
 
-            Text(library.researchTurnAllowanceSummary)
-                .font(.headline)
-                .foregroundStyle(.primary)
+            if let turns = library.researchTurnAllowance, turns.includedLimit > 0 {
+                Text("\(turns.includedRemaining) of \(turns.includedLimit) remaining")
+                    .font(.title3.weight(.semibold)).monospacedDigit()
+                ProgressView(value: Double(turns.includedRemaining), total: Double(turns.includedLimit))
+                    .tint(.primary).accessibilityHidden(true)
+                Text("Resets \(turns.resetsAt.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if turns.purchasedRemaining > 0 { Text("\(turns.purchasedRemaining) additional turns") }
+                if turns.totalRemaining == nil && turns.canResearch {
+                    Text("Assistant stays available after your included turns run out.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            } else {
+                Text(library.researchTurnAllowanceSummary).font(.subheadline)
+            }
 
             if !library.availableResearchTurnPacks.isEmpty {
                 Text("Need more Assistant turns? Additional turns do not expire and are used after the monthly included turns.")
@@ -929,7 +1018,7 @@ struct SettingsView: View {
                 .opacity(library.isAccountBusy ? 0.55 : 1)
 
             } else if let account = library.signedInAccount {
-                VStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 20) {
                     SharedAccountProfileView()
                         .id(library.privateSessionID)
 
@@ -951,19 +1040,14 @@ struct SettingsView: View {
                         .disabled(library.isAccountBusy)
                     }
 
+                    CodeHairline()
                     Button(role: .destructive) {
                         resetAccountDeletionFlow()
                         showsAccountDeleteWarning = true
                     } label: {
                         Label("Delete Account", systemImage: "person.crop.circle.badge.minus")
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .foregroundStyle(.red)
-                            .background(
-                                Capsule(style: .continuous)
-                                    .fill(Color.red.opacity(0.10))
-                            )
+                            .font(.subheadline).foregroundStyle(.red)
+                            .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
                     .disabled(library.isAccountBusy)
@@ -1030,7 +1114,7 @@ struct SettingsView: View {
                 return "Pro (Test) is active only on this device. Use an account grant to test Pro across iOS and web."
             }
             if library.currentEntitlementSource == .lifetimeGrant {
-                return "Lifetime Pro is active, including Assistant. This gifted account does not need an App Store subscription."
+                return "Includes Assistant. No subscription or renewal required."
             }
             return "Includes Projects, Notes, Reports, offline access, and Assistant."
         }
@@ -1105,7 +1189,7 @@ struct SettingsView: View {
     private var fontSizeSlider: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Font Size · all iPhone readers")
+                Text("Font size")
                 Spacer()
                 Text("\(Int(library.readerTheme.fontSize)) pt")
                     .foregroundStyle(.secondary)
@@ -1127,9 +1211,9 @@ struct SettingsView: View {
     private var lineSpacingSlider: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Line Spacing · all iPhone readers")
+                Text("Extra line spacing")
                 Spacer()
-                Text("\(Int(library.readerTheme.lineSpacing))")
+                Text("\(Int(library.readerTheme.lineSpacing)) pt")
                     .foregroundStyle(.secondary)
             }
             Slider(value: Binding(
@@ -1148,7 +1232,10 @@ struct SettingsView: View {
 
     private var dataAndStorageCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            settingsDangerButton(title: "Clear Recent Searches", systemImage: "magnifyingglass.circle", action: .clearSearches)
+            Text("Search history").font(.headline)
+            Text(library.hasRecentHistory ? "Clears searches and recently viewed sections. Pinned searches stay saved." : "No recent searches or viewed sections.")
+                .font(.footnote).foregroundStyle(.secondary)
+            settingsDangerButton(title: "Clear Recent Searches", systemImage: "magnifyingglass.circle", action: .clearSearches, disabled: !library.hasRecentHistory)
             if library.signedInAccount != nil {
                 CodeHairline()
                 Button { showsContentTrash = true } label: {
@@ -1161,13 +1248,12 @@ struct SettingsView: View {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
                 }
                 CodeHairline()
-                DisclosureGroup("Delete saved content…") {
-                    VStack(alignment: .leading, spacing: 14) {
-                        projectManagementSection
-                        CodeHairline()
-                        settingsDangerButton(title: "Move All Saved Passages to Trash", systemImage: "bookmark.slash", action: .clearBookmarks)
-                        settingsDangerButton(title: "Move All Section Notes to Trash", systemImage: "note.text", action: .clearNotes)
-                    }.padding(.top, 14)
+                VStack(alignment: .leading, spacing: 16) {
+                    projectManagementSection
+                    CodeHairline()
+                    Text("Saved content").font(.headline)
+                    settingsDangerButton(title: "Move All Saved Passages to Trash", systemImage: "bookmark.slash", action: .clearBookmarks, disabled: library.settingsSavedPassageCount == 0)
+                    settingsDangerButton(title: "Move All Section Notes to Trash", systemImage: "note.text", action: .clearNotes, disabled: library.settingsNoteCount == 0)
                 }.disabled(library.isContentTrashBusy)
                 if library.isContentTrashBusy { ProgressView("Verifying recovery and syncing…") }
             }
@@ -1227,9 +1313,11 @@ struct SettingsView: View {
             .buttonStyle(.bordered)
             .tint(.red)
             .disabled(selectedProjectIDs.isEmpty)
-            .popover(isPresented: $showsProjectDeleteWarning, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-                projectDeletePopover
-                    .presentationCompactAdaptation(.popover)
+            .sheet(isPresented: $showsProjectDeleteWarning) {
+                NavigationStack {
+                    ScrollView { projectDeletePopover }
+                        .toolbar { Button("Cancel") { showsProjectDeleteWarning = false } }
+                }.presentationDetents([.medium, .large])
             }
         }
     }
@@ -1308,7 +1396,7 @@ struct SettingsView: View {
             .buttonStyle(.borderedProminent)
             .tint(.red)
         }
-        .frame(width: 300, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
     }
 
@@ -1936,42 +2024,15 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-        .popover(
-            isPresented: Binding(
-                get: { pendingClearAction == action },
-                set: { isPresented in
-                    if !isPresented, pendingClearAction == action {
-                        pendingClearAction = nil
-                    }
-                }
-            ),
-            attachmentAnchor: .rect(.bounds),
-            arrowEdge: .bottom
-        ) {
-            clearActionPopover(action)
-                .presentationCompactAdaptation(.popover)
-        }
-    }
-
-    private func clearActionPopover(_ action: ClearSettingsAction) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(action.confirmationTitle)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.primary)
-
-            Text(clearActionMessage(action))
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Button(action.confirmationButtonTitle, role: .destructive) {
-                performClearAction(action)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
-        }
-        .frame(width: 280, alignment: .leading)
-        .padding(24)
+        .opacity(disabled ? 0.45 : 1)
+        .frame(minHeight: 44)
+        .alert(action.confirmationTitle, isPresented: Binding(
+            get: { pendingClearAction == action },
+            set: { if !$0 && pendingClearAction == action { pendingClearAction = nil } }
+        )) {
+            Button("Cancel", role: .cancel) {}
+            Button(action.confirmationButtonTitle, role: .destructive) { performClearAction(action) }
+        } message: { Text(clearActionMessage(action)) }
     }
 
     private func clearActionMessage(_ action: ClearSettingsAction) -> String {
@@ -2042,8 +2103,15 @@ struct ProSubscriptionStoreView: View {
             GeometryReader { geometry in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        Text("per codes")
-                            .font(.headline)
+                        HStack(spacing: 10) {
+                            (UIImage(named: "Section Symbol60x60").map { Image(uiImage: $0) } ?? Image("LaunchSection"))
+                                .resizable()
+                                .frame(width: 36, height: 36)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .accessibilityHidden(true)
+                            Text("Per Codes")
+                                .font(.headline)
+                        }
 
                         Text("Pro Monthly")
                             .font(.largeTitle.weight(.semibold))
@@ -2086,6 +2154,7 @@ struct ProSubscriptionStoreView: View {
                     .accessibilityLabel("Close Pro")
                 }
             }
+            .modifier(AccountLinksInApp())
             .interactiveDismissDisabled(library.isStoreKitBusy)
         }
     }
@@ -2317,13 +2386,17 @@ private struct SharedAccountProfileView: View {
                     }
                     .disabled(isSaving)
                 } else {
-                    Text(profile.displayName ?? "Your profile").font(.headline)
-                    Text(profile.email ?? "Email unavailable").foregroundStyle(.secondary)
+                    Text(profile.displayName ?? "Your profile").font(.title2.weight(.semibold))
+                    Label(profile.email ?? "Email unavailable", systemImage: "envelope")
+                        .foregroundStyle(.secondary).textSelection(.enabled)
                     if let role = profile.professionalRole, !role.isEmpty {
-                        Text(role == "other" ? (profile.professionalRoleOther ?? "Other") : (roles.first { $0.0 == role }?.1 ?? role))
+                        Label(role == "other" ? (profile.professionalRoleOther ?? "Other") : (roles.first { $0.0 == role }?.1 ?? role), systemImage: "briefcase")
                             .foregroundStyle(.secondary)
                     }
-                    Button("Edit profile") { draftProfile = profile }
+                    Button { draftProfile = profile } label: {
+                        Label("Edit profile", systemImage: "pencil").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
                 }
             } else {
                 Text(library.signedInAccount?.displayName ?? "Your profile").font(.headline)
@@ -2334,6 +2407,7 @@ private struct SharedAccountProfileView: View {
                 if library.settingsAccountProfile == nil { Button("Retry") { Task { await load() } } }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .disabled(isSaving)
         .task { if library.settingsAccountProfile == nil { await load() } }
     }

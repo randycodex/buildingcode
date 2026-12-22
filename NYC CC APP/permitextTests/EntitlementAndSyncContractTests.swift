@@ -1018,23 +1018,18 @@ final class EntitlementAndSyncContractTests: XCTestCase {
     func testReaderTypographyUsesSystemFontAndMigratesLegacyChoices() throws {
         XCTAssertEqual(ReaderFontChoice.allCases, [.sfPro])
         XCTAssertEqual(ReaderTheme.default.fontChoice, .sfPro)
-        XCTAssertEqual(ReaderTheme.default.bodyFont, UIFont.systemFont(ofSize: 17))
-        XCTAssertEqual(ReaderTheme.default.boldFont, UIFont.systemFont(ofSize: 17, weight: .semibold))
+        XCTAssertEqual(ReaderTheme.default.bodyFont, UIFont.systemFont(ofSize: 13))
+        XCTAssertEqual(ReaderTheme.default.boldFont, UIFont.systemFont(ofSize: 13, weight: .semibold))
         XCTAssertTrue(ReaderTheme.default.italicFont.fontDescriptor.symbolicTraits.contains(.traitItalic))
         XCTAssertEqual(ReaderTheme.minimumFontSize, 10)
         XCTAssertEqual(ReaderTheme.maximumFontSize, 24)
-        XCTAssertEqual(ReaderTheme.default.fontSize, 17)
-        XCTAssertEqual(
-            ReaderTheme.default.fontSize,
-            (ReaderTheme.minimumFontSize + ReaderTheme.maximumFontSize) / 2
-        )
-        XCTAssertEqual(ReaderTheme.minimumLineSpacing, -6)
+        XCTAssertEqual(ReaderTheme.default.fontSize, 13)
+        XCTAssertEqual(ReaderTheme.minimumLineSpacing, 0)
         XCTAssertEqual(ReaderTheme.maximumLineSpacing, 6)
         XCTAssertEqual(ReaderTheme.default.lineSpacing, 0)
-        XCTAssertEqual(
-            ReaderTheme.default.lineSpacing,
-            (ReaderTheme.minimumLineSpacing + ReaderTheme.maximumLineSpacing) / 2
-        )
+        var negative = ReaderTheme.default
+        negative.lineSpacing = -3
+        XCTAssertEqual(negative.normalized.lineSpacing, 0)
         var undersizedTheme = ReaderTheme.default
         undersizedTheme.fontSize = 8
         XCTAssertEqual(undersizedTheme.normalized.fontSize, 10)
@@ -4786,6 +4781,25 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         let checkpointCount = await recorder.recordedCheckpointCount()
         XCTAssertEqual(pullCount, 0)
         XCTAssertEqual(checkpointCount, 1)
+    }
+
+    func testExplicitSnapshotBypassesUnchangedCheckpointAndCursor() async throws {
+        let store = UserContentSyncCheckpointStore(defaults: isolatedEntitlementDefaults())
+        let account = SignedInAccount(appUserID: "snapshot", appleUserID: "snapshot", displayName: "Snapshot", signedInAt: Date())
+        let recorder = SyncPullRecorder(checkpointChanged: false)
+        let backend = RecordingUserContentSyncBackend(recorder: recorder, returnedContentMapVersion: 7, returnedLatestEventID: 20)
+        store.save(UserContentSyncCheckpoint(accountUserID: account.appUserID, backendName: backend.name,
+            lastSuccessfulPullAt: Date(), latestEventID: 42, contentMapVersion: 7, entitlementFingerprint: "fingerprint-v1"))
+        let engine = UserContentSyncEngine(repository: nil, backend: backend, checkpointStore: store)
+
+        _ = try await engine.pullRemoteChanges(account: account, skipIfUnchanged: true, fullSnapshot: true)
+
+        let cursors = await recorder.recordedCursors()
+        let checks = await recorder.recordedCheckpointCount()
+        let versions = await recorder.recordedContentMapVersions()
+        XCTAssertEqual(checks, 0)
+        XCTAssertEqual(cursors, [nil])
+        XCTAssertEqual(versions, [7])
     }
 
     func testAutomaticPullRunsWhenServerCheckpointIsChanged() async throws {
