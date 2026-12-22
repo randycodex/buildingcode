@@ -6147,15 +6147,25 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(heightHeader.isHittable, "The table must initially show its Height column.")
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.30))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.30))
+        // The original cell leaves the WebKit accessibility tree after a pan.
+        // Compare the visible header and body separately, excluding system chrome.
+        func region(_ screenshot: XCUIScreenshot, y: CGFloat) -> Data? {
+            guard let image = screenshot.image.cgImage else { return nil }
+            let width = CGFloat(image.width), height = CGFloat(image.height)
+            let rect = CGRect(x: width * 0.1, y: height * y, width: width * 0.7, height: height * 0.10)
+            return image.cropping(to: rect.integral).map { UIImage(cgImage: $0) }?.pngData()
+        }
+        let before = app.screenshot()
         start.press(forDuration: 0.05, thenDragTo: end)
-        // WebKit removes horizontally clipped cells from its accessibility tree.
-        // Query visibility, rather than requesting the old cell's remote frame.
-        let moved = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hittable == false"), object: heightHeader
-        )
-        let outcome = XCTWaiter.wait(for: [moved], timeout: 5)
+        let after = app.screenshot()
         keepScreenshot(named: "Fuel Gas 504.2(1) after horizontal swipe", from: app)
-        XCTAssertEqual(outcome, .completed, "A sideways swipe must expose additional table columns.")
+        for y: CGFloat in [0.11, 0.35] {
+            let original = region(before, y: y)
+            let moved = region(after, y: y)
+            XCTAssertNotNil(original)
+            XCTAssertNotNil(moved)
+            XCTAssertNotEqual(original, moved, "The visible columns must change after a sideways swipe.")
+        }
     }
 
     func testBuildingCodeChapterThreeReaderLayoutRegression() {

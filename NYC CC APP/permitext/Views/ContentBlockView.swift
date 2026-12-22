@@ -573,9 +573,7 @@ private struct NativeReaderPreparedTableHTMLView: View {
     @State private var preparedHTMLID: String?
 
     var body: some View {
-        // Keep the web viewport within the Reader. The authored table's HTML
-        // overflow owns horizontal gestures; nesting it in a second, full-table-
-        // width SwiftUI scroll view leaves WebKit competing for the same pan.
+        // Keep one horizontal pan owner, the WebKit document viewport.
         Group {
             if let html {
                 TableHTMLView(
@@ -1080,9 +1078,8 @@ struct TableWebView: UIViewRepresentable {
         NotificationCenter.default.addObserver(coordinator, selector: #selector(Coordinator.foreground),
             name: UIApplication.didBecomeActiveNotification, object: nil)
         webView.navigationDelegate = context.coordinator
-        // The web document is sized to its full vertical content, so its own
-        // scroll view has no vertical range. Keep touch delivery enabled for
-        // the inner `.table-wrap` horizontal overflow container.
+        webView.scrollView.isDirectionalLockEnabled = true
+        webView.scrollView.showsHorizontalScrollIndicator = true
         webView.scrollView.isScrollEnabled = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.alwaysBounceHorizontal = false
@@ -1121,6 +1118,29 @@ struct TableWebView: UIViewRepresentable {
         private var needsLoad = false
         private var watchdog: Task<Void, Never>?
         private var retryButton: UIButton?
+        private weak var loadingView: UIStackView?
+
+        private func showLoading(in webView: WKWebView) {
+            guard loadingView == nil else { return }
+            let spinner = UIActivityIndicatorView(style: .medium)
+            spinner.startAnimating()
+            let label = UILabel()
+            label.text = "Loading table…"
+            label.font = .preferredFont(forTextStyle: .footnote)
+            label.textColor = .secondaryLabel
+            let row = UIStackView(arrangedSubviews: [spinner, label])
+            row.spacing = 8
+            row.alignment = .center
+            row.isUserInteractionEnabled = false
+            row.translatesAutoresizingMaskIntoConstraints = false
+            webView.addSubview(row)
+            NSLayoutConstraint.activate([
+                row.leadingAnchor.constraint(equalTo: webView.leadingAnchor, constant: 12),
+                row.topAnchor.constraint(equalTo: webView.topAnchor, constant: 12),
+                row.trailingAnchor.constraint(lessThanOrEqualTo: webView.trailingAnchor, constant: -12)
+            ])
+            loadingView = row
+        }
 
         func display(_ html: String, in webView: WKWebView) {
             guard loadedHTML != html else { return }
@@ -1135,6 +1155,7 @@ struct TableWebView: UIViewRepresentable {
             watchdog?.cancel()
             retryButton?.removeFromSuperview()
             retryButton = nil
+            showLoading(in: webView)
             needsLoad = false
             navigation = webView.loadHTMLString(
                 ContentBlockHTMLAssetResolver.resolveSharedAssetPaths(in: loadedHTML, baseURL: readAccessURL),
@@ -1175,6 +1196,7 @@ struct TableWebView: UIViewRepresentable {
                 return
             }
             var configuration = UIButton.Configuration.tinted()
+            loadingView?.removeFromSuperview()
             configuration.title = "Reload table"
             configuration.image = UIImage(systemName: "arrow.clockwise")
             configuration.imagePadding = 6
@@ -1255,6 +1277,7 @@ struct TableWebView: UIViewRepresentable {
                     self.watchdog?.cancel()
                     self.watchdog = nil
                     self.retries = 0
+                    self.loadingView?.removeFromSuperview()
                     self.heightChanged?(CGFloat(height))
                 } else if remainingPasses == 0 {
                     self.recover(webView)
@@ -1371,15 +1394,14 @@ private enum TableHTMLRenderer {
               padding: 0;
               width: 100%;
               max-width: 100%;
-              overflow-x: hidden;
+              overflow-x: visible;
               background: transparent;
               color: #111111;
               font: -apple-system-body;
             }
             .table-wrap, .scroll-table, .xsl-table {
-              overflow-x: auto;
+              overflow: visible;
               width: 100%;
-              -webkit-overflow-scrolling: touch;
             }
             .scroll-table:has(.xsl-table--body) > .xsl-table--header,
             tfoot:empty,
@@ -1522,9 +1544,9 @@ private enum TableHTMLRenderer {
                 });
 
                 const active = document.querySelector('mark.native-reader-search-match.active');
-                const wrapper = active?.closest('.table-wrap, .scroll-table, .xsl-table');
-                if (active && wrapper) {
-                  wrapper.scrollLeft = Math.max(0, active.offsetLeft - (wrapper.clientWidth / 2));
+                if (active) {
+                  const rect = active.getBoundingClientRect();
+                  window.scrollTo(Math.max(0, window.scrollX + rect.left - window.innerWidth / 2), 0);
                 }
               }
             })();
@@ -1568,9 +1590,8 @@ private enum TableHTMLRenderer {
               font: -apple-system-body;
             }
             .table-wrap {
-              overflow-x: auto;
+              overflow: visible;
               width: 100%;
-              -webkit-overflow-scrolling: touch;
             }
             table {
               border-collapse: collapse;

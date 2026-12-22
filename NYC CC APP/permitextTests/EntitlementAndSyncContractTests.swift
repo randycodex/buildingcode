@@ -9243,25 +9243,37 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
             }
             XCTFail("Timed out waiting for the table renderer")
         }
+        func isLoadingTable() -> Bool {
+            view.subviews.compactMap { $0 as? UIStackView }.contains { row in
+                row.arrangedSubviews.contains { ($0 as? UIActivityIndicatorView)?.isAnimating == true }
+            }
+        }
         var measured = false
         coordinator.heightChanged = { measured = $0 > 0 }
         coordinator.display(table, in: view)
+        XCTAssertTrue(isLoadingTable())
         try await waitFor { measured }
+        XCTAssertFalse(isLoadingTable())
         view.removeFromSuperview()
         coordinator.webViewWebContentProcessDidTerminate(view)
         measured = false
         window.addSubview(view)
         coordinator.resume(view)
+        XCTAssertTrue(isLoadingTable())
         try await waitFor { measured }
+        XCTAssertFalse(isLoadingTable())
         _ = try await view.evaluateJavaScript("document.body.innerHTML = ''")
         coordinator.foreground()
         measured = false
         try await waitFor { measured }
+        XCTAssertFalse(isLoadingTable())
         let content = try await view.evaluateJavaScript("document.body.innerText")
         XCTAssertEqual((content as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), "Reader recovery")
         coordinator.display("<body></body>", in: view)
         try await waitFor { view.subviews.contains { $0 is UIButton } }
+        XCTAssertFalse(isLoadingTable())
         coordinator.display(table, in: view)
+        XCTAssertTrue(isLoadingTable())
         XCTAssertFalse(view.subviews.contains { $0 is UIButton })
     }
 
