@@ -1535,23 +1535,14 @@ private struct ResearchSessionView: View {
                 let attachmentCount = stagedNotes.count + stagedPassages.count
                 if attachmentCount > 0 {
                     Button { showingAttachments = true } label: {
-                        Image(systemName: "paperclip")
-                            .font(.title3.weight(.medium))
+                        Text(String(attachmentCount))
+                            .font(.system(.title3, design: .rounded, weight: .semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .foregroundStyle(.primary)
                             .frame(width: CodeScreenMetrics.toolbarButtonSize, height: CodeScreenMetrics.toolbarButtonSize)
                             .codeLiquidGlassCircle()
-                            .overlay(alignment: .topTrailing) {
-                                Text(String(attachmentCount))
-                                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                                    .monospacedDigit()
-                                    .foregroundStyle(Color(uiColor: .systemBackground))
-                                    .padding(.horizontal, 3)
-                                    .frame(minWidth: 18, minHeight: 18)
-                                    .background(Color.primary, in: Capsule())
-                                    .fixedSize()
-                                    .offset(x: 3, y: -3)
-                                    .allowsHitTesting(false)
-                                    .accessibilityHidden(true)
-                            }
                     }
                     .buttonStyle(.plain)
                     .padding(.bottom, 4)
