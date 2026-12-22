@@ -602,7 +602,7 @@ private struct ResearchSessionView: View {
     @State private var questionErrorMessage: String?
     @State private var passagePicker: AssistantPassageMode?
     @State private var stagedNotes: [AssistantNoteAttachment] = []
-    @State private var stagedPassage: AssistantPassage?
+    @State private var stagedPassages: [AssistantPassage] = []
     @State private var attachingPassage = false
     @State private var pendingVisualReview: PendingResearchVisualReview?
     @State private var showingRename = false
@@ -862,7 +862,7 @@ private struct ResearchSessionView: View {
                 }
                 passagePicker = nil
                 stagedNotes = []
-                stagedPassage = nil
+                stagedPassages = []
                 if conversation?.id != id { conversation = nil }
                 conversationLoadID = nil
                 isLoadingConversation = false
@@ -1506,22 +1506,29 @@ private struct ResearchSessionView: View {
             if composedQuestion.utf16.count > 2000 {
                 Text("Shorten your question to 2,000 characters.").font(.caption)
             }
-            if let passage = stagedPassage {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Label(passage.title, systemImage: "book").font(.caption.bold()).lineLimit(2)
-                        Text(passage.request.selectedText).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            if !stagedPassages.isEmpty {
+                ScrollView {
+                    VStack(spacing: 6) {
+                        ForEach(Array(stagedPassages.enumerated()), id: \.offset) { _, passage in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Label(passage.title, systemImage: "book").font(.caption.bold()).lineLimit(2)
+                                    Text(passage.request.selectedText).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                }
+                                Spacer()
+                                Button { stagedPassages.removeAll { $0 == passage } } label: {
+                                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                                }
+                                .accessibilityLabel("Remove passage")
+                                .disabled(attachingPassage)
+                            }
+                            .padding(.leading, 14)
+                            .padding(.vertical, 6)
+                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+                        }
                     }
-                    Spacer()
-                    Button { stagedPassage = nil } label: {
-                        Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Remove passage")
-                    .disabled(attachingPassage)
                 }
-                .padding(.leading, 14)
-                .padding(.vertical, 6)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+                .frame(height: stagedPassages.count == 1 ? 76 : 158)
             }
             HStack(alignment: .bottom, spacing: 4) {
                 Menu {
@@ -1530,7 +1537,7 @@ private struct ResearchSessionView: View {
                             isComposerFocused = false
                             passagePicker = mode
                         } label: { Label(mode.rawValue, systemImage: mode.icon) }
-                        .disabled(mode == .reader && stagedPassage != nil)
+                        .disabled(mode == .reader && stagedPassages.count >= 24)
                     }
                 } label: {
                     Image(systemName: "plus").font(.title3.weight(.semibold))
@@ -1551,10 +1558,9 @@ private struct ResearchSessionView: View {
                             passagePicker = nil
                         }
                     } else {
-                        AssistantPassagePicker(library: library) { passage in
+                        AssistantPassagePicker(library: library, staged: $stagedPassages) { passage in
                             guard isCurrentOwner, library.activeResearchConversationID == conversation?.id else { return }
-                            stagedPassage = passage
-                            passagePicker = nil
+                            stagedPassages.append(passage)
                         }
                     }
                 }
@@ -2565,13 +2571,14 @@ private struct ResearchSessionView: View {
             pendingDisclosureAttempt = attempt
             return
         }
-        if let passage = stagedPassage {
+        if !stagedPassages.isEmpty {
+            let passages = stagedPassages
             attachingPassage = true
             Task {
                 defer { attachingPassage = false }
-                guard isCurrent(identity), await persistResearchSelections([passage.request]),
-                      isCurrent(identity), stagedPassage == passage else { return }
-                stagedPassage = nil
+                guard isCurrent(identity), await persistResearchSelections(passages.map(\.request)),
+                      isCurrent(identity), stagedPassages == passages else { return }
+                stagedPassages = []
                 attachingPassage = false
                 var updated = attempt
                 updated.contextRevision = conversation?.contextRevision
@@ -3230,8 +3237,9 @@ private struct ResearchVisualReviewSheet: View {
             .navigationTitle("Visual Evidence")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onCancel)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: onCancel) { Image(systemName: "xmark") }
+                        .accessibilityLabel("Cancel")
                 }
             }
             .interactiveDismissDisabled()
@@ -4012,22 +4020,64 @@ private struct AssistantSectionChoice: Hashable {
     let label: String
 }
 
+private extension BundledCodeVersion {
+    var pickerLines: [String] {
+        let name = codeVersion
+            .replacingOccurrences(of: "NYC ", with: "")
+            .replacingOccurrences(of: "CONSTRUCTION CODES", with: "Construction Codes")
+            .replacingOccurrences(of: " — ", with: " - ")
+        return name.components(separatedBy: " - ")
+    }
+}
+
+private extension View {
+    func readerClose(_ close: @escaping () -> Void) -> some View {
+        navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: close) { Image(systemName: "xmark") }
+                        .accessibilityLabel("Close Reader")
+                }
+            }
+    }
+}
+
 private struct AssistantPassagePicker: View {
     @ObservedObject var library: CodeLibraryViewModel
+    @Binding var staged: [AssistantPassage]
     let attach: (AssistantPassage) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            List(library.availableVersions) { version in
-                NavigationLink(version.displayName) {
-                    AssistantEditionBrowser(library: library, version: version, attach: attach)
+        VStack(spacing: 0) {
+            NavigationStack {
+                List(library.availableVersions) { version in
+                    NavigationLink {
+                        AssistantEditionBrowser(library: library, version: version, staged: $staged,
+                                                close: { dismiss() }, attach: attach)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(version.pickerLines[0]).font(.body.weight(.medium))
+                            if version.pickerLines.count > 1 {
+                                Text(version.pickerLines.dropFirst().joined(separator: " · "))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
                 }
+                .navigationTitle("Choose from Reader")
+                .readerClose { dismiss() }
             }
             .tint(Color.appChrome)
-            .navigationTitle("Choose from Reader")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            if !staged.isEmpty {
+                HStack {
+                    Text("\(staged.count) of 24 attached").font(.subheadline)
+                    Spacer()
+                    Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
+                }
+                .padding().background(.regularMaterial)
+            }
         }
     }
 }
@@ -4035,6 +4085,8 @@ private struct AssistantPassagePicker: View {
 private struct AssistantEditionBrowser: View {
     let library: CodeLibraryViewModel
     let version: BundledCodeVersion
+    @Binding var staged: [AssistantPassage]
+    let close: () -> Void
     let attach: (AssistantPassage) -> Void
     @State private var reader: CodeLibraryViewModel?
     @State private var failed = false
@@ -4049,7 +4101,7 @@ private struct AssistantEditionBrowser: View {
                         ForEach(reader.codeSections) { category in
                             if library.isBrowseSourceEnabled(version: version, categoryName: category.name) {
                                 NavigationLink(category.name) {
-                                    List { chapters(reader, category: category.id) }.navigationTitle(category.name)
+                                    List { chapters(reader, category: category.id) }.navigationTitle(category.name).readerClose(close)
                                 }
                             }
                         }
@@ -4059,7 +4111,8 @@ private struct AssistantEditionBrowser: View {
                 ContentUnavailableView("Edition unavailable", systemImage: "book.closed")
             } else { ProgressView() }
         }
-        .navigationTitle(version.displayName)
+        .navigationTitle(version.pickerLines[0])
+        .readerClose(close)
         .task {
             guard reader == nil else { return }
             let model = library.makeSearchReaderLibrary(sourceVersion: version.codeVersion)
@@ -4075,10 +4128,12 @@ private struct AssistantEditionBrowser: View {
                     let label = section.displayLabel
                     NavigationLink(label) {
                         AssistantExcerptPicker(library: library, row: AssistantSectionChoice(
-                            version: version.codeVersion, id: section.id, label: label), attach: attach)
+                            version: version.codeVersion, id: section.id, label: label), staged: $staged, attach: attach)
+                            .readerClose(close)
                     }
                 }
                 .navigationTitle(chapter.displayLabel)
+                .readerClose(close)
             }
         }
     }
@@ -4098,6 +4153,15 @@ private struct AssistantAttachButtonStyle: ButtonStyle {
 private struct AssistantExcerptPicker: View {
     let library: CodeLibraryViewModel
     let row: AssistantSectionChoice
+    @Binding var staged: [AssistantPassage]
+    @Environment(\.dismiss) private var back
+
+    private func add(_ passage: AssistantPassage) {
+        guard staged.count < 24 else { problem = "You can attach up to 24 passages."; return }
+        guard !staged.contains(passage) else { problem = "Already attached."; return }
+        attach(passage)
+        back()
+    }
     let attach: (AssistantPassage) -> Void
     @State private var text: String?
     @State private var selection = ""
@@ -4130,7 +4194,7 @@ private struct AssistantExcerptPicker: View {
                             } else {
                                 var result = passage
                                 result.request = review.selection
-                                attach(result)
+                                add(result)
                             }
                         } catch { if !Task.isCancelled { problem = error.localizedDescription } }
                     }
@@ -4163,7 +4227,7 @@ private struct AssistantExcerptPicker: View {
                 result.request.visualSourceIDs = ids
                 result.request.visualReviewConfirmed = true
                 visual = nil
-                attach(result)
+                add(result)
             }
         }
     }
