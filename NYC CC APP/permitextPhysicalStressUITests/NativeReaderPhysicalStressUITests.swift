@@ -8052,12 +8052,7 @@ extension NativeReaderPhysicalStressUITests {
         let removeNotes = app.buttons.matching(identifier: "Remove note")
         XCTAssertTrue(removeNotes.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(removeNotes.count, 2)
-        removeNotes.firstMatch.tap()
-        let removeNote = app.buttons["Remove note"]
-        XCTAssertTrue(removeNote.waitForExistence(timeout: 5))
-        XCTAssertEqual(composer.value as? String, question)
-        removeNote.tap()
-        XCTAssertFalse(removeNote.exists)
+        removeNotes.element(boundBy: 1).tap()
         XCTAssertEqual(composer.value as? String, question)
         plus.tap()
         app.buttons["Choose from Reader"].tap()
@@ -8117,7 +8112,12 @@ extension NativeReaderPhysicalStressUITests {
         let remove = app.buttons["Remove passage"]
         XCTAssertTrue(remove.waitForExistence(timeout: 8))
         XCTAssertEqual(composer.value as? String, question)
-        keepScreenshot(named: "Assistant staged passage", from: app)
+        let removeNote = app.buttons["Remove note"]
+        XCTAssertTrue(removeNote.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(remove.frame.minY - removeNote.frame.maxY, 24)
+        keepScreenshot(named: "Assistant mixed attachments", from: app)
+        removeNote.tap()
+        XCTAssertFalse(removeNote.exists)
         remove.tap()
         XCTAssertFalse(remove.exists)
         XCTAssertEqual(composer.value as? String, question)

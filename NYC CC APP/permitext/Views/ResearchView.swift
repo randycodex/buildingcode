@@ -1472,6 +1472,42 @@ private struct ResearchSessionView: View {
         question.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var attachmentCards: some View {
+        VStack(spacing: 8) {
+            ForEach(stagedNotes) { note in
+                attachmentCard(title: note.title, preview: note.text, isNote: true) {
+                    stagedNotes.removeAll { $0.id == note.id }
+                }
+            }
+            ForEach(Array(stagedPassages.enumerated()), id: \.offset) { _, passage in
+                attachmentCard(title: passage.title, preview: passage.request.selectedText, isNote: false) {
+                    stagedPassages.removeAll { $0 == passage }
+                }
+            }
+        }
+    }
+
+    private func attachmentCard(title: String, preview: String, isNote: Bool,
+                                remove: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(title, systemImage: isNote ? "note.text" : "book")
+                    .font(.caption.bold()).lineLimit(isNote ? 1 : 2)
+                Text(preview).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+            Button(action: remove) {
+                Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(isNote ? "Remove note" : "Remove passage")
+            .disabled(attachingPassage)
+        }
+        .padding(.leading, 16)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+    }
+
     private var researchComposer: some View {
         let isGenerating = pendingQuestionAttempt != nil
         return VStack(alignment: .leading, spacing: 8) {
@@ -1480,55 +1516,15 @@ private struct ResearchSessionView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            if !stagedNotes.isEmpty {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(stagedNotes) { note in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Label(note.title, systemImage: "note.text").font(.caption.bold()).lineLimit(1)
-                                    Text(note.text).font(.caption).lineLimit(2)
-                                }
-                                Spacer()
-                                Button { stagedNotes.removeAll { $0.id == note.id } } label: {
-                                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
-                                }
-                                .accessibilityLabel("Remove note")
-                                .disabled(attachingPassage)
-                            }
-                            .padding(.leading, 14)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
-                        }
-                    }
-                }
-                .frame(height: stagedNotes.count == 1 ? 62 : 126)
+            let attachmentCount = stagedNotes.count + stagedPassages.count
+            if attachmentCount > 2 {
+                ScrollView { attachmentCards }
+                    .frame(height: 168)
+            } else if attachmentCount > 0 {
+                attachmentCards
             }
             if composedQuestion.utf16.count > 2000 {
                 Text("Shorten your question to 2,000 characters.").font(.caption)
-            }
-            if !stagedPassages.isEmpty {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(Array(stagedPassages.enumerated()), id: \.offset) { _, passage in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Label(passage.title, systemImage: "book").font(.caption.bold()).lineLimit(2)
-                                    Text(passage.request.selectedText).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                                }
-                                Spacer()
-                                Button { stagedPassages.removeAll { $0 == passage } } label: {
-                                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
-                                }
-                                .accessibilityLabel("Remove passage")
-                                .disabled(attachingPassage)
-                            }
-                            .padding(.leading, 14)
-                            .padding(.vertical, 6)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
-                        }
-                    }
-                }
-                .frame(height: stagedPassages.count == 1 ? 76 : 158)
             }
             HStack(alignment: .bottom, spacing: 4) {
                 Menu {
