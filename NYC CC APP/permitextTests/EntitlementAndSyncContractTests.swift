@@ -10426,8 +10426,8 @@ final class NativeReaderPhase3ContractTests: XCTestCase {
     }
 
     func testResearchViewContainsPrivacyVisualAndCacheDeletionContracts() throws {
-        XCTAssertTrue(ResearchTrustCopy.composerPrivacyDisclosure.contains("Private notes are not included."))
-        XCTAssertTrue(ResearchTrustCopy.firstUseDisclosure.contains("Private notes are not included."))
+        XCTAssertTrue(ResearchTrustCopy.composerPrivacyDisclosure.contains("Only note text you attach is included."))
+        XCTAssertTrue(ResearchTrustCopy.firstUseDisclosure.contains("Only note text you attach is included."))
         XCTAssertTrue(
             ResearchTrustCopy.visualEvidenceDisclosure.contains(
                 "Selected official images are sent to OpenAI for analysis."

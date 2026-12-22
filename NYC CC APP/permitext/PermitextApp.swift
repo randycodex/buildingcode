@@ -984,7 +984,8 @@ private struct Phase3EntitledResearchConfiguration {
                     ? "RESEARCH_VERIFICATION_FAILED" : nil,
                 notebookListFailureOnce: ProcessInfo.processInfo.arguments.contains("--native-notebook-retry-fixture"),
                 researchResponseDelay: ProcessInfo.processInfo.arguments.contains("--research-delayed-response-fixture"),
-                notebookConflictFixture: ProcessInfo.processInfo.arguments.contains("--native-notebook-conflict-fixture"),
+                notebookConflictFixture: ProcessInfo.processInfo.arguments.contains("--native-notebook-conflict-fixture")
+                    || ProcessInfo.processInfo.arguments.contains("--assistant-note-picker-fixture"),
                 notebookReferenceFixture: ProcessInfo.processInfo.arguments.contains("--native-notebook-reference-fixture")
                     || ProcessInfo.processInfo.arguments.contains("--native-project-notes-toolbar-fixture"),
                 notebookSaveFailureOnce: ProcessInfo.processInfo.arguments.contains("--native-notebook-save-offline-fixture"),

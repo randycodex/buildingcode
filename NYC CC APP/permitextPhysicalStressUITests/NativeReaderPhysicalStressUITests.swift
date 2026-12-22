@@ -8019,22 +8019,31 @@ extension NativeReaderPhysicalStressUITests {
     func testComposerPassageRoundTrip() {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
-                               "--phase3-seeded-selection-fixture"]
+                               "--phase3-seeded-selection-fixture", "--assistant-note-picker-fixture"]
         app.launch()
         let composer = element(in: app, identifier: "research-composer")
         XCTAssertTrue(composer.waitForExistence(timeout: 45))
         let question = "What is the scope?"
         composer.tap()
         composer.typeText(question)
-        let plus = app.buttons["Attach passage"]
+        let plus = app.buttons["Add attachment"]
         plus.tap()
         XCTAssertTrue(app.buttons["Choose from Reader"].waitForExistence(timeout: 4))
-        XCTAssertTrue(app.buttons["Recent Sections"].exists)
+        XCTAssertFalse(app.buttons["Recent Sections"].exists)
         XCTAssertFalse(app.buttons["Saved Passages"].exists)
-        app.buttons["Recent Sections"].tap()
-        let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        cancel.tap()
+        app.buttons["Notes"].tap()
+        let project = app.buttons["Acceptance Project"]
+        if project.waitForExistence(timeout: 2) { project.tap() }
+        let note = app.buttons["Latest saved analysis"]
+        XCTAssertTrue(note.waitForExistence(timeout: 8))
+        note.tap()
+        XCTAssertTrue(app.buttons["Attach note"].waitForExistence(timeout: 8))
+        app.buttons["Attach note"].tap()
+        let removeNote = app.buttons["Remove note"]
+        XCTAssertTrue(removeNote.waitForExistence(timeout: 5))
+        XCTAssertEqual(composer.value as? String, question)
+        removeNote.tap()
+        XCTAssertFalse(removeNote.exists)
         XCTAssertEqual(composer.value as? String, question)
         plus.tap()
         app.buttons["Choose from Reader"].tap()

@@ -87,8 +87,8 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
 }
 
 enum ResearchTrustCopy {
-    static let composerPrivacyDisclosure = "Assistant sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Private notes are not included. Do not include confidential, regulated, or sensitive personal information."
-    static let firstUseDisclosure = "per codes sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Private notes are not included. Ordinary property information may be included when needed for the feature you request."
+    static let composerPrivacyDisclosure = "Assistant sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Only note text you attach is included. Do not include confidential, regulated, or sensitive personal information."
+    static let firstUseDisclosure = "per codes sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Only note text you attach is included. Ordinary property information may be included when needed for the feature you request."
     static let visualEvidenceDisclosure = "Selected official images are sent to OpenAI for analysis."
     static let copyAnswerAction = "Copy answer"
     static let reportProblemAction = "Report a problem"
@@ -600,6 +600,7 @@ private struct ResearchSessionView: View {
     @State private var historyErrorMessage: String?
     @State private var questionErrorMessage: String?
     @State private var passagePicker: AssistantPassageMode?
+    @State private var stagedNotes: [AssistantNoteAttachment] = []
     @State private var stagedPassage: AssistantPassage?
     @State private var attachingPassage = false
     @State private var pendingVisualReview: PendingResearchVisualReview?
@@ -859,6 +860,7 @@ private struct ResearchSessionView: View {
                     library.researchHistoryIsPresented = false
                 }
                 passagePicker = nil
+                stagedNotes = []
                 stagedPassage = nil
                 if conversation?.id != id { conversation = nil }
                 conversationLoadID = nil
@@ -1465,6 +1467,10 @@ private struct ResearchSessionView: View {
         }
     }
 
+    private var composedQuestion: String {
+        AssistantNoteAttachment.message(question: question, notes: stagedNotes)
+    }
+
     private var researchComposer: some View {
         let isGenerating = pendingQuestionAttempt != nil
         return VStack(alignment: .leading, spacing: 8) {
@@ -1472,6 +1478,32 @@ private struct ResearchSessionView: View {
                 Text(composerBlockMessage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            if !stagedNotes.isEmpty {
+                ScrollView {
+                    VStack(spacing: 6) {
+                        ForEach(stagedNotes) { note in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Label(note.title, systemImage: "note.text").font(.caption.bold()).lineLimit(1)
+                                    Text(note.text).font(.caption).lineLimit(2)
+                                }
+                                Spacer()
+                                Button { stagedNotes.removeAll { $0.id == note.id } } label: {
+                                    Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                                }
+                                .accessibilityLabel("Remove note")
+                                .disabled(attachingPassage)
+                            }
+                            .padding(.leading, 14)
+                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                    }
+                }
+                .frame(height: stagedNotes.count == 1 ? 62 : 126)
+            }
+            if composedQuestion.utf16.count > 2000 {
+                Text("Shorten your question or note text to 2,000 characters.").font(.caption)
             }
             if let passage = stagedPassage {
                 HStack {
@@ -1497,6 +1529,7 @@ private struct ResearchSessionView: View {
                             isComposerFocused = false
                             passagePicker = mode
                         } label: { Label(mode.rawValue, systemImage: mode.icon) }
+                        .disabled(mode == .reader && stagedPassage != nil)
                     }
                 } label: {
                     Image(systemName: "plus").font(.title3.weight(.semibold))
@@ -1505,13 +1538,23 @@ private struct ResearchSessionView: View {
                         .background(.primary.opacity(0.09), in: Circle().inset(by: 5))
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel("Attach passage")
-                .disabled(isSending || isGenerating || researchSendIsBlocked || stagedPassage != nil)
+                .accessibilityLabel("Add attachment")
+                .disabled(isSending || isGenerating || researchSendIsBlocked)
                 .sheet(item: $passagePicker) { mode in
-                    AssistantPassagePicker(library: library, mode: mode) { passage in
-                        guard isCurrentOwner, library.activeResearchConversationID == conversation?.id else { return }
-                        stagedPassage = passage
-                        passagePicker = nil
+                    if mode == .notes {
+                        AssistantNotesPicker(library: library,
+                            projectID: scopedProjectID ?? conversation?.primaryProjectID ?? library.activeBackendProjectID,
+                            question: question, staged: stagedNotes) { note in
+                            guard isCurrentOwner, library.activeResearchConversationID == conversation?.id else { return }
+                            stagedNotes.append(note)
+                            passagePicker = nil
+                        }
+                    } else {
+                        AssistantPassagePicker(library: library) { passage in
+                            guard isCurrentOwner, library.activeResearchConversationID == conversation?.id else { return }
+                            stagedPassage = passage
+                            passagePicker = nil
+                        }
                     }
                 }
                 TextField("Message", text: Binding(
@@ -1543,7 +1586,7 @@ private struct ResearchSessionView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!isGenerating && (isSending || question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || researchSendIsBlocked))
+                .disabled(!isGenerating && (isSending || composedQuestion.utf16.count > 2000 || question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || researchSendIsBlocked))
                 .accessibilityLabel(isGenerating ? "Stop response" : "Send message")
                 .accessibilityIdentifier(isGenerating ? "research-cancel-request" : "research-send-message")
             }
@@ -2456,8 +2499,8 @@ private struct ResearchSessionView: View {
 
     private func startQuestionRequest() {
         guard isCurrentOwner, activeResearchRequestTask == nil, !researchSendIsBlocked else { return }
-        let normalized = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard normalized.count >= 3 else { return }
+        let normalized = composedQuestion
+        guard question.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3, normalized.utf16.count <= 2000 else { return }
         let attempt = ResearchQuestionAttempt(id: UUID().uuidString, question: normalized, contextRevision: conversation?.contextRevision ?? 0, startedAt: ISO8601DateFormatter().string(from: Date()))
         startQuestionRequest(attempt)
     }
@@ -2520,7 +2563,8 @@ private struct ResearchSessionView: View {
             }
             return
         }
-        if question.trimmingCharacters(in: .whitespacesAndNewlines) == attempt.question {
+        if composedQuestion == attempt.question {
+            stagedNotes = []
             question = ""
         }
         activeResearchRequestTask = Task {
@@ -3921,13 +3965,13 @@ private struct ResearchAnswerView: View {
 
 private enum AssistantPassageMode: String, CaseIterable, Identifiable {
     case reader = "Choose from Reader"
-    case recent = "Recent Sections"
+    case notes = "Notes"
 
     var id: Self { self }
     var icon: String {
         switch self {
         case .reader: "book"
-        case .recent: "clock"
+        case .notes: "note.text"
         }
     }
 }
@@ -3953,48 +3997,20 @@ private struct AssistantSectionChoice: Hashable {
 
 private struct AssistantPassagePicker: View {
     @ObservedObject var library: CodeLibraryViewModel
-    let mode: AssistantPassageMode
     let attach: (AssistantPassage) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    private func passageRows(_ rows: [AssistantSectionChoice]) -> some View {
-        ForEach(rows, id: \.self) { row in
-            NavigationLink(value: row) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(row.label).font(.body.weight(.medium)).foregroundStyle(.primary)
-                    Text(NativeReaderEditionLabel.label(for: row.version)).font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 4)
-            }
-        }
-    }
-
     var body: some View {
         NavigationStack {
-            List {
-                if mode == .reader {
-                    ForEach(library.availableVersions) { version in
-                        NavigationLink(version.displayName) {
-                            AssistantEditionBrowser(library: library, version: version)
-                        }
-                    }
-                } else {
-                    let rows = library.workspaceRecentlyViewedSections.compactMap { entry -> AssistantSectionChoice? in
-                        guard let version = entry.sourceVersion else { return nil }
-                        return AssistantSectionChoice(version: version, id: entry.sectionID,
-                            label: "\(entry.sectionNumber) \(entry.title.displayTitle(for: entry.sectionNumber))")
-                    }
-                    if rows.isEmpty { ContentUnavailableView("No Recent Sections", systemImage: mode.icon) }
-                    passageRows(rows)
+            List(library.availableVersions) { version in
+                NavigationLink(version.displayName) {
+                    AssistantEditionBrowser(library: library, version: version, attach: attach)
                 }
             }
             .tint(Color.appChrome)
-            .navigationTitle(mode.rawValue)
+            .navigationTitle("Choose from Reader")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-            .navigationDestination(for: AssistantSectionChoice.self) { row in
-                AssistantExcerptPicker(library: library, row: row, attach: attach)
-            }
         }
     }
 }
@@ -4002,6 +4018,7 @@ private struct AssistantPassagePicker: View {
 private struct AssistantEditionBrowser: View {
     let library: CodeLibraryViewModel
     let version: BundledCodeVersion
+    let attach: (AssistantPassage) -> Void
     @State private var reader: CodeLibraryViewModel?
     @State private var failed = false
 
@@ -4039,8 +4056,10 @@ private struct AssistantEditionBrowser: View {
             NavigationLink("\(chapter.displayLabel) · \(chapter.title)") {
                 List(model.sections(for: chapter)) { section in
                     let label = section.displayLabel
-                    NavigationLink(label, value: AssistantSectionChoice(version: version.codeVersion,
-                        id: section.id, label: label))
+                    NavigationLink(label) {
+                        AssistantExcerptPicker(library: library, row: AssistantSectionChoice(
+                            version: version.codeVersion, id: section.id, label: label), attach: attach)
+                    }
                 }
                 .navigationTitle(chapter.displayLabel)
             }
@@ -4156,6 +4175,142 @@ private struct AssistantSelectableText: UIViewRepresentable {
         init(_ selection: Binding<String>) { self.selection = selection }
         func textViewDidChangeSelection(_ textView: UITextView) {
             selection.wrappedValue = textView.selectedTextRange.flatMap { textView.text(in: $0) } ?? ""
+        }
+    }
+}
+
+struct AssistantNoteAttachment: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let text: String
+
+    static func message(question: String, notes: [Self]) -> String {
+        ([question.trimmingCharacters(in: .whitespacesAndNewlines)] +
+            notes.map { "Note — \($0.title)\n\($0.text)" }).joined(separator: "\n\n")
+    }
+}
+
+private struct AssistantNotesPicker: View {
+    @ObservedObject var library: CodeLibraryViewModel
+    let projectID: String?
+    let question: String
+    let staged: [AssistantNoteAttachment]
+    let attach: (AssistantNoteAttachment) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let projectID {
+                    notes(in: projectID)
+                } else {
+                    List(library.folders.filter { $0.folderType == .project && $0.deletedAt == nil }) { folder in
+                        if let id = library.backendProjectID(for: folder.id) {
+                            NavigationLink(folder.name) { notes(in: id) }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Notes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        .tint(Color.appChrome)
+    }
+
+    private func notes(in id: String) -> some View {
+        AssistantNoteList(library: library, projectID: id, question: question, staged: staged, attach: attach)
+    }
+}
+
+private struct AssistantNoteList: View {
+    let library: CodeLibraryViewModel
+    let projectID: String
+    let question: String
+    let staged: [AssistantNoteAttachment]
+    let attach: (AssistantNoteAttachment) -> Void
+    @State private var cards: [ProjectNotebookCardSummary]?
+    @State private var failed = false
+    @State private var retry = 0
+
+    var body: some View {
+        Group {
+            if let cards, !cards.isEmpty {
+                List(cards) { card in
+                    NavigationLink {
+                        AssistantNotePreview(library: library, projectID: projectID, cardID: card.id,
+                            question: question, staged: staged, attach: attach)
+                    } label: {
+                        Text(card.title.isEmpty ? "Untitled note" : card.title).lineLimit(2)
+                    }
+                    .disabled(staged.contains { $0.id == card.id })
+                }
+            } else if failed {
+                Button("Retry loading notes") { retry += 1 }
+            } else if cards != nil {
+                ContentUnavailableView("No notes in this project", systemImage: "note.text")
+            } else { ProgressView() }
+        }
+        .navigationTitle("Notes")
+        .task(id: retry) {
+            failed = false
+            do {
+                let result = try await library.notebookCards(projectID: projectID)
+                guard !Task.isCancelled, result.projectID == projectID else { return }
+                cards = PermitextReleaseSurfaceVisibility.visibleNotebookCards(result.cards)
+                    .filter { $0.archivedAt == nil }.sorted { $0.updatedAt > $1.updatedAt }
+            } catch { if !Task.isCancelled { failed = true } }
+        }
+    }
+}
+
+private struct AssistantNotePreview: View {
+    let library: CodeLibraryViewModel
+    let projectID: String
+    let cardID: String
+    let question: String
+    let staged: [AssistantNoteAttachment]
+    let attach: (AssistantNoteAttachment) -> Void
+    @State private var card: NotebookCard?
+    @State private var selection = ""
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let card {
+                let note = AssistantNoteAttachment(id: card.id,
+                    title: card.title.isEmpty ? "Untitled note" : card.title,
+                    text: (selection.isEmpty ? card.plainText : selection).trimmingCharacters(in: .whitespacesAndNewlines))
+                let count = AssistantNoteAttachment.message(question: question, notes: staged + [note]).utf16.count
+                Text(note.title).font(.headline).lineLimit(2)
+                Text("Select an excerpt or attach the full text. The title and attached text will be sent to OpenAI with your question.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                AssistantSelectableText(text: card.plainText, selection: $selection)
+                if count > 2000 {
+                    Text("Select a shorter excerpt.").font(.subheadline.bold())
+                }
+                Text("\(count) of 2,000 characters including your question").font(.footnote)
+                Button(selection.isEmpty ? "Attach note" : "Attach selection") { attach(note) }
+                    .buttonStyle(AssistantAttachButtonStyle())
+                    .disabled(note.text.isEmpty || count > 2000)
+                    .opacity(note.text.isEmpty || count > 2000 ? 0.55 : 1)
+            } else if failed {
+                ContentUnavailableView("Note text unavailable", systemImage: "note.text")
+            } else { ProgressView() }
+        }
+        .padding()
+        .navigationTitle("Attach note")
+        .task {
+            do {
+                let loaded = try await library.notebookCard(projectID: projectID, cardID: cardID)
+                guard !Task.isCancelled else { return }
+                guard loaded.id == cardID, loaded.archivedAt == nil, loaded.deletedAt == nil,
+                      !loaded.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    failed = true
+                    return
+                }
+                card = loaded
+            } catch { if !Task.isCancelled { failed = true } }
         }
     }
 }
