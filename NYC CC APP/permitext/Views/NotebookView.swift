@@ -693,10 +693,21 @@ private struct ProjectNotebookSessionView: View {
             guard !acceptsNoteHandoffs || library.selectedTab == .notes else { return }
             let opening = acceptsNoteHandoffs ? library.notebookCardOpening : nil
             if opening == nil && editorRoute != nil { return }
+            if let opening {
+                guard isCurrentOwner, !Task.isCancelled, opening.projectID == projectID,
+                      library.selectedTab == .notes else { return }
+                // Saving already cached this document. Resolve its draft before routing.
+                // On first launch we still need the project role to configure the editor.
+                if hasResolvedAccess {
+                    refreshLocalDrafts()
+                    editorRoute = noteRoute(for: opening.cardID, openingID: opening.id)
+                    library.completeNotebookCardOpening(opening)
+                    return
+                }
+            }
             await loadCards(openingList: opening == nil)
             guard !Task.isCancelled, isCurrentOwner else { return }
-            if let opening, opening.projectID == projectID,
-               library.notebookCardOpening == opening, library.selectedTab == .notes {
+            if let opening, library.notebookCardOpening == opening, library.selectedTab == .notes {
                 editorRoute = noteRoute(for: opening.cardID, openingID: opening.id)
                 library.completeNotebookCardOpening(opening)
             }

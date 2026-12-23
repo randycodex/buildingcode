@@ -372,3 +372,36 @@ for(const stale of ['account','workspace','closed-pane']){
  assert.equal(f.state.researchConversationID,'');assert.equal(f.context.researchNewChatDrafts.get('utility:analysis'),'Retain blank-chat draft');
 }
 console.log('Default-context first send passed: blank primary/repeated chat, no premature remount, durable retry identity/draft and stale creation fences.');
+
+// A pin-only update can arrive just after opening a chat. Another return during
+// the cooldown must get a trailing read, without replacing the active thread.
+for (const mode of [false,true]) {
+ const f=harness(mode), paneID=mode?'instance:instance':'utility:analysis';
+ let now=1000, refresh, pinned=false, reads=0, timers=0, visible=true;
+ Object.assign(f.context,{
+  Date:class extends Date {static now(){return now;}},
+  canRunForegroundSync:()=>visible,syncInterval:()=>90000,
+  setTimeout:callback=>{refresh=callback;return ++timers;},clearTimeout:()=>{refresh=null;},
+  readResearchHistoryPage:async()=>{reads++;return {conversations:[{...f.conversations.a,isPinned:true},f.conversations.b]};}
+ });
+ f.panel.getClientRects=()=>[{}];
+ f.panel.classList.contains=()=>true;
+ await f.context.renderResearchV2Pane(paneID,{available:true});
+ const view=f.panel._researchV2View;
+ view.replaceHistory=items=>{pinned=items[0].isPinned;return true;};
+ f.options.onDraft('Keep this draft');
+ f.options.onCheckHistory(false);
+ f.options.onCheckHistory(false);
+ assert.equal(timers,1);assert.equal(reads,0);
+ now+=10000;refresh();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(pinned,true);assert.equal(reads,1);
+ assert.equal(f.panel._researchV2View,view);
+ f.options.onCheckHistory(false);
+ visible=false;now+=10000;refresh();
+ assert.equal(reads,1);
+ visible=true;f.context.syncInterval=()=>0;f.options.onCheckHistory(false);
+ assert.equal(reads,1);
+ f.options.onCheckHistory(true);await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(reads,2);
+}
+console.log('History catches pin-only changes after a rapid return and respects hidden and manual-sync states.');

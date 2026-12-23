@@ -148,6 +148,38 @@ try {
       assert.doesNotMatch(await card.innerText(),/Device draft not saved|Updated in another view/);
       console.log('Calculator kept the phone Note reference through a focused web edit.');
     }
+    if (colorScheme==='dark') {
+      const openHistory=async tab=>{
+        await tab.locator('#toggle-analysis').click();
+        await tab.locator('.rv2-question-link').first().waitFor();
+      };
+      await openHistory(page);
+      const composer=page.getByRole('textbox',{name:'Research question',exact:true});
+      await composer.fill('Preserve my unsent question');
+      const phone=await browser.newPage({viewport:{width:1600,height:940},serviceWorkers:'block'});
+      phone.setDefaultTimeout(10000);
+      await phone.route(url=>url.origin!==origin,route=>route.abort());
+      await phone.goto(start);
+      const project=phone.locator('#workspace-actions');
+      if (!(await project.innerText()).includes('Synthetic Project 1')) {
+        await project.click();
+        await phone.getByRole('menuitemradio',{name:/Synthetic Project 1$/}).click();
+      }
+      await project.filter({hasText:'Synthetic Project 1'}).waitFor();
+      await openHistory(phone);
+      const row=phone.locator('.rv2-question-row').first();
+      const title=await row.locator('.rv2-question-link').innerText();
+      await row.getByRole('button',{name:/^Options for /}).click();
+      await phone.getByRole('menuitem',{name:'Pin',exact:true}).click();
+      const pinned=tab=>tab.getByRole('region',{name:'Pinned',exact:true}).getByText(title,{exact:true});
+      await pinned(phone).waitFor();
+      await page.bringToFront();
+      await page.getByRole('button',{name:'Show Assistant',exact:true}).click();
+      await pinned(page).waitFor({timeout:15000});
+      assert.equal(await composer.inputValue(),'Preserve my unsent question');
+      await phone.close();
+      console.log('Pin on another client reached the open Assistant with its draft intact, without a reload.');
+    }
     await page.close();
   }
   assert.deepEqual(errors,[]);

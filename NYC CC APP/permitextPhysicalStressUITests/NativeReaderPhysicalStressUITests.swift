@@ -7295,7 +7295,16 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(second.isHittable)
         XCTAssertTrue([first, second].contains { $0.identifier.hasPrefix("native-reader-text-group-") },
                       "Exercise cross-provision selection with grouped text.")
-        try selectReaderText(in: app, from: ("known", "shall be known"), through: ("apply", "shall apply"))
+        let firstWord = try readerCoordinate(in: app, word: "known", phrase: "shall be known")
+        let lastWord = try readerCoordinate(in: app, word: "apply", phrase: "shall apply")
+        firstWord.press(forDuration: 1.0, thenDragTo: lastWord, withVelocity: .slow, thenHoldForDuration: 0.25)
+        // Under simulator load the initial drag can start at the paragraph break.
+        // Set the handle explicitly and verify the range before invoking Assistant.
+        let start = element(in: app, identifier: "reader-selection-start-handle")
+        XCTAssertTrue(start.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: firstWord, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertLessThan(start.frame.midY, firstWord.screenPoint.y + 10)
         XCTAssertTrue(app.menuItems["Copy"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertEqual(app.menuItems.matching(identifier: "Copy").count, 1)
         XCTAssertTrue(element(in: app, identifier: "reader-selection-end-handle").isHittable)
@@ -7308,7 +7317,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let excerpts = app.buttons["2 selected passages"]
         XCTAssertTrue(excerpts.waitForExistence(timeout: 15), app.debugDescription)
         excerpts.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "101.2 Scope")).firstMatch.exists)
+        // The excerpts open the full selection, so their accessibility role is Button.
+        for fragment in ["designation \"BC\"", "101.2 Scope."] {
+            let excerpt = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", fragment)).firstMatch
+            XCTAssertTrue(excerpt.waitForExistence(timeout: 5), app.debugDescription)
+        }
         keepScreenshot(named: "Two selected passages in Assistant", from: app)
 #endif
     }

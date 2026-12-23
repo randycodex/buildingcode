@@ -2995,24 +2995,25 @@ struct ProjectView: View {
         let owner = library.privateRequestIdentity
         let projectID = library.backendProjectID(for: folderID)
         let key = projectID ?? folder.clientID
-        let drafts = try? await ProjectCalculatorDraft.localDrafts(
-            accountID: owner?.accountID ?? "local-occupant-load", projectID: key)
-        guard !Task.isCancelled, library.privateRequestIdentity == owner else { return }
-        let local = drafts?.first
-        if let local { latestCalculation = local.title }
-        guard owner != nil, let projectID else {
-            latestCalculation = local?.title ?? (drafts == nil ? "Drafts unavailable" : "No drafts")
-            return
-        }
         do {
+            let local = try await ProjectCalculatorDraft.localDashboardDraft(
+                accountID: owner?.accountID ?? "local-occupant-load", projectID: key)
+            guard !Task.isCancelled, library.privateRequestIdentity == owner else { return }
+            if let local {
+                // A newer remote draft in another room does not change the phone's selection.
+                latestCalculation = local.title
+                return
+            }
+            guard owner != nil, let projectID else {
+                latestCalculation = "No drafts"
+                return
+            }
             let response = try await library.calculations(projectID: projectID)
             guard !Task.isCancelled, library.privateRequestIdentity == owner else { return }
-            let synced = ProjectCalculatorDraft.latestSyncedDraft(response, projectID: projectID)
-            let newest = [local, synced].compactMap { $0 }.max { $0.updatedAt < $1.updatedAt }
-            latestCalculation = newest?.title ?? (drafts == nil ? "Drafts unavailable" : "No drafts")
+            latestCalculation = ProjectCalculatorDraft.latestSyncedDraft(response, projectID: projectID)?.title ?? "No drafts"
         } catch {
             guard !Task.isCancelled, library.privateRequestIdentity == owner else { return }
-            latestCalculation = local?.title ?? "Synced drafts unavailable"
+            latestCalculation = "Drafts unavailable"
         }
     }
 

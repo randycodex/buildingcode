@@ -23,7 +23,7 @@ import { calculationProjectSync } from "./calculation-project-sync.js?v=5";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2862";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2863";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -44,7 +44,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2862";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2863";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -118,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261223-workspace-v2862";
+} from "./settings-copy.js?v=20261223-workspace-v2863";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -189,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261223-workspace-v2862";
+} from "./offline-storage.js?v=20261223-workspace-v2863";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8425,7 +8425,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2862");
+  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2863");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -28405,10 +28405,25 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
     if(previousView?.element!==view.element)content.replaceChildren(view.element);
     panel._researchV2View = view;
     let historyCheckedAt = Date.now();
+    let pendingHistoryCheck;
+    // A phone pin changes list metadata even when the selected answer's revision
+    // is unchanged. Coalesce rapid returns, but never drop the last one.
     panel._checkResearchHistory = explicit => {
-      if (!ownsPanel() || !canRunForegroundSync() ||
-          (!explicit && (!syncInterval() || Date.now()-historyCheckedAt < Math.max(10000,syncInterval()-90000)))) return;
-      historyCheckedAt=Date.now();
+      if (!ownsPanel() || panel._researchV2View !== view || !canRunForegroundSync()) return;
+      const interval = syncInterval();
+      if (!explicit && !interval) return;
+      const remaining = historyCheckedAt + Math.max(10000, interval - 90000) - Date.now();
+      if (!explicit && remaining > 0) {
+        if (!pendingHistoryCheck) pendingHistoryCheck = setTimeout(() => {
+          pendingHistoryCheck = undefined;
+          if (panel._researchV2View === view && panel.getClientRects().length &&
+              panel.classList.contains("has-history-rail")) panel._checkResearchHistory(false);
+        }, remaining);
+        return;
+      }
+      clearTimeout(pendingHistoryCheck);
+      pendingHistoryCheck = undefined;
+      historyCheckedAt = Date.now();
       void refreshHistory().catch(()=>{}); // Keep the current list when offline.
     };
     panel._syncResearchV2 = async ({shouldApply} = {}) => {
@@ -44672,6 +44687,7 @@ async function revealWorkspacePane(paneID, isSelected = () => true, { focus = fa
     view === currentColumnWorkflowView() && isCurrentAccountRequest(identity) && workflowPaneIsVisible(paneID) && isSelected();
   const panel = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(paneID)}"]`);
   if (!panel || !current()) return false;
+  panel._checkResearchHistory?.(true);
   const group = columnGroupForPane(paneID);
   const groupWasCollapsed = columnGroupIsCollapsed(group);
   const includeCollapsedToRight = groupWasCollapsed || paneIsCollapsed(paneID) || Boolean(panel._collapseAnimation);
@@ -49131,6 +49147,7 @@ async function focusUtility(key, selector = "") {
   if (key === "analysis") startProjectArtifactCheckpointLoop({ immediate: true });
   requestAnimationFrame(() => {
     const pane = track.querySelector(`.workspace-panel[data-pane-id="${CSS.escape(paneID)}"]`);
+    if (key === "analysis") pane?._checkResearchHistory?.(true);
     const focusTarget = selector ? pane?.querySelector(selector) : pane?.querySelector("button, input, select, textarea");
     focusTarget?.focus({ preventScroll: true });
   });
@@ -49187,6 +49204,7 @@ async function focusRecentUtilityColumn(key) {
   if (group?.collapsed) setColumnGroupCollapsed(group, false);
   if (paneIsCollapsed(paneID)) setPaneCollapsed(panel, false);
   scrollPaneIntoView(paneID);
+  if (key === "analysis") panel._checkResearchHistory?.(true);
   panel.querySelector('.search-input, .research-question-input, .research-conversation-open, button')?.focus({ preventScroll: true });
 }
 
@@ -49783,11 +49801,18 @@ async function start() {
     }, true);
   }
   window.addEventListener("focus", resumeActivityUpdate);
-  window.addEventListener("focus", () => {
+  const checkVisibleHistory = () => {
+    if (!canRunForegroundSync() || !syncInterval()) return;
     for (const panel of track.querySelectorAll(".research-v2-panel.has-history-rail")) {
       if (panel.getClientRects().length) panel._checkResearchHistory?.(false);
     }
-  });
+  };
+  window.addEventListener("focus", checkVisibleHistory);
+  window.addEventListener("online", checkVisibleHistory);
+  document.addEventListener("visibilitychange", checkVisibleHistory);
+  track.addEventListener("pointerdown", event => {
+    event.target.closest?.(".research-v2-panel.has-history-rail")?._checkResearchHistory?.(false);
+  }, true);
   window.addEventListener("permitext:notebook-queue-drained", resumeActivityUpdate);
   bindReturnSyncChecks({window, document, check:checkAndApplyActivityUpdates,
     context:() => `${activeAccount()?.userID || ""}:${accountRuntimeGeneration}:${activeWorkspaceID}`,

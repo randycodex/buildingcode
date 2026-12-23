@@ -847,9 +847,19 @@ private struct ResearchSessionView: View {
                 // Restore the selected conversation immediately; billing metadata
                 // and history are independent reads, not prerequisites for reading.
                 async let allowance: Void = prepareResearchAllowanceIfNeeded()
-                await openActiveConversationIfNeeded()
-                guard isCurrentOwner, !Task.isCancelled else { return }
-                await consumePendingSelectionIfNeeded()
+                if library.pendingResearchSelections.isEmpty {
+                    await openActiveConversationIfNeeded()
+                } else {
+                    // Adding evidence returns the updated conversation, so do not
+                    // wait for a redundant fetch of the previous version first.
+                    if question.isEmpty, let identity = requestIdentity(), let id = identity.conversationID,
+                       let saved = try? ResearchComposerDraftCache.load(
+                        cache: cache, accountID: identity.account.accountID, conversationID: id
+                       ) { question = saved }
+                    await consumePendingSelectionIfNeeded()
+                    guard isCurrentOwner, !Task.isCancelled else { return }
+                    await openActiveConversationIfNeeded()
+                }
                 await allowance
             }
             .task(id: "\(library.hasResearchAccess):\(historyFilterKey)") {
@@ -892,7 +902,7 @@ private struct ResearchSessionView: View {
                 renameConversationID = nil
                 isUpdatingProjectContext = false
                 showingAssignmentConfirmation = false
-                isComposerFocused = false
+                if !openingSelection { isComposerFocused = false }
                 conversationScrollTarget = nil
                 if !openingSelection { question = "" }
                 draftTitle = ""
@@ -934,8 +944,22 @@ private struct ResearchSessionView: View {
         NavigationStack {
             Group {
                 if openingReaderPassages {
-                    ProgressView("Adding Reader selection…")
-                        .accessibilityIdentifier("research-opening-passages")
+                    VStack(spacing: 12) {
+                        ProgressView("Adding Reader selection…")
+                            .accessibilityIdentifier("research-opening-passages")
+                        if let first = library.pendingResearchSelections.first, !first.selectedText.isEmpty {
+                            Text(first.selectedText).lineLimit(3).foregroundStyle(.secondary)
+                                .codeTabAlignedHorizontalPadding()
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        // A new chat has no earlier draft to restore. Allow typing while
+                        // review and attachment run, but never send an unreviewed passage.
+                        if library.activeResearchConversationID == nil {
+                            researchComposer.padding(.bottom, floatingNavigationClearance)
+                        }
+                    }
                 } else if canPresentResearch {
                     historyView
                 } else {
@@ -1642,7 +1666,7 @@ private struct ResearchSessionView: View {
     }
 
     private var researchSendIsBlocked: Bool {
-        attachingPassage || isConsumingPendingSelection || retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
+        openingReaderPassages || attachingPassage || isConsumingPendingSelection || retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
         isLoadingConversation || isUpdatingProjectContext ||
         library.researchTurnAllowance?.purchaseRequired == true ||
             conversation?.sourceStatus == "changed" ||
@@ -2550,7 +2574,7 @@ private struct ResearchSessionView: View {
                 return false
             }
             DetailOpeningMotion.open {
-                question = ""
+                if selections.isEmpty { question = "" }
                 openingSelectionConversationID = selections.isEmpty ? nil : created.id
                 conversation = created
                 library.researchHistoryIsPresented = false
@@ -2558,6 +2582,7 @@ private struct ResearchSessionView: View {
             }
             failedQuestionAttempt = nil
             questionErrorMessage = nil
+            if !selections.isEmpty, !question.isEmpty { persistComposerDraft(question) }
             cacheConversation(created)
             Task { await loadHistory(forceNetwork: true) }
             errorMessage = nil
@@ -3990,14 +4015,8 @@ private struct ResearchAnswerView: View {
     }
 
     private func citationTitle(_ citation: ResearchCitation) -> String? {
-        guard let section = citation.sectionNumber, !section.isEmpty, let title = citation.title else { return nil }
-        let number = NSRegularExpression.escapedPattern(for: section)
-        let prefix = NSRegularExpression.escapedPattern(for: citation.codePrefix ?? "")
-        let deduplicated = title.replacingOccurrences(
-            of: "^\\s*(?:SECTION\\s+)?(?:\(prefix)\\s+)?(?:§\\s*)?\(number)(?=$|[\\s:–—]|\\.(?![0-9]))\\s*[.:–—]?\\s*",
-            with: "", options: [.regularExpression, .caseInsensitive]
-        )
-        return deduplicated.isEmpty ? nil : deduplicated
+        guard let section = citation.sectionNumber, !section.isEmpty else { return nil }
+        return ResearchSource.sectionTitle(citation.title, number: section, codePrefix: citation.codePrefix)
     }
 
     private func citationMetadata(_ citation: ResearchCitation) -> String? {
@@ -4123,8 +4142,7 @@ private struct AssistantAttachmentReview: View {
     private var passages: [(title: String, text: String)] {
         if let sent {
             return sent.passages.map { source in
-                let title = [source.codePrefix, source.sectionNumber, source.title].compactMap { $0 }.joined(separator: " ")
-                return (title.isEmpty ? "Passage" : title, source.selectedText ?? "")
+                (source.attachmentTitle, source.selectedText ?? "")
             }
         }
         return stagedPassages.map { ($0.title, $0.request.selectedText) }

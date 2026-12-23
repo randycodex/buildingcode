@@ -13236,6 +13236,33 @@ final class ProjectReorderingTests: XCTestCase {
 
 
 final class ProjectWorkflowSyncTests: XCTestCase {
+    func testDashboardMatchesActiveDraftDespiteNewerIncompleteRemoteRecord() throws {
+        let context = String(decoding: try JSONEncoder().encode(["project", "2152", ProjectOccupantLoadSource.codeVersion, "manual"]), as: UTF8.self)
+        let records: [[String: Any]] = [
+            ["id": "one", "context": context, "revision": 1, "updatedAt": "2026-12-22", "input": ["spaceName": "Cedar"]],
+            ["id": "two", "context": context, "revision": 1, "updatedAt": "2026-12-23", "input": ["seating": "fixed"]],
+            ["id": "three", "context": context, "revision": 1, "updatedAt": "2026-12-24", "input": ["spaceName": "Elm"]]
+        ]
+        let data = try JSONSerialization.data(withJSONObject: ["records": records, "active": [context: "one"]])
+        let raw = String(decoding: data, as: UTF8.self)
+        XCTAssertEqual(try ProjectCalculatorDraft.dashboardDraft(raw: raw, projectID: "project")?.title, "Cedar")
+        XCTAssertNil(try ProjectCalculatorDraft.dashboardDraft(raw: raw, projectID: "another"))
+    }
+
+    func testAttachmentLabelOnlyStripsTheExactLeadingSectionNumber() {
+        var source = ResearchSource(id: "a", kind: "passage", sectionNumber: "1004.1",
+                                    title: "1004.1 Design occupant load.", codePrefix: "BC")
+        XCTAssertEqual(source.attachmentTitle, "BC 1004.1 Design occupant load.")
+        source.title = "BC § 1004.1. Design occupant load."
+        XCTAssertEqual(source.attachmentTitle, "BC 1004.1 Design occupant load.")
+        source.title = "1004.1.3 Reference"
+        XCTAssertEqual(source.attachmentTitle, "BC 1004.1 1004.1.3 Reference")
+        source.title = "1004.1"
+        XCTAssertEqual(source.attachmentTitle, "BC 1004.1")
+        source.sectionNumber = nil
+        XCTAssertEqual(source.attachmentTitle, "BC 1004.1")
+    }
+
     func testCalculatorCardFindsLatestSyncedManualDraftWithoutOpeningCalculator() throws {
         func record(_ name: String, updated: String, mode: String = "manual", section: String = "2152") throws -> NotebookJSONValue {
             let context = try JSONEncoder().encode(["project", section, ProjectOccupantLoadSource.codeVersion, mode])

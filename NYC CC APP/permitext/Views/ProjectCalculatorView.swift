@@ -75,7 +75,38 @@ struct ProjectCalculatorNote: Decodable, Identifiable, Sendable {
 }
 
 extension ProjectCalculatorDraft {
-    private struct Archive: Decodable { let records: [ProjectCalculatorDraft] }
+    private struct Archive: Decodable {
+        let records: [ProjectCalculatorDraft]
+        let active: [String: String]?
+    }
+
+    // The dashboard must describe the record store.open(context) will restore.
+    static func dashboardDraft(raw: String, projectID: String) throws -> ProjectCalculatorDraft? {
+        let archive = try JSONDecoder().decode(Archive.self, from: Data(raw.utf8))
+        let drafts = archive.records.filter { $0.isVisibleDraft(projectID: projectID) }
+        return drafts.first { archive.active?[$0.context] == $0.id } ?? summaryDraft(drafts)
+    }
+
+    static func summaryDraft(_ drafts: [ProjectCalculatorDraft]) -> ProjectCalculatorDraft? {
+        drafts.max { lhs, rhs in
+            if lhs.hasSummary != rhs.hasSummary { return rhs.hasSummary }
+            return lhs.updatedAt < rhs.updatedAt
+        }
+    }
+
+    private var hasSummary: Bool {
+        ["spaceName", "spaceFunction", "area"].contains {
+            !(input[$0] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+
+    static func localDashboardDraft(accountID: String, projectID: String) async throws -> ProjectCalculatorDraft? {
+        try await Task.detached(priority: .utility) {
+            guard let raw = try ProjectHubOfflineCache().load(String.self, accountID: accountID,
+                projectID: projectID, scope: ProjectCalculatorView.draftScope)?.value else { return nil }
+            return try dashboardDraft(raw: raw, projectID: projectID)
+        }.value
+    }
 
     // Match the native calculator's manual Table 1004.1.3 context. Assistant
     // calculations and other editions can coexist in the same project.
@@ -98,7 +129,7 @@ extension ProjectCalculatorDraft {
                   draft.isVisibleDraft(projectID: projectID) else { return nil }
             return draft
         }
-        return drafts.max { $0.updatedAt < $1.updatedAt }
+        return summaryDraft(drafts)
     }
 
     static func localDrafts(accountID: String, projectID: String) async throws -> [ProjectCalculatorDraft] {

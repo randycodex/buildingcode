@@ -1288,7 +1288,7 @@ struct SettingsView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     ForEach(Array(library.folders.enumerated()), id: \.element.id) { index, folder in
                         projectSelectionRow(folder)
 
@@ -1375,13 +1375,28 @@ struct SettingsView: View {
         .accessibilityValue(folder.folderType == .project ? "\(evidence), \(noteSummary)" : evidence)
         .task(id: "\(library.privateSessionID):\(projectID ?? "")") {
             guard let projectID, let owner = library.privateRequestIdentity else { return }
-            // Use the same account-scoped list as Notes. Opening Settings should
-            // never issue a new network request for every project.
-            let list = try? await ProjectHubOfflineCacheWorker.shared.load(
-                NotebookCardListResponse.self, from: ProjectHubOfflineCache(),
-                accountID: owner.accountID, projectID: projectID, scope: "native-notebook-list")
+            guard folder.folderType == .project, library.hasCapability(.notebook) else { return }
+            // The attachment picker can see a newer list than the offline Notes cache.
+            // Refresh only the summary for this row, without fetching document bodies.
+            let list: NotebookCardListResponse?
+            do {
+                guard library.isNetworkAvailable else { throw URLError(.notConnectedToInternet) }
+                list = try await library.notebookCards(projectID: projectID)
+            } catch {
+                guard !Task.isCancelled, owner == library.privateRequestIdentity else { return }
+                guard NativePrivateCachePolicy.permitsOfflineFallback(after: error) else {
+                    syncedNoteCounts[projectID] = nil
+                    return
+                }
+                list = try? await ProjectHubOfflineCacheWorker.shared.load(
+                    NotebookCardListResponse.self, from: ProjectHubOfflineCache(),
+                    accountID: owner.accountID, projectID: projectID, scope: "native-notebook-list")?.value
+            }
             guard !Task.isCancelled, owner == library.privateRequestIdentity else { return }
-            syncedNoteCounts[projectID] = list.map { PermitextReleaseSurfaceVisibility.visibleNotebookCards($0.value.cards).count }
+            syncedNoteCounts[projectID] = list.flatMap { page in
+                guard page.projectID == projectID else { return nil }
+                return PermitextReleaseSurfaceVisibility.visibleNotebookCards(page.cards).count
+            }
         }
     }
 

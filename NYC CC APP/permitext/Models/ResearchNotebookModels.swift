@@ -466,6 +466,26 @@ struct ResearchSource: Codable, Hashable, Identifiable, Sendable {
     var visualEvidenceNotice: String? = nil
 }
 
+extension ResearchSource {
+    var attachmentTitle: String {
+        let detail = Self.sectionTitle(title, number: sectionNumber, codePrefix: codePrefix)
+        let parts = [codePrefix, sectionNumber, detail].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? "Passage" : parts.joined(separator: " ")
+    }
+
+    static func sectionTitle(_ title: String?, number sectionNumber: String?, codePrefix: String?) -> String? {
+        guard let section = sectionNumber, !section.isEmpty, let title else { return title }
+        let number = NSRegularExpression.escapedPattern(for: section)
+        let prefix = NSRegularExpression.escapedPattern(for: codePrefix ?? "")
+        let deduplicated = title.replacingOccurrences(
+            of: "^\\s*(?:SECTION\\s+)?(?:\(prefix)\\s+)?(?:§\\s*)?\(number)(?=$|[\\s:–—]|\\.(?![0-9]))\\s*[.:–—]?\\s*",
+            with: "", options: [.regularExpression, .caseInsensitive]
+        )
+        return deduplicated.isEmpty ? nil : deduplicated
+    }
+}
+
 struct ResearchMessageFailure: Codable, Hashable, Sendable {
     let code: String
     let status: String
