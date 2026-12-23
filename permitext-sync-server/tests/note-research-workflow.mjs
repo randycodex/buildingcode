@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {normalizeNoteResearch} from '../public/note-research.js';
 import {captureWorkspaceLayout,applyWorkspaceLayout} from '../public/workspace-state.js';
-import {normalizeNotebookQuestions,notebookReportDocument} from '../public/notebook-questions.js';
+import {normalizeNotebookQuestions} from '../public/notebook-questions.js';
 import {notebookReferenceBlocks} from '../public/notebook-passage-blocks.js';
 
 const resume = {kind:'reader',source:{sectionID:'2',codeVersion:'2022',codePrefix:'BC'},exact:'Exact passage'};
@@ -18,10 +18,7 @@ const items = normalizeNotebookQuestions([
   {id:'private',text:'Internal question',status:'open'}
 ]);
 const document = {schema:'permitext-notebook-card',schemaVersion:2,format:'blocknote-json',document:[{type:'paragraph',content:[{type:'text',text:'Keep my analysis',styles:{}}]}]};
-const output = notebookReportDocument(document,items);
-assert.match(JSON.stringify(output),/Unverified elevation/);
-assert.doesNotMatch(JSON.stringify(output),/Internal question|Ask for survey/);
-assert.equal(document.document.length,1);
+assert.deepEqual(items.filter(item=>item.includeInReport).map(item=>item.id),['q']);
 assert.throws(()=>normalizeNotebookQuestions([{id:'q',text:'Unknown',status:'resolved'}]),/resolution explanation/);
 
 const app = await readFile(new URL('../public/app.js',import.meta.url),'utf8');
@@ -77,7 +74,7 @@ const syncStart=app.indexOf('async function synchronizeNotebookDraft(');
 const syncEnd=app.indexOf('\nasync function flushPendingNotebookDrafts(',syncStart);
 let sent;
 const draft={accountUserID:'u',projectID:'p',cardID:'n',revision:'edit-questions',baseVersion:3,title:'Analysis',document,openQuestions:items,questionsEditable:true};
-const syncContext=vm.createContext({normalizeNotebookQuestions,notebookDraftSaveTitle:()=> 'Analysis',requireCurrentAccountRequest(){},
+const syncContext=vm.createContext({requireAvailableProject(){},normalizeNotebookQuestions,notebookDraftSaveTitle:()=> 'Analysis',requireCurrentAccountRequest(){},
   reconcileNotebookDocumentAssets:async doc=>doc,notebookDocumentAssetURLs:()=>[],
   beginNotebookDraftSave:async(_user,_project,_card,_revision,prepared)=>{
     assert.equal(prepared.omitQuestionUpdates,false,'New Notes must save authored question and action updates');

@@ -22,6 +22,17 @@ export const nycMappedFactFields = [
   { key: "pending-zoning-map-amendments", label: "Pending Zoning Map Amendments" }
 ];
 
+// Keep the imported provenance intact. Only localize a generated retrieval
+// date when the fact still carries the corresponding timestamp.
+export function nycFactSourceLabel(fact) {
+  const text = fact.sourceText || "";
+  if (fact.source !== "nyc-planning" || !fact.updatedAt?.includes("T")) return text;
+  const date = new Date(fact.updatedAt);
+  if (!Number.isFinite(date.getTime())) return text;
+  const day = date.toISOString().slice(0, 10);
+  return text.replace(`; retrieved ${day}.`, `; retrieved ${date.toLocaleString()} (local time).`);
+}
+
 export function mergeNYCPropertyFacts(existingFacts, incomingFacts, retrievedAt) {
   const incoming = new Map(incomingFacts.map(fact => [fact.key, fact]));
   const merged = existingFacts.flatMap(fact => {

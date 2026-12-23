@@ -221,7 +221,39 @@ view.dispose();
  const submit=editor.handlers.submit({preventDefault(){}});
  assert.equal(edited[0].editQuestionID,'last');assert.equal(edited[0].question,textarea.value);
  assert.equal(view.element.querySelector('.rv2-input').value,'An unrelated unsent message');
+ assert(!view.canRefreshConversation(),'Sync must not tear down an edit while the replacement answer generates');
+ assert(all(view.element).find(element=>element.textContent==='The latest question').hidden);
+ assert(view.element.querySelector('.rv2-answer-entry').hidden);
+ assert.deepEqual(all(view.element).filter(element=>element.className==='rv2-user'&&!element.hidden).map(element=>element.textContent),
+   ['The earlier question','The corrected latest question']);
  callback.resolve();await submit;assert.deepEqual(drafts,[]);view.dispose();
+}
+{
+ const sending=deferred(),drafts=[];
+ let sent;
+ const view=createResearchV2View({conversation:{id:'stopped',messages:[
+   {role:'user',id:'failed',question:'Original question',researchRequestID:'stop-token',failure:{status:'cancelled'}}]},
+   history:[{id:'stopped',title:'My chat'}],initialDraft:'An unsent follow-up',onDraft:value=>drafts.push(value),
+   onSend:args=>{sent=args;return sending.promise;}});
+ const input=view.element.querySelector('.rv2-input');
+ const retryButton=all(view.element).find(element=>element.textContent==='Retry question');
+ retryButton.handlers.click();
+ assert.equal(sent.requestID,'stop-token');
+ assert.equal(sent.preserveDraft,true);
+ assert.equal(input.value,'An unsent follow-up');
+ assert.equal(all(view.element).filter(element=>element.className==='rv2-user'&&!element.hidden).length,1);
+ sent.onProgress({stage:'waiting_for_stop'});
+ assert.match(view.element.querySelector('.rv2-turn-status').textContent,/previous request to stop/);
+ assert.equal(view.replaceHistory([{id:'phone',title:'New phone chat',isPinned:true},{id:'stopped',title:'My chat'}],false),true);
+ assert.equal(view.element.querySelector('.rv2-input'),input);
+ assert.equal(view.element.querySelector('.rv2-question-link').dataset.conversationId,'phone');
+ assert(!sent.signal.aborted);
+ sending.reject(Error('Could not connect'));await tick();
+ assert.equal(input.value,'An unsent follow-up');
+ assert.deepEqual(drafts,[]);
+ assert.equal(all(view.element).filter(element=>element.className==='rv2-user'&&!element.hidden).length,1);
+ assert.equal(retryButton.parent.hidden,false,'A failed retry restores the original stopped exchange');
+ view.dispose();
 }
 {
  let refreshes=0;

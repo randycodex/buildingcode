@@ -61,26 +61,35 @@ assert.equal(await c.chooseResearchNoteDestination(project, {}, () => valid), nu
 assert.equal(requests.length, 0);
 column = { id:'pane', cardID:'current', title:'Corridor analysis' };
 choiceOptions = null;
-const readsBefore = listReads;
+assert.equal(await c.chooseResearchNoteDestination(project, {}, () => valid), null);
+assert.equal(inserted.length, 0, 'Cancelling leaves the open Note unchanged.');
+choice = 'other';
+assert.equal((await c.chooseResearchNoteDestination(project, {}, () => valid)).card.id, 'other');
+choice = 'new';
+assert.equal((await c.chooseResearchNoteDestination(project, {}, () => valid)).kind, 'new');
+choice = 'current';
 const open = await c.chooseResearchNoteDestination(project, {}, () => valid);
 assert.equal(open.kind, 'open');
-assert.equal(choiceOptions, null, 'The selected Note bypasses the destination dialog.');
-assert.equal(listReads, readsBefore, 'The mounted Note needs no catalog request.');
+assert.equal(choiceOptions.choices[0].label, 'Current · Corridor analysis');
+assert.equal(choiceOptions.choices.filter(item => item.value === 'current').length, 1);
 await c.appendResearchReferenceToNote(project, open, reference, 'stable-insertion', {}, () => valid);
 assert.equal(inserted.length, 1); assert.equal(inserted[0][0], 'current'); assert.equal(requests.length, 0);
 
 column.cardID = 'other';
 target = { id:'other', title:'Occupant load', identity:'other-v1' };
 await assert.rejects(c.appendResearchReferenceToNote(project, open, reference, 'stable-insertion', {}, () => valid), /destination Note changed/);
+choice = 'other';
 const next = await c.chooseResearchNoteDestination(project, {}, () => valid);
 await c.appendResearchReferenceToNote(project, next, reference, 'stable-insertion', {}, () => valid);
 assert.equal(inserted.at(-1)[0], 'other');
 target = null;
+const readsBefore = listReads;
 await assert.rejects(c.chooseResearchNoteDestination(project, {}, () => valid), /selected Note is unavailable/);
 assert.equal(listReads, readsBefore, 'An unavailable selected Note cannot fall back to a different destination.');
 
 column.cardID = '';
 target = { id:'', title:'Untitled', identity:'device-draft' };
+choice = 'open-draft';
 const draft = await c.chooseResearchNoteDestination(project, {}, () => valid);
 column.cardID = 'acknowledged';
 target = { ...target, id:'acknowledged' };
@@ -96,9 +105,9 @@ readOnly = false; onChoice = () => { valid = false; };
 assert.equal(await c.chooseResearchNoteDestination(project, {}, () => valid), null);
 assert.equal(requests.length, 0, 'Cancelled or stale selection cannot mutate a Note.');
 
-valid = true; onChoice = () => {}; c.navigator.onLine = false;
+valid = true; onChoice = () => {}; c.navigator.onLine = false; choice = 'acknowledged';
 column = {id:'pane', cardID:'acknowledged'};
 assert.equal((await c.chooseResearchNoteDestination(project, {}, () => valid)).kind, 'open',
   'Offline researchers can add to the mounted selected Note.');
 await assert.rejects(c.appendResearchReferenceToNote(project, selected, reference, 'stable-insertion', {}, () => valid), /Reconnect/);
-console.log('Research Note destinations passed: selected Note switches, no catalog read for mounted Notes, draft acknowledgement, explicit fallback, read-only and stale guards, CAS append.');
+console.log('Research Note destinations passed: selected Note switches, explicit choice for mounted Notes, draft acknowledgement, explicit fallback, read-only and stale guards, CAS append.');

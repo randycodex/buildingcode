@@ -71,6 +71,7 @@ export function createResearchV2View(options) {
   const historyRecords=[];
   if(options.historyManagement)rail.addEventListener("keydown",options.historyManagement.handleKeyDown);
   const knownQuestions=new Set();
+  const historyLocked=()=>Boolean(more?.disabled || rail.querySelector('.rv2-rename-form, .is-history-selecting, [aria-haspopup="menu"][aria-expanded="true"], [aria-busy="true"]'));
   function renderHistory(){
     const scroll=rail.scrollTop;
     list.replaceChildren();
@@ -83,6 +84,7 @@ export function createResearchV2View(options) {
         const li=node('li','rv2-question-row');
         const title=options.historyTitle?.(item)||item.title||item.starterQuestion||'New question';
         const open=action('',()=>{if(!options.historyManagement?.selectConversation(item.id))onOpen(item.id);},'rv2-question-link');
+        open.dataset.conversationId=item.id;
         const titleClip=node('span','rv2-question-title');
         titleClip.append(node('span','rv2-question-title-text',title));
         open.append(titleClip);open.title=item.starterQuestion||title;
@@ -119,6 +121,7 @@ export function createResearchV2View(options) {
       section.append(rows);list.append(section);
     }
     options.historyManagement?.setConversations(historyRecords);
+    if(!historyRecords.length)list.append(node('p','rv2-empty-history','Your questions will appear here.'));
     rail.scrollTop=scroll;
     historyTitles.refresh();
   }
@@ -126,7 +129,6 @@ export function createResearchV2View(options) {
     if(knownQuestions.has(item.id))return;knownQuestions.add(item.id);historyRecords.push(item);
   });renderHistory();}
   appendQuestions(history);
-  if(!history.length)list.append(node('p','rv2-empty-history','Your questions will appear here.'));
   const newChat = options.onNew ? action('New Chat +',async()=>{
     if(includeBusy||operationPending()||!isCurrent()||!root.isConnected)return;
     // Lock synchronously so a second click cannot launch another chat
@@ -151,7 +153,12 @@ export function createResearchV2View(options) {
   }
   if(options.historyManagement)rail.append(options.historyManagement.element);
   rail.append(list);
-  if(options.hasMore&&options.onLoadMore){const more=action('More questions',async()=>{more.disabled=true;try{const page=await options.onLoadMore();if(!isCurrent()||!root.isConnected)return;appendQuestions(page.conversations||[]);more.hidden=!page.hasMore;}catch(error){notice(error.message,true);}finally{more.disabled=false;}},'rv2-text-action');rail.append(more);}
+  const more=options.onLoadMore ? action('More questions',async()=>{more.disabled=true;try{const page=await options.onLoadMore();if(!isCurrent()||!root.isConnected)return;appendQuestions(page.conversations||[]);more.hidden=!page.hasMore;}catch(error){notice(error.message,true);}finally{more.disabled=false;}},'rv2-text-action') : null;
+  if(more){more.hidden=!options.hasMore;rail.append(more);}
+  const checkHistory=explicit=>{
+    if(isCurrent()&&root.isConnected&&!historyLocked())options.onCheckHistory?.(explicit);
+  };
+  rail.addEventListener('pointerenter',()=>{if(!historyCollapsed)checkHistory(false);});
   const divider=node('div','rv2-rail-divider');
   let historyCollapsed;
   const questionRail=attachResearchQuestionRail({root,divider,toggle:historyToggle,widthStore:options.railWidthStore,
@@ -160,9 +167,10 @@ export function createResearchV2View(options) {
       const initial=historyCollapsed===undefined;
       historyCollapsed=collapsed;
       options.onHistoryRailChange?.(!collapsed,{initial});
+      if(!initial&&!collapsed)checkHistory(true);
     }});
   const chat=presentation?.chat || node('section','rv2-chat');chat.setAttribute('aria-label','Questions and answers');
-  const mobileHistory=action('Questions',()=>{const expanded=root.classList.toggle('rv2-show-history');mobileHistory.setAttribute('aria-expanded',String(expanded));},'rv2-mobile-history');
+  const mobileHistory=action('Questions',()=>{const expanded=root.classList.toggle('rv2-show-history');mobileHistory.setAttribute('aria-expanded',String(expanded));if(expanded)checkHistory(true);},'rv2-mobile-history');
   mobileHistory.setAttribute('aria-expanded','false');
   let thread=node('div','rv2-thread');thread.setAttribute('aria-label','Conversation');
   const status=node('p','rv2-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.hidden=true;
@@ -211,6 +219,8 @@ export function createResearchV2View(options) {
   }
   const messages=conversation?.messages||[];
   const lastQuestion = messages.findLast(message => message.role === 'user');
+  const exchanges = new Map();
+  let exchange;
   let latestEditButton;
   if(!messages.length){
     const welcome=node('div','rv2-welcome');welcome.append(node('h3','','What are you researching?'),node('p','','Ask a question or attach a passage from Reader.'));
@@ -219,6 +229,8 @@ export function createResearchV2View(options) {
   messages.forEach(message=>{
     if(message.role==='user'){
       const bubble=node('div','rv2-user',message.question||'');bubble.setAttribute('aria-label','Your question');thread.append(bubble);
+      exchange=[bubble];
+      exchanges.set(message,exchange);
       if (options.canEditLatestQuestion && message === lastQuestion && message.id) {
         latestEditButton = action('Edit', () => {
           if (busy || includeBusy || revealBusy || operationPending()) return;
@@ -256,11 +268,21 @@ export function createResearchV2View(options) {
         }, 'rv2-text-action rv2-edit-latest');
         latestEditButton.setAttribute('aria-label', 'Edit last question');
         thread.append(latestEditButton);
+        exchange.push(latestEditButton);
       }
       if(message.failure){const failure=node('div','rv2-answer');
         failure.append(node('p','',message.failure.status==='cancelled'?'Stopped.':message.failure.message||'This question did not complete.'));
         const sameContext=Number(message.contextRevision||0)===Number(conversation.contextRevision||0);
-        failure.append(action(sameContext?'Retry question':'Ask again',()=>{if(busy||includeBusy)return;input.value=message.question||'';onDraft(input.value);lastRequest={question:input.value.trim(),requestID:sameContext&&(message.requestID||message.researchRequestID)||crypto.randomUUID()};update();void sendQuestion();},'rv2-text-action'));thread.append(failure);}
+        failure.append(action(sameContext?'Retry question':'Ask again',()=>{
+          if(busy||includeBusy||revealBusy||operationPending())return;
+          const question=(message.question||'').trim();
+          lastRequest={question,requestID:sameContext&&(message.requestID||message.researchRequestID)||crypto.randomUUID(),
+            startedAt:new Date().toISOString(),preserveDraft:true};
+          void sendQuestion({submittedDraft:question,retry:sameContext?message:null});
+        },'rv2-text-action'));
+        thread.append(failure);
+        exchange.push(failure);
+      }
     }else if(message.role==='assistant'){
       const bubble=node('article','rv2-answer');bubble.setAttribute('aria-label','Research answer');
       bubble.dataset.messageId=message.id || '';
@@ -314,6 +336,7 @@ export function createResearchV2View(options) {
         entry.append(stamp);
       }
       thread.append(entry);
+      exchange?.push(entry);
     }
   });
   const composer=node('form','rv2-composer');composer.setAttribute('aria-label','Research message');
@@ -346,7 +369,7 @@ export function createResearchV2View(options) {
     if (!lastRequest.editQuestionID) {
       lastRequest = {...lastRequest, stopped:true};
       options.requestStore?.write(lastRequest);
-      onDraft('');
+      if (!lastRequest.preserveDraft) onDraft('');
     }
     const status = pendingTurn?.querySelector('.rv2-turn-status');
     if (status) status.textContent = 'Stopping…';
@@ -600,7 +623,7 @@ export function createResearchV2View(options) {
     showPendingTurn(lastRequest.question).textContent = 'Stopped.';
   }
 
-  async function sendQuestion({submittedDraft = input.value, editQuestionID} = {}) {
+  async function sendQuestion({submittedDraft = input.value, editQuestionID, retry} = {}) {
     const question = submittedDraft.trim();
     if (busy || includeBusy || revealBusy || operationPending() || !question) return false;
     if (!lastRequest || lastRequest.question !== question || lastRequest.editQuestionID !== editQuestionID || lastRequest.stopped || lastRequest.contextChanged) {
@@ -615,32 +638,39 @@ export function createResearchV2View(options) {
     controller = new AbortController();
     const {signal} = controller;
     notice('');
+    // Replace the exchange being regenerated, keeping its saved DOM available
+    // for a failed edit or retry. Never show two copies of the same question.
+    const replaced = exchanges.get(editQuestionID ? lastQuestion : retry)?.filter(element=>!element.hidden) || [];
+    for (const element of replaced) element.hidden=true;
+    const preserveDraft=Boolean(editQuestionID || lastRequest.preserveDraft);
     const turnStatus = showPendingTurn(question);
     const turnNotice = (text,error=false) => {
       turnStatus.hidden=!text;turnStatus.textContent=text;turnStatus.classList.toggle('is-error',error);onStatus?.(text);
     };
-    if (!editQuestionID) input.value = '';
+    if (!preserveDraft) input.value = '';
     update();
     turnNotice('Preparing your answer…');
     thread.scrollTop=thread.scrollHeight;
     try {
       await onSend({...lastRequest,signal,onProgress:event=>{
-        if(valid(attempt) && !signal.aborted)turnNotice(event.stage==='checking_citation_support'?'Checking the answer against the sources…':/search|retriev|discover/.test(event.stage)?'Finding relevant code for your question…':'Developing your answer…');
+        if(valid(attempt) && !signal.aborted)turnNotice(event.stage==='waiting_for_stop'?'Waiting for the previous request to stop…':event.stage==='checking_citation_support'?'Checking the answer against the sources…':/search|retriev|discover/.test(event.stage)?'Finding relevant code for your question…':'Developing your answer…');
       }});
       if (valid(attempt)) {
         turnNotice(signal.aborted ? 'Stopped.' : '');
-        if (!editQuestionID) onDraft('');
+        if (!preserveDraft) onDraft('');
         lastRequest = null;
         options.requestStore?.write(null);
       }
       return true;
     } catch(error) {
       if (!valid(attempt)) return false;
+      for (const element of replaced) element.hidden=false;
+      if (replaced.length) pendingTurn.querySelector('.rv2-user').hidden=true;
       if (signal.aborted) {
         turnNotice('Stopped.');
         return false;
       }
-      if (!editQuestionID) input.value = submittedDraft;
+      if (!preserveDraft) input.value = submittedDraft;
       const code = error.payload?.code || error.code;
       if (options.onRefresh && ['RESEARCH_CONTEXT_CHANGED','RESEARCH_CONVERSATION_CHANGED'].includes(code)) {
         turnNotice(error.payload?.passagesChanged
@@ -668,7 +698,7 @@ export function createResearchV2View(options) {
       if (code === 'V2_REVIEW_FAILED') {
         lastRequest = null;
         options.requestStore?.write(null);
-        if (!editQuestionID) {
+        if (!preserveDraft) {
           const retry=action('Retry answer',()=>{retry.remove();void sendQuestion();},'rv2-text-action');
           turnStatus.append(retry);
         }
@@ -678,6 +708,7 @@ export function createResearchV2View(options) {
       busy=false;
       controller=null;
       update();
+      options.onSendSettled?.();
     }
   }
   composer.addEventListener('submit',event=>{event.preventDefault();void sendQuestion();});
@@ -724,6 +755,17 @@ export function createResearchV2View(options) {
   };
   if(!presentation)commit();
   return {element:root,commit,capturePresentation:()=>({root,chat,thread,sources:{conversationID:conversation?.id,messageID:sourcesMessage?.id,snapshot:sourcesSnapshot,expanded:sourcesExpanded,selectedCitationID,scrollTop:sourcesBody.scrollTop}}),dispose(){if(disposed)return;disposed=true;sourcesGeneration++;sourceFocusAnimation?.cancel();stopObservingOperations?.();options.historyManagement?.dispose();generation++;controller?.abort();initialScroll?.disconnect();composerResize?.disconnect();revealController?.dispose();questionRail.dispose();historyTitles.dispose();},focus(){input.focus({preventScroll:true});},
+    canRefreshConversation:()=>!disposed&&!busy&&!includeBusy&&!operationPending()&&!historyLocked()&&!thread.querySelector('.rv2-edit-question'),
+    replaceHistory(items,hasMore){
+      if(!isCurrent()||!root.isConnected||historyLocked())return false;
+      const focusedID=list.contains?.(document.activeElement) && document.activeElement?.dataset.conversationId;
+      knownQuestions.clear();
+      historyRecords.length=0;
+      appendQuestions(items);
+      if(more)more.hidden=!hasMore;
+      if(focusedID)Array.from(list.querySelectorAll('.rv2-question-link')).find(button=>button.dataset.conversationId===focusedID)?.focus({preventScroll:true});
+      return true;
+    },
     focusAnswer(answerID){
       const answer=Array.from(thread.querySelectorAll('.rv2-answer')).find(entry=>entry.dataset.messageId===answerID);
       if(disposed || !answer || !root.isConnected)return false;

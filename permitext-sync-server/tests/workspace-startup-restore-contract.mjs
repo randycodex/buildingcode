@@ -9,6 +9,7 @@ import { webcrypto } from "node:crypto";
 import vm from "node:vm";
 import { normalizeWorkflowView, normalizeWorkflowMembership } from "../public/workflow-views.js";
 import { normalizeVisitedWorkflowViews } from "../public/minimal-workflow.js";
+import {projectAliases, sameProject} from "../public/sync-identity.js";
 import * as workspace from "../public/workspace-state.js";
 import * as searchSession from "../public/search-query-session.js";
 
@@ -46,7 +47,7 @@ function restore({ layoutJSON = JSON.stringify(layout), regressOrder = false, st
   const records = new Map(freshAccount ? [] : [["shared", JSON.stringify({ localProjects: [{ id: "project" }], syncOutbox: [{ accountUserID: "account", mutation: { id: "pending" } }], settingsCollapsedColumnIDs })], ["registry", JSON.stringify(registry)], ["layout:workspace", storedLayout]]);
   const initialRecords = JSON.stringify([...records]);
   const storage = { getItem: (key) => records.get(key) ?? null, setItem: (key, value) => records.set(key, value), removeItem: (key) => records.delete(key) };
-  const context = vm.createContext({ ...recentSearchScope, ...recentViewScope, ...workspace, ...searchSession, normalizeNoteResearch, normalizeNotebookColumns, normalizeSettingsColumnWidths, recordWorkspaceLayoutChange() {}, normalizeVisitedWorkflowViews, normalizeWorkflowView, normalizeWorkflowMembership, crypto: webcrypto,
+  const context = vm.createContext({ projectAliases, sameProject, ...recentSearchScope, ...recentViewScope, ...workspace, ...searchSession, normalizeNoteResearch, normalizeNotebookColumns, normalizeSettingsColumnWidths, recordWorkspaceLayoutChange() {}, normalizeVisitedWorkflowViews, normalizeWorkflowView, normalizeWorkflowMembership, crypto: webcrypto,
     console: { error: (...values) => logs.push(values) }, localStorage: storage,
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     initialPersistedAccount: { userID: "account" }, detachedProjectWindow: false,

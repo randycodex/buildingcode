@@ -7624,7 +7624,25 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
     }
 
-    func testResearchSourceDateUsesValidatedUTCDateAcrossPlatforms() {
+    func testNotebookAnswersResolveFollowUpsByMessageAndRequestID() {
+        let answer = ResearchAnswer(answerText: "Saved answer")
+        let chat = ResearchConversation(id: "chat", title: "Renamed conversation", createdAt: "1", updatedAt: "2",
+            starterQuestion: "First", messages: [
+                ResearchMessage(id: "q1", role: "user", question: "First", requestID: "one", createdAt: "1"),
+                ResearchMessage(id: "a1", role: "assistant", answer: answer, requestID: "one", createdAt: "1"),
+                ResearchMessage(id: "q2", role: "user", question: "Follow-up", requestID: "two", createdAt: "2"),
+                ResearchMessage(id: "q3", role: "user", question: "Concurrent", requestID: "three", createdAt: "3"),
+                ResearchMessage(id: "a2", role: "assistant", answer: answer, requestID: "two", createdAt: "4"),
+                ResearchMessage(id: "orphan", role: "assistant", answer: answer, requestID: "missing", createdAt: "5"),
+                ResearchMessage(id: "q4", role: "user", question: "Legacy", createdAt: "6"),
+                ResearchMessage(id: "a4", role: "assistant", answer: answer, createdAt: "7")
+            ])
+        XCTAssertEqual(chat.questionsByAnswerID, ["a1": "First", "a2": "Follow-up", "a4": "Legacy"])
+    }
+
+    func testResearchSourceDateUsesLocalTimeAndKeepsDateOnlyValues() throws {
+        let newYork = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
         var answer = ResearchAnswer(
             mode: "openai",
             conclusion: "",
@@ -7639,12 +7657,17 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         )
 
         answer.sourceAsOf = "2026-08-25T23:30:00-04:00"
-        XCTAssertEqual(answer.researchSourceDateLabel, "2026-08-26")
+        XCTAssertEqual(answer.researchSourceDateLabel(in: newYork), "2026-08-25")
+        XCTAssertEqual(answer.researchSourceDateLabel(in: utc), "2026-08-26")
 
-        answer.sourceAsOf = "2026-08-25T03:04:05.678Z"
-        XCTAssertEqual(answer.researchSourceDateLabel, "2026-08-25")
+        answer.sourceAsOf = "2026-12-23T04:04:05.678Z"
+        XCTAssertEqual(answer.researchSourceDateLabel(in: newYork), "2026-12-22")
+        XCTAssertEqual(answer.researchSourceDateLabel(in: utc), "2026-12-23")
+        let localDate = try XCTUnwrap(answer.researchSourceDateLabel(in: .current))
+        XCTAssertTrue(answer.structuredCopyText(sourceStatus: "current").contains("Sources checked: \(localDate)"))
 
         answer.sourceAsOf = "2026-08-25"
+        XCTAssertEqual(answer.researchSourceDateLabel(in: newYork), "2026-08-25")
         XCTAssertEqual(answer.researchSourceDateLabel, "2026-08-25")
 
         answer.sourceAsOf = "not-a-date"
@@ -13213,6 +13236,35 @@ final class ProjectReorderingTests: XCTestCase {
 
 
 final class ProjectWorkflowSyncTests: XCTestCase {
+    func testCalculatorCardFindsLatestSyncedManualDraftWithoutOpeningCalculator() throws {
+        func record(_ name: String, updated: String, mode: String = "manual", section: String = "2152") throws -> NotebookJSONValue {
+            let context = try JSONEncoder().encode(["project", section, ProjectOccupantLoadSource.codeVersion, mode])
+            return .object([
+                "id": .string("calculation-\(name)"),
+                "context": .string(String(decoding: context, as: UTF8.self)),
+                "version": .number(2), "updatedAt": .string(updated),
+                "input": .object(["spaceName": .string(name)])
+            ])
+        }
+        let records: [NotebookJSONValue] = try [
+            record("Classroom", updated: "2026-12-12T13:00:00Z"),
+            record("Cedar", updated: "2026-12-12T14:00:00Z"),
+            record("Assistant", updated: "2026-12-12T15:00:00Z", mode: "answer:a"),
+            record("Other section", updated: "2026-12-12T16:00:00Z", section: "9999"),
+            record("  ", updated: "2026-12-12T17:00:00Z")
+        ]
+        let response = CalculationResponse(revision: "revision", unchanged: false, calculations: records, calculation: nil)
+        XCTAssertEqual(ProjectCalculatorDraft.latestSyncedDraft(response, projectID: "project")?.title, "Cedar")
+        XCTAssertNil(ProjectCalculatorDraft.latestSyncedDraft(response, projectID: "other"))
+    }
+
+    func testNoteHistoryGroupsSeparateTheLastWeekFromTheLastMonth() throws {
+        let now = Date(timeIntervalSince1970: 1_796_000_000)
+        let dates = HistoryListDates(now: now)
+        XCTAssertEqual(dates.label(for: Calendar.current.date(byAdding: .day, value: -7, to: now)), "7 days")
+        XCTAssertEqual(dates.label(for: Calendar.current.date(byAdding: .day, value: -8, to: now)), "30 days")
+    }
+
     func testCalculatorUsesBundledSourceAndAppendsToAnExistingCitedNote() throws {
         let source = try ProjectOccupantLoadSource.load()
         XCTAssertEqual(source.source.sectionID, "2152")

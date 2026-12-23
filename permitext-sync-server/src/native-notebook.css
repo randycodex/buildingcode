@@ -55,6 +55,13 @@ html[data-read-only="false"] .permitext-notebook-editor .bn-editor [data-content
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
+/* Scrolling from a passage heading must not select its button text or
+   leave the iOS text menu over the next tap. The body stays selectable. */
+.permitext-notebook-editor :is(.notebook-passage-source, .notebook-passage-source *, .notebook-passage-toggle) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .notebook-passage-toggle {
   width: 44px;
   height: 44px;

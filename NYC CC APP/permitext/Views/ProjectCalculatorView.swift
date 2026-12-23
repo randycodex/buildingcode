@@ -77,18 +77,37 @@ struct ProjectCalculatorNote: Decodable, Identifiable, Sendable {
 extension ProjectCalculatorDraft {
     private struct Archive: Decodable { let records: [ProjectCalculatorDraft] }
 
+    // Match the native calculator's manual Table 1004.1.3 context. Assistant
+    // calculations and other editions can coexist in the same project.
+    private func isVisibleDraft(projectID: String) -> Bool {
+        guard let parts = try? JSONDecoder().decode([String].self, from: Data(context.utf8)),
+              parts == [projectID, String(ProjectOccupantLoadSource.sectionID), ProjectOccupantLoadSource.codeVersion, "manual"]
+        else { return false }
+        return savedNote != nil || input["factorMode"] == "custom" ||
+            ["spaceName", "spaceFunction", "area", "factor", "spaceLocation", "seating", "customReason"]
+            .contains { !(input[$0] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    static func latestSyncedDraft(_ response: CalculationResponse, projectID: String) -> ProjectCalculatorDraft? {
+        let drafts = (response.calculations ?? []).compactMap { value -> ProjectCalculatorDraft? in
+            guard case .object(var record) = value, case .number(let version) = record["version"], version >= 1 else { return nil }
+            // The wire record uses version in place of the device's revision.
+            record["revision"] = .number(version)
+            guard let data = try? JSONEncoder().encode(record),
+                  let draft = try? JSONDecoder().decode(Self.self, from: data),
+                  draft.isVisibleDraft(projectID: projectID) else { return nil }
+            return draft
+        }
+        return drafts.max { $0.updatedAt < $1.updatedAt }
+    }
+
     static func localDrafts(accountID: String, projectID: String) async throws -> [ProjectCalculatorDraft] {
         try await Task.detached(priority: .utility) {
             guard let raw = try ProjectHubOfflineCache().load(String.self, accountID: accountID,
                 projectID: projectID, scope: ProjectCalculatorView.draftScope)?.value else { return [] }
             let archive = try JSONDecoder().decode(Archive.self, from: Data(raw.utf8))
-            return archive.records.filter { item in
-                guard let context = try? JSONDecoder().decode([String].self, from: Data(item.context.utf8)),
-                      context.first == projectID else { return false }
-                return item.savedNote != nil || item.input["factorMode"] == "custom" ||
-                    ["spaceName", "spaceFunction", "area", "factor", "spaceLocation", "seating", "customReason"]
-                    .contains { !(item.input[$0] ?? "").isEmpty }
-            }.sorted { $0.updatedAt > $1.updatedAt }
+            return archive.records.filter { $0.isVisibleDraft(projectID: projectID) }
+                .sorted { $0.updatedAt > $1.updatedAt }
         }.value
     }
 }

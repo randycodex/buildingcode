@@ -24,6 +24,10 @@ check(answer.narrativeText == expected, "Copy must contain exactly the visible a
 check(answer.structuredCopyText(sourceStatus: "changed") != answer.narrativeText, "Copy Answer must not use the structured source-details export")
 
 var withMetadata = answer
+withMetadata.sourceAsOf = "2026-12-23T04:04:05.678Z"
+check(withMetadata.structuredCopyText(sourceStatus: "current").contains("Sources checked: 2026-12-22"), "A follow-up saved to Notes should show the local capture day before midnight in New York")
+withMetadata.sourceAsOf = "2026-12-23"
+check(withMetadata.researchSourceDateLabel == "2026-12-23", "A date with no time must not move by a day")
 withMetadata.answerText = " \n**No.** Sprinklers must be installed in or under the display. (2022 NYC BC § 903.3.3)\n\n- Keep the stated exception.\n "
 withMetadata.authorityLabel = "Conditional on Project facts"
 withMetadata.disclaimer = "SEPARATE DISCLAIMER"
@@ -47,5 +51,6 @@ try {
   const executable = join(directory, 'verify');
   await writeFile(source, `import Foundation\n${models.slice(start, end)}\n${fixture}`);
   execFileSync('xcrun', ['swiftc', source, '-o', executable], { stdio: 'inherit' });
-  execFileSync(executable, [fileURLToPath(new URL('./fixtures/research-client-response-v1.json', import.meta.url))], { stdio: 'inherit' });
+  execFileSync(executable, [fileURLToPath(new URL('./fixtures/research-client-response-v1.json', import.meta.url))],
+    { stdio: 'inherit', env: {...process.env, TZ: 'America/New_York'} });
 } finally { await rm(directory, { recursive: true, force: true }); }

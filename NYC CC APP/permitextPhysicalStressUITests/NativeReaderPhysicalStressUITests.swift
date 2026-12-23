@@ -1298,6 +1298,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             "Open conversation in Assistant:")).firstMatch
         XCTAssertTrue(openAnswer.waitForExistence(timeout: 15), app.debugDescription)
         let label = String(openAnswer.label.dropFirst("Open conversation in Assistant: ".count))
+        XCTAssertEqual(label, "Synthetic note capture")
         let heading = app.webViews.buttons[label]
         XCTAssertTrue(heading.exists)
         let body = nativeNotebookBody(in: app)
@@ -1312,8 +1313,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         dragAcrossNoteTitle(heading, in: app)
         XCTAssertTrue(nativeNotebookBodyValue(body)?.contains(answerText) == true,
                       "Holding and dragging on an answer title must keep it expanded.")
-        reveal(heading, in: app)
+        // The drag can leave the heading behind the translucent navigation
+        // bar even while WebKit still reports it as hittable.
+        app.swipeDown()
+        reveal(heading, in: app, swipingDown: true)
+        XCTAssertGreaterThan(heading.frame.midY, editor.frame.maxY)
         heading.tap()
+        keepScreenshot(named: "Assistant answer after tapping the heading", from: app)
         let collapsed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             self.nativeNotebookBodyValue(body)?.contains(answerText) == false
         }, object: nil)
@@ -1372,10 +1378,11 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         app.buttons["main-tab-notes"].tap()
         if !editor.exists { note.tap() }
-        let renamedAnswer = app.webViews.buttons["Open conversation in Assistant: \(newTitle)"]
-        XCTAssertTrue(renamedAnswer.waitForExistence(timeout: 5))
-        XCTAssertLessThan(Date().timeIntervalSince(submission), 12, "Linked headings must use the pending title too.")
-        app.webViews.buttons[newTitle].tap()
+        XCTAssertTrue(openAnswer.waitForExistence(timeout: 5))
+        XCTAssertEqual(openAnswer.label, "Open conversation in Assistant: \(label)",
+                       "Renaming a chat must preserve the specific question saved in Notes.")
+        XCTAssertTrue(heading.isHittable)
+        heading.tap()
         XCTAssertTrue(sourceCitation.waitForExistence(timeout: 5))
         sourceCitation.tap()
         let citedPassage = app.webViews.staticTexts["This code shall be known as the New York city building code."]
@@ -1433,7 +1440,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
 
         options.tap()
         XCTAssertTrue(app.buttons["Rename"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Pin"].exists)
+        XCTAssertTrue(app.buttons["Pin on this iPhone"].exists)
         app.buttons["Rename"].tap()
         let alert = app.alerts["Rename Note"]
         let title = alert.textFields["Note title"]
@@ -1452,13 +1459,13 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         app.buttons["native-notebook-back"].tap()
 
         options.tap()
-        app.buttons["Pin"].tap()
+        app.buttons["Pin on this iPhone"].tap()
         XCTAssertTrue(app.staticTexts["Pinned"].waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(app.staticTexts["Pinned"].waitForExistence(timeout: 10))
         options.tap()
-        app.buttons["Unpin"].tap()
+        app.buttons["Unpin on this iPhone"].tap()
         XCTAssertTrue(waitForNonexistence(app.staticTexts["Pinned"], timeout: 5))
         XCTAssertEqual(heading.label, dateGroup)
         XCTAssertEqual(note.label, "Renamed Note")
@@ -4583,8 +4590,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 10), app.debugDescription)
     }
 
-    func testReaderDefinitionRemainsOpenAcrossBottomTabs() {
-        let app = XCUIApplication()
+    private func visibleEquipmentDefinition(in app: XCUIApplication) -> XCUICoordinate? {
         app.launchArguments = ["--phase3-entitled-research-fixture", "--native-project-navigation-fixture",
                                "--native-reader-evidence-context-fixture", "--permitext-disable-clerk"]
         app.launch()
@@ -4605,9 +4611,27 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         guard glyph.count == 5, glyph[0] == "ready", glyph[3] == "true",
               let x = Double(glyph[1]), let y = Double(glyph[2]) else {
             XCTFail("The Equipment definition link should be visible in Reader.")
-            return
+            return nil
         }
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+        return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+    }
+
+    func testReaderDefinitionHidesInternalURLOnLongPress() {
+        let app = XCUIApplication()
+        guard let term = visibleEquipmentDefinition(in: app) else { return }
+        term.press(forDuration: 0.85)
+        let url = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", "permitext-definition:", "permitext-definition:"
+        )).firstMatch
+        XCTAssertFalse(url.waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["Open"].exists)
+        keepScreenshot(named: "Definition long press in Reader", from: app)
+    }
+
+    func testReaderDefinitionRemainsOpenAcrossBottomTabs() {
+        let app = XCUIApplication()
+        guard let term = visibleEquipmentDefinition(in: app) else { return }
+        term.tap()
 
         let card = element(in: app, identifier: "reader-definition-card")
         let definition = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Tools, machinery")).firstMatch

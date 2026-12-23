@@ -323,6 +323,7 @@ struct SettingsView: View {
     @State private var deletionIncludedAppleBilling = false
     @State private var pendingClearAction: ClearSettingsAction?
     @State private var selectedProjectIDs = Set<Int64>()
+    @State private var syncedNoteCounts: [String: Int] = [:]
     @State private var showsProjectDeleteWarning = false
     @State private var showsAccountDeleteWarning = false
     @State private var accountDeletionConfirmation = ""
@@ -694,6 +695,7 @@ struct SettingsView: View {
         }
         .onChange(of: library.privateSessionID) { _, _ in
             syncFeedback = nil
+            syncedNoteCounts.removeAll()
             deletionVerification.invalidateIfNeeded()
         }
         .onChange(of: clerk?.session?.id) { _, _ in deletionVerification.invalidateIfNeeded() }
@@ -1324,6 +1326,11 @@ struct SettingsView: View {
 
     private func projectSelectionRow(_ folder: CodeFolder) -> some View {
         let isSelected = selectedProjectIDs.contains(folder.id)
+        let projectID = library.backendProjectID(for: folder.id)
+        let evidence = RecoveryEvidence.summary([folder], evidence: library.recoveryEvidenceByFolderID)
+        let noteSummary = projectID.flatMap { syncedNoteCounts[$0] }.map {
+            "\($0) \($0 == 1 ? "document" : "documents") in Notes at last sync"
+        } ?? "Documents in Notes are counted separately."
         return Button {
             if isSelected {
                 selectedProjectIDs.remove(folder.id)
@@ -1348,9 +1355,14 @@ struct SettingsView: View {
 
                     Text(folder.folderType == .project ? "Project" : "Saved collection")
                         .font(.caption)
-                    Text(RecoveryEvidence.summary([folder], evidence: library.recoveryEvidenceByFolderID))
+                    Text(evidence)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if folder.folderType == .project {
+                        Text(noteSummary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Spacer(minLength: 0)
@@ -1360,6 +1372,17 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(folder.folderType == .project ? "Project" : "Saved collection") \(folder.name), \(isSelected ? "selected" : "not selected")")
+        .accessibilityValue(folder.folderType == .project ? "\(evidence), \(noteSummary)" : evidence)
+        .task(id: "\(library.privateSessionID):\(projectID ?? "")") {
+            guard let projectID, let owner = library.privateRequestIdentity else { return }
+            // Use the same account-scoped list as Notes. Opening Settings should
+            // never issue a new network request for every project.
+            let list = try? await ProjectHubOfflineCacheWorker.shared.load(
+                NotebookCardListResponse.self, from: ProjectHubOfflineCache(),
+                accountID: owner.accountID, projectID: projectID, scope: "native-notebook-list")
+            guard !Task.isCancelled, owner == library.privateRequestIdentity else { return }
+            syncedNoteCounts[projectID] = list.map { PermitextReleaseSurfaceVisibility.visibleNotebookCards($0.value.cards).count }
+        }
     }
 
     private var projectDeletePopover: some View {

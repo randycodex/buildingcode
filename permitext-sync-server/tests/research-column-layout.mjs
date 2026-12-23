@@ -287,6 +287,8 @@ context.activePaneIDs = () => panels.map(panel=>panel.dataset.paneId);
 // Cold Assistant restoration uses the same equal-share layout as Reader/Search,
 // while its history + composer minimum remains intact on narrower desktops.
 context.assistantHistoryWidth = 320;
+const otherDefault = context.defaultPaneWidthForID;
+context.defaultPaneWidthForID = id => /^(utility:analysis|research:conversation)/.test(id) ? context.assistantHistoryWidth + 600 : otherDefault(id);
 collapsed.clear();
 for (const assistantID of ['utility:analysis', 'utility:analysis:one', 'research:conversation:one']) {
   for (const available of [2403, 1843, 1842, 1280]) {
@@ -339,13 +341,13 @@ Object.assign(context,{CSS:{escape:id=>id},adjacentColumnWidths,notebookReferenc
 vm.runInContext(actual('updateAdjacentDividerValue')+'\n'+actual('resizePaneEdgeBy')+'\n'+actual('resizeAdjacentPanesBy'),context);
 const dividerValues={};const searchDivider={classList:{contains:()=>false},setAttribute:(key,value)=>dividerValues[key]=value};
 context.resizeAdjacentPanesBy('utility:search:resize','reader:one',-300,searchDivider);
-assert.deepEqual(sizes(),[920,600,1130],'Search stops at 600px without squeezing the adjacent Reader');
-context.resizeAdjacentPanesBy('utility:search:resize','reader:one',500,searchDivider);
+assert.deepEqual(sizes(),[920,300,1430],'Search stops at 300px without squeezing the adjacent Reader');
+context.resizeAdjacentPanesBy('utility:search:resize','reader:one',800,searchDivider);
 assert.deepEqual(sizes(),[920,1100,630],'Search grows beyond 900px while Assistant retains its minimum');
 assert.match(dividerValues['aria-valuetext'],/Left column 1100 pixels; right column 630/i);
 context.syncResearchColumnLayout();
 assert.deepEqual(sizes(),[920,1100,630],'Chosen Search width survives subsequent automatic layout notifications');
-console.log('Search divider resizing passed: 600px minimum, expansion from either side and persistent manual widths.');
+console.log('Search divider resizing passed: 300px minimum, expansion from either side and persistent manual widths.');
 
 // Sources reserves an attached internal rail without changing the base panes.
 panels=[makePane('reader:sources-test'),makePane('utility:analysis'),makePane('utility:search:sources-test')];
@@ -399,7 +401,7 @@ assert(Math.abs(sizes().reduce((sum,width)=>sum+width,2*assistantRailExpansion+4
 console.log('Conversation history geometry passed: independent reserved width, stable base panes on open/close, compatible Sources, initial restore and explicit auto-fit.');
 
 // Restore must use defaults, not drag minimums, when the open columns cannot
-// fit. Saved Search widths below 600px migrate to the minimum.
+// fit. Manual Search widths stay in place until Restore.
 for (const available of [1600, 3063, 4200]) {
   panels = ['reader:one','reader:two','utility:analysis','utility:search:restore','utility:calculator'].map(makePane);
   panels[2].dataset.assistantSourcesWidth = String(assistantRailExpansion);
@@ -410,7 +412,7 @@ for (const available of [1600, 3063, 4200]) {
   context.window.innerWidth = track.clientWidth = available;
   delete track._researchColumnLayout;
   context.syncResearchColumnLayout();
-  assert.equal(sizes()[3],600,'An older narrow Search is clamped to 600px before Restore');
+  assert.equal(sizes()[3],300,'A manual 300px Search survives until Restore');
   await context.resetVisibleColumnWidths();
   if (available < 3380 + assistantRailExpansion + 6) {
     assert.deepEqual(sizes(),[630,630,920,600,600],'Restore uses a 600px Search and scrolls instead of squeezing it');
@@ -423,7 +425,7 @@ for (const available of [1600, 3063, 4200]) {
     assert(Math.abs(sizes().reduce((sum,width)=>sum+width,assistantRailExpansion+6)-available)<1e-8,'A wide desk still distributes all remaining space');
   }
 }
-console.log('Restore Search regression passed: 600px default in overflow with Sources, 600px manual minimum, stable subsequent updates and full fit on a wide desk.');
+console.log('Restore Search regression passed: 600px default in overflow with Sources, 300px manual minimum, stable subsequent updates and full fit on a wide desk.');
 
 // Regression: rail toggles used to save manual=true for default-width panes.
 // Reopening that two-column workspace left over 1,000px unused on the right.

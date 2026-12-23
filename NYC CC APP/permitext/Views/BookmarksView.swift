@@ -2497,10 +2497,9 @@ struct ProjectView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-folder-root")
-        .task(id: library.privateSessionID) {
-            guard let owner = library.privateRequestIdentity, let projectID = library.backendProjectID(for: folderID) else { return }
-            let drafts = try? await ProjectCalculatorDraft.localDrafts(accountID: owner.accountID, projectID: projectID)
-            if !Task.isCancelled && library.privateRequestIdentity == owner { latestCalculation = drafts?.first?.title }
+        .task(id: "\(library.privateSessionID):\(folder?.clientID ?? "missing"):\(scenePhase == .active)") {
+            guard scenePhase == .active else { return }
+            await refreshCalculatorSummary()
         }
         .background(CodeAppBackdrop(accent: accentColor).ignoresSafeArea())
         .navigationTitle("")
@@ -2540,14 +2539,18 @@ struct ProjectView: View {
         }
 
         .onChange(of: library.privateSessionID) { _, _ in
+            latestCalculation = nil
             resetProjectHub()
         }
         .onChange(of: folderID) { _, _ in
+            latestCalculation = nil
             resetProjectHub()
         }
         .refreshable {
             library.refreshBookmarks()
+            async let calculator: Void = refreshCalculatorSummary()
             await loadProjectHub()
+            await calculator
         }
         .onAppear {
             isProjectHubVisible = true
@@ -2987,13 +2990,39 @@ struct ProjectView: View {
         .tint(Color.appChrome)
     }
 
+    private func refreshCalculatorSummary() async {
+        guard isProjectFolder, let folder else { return }
+        let owner = library.privateRequestIdentity
+        let projectID = library.backendProjectID(for: folderID)
+        let key = projectID ?? folder.clientID
+        let drafts = try? await ProjectCalculatorDraft.localDrafts(
+            accountID: owner?.accountID ?? "local-occupant-load", projectID: key)
+        guard !Task.isCancelled, library.privateRequestIdentity == owner else { return }
+        let local = drafts?.first
+        if let local { latestCalculation = local.title }
+        guard owner != nil, let projectID else {
+            latestCalculation = local?.title ?? (drafts == nil ? "Drafts unavailable" : "No drafts")
+            return
+        }
+        do {
+            let response = try await library.calculations(projectID: projectID)
+            guard !Task.isCancelled, library.privateRequestIdentity == owner else { return }
+            let synced = ProjectCalculatorDraft.latestSyncedDraft(response, projectID: projectID)
+            let newest = [local, synced].compactMap { $0 }.max { $0.updatedAt < $1.updatedAt }
+            latestCalculation = newest?.title ?? (drafts == nil ? "Drafts unavailable" : "No drafts")
+        } catch {
+            guard !Task.isCancelled, library.privateRequestIdentity == owner else { return }
+            latestCalculation = local?.title ?? "Synced drafts unavailable"
+        }
+    }
+
     private func tileSummary(_ section: ProjectOverviewSection) -> String {
         switch section {
         case .context: return folder?.address.isEmpty == false ? folder?.address ?? "" : "No address"
         case .zoning:
             guard let lot = folder?.structuredFacts.first(where: { $0.key == "bbl" }) else { return "No matched lot" }
             return "BBL " + lot.value + (lot.updatedAt.map { " · " + $0.formatted(date: .abbreviated, time: .omitted) } ?? "")
-        case .calculator: return latestCalculation ?? "No drafts on this iPhone"
+        case .calculator: return latestCalculation ?? "Loading drafts…"
         case .reports:
             guard let snapshot = projectHubSnapshot else { return isProjectHubLoading ? "Loading…" : "Version history" }
             return snapshot.reports.max(by: { $0.createdAt < $1.createdAt }).map { "V\($0.reportVersion) · \($0.title)" } ?? "No saved versions"

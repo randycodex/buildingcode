@@ -42,3 +42,18 @@ values.set('blank-drafts', JSON.stringify(legacy));
 assert.equal(blankStore.list(context).length, 2, 'Legacy duplicate empty drafts are consolidated in Recents while all device records remain stored');
 assert.equal(JSON.parse(values.get('blank-drafts')).records.length, 3);
 console.log('Blank calculation reuse passed, including meaningful inputs and legacy duplicate drafts.');
+
+const synced = calculationDraftStore(storage, 'shared-calculator');
+const cedar = synced.open(context, {area:'450',spaceName:'Cedar'});
+synced.acknowledge(cedar, {...cedar,version:1});
+const withNote = {...cedar, input:{spaceName:'Cedar',area:'450'}, version:2,
+  savedNote:{id:'phone', title:'Saved from iPhone'}, savedFingerprint:'phone-snapshot'};
+synced.merge('projectA', [withNote]);
+const refreshed = synced.update(cedar, cedar.input);
+assert.equal(refreshed.savedNote.id,'phone');
+assert.equal(synced.pending('projectA').length,0,'A delayed repaint must not stage a new change.');
+const edited = synced.update(cedar, {...cedar.input,area:'500'});
+assert.equal(edited.savedFingerprint,'phone-snapshot');
+assert.equal(edited.input.area,'500');
+assert.throws(()=>synced.update(cedar, {...cedar.input,area:'400'}),/changed in another view/);
+assert.equal(synced.get(cedar.id).input.area,'500');

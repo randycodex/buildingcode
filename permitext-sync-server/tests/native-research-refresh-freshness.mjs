@@ -58,6 +58,8 @@ enum ResearchComposerDraftCache { static func load(cache: Cache, accountID: Stri
 struct PermitextBackendHTTPError: Error { var statusCode: Int? }
 ${policy[0]}
 @MainActor final class Library {
+ struct NotebookAnswerOpening { let conversation: ResearchConversation }
+ var notebookAnswerOpening: NotebookAnswerOpening?
  var privateRequestIdentity: Account? = Account()
  var activeResearchConversationID: String? = "conversation"
  var researchHistoryProjectFilter = "all"; var researchHistoryIsPresented = false
@@ -258,6 +260,13 @@ ${policy[0]}
   await verifyHistory()
   let old = ResearchConversation(updatedAt: "2026-10-08T10:00:00Z",messages: ["old answer"])
   let fresh = ResearchConversation(updatedAt: "2026-10-08T10:01:00Z",messages: ["old answer", "new answer"])
+  do {
+   let h = Harness()
+   h.library.notebookAnswerOpening = .init(conversation: fresh)
+   await h.loadConversation(id: "conversation", identity: h.identity, useCache: true)
+   precondition(h.conversation?.messages == fresh.messages && h.cache.value?.messages == fresh.messages)
+   precondition(h.library.reads.isEmpty && ProjectHubOfflineCacheWorker.shared.reads.isEmpty, "Notes already verified this answer")
+  }
   for obsoleteFailure in [false, true] {
    let h = Harness(); h.publish(old)
    let refresh = Task { await h.loadConversation(id: "conversation", identity: h.identity, useCache: false) }

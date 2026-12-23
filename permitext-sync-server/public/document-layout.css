@@ -476,12 +476,6 @@ dialog.report-branding {
   font:13px var(--ui-font-family);cursor:pointer;border-radius:7px;
 }
 .report-screen .report-downloads button:hover,.report-simple .report-writing-titlebar button[aria-pressed=true] {background:var(--menu-highlight)}
-/* The writing grid resizes inside a fixed outer column. Keep its tracks
-   animating independently of the print preview's outer width transition. */
-.report-screen .report-draft-panel .report-simple.is-sidebar-toggling,
-.report-screen .report-draft-panel .report-simple.is-sidebar-toggling > .report-document-columns {
-  transition: grid-template-columns var(--workspace-sidebar-motion);
-}
 .report-screen .report-simple.is-sidebar-toggling .report-library > .report-source-picker {
   display:block;
 }

@@ -24,7 +24,6 @@ struct ResearchNotebookHandoff: Identifiable {
     let question: String
     let projectID: String
     let conversationID: String
-    let conversationTitle: String
     let answerText: String
 }
 
@@ -116,6 +115,7 @@ struct NotebookSourceHandoffSheet: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var savedCardID: String?
+    @State private var appendedBlockID: String?
     @State private var mutationID = UUID().uuidString.lowercased()
     @State private var destinations: [ProjectNotebookCardSummary] = []
     @State private var selectedNoteID = ""
@@ -172,6 +172,7 @@ struct NotebookSourceHandoffSheet: View {
                         projectID: projectID, projectName: projectName, accentColor: .appChrome,
                         referenceCandidates: [], initialCardID: savedCardID
                     )
+                    .environment(\.appendedNotebookBlockID, appendedBlockID)
                 } else {
                     Form {
                         Section("Destination") {
@@ -324,6 +325,11 @@ struct NotebookSourceHandoffSheet: View {
             guard isCurrentOwner, !Task.isCancelled else { return }
             if let existing {
                 if documentAlreadyContains(existing, capture: capture) {
+                    if let referenceID = capture.links.first?.id {
+                        appendedBlockID = existing.document.document.first { block in
+                            block.content?.contains { $0.props?.referenceID == referenceID } == true
+                        }?.id
+                    }
                     openSavedNote(existing.id)
                     return
                 }
@@ -354,6 +360,7 @@ struct NotebookSourceHandoffSheet: View {
             }
             guard isCurrentOwner, !Task.isCancelled else { return }
             UserDefaults.standard.set(card.id, forKey: preferenceKey)
+            if existing != nil { appendedBlockID = capture.blocks.first?.id }
             openSavedNote(card.id)
             errorMessage = nil
         } catch {
@@ -392,12 +399,12 @@ struct NotebookSourceHandoffSheet: View {
         case let .answer(handoff, _):
             var reference = NotebookBlock.reference(
                 kind: "researchAnswer", id: handoff.id,
-                label: ResearchNotebookHandoffPresentation.boundedText(handoff.conversationTitle, maximumUTF16Count: 500),
+                label: ResearchNotebookHandoffPresentation.boundedText(handoff.question, maximumUTF16Count: 2_000),
                 conversationID: handoff.conversationID
             )
             reference.id = "assistant-answer-\(mutationID)"
             let body = try NotebookAnswerFormat.blocks(from: handoff.answerText, headingID: reference.id)
-            return SourceCapture(title: handoff.conversationTitle, blocks: [reference] + body, links: [])
+            return SourceCapture(title: handoff.question, blocks: [reference] + body, links: [])
         case let .section(handoff):
             let reader = library.makeSearchReaderLibrary(sourceVersion: handoff.codeVersion)
             guard await reader.prepareCodeVersionForEvidence(handoff.codeVersion),
@@ -501,7 +508,7 @@ struct ProjectNotebookView: View {
             referenceCandidates: referenceCandidates, initialCardID: initialCardID, startNewNote: startNewNote,
             acceptsNoteHandoffs: acceptsNoteHandoffs,
             onChanged: onChanged, owner: library.privateRequestIdentity, cacheDirectoryURL: cacheDirectoryURL
-        ).id(library.privateSessionID)
+        ).id("\(library.privateSessionID):\(projectID)")
     }
 }
 
@@ -568,6 +575,15 @@ private struct ProjectNotebookSessionView: View {
     private let cache: ProjectHubOfflineCache
     private let owner: NativePrivateRequestIdentity?
     private var isCurrentOwner: Bool { owner != nil && owner == library.privateRequestIdentity }
+    private var isListActive: Bool {
+        isVisible && scenePhase == .active && editorRoute == nil && initialCardID == nil &&
+            !startNewNote && (!acceptsNoteHandoffs || library.selectedTab == .notes)
+    }
+    private var listLoadKey: String {
+        guard acceptsNoteHandoffs else { return "project" }
+        guard library.selectedTab == .notes else { return "hidden" }
+        return library.notebookCardOpening?.id.uuidString ?? "notes"
+    }
     private var canRenameNote: Bool { isCurrentOwner && (!access.readOnly || permitsLocalDraftEditing) }
     private var canCreateNote: Bool { !access.readOnly || permitsLocalDraftEditing }
     private var selectableNoteIDs: Set<String> {
@@ -673,10 +689,11 @@ private struct ProjectNotebookSessionView: View {
             }
         }
         .task(id: downloadBatch, priority: .background) { await downloadNotes(downloadBatch) }
-        .task(id: acceptsNoteHandoffs ? library.notebookCardOpening?.id : nil) {
+        .task(id: listLoadKey) {
+            guard !acceptsNoteHandoffs || library.selectedTab == .notes else { return }
             let opening = acceptsNoteHandoffs ? library.notebookCardOpening : nil
             if opening == nil && editorRoute != nil { return }
-            await loadCards(forceNetwork: opening != nil)
+            await loadCards(openingList: opening == nil)
             guard !Task.isCancelled, isCurrentOwner else { return }
             if let opening, opening.projectID == projectID,
                library.notebookCardOpening == opening, library.selectedTab == .notes {
@@ -690,16 +707,20 @@ private struct ProjectNotebookSessionView: View {
                 // directly to the project that opened it, without a second list.
             }
         }
+        .task(id: isListActive) {
+            guard isListActive else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(max(30, ActivitySyncGate.interval - 60))) }
+                catch { return }
+                guard !Task.isCancelled, isListActive else { return }
+                await refreshVisibleList()
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { shouldRefreshAfterBackground = true }
             guard phase == .active, shouldRefreshAfterBackground else { return }
             shouldRefreshAfterBackground = false
-            guard isVisible, editorRoute == nil, initialCardID == nil, !startNewNote,
-                  !isLoading, library.isNetworkAvailable, listGate.begin(returning: true) else { return }
-            Task {
-                await loadCards(forceNetwork: true)
-                listGate.finish(success: errorMessage == nil)
-            }
+            Task { await refreshVisibleList() }
         }
         .onAppear {
             isVisible = true
@@ -710,11 +731,12 @@ private struct ProjectNotebookSessionView: View {
             if route == nil {
                 if isCurrentOwner { NotebookDocumentEditor.preload() }
                 refreshLocalDrafts()
+                Task { await refreshVisibleList() }
             }
         }
         .onChange(of: library.notebookReconnectRevision) {
             guard isVisible, editorRoute == nil, initialCardID == nil, !startNewNote else { return }
-            Task { await loadCards(forceNetwork: true) }
+            Task { await loadCards() }
             onChanged?()
         }
         .navigationDestination(item: $editorRoute) { route in
@@ -731,7 +753,7 @@ private struct ProjectNotebookSessionView: View {
                     owner: owner,
                     onSaved: {
                         guard isCurrentOwner else { return }
-                        Task { await loadCards(forceNetwork: true) }
+                        Task { await loadCards() }
                         onChanged?()
                     },
                     cache: cache
@@ -750,7 +772,7 @@ private struct ProjectNotebookSessionView: View {
     private var notebookList: some View {
         let rows = noteRows
         let isEmpty = rows.isEmpty
-        let dates = HistoryListDates(separateLastWeek: false)
+        let dates = HistoryListDates()
         let groups = rows.map { $0.isPinned ? "Pinned" : $0.cardID == nil ? "Drafts" : dates.label(for: $0.date) }
         let rowInset = CodeScreenMetrics.bottomControlHorizontalPadding - tabNavigationHorizontalInset
         return List {
@@ -761,7 +783,7 @@ private struct ProjectNotebookSessionView: View {
             } else if !isEmpty, let errorMessage {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(errorMessage).font(.footnote).foregroundStyle(.secondary)
-                    Button("Retry") { Task { await loadCards(forceNetwork: true) } }
+                    Button("Retry") { Task { await loadCards() } }
                 }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -794,7 +816,7 @@ private struct ProjectNotebookSessionView: View {
         .contentMargins(.top, CodeScreenMetrics.contentSpacingBelowTitle, for: .scrollContent)
         .contentMargins(.bottom, floatingNavigationClearance, for: .scrollContent)
         .accessibilityIdentifier("note-list")
-        .refreshable { await loadCards(forceNetwork: true) }
+        .refreshable { await loadCards() }
         .overlay {
             if isEmpty {
                 Group {
@@ -802,7 +824,7 @@ private struct ProjectNotebookSessionView: View {
                         ProgressView("Loading Notebook…")
                     } else if !didLoseConnection, let errorMessage {
                         NativeNotebookLoadFailureView(message: errorMessage) {
-                            Task { await loadCards(forceNetwork: true) }
+                            Task { await loadCards() }
                         }
                     } else if !didLoseConnection && hasResolvedAccess {
                         if canCreateNote {
@@ -902,7 +924,7 @@ private struct ProjectNotebookSessionView: View {
     }
 
     private var offlineRetry: some View {
-        NoInternetRetry { Task { await loadCards(forceNetwork: true) } }
+        NoInternetRetry { Task { await loadCards() } }
             .accessibilityIdentifier("native-notebook-retry")
             .disabled(isLoading)
     }
@@ -989,7 +1011,7 @@ private struct ProjectNotebookSessionView: View {
             removeDeletedNotes(movedIDs)
             let detail = nativeNotebookRequestErrorMessage(error)
             moveError = movedIDs.isEmpty ? detail : "\(movedIDs.count) moved to Trash. \(detail)"
-            await loadCards(forceNetwork: true)
+            await loadCards()
             if selectableNoteIDs.isEmpty { finishSelectingNotes() }
         }
     }
@@ -1069,7 +1091,14 @@ private struct ProjectNotebookSessionView: View {
         }
     }
 
-    private func loadCards(forceNetwork: Bool = false) async {
+    private func refreshVisibleList() async {
+        guard isCurrentOwner, isListActive, !isLoading, !isSelectingNotes, !showingRename, !isMovingNotes,
+              library.isNetworkAvailable, listGate.begin(returning: true) else { return }
+        await loadCards()
+        listGate.finish(success: errorMessage == nil)
+    }
+
+    private func loadCards(openingList: Bool = false) async {
         guard isCurrentOwner, let owner else {
             cards = []
             localDrafts = []
@@ -1088,11 +1117,13 @@ private struct ProjectNotebookSessionView: View {
         let cachedAccess = previousList?.access
         let requestID = UUID()
         loadID = requestID
-        if cards.isEmpty, let cached = try? cache.load(
-            NotebookCardListResponse.self, accountID: owner.accountID,
-            projectID: projectID, scope: "native-notebook-list"
-        ) {
-            cards = PermitextReleaseSurfaceVisibility.visibleNotebookCards(cached.value.cards)
+        if openingList, acceptsNoteHandoffs, library.isNetworkAvailable, !isSelectingNotes {
+            // Returning from another tab can reuse this view with old titles.
+            // Keep drafts, but wait for the current list before showing synced rows.
+            cards = []
+        }
+        if cards.isEmpty, !library.isNetworkAvailable, let previousList {
+            cards = PermitextReleaseSurfaceVisibility.visibleNotebookCards(previousList.cards)
             // Cached access is descriptive; an online response authorizes edits.
             access = NotebookAccess(role: "viewer", readOnly: true)
         }
@@ -1122,7 +1153,11 @@ private struct ProjectNotebookSessionView: View {
             downloadBatch = []
             guard isCurrentOwner, loadID == requestID, !Task.isCancelled else { return }
             permitsLocalDraftEditing = access.readOnly && NativeNotebookOfflineDraftPolicy.permitsDraftEditing(cachedAccess: cachedAccess, after: error)
-            if !NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
+            if NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
+                if cards.isEmpty, let previousList {
+                    cards = PermitextReleaseSurfaceVisibility.visibleNotebookCards(previousList.cards)
+                }
+            } else {
                 cards = []
                 access = NotebookAccess(role: "viewer", readOnly: true)
             }
@@ -1206,7 +1241,7 @@ private struct ProjectNotebookSessionView: View {
                     createdAt: saved.createdAt, updatedAt: saved.updatedAt, openQuestions: saved.openQuestions,
                     archivedAt: saved.archivedAt)
             }
-            await loadCards(forceNetwork: true)
+            await loadCards()
             if isCurrentOwner { onChanged?() }
         } catch {
             if isCurrentOwner { errorMessage = nativeNotebookRequestErrorMessage(error) }
@@ -1446,7 +1481,13 @@ private enum NotebookReferencePicker: String, Identifiable {
     var id: Self { self }
 }
 
+private extension EnvironmentValues {
+    @Entry var appendedNotebookBlockID: String? = nil
+}
+
 private struct NotebookCardEditorView: View {
+    @Environment(\.appendedNotebookBlockID) private var appendedBlockID
+    @State private var didRevealAppend = false
     @EnvironmentObject private var library: CodeLibraryViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -1486,7 +1527,7 @@ private struct NotebookCardEditorView: View {
     @State private var title = "Untitled Note"
     @State private var document = NotebookDocument.empty
     @State private var evidenceLinks: [NotebookEvidenceLink] = []
-    @State private var answerConversationSummaries: [String: ResearchConversationSummary] = [:]
+    @State private var answerQuestions: [String: String] = [:]
     @State private var openQuestions: [NotebookQuestion] = []
     @State private var isLoading = false
     @State private var isSaving = false
@@ -1617,6 +1658,11 @@ private struct NotebookCardEditorView: View {
                         .id(editorSessionID)
                         .frame(height: editorHeight)
                         .accessibilityIdentifier("native-notebook-continuous-page")
+                        .task(id: documentEditor.isReady && !isLoading) {
+                            guard documentEditor.isReady, !isLoading, let appendedBlockID, !didRevealAppend,
+                                  document.document.contains(where: { $0.id == appendedBlockID }) else { return }
+                            didRevealAppend = await documentEditor.revealBlock(appendedBlockID)
+                        }
 
 
 
@@ -2335,23 +2381,23 @@ private struct NotebookCardEditorView: View {
 
     private var answerReferenceTitles: [String: String] {
         guard isCurrentOwner, library.hasResearchAccess else { return [:] }
-        return answerReferenceConversations.compactMapValues { id in
-            library.displayedResearchTitle(id: id, summary: answerConversationSummaries[id])
-        }
+        return answerQuestions
     }
 
     private func refreshAnswerReferenceTitles() async {
         let request = answerReferenceTitleRequest
         guard request.isNotesTab, isCurrentOwner, library.hasResearchAccess else { return }
-        let ids = Set(request.conversations.values)
-        var summaries = answerConversationSummaries.filter { ids.contains($0.key) }
-        for id in ids {
+        var questions = answerQuestions.filter { request.conversations[$0.key] != nil }
+        for id in Set(request.conversations.values) {
             guard !Task.isCancelled, isCurrentOwner else { return }
-            if let conversation = try? await library.researchConversation(id: id) {
-                summaries[id] = conversation.summary
+            if let conversation = try? await library.researchConversation(id: id), conversation.id == id {
+                let titles = conversation.questionsByAnswerID
+                for (answerID, conversationID) in request.conversations where conversationID == id {
+                    questions[answerID] = titles[answerID]
+                }
             }
         }
-        if !Task.isCancelled, isCurrentOwner { answerConversationSummaries = summaries }
+        if !Task.isCancelled, isCurrentOwner, request == answerReferenceTitleRequest { answerQuestions = questions }
     }
 
     private func openAssistantConversation(for reference: NotebookReferenceProps, restoresCaret: Bool,
@@ -2371,6 +2417,11 @@ private struct NotebookCardEditorView: View {
             }
             let conversation = try await library.researchConversation(id: conversationID)
             guard isCurrent() else { return }
+            guard conversation.id == conversationID,
+                  conversation.messages.contains(where: { $0.id == reference.referenceID && $0.answer != nil }) else {
+                errorMessage = "The saved answer is unavailable in this conversation."
+                return
+            }
             guard let destinationID = conversation.primaryProjectID,
                   let folder = library.folder(forBackendProjectID: destinationID) else {
                 errorMessage = "This answer’s conversation is unavailable in your Projects."
@@ -2380,6 +2431,7 @@ private struct NotebookCardEditorView: View {
             guard library.activeBackendProjectID == destinationID else { return }
             restoreCaretOnReturn = restoresCaret
             library.activeResearchConversationID = conversation.id
+            library.notebookAnswerOpening = .init(conversation: conversation, answerID: reference.referenceID)
             library.researchHistoryIsPresented = false
             library.follow(.research)
         } catch {

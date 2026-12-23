@@ -390,9 +390,10 @@ export function createOccupantLoadCard({draft = {}, column = false, projectSyncS
     Object.values(fields).forEach(field => field.disabled = true);
     update();
   };
+  root.setSavedFingerprint = value => {savedFingerprint = value;};
   root.setProjectSyncState = next => {projectSyncState = next; update();};
   root.applyProjectDraft = next => {
-    if (busy || !table) return false;
+    if (busy) return false;
     if (draft.spaceLocation !== next.spaceLocation) invalidatedAnswerID = (getAssessment?.() || assessment)?.answerID || '';
     for (const key of Object.keys(initialDraft)) delete initialDraft[key];
     Object.assign(initialDraft, next);
@@ -403,11 +404,11 @@ export function createOccupantLoadCard({draft = {}, column = false, projectSyncS
     customFactor = next.factorMode === 'custom' ? next.factor || '' : '';
     reason.value = next.customReason || '';
     for (const key of ['spaceName', 'spaceLocation', 'area', 'seating']) fields[key].value = next[key] || '';
-    fields.spaceFunction.value = occupantLoadSuggestedRow(next, table)?.id || '';
+    fields.spaceFunction.value = table ? occupantLoadSuggestedRow(next, table)?.id || '' : '';
     selectedRowID = fields.spaceFunction.value;
     fields.factorMode.value = next.factorMode === 'custom' ? 'custom' : 'table';
     staleDraft = false; reloadDraft.hidden = true;
-    Object.values(fields).forEach(field => {field.disabled = false; field._syncCustomSelect?.();});
+    Object.values(fields).forEach(field => {field.disabled = field === fields.spaceFunction && !table; field._syncCustomSelect?.();});
     update();
     return true;
   };
@@ -490,6 +491,7 @@ export function createOccupantLoadCard({draft = {}, column = false, projectSyncS
     return calculation;
   };
   const handleInput = event => {
+    if (staleDraft || busy) return;
     if (event.target === fields.spaceLocation) invalidatedAnswerID=(getAssessment?.()||assessment)?.answerID||'';
     if (event.target === fields.spaceFunction) {
       const next = table?.rows.find(row => row.id === fields.spaceFunction.value);
@@ -553,8 +555,10 @@ export function createOccupantLoadCard({draft = {}, column = false, projectSyncS
       if (selected?.areaBasis) areaMeasurementBasis = selected.areaBasis;
       if (selected?.method === 'fixed') fields.seating.value = 'fixed-seating';
       update(); onControlsReady?.(body);
-      fields.spaceFunction.dispatchEvent(new Event('change', {bubbles: true}));
-      fields.seating.dispatchEvent(new Event('change', {bubbles: true}));
+      // Loading the table can race with a project sync. Repaint the selects
+      // without treating their restored values as user edits.
+      fields.spaceFunction._syncCustomSelect?.();
+      fields.seating._syncCustomSelect?.();
     } catch (error) {table = null; status.textContent = error.message;}
     finally {loading = false;}
   });

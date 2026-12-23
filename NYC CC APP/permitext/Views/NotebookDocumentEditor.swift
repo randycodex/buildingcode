@@ -11,6 +11,11 @@ final class NotebookDocumentEditorController: ObservableObject {
     @Published fileprivate(set) var inputDiagnostics = ""
     fileprivate weak var coordinator: NotebookDocumentEditor.Coordinator?
 
+    func revealBlock(_ id: String) async -> Bool {
+        guard let coordinator, isReady else { return false }
+        return await coordinator.revealBlock(id)
+    }
+
     // WKWebView may retain first responder while the document has no caret.
     // Ask the mounted editor directly, including for hardware keyboards.
     func permitsRemoteRefresh() async -> Bool {
@@ -621,6 +626,34 @@ struct NotebookDocumentEditor: UIViewRepresentable {
                 suspendedTableScrollPan?.isEnabled = true
                 suspendedTableScrollPan = nil
             }
+        }
+
+        // A Reader append should reveal the first inserted passage without
+        // changing the caret, focusing the editor or opening the keyboard.
+        func revealBlock(_ id: String) async -> Bool {
+            guard let webView else { return false }
+            for _ in 0..<10 {
+                guard !Task.isCancelled, !detached, let scroll = noteScrollView,
+                      !scroll.isTracking, !scroll.isDragging, !scroll.isDecelerating else { return false }
+                let result = try? await webView.callAsyncJavaScript(
+                    """
+                    const block = document.querySelector('[data-id="' + CSS.escape(blockID) + '"]');
+                    return block?.getBoundingClientRect().top ?? null;
+                    """,
+                    arguments: ["blockID": id], in: nil, contentWorld: .page)
+                guard !Task.isCancelled, !detached else { return false }
+                if let top = result as? Double, top.isFinite, top >= 0, top < webView.bounds.height {
+                    let origin = webView.convert(CGPoint(x: 0, y: top), to: scroll)
+                    let inset = scroll.adjustedContentInset
+                    let end = scroll.contentSize.height - scroll.bounds.height + inset.bottom
+                    let offset = max(-inset.top, min(origin.y - inset.top - 16, end))
+                    scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: offset), animated: false)
+                    return true
+                }
+                // WebKit measures the page before SwiftUI applies its new height.
+                do { try await Task.sleep(for: .milliseconds(50)) } catch { return false }
+            }
+            return false
         }
 
         private func revealCaret(_ message: [String: Any]) {

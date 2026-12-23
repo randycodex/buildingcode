@@ -51,22 +51,43 @@ test("Search excerpts center the match and preserve exact source identity", () =
 });
 
 test("Assistant reference labels follow the answer's exact request", () => {
-  const context = vm.createContext({ researchConversationTitle: conversation => conversation.title });
-  load(context, "researchAnswerQuestion");
-  const answer = { id: "a2", role: "assistant", requestID: "two" };
+  const context = vm.createContext({});
+  load(context, "researchAnswerQuestions");
+  const answer = { id: "a2", role: "assistant", requestID: "two", answer: {} };
   const conversation = {
     starterQuestion: "First question",
     messages: [
       { id: "q1", role: "user", question: "First question", requestID: "one" },
-      { id: "a1", role: "assistant", requestID: "one" },
+      { id: "a1", role: "assistant", requestID: "one", answer: {} },
       { id: "q2", role: "user", question: "Follow-up question", requestID: "two" },
       { id: "q3", role: "user", question: "Later concurrent question", requestID: "three" },
-      answer
+      answer,
+      { id: "orphan", role: "assistant", requestID: "missing", answer: {} }
     ]
   };
-  assert.equal(context.researchAnswerQuestion(conversation, answer), "Follow-up question");
-  const legacy = { messages: [{ role: "user", question: "Legacy follow-up" }, { id: "old", role: "assistant" }] };
-  assert.equal(context.researchAnswerQuestion(legacy, legacy.messages.at(-1)), "Legacy follow-up");
+  assert.deepEqual(Object.fromEntries(context.researchAnswerQuestions(conversation)),
+    {a1: "First question", a2: "Follow-up question"});
+  const legacy = { messages: [{ role: "user", question: "Legacy follow-up" }, { id: "old", role: "assistant", answer: {} }] };
+  assert.equal(context.researchAnswerQuestions(legacy).get("old"), "Legacy follow-up");
+});
+
+test("Assistant source timestamps follow the local day and date-only values do not shift", () => {
+  const render = actual("renderResearchInterpretation");
+  const date = render.slice(render.indexOf("const parsedSourceAsOf ="),render.indexOf("if (codeBasisText ||"));
+  const display = vm.runInNewContext("(result) => { " + date + " return sourceAsOf; }");
+  const previous = process.env.TZ;
+  try {
+    process.env.TZ = "America/New_York";
+    assert.equal(display({sourceAsOf:"2026-12-23T04:04:05.678Z"}), "2026-12-22");
+    assert.equal(display({sourceAsOf:"2026-08-25T23:30:00-04:00"}), "2026-08-25");
+    assert.equal(display({sourceAsOf:"2026-12-23"}), "2026-12-23");
+    assert.equal(display({sourceAsOf:"invalid"}), "");
+    process.env.TZ = "UTC";
+    assert.equal(display({sourceAsOf:"2026-12-23T04:04:05.678Z"}), "2026-12-23");
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
 });
 
 test("Assistant History pages within the selected Project and opens in the same column", async () => {

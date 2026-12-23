@@ -4,10 +4,17 @@ export function calculationDraftContent(record) {
   return {context: record.context, input: record.input,
     ...(record.savedNote ? {savedNote: record.savedNote, savedFingerprint: record.savedFingerprint || ''} : {})};
 }
+function stableCalculationValue(value) {
+  if (Array.isArray(value)) return value.map(stableCalculationValue);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableCalculationValue(value[key])]));
+}
 export function calculationDraftFingerprint(record) {
-  const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object'
-    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
-  return JSON.stringify(stable(calculationDraftContent(record)));
+  return JSON.stringify(stableCalculationValue(calculationDraftContent(record)));
+}
+// Saved Note references can change independently of the calculation fields.
+export function sameCalculationInput(a, b) {
+  return JSON.stringify(stableCalculationValue(a)) === JSON.stringify(stableCalculationValue(b));
 }
 export const calculationHasInput = record => Boolean(record.savedNote) || record.input.factorMode === 'custom' ||
   ['spaceName', 'spaceFunction', 'area', 'factor', 'spaceLocation', 'seating', 'customReason']
@@ -100,10 +107,9 @@ export function calculationDraftStore(storage, key) {
     update(record, input) {
       const data = read();
       const prior = data.records.find(item => item.id === record.id && item.context === record.context);
-      if (!prior || prior.revision !== record.revision)
+      if (prior && sameCalculationInput(prior.input, input)) return structuredClone(prior);
+      if (!prior || (prior.revision !== record.revision && !sameCalculationInput(prior.input, record.input)))
         throw new Error("This calculation changed in another view. Reopen its recent draft before editing; your saved device draft is preserved.");
-      const stable = value => JSON.stringify(Object.keys(value).sort().map(key => [key, value[key]]));
-      if (stable(prior.input) === stable(input)) return structuredClone(prior);
       Object.assign(prior, {input: {...input}, revision: prior.revision + 1, updatedAt: new Date().toISOString()});
       write(data); return structuredClone(prior);
     },

@@ -12,18 +12,18 @@ import { readerTabs, initializeReaderTabs, activateReaderTab, addReaderTab, open
 import { generatedNoteTitle } from "./notebook-titles.js?v=1";
 import { notebookContentText, tableDisplayCells } from "./notebook-content.js?v=9";
 import { createResearchV2Rollout } from "./research-v2-rollout.js?v=2";
-import { createResearchV2View, researchV2RetryContext } from "./research-v2.js?v=65";
+import { createResearchV2View, researchV2RetryContext } from "./research-v2.js?v=66";
 import { attachResearchHistoryTitleScroll } from "./research-question-rail.js?v=9";
 import {createResearchOperationGate} from "./research-operation-gate.js?v=2";
 import {createRequestRateLimit} from "./request-rate-limit.js?v=2";
 import {linkedResearchAnswerID} from "./research-answer-links.js?v=1";
 import { researchReaderPassageTarget } from "./research-reader-target.js?v=3";
-import { calculationDraftStore, calculationHasInput } from "./calculation-drafts.js?v=4";
-import { calculationProjectSync } from "./calculation-project-sync.js?v=4";
+import { calculationDraftStore, calculationHasInput, sameCalculationInput } from "./calculation-drafts.js?v=5";
+import { calculationProjectSync } from "./calculation-project-sync.js?v=5";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2861";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2862";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -40,11 +40,11 @@ import { createNotebookPassageDisclosure } from "./notebook-passage-disclosure.j
 import { recentSearchIdentity, normalizeProjectSearchHistory, migrateProjectSearchHistory, projectRecentSearchQueries } from "./recent-search-scope.js?v=1";
 import { recentViewProjectID, recentViewBelongsToProject, limitRecentViewsByProject } from "./recent-view-scope.js?v=1";
 import { createColumnExpansion, adjacentColumnWidths } from "./column-expansion.js?v=20261111-selective-menus-v3";
-import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occupantLoadAnswerSource, occupantLoadPrefill, occupantLoadTable, occupantLoadTableInput, occupantLoadFootnoteAssessment, occupantLoadFootnoteQuestion, calculationNoteBlocks } from "./occupant-load-calculation.js?v=46";
+import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occupantLoadAnswerSource, occupantLoadPrefill, occupantLoadTable, occupantLoadTableInput, occupantLoadFootnoteAssessment, occupantLoadFootnoteQuestion, calculationNoteBlocks } from "./occupant-load-calculation.js?v=47";
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2861";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2862";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -68,7 +68,7 @@ import { createReportResizeDivider, createReportVersionsControls, reportWorkspac
 import { createReportComparison, reportComparisonLayout, reportOutlineRailWidth, preserveReportReadingPosition, resetReportColumnWidths } from "./report-comparison.js?v=20261202-pdf-memory-v33";
 import { readWorkspaceResume, writeWorkspaceResume, restoreWorkspaceResume, captureReportResume, applyReportResumeLayout, restoreReportResumeScroll } from "./workspace-resume.js?v=20261208-project-details-v2778";
 import { appendFindingTemplate, reportCommentKey, reportBlockUsesSource, reportsContainingSource, reportEvidenceCoverage, reportCommentPresentation } from "./project-workflow.js?v=20261114-report-source-toggle-v9";
-import { nycMappedFactFields, previewNYCPropertyRefresh, applyNYCPropertyRefresh } from "./nyc-property-facts.js?v=20261004-zola-facts-v1";
+import { nycMappedFactFields, nycFactSourceLabel, previewNYCPropertyRefresh, applyNYCPropertyRefresh } from "./nyc-property-facts.js?v=20261223-zola-facts-v2";
 import { createActiveCodeSourceNavigationGuard } from "./active-code-source-navigation.js";
 import { researchFailureRecovery, researchSystemRecoveryReasons, researchVerificationRecoveryTextForReason } from "./research-failure-recovery.js?v=20261005-natural-recovery-v4";
 import { createActiveCodeSourceController } from "./active-code-source-controller.js?v=3";
@@ -118,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261222-reader-v2861";
+} from "./settings-copy.js?v=20261223-workspace-v2862";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -189,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261222-reader-v2861";
+} from "./offline-storage.js?v=20261223-workspace-v2862";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -1737,9 +1737,8 @@ async function applyPendingProjectUpdates({automatic = false, checkForUpdates = 
     if (pending.domains.artifacts && project) {
       await refreshProjectArtifactConsumers(projectDetailKey(project), pending.domains.artifacts.details || [], {shouldApply,strict:true});
     }
-    if (pending.domains.research) {
-      await refreshVisibleResearchArtifactConsumers({shouldApply});
-    }
+    if (pending.domains.research && researchArtifactConsumersVisible() &&
+        !await refreshVisibleResearchArtifactConsumers({shouldApply})) return false;
     if (pending.domains.sync && Number(syncedContent?.latestEventID || 0) < pending.domains.sync.version) return false;
     if (!shouldApply()) return false;
     if (pending.domains.project || pending.domains.sync) {
@@ -8426,7 +8425,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2861");
+  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2862");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -15773,6 +15772,11 @@ async function checkAndApplyActivityUpdates() {
   if (!await checkUpdatesOnReturn()) return false;
   if (!syncInterval() || !isCurrentAccountRequest(identity) || workspaceID !== activeWorkspaceID ||
       !pendingProjectUpdate()) return true;
+  // A focused editor defers replacing project content, but the list of chats
+  // and their pins can still catch up without touching the active conversation.
+  if (pendingProjectUpdate().domains.research && projectUpdateAutoApplyBlocker()) {
+    for (const panel of track.querySelectorAll(".research-v2-panel")) panel._checkResearchHistory?.(true);
+  }
   deferredActivityUpdate = {identity, workspaceID};
   resumeActivityUpdate();
   return true;
@@ -15939,8 +15943,8 @@ async function refreshVisibleResearchArtifactConsumers(options = {}) {
   if (options.shouldApply && !options.shouldApply()) return false;
   const account = activeAccount();
   const workspaceID = activeWorkspaceID;
-  const paneIDs = Array.from(track.querySelectorAll(".research-list-panel[data-pane-id], .research-v2-panel[data-pane-id]"),
-    panel => panel.dataset.paneId);
+  const panels = Array.from(track.querySelectorAll(".research-list-panel[data-pane-id], .research-v2-panel[data-pane-id]"));
+  const paneIDs = panels.map(panel => panel.dataset.paneId);
   const conversationIDs = [];
   if (
     researchConversationPaneIsOpen() &&
@@ -15995,7 +15999,14 @@ async function refreshVisibleResearchArtifactConsumers(options = {}) {
   // including instance columns. Concurrent columns still share bounded pages.
   readResearchConversationList.invalidate();
   researchHistoryPageReaders.forEach(read => read.invalidate());
-  await transitionWorkspace("utility", { refreshPaneIDs: paneIDs });
+  // Never dispose a column in the middle of a send, edit or retry. The pending
+  // revision stays unacknowledged until the operation settles and sync resumes.
+  const mounted = panels.filter(panel => panel._syncResearchV2);
+  const outcomes = await Promise.all(mounted.map(panel => panel._syncResearchV2(options)));
+  if (outcomes.includes("deferred") || options.shouldApply && !options.shouldApply()) return false;
+  const retained = new Set(mounted.filter((panel,index) => outcomes[index] === "updated").map(panel => panel.dataset.paneId));
+  const refreshPaneIDs = paneIDs.filter(id => !retained.has(id));
+  if (refreshPaneIDs.length) await transitionWorkspace("utility", { refreshPaneIDs });
   if (activeAccount()?.userID !== account.userID ||
       activeAccount()?.sessionToken !== account.sessionToken ||
       activeWorkspaceID !== workspaceID) return false;
@@ -16033,9 +16044,10 @@ async function applyAccountArtifactRevisionEnvelope(envelope, options = {}) {
     rememberProjectUpdate({projectID:activeWorkspaceRecord()?.projectID, domain:"research",
       version:result.accepted.revision, updatedAt:result.accepted.updatedAt, manual:true});
   } else if (result.refreshResearch) {
-    await enqueueProjectArtifactConsumerRefresh(
+    const applied = await enqueueProjectArtifactConsumerRefresh(
       () => refreshVisibleResearchArtifactConsumers(options)
     );
+    if (!applied) return {accepted:null,refreshResearch:false};
   }
   if (options.shouldApply && !options.shouldApply()) return {accepted:null,refreshResearch:false};
   accountArtifactRevisions.set(key, result.accepted);
@@ -19806,7 +19818,9 @@ function syncedProjectCalculations(projectID, store = projectCalculationStore())
         if (active.id !== view.recordID && current && !calculationHasInput(current)) {view.reload(); continue;}
         if (current && current.revision !== view.revision) {
           const editing = view.card.contains(document.activeElement) && document.activeElement?.matches('input, textarea, [contenteditable="true"]');
-          if (active.id === view.recordID && !editing && view.card.applyProjectDraft?.(current.input)) view.adopt(current);
+          if (view.matchesInput(current.input) || (active.id === view.recordID && !editing && view.card.applyProjectDraft?.(current.input))) {
+            view.adopt(current);
+          }
           else view.card.markDraftChanged?.();
         }
         view.refresh(); view.card.setProjectSyncState?.(status);
@@ -20169,7 +20183,12 @@ function renderOccupantLoadCalculation(source, {anchor, conversationID = "", ans
       replaceDraftView(() => store.open(context, {}, id));
     }, recordID: record.id, revision: record.revision, userID: identity.userID, refresh,
     reload: () => replaceDraftView(() => store.open(context)),
-    adopt: next => {record = next; draftView.revision = next.revision;}};
+    matchesInput: input => sameCalculationInput(record.input, input),
+    adopt: next => {
+      record = next;
+      draftView.revision = next.revision;
+      card.setSavedFingerprint(next.savedNote ? next.savedFingerprint ?? "" : null);
+    }};
   calculationDraftViews.add(draftView);
   if (projectSync && !storageError) {
     if (calculationObserver) calculationObserver.observe(card);
@@ -24875,9 +24894,14 @@ function renderResearchInterpretation(container, result, options = {}) {
   ).trim();
   const basisLimitation = String(codeBasis?.limitation || "").trim();
   const parsedSourceAsOf = result.sourceAsOf ? new Date(result.sourceAsOf) : null;
-  const sourceAsOf = parsedSourceAsOf && Number.isFinite(parsedSourceAsOf.getTime())
-    ? parsedSourceAsOf.toISOString().slice(0, 10)
-    : "";
+  let sourceAsOf = "";
+  if (parsedSourceAsOf && Number.isFinite(parsedSourceAsOf.getTime())) {
+    // Date-only metadata has no timezone. A capture timestamp belongs to the viewer's local day.
+    sourceAsOf = /^\d{4}-\d{2}-\d{2}$/.test(result.sourceAsOf)
+      ? parsedSourceAsOf.toISOString().slice(0, 10)
+      : [parsedSourceAsOf.getFullYear(), parsedSourceAsOf.getMonth() + 1, parsedSourceAsOf.getDate()]
+        .map(part => String(part).padStart(2, "0")).join("-");
+  }
   if (codeBasisText || basisLimitation || sourceAsOf) {
     const codeDisclosure = document.createElement("p");
     codeDisclosure.className = "research-answer-code-basis";
@@ -28155,6 +28179,21 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
       };
     };
     let historyCursor = listed.nextCursor;
+    const historyItems = page => [
+      ...(page.conversations || []).filter(item=>researchConversationInWorkspace(item)),
+      ...(conversation && !(page.conversations || []).some(item=>item.id===conversation.id) ? [conversation] : [])
+    ];
+    const historyKey = page => JSON.stringify((page.conversations || []).slice(0,30)
+      .map(item=>[item.id,item.updatedAt,item.isPinned,item.title,item.starterQuestion,item.historyHiddenAt,item.messageCount]));
+    const refreshHistory = async () => {
+      const page = await readResearchHistoryPage({projectID:researchWorkspaceProjectID() || "",includeHidden:retained.includeHidden});
+      if (!ownsPanel() || panel._researchV2View !== view) return false;
+      if (historyKey(page) === historyKey(listed)) return true;
+      if (!view.replaceHistory(historyItems(page),page.hasMore)) return false;
+      historyCursor = page.nextCursor;
+      Object.assign(listed,page);
+      return true;
+    };
     const railWidthKey = `permitext:research-question-width:${activeAccount()?.userID || "public"}:${workspaceID}:${paneID}`;
     const historyManagement = assistantHistoryManagement(panel,accountIdentity,ownsPanel,{
       listOptions:false,
@@ -28175,8 +28214,8 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
         write:collapsed=>{if(ownsPanel())localStorage.setItem(`${railWidthKey}:collapsed`,String(collapsed));}},
       onHistoryRailChange:(expanded,settings)=>{if(ownsPanel() || settings?.initial && current())setAssistantHistoryRail(panel,expanded,settings);},
       onSourcesRailChange:(expanded,_rail,settings)=>{if(ownsPanel())setAssistantSourcesRail(panel,expanded,settings);},
-      history:[...(listed.conversations || []).filter(item => researchConversationInWorkspace(item)),
-        ...(conversation && !(listed.conversations || []).some(item=>item.id===conversation.id) ? [conversation] : [])],
+      history:historyItems(listed),
+      onCheckHistory:explicit=>panel._checkResearchHistory?.(explicit),
       hasMore:listed.hasMore,
       onPin:async (item,isPinned)=>{
         if(!ownsPanel())return null;
@@ -28268,7 +28307,8 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
         if (!researchConversationInWorkspace(fresh.conversation)) throw new Error("Open the conversation in its current Project.");
         await publish(fresh);
       },
-      onSend:async ({question,requestID,startedAt,editQuestionID,signal,onProgress}) => {
+      onSendSettled:()=>{if(isCurrentAccountRequest(accountIdentity) && workspaceID===activeWorkspaceID)resumeActivityUpdate();},
+      onSend:async ({question,requestID,startedAt,editQuestionID,preserveDraft,signal,onProgress}) => {
         if (researchOperations.status(researchOperationScope(accountIdentity,workspaceID))) throw new Error('Wait for the conversation update to finish before sending.');
         if (!researchWorkspaceProjectID()) throw new Error("Open a Project before asking a question.");
         if (!conversation) {
@@ -28310,10 +28350,33 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
         const expectedRevision = Number(conversation.revision || 0);
         let result;
         try {
-          result = await postResearchWithProgress({conversationID:conversation.id,question,requestID,researchEngine:"v2",
+          const request = {conversationID:conversation.id,question,requestID,researchEngine:"v2",
             analysisMode:"conversation_only",expectedRevision,
             expectedEvidenceSetVersion:Number(conversation.evidenceSetVersion || 1),
-            ...(editQuestionID ? {editQuestionID} : {supportsExplicitStop:true})}, {signal,onProgress});
+            ...(editQuestionID ? {editQuestionID} : {supportsExplicitStop:true})};
+          // A Stop marker can be visible before the cancelled worker releases
+          // its reservation. Retry only that exact request, with the same ID,
+          // revision and evidence. All other conflicts require user review.
+          const retryDelays = conversation.messages.some(message => message.failure?.status === "cancelled" &&
+            (message.requestID || message.researchRequestID) === requestID) ? [400,800,1600,3200,4800,6400] : [];
+          for (;;) {
+            try {
+              result = await postResearchWithProgress(request,{signal,onProgress});
+              break;
+            } catch (error) {
+              if (signal?.aborted || error.code !== "RESEARCH_REQUEST_IN_PROGRESS" ||
+                  (error.payload?.requestID && error.payload.requestID !== requestID)) throw error;
+              if (!retryDelays.length) throw new Error("The previous request is still finishing. Try again in a moment.");
+              onProgress?.({stage:"waiting_for_stop"});
+              await new Promise(resolve => {
+                const done = () => { clearTimeout(timer); signal?.removeEventListener("abort",done); resolve(); };
+                const timer = setTimeout(done,retryDelays.shift());
+                signal?.addEventListener("abort",done,{once:true});
+              });
+              if (!ownsPanel() || panel._researchV2View !== view) return;
+              signal?.throwIfAborted();
+            }
+          }
         } catch (error) {
           retryingRequestID=requestID;
           if (signal?.reason !== "assistant-stop" || editQuestionID || !isCurrentAccountRequest(accountIdentity)) throw error;
@@ -28323,7 +28386,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
           });
         }
         if (!ownsPanel()) return;
-        if (!editQuestionID) {
+        if (!editQuestionID && !preserveDraft) {
           researchNewChatDrafts.delete(draftKey);
           if (currentInstance()) currentInstance().draft = "";
         }
@@ -28341,6 +28404,31 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
     view.commit?.();
     if(previousView?.element!==view.element)content.replaceChildren(view.element);
     panel._researchV2View = view;
+    let historyCheckedAt = Date.now();
+    panel._checkResearchHistory = explicit => {
+      if (!ownsPanel() || !canRunForegroundSync() ||
+          (!explicit && (!syncInterval() || Date.now()-historyCheckedAt < Math.max(10000,syncInterval()-90000)))) return;
+      historyCheckedAt=Date.now();
+      void refreshHistory().catch(()=>{}); // Keep the current list when offline.
+    };
+    panel._syncResearchV2 = async ({shouldApply} = {}) => {
+      if (!ownsPanel() || !await refreshHistory() || shouldApply && !shouldApply()) return "deferred";
+      if (!conversation) return "updated";
+      const ready = () => ownsPanel() && panel._researchV2View === view &&
+        view.canRefreshConversation() && (!shouldApply || shouldApply());
+      if (!ready()) return "deferred";
+      let fresh;
+      try { fresh = await fetchAuthoritativeResearchConversation(conversation.id); }
+      catch (error) {
+        // Deleted or inaccessible chats must fall back to normal pane loading.
+        if ([403,404].includes(error.status) && ready()) return "unavailable";
+        throw error;
+      }
+      if (!ready() || Number(fresh.revision || 0) < Number(conversation.revision || 0)) return "deferred";
+      if (!researchConversationInWorkspace(fresh)) return "unavailable";
+      if (fresh.revision === conversation.revision && fresh.updatedAt === conversation.updatedAt) return "updated";
+      return await panel._refreshResearchV2(fresh) === "updated" ? "updated" : "deferred";
+    };
     const nextRail = content.querySelector(".rv2-rail");
     if (nextRail) {
       nextRail.scrollTop = historyScroll;
@@ -28351,6 +28439,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
     // read performed by openResearchConversation. Keep its header and shell.
     panel._refreshResearchV2 = async (nextConversation, viewOptions = {}) => {
       if (!nextConversation || !Array.isArray(nextConversation.messages) || !Array.isArray(nextConversation.sources)) return "unavailable";
+      if (nextConversation.id === conversation?.id && Number(nextConversation.revision || 0) < Number(conversation.revision || 0)) return "stale";
       const expectedID = nextConversation.id;
       const isOwner = () => panel.isConnected && panel.parentNode === track &&
         isCurrentAccountRequest(accountIdentity) && workspaceID === activeWorkspaceID &&
@@ -28365,7 +28454,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
       const existingIndex = listed.conversations.findIndex(item => item.id === expectedID);
       if (existingIndex >= 0) nextListed.conversations.splice(existingIndex,0,nextListed.conversations.pop());
       else nextListed.conversations.unshift(nextListed.conversations.pop());
-      await renderResearchV2Pane(paneID, availability, {...viewOptions,panel,conversation:nextConversation,listed:nextListed});
+      await renderResearchV2Pane(paneID, availability, {...viewOptions,panel,conversation:nextConversation,listed:nextListed,includeHidden:retained.includeHidden});
       if (!isOwner()) return "stale";
       panel.dataset.workspacePaneIdentity = researchAssistantContentIdentity(currentInstance());
       notifyWorkspaceLayoutChange();
@@ -29820,15 +29909,24 @@ function researchMessageCaptureBasis(conversationID, messageID) {
   return `Captured from Research ${conversationID} message ${messageID}`;
 }
 
-function researchAnswerQuestion(conversation, message) {
-  const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
-  const index = messages.findIndex((item) => item === message || item.id === message.id);
-  const preceding = index >= 0 ? messages.slice(0, index) : [];
-  const requestID = message.requestID || message.researchRequestID;
-  const matching = requestID ? preceding.findLast((item) => item.role === "user" &&
-    (item.requestID || item.researchRequestID) === requestID) : null;
-  const question = matching || preceding.findLast((item) => item.role === "user");
-  return String(question?.question || message.question || conversation.starterQuestion || researchConversationTitle(conversation)).trim();
+function researchAnswerQuestions(conversation) {
+  const questions = new Map();
+  const answers = new Map();
+  let previousUser;
+  for (const message of conversation.messages || []) {
+    const requestID = message.requestID || message.researchRequestID;
+    if (message.role === "user") {
+      previousUser = {requestID, question: message.question};
+      if (requestID) questions.set(requestID, message.question);
+    } else if (message.answer) {
+      // Older messages have no request IDs. Never substitute an unrelated
+      // turn or the conversation title for a missing question.
+      const adjacent = !requestID || !previousUser?.requestID ? previousUser?.question : null;
+      const question = String(questions.get(requestID) || message.question || adjacent || "").trim();
+      if (question) answers.set(message.id, question);
+    }
+  }
+  return answers;
 }
 
 function selectedResearchNoteColumn(projectID) {
@@ -29872,17 +29970,19 @@ function syncResearchNoteControls() {
   }
 }
 
-async function chooseResearchNoteDestination(project, container, current, {message = 'Choose the note for this research.', offerChoices = false} = {}) {
+async function chooseResearchNoteDestination(project, container, current, {message = 'Choose the note for this research.'} = {}) {
   if (!current()) return null;
   const projectID = researchProjectID(project);
   if (project.sharedRole === 'viewer') throw new Error("This Project's Notes are read-only.");
   const column = selectedResearchNoteColumn(projectID);
-  if (column && !offerChoices) {
+  let open;
+  if (column) {
     const paneID = notebookColumnPaneID(column);
     const mount = notebookColumnMounts.get(paneID);
     const target = mount?.insertionTarget?.();
-    if (mount?.panel?.isConnected && target && target.id === column.cardID) return {kind:'open', paneID, mount, target};
-    if (column.cardID || column.newNote || mount?.summary?.()) {
+    if (mount?.panel?.isConnected && target && target.id === column.cardID) {
+      open = {kind:'open', paneID, mount, target};
+    } else if (column.cardID || column.newNote || mount?.summary?.()) {
       throw new Error('The selected Note is unavailable. Check the Notes column and try again.');
     }
   }
@@ -29893,13 +29993,17 @@ async function chooseResearchNoteDestination(project, container, current, {messa
   if (!current()) return null;
   if (payload.access?.readOnly) throw new Error("This Project's Notes are read-only.");
   const cards = (payload.cards || []).filter(card => !card.deletedAt && !card.archivedAt);
-  cards.sort((a,b) => Number(b.id === column?.cardID) - Number(a.id === column?.cardID) ||
-    String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
-  const choices = cards.map(card => ({value:card.id, label:(card.id === column?.cardID ? "Current · " : "") + (card.title || "Untitled Note")}));
+  cards.sort((a,b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  const choices = cards.filter(card => card.id !== open?.target.id)
+    .map(card => ({value:card.id, label:card.title || "Untitled Note"}));
+  // The mounted editor can hold a renamed or unsynced Note absent from the catalog.
+  const openValue = open?.target.id || 'open-draft';
+  if (open) choices.unshift({value:openValue, label:'Current · ' + (open.target.title || 'Untitled Note')});
   choices.push({value:'new', label:'New Note'});
   const destination = await openWebWarning({title:'Add to Note', message:[project.name, message].filter(Boolean).join(' · '),
     choiceLabel:'Destination Note', choices, confirmLabel:'Add to Note', container});
   if (!destination || !current()) return null;
+  if (open && destination === openValue) return open;
   if (destination === 'new') return {kind:'new'};
   const card = cards.find(item => item.id === destination);
   if (!card) throw new Error('The selected Note is no longer available.');
@@ -29943,7 +30047,9 @@ async function appendResearchReferenceToNote(project, destination, reference, mu
     const inserted = await openMount.insertLinkedReference(target.id, reference, evidenceLink, comments, blocks, {deduplicate, additionalEvidenceLinks});
     if (sync && !await openMount.syncDraft()) throw new Error('The Note has an unsynced draft. Reconnect or resolve the draft before retrying.');
     if (result) result.alreadyAdded = inserted === false;
-    return {...target,title:target.title || 'Untitled Note'};
+    const saved = sync ? openMount.insertionTarget?.() : null;
+    const card = saved && saved.identity === target.identity ? saved : target;
+    return {...card,title:card.title || 'Untitled Note'};
   }
   if (navigator.onLine === false) throw new Error('Reconnect to update this Note.');
   if (await loadNotebookDraft(identity.userID, projectID, destination.card.id)) {
@@ -30014,17 +30120,18 @@ function renderResearchNotebookHandoff(conversation, message) {
     button.disabled = true;
     try {
       const destination = await chooseResearchNoteDestination(project, button.closest(".workspace-panel") || button.parentElement, current,
-        {offerChoices:true, message:"Insert the formatted answer and a link to its source."});
+        {message:"Insert the formatted answer and a link to its source."});
       if (!destination || !current()) return;
       if (navigator.onLine === false) throw new Error("Reconnect to save this answer to Notes.");
 
-      const key = destination.kind === "new" ? "new" : destination.card.id;
+      const key = destination.kind === "open" ? destination.target.identity || destination.target.id
+        : destination.kind === "new" ? "new" : destination.card.id;
       if (!mutations.has(key)) mutations.set(key, crypto.randomUUID());
       const id = mutations.get(key);
       const mutationID = "research-reference:" + id;
-      const question = researchAnswerQuestion(conversation, message);
-      const title = researchConversationTitle(conversation, question || "Assistant answer");
-      const reference = {referenceKind:"researchAnswer", referenceID:message.id, conversationID:conversation.id, label:title};
+      const question = researchAnswerQuestions(conversation).get(message.id) || message.question || "";
+      const reference = {referenceKind:"researchAnswer", referenceID:message.id, conversationID:conversation.id,
+        label:generatedNoteTitle(question, "Assistant answer", 2_000)};
       const blocks = researchAnswerNoteBlocks(message.answer, question, "assistant-answer-" + id);
       let savedCard;
       if (destination.kind === "new") {
@@ -30032,7 +30139,7 @@ function renderResearchNotebookHandoff(conversation, message) {
         document.document = notebookReferenceBlocks(reference, [], [], blocks);
         const payload = await postResearch("/notebook/cards/save", {
           projectID, clientMutationID:mutationID, expectedVersion:0, cardType:"finding",
-          title:generatedNoteTitle(title, "Assistant answer", 160), document, evidenceLinks:[]
+          title:generatedNoteTitle(question, "Assistant answer", 160), document, evidenceLinks:[]
         });
         requireCurrentAccountRequest(identity);
         savedCard = payload.card;
@@ -31489,7 +31596,8 @@ async function notebookReferenceCandidates(project, foundation, cards) {
     references.push({
       referenceKind: "researchAnswer",
       referenceID: answer.id,
-      label: `Research: ${String(answer.question || answer.conclusion || "Historical answer").slice(0, 2_000)}`
+      conversationID: answer.conversationID,
+      label: generatedNoteTitle(answer.question || answer.conclusion, "Historical answer", 2_000)
     });
   });
   cards.forEach((card) => {
@@ -31605,9 +31713,13 @@ async function openNotebookReference(project, foundation, reference, selectCard,
     const workspaceID = activeWorkspaceID;
     const generation = state.workflowNavigationGeneration || 0;
     const conversation = await fetchAuthoritativeResearchConversation(conversationID);
-    if (!isCurrentAccountRequest(identity) || activeWorkspaceID !== workspaceID ||
+    if (reference.isCurrent?.() === false || !isCurrentAccountRequest(identity) || activeWorkspaceID !== workspaceID ||
         (state.workflowNavigationGeneration || 0) !== generation) return;
-    if (!conversation) throw new Error("The Assistant conversation is unavailable.");
+    if (conversation?.id !== conversationID) throw new Error("The Assistant conversation is unavailable.");
+    const focusAnswerID = reference.referenceID;
+    if (!conversation.messages?.some(message => message.id === focusAnswerID && message.answer)) {
+      throw new Error("The saved answer is unavailable in this conversation.");
+    }
     if (conversation.primaryProjectID && !researchConversationInWorkspace(conversation)) {
       const targetProject = researchProjects().find(item => researchProjectID(item) === conversation.primaryProjectID);
       reconcileProjectWorkspaces();
@@ -31615,8 +31727,7 @@ async function openNotebookReference(project, foundation, reference, selectCard,
       if (!target || !await switchWorkspace(target.id, {focus:false})) throw new Error("The conversation’s Project is unavailable.");
       requireCurrentAccountRequest(identity);
     }
-    const focusAnswerID = conversation.messages?.some(message => message.id === reference.referenceID) ? reference.referenceID : undefined;
-    await openResearchConversation(conversationID, { conversation, focusAnswerID });
+    await openResearchConversation(conversationID, { conversation, focusAnswerID, anchorPaneID });
     return;
   }
   if (reference.referenceKind === "notebookCard") {
@@ -32990,8 +33101,9 @@ async function renderProjectNotebook(project, options = {}) {
       refreshNotebookAnswerTitles = (updatedConversation) => {
         if (!referenceIsCurrent()) return;
         if (updatedConversation) {
+          if (!Array.isArray(updatedConversation.messages)) return;
           answerTitleRequests.delete(updatedConversation.id);
-          answerTitles.set(updatedConversation.id, researchConversationTitle(updatedConversation));
+          answerTitles.set(updatedConversation.id, researchAnswerQuestions(updatedConversation));
           focusedPassageDisclosure?.refresh();
           return;
         }
@@ -33000,7 +33112,7 @@ async function renderProjectNotebook(project, options = {}) {
           if (!id || answerTitles.has(id) || answerTitleRequests.has(id)) continue;
           const request = fetchAuthoritativeResearchConversation(id).then(conversation => {
             if (referenceIsCurrent() && answerTitleRequests.get(id) === request && conversation?.id === id) {
-              answerTitles.set(id, researchConversationTitle(conversation));
+              answerTitles.set(id, researchAnswerQuestions(conversation));
               focusedPassageDisclosure?.refresh();
             }
           }).catch(() => {}).finally(() => {
@@ -33140,7 +33252,7 @@ async function renderProjectNotebook(project, options = {}) {
         getDocument: () => focusedEditor.getDocument(),
         getEvidenceLinks: () => activeCard?.evidenceLinks || [],
         getReferenceTheme: notebookReferenceTheme,
-        getAnswerTitle: reference => answerTitles.get(referenceConversationID(reference)),
+        getAnswerTitle: reference => answerTitles.get(referenceConversationID(reference))?.get(reference.dataset.referenceId),
         collapsedIDs: notebookCollapsedPassages.get(disclosureKey),
         onChange: collapsedIDs => {
           if (!focusedCardID || !isCurrentAccountRequest(requestIdentity)) return;
@@ -35876,8 +35988,18 @@ async function renderProjectReportDraft(project, resume = null) {
     if(writing) {
       const scroller=document.createElement('div');scroller.className='report-writing';
       const count=document.createElement('span');count.className='report-word-count';
+      // Linked sources are atomic editor nodes. Count their printable content
+      // as previews resolve, without including editor buttons or loading labels.
+      const sourceWords = new Map();
+      const wordsIn = text => String(text ?? '').match(/\S+/gu)?.length || 0;
+      const partWords = part => wordsIn(part.text || part.caption) +
+        (part.rows || []).reduce((sum,row) => sum + row.reduce((n,cell) => n + wordsIn(cell), 0), 0);
       const countWords=()=>{
-        const words=writer.editor.getText().trim().match(/\S+/gu)?.length || 0;
+        let words = wordsIn(writer.editor.getText());
+        for (const block of activeDraft.blocks) {
+          if (block.sourceID) words += sourceWords.get(block.id) || 0;
+          if (block.kind === 'documentElement' || block.sourceID) words += partWords(block);
+        }
         count.textContent=words.toLocaleString()+(words===1?' word':' words');
       };
       writer=reportFormatting.mountDocument({draft:activeDraft,projectName:identity.name,
@@ -35890,8 +36012,10 @@ async function renderProjectReportDraft(project, resume = null) {
         loadSource:async block=>{
           const source=sources.find(s=>s.kind===block.kind && s.id===block.sourceID);
           if(!source) throw Error('Source unavailable');
-          const result=await sourcePreviews.load(block,source);
-          return result.preview||[];
+          const {preview = []} = await sourcePreviews.load(block,source);
+          sourceWords.set(block.id, preview.reduce((sum,part) => sum + partWords(part) + wordsIn(part.label), 0));
+          if (count.isConnected) countWords();
+          return preview;
         },
         inspect:id=>{
           const block=activeDraft.blocks.find(b=>b.id===id);
@@ -36047,17 +36171,21 @@ async function renderProjectReportDraft(project, resume = null) {
     async function transitionReportSidebars(expanded, options) {
       const generation = ++workspaceColumnNavigationGeneration;
       const column = sharedReportColumn();
-      if (!writing && column && track._researchColumnLayout) capturePaneResizeWidths({manual:false});
+      if (column && track._researchColumnLayout) {
+        capturePaneResizeWidths({manual:false});
+        // A lone Report can have grown beyond its flex basis. Reserve that
+        // space too, so opening a rail never borrows it from the document.
+        const expansion = parseFloat(getComputedStyle(column).getPropertyValue('--report-total-sidebar-expansion')) || 0;
+        const base = column.getBoundingClientRect().width - expansion;
+        column.style.setProperty('--workspace-report-width', base + 'px');
+        state.paneWeights[column.dataset.paneId] = base;
+      }
       columns.classList.add('is-sidebar-toggling');
       clearTimeout(sidebarRailTimer);
       sidebarRailTimer = setTimeout(() => {
         columns.classList.remove('is-sidebar-toggling');
         panel._updateReportColumns?.();
       }, workspaceColumnMotion.duration + 40);
-      if(writing) {
-        panel._updateReportColumns?.();
-        return;
-      }
       syncReferenceReaderLayout();
       if (!expanded || !expandableReportRails()) return;
       await waitForWorkspaceSidebarResize();
@@ -36129,25 +36257,27 @@ async function renderProjectReportDraft(project, resume = null) {
       const setRailTarget = (name, open) => {
         if (outerColumn) track.style.setProperty(`--report-${name}-target`, open ? 'var(--report-sidebar-extra-width)' : '0px');
       };
+      setRailTarget('sources', sourcesOpen);
+      setRailTarget('outline', !outlineCollapsed);
+      setRailTarget('list', panel.dataset.reportsHidden !== 'true');
       if(writing) {
-        for(const rail of ['sources','outline','list'])setRailTarget(rail,false);
+        // Use the same animated lengths as the outer Report column on every frame.
+        const railSize = (name, fallback) => expandableRails
+          ? `calc(var(--report-collapsed-rail-width) + var(--report-${name}-expansion))` : fallback;
         comparison.preview.hidden=comparison.divider.hidden=true;
         comparison.versions.hidden=versionsControls.divider.hidden=true;
         paintSourcesToggle(sourcesOpen);
         outline.classList.toggle('is-outline-collapsed',outlineCollapsed);
         paintOutlineToggle();
-        documents.style.setProperty('--report-outline-size',outlineCollapsed?'72px':'min(282px,25%)');
+        documents.style.setProperty('--report-outline-size',railSize('outline',outlineCollapsed?'72px':'min(282px,25%)'));
         paintReportsToggle();
         const reportsOpen=reportsToggle.getAttribute('aria-expanded')==='true';
-        columns.style.gridTemplateColumns=sourcesOpen?'282px minmax(0,1fr)':'72px minmax(0,1fr)';
-        documents.style.setProperty('--report-list-size',reportsOpen?'282px':'72px');
+        columns.style.gridTemplateColumns=railSize('sources',sourcesOpen?'282px':'72px')+' minmax(0,1fr)';
+        documents.style.setProperty('--report-list-size',railSize('list',reportsOpen?'282px':'72px'));
         documents.style.gridTemplateColumns='';
         if(outerColumn===reportScreen?.element)reportScreen?.updateResizeControls();
         return;
       }
-      setRailTarget('sources', sourcesOpen);
-      setRailTarget('outline', !outlineCollapsed);
-      setRailTarget('list', panel.dataset.reportsHidden !== 'true');
       const rails = reportRailWidths();
       const sourceRailWidth = expandableRails || sourcesOpen ? 0 : rails.sources;
       const available = Math.min(columns.clientWidth || availableSidebarWidth(), availableSidebarWidth());
@@ -38512,14 +38642,14 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
       value.className = "saved-project-structured-fact-display";
       if (!text) value.classList.add("is-empty");
       value.textContent = text || "Not recorded";
-      if (fact?.sourceText) value.title = fact.sourceText;
+      if (fact?.sourceText) value.title = nycFactSourceLabel(fact);
       row.append(value);
     } else {
       const value = document.createElement(factsOnly ? "textarea" : "input");
       value.className = "saved-project-structured-fact-value";
       value.value = projectAddress ? address.value : fact?.value || "";
       value.setAttribute("aria-label", fieldLabel);
-      if (fact?.sourceText) value.title = fact.sourceText;
+      if (fact?.sourceText) value.title = nycFactSourceLabel(fact);
       label.htmlFor = value.id = `project-structured-${safeAnnotationIDPart(projectRecordID(folder))}-${key}`;
       const valueWrapper = factsOnly ? document.createElement("div") : null;
       if (valueWrapper) {
@@ -38550,7 +38680,7 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
       review.className = "project-fact-review-status";
       review.textContent = ({unknown: "Needs review", assumed: "Assumption", confirmed: "Confirmed", stated: "Stated", sourced: "Sourced", rejected: "Rejected"})[fact.status] || fact.status;
       if (fact.source && fact.source !== "user") review.textContent += ` · ${fact.source}`;
-      if (fact.sourceText) review.title = fact.sourceText;
+      if (fact.sourceText) review.title = nycFactSourceLabel(fact);
       row.append(review);
     }
     list.append(row);
@@ -38692,7 +38822,7 @@ function appendSavedProjectFactEditor(container, folder, identity, options = {})
             const values = document.createElement("span");
             values.textContent = kind === "new" ? row.next.value : kind === "unavailable" || row.next?.status === "unknown" ? `Current: ${row.current.value}. Current source unavailable; keep this value and flag it for review.` : kind === "unchanged" ? row.current.value : `Current: ${row.current.value} → Latest: ${row.next.value}`;
             const source = document.createElement("small");
-            source.textContent = row.next?.sourceText || row.replacement.sourceText;
+            source.textContent = nycFactSourceLabel(row.next?.sourceText ? row.next : row.replacement);
             text.append(name, values, source);
             label.append(choice, text);
             group.append(label);
@@ -49653,6 +49783,11 @@ async function start() {
     }, true);
   }
   window.addEventListener("focus", resumeActivityUpdate);
+  window.addEventListener("focus", () => {
+    for (const panel of track.querySelectorAll(".research-v2-panel.has-history-rail")) {
+      if (panel.getClientRects().length) panel._checkResearchHistory?.(false);
+    }
+  });
   window.addEventListener("permitext:notebook-queue-drained", resumeActivityUpdate);
   bindReturnSyncChecks({window, document, check:checkAndApplyActivityUpdates,
     context:() => `${activeAccount()?.userID || ""}:${accountRuntimeGeneration}:${activeWorkspaceID}`,

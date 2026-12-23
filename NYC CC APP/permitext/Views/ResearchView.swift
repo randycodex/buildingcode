@@ -579,7 +579,12 @@ private struct ResearchSessionView: View {
     @FocusState private var isComposerFocused: Bool
     private enum ConversationScrollTarget: Equatable {
         case question(String)
-        case answer(String)
+        case answer(String, openingID: UUID? = nil)
+
+        var answerID: String? {
+            if case .answer(let id, _) = self { return id }
+            return nil
+        }
     }
     @State private var conversationScrollTarget: ConversationScrollTarget?
     @State private var conversationViewportHeight: CGFloat = 0
@@ -590,6 +595,7 @@ private struct ResearchSessionView: View {
     @State private var conversationLoadID: UUID?
     @State private var conversationPublicationID = UUID()
     @State private var isCreatingConversation = false
+    @State private var openingSelectionConversationID: String?
     @State private var isConsumingPendingSelection = false
     @State private var retainingInterruptedIdentities: [NativeResearchRequestIdentity] = []
     @State private var isSending = false
@@ -842,9 +848,9 @@ private struct ResearchSessionView: View {
                 // and history are independent reads, not prerequisites for reading.
                 async let allowance: Void = prepareResearchAllowanceIfNeeded()
                 await openActiveConversationIfNeeded()
-                await allowance
                 guard isCurrentOwner, !Task.isCancelled else { return }
                 await consumePendingSelectionIfNeeded()
+                await allowance
             }
             .task(id: "\(library.hasResearchAccess):\(historyFilterKey)") {
                 guard isCurrentOwner, library.hasResearchAccess, !Task.isCancelled else { return }
@@ -857,6 +863,10 @@ private struct ResearchSessionView: View {
             }
             .onChange(of: library.activeResearchConversationID) { previousID, id in
                 guard isCurrentOwner else { return }
+                // A fast attachment may already have installed its Calculator
+                // question or queued the next visual by this render pass.
+                let openingSelection = id != nil && id == openingSelectionConversationID
+                openingSelectionConversationID = nil
                 clearCitationPreview()
                 if id != nil {
                     finishSelectingHistory()
@@ -876,7 +886,7 @@ private struct ResearchSessionView: View {
                 pendingFeedbackReport = nil
                 factReply = nil
                 pendingNotebookHandoff = nil
-                pendingVisualReview = nil
+                if !openingSelection { pendingVisualReview = nil }
                 pendingDeletion = nil
                 showingRename = false
                 renameConversationID = nil
@@ -884,7 +894,7 @@ private struct ResearchSessionView: View {
                 showingAssignmentConfirmation = false
                 isComposerFocused = false
                 conversationScrollTarget = nil
-                question = ""
+                if !openingSelection { question = "" }
                 draftTitle = ""
                 errorMessage = nil
                 questionErrorMessage = nil
@@ -923,7 +933,10 @@ private struct ResearchSessionView: View {
     private var researchNavigation: some View {
         NavigationStack {
             Group {
-                if canPresentResearch {
+                if openingReaderPassages {
+                    ProgressView("Adding Reader selection…")
+                        .accessibilityIdentifier("research-opening-passages")
+                } else if canPresentResearch {
                     historyView
                 } else {
                     researchAccessScreen
@@ -953,7 +966,7 @@ private struct ResearchSessionView: View {
                     }
                 } else {
                     CodeMainScreenToolbarTitle(title: "Assistant", alignment: .center)
-                    if canPresentResearch {
+                    if canPresentResearch && !openingReaderPassages {
                         IconToolbarGroup { researchHistoryActions }
                     }
                 }
@@ -998,6 +1011,11 @@ private struct ResearchSessionView: View {
                 section: .plan
             )
         }
+    }
+
+    private var openingReaderPassages: Bool {
+        canPresentResearch && isCurrentOwner && !library.pendingResearchSelections.isEmpty &&
+            currentConversation == nil && (errorMessage == nil || isConsumingPendingSelection)
     }
 
     private var canPresentResearch: Bool {
@@ -1253,6 +1271,10 @@ private struct ResearchSessionView: View {
             if let message = errorMessage ?? historyErrorMessage {
                 statusMessage(message)
                     .listRowBackground(Color.clear)
+                if errorMessage != nil, !library.pendingResearchSelections.isEmpty {
+                    Button("Retry adding selection") { Task { await consumePendingSelectionIfNeeded() } }
+                        .listRowBackground(Color.clear)
+                }
                 if historyErrorMessage != nil {
                     Button("Retry history") { Task { await loadHistory(forceNetwork: true) } }
                         .listRowBackground(Color.clear)
@@ -1402,7 +1424,7 @@ private struct ResearchSessionView: View {
                     }
                     ForEach(visibleMessages) { message in
                         messageView(message, sources: conversation.sources)
-                            .frame(minHeight: conversationScrollTarget == .answer(message.id) && message.id == visibleMessages.last?.id
+                            .frame(minHeight: conversationScrollTarget?.answerID == message.id && message.id == visibleMessages.last?.id
                                 ? conversationViewportHeight : nil, alignment: .topLeading)
                             .id(message.id)
                     }
@@ -1454,8 +1476,18 @@ private struct ResearchSessionView: View {
                 if let id { conversationScrollTarget = .question("pending:\(id)") }
             }
             .onChange(of: visibleMessages.last?.id) { _, id in
-                guard let id, let message = visibleMessages.last else { return }
+                guard library.notebookAnswerOpening == nil, let id, let message = visibleMessages.last else { return }
                 conversationScrollTarget = message.answer == nil ? .question(id) : .answer(id)
+            }
+            .onChange(of: library.notebookAnswerOpening?.id, initial: true) { _, _ in
+                guard let opening = library.notebookAnswerOpening, isCurrentOwner,
+                      opening.conversation.id == conversation.id, conversation.id == library.activeResearchConversationID else { return }
+                // The same chat may still be mounted with an older snapshot than the one checked in Notes.
+                if !conversation.messages.contains(where: { $0.id == opening.answerID }) {
+                    publishLoadedConversation(opening.conversation)
+                    cacheConversation(opening.conversation)
+                }
+                conversationScrollTarget = .answer(opening.answerID, openingID: opening.id)
             }
             .task(id: conversationScrollTarget) {
                 guard let target = conversationScrollTarget else { return }
@@ -1464,7 +1496,12 @@ private struct ResearchSessionView: View {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) {
                     switch target {
                     case .question(let id): proxy.scrollTo(id, anchor: .bottom)
-                    case .answer(let id): proxy.scrollTo(id, anchor: .top)
+                    case .answer(let id, let openingID):
+                        if let openingID {
+                            guard library.notebookAnswerOpening?.id == openingID else { return }
+                            library.notebookAnswerOpening = nil
+                        }
+                        proxy.scrollTo(id, anchor: .top)
                     }
                 }
             }
@@ -1605,7 +1642,7 @@ private struct ResearchSessionView: View {
     }
 
     private var researchSendIsBlocked: Bool {
-        attachingPassage || retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
+        attachingPassage || isConsumingPendingSelection || retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
         isLoadingConversation || isUpdatingProjectContext ||
         library.researchTurnAllowance?.purchaseRequired == true ||
             conversation?.sourceStatus == "changed" ||
@@ -1919,17 +1956,15 @@ private struct ResearchSessionView: View {
                 onReportProblem: { pendingFeedbackReport = PendingResearchFeedbackReport(messageID: message.id) },
                 onAddToNotebook: {
                     guard isCurrentOwner, let current = conversation,
-                          let index = current.messages.firstIndex(where: { $0.id == message.id }) else { return }
+                          current.messages.contains(where: { $0.id == message.id }) else { return }
                     guard let folderID = library.openProjectID, let projectID = library.backendProjectID(for: folderID),
                           library.hasCapability(.notebook) else {
                         errorMessage = "Open a Project before adding an answer to Notes."
                         return
                     }
-                    let question = current.messages[..<index].last(where: { $0.role == "user" })?.question
-                        ?? current.title
+                    let question = current.questionsByAnswerID[message.id] ?? "Assistant answer"
                     pendingNotebookHandoff = ResearchNotebookHandoff(
                         id: message.id, question: question, projectID: projectID, conversationID: current.id,
-                        conversationTitle: current.summary.displayTitle,
                         answerText: answer.structuredCopyText(sourceStatus: current.sourceStatus)
                     )
                 },
@@ -2303,7 +2338,8 @@ private struct ResearchSessionView: View {
         let publicationID = conversationPublicationID
         isLoadingConversation = true
         defer { if isCurrent(identity), conversationLoadID == loadID { isLoadingConversation = false } }
-        if useCache {
+        let opening = library.notebookAnswerOpening.flatMap { $0.conversation.id == id ? $0 : nil }
+        if useCache, opening == nil {
             let cached = try? await ProjectHubOfflineCacheWorker.shared.load(
                 ResearchConversation.self, from: cache, accountID: identity.account.accountID,
                 projectID: id, scope: ResearchConversationCacheLifecycle.conversationScope
@@ -2319,7 +2355,10 @@ private struct ResearchSessionView: View {
         ) { question = saved }
         var loadedAuthoritativeConversation = false
         do {
-            let loaded = try await library.researchConversation(id: id)
+            // Notes has just verified the exact answer using the authoritative conversation.
+            let loaded: ResearchConversation
+            if let opening { loaded = opening.conversation }
+            else { loaded = try await library.researchConversation(id: id) }
             guard isCurrent(identity), !Task.isCancelled,
                   conversationLoadID == loadID, conversationPublicationID == publicationID else { return }
             guard acceptsConversation(loaded) else {
@@ -2407,30 +2446,31 @@ private struct ResearchSessionView: View {
                 try? await Task.sleep(for: .milliseconds(150))
                 continue
             }
-            let originalSelection = library.pendingResearchSelections[0]
-            if originalSelection.selectionMode == "section_reference" {
-                let references = Array(library.pendingResearchSelections.prefix { $0.selectionMode == "section_reference" })
-                guard await persistResearchSelections(references), isCurrentOwner, !Task.isCancelled else { return }
-                identity = library.researchRequestIdentity ?? identity
-                library.acknowledgePendingResearchSelections(references)
-                continue
-            }
+            // Review passages in Reader order, then persist the approved prefix
+            // together. A visual still needs explicit approval before attachment.
+            let originals = Array(library.pendingResearchSelections.prefix(24))
+            var ready: [ResearchSelectionRequest] = []
             do {
-                let review = try await library.reviewResearchSelection(originalSelection)
-                guard isCurrent(identity) else { return }
-                var reviewedSelection = review.selection
-                reviewedSelection.savedItemID = originalSelection.savedItemID
-                if review.requiresVisualReview {
-                    pendingVisualReview = PendingResearchVisualReview(
-                        originalSelection: originalSelection,
-                        review: review
-                    )
-                    return
+                for original in originals {
+                    if original.selectionMode == "section_reference" {
+                        ready.append(original)
+                        continue
+                    }
+                    let review = try await library.reviewResearchSelection(original)
+                    guard isCurrent(identity), !Task.isCancelled else { return }
+                    if review.requiresVisualReview {
+                        if !ready.isEmpty { break }
+                        pendingVisualReview = PendingResearchVisualReview(originalSelection: original, review: review)
+                        return
+                    }
+                    var reviewed = review.selection
+                    reviewed.savedItemID = original.savedItemID
+                    ready.append(reviewed)
                 }
-                guard await persistResearchSelections([reviewedSelection]) else { return }
+                guard await persistResearchSelections(ready) else { return }
                 guard isCurrentOwner, !Task.isCancelled else { return }
                 identity = library.researchRequestIdentity ?? identity
-                library.acknowledgePendingResearchSelections([originalSelection])
+                library.acknowledgePendingResearchSelections(Array(originals.prefix(ready.count)))
             } catch {
                 guard isCurrent(identity) else { return }
                 errorMessage = error.localizedDescription
@@ -2451,8 +2491,7 @@ private struct ResearchSessionView: View {
                 guard isCurrent(identity) else { return false }
                 conversation = updated
                 cacheConversation(updated)
-                await loadHistory(forceNetwork: true)
-                guard isCurrent(identity) else { return false }
+                Task { await loadHistory(forceNetwork: true) }
                 errorMessage = nil
                 return true
             } catch {
@@ -2495,7 +2534,7 @@ private struct ResearchSessionView: View {
 
     @discardableResult
     private func createConversation(selections: [ResearchSelectionRequest]) async -> Bool {
-        guard var identity = requestIdentity() else { return false }
+        guard let identity = requestIdentity() else { return false }
         guard !isCreatingConversation else { return false }
         isCreatingConversation = true
         defer { isCreatingConversation = false }
@@ -2507,19 +2546,20 @@ private struct ResearchSessionView: View {
             guard isCurrent(identity) else { return false }
             guard acceptsConversation(created) else {
                 returnToProjectHistory()
+                if !selections.isEmpty { errorMessage = "Reopen the project to add this selection." }
                 return false
             }
             DetailOpeningMotion.open {
+                question = ""
+                openingSelectionConversationID = selections.isEmpty ? nil : created.id
                 conversation = created
                 library.researchHistoryIsPresented = false
                 library.activeResearchConversationID = created.id
             }
-            identity = library.researchRequestIdentity ?? identity
             failedQuestionAttempt = nil
             questionErrorMessage = nil
             cacheConversation(created)
-            await loadHistory(forceNetwork: true)
-            guard isCurrent(identity) else { return false }
+            Task { await loadHistory(forceNetwork: true) }
             errorMessage = nil
             if selections.isEmpty, !library.pendingResearchSelections.isEmpty {
                 Task {

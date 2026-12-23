@@ -1,4 +1,4 @@
-import {calculationDraftContent} from './calculation-drafts.js?v=4';
+import {calculationDraftContent} from './calculation-drafts.js?v=5';
 
 // The durable local store is the outbox. Requests are serialized per project;
 // acknowledgements never erase edits made while a save was in flight.

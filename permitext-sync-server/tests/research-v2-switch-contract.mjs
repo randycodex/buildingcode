@@ -150,6 +150,80 @@ for(const mode of [false,true]){
 }
 console.log('V2 completion passed: publish authoritative result in place, no reload/readback, cleared sent draft and targeted new-answer reveal.');
 
+for (const mode of [false,true]) {
+ const f=harness(mode),paneID=mode?'instance:instance':'utility:analysis';
+ const cancelled={id:'cancelled',role:'user',researchRequestID:'same-question',question:'Find the source',failure:{status:'cancelled'}};
+ f.conversations.a={...f.conversations.a,revision:4,messages:[cancelled]};
+ const attempts=[],progress=[];
+ const finished={...f.conversations.a,revision:5,messages:[{...cancelled,failure:null},{id:'saved',role:'assistant',answer:{answerText:'Saved.'}}]};
+ Object.assign(f.context,{setTimeout:(done)=>setTimeout(done,0),clearTimeout,
+  researchConversationList:[],researchHistoryPageReaders:new Map(),supplementalResearchConversationIDs:[],
+  readResearchConversationList:{invalidate(){}},refreshResearchUsage:{invalidate(){}},saveWorkspaceState(){},
+  sessionStorage:{getItem:()=>null,removeItem(){}},
+  postResearchWithProgress:async request=>{
+   attempts.push({...request});
+   if (attempts.length<3)throw Object.assign(Error('Releasing reservation'),{code:'RESEARCH_REQUEST_IN_PROGRESS',payload:{requestID:request.requestID}});
+   return {conversation:finished};
+  }});
+ await f.context.renderResearchV2Pane(paneID,{available:true});
+ f.options.onDraft('Unrelated draft');
+ await f.options.onSend({question:cancelled.question,requestID:cancelled.researchRequestID,preserveDraft:true,
+  signal:new AbortController().signal,onProgress:event=>progress.push(event.stage)});
+ assert.deepEqual(progress,['waiting_for_stop','waiting_for_stop']);
+ assert.equal(attempts.length,3);
+ assert(attempts.every(request=>request.requestID==='same-question' && request.expectedRevision===4));
+ assert.deepEqual(attempts[0],attempts[2]);
+ assert.equal(f.options.conversation,finished);
+ assert.equal(f.options.initialDraft,'Unrelated draft');
+ assert.equal(f.calls.requests.length,2);
+
+ const view=f.panel._researchV2View;
+ let receive,rail;
+ view.canRefreshConversation=()=>true;
+ view.replaceHistory=items=>{rail=items;return true;};
+ const phone={id:'phone',isPinned:true,title:'New phone chat',primaryProjectID:'project-a'};
+ f.context.readResearchHistoryPage=async()=>({conversations:[phone,finished]});
+ f.context.fetchAuthoritativeResearchConversation=()=>new Promise(resolve=>{receive=resolve;});
+ const syncing=f.panel._syncResearchV2();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(rail[0].id,'phone');assert(rail[0].isPinned);
+ const edit={...finished,revision:6,messages:[{id:'edited-question',role:'user',question:'Changed question'},
+  {id:'edited-answer',role:'assistant',answer:{answerText:'Replacement.'}}]};
+ f.context.postResearchWithProgress=async request=>{assert.equal(request.editQuestionID,cancelled.id);return {conversation:edit};};
+ await f.options.onSend({question:'Changed question',editQuestionID:cancelled.id,requestID:'replacement',signal:new AbortController().signal});
+ receive(finished);
+ assert.equal(await syncing,'deferred','A late background read must not replace the edited answer.');
+ assert.equal(await f.panel._refreshResearchV2(finished),'stale','Older revisions of the same chat cannot overwrite an edit.');
+ assert.equal(f.options.conversation,edit);
+ assert.equal(f.options.revealAnswerID,'edited-answer');
+ assert.equal(f.options.initialDraft,'Unrelated draft');
+ assert.equal(f.options.history[0].id,'phone');
+}
+console.log('Stopped turn retry, draft preservation, phone pin refresh and delayed sync after an edit passed.');
+
+{
+ const f=harness(),controller=new AbortController();
+ const cancelled={id:'cancelled',role:'user',researchRequestID:'same-question',question:'Find the source',failure:{status:'cancelled'}};
+ f.conversations.a={...f.conversations.a,revision:4,messages:[cancelled]};
+ let attempts=0,retained=0;
+ Object.assign(f.context,{setTimeout,clearTimeout,researchConversationList:[],researchHistoryPageReaders:new Map(),
+  readResearchConversationList:{invalidate(){}},refreshResearchUsage:{invalidate(){}},saveWorkspaceState(){},
+  sessionStorage:{getItem:()=>null,removeItem(){}},postResearchWithProgress:async()=>{
+    attempts++;
+    throw Object.assign(Error('Releasing reservation'),{code:'RESEARCH_REQUEST_IN_PROGRESS'});
+  }});
+ await f.context.renderResearchV2Pane('utility:analysis',{available:true});
+ f.context.postResearch=async(path,body)=>{
+  assert.equal(path,'/research/conversations/retain-interrupted-question');
+  assert.equal(body.requestID,'same-question');retained++;return {conversation:f.conversations.a};
+ };
+ const sending=f.options.onSend({question:cancelled.question,requestID:cancelled.researchRequestID,
+  preserveDraft:true,signal:controller.signal,onProgress:()=>queueMicrotask(()=>controller.abort('assistant-stop'))});
+ await sending;
+ assert.equal(attempts,1,'Stop during backoff cancels all remaining requests');
+ assert.equal(retained,1);
+}
+
 for(const stale of ['account','workspace','closed-pane']){
  const f=harness();let finish;
  Object.assign(f.context,{postResearchWithProgress:()=>new Promise(resolve=>finish=resolve),sessionStorage:{getItem:()=>null,removeItem(){throw Error('Late response cleared recovery state');}}});

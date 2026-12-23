@@ -331,6 +331,7 @@ final class CodeLibraryViewModel: ObservableObject {
             reloadActiveCodeSourcePreferences(forceInvalidation: true)
             endVisits()
             privateSessionID = UUID()
+            notebookAnswerOpening = nil
             initialEntitlementPresentation = signedInAccount == nil ? .resolved : .checking
             initialBackendEntitlementResolved = signedInAccount == nil
             initialStoreKitPresentationRequestID = nil
@@ -486,6 +487,7 @@ final class CodeLibraryViewModel: ObservableObject {
     @Published var selectedTab: AppTab = .browse {
         didSet {
             guard selectedTab != oldValue else { return }
+            if oldValue == .research { notebookAnswerOpening = nil }
             if selectedTab == .browse, selectedReaderContext != .primary { selectedReaderContext = .primary }
             if selectedTab == .browseSecondary, selectedReaderContext != .secondary { selectedReaderContext = .secondary }
             persistWorkspaceSelection()
@@ -509,9 +511,18 @@ final class CodeLibraryViewModel: ObservableObject {
         if notebookCardOpening == opening { notebookCardOpening = nil }
     }
 
+    struct NotebookAnswerOpening: Identifiable {
+        let id = UUID()
+        let conversation: ResearchConversation
+        let answerID: String
+    }
+    @Published var notebookAnswerOpening: NotebookAnswerOpening?
     @Published var activeResearchConversationID: String? {
         didSet {
-            if oldValue != activeResearchConversationID { researchSelectionID = UUID() }
+            if oldValue != activeResearchConversationID {
+                researchSelectionID = UUID()
+                notebookAnswerOpening = nil
+            }
             persistWorkspaceSelection()
         }
     }
@@ -8954,7 +8965,7 @@ struct RecoveryEvidence: Sendable, Equatable {
         let rows = folders.compactMap { evidence[$0.id] }
         let passages = Set(rows.flatMap { $0.passages }).count
         let notes = Set(rows.flatMap { $0.notes }).count
-        return "\(passages) saved \(passages == 1 ? "passage" : "passages") · \(notes) section \(notes == 1 ? "note" : "notes")"
+        return "\(passages) saved \(passages == 1 ? "passage" : "passages") · \(notes) section \(notes == 1 ? "annotation" : "annotations")"
     }
 }
 

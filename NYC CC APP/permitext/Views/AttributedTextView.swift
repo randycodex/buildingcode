@@ -733,8 +733,9 @@ private struct AttributedTextContainer: UIViewRepresentable {
 
         func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem,
                       defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
-            if case .link(let url) = textItem.content, let menu = linkMenu?(url) {
-                return .init(menu: menu)
+            if case .link(let url) = textItem.content {
+                if let menu = linkMenu?(url) { return .init(menu: menu) }
+                if url.scheme == "permitext-definition" { return nil }
             }
             return .init(menu: defaultMenu)
         }

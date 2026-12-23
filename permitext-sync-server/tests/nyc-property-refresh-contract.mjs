@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {previewNYCPropertyRefresh, applyNYCPropertyRefresh} from '../public/nyc-property-facts.js';
+import {previewNYCPropertyRefresh, applyNYCPropertyRefresh, nycFactSourceLabel} from '../public/nyc-property-facts.js';
 import {lookupNYCPropertyContext} from '../nyc-property-context.mjs';
 const date = '2026-10-04T12:00:00.000Z';
 const old = [
@@ -42,3 +42,19 @@ const property = await lookupNYCPropertyContext('45 Cooper Street', {bbl:'102241
 assert.equal(searched,false);
 assert.equal(property.bbl,'1022410001');
 console.log('NYC property refresh contract passed');
+
+const previousTZ = process.env.TZ;
+try {
+  process.env.TZ = 'America/New_York';
+  const sourceText = 'NYC Planning ZoLa; BBL 1000000001; retrieved 2026-12-23.';
+  const fact = {source:'nyc-planning', sourceText, updatedAt:'2026-12-23T02:15:00.000Z'};
+  assert.equal(nycFactSourceLabel(fact), 'NYC Planning ZoLa; BBL 1000000001; retrieved ' +
+    new Date(2026,11,22,21,15).toLocaleString() + ' (local time).');
+  assert.equal(nycFactSourceLabel({...fact,source:'user'}),sourceText);
+  assert.equal(nycFactSourceLabel({...fact,updatedAt:'2026-12-24T01:00:00Z'}),sourceText);
+  assert.equal(nycFactSourceLabel({...fact,updatedAt:'2026-12-23'}),sourceText);
+  assert.equal(fact.sourceText,sourceText);
+} finally {
+  if (previousTZ === undefined) delete process.env.TZ;
+  else process.env.TZ = previousTZ;
+}

@@ -394,6 +394,28 @@ struct ResearchConversation: Codable, Hashable, Identifiable, Sendable {
     var evidenceSetVersion: Int? = nil
     var assistantScope: ResearchAssistantScope? = nil
 
+    /// A conversation title can be renamed and may describe only the first turn.
+    var questionsByAnswerID: [String: String] {
+        var questions: [String: String] = [:]
+        var answers: [String: String] = [:]
+        var previousUser: ResearchMessage?
+        for message in messages {
+            if message.role == "user" {
+                previousUser = message
+                if let id = message.requestID { questions[id] = message.question }
+            } else if message.answer != nil {
+                let matched = message.requestID.flatMap { questions[$0] }
+                // Only older records without request IDs need positional pairing.
+                let adjacent = message.requestID == nil || previousUser?.requestID == nil ? previousUser?.question : nil
+                if let question = (matched ?? message.question ?? adjacent)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !question.isEmpty {
+                    answers[message.id] = question
+                }
+            }
+        }
+        return answers
+    }
+
     var summary: ResearchConversationSummary {
         ResearchConversationSummary(
             id: id,
@@ -727,6 +749,10 @@ extension ResearchAnswer {
     }
 
     var researchSourceDateLabel: String? {
+        researchSourceDateLabel(in: .autoupdatingCurrent)
+    }
+
+    func researchSourceDateLabel(in timeZone: TimeZone) -> String? {
         guard
             let value = sourceAsOf?.trimmingCharacters(in: .whitespacesAndNewlines),
             !value.isEmpty
@@ -734,10 +760,10 @@ extension ResearchAnswer {
             return nil
         }
 
-        let parsingOptions: [ISO8601DateFormatter.Options] = [
+        let dateOnly = value.count == 10
+        let parsingOptions: [ISO8601DateFormatter.Options] = dateOnly ? [[.withFullDate]] : [
             [.withInternetDateTime, .withFractionalSeconds],
-            [.withInternetDateTime],
-            [.withFullDate]
+            [.withInternetDateTime]
         ]
         let parsedDate = parsingOptions.lazy.compactMap { options -> Date? in
             let formatter = ISO8601DateFormatter()
@@ -750,7 +776,7 @@ extension ResearchAnswer {
         let displayFormatter = DateFormatter()
         displayFormatter.calendar = Calendar(identifier: .gregorian)
         displayFormatter.locale = Locale(identifier: "en_US_POSIX")
-        displayFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        displayFormatter.timeZone = dateOnly ? TimeZone(secondsFromGMT: 0) : timeZone
         displayFormatter.dateFormat = "yyyy-MM-dd"
         return displayFormatter.string(from: parsedDate)
     }

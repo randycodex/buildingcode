@@ -18,4 +18,12 @@ vm.runInContext(extract('researchArtifactConsumersVisible')+'\n'+extract('refres
 assert.equal(vm.runInContext('researchArtifactConsumersVisible()',context),true);
 assert.equal(await vm.runInContext('refreshVisibleResearchArtifactConsumers()',context),true);
 assert.deepEqual(Array.from(refreshIDs),['utility:analysis:v2']);assert(focused);assert.equal(input.value,'Unsent v2 draft');
+refreshIDs=[];focused=false;
+panel._syncResearchV2=async()=> 'deferred';
+assert.equal(await context.refreshVisibleResearchArtifactConsumers(),false,'Keep the pending revision while an edit is in flight.');
+assert.deepEqual(refreshIDs,[],'An in-flight send must not be cancelled by a workspace transition.');
+panel._syncResearchV2=async()=> 'updated';
+assert.equal(await context.refreshVisibleResearchArtifactConsumers(),true);
+assert.deepEqual(refreshIDs,[],'The mounted V2 view owns its own sync.');
+assert(focused);
 console.log('V2 sync refresh: visible pane detection, targeted rerender, composer focus/selection restoration and retained draft passed.');
