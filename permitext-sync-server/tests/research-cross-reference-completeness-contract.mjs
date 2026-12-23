@@ -39,7 +39,7 @@ for (const test of cases) {
   assert(optional && optional.text.length > compact(test.dependency.text).length,
     "The actual supplemental definition packet can consume the room needed by the complete referenced rule.");
   const budget = compact(test.primary.text).length + optional.text.length;
-  const packet = await assembleResearchEvidence({ question: test.question,
+  const assemble = question => assembleResearchEvidence({ question,
     discover: async () => ({ candidates: [{ ...test.primary, rank: 1 }],
       supplementalDefinitionCandidates: [{ ...test.definitions,
         evidencePriority: { primaryFunction: "definition", functions: ["definition"] } }] }),
@@ -47,6 +47,7 @@ for (const test of cases) {
       source.codePrefix === request.codePrefix && source.sectionNumber === request.sectionNumber),
     limits: { maximumCharacters: budget, maximumSupplementalCharacters: budget, maximumCharactersPerSource: 12000 }
   });
+  const packet = await assemble(test.question);
   const dependency = packet.sources.find(source => source.sectionID === test.dependency.sectionID);
   assert(dependency, `${test.dependency.sectionNumber}: direct source must arrive before optional definitions.`);
   assert.equal(compact(dependency.text), compact(test.dependency.text));
@@ -56,8 +57,16 @@ for (const test of cases) {
   assert(packet.usage.characterCount <= budget);
   assert.equal(packet.usage.characterCount, packet.sources.reduce((sum, source) => sum + source.text.length, 0));
   const definition = packet.sources.find(source => source.sectionID === test.definitions.sectionID);
-  assert(!definition || packet.sources.indexOf(dependency) < packet.sources.indexOf(definition));
+  assert(definition?.targetedDefinition?.labels.length, "Use the remaining space for relevant definitions.");
+  assert(packet.sources.indexOf(dependency) < packet.sources.indexOf(definition));
   assert.equal(dependency.codeEdition, test.dependency.codeEdition);
+  if (test.primary.codePrefix === "BC") {
+    const explicit = await assemble("Define exit, stair and ventilation under the Building Code.");
+    const dictionary = explicit.sources.find(source => source.sectionID === test.definitions.sectionID);
+    assert(dictionary?.requestedDefinitionReservation, "Explicitly requested definitions retain their priority.");
+    assert.deepEqual(dictionary.targetedDefinition.labels, ["EXIT", "STAIR", "VENTILATION"]);
+    assert(explicit.usage.characterCount <= budget);
+  }
 }
 
 // Invented numbers exercise canonical dependency boundaries independently of

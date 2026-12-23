@@ -4,7 +4,7 @@ import { researchInheritedAuthorityReferences } from "./research-conversation-co
 import { energyResearchCue, electricalResearchCue, specialtyResearchCorpora, specialtyResearchRequests, unavailableSpecialtyCorpus } from "./research-specialty-codes.mjs";
 import { zoningResolutionContract } from "./zoning-resolution.mjs";
 
-export const researchCorpusRegistryVersion = "20261007-specialty-source-routing-v22";
+export const researchCorpusRegistryVersion = "20261223-project-construction-edition-v23";
 const currentLibraryRecallReason = "authorized current-library recall; applicability unresolved";
 
 const constructionCodeVersion =
@@ -364,7 +364,13 @@ export function routeResearchCorpora({
       requestedIDs.set(corpus.id, "latest verified citation in the continuing subject");
     }
   }
-  if (!requestedIDs.size) {
+  // A technical subject such as ceiling height identifies a code family, but
+  // does not override the project's edition within that family.
+  const inferredConstructionOnly = projectCodeVersion && constructionRequested && requestedIDs.size === 1 &&
+    requestedIDs.has("nyc-2022-construction-codes") && !inheritedReferences.length &&
+    !explicitCurrentConstructionCue && !explicitConstructionAuthorityCue.test(context) &&
+    !/\b(?:current|latest|today(?:['’]s)?|now|currently|2022|codes)\b/i.test(context);
+  if (!requestedIDs.size || inferredConstructionOnly) {
     const configuredVersion = compactText(projectCodeVersion).toLocaleLowerCase("en-US");
     const projectCorpus = configuredVersion
       ? availableRegistry.find((corpus) => [
@@ -375,10 +381,15 @@ export function routeResearchCorpora({
           ...(corpus.aliases || [])
         ].some((candidate) => compactText(candidate).toLocaleLowerCase("en-US") === configuredVersion))
       : null;
-    requestedIDs.set(
-      projectCorpus?.id || "nyc-2022-construction-codes",
-      projectCorpus ? "Project configured code basis" : "ordinary Construction Code default"
-    );
+    if (inferredConstructionOnly && projectCorpus?.id === "nyc-2014-construction-codes") {
+      requestedIDs.delete("nyc-2022-construction-codes");
+      requestedIDs.set(projectCorpus.id, "Project configured code basis");
+    } else if (!requestedIDs.size) {
+      requestedIDs.set(
+        projectCorpus?.id || "nyc-2022-construction-codes",
+        projectCorpus ? "Project configured code basis" : "ordinary Construction Code default"
+      );
+    }
   }
 
   // Evaluation-only recall experiment: a topic keyword should not be required

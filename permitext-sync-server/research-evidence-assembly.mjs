@@ -35,7 +35,7 @@ import {
   semanticResearchScenarioText, semanticResearchSubjectContext, researchQueryInheritedReferences
 } from "./research-retrieval-query-context.mjs";
 
-export const researchEvidenceAssemblyVersion = "20261005-canonical-source-availability-v85";
+export const researchEvidenceAssemblyVersion = "20261223-direct-reference-priority-v86";
 
 export const researchEvidenceAssemblyLimits = Object.freeze({
   maximumCandidates: 12,
@@ -1679,6 +1679,8 @@ export async function assembleResearchEvidence({
     // for a dictionary that the unchanged legacy queue did not recognize.
     const requestedDefinitions = requestedDefinitionCandidates.filter(candidate =>
       isDefinitionCandidate(candidate) || candidate === activeHumanNominee);
+    const hasOperativeCandidate = candidates.some(candidate => !isDefinitionCandidate(candidate));
+    const asksForDefinitions = /\b(?:defin(?:e|es|ed|ing|itions?)|meanings? of|what (?:does|do)\b[^?]*\bmean)\b/i.test(humanDefinitionQuery);
     // Protected current references stay first. One actively aligned human
     // entry can precede incidental current words within the existing two slots.
     requestedDefinitions.sort((left, right) =>
@@ -1728,6 +1730,12 @@ export async function assembleResearchEvidence({
         ...(activeHumanMatch ? { completeDefinitionLabels: [activeHumanMatch.label] } : {})
       });
       if (!targeted.excerpt) continue;
+      // Several dictionary hits in an applicability question can just be
+      // words in the scenario. Let the complete rule and its references fit
+      // first, then reconsider these entries in the optional pass below.
+      if (hasOperativeCandidate && supplementalDefinitions.includes(candidate) &&
+          targeted.excerpt.labels.length > 1 && !questionPlan && !asksForDefinitions &&
+          !candidate.signals?.exactReference && !activeHumanMatch && !targeted.excerpt.aliasResolved) continue;
       const record = sourceRecord(targeted.value, {
         origin: sourceOrigins.discovered,
         sourceID: deterministicSourceID(sourceOrigins.discovered, resolved, `requested-definition-${index}`),
