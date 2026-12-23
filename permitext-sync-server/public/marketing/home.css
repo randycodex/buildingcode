@@ -2942,6 +2942,8 @@ body#top .device-modes::before {
 .index-zr { --ink-dark: #70c9bd; --ink-light: #2f6f68; }
 .index-fc { --ink-dark: #fb7185; --ink-light: #be123c; }
 .code-index {
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -2949,23 +2951,22 @@ body#top .device-modes::before {
   container-type: inline-size;
   margin: var(--description-gap) auto clamp(26px, 4svh, 52px);
 }
-.code-index a {
+.code-index li {
   --ink: var(--ink-dark);
   width: 20%;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   gap: 12px;
   padding: 18px 4px;
-  text-decoration: none;
   color: inherit;
   text-wrap: balance;
 }
-.code-index a, .regulation-pair h3 {
+.code-index li, .regulation-pair h3 {
   font-size: 18px;
   line-height: 1.25;
   text-wrap: balance;
 }
-html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
+html[data-mode="light"] .code-index li { --ink: var(--ink-light); }
 .code-index strong, .regulation-pair strong {
   color: var(--ink);
   font: 500 5.9cqw/1 "Helvetica Neue", Arial, sans-serif;
@@ -2981,11 +2982,8 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
   padding-inline: 6px;
 }
 .code-index small { font-size: .8em; opacity: .75; }
-@media (hover: hover) and (pointer: fine) {
-  .code-index a:not(:hover,:focus-visible) small { opacity: 0; }
-}
 @container (min-width: 1101px) {
-  .code-index a {
+  .code-index li {
     grid-template-columns: minmax(0, 1fr);
   }
   .code-index strong + span {
@@ -2993,11 +2991,11 @@ html[data-mode="light"] .code-index a { --ink: var(--ink-light); }
   }
 }
 @container (max-width: 1100px) {
-  .code-index a { width: 33.333%; }
+  .code-index li { width: 33.333%; }
   .code-index strong, .regulation-pair strong { font-size: 9cqw; }
 }
 @container (max-width: 760px) {
-  .code-index a { width: 33.333%; gap: 7px; padding: 12px 0; }
+  .code-index li { width: 33.333%; gap: 7px; padding: 12px 0; }
   .code-index strong, .regulation-pair strong { font-size: 12cqw; }
 }
 
@@ -3554,7 +3552,7 @@ html[data-mode="light"] .regulation-pair a { --code-color: var(--ink-light); }
   .regulation-pair p { min-height: 2lh; }
 }
 @container (max-width: 590px) {
-  .code-index a { width: 50%; }
+  .code-index li { width: 50%; }
 }
 
 html[data-mode="light"] :is(.shot-window, .reader-frame, #features .devices .device-zoom:first-child) {
