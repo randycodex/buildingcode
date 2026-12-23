@@ -21944,10 +21944,38 @@ html:has(#panel-track[data-workspace-theme="grayscale"])
 .account-screen .settings-content-browse > .settings-content-count, .trash-count,
 .content-workspace > summary span:last-child { margin: 0 0 0 auto; color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
 .account-screen .settings-content-browse[aria-expanded=false] .settings-content-view-label,
-.content-next { order: 2; font-size: 19px; padding: 0; color: var(--text-secondary); }
+.settings-trash:not([open]) .content-next {
+  order: 2; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 14px; height: 28px;
+  padding: 0; background: transparent; color: var(--text-secondary); font-size: 0; line-height: 0;
+}
+.account-screen .settings-content-browse[aria-expanded=false] .settings-content-view-label::before,
+.settings-trash:not([open]) .content-next::before {
+  content: ""; width: 6px; height: 6px; box-sizing: border-box;
+  border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: translateX(-1px) rotate(45deg);
+}
 .account-screen .settings-content-browse[aria-expanded=true] .settings-content-view-label,
 .content-back { order: -1; padding: 0; font-size: 13px; color: var(--text-secondary); }
-.account-screen .settings-data-card > .settings-trash { border-top: 0; }
+.account-screen .settings-data-card > .settings-delete-content + .settings-trash { border-top: 0; }
+.account-screen .settings-data-card .settings-content-browse:hover .settings-content-view-label { background: transparent; }
+.account-screen .settings-trash[open] > summary, .account-screen .settings-library-actions,
+.workspace-menu-panel .floating-workspace-tabs { flex-wrap: wrap; }
+.workspace-menu-panel .floating-workspace-tabs > button {
+  display: inline-flex; justify-content: center; align-items: center; text-align: center;
+  max-width: 100%; height: auto; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+}
+.account-screen .settings-trash-toolbar { gap: 4px; flex-wrap: wrap; }
+.account-screen .content-workspace :is(button, p, input, .settings-library-body, .settings-library-projects) {
+  min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere;
+}
+.account-screen .content-workspace .settings-trash-title { max-width: 100%; white-space: normal; }
+.account-screen .content-workspace .settings-library-body { grid-template-columns: minmax(0, 1fr); }
+.account-screen .content-workspace .settings-library-project-option { white-space: normal; height: auto; }
+.account-screen .content-workspace > summary::before { flex: 0 0 12px; text-align: center; }
+.content-workspace > summary span:last-child, .settings-content-browse .settings-content-count, .trash-count { flex-shrink: 0; }
+@media (max-width: 420px) {
+  .workspace-menu-panel .floating-workspace-tabs { gap: 3px; }
+  .workspace-menu-panel .floating-workspace-tabs > button { padding-inline: 7px; }
+}
 .content-workspace { min-width: 0; margin: 4px 0; }
 .content-workspace > summary { cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; background: var(--menu-highlight); }
 .content-workspace > summary::-webkit-details-marker { display: none; }
