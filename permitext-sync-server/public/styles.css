@@ -2148,13 +2148,17 @@ body.is-detached-workboard-window .project-tool-pane-drag-handle {
 }
 
 @media (min-width: 761px) {
+  .panel-track {
+    --pane-edge-hit-width: 24px;
+    scroll-padding-inline: var(--pane-edge-hit-width);
+  }
   .panel-track > .pane-edge-resizer {
     position: sticky;
     z-index: 42;
   }
   .panel-track > .pane-left-edge-resizer { left: 0; }
   .panel-track > .pane-right-edge-resizer { right: 0; margin-left: 0; }
-  .panel-track > .pane-edge-resizer::after { width: 24px; }
+  .panel-track > .pane-edge-resizer::after { width: var(--pane-edge-hit-width); }
 }
 
 .panel-header {

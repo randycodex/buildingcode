@@ -81,6 +81,17 @@ for (stamp, label) in [("2026-09-21T12:00:00.000Z","7 days"), ("2026-09-21T11:59
  precondition(groups.label(for: dated(stamp)) == label)
 }
 precondition(ResearchHistoryPresentation.ordered([]).isEmpty)
+let newest = dated("2026-09-28T10:00:00Z")
+var oldest = dated("2026-09-28T08:00:00Z")
+oldest.isPinned = true
+let middle = dated("2026-09-28T05:00:00-04:00")
+let original = [oldest, newest, middle]
+let pin = ResearchHistoryPresentation.applyingPins([newest.id:true], to:original)
+precondition(pin.map(\\.id) == [newest.id, oldest.id, middle.id])
+let unpin = ResearchHistoryPresentation.applyingPins([oldest.id:false], to:pin)
+precondition(unpin.map(\\.id) == [newest.id, middle.id, oldest.id])
+precondition(ResearchHistoryPresentation.applyingPins([:], to:original) == original)
+precondition(ResearchHistoryPresentation.applyingPins([pinned.id:true, input[1].id:true], to:[pinned,input[1]]).map(\\.id) == ["answered","evidence"])
 precondition(input[0].displayTitle=="Draft with selected evidence")
 precondition(input[2].displayTitle=="Authored title")
 precondition(input[4].displayTitle=="Assistant draft")

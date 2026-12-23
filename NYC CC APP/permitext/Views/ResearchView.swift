@@ -97,6 +97,21 @@ enum ResearchTrustCopy {
 }
 
 enum ResearchHistoryPresentation {
+    // The server pages by pin, creation time and then ID. Reposition a changed
+    // row immediately, even when the next history refresh is still a while away.
+    static func applyingPins(_ changes: [String: Bool], to rows: [ResearchConversationSummary]) -> [ResearchConversationSummary] {
+        guard !changes.isEmpty else { return rows }
+        return rows.map { item in
+            var row = item
+            if let pinned = changes[row.id] { row.isPinned = pinned }
+            return (row: row, date: ListTimestamp.date(from: row.createdAt) ?? .distantPast)
+        }.sorted { a, b in
+            if (a.row.isPinned == true) != (b.row.isPinned == true) { return a.row.isPinned == true }
+            if a.date != b.date { return a.date > b.date }
+            return a.row.id.utf8.lexicographicallyPrecedes(b.row.id.utf8)
+        }.map { $0.row }
+    }
+
     // Decoded summaries have a required Int messageCount. Only exact zero is a
     // draft; invalid negative counts stay in ordinary chronology. No records hide.
     static func ordered(_ summaries: [ResearchConversationSummary]) -> [ResearchConversationSummary] {
@@ -1287,12 +1302,9 @@ private struct ResearchSessionView: View {
     }
 
     private var historyView: some View {
-        let orderedSummaries = ResearchHistoryPresentation.ordered(visibleHistory.map { summary in
-            guard let pinned = pendingHistoryPins[summary.id] else { return summary }
-            var displayed = summary
-            displayed.isPinned = pinned
-            return displayed
-        })
+        let orderedSummaries = ResearchHistoryPresentation.ordered(
+            ResearchHistoryPresentation.applyingPins(pendingHistoryPins, to: visibleHistory)
+        )
         let groups = ResearchHistoryPresentation.GroupLabels()
         let rowInset = CodeScreenMetrics.bottomControlHorizontalPadding - tabNavigationHorizontalInset
         return List {
@@ -2928,8 +2940,11 @@ private struct ResearchSessionView: View {
                 summary.historyContentFacts = summaries[index].historyContentFacts
                 summary.historyHiddenAt = summaries[index].historyHiddenAt
                 summaries[index] = summary
+                let confirmed = [id: summary.isPinned == true]
+                summaries = ResearchHistoryPresentation.applyingPins(confirmed, to: summaries)
                 if let legacyIndex = historyLegacySummaries?.firstIndex(where: { $0.id == id }) {
                     historyLegacySummaries?[legacyIndex] = summary
+                    historyLegacySummaries = historyLegacySummaries.map { ResearchHistoryPresentation.applyingPins(confirmed, to: $0) }
                 }
                 cacheHistory(summaries, accountID: owner.accountID)
             }

@@ -180,6 +180,38 @@ try {
       await phone.close();
       console.log('Pin on another client reached the open Assistant with its draft intact, without a reload.');
     }
+    const newChat=page.getByRole('button',{name:'New Chat +',exact:true});
+    if(!await newChat.isVisible()) await page.locator('#toggle-analysis').click();
+    await newChat.click();
+    const question=page.getByRole('textbox',{name:'Research question',exact:true});
+    const send=page.getByRole('button',{name:'Send question',exact:true});
+    await page.locator('.rv2-welcome').waitFor();
+    await page.waitForFunction(()=>document.querySelector('.rv2-input:enabled'));
+    await question.blur();
+    // Reproduce a partially visible column with Send flush against the
+    // sticky right edge. A locator click alone can scroll away the defect.
+    await send.evaluate(button=>{
+      const track=document.querySelector('#panel-track');
+      track.scrollBy({left:button.getBoundingClientRect().right-track.getBoundingClientRect().right,behavior:'instant'});
+    });
+    const draft='What is the project address?';
+    await question.fill(draft);
+    const hit=await send.evaluate(button=>{
+      const rect=button.getBoundingClientRect();
+      const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+      return {x,y,receivesClick:document.elementFromPoint(x,y)===button};
+    });
+    assert.ok(hit.receivesClick,'A focused composer must keep Send clear of the right resize handle');
+    // This fixture has no live AI provider. Check the actual request at the
+    // local server boundary, including duplicate submissions from one click.
+    const submitted=[];
+    const isMessage=request=>request.url()===origin+'/research/conversations/message' && request.method()==='POST';
+    page.on('request',request=>{if(isMessage(request))submitted.push(request.postDataJSON().question);});
+    const finished=page.waitForResponse(response=>isMessage(response.request()));
+    await page.mouse.click(hit.x,hit.y);
+    await finished;
+    assert.deepEqual(submitted,[draft]);
+    console.log('One pointer click sent exactly one question in',colorScheme);
     await page.close();
   }
   assert.deepEqual(errors,[]);
