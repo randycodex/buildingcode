@@ -69,3 +69,28 @@ const overlapping=await runAssistant({question:'Does the residential exception c
 });
 assert.match(overlapping.text,/\[S3\]/);
 console.log('Relevant earlier overlapping provisions are supplied even if the previous answer did not cite them.');
+
+// Earlier guesses and freshly read cross-references must never become selections.
+// Force recovery on the first request so the exact excerpt leaves the working window.
+let attempts=0;
+const identityResult=await runAssistant({
+ question:'What did I select and what provision does it reference?',
+ history:[{role:'assistant',text:'Previously guessed 1004.1.3'}],
+ attachedSources:[{id:'S1',codePrefix:'BC',sectionNumber:'1004.1',edition:'2022',
+  text:'See Section 1004.1.3. '.repeat(1200)}]
+},{
+ searchLibrary:async()=>({evidenceStatus:'verified_library_text',sources:[
+  {id:'S2',sectionNumber:'1004.1.3',text:'Retrieved cross-reference'}
+ ]}),
+ call:async body=>{
+  const turn=JSON.parse(body.input.findLast(entry=>entry.role==='user').content);
+  assert.deepEqual(turn.readerSelections,[{id:'S1',edition:'2022',label:'BC 1004.1',sectionNumber:'1004.1'}]);
+  if(++attempts===1)throw Object.assign(new Error('capacity'),{providerStatus:413});
+  if(attempts===2){
+   assert.equal(JSON.parse(body.input[0].content).attachedPassages.length,0);
+   return invoke('search_library','BC 1004.1.3');
+  }
+  return message('Selected {{label:S1}} [S1]. Referenced 1004.1.3 [S2]. {{label:S2}} {{number:S99}}');
+ }
+});
+assert.equal(identityResult.text,'Selected BC 1004.1 [S1]. Referenced 1004.1.3 [S2]. [selection not verified] [selection not verified]');

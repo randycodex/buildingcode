@@ -18,8 +18,25 @@ Object.assign(process.env,{NODE_ENV:'test',OPENAI_API_KEY:'offline-reference-dou
  PERMITEXT_RESEARCH_PRICING_VERSION:'offline-reference-test'});
 const nativeFetch=globalThis.fetch, packets=[];let server;
 let tableID, fetchedTable;
+const twoPassages='List both selected section numbers. Is the project Alias available? Do not guess.';
+const mixed='Room, chair count and selected Reader section label?';
 globalThis.fetch=async(input,options)=>assistantFixtureResponse(input,options,(packet,body)=>{
  packets.push(packet);
+ const {readerSelections}=JSON.parse(body.input.findLast(item=>item.role==='user').content);
+ if(packet.question===twoPassages || packet.question===mixed){
+   const both=packet.question===twoPassages;
+   assert.deepEqual(readerSelections.map(({id,label})=>[id,label]),
+     both?[['S1','BC 1004.1'],['S2','BC 1004.1.1']]:[['S1','BC 1004.1']]);
+   assert.equal(packet.attachedPassages[0].title,'BC 1004.1 Design occupant load.');
+   assert.match(packet.attachedPassages[0].text,/Section 1004\.1\.3/);
+   assert(body.tools.some(tool=>tool.name==='search_library'));
+   assert(body.tools.some(tool=>tool.name==='search_web'));
+   if(both)return '{{number:S1}} [S1], {{number:S2}} [S2]. Alias unavailable.';
+   assert.equal(packet.attachedNotes[0].text,'Room Cedar, 12 chairs.');
+   return 'Cedar, 12 chairs. Selected {{label:S1}} [S1]. It references 1004.1.3.';
+ }
+ if(packet.question==='Explain these rules.')assert.deepEqual(readerSelections.map(item=>item.label),['FGC 308.3.2']);
+ if(!packet.attachedPassages.length)assert.deepEqual(readerSelections,[]);
  if(packet.question.startsWith('Using only the selected passage')) {
    assert.deepEqual(body.tools,[]);
    assert.deepEqual(packet.readEvidence,[]);
@@ -103,6 +120,22 @@ try{
  assert.equal(packets.length,4);
  assert.equal(packets.at(-1).attachedPassages.length,0,'Removed passages are absent from current attachments.');
  assert.equal(JSON.stringify((await post('/research/answers/get',{answerID:message.id})).answer),frozen);
+ // A selection may start after its heading and mention another provision first.
+ const selections=[
+   {sectionID:'2137',selectedText:'number of occupants for whom means of egress facilities shall be provided shall be established by the largest number computed in accordance with Section 1004.1.3'},
+   {sectionID:'2138',selectedText:'Cumulative occupant loads'}
+ ];
+ for(const question of [twoPassages,mixed]){
+   const both=question===twoPassages;
+   const thread=(await post('/research/conversations/create',{analysisMode:'conversation_only',
+     selections:both?selections:selections.slice(0,1)},201)).conversation;
+   const reply=(await post('/research/conversations/message',{...input,conversationID:thread.id,requestID:randomUUID(),
+     expectedRevision:thread.revision,expectedEvidenceSetVersion:thread.evidenceSetVersion||1,question,
+     ...(!both?{noteAttachments:[{id:'cedar',title:'Cedar field check',text:'Room Cedar, 12 chairs.'}]}:{})})).conversation.messages.at(-1).answer;
+   assert.equal(reply.answerText,both?'1004.1 [S1], 1004.1.1 [S2]. Alias unavailable.':
+     'Cedar, 12 chairs. Selected BC 1004.1 [S1]. It references 1004.1.3.');
+   assert.deepEqual(reply.citations.map(c=>c.sectionNumber),both?['1004.1','1004.1.1']:['1004.1']);
+ }
  console.log('Assistant reference HTTP passed: actual library read, correct edition and table grid, source hash, citations, replay, attachment removal and immutable history.');
 
  }

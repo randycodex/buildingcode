@@ -22054,7 +22054,17 @@ async function handleResearchConversationMessage(request, response) {
         })), "high");
         // Navigation and recall append to sources while the Assistant is running.
         // Only selections present before the turn belong to attachedPassages.
-        const attachedSources = sources.slice();
+        // Capture the catalog identity in Reader order before recall and searches
+        // append additional S records. A partial excerpt need not contain its header.
+        const attachedSources = sources.map((source,index) => {
+          const {codePrefix,sectionNumber,title}=evidence[index];
+          const number=String(sectionNumber ?? '').trim();
+          const heading=String(title || '').trim();
+          const label=[codePrefix,number].filter(Boolean).join(' ');
+          const includesNumber=number && (heading===number || heading.startsWith(number+' '));
+          return {...source,codePrefix,sectionNumber:number,
+            title:[includesNumber ? codePrefix : label,heading].filter(Boolean).join(' ')};
+        });
         assistantResult=await runAssistant({question,noteAttachments,history:selectedPassagesOnly ? [] : activeMessages,priorEvidence,attachedImages,selectedPassagesOnly,
           projectContext:conversationScope?.includeProjectContext?conversationScope.projectContext:null,
           attachedSources,privateIdentifiers:[projectInformation?.name,projectInformation?.address]}, {
@@ -22183,7 +22193,7 @@ async function handleResearchConversationMessage(request, response) {
         routing:{mode:"fast",answerTier:"fast",verificationAttemptCount:0},
         delivery:{mode:"streamed",firstTextMilliseconds,generationMilliseconds:Math.round(performance.now()-fastGenerationStartedAt)},
         disclaimer:"AI-generated, unreviewed research assistance. Verify the cited text before relying on this answer." };
-      if(assistantResult)Object.assign(answer,{researchEngine:assistantVersion,promptVersion:assistantVersion,
+      if(assistantResult)Object.assign(answer,{researchEngine:assistantVersion,promptVersion:assistantResult.promptVersion,
         authorityLabel:'Assistant',assistant:true,inputSnapshot:{projectContextSnapshot:structuredClone(conversationScope?.projectContext||null)},retrieval:{...answer.retrieval,assistant:true,toolCalls:assistantResult.trace.map(({tool,query})=>({tool,query}))},
         delivery:{mode:'assistant',generationMilliseconds:assistantResult.elapsedMilliseconds}});
       if (v2Result) Object.assign(answer, researchV2AnswerMetadata(v2Result), {
