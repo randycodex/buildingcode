@@ -21099,10 +21099,13 @@ body .bn-mantine :is(.mantine-Menu-dropdown, .mantine-Popover-dropdown, .bn-menu
 .workspace-floating-panel .project-information-panel[hidden] { display: none !important; }
 .settings-floating-panel > .web-warning-backdrop.is-column-scoped { padding: 20px; border-radius: inherit; container-type: inline-size; }
 .account-dialog.account-screen.settings-floating-panel { --account-category-gutter: 20px; --account-category-top-gutter: 0px; --account-scroll-fade-size: var(--space-3); --settings-disclosure-indent: 20px; }
-.workspace-manager-floating.account-screen { --account-category-gutter: 20px; --settings-disclosure-indent: 20px; }
-.workspace-manager-floating .workspace-manager-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--workspace-menu-height); margin-bottom: 20px; }
+.workspace-manager-floating.account-screen { bottom: auto; --account-category-gutter: 20px; --settings-disclosure-indent: 20px; }
+.workspace-manager-floating .workspace-manager-header { display: grid; grid-template-columns: 1fr auto 1fr; flex: none; align-items: center; gap: 4px; min-height: var(--workspace-menu-height); margin-bottom: 20px; }
+.workspace-manager-header .workspace-manager-back { justify-self: start; }
+.workspace-manager-header .workspace-manager-done { justify-self: end; }
+.workspace-manager-floating .workspace-manager-header button { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; width: auto; min-width: 0; white-space: nowrap; }
 .workspace-manager-header h2 { margin: 0; font-size: 14px; }
-.workspace-manager-floating .workspace-manager-body { flex: 1; min-height: 0; height: auto; margin: 0; background: transparent; }
+.workspace-manager-floating .workspace-manager-body { flex: 0 1 auto; overflow-y: auto; min-height: 0; height: auto; margin: 0; background: transparent; }
 .workspace-manager-floating .settings-project-manager-content { padding-bottom: 20px; }
 .workspace-manager-floating .project-manager-controls { display: flex; align-items: center; justify-content: space-between; }
 .workspace-manager-floating :is(.project-manager-controls nav, .project-manager-toolbar) { display: flex; gap: 8px; }

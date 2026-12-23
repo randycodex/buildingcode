@@ -23,7 +23,7 @@ import { calculationProjectSync } from "./calculation-project-sync.js?v=4";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2860";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2861";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -44,7 +44,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2860";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2861";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -118,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261222-reader-v2860";
+} from "./settings-copy.js?v=20261222-reader-v2861";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -189,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261222-reader-v2860";
+} from "./offline-storage.js?v=20261222-reader-v2861";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8426,7 +8426,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2860");
+  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2861");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -37557,7 +37557,11 @@ function openWorkspaceManager() {
   panel.className = "workspace-manager-floating settings-floating-panel account-screen";
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "Manage workspaces");
-  panel.innerHTML = `<header class="workspace-manager-header"><h2>Workspaces</h2><button type="button" class="settings-secondary-button">Done</button></header>
+  panel.innerHTML = `<header class="workspace-manager-header">
+      <button type="button" class="settings-secondary-button workspace-manager-back"><span aria-hidden="true">‹</span> Back</button>
+      <h2>Workspaces</h2>
+      <button type="button" class="settings-secondary-button workspace-manager-done">Done</button>
+    </header>
     <section class="settings-card settings-data-card workspace-manager-body settings-account-column">
       <div class="settings-project-manager-content"></div>
       <button type="button" class="settings-secondary-button deleted-workspaces">Deleted workspaces</button>
@@ -37580,7 +37584,15 @@ function openWorkspaceManager() {
   const contextCheck = setInterval(() => { if (!isCurrentAccountRequest(identity)) close(); }, 200);
   const close = () => { clearInterval(contextCheck); binding?.dispose(); panel.remove(); workspaceActionsButton?.focus({preventScroll: true}); };
   panel._close = close;
-  panel.querySelector('.workspace-manager-header button').addEventListener('click', close);
+  panel.querySelector('.workspace-manager-done').addEventListener('click', close);
+  panel.querySelector('.workspace-manager-back').addEventListener('click', async () => {
+    close();
+    if (!isCurrentAccountRequest(identity)) return;
+    await openWorkspaceMenu('workspaces');
+    if (isCurrentAccountRequest(identity) && workspaceMenu?.tab === 'workspaces') {
+      workspaceMenu.panels.workspaces.querySelector('.workspace-choice-forward')?.focus({preventScroll: true});
+    }
+  });
   binding = bindFloatingWorkspacePanel(panel, {
     anchor: workspaceActionsButton, alignmentReference: workspaceFloatingPanelReference, topGap: 25, dismiss: close
   });
