@@ -199,6 +199,14 @@ try{
  assert.deepEqual(mapConversation.sources[0].visualSources,[],'A large map series is never silently sampled');
  assert(mapConversation.sources[0].visualEvidenceNotice);
 
+ // The highlighted fragment ends before any cross-reference. Resolve the parent section's
+ // references in catalog order and keep them distinct from the user's one selection.
+ const excerpt={sectionID:'2137',selectedText:'number of occupants for whom means of egress facilities shall be provided',includeOfficialFigures:true};
+ const linked=(await post('/research/conversations/create',{projectID,analysisMode:'conversation_only',originSurface:'ios-reader',selections:[excerpt]},201)).conversation;
+ assert.equal(linked.sources[0].selectedText,excerpt.selectedText);
+ assert.deepEqual(linked.sources.map(s=>[s.kind,s.sectionID,s.sectionNumber]),[
+  ['selection','2137','1004.1'],['related','2152','1004.1.3'],['related','2153','1004.1.3.1'],['related','2154','1004.1.3.2']
+ ]);
  const readerPassage={sectionID:'12339',selectedText:'Suds pressure zone',includeOfficialFigures:true};
  const official=await post('/research/selections/review',readerPassage);
  assert.equal(official.requiresVisualReview,false);

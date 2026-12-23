@@ -9051,11 +9051,13 @@ export async function researchCorpusPlanForTurn({
   };
 }
 
+function researchCatalogSectionNumber(number, corpus) {
+  return corpus.id === "nyc-2022-fire-code" ? number.replace(/^FC\s+/i, "") : number;
+}
+
 function researchCatalogEntry(section, corpus) {
   const storedNumber = String(section.sectionNumber || "").trim();
-  const sectionNumber = corpus.id === "nyc-2022-fire-code"
-    ? storedNumber.replace(/^FC\s+/i, "")
-    : storedNumber;
+  const sectionNumber = researchCatalogSectionNumber(storedNumber, corpus);
   return {
     ...section,
     sectionNumber,
@@ -9089,6 +9091,33 @@ function mergedResearchSearchIndex(indexes) {
   return merged;
 }
 
+// Resolving explicit Reader cross-references only needs section metadata.
+// Share the same edition filters with search without loading its full-text indexes.
+function researchCorpusReaders(corpus) {
+  switch (corpus.id) {
+    case "nyc-2022-construction-codes":
+      return { sections: sectionCatalog, index: shippedSearchIndex };
+    case "nyc-2014-construction-codes":
+      return { sections: historicalConstructionSectionCatalog, index: historicalConstructionSearchIndex };
+    case "nyc-existing-building-code-2027":
+      return { sections: existingBuildingSectionCatalog, index: existingBuildingSearchIndex };
+    case "nyc-zoning-resolution":
+      return { sections: zoningSectionCatalog, index: zoningSearchIndex };
+    case "nyc-1968-building-code":
+    case "nyc-2022-fire-code":
+    case "nyc-2025-energy-code":
+    case "nyc-2025-electrical-amendments": {
+      const prefixes = corpus.id === "nyc-1968-building-code" ? ["BC68"]
+        : corpus.id === "nyc-2022-fire-code" ? ["FC"] : corpus.codePrefixes;
+      return {
+        sections: async () => (await researchEdition.enactedSectionCatalog()).filter(section => prefixes.includes(section.codePrefix)),
+        index: () => researchEdition.enactedSearchIndex()
+      };
+    }
+    default: return { sections: () => [], index: () => new Map() };
+  }
+}
+
 export async function researchCorpusResources(corpusPlan) {
   const selected = Array.isArray(corpusPlan?.selected) ? corpusPlan.selected : [];
   const passageSearch = corpusPlan?.passageSearch === true ||
@@ -9109,33 +9138,9 @@ export async function researchCorpusResources(corpusPlan) {
       let partition = cachedResearchCorpusPartitions.get(partitionKey);
       if (!partition) {
         partition = (async () => {
-          let catalog = [];
-          let invertedIndex = new Map();
-          if (corpus.id === "nyc-2022-construction-codes") {
-            catalog = (await sectionCatalog()).map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await shippedSearchIndex();
-          } else if (corpus.id === "nyc-2014-construction-codes") {
-            catalog = (await historicalConstructionSectionCatalog()).map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await historicalConstructionSearchIndex();
-          } else if (corpus.id === "nyc-1968-building-code") {
-            catalog = (await researchEdition.enactedSectionCatalog()).filter((section) => section.codePrefix === "BC68")
-              .map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await researchEdition.enactedSearchIndex();
-          } else if (corpus.id === "nyc-existing-building-code-2027") {
-            catalog = (await existingBuildingSectionCatalog()).map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await existingBuildingSearchIndex();
-          } else if (corpus.id === "nyc-2022-fire-code") {
-            catalog = (await researchEdition.enactedSectionCatalog()).filter((section) => section.codePrefix === "FC")
-              .map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await researchEdition.enactedSearchIndex();
-          } else if (["nyc-2025-energy-code", "nyc-2025-electrical-amendments"].includes(corpus.id)) {
-            catalog = (await researchEdition.enactedSectionCatalog()).filter(section => corpus.codePrefixes.includes(section.codePrefix))
-              .map(section => researchCatalogEntry(section, corpus));
-            invertedIndex = await researchEdition.enactedSearchIndex();
-          } else if (corpus.id === "nyc-zoning-resolution") {
-            catalog = (await zoningSectionCatalog()).map((section) => researchCatalogEntry(section, corpus));
-            invertedIndex = await zoningSearchIndex();
-          }
+          const readers = researchCorpusReaders(corpus);
+          const catalog = (await readers.sections()).map(section => researchCatalogEntry(section, corpus));
+          const invertedIndex = await readers.index();
           return { catalog, invertedIndex,
             passageIndex: passageSearch ? (await loadPreparedPassages(corpus, catalog) ||
               await buildResearchPassageIndex(catalog, researchBodyForCatalogSection)) : null };
@@ -12668,21 +12673,24 @@ async function relatedResearchEvidence(primaryEvidence, limit = 3) {
   const phrases = inlineCodeReferencePhrases(primaryEvidence.text);
   if (!phrases.length) return [];
   const registry = await currentResearchCorpusRegistry();
-  const relatedPlan = {
-    selected: registry.filter((corpus) => corpus.automaticResearchEligible),
-    unavailable: [],
-    excluded: []
-  };
-  const { catalog } = await researchCorpusResources(relatedPlan);
+  const eligible = registry.filter(corpus => corpus.automaticResearchEligible);
+  const catalogs = new Map();
   const relatedIDs = [];
   for (const phrase of phrases) {
-    const codePrefix = phrase.codePrefix || primaryEvidence.codePrefix;
+    const codePrefix = String(phrase.codePrefix || primaryEvidence.codePrefix || "").toUpperCase();
     for (const reference of phrase.references || []) {
       const sectionNumber = String(reference.sectionNumber || "").toUpperCase();
-      const summary = catalog.find((item) =>
-        String(item.codePrefix || "").toUpperCase() === String(codePrefix || "").toUpperCase() &&
-        String(item.sectionNumber || "").replace(/\.$/, "").toUpperCase() === sectionNumber
-      );
+      // Preserve registry precedence when more than one edition uses the same prefix.
+      let summary;
+      for (const corpus of eligible) {
+        if (!corpus.codePrefixes.includes(codePrefix)) continue;
+        if (!catalogs.has(corpus)) catalogs.set(corpus, await researchCorpusReaders(corpus).sections());
+        summary = catalogs.get(corpus).find(item =>
+          String(item.codePrefix || "").toUpperCase() === codePrefix &&
+          researchCatalogSectionNumber(String(item.sectionNumber || "").trim(), corpus).replace(/\.$/, "").toUpperCase() === sectionNumber
+        );
+        if (summary) break;
+      }
       const sectionID = String(summary?.id || "");
       if (!sectionID || sectionID === primaryEvidence.sectionID || relatedIDs.includes(sectionID)) continue;
       relatedIDs.push(sectionID);
