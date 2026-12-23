@@ -7,8 +7,8 @@ const chooser = app.slice(app.indexOf('async function openWorkspaceContextMenu('
 assert.match(chooser, /label: "Manage workspaces".*run: openWorkspaceManager/);
 const mobileChooser = app.slice(app.indexOf('function openMobileMoreSheet('), app.indexOf('async function openWorkspaceContextMenu('));
 for (const source of [chooser, mobileChooser]) {
-  assert.doesNotMatch(source, /New workspace|Rename workspace|Duplicate workspace|Delete workspace|Workspaces share/);
-  assert.match(source, /add workspace/);
+  assert.doesNotMatch(source, /Rename workspace|Duplicate workspace|Delete workspace|Workspaces share/);
+  assert.match(source, source === chooser ? /New workspace/ : /add workspace/);
   assert.doesNotMatch(source, /Manage Projects/, 'Project management belongs in Settings');
 }
 assert.match(app, /function visibleWorkspaceRecords\(\)[\s\S]*?workspace\.projectID && availableProjectIDs\.has\(workspace\.projectID\)/);
