@@ -72,7 +72,7 @@ await panel.__refreshSettingsTrash();
 assert.equal(contentRefreshes,1,'Reading Trash refreshes the open Saved Content counters.');
 const list=nodes['.settings-trash-list'],row=list.children[0],actions=row.querySelector('.settings-trash-actions');
 assert.deepEqual(actions.children.map(button=>button.textContent),['Restore']);
-assert.match(row.querySelector('p').textContent,/^Expires /);
+assert.match(row.querySelector('p').textContent,/^Less than a day left/);
 assert.equal(nodes['.settings-trash-status'].textContent,'','Routine guidance does not take up a row above populated Trash.');
 const title=row.querySelector('.settings-trash-title'),contents=row.querySelector('.settings-trash-contents');
 assert.equal(contents.hidden,true);
@@ -109,7 +109,7 @@ entries[0]={...entries[0],title:'Fresh recovery copy'};
 await panel.__refreshSettingsTrash();
 entries[0]={...entries[0],description:'Project · 2 passage links'};
 await panel.__refreshSettingsTrash();
-assert.match(list.children[0].querySelector('p').textContent,/^Project · 2 passage links · Expires /,'Included link counts stay beside expiry with the project type.');
+assert.match(list.children[0].querySelector('p').textContent,/^Project · 2 passage links · Less than a day left/,'Included link counts stay beside expiry with the project type.');
 holdInspection=true;
 const staleContents=list.children[0].querySelector('.settings-trash-contents');
 const pendingInspection=list.children[0].querySelector('.settings-trash-title').fire('click');
@@ -243,3 +243,18 @@ assert.equal(reset.hidden,false);
 await reset.fire("click");
 assert.equal(list.children.length,3);
 assert.equal(catalogCalls.at(-1).projectID,null);
+
+const {contentGroups,workspaceGroup}=await import('../public/settings-saved-content.js');
+nodes['.trash-count']=new Element('span');
+list.ownerDocument=trashValues.document;
+chosenWorkspace={id:'one',name:'Office'};
+const groupedValues={...catalogValues,contentGroups,workspaceGroup,folderIsProject:()=>true,
+  readableProjectName:project=>project.name,IntersectionObserver:class {observe(){}},
+  currentContentSummary:()=>({projects:[chosenWorkspace,{id:'two',name:'Store'}]})};
+new Function(...Object.keys(groupedValues),'panel',between('function attachSettingsTrash(', 'async function clearSettingsBookmarks(')+';attachSettingsTrash(panel);')(...Object.values(groupedValues),panel);
+await panel.__refreshSettingsTrash();
+assert.deepEqual(list.children.map(group=>group.children[0].children[0].textContent),['Office + Store','Unassigned','Deleted workspaces']);
+assert.deepEqual(list.children.map(group=>group.open),[true,false,false]);
+assert.equal(list.querySelectorAll('.settings-trash-title').length,3);
+assert.equal(list.children[0].querySelector('.settings-trash-title').textContent,'Shared note');
+console.log('Grouped Trash rendered each recoverable batch once.');

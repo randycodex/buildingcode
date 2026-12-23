@@ -21,10 +21,9 @@ import { researchReaderPassageTarget } from "./research-reader-target.js?v=3";
 import { calculationDraftStore, calculationHasInput } from "./calculation-drafts.js?v=4";
 import { calculationProjectSync } from "./calculation-project-sync.js?v=4";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
-import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
-import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
+import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2854";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2856";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -45,7 +44,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2854";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2856";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -119,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261222-reader-v2854";
+} from "./settings-copy.js?v=20261222-reader-v2856";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261222-reader-v2854";
+} from "./offline-storage.js?v=20261222-reader-v2856";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8418,7 +8417,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2854");
+  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2856");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -39729,11 +39728,11 @@ async function openSavedItemInReader(item, savedPaneID, { forceNewReader = false
   }
 }
 
-function settingsSavedContentForSummary(summary = currentContentSummary()) {
+function settingsSavedContentForSummary(summary = currentContentSummary(), all = false) {
   const workspace = workspaceProject(summary.projects || []);
-  return {...settingsSavedContentSnapshot(summary, {
+  return {...settingsSavedContentSnapshot(all ? {...summary, projects: (summary.projects || []).filter(folderIsProject)} : summary, {
     recordKey: savedEvidenceKey, projectID: projectRecordID, belongsToProject: projectSectionBelongsToProject,
-    workspace
+    workspace: all ? undefined : workspace
   }), workspaceKey: workspace ? projectRecordID(workspace) : ''};
 }
 
@@ -39793,6 +39792,10 @@ function attachSettingsTrash(panel) {
   const scopePicker = panel.querySelector(".trash-scope");
   const typePicker = panel.querySelector(".trash-kind");
   const reset = panel.querySelector(".trash-reset");
+  const filters = panel.querySelector(".trash-filters");
+  const filterToggle = panel.querySelector(".trash-filter-toggle");
+  const count = panel.querySelector(".trash-count");
+  const expansion = new Map();
   const accountWide = () => scopePicker?.value === "all";
   const details = panel.querySelector(".settings-trash");
   const list = panel.querySelector(".settings-trash-list");
@@ -39822,6 +39825,12 @@ function attachSettingsTrash(panel) {
   });
   selection.classList.add("settings-trash-select");
   toolbar.append(selection);
+  function setFilters(open) {
+    if (!filters) return;
+    filters.hidden = !open;
+    filterToggle.setAttribute("aria-expanded", String(open));
+  }
+  filterToggle?.addEventListener("click", () => setFilters(filters.hidden));
   const syncSelection = () => {
     selection.textContent = selecting ? "Done" : "Select";
     selection.setAttribute("aria-pressed", String(selecting));
@@ -39885,10 +39894,27 @@ function attachSettingsTrash(panel) {
       deleteSelected = button("Delete Selected", () => permanent(bulkActions, [...selected]), true);
       bulkActions.append(restoreSelected, deleteSelected);
     }
+    const destinations = new Map();
+    if (count && entries.length) {
+      const key = project => syncProjectIdentity(project.clientID || project.id, identity.userID);
+      const projects = new Map();
+      for (const project of (currentContentSummary().projects || []).filter(folderIsProject)) {
+        const link = {id: key(project), name: readableProjectName(project)};
+        for (const id of [link.id, project.clientID, project.id].filter(Boolean)) projects.set(id, link);
+      }
+      const active = workspaceProject();
+      const groups = contentGroups(entries, active && key(active), entry =>
+        [...new Set((entry.projectIDs || []).map(id => projects.get(id)).filter(Boolean))], true);
+      for (const group of groups) {
+        const container = workspaceGroup(list, group, group === groups[0], expansion);
+        for (const entry of group.entries) destinations.set(entry.id, container);
+      }
+    }
     for (const entry of entries) {
+      const destination = destinations.get(entry.id) || list;
       const retained = retainedRows.get(entry.id);
       if (retained && retained.selecting === selecting && retained.title === entry.title && retained.description === entry.description && retained.expiresAt === entry.expiresAt) {
-        list.append(retained.row);
+        destination.append(retained.row);
         continue;
       }
       const row = document.createElement("div");
@@ -39973,11 +39999,9 @@ function attachSettingsTrash(panel) {
         if (!contents.hidden && !loaded) return loadContents();
       });
       const date = document.createElement("p");
-      const parents = entry.projectIDs?.length ? (currentContentSummary().projects || [])
-        .filter(project => !project.deletedAt && project.name !== entry.title && entry.projectIDs.includes(syncProjectIdentity(project.clientID || project.id, identity.userID)))
-        .map(project => project.name) : [];
-      const description = [entry.description, ...new Set(parents)].filter(Boolean).join(" · ");
-      date.textContent = [description, `Expires ${new Date(entry.expiresAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`].filter(Boolean).join(" · ");
+      const days = Math.ceil((Date.parse(entry.expiresAt) - Date.now()) / 86400000);
+      date.title = new Date(entry.expiresAt).toLocaleString();
+      date.textContent = [entry.description, days > 1 ? days + " days left" : "Less than a day left"].filter(Boolean).join(" · ");
       copy.append(title, date);
       const actions = document.createElement("div");
       actions.className = "settings-trash-actions";
@@ -39986,7 +40010,7 @@ function attachSettingsTrash(panel) {
       if (!selecting) row.append(actions);
       row.append(contents);
       retainedRows.set(entry.id, {row, selecting, title: entry.title, description: entry.description, expiresAt: entry.expiresAt});
-      list.append(row);
+      destination.append(row);
     }
     if (selecting) list.append(bulkActions);
     syncSelection();
@@ -39994,8 +40018,11 @@ function attachSettingsTrash(panel) {
   let catalog = null;
   function showEntries(records) {
     catalog = records;
+    if (count && accountWide()) count.textContent = records.length;
+    if (filterToggle) filterToggle.textContent = typePicker.value || !accountWide() ? "Filters •" : "Filters";
     const type = typePicker?.value;
-    entries = records.filter(entry => !type || (type === "workspaces" ? entry.containsWorkspaces : entry.kinds?.includes(type)));
+    entries = records.filter(entry => !type || (type === "workspaces" ? entry.containsWorkspaces : entry.kinds?.includes(type)))
+      .sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
     status.textContent = entries.length ? "" : type ? "No deleted items of this type." :
       accountWide() ? "Trash is empty." : "No deleted items in this project.";
     if (reset) reset.hidden = !!entries.length || (!type && accountWide());
@@ -40024,6 +40051,7 @@ function attachSettingsTrash(panel) {
     typePicker.value = "workspaces";
     if (details.open) changeFilter();
     else details.open = true;
+    setFilters(true);
     typePicker.focus();
   };
   const update = async (action = "list", id, confirmation, expectedScope = scopeID()) => {
@@ -40108,7 +40136,22 @@ function attachSettingsTrash(panel) {
     if (busy) { refreshPending = true; return; }
     return update();
   };
-  details.addEventListener("toggle", panel.__refreshSettingsTrash);
+  details.addEventListener("toggle", () => {
+    if (!details.open) {
+      selecting = false;
+      selected.clear();
+      setFilters(false);
+      if (scopePicker && !busy) { scopePicker.value = "all"; typePicker.value = ""; }
+    }
+    panel.__refreshSettingsTrash();
+  });
+  if (count) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !busy && !details.open && accountWide()) void update();
+    });
+    observer.observe(count);
+    panel.__stopTrashObserver = () => observer.disconnect();
+  }
 }
 
 async function clearSettingsWorkspaceContent(scope) {
@@ -40784,7 +40827,7 @@ function organizeAccountSettings(panel, { floating = false, selected = "account"
   const activity = data?.querySelector('[aria-labelledby="settings-searches-title"]');
   if (activity) { activity.classList.add('settings-card', 'settings-account-activity'); activity.querySelector('.settings-content-count').textContent = 'Recent searches and Recently Viewed across your account; pinned searches stay.'; }
   const account = column("account", "Account", [profile, plan, offline, activity, conflicts]);
-  const recovery = column("recovery", "Data & recovery", [data]);
+  const recovery = column("recovery", "Content & Trash", [data]);
   const actions = document.createElement("div");
   actions.className = "settings-account-actions";
   const signOut = profile?.querySelector(".account-clear");
@@ -40808,7 +40851,7 @@ function organizeAccountSettings(panel, { floating = false, selected = "account"
       entries: [
         { id: "account", label: "Account", panel: account },
         { id: "appearance", label: "Appearance", panel: appearance },
-        { id: "recovery", label: "Data & Recovery", panel: recovery }
+        { id: "recovery", label: "Content & Trash", panel: recovery }
       ]
     });
     panel.__settingsTabs = tabs;
@@ -41525,7 +41568,7 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
     hydrate: hydrateSavedColumnItems,
     codeLabel: item => readerCodeOptionLabel(codeOptionFor(item.codePrefix, item.codeVersion)),
     noteText: evidenceCommentsText,
-    workspaceScoped: true,
+    groupByWorkspace: true,
     projectID: projectRecordID,
     projectName: readableProjectName,
     availableProjects: () => activeFolderRecords(currentContentSummary().projects || [])
@@ -41576,7 +41619,7 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
     const summary = currentContentSummary();
     const workspace = workspaceProject(summary.projects || []);
     panel.querySelector('.settings-workspace-choose').hidden = Boolean(workspace);
-    panel.querySelectorAll('.settings-data-card > details').forEach(details => { details.hidden = !workspace; details.inert = !workspace; });
+    panel.querySelectorAll('.settings-data-card > details').forEach(details => { details.hidden = false; details.inert = false; });
     savedCollections = visibleProjectRecords(summary.projects || [])
       .filter(project => !folderIsProject(project) && !project.sharedOnly)
       .map((project, sourceIndex) => ({ project, sourceIndex }))
@@ -41589,12 +41632,12 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
     selectedCollectionIDs.forEach(id => { if (!collectionIDs.has(id)) selectedCollectionIDs.delete(id); });
     collectionsCard.hidden = true;
     panel.querySelector('[data-content-count="collections"]').textContent = `${savedCollections.length} saved collection${savedCollections.length === 1 ? "" : "s"}`;
-    const savedContent = settingsSavedContentForSummary(summary);
+    const savedContent = settingsSavedContentForSummary(summary, true);
     const savedPassageCount = savedContent.passages.length;
     const savedProjectLinkCount = savedContent.projectLinkCount;
     const sectionNoteCount = savedContent.notes.length;
-    panel.querySelector('[data-content-count="bookmarks"]').textContent = `${savedPassageCount} saved`;
-    panel.querySelector('[data-content-count="notes"]').textContent = `${sectionNoteCount} saved`;
+    panel.querySelector('[data-content-count="bookmarks"]').textContent = `${savedPassageCount}`;
+    panel.querySelector('[data-content-count="notes"]').textContent = `${sectionNoteCount}`;
     panel.querySelector('[data-clear-action="bookmarks"]').disabled = savedPassageCount === 0 && savedProjectLinkCount === 0;
     panel.querySelector('[data-clear-action="notes"]').disabled = sectionNoteCount === 0;
     savedContentLibrary?.refresh(savedContent);
@@ -42359,7 +42402,9 @@ function renderSettings({ upgrade = false, proIntent = "upgrade-pro" } = {}) {
 
   if (!upgrade) {
     attachSettingsTrash(panel);
-    panel.__settingsDisclosures = bindSettingsDisclosureState(panel, { accountID: settingsIdentity.userID });
+    const saved = panel.querySelector(".settings-delete-content");
+    saved.open = true;
+    panel.__settingsDisclosures = {restore() {}, dispose() { panel.__stopTrashObserver?.(); }};
   }
   panel.querySelectorAll("[data-clear-action]").forEach((button) => {
     button.addEventListener("click", async () => {

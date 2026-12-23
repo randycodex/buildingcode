@@ -45,11 +45,12 @@ export function settingsSavedContentSnapshot(summary = {}, {
 
 export function createSettingsSavedContent(root, {
   isCurrent, hydrate, codeLabel, noteText = text, projectID, projectName, availableProjects,
-  onOpen, onAssign, onRefresh, workspaceScoped = false
+  onOpen, onAssign, onRefresh, groupByWorkspace = false, workspaceScoped = false
 }) {
   const document = root.ownerDocument;
   const controller = new AbortController();
   let snapshot = {passages: [], notes: []}, expanded = '', generation = 0, disposed = false;
+  const expansion = new Map();
   const cache = new Map();
   const current = () => !disposed && isCurrent();
   const node = (tag, className, value) => {
@@ -64,8 +65,10 @@ export function createSettingsSavedContent(root, {
     return element;
   };
   const entriesFor = kind => kind === 'bookmarks' ? snapshot.passages : snapshot.notes;
+  const clearButtons = new Map();
   const controls = [...root.querySelectorAll('[data-browse-content]')].map(trigger => {
     const kind = trigger.dataset.browseContent;
+    if (groupByWorkspace) clearButtons.set(kind, root.querySelector('[data-clear-action="' + kind + '"]'));
     const list = root.querySelector(`#${trigger.getAttribute('aria-controls')}`);
     trigger.addEventListener('click', () => {
       if (!current()) return;
@@ -80,7 +83,12 @@ export function createSettingsSavedContent(root, {
     for (const {trigger, kind, list} of controls) {
       const open = expanded === kind;
       trigger.setAttribute('aria-expanded', String(open));
-      trigger.querySelector('.settings-content-view-label').textContent = open ? 'Hide' : 'View';
+      trigger.querySelector('.settings-content-view-label').textContent = groupByWorkspace ? (open ? '‹ Back' : '›') : open ? 'Hide' : 'View';
+      if (groupByWorkspace) {
+        const clear = clearButtons.get(kind);
+        clear.hidden = true;
+        trigger.after(clear);
+      }
       list.hidden = !open;
       if (!open) { list.replaceChildren(); continue; }
       const entries = entriesFor(kind);
@@ -96,91 +104,110 @@ export function createSettingsSavedContent(root, {
         const batch = Promise.resolve().then(() => hydrate(missing.map(entry => entry.item)));
         missing.forEach((entry, index) => cache.set(keyFor(entry), batch.then(items => items[index])));
       }
-      const ordered = node('ol', 'settings-library-entries');
-      list.append(ordered);
-      for (const entry of entries) {
-        const row = node('li', 'settings-library-row');
-        const body = node('div', 'settings-library-body');
-        const meta = node('p', 'settings-library-code', codeLabel(entry.item));
-        const title = button(sectionTitle(entry.item), 'settings-library-open');
-        title.setAttribute('aria-label', `Open ${sectionTitle(entry.item)} in Reader`);
-        const preview = node('p', `settings-library-preview${kind === 'notes' ? ' is-note' : ''}`,
-          kind === 'notes' ? noteText(entry.item.noteBody) : previewText(entry.item));
-        const membership = node('p', 'settings-library-membership', entry.projects.length
-          ? entry.projects.map(projectName).join(' · ') : 'Not linked to a Project');
-        const actions = node('div', 'settings-library-actions');
-        const assign = button('Add to Project');
-        const feedback = node('p', 'settings-library-feedback');
-        feedback.setAttribute('role', 'status');
-        feedback.hidden = true;
-        const picker = node('div', 'settings-library-projects');
-        picker.hidden = true;
-        picker.setAttribute('role', 'group');
-        picker.setAttribute('aria-label', 'Choose a Project');
-        let hydrated = entry.item, busy = false;
-        const rowCurrent = () => current() && generation === renderID && row.isConnected;
-        const setFeedback = message => { feedback.textContent = message; feedback.hidden = !message; };
-        title.addEventListener('click', async () => {
-          if (!rowCurrent() || busy) return;
-          busy = true; title.disabled = true;
-          try { await onOpen(hydrated); }
-          catch (error) { if (rowCurrent()) setFeedback(error.message || 'This section could not be opened.'); }
-          finally { busy = false; if (rowCurrent()) title.disabled = false; }
-        });
-        assign.setAttribute('aria-expanded', 'false');
-        assign.addEventListener('click', () => {
-          if (!rowCurrent() || busy) return;
-          const open = picker.hidden;
-          picker.hidden = !open;
-          assign.setAttribute('aria-expanded', String(open));
-          if (!open) return;
-          picker.replaceChildren();
-          const projects = availableProjects().filter(project => !entry.projects.some(linked => projectID(linked) === projectID(project)));
-          if (!projects.length) picker.append(node('p', 'settings-library-empty', entry.projects.length
-            ? 'Already linked to every available Project' : 'Create a workspace to add this passage to a Project'));
-          for (const project of projects) {
-            const choose = button(projectName(project), 'settings-library-project-option');
-            choose.setAttribute('aria-label', `Add passage to ${projectName(project)}`);
-            choose.addEventListener('click', async () => {
-              if (!rowCurrent() || busy) return;
-              busy = true;
-              [title, assign, ...picker.querySelectorAll('button')].forEach(control => { control.disabled = true; });
-              try {
-                const result = await onAssign(project, hydrated);
-                if (!rowCurrent()) return;
-                if (!result?.saved) throw new Error('This passage could not be added.');
-                onRefresh();
-                root.querySelector(`[data-browse-content="${kind}"]`)?.focus({preventScroll: true});
-              } catch (error) { if (rowCurrent()) setFeedback(error.message || 'This passage could not be added.'); }
-              finally {
-                busy = false;
-                if (rowCurrent()) [title, assign, ...picker.querySelectorAll('button')].forEach(control => { control.disabled = false; });
-              }
-            });
-            picker.append(choose);
+      const groups = groupByWorkspace ? contentGroups(entries, snapshot.workspaceKey,
+        entry => entry.projects.map(project => ({id: projectID(project), name: projectName(project)}))) : [{entries}];
+      for (const group of groups) {
+        const container = groupByWorkspace ? workspaceGroup(list, group, group === groups[0], expansion) : list;
+        const ordered = node('ol', 'settings-library-entries');
+        container.append(ordered);
+        if (groupByWorkspace && group.rank === 0) {
+          const clear = clearButtons.get(kind);
+          const manage = button('Manage', 'settings-secondary-button');
+          clear.textContent = 'Move all in ' + group.name + ' to Trash';
+          clear.hidden = true;
+          manage.onclick = () => {
+            clear.hidden = !clear.hidden;
+            manage.textContent = clear.hidden ? 'Manage' : 'Cancel';
+          };
+          container.append(manage, clear);
+        }
+        for (const entry of group.entries) {
+          const row = node('li', 'settings-library-row');
+          const body = node('div', 'settings-library-body');
+          const meta = node('p', 'settings-library-code', codeLabel(entry.item));
+          const title = button(sectionTitle(entry.item), 'settings-library-open');
+          title.setAttribute('aria-label', `Open ${sectionTitle(entry.item)} in Reader`);
+          const preview = node('p', `settings-library-preview${kind === 'notes' ? ' is-note' : ''}`,
+            kind === 'notes' ? noteText(entry.item.noteBody) : previewText(entry.item));
+          const membership = node('p', 'settings-library-membership', entry.projects.length
+            ? entry.projects.map(projectName).join(' · ') : 'Not linked to a Project');
+          const actions = node('div', 'settings-library-actions');
+          const assign = button('Add to Project');
+          const feedback = node('p', 'settings-library-feedback');
+          feedback.setAttribute('role', 'status');
+          feedback.hidden = true;
+          const picker = node('div', 'settings-library-projects');
+          picker.hidden = true;
+          picker.setAttribute('role', 'group');
+          picker.setAttribute('aria-label', 'Choose a Project');
+          let hydrated = entry.item, busy = false;
+          const rowCurrent = () => current() && generation === renderID && row.isConnected;
+          const setFeedback = message => { feedback.textContent = message; feedback.hidden = !message; };
+          title.addEventListener('click', async () => {
+            if (!rowCurrent() || busy) return;
+            busy = true; title.disabled = true;
+            try { await onOpen(hydrated); }
+            catch (error) { if (rowCurrent()) setFeedback(error.message || 'This section could not be opened.'); }
+            finally { busy = false; if (rowCurrent()) title.disabled = false; }
+          });
+          assign.setAttribute('aria-expanded', 'false');
+          assign.addEventListener('click', () => {
+            if (!rowCurrent() || busy) return;
+            const open = picker.hidden;
+            picker.hidden = !open;
+            assign.setAttribute('aria-expanded', String(open));
+            if (!open) return;
+            picker.replaceChildren();
+            const projects = availableProjects().filter(project => !entry.projects.some(linked => projectID(linked) === projectID(project)));
+            if (!projects.length) picker.append(node('p', 'settings-library-empty', entry.projects.length
+              ? 'Already linked to every available Project' : 'Create a workspace to add this passage to a Project'));
+            for (const project of projects) {
+              const choose = button(projectName(project), 'settings-library-project-option');
+              choose.setAttribute('aria-label', `Add passage to ${projectName(project)}`);
+              choose.addEventListener('click', async () => {
+                if (!rowCurrent() || busy) return;
+                busy = true;
+                [title, assign, ...picker.querySelectorAll('button')].forEach(control => { control.disabled = true; });
+                try {
+                  const result = await onAssign(project, hydrated);
+                  if (!rowCurrent()) return;
+                  if (!result?.saved) throw new Error('This passage could not be added.');
+                  onRefresh();
+                  root.querySelector(`[data-browse-content="${kind}"]`)?.focus({preventScroll: true});
+                } catch (error) { if (rowCurrent()) setFeedback(error.message || 'This passage could not be added.'); }
+                finally {
+                  busy = false;
+                  if (rowCurrent()) [title, assign, ...picker.querySelectorAll('button')].forEach(control => { control.disabled = false; });
+                }
+              });
+              picker.append(choose);
+            }
+          });
+          picker.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault(); event.stopPropagation();
+            picker.hidden = true; assign.setAttribute('aria-expanded', 'false'); assign.focus();
+          });
+          if (!workspaceScoped) {
+            if (!groupByWorkspace || entry.projects.length > 1) actions.append(membership);
+            actions.append(assign);
           }
-        });
-        picker.addEventListener('keydown', event => {
-          if (event.key !== 'Escape') return;
-          event.preventDefault(); event.stopPropagation();
-          picker.hidden = true; assign.setAttribute('aria-expanded', 'false'); assign.focus();
-        });
-        if (!workspaceScoped) actions.append(membership, assign);
-        body.append(meta, title, preview, actions, picker, feedback);
-        row.append(body);
-        ordered.append(row);
-        const cacheKey = keyFor(entry);
-        cache.get(cacheKey).then(item => {
-          if (!rowCurrent()) return;
-          hydrated = {...entry.item, ...item};
-          meta.textContent = codeLabel(hydrated);
-          title.textContent = sectionTitle(hydrated);
-          title.setAttribute('aria-label', `Open ${sectionTitle(hydrated)} in Reader`);
-          if (kind === 'bookmarks') preview.textContent = previewText(hydrated) || 'Open this section to read the saved passage';
-        }).catch(() => {
-          cache.delete(cacheKey);
-          if (rowCurrent() && kind === 'bookmarks' && !preview.textContent) preview.textContent = 'Preview unavailable · Open the section to read it';
-        });
+          body.append(meta, title, preview, actions, picker, feedback);
+          row.append(body);
+          ordered.append(row);
+          const cacheKey = keyFor(entry);
+          cache.get(cacheKey).then(item => {
+            if (!rowCurrent()) return;
+            hydrated = {...entry.item, ...item};
+            meta.textContent = codeLabel(hydrated);
+            title.textContent = sectionTitle(hydrated);
+            title.setAttribute('aria-label', `Open ${sectionTitle(hydrated)} in Reader`);
+            if (kind === 'bookmarks') preview.textContent = previewText(hydrated) || 'Open this section to read the saved passage';
+          }).catch(() => {
+            cache.delete(cacheKey);
+            if (rowCurrent() && kind === 'bookmarks' && !preview.textContent) preview.textContent = 'Preview unavailable · Open the section to read it';
+          });
+        }
       }
     }
   }
@@ -199,4 +226,42 @@ const sectionTitle = settingsSavedContentTitle;
 function previewText(item) {
   const value = text(item.selectedText || item.savedContentComparisonText || item.previewText || item.excerpt).replace(/\s+/g, ' ');
   return value.length > 320 ? `${value.slice(0, 320).trimEnd()}…` : value;
+}
+
+// Saved records can appear in several workspaces. A Trash batch is atomic,
+// so show it once and name all its workspaces together.
+export function contentGroups(entries, active, memberships, trash = false) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const deleted = trash && entry.kinds?.includes('project');
+    const links = deleted ? [] : memberships(entry);
+    for (const set of trash || !links.length ? [links] : links.map(link => [link])) {
+      const key = deleted ? 'deleted' : JSON.stringify(set.map(link => link.id).sort());
+      const current = set.some(link => link.id === active);
+      const name = deleted ? 'Deleted workspaces' : set.map(link => link.name).join(' + ') || 'Unassigned';
+      if (!groups.has(key)) groups.set(key, {key, name, current, entries: [], rank:
+        deleted ? 4 : !set.length ? 3 : current ? Number(set.length > 1) : 2});
+      groups.get(key).entries.push(entry);
+    }
+  }
+  return [...groups.values()].sort((a,b) => a.rank - b.rank || a.name.localeCompare(b.name));
+}
+
+export function workspaceGroup(parent, group, first, expanded) {
+  const doc = parent.ownerDocument;
+  const section = doc.createElement('details');
+  section.className = 'content-workspace';
+  section.open = expanded.get(group.key) ?? (group.current || first);
+  section.addEventListener('toggle', () => {
+    if (section.isConnected) expanded.set(group.key, section.open);
+  });
+  const summary = doc.createElement('summary');
+  const name = doc.createElement('span');
+  name.textContent = group.name;
+  const count = doc.createElement('span');
+  count.textContent = group.entries.length;
+  summary.append(name, count);
+  section.append(summary);
+  parent.append(section);
+  return section;
 }

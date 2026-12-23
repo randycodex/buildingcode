@@ -158,12 +158,12 @@ for (const signedIn of [false, true]) {
     const [account, appearance, recovery] = panel.scroll.children;
     assert.equal(panel.scroll.children.length, 3);
     assert.deepEqual(account.children.slice(1, 3), [panel.profile, panel.plan]);
-    assert.equal(recovery.children[0].textContent, "Data & recovery");
+    assert.equal(recovery.children[0].textContent, "Content & Trash");
     assert.deepEqual(recovery.children.slice(1), [panel.data]);
     assert.deepEqual(account.children.slice(1, 5), [panel.profile, panel.plan, panel.offline, panel.conflicts], "Account keeps device-wide Offline and sync controls.");
-    assert.deepEqual(panel.data.children, [panel.saved, panel.trash], "Data & Recovery contains only workspace data.");
+    assert.deepEqual(panel.data.children, [panel.saved, panel.trash], "Content & Trash contains only workspace data.");
     assert(!panel.data.children.includes(panel.projects), "Workspace management moves to the workspace menu.");
-    assert.deepEqual(Array.from(panel.__settingsTabs.element.labels), ["Account", "Appearance", "Data & Recovery"]);
+    assert.deepEqual(Array.from(panel.__settingsTabs.element.labels), ["Account", "Appearance", "Content & Trash"]);
     panel.__settingsTabs.select("appearance");
     assert.equal(appearance.hidden, false);
     assert.equal(account.hidden, true);
@@ -218,7 +218,7 @@ embeddedSettings.context.toggleAccountDialog({ mount: { append(panel) { embedded
 assert.equal(embeddedDialog.open, true);
 assert.equal(embeddedDialog.getAttribute('role'), null, 'The shared workspace menu owns the dialog role.');
 assert.equal(embeddedDialog._floatingControls, undefined, 'The workspace menu positions the embedded settings.');
-assert.deepEqual(Array.from(embeddedSettings.panels[0].__settingsTabs.element.labels), ['Account', 'Appearance', 'Data & Recovery']);
+assert.deepEqual(Array.from(embeddedSettings.panels[0].__settingsTabs.element.labels), ['Account', 'Appearance', 'Content & Trash']);
 embeddedDialog.close();
 assert.equal(embeddedDialog.open, false);
 
@@ -292,7 +292,7 @@ assert.equal(h.dialog().children[1], h.panels[0]);
 assert.equal(h.panels[0].scroll.scrollTop, 240);
 assert.equal(h.panels[0].profile.scrollTop, 25);
 assert.equal(h.panels[0].offline.scrollTop, 360);
-assert.equal(h.panels[0].scroll.children[1].scrollTop, 425, "Data & Recovery position survives a recovery refresh.");
+assert.equal(h.panels[0].scroll.children[1].scrollTop, 425, "Content & Trash position survives a recovery refresh.");
 assert.equal(h.panels[0].workspaceRefreshes, 1);
 assert.equal(h.panels[0].trashRefreshes, 1);
 assert.equal(projectsSection.open, true);

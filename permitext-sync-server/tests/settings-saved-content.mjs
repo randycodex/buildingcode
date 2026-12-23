@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {settingsSavedContentSnapshot, settingsSavedContentTitle, createSettingsSavedContent} from '../public/settings-saved-content.js';
+import {contentGroups, settingsSavedContentSnapshot, settingsSavedContentTitle, createSettingsSavedContent} from '../public/settings-saved-content.js';
 
 const project = {id: 'project-a', name: 'A'};
 const target = {sectionID: 101, codeVersion: 'nyc-2022', blockID: 'scope'};
@@ -134,3 +134,15 @@ scopedControls.refresh({passages:[], notes:[], workspaceKey:'b'});
 assert.equal(workspaceUI.list('bookmarks').hidden,true,'Changing workspace closes old lists and fences their async rows.');
 scopedControls.dispose();
 console.log('Saved Content controls passed: exact previews, additive Project selection, empty refresh, one expanded list, late-response isolation, and cleanup.');
+
+const alpha = {id:'a',name:'Alpha'}, beta = {id:'b',name:'Beta'};
+const sharedRecord = {projects:[beta, alpha]};
+const records = [{projects:[]}, {projects:[beta]}, sharedRecord, {projects:[alpha]}];
+const byWorkspace = contentGroups(records, 'a', item => item.projects);
+assert.deepEqual(byWorkspace.map(group => [group.name,group.entries.length]), [['Alpha',2],['Beta',2],['Unassigned',1]]);
+const trashed = [...records, {kinds:['project'], projects:[alpha]}];
+const trashGroups = contentGroups(trashed, 'a', item => item.projects, true);
+assert.deepEqual(trashGroups.map(group => group.name), ['Alpha','Beta + Alpha','Beta','Unassigned','Deleted workspaces']);
+assert.equal(trashGroups.flatMap(group => group.entries).length, trashed.length);
+assert.equal(trashGroups[1].entries[0], sharedRecord);
+console.log('Workspace grouping passed for shared, unassigned and deleted records.');

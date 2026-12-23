@@ -40,7 +40,7 @@ function harness({projects = [{id:'one'}, {id:'two'}], saved = [{}], links = [],
     visibleProjectRecords:records=>records.filter(project=>!project.deletedAt),
     projectIsArchived:project=>Boolean(project.archivedAt),projectRecordID:project=>project.id,
     workspaceProject:()=>content.projects.find(project=>project.id==='one'&&!project.deletedAt) || null,
-    settingsSavedContentForSummary:summary=>settingsSavedContentSnapshot(summary,{workspace:content.projects.find(project=>project.id==='one'&&!project.deletedAt)||null}), savedContentLibrary:{refresh(){}},
+    settingsSavedContentForSummary:(summary,all)=>settingsSavedContentSnapshot(summary,{workspace:all ? undefined : content.projects.find(project=>project.id==='one'&&!project.deletedAt)||null}), savedContentLibrary:{refresh(){}},
     savedEvidenceKey:item=>`${item.codeVersion || 'nyc-2022'}:${item.sectionID}:${item.blockID || ''}`,
     projectSectionBelongsToProject:(link,project)=>link.folderClientID===project.id,
     projectColor:()=>'',readableProjectName:project=>project.name || project.id,
@@ -60,8 +60,8 @@ function harness({projects = [{id:'one'}, {id:'two'}], saved = [{}], links = [],
 const h = harness({saved:[{},{}],links:[{sectionID:545},{sectionID:546},{sectionID:547,deletedAt:'deleted'}],annotations:[{noteBody:'Kept note'},{noteBody:' '},{tags:['tag only']}]});
 assert.equal(h.controls.collectionsCard.hidden,true,'Ordinary Projects do not appear again in Saved Content.');
 assert.equal(h.controls.collectionList.children.length,0);
-assert.equal(h.nodes.get('[data-content-count="bookmarks"]').textContent,'2 saved');
-assert.equal(h.nodes.get('[data-content-count="notes"]').textContent,'0 saved','Unassigned notes do not appear in workspace recovery.');
+assert.equal(h.nodes.get('[data-content-count="bookmarks"]').textContent,'4');
+assert.equal(h.nodes.get('[data-content-count="notes"]').textContent,'1','Unassigned notes are included in the account total.');
 await h.controls.collectionClearAll.events.click();
 assert.deepEqual(h.deleted,[],'A hidden collection action cannot delete regular Projects.');
 const empty = harness({projects:[],saved:[]});
@@ -90,8 +90,8 @@ assert(legacy.confirmations.every(([,message,options])=>message.includes('across
 // Project changes refresh counts without reintroducing a second Project manager.
 h.content.projects[0].deletedAt='deleted';h.content.projectSections=[];h.refresh();
 assert.equal(h.controls.collectionList.children.length,0);
-assert.equal(h.nodes.get('[data-content-count="bookmarks"]').textContent,'0 saved');
-assert.equal(h.nodes.get('[data-content-count="notes"]').textContent,'0 saved');
+assert.equal(h.nodes.get('[data-content-count="bookmarks"]').textContent,'2');
+assert.equal(h.nodes.get('[data-content-count="notes"]').textContent,'1');
 h.content.projects.push({id:'new-collection',folderType:'reference'});h.refresh();
 assert.equal(h.controls.collectionList.children.length,1);
 h.setCurrent(false);h.content.projects=[];h.refresh();
@@ -126,4 +126,4 @@ assert.equal(mutations[0].continuity.values.other,'keep');
 assert.equal(mutations[0].continuity.values.recentlyViewedSectionsJSON,'[]');
 assert.match(index,/>Recent activity</);
 assert(!index.includes('id="settings-projects-title"'),'No duplicate Projects block remains in Saved Content.');
-console.log('Data & Recovery: single Project manager, legacy collection-only deletion, live counts, account isolation, mounted state, and recent activity scope passed.');
+console.log('Content & Trash: single Project manager, legacy collection-only deletion, live counts, account isolation, mounted state, and recent activity scope passed.');
