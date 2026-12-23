@@ -596,8 +596,9 @@ private struct ResearchSessionView: View {
         case question(String)
         case answer(String, openingID: UUID? = nil)
 
-        var answerID: String? {
-            if case .answer(let id, _) = self { return id }
+        // Only an explicit jump from Notes needs extra space to pin a short answer at the top.
+        var linkedAnswerID: String? {
+            if case .answer(let id, .some) = self { return id }
             return nil
         }
     }
@@ -1487,7 +1488,7 @@ private struct ResearchSessionView: View {
                     }
                     ForEach(visibleMessages) { message in
                         messageView(message, sources: conversation.sources)
-                            .frame(minHeight: conversationScrollTarget?.answerID == message.id && message.id == visibleMessages.last?.id
+                            .frame(minHeight: conversationScrollTarget?.linkedAnswerID == message.id && message.id == visibleMessages.last?.id
                                 ? conversationViewportHeight : nil, alignment: .topLeading)
                             .id(message.id)
                     }
@@ -2552,14 +2553,13 @@ private struct ResearchSessionView: View {
                 try? await Task.sleep(for: .milliseconds(150))
                 continue
             }
-            // Review passages in Reader order, then persist the approved prefix
-            // together. A visual still needs explicit approval before attachment.
+            // Keep Reader order and stop at the first passage that needs manual review.
             let originals = Array(library.pendingResearchSelections.prefix(24))
             var ready: [ResearchSelectionRequest] = []
             do {
                 for original in originals {
-                    if original.selectionMode == "section_reference" {
-                        ready.append(original)
+                    if let direct = original.directAttachment {
+                        ready.append(direct)
                         continue
                     }
                     let review = try await library.reviewResearchSelection(original)

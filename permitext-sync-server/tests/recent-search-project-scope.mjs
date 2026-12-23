@@ -70,7 +70,7 @@ assert.deepEqual(JSON.parse(mergeContinuityRecords(cleared,merged).values.recent
 // Render the actual popover and verify its visible rows and stale click guards.
 class Node {
  constructor(){this.children=[];this.handlers={};this.attributes={};this.classes=new Set();this.textContent='';}
- classList={contains:name=>this.classes.has(name)};
+ classList={contains:name=>this.classes.has(name),add:name=>this.classes.add(name),remove:name=>this.classes.delete(name)};
  append(...nodes){this.children.push(...nodes);}
  replaceChildren(){this.children=[];}
  setAttribute(name,value){this.attributes[name]=value;}
@@ -81,11 +81,36 @@ class Node {
 }
 const input=new Node(),popover=new Node();popover.dataset={};
 const panel={isConnected:true,querySelector:selector=>selector==='.search-input'?input:popover};
+const frames=new Map(),timers=new Map();
+let nextID=0;
+const schedule=(queue,fn)=>{queue.set(++nextID,fn);return nextID;};
+const flush=queue=>{for(const [id,fn] of queue){queue.delete(id);fn();}};
 Object.assign(c,{document:{createElement:()=>new Node()},clear:node=>node.replaceChildren(),
-  setSearchRecentPopoverOpen(){},circleXIconSVG:()=>'',updateSearchDock(){},renderSearchResults(){}});
-vm.runInContext(actual('renderSearchRecentPopover'),c);
+  requestAnimationFrame:fn=>schedule(frames,fn),cancelAnimationFrame:id=>frames.delete(id),
+  window:{setTimeout:fn=>schedule(timers,fn),clearTimeout:id=>timers.delete(id)},
+  circleXIconSVG:()=>'',updateSearchDock(){},renderSearchResults(){}});
+vm.runInContext(actual('setSearchRecentPopoverOpen')+'\n'+actual('renderSearchRecentPopover'),c);
 select('project-b');c.renderSearchRecentPopover(panel,{id:'search',query:''});
 assert.deepEqual(popover.children[0].children.map(row=>row.children[0].children[0].textContent),['sprinklers','stairs']);
+// Focus and click can both request an open before the first input event.
+c.setSearchRecentPopoverOpen(panel,true);
+c.setSearchRecentPopoverOpen(panel,true);
+input.value='fire escape';
+c.setSearchRecentPopoverOpen(panel,false);
+flush(frames);
+assert.equal(popover.classList.contains('is-open'),false,'A pending open must not intercept the first edition click after typing.');
+assert.equal(input.attributes['aria-expanded'],'false');
+flush(timers);
+assert.equal(popover.hidden,true);
+input.value='';
+c.setSearchRecentPopoverOpen(panel,true);
+c.renderSearchRecentPopover(panel,{id:'search',query:''});
+flush(frames);
+assert.equal(popover.classList.contains('is-open'),true,'Recent searches still open on an empty field.');
+assert.equal(input.attributes['aria-expanded'],'true','Refreshing the recent rows preserves the pending open.');
+assert.equal(popover.hidden,false);
+c.setSearchRecentPopoverOpen(panel,false);
+flush(timers);
 const staleApply=popover.children[0].children[0].children[0].handlers.click;
 const staleRemove=popover.children[0].children[0].children[1].handlers.click;
 select('project-a');const before=JSON.stringify(c.state.recentSearchHistory);staleApply();staleRemove();

@@ -199,7 +199,8 @@ try{
  assert.deepEqual(mapConversation.sources[0].visualSources,[],'A large map series is never silently sampled');
  assert(mapConversation.sources[0].visualEvidenceNotice);
 
- const official=await post('/research/selections/review',{sectionID:'12339',selectedText:'Suds pressure zone',includeOfficialFigures:true});
+ const readerPassage={sectionID:'12339',selectedText:'Suds pressure zone',includeOfficialFigures:true};
+ const official=await post('/research/selections/review',readerPassage);
  assert.equal(official.requiresVisualReview,false);
  assert.equal(official.selection.includeOfficialFigures,true);
  assert.equal(official.visualSources.length,1);
@@ -207,11 +208,14 @@ try{
  await post('/research/conversations/create',{originSurface:'ios-reader',selections:[official.selection]},400);
  await post('/research/conversations/create',{analysisMode:'conversation_only',originSurface:'ios-reader',
   selections:[{...official.selection,visualSourceIDs:[official.visualSources[0].id],visualReviewConfirmed:true}]},400);
- const created=(await post('/research/conversations/create',{analysisMode:'conversation_only',originSurface:'ios-reader',selections:[official.selection]},201)).conversation;
+ // Plain Reader excerpts go straight to create or add. The server must still validate the text and resolve figures.
+ await post('/research/conversations/create',{analysisMode:'conversation_only',originSurface:'ios-reader',
+  selections:[{...readerPassage,selectedText:'This passage does not appear in the section.'}]},400);
+ const created=(await post('/research/conversations/create',{analysisMode:'conversation_only',originSurface:'ios-reader',selections:[readerPassage]},201)).conversation;
  assert.equal(created.sources[0].attachedFigureCount,1);
  assert.equal(created.sources[0].visualReviewConfirmedAt,null,'Automatic attachment never claims manual review');
  assert.equal(created.sources[0].visualSources[0].contentHash,figureHash);
- conversation=(await post('/research/conversations/evidence',{conversationID:mapConversation.id,selections:[official.selection],originSurface:'ios-reader'})).conversation;
+ conversation=(await post('/research/conversations/evidence',{conversationID:mapConversation.id,selections:[readerPassage],originSurface:'ios-reader'})).conversation;
  assert.equal(conversation.sources.find(source=>source.sectionID==='12339').attachedFigureCount,1);
  conversation=created;
  const figureAnswer=(await send('Describe the attached figure and cite its source.','experimental','reader-figure')).conversation.messages.at(-1);

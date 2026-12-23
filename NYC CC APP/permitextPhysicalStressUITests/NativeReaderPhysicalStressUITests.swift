@@ -3955,7 +3955,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.buttons["research-cancel-request"].exists)
     }
 
-    func testResearchAnswerPreservesKeyboardAndStartsAtTopWhileTyping() {
+    func testResearchAnswerPreservesKeyboardAndKeepsShortReplyNearComposer() {
         let app = XCUIApplication()
         app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
                                "--phase3-seeded-selection-fixture", "--research-delayed-response-fixture"]
@@ -3992,11 +3992,18 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             if hideKeyboard {
                 XCTAssertFalse(keyboard.exists, "An answer should not reopen a dismissed keyboard.")
             } else { XCTAssertTrue(keyboard.exists) }
-            let atTop = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                answer.frame.minY > app.frame.minY && answer.frame.minY < app.frame.height * 0.3
+            let actions = element(in: app, identifier: "research-answer-actions")
+            let positioned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                let start = answer.frame.minY
+                guard start > app.frame.minY && start < composer.frame.minY else { return false }
+                // With the keyboard up, a taller reply may only fit its first few lines.
+                if !hideKeyboard && start < app.frame.height * 0.3 { return true }
+                guard actions.exists else { return false }
+                let gap = composer.frame.minY - actions.frame.maxY
+                return gap >= 0 && gap < 100
             }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [atTop], timeout: 4), .completed,
-                "The answer should start above the composer near the top of the screen. Frame: \(answer.frame)")
+            XCTAssertEqual(XCTWaiter.wait(for: [positioned], timeout: 4), .completed,
+                "A short reply should keep its actions close to the composer. Answer: \(answer.frame), composer: \(composer.frame)")
             app.terminate()
         }
     }

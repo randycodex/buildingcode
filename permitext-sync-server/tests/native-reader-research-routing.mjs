@@ -13,9 +13,16 @@ assert.ok(start >= 0 && end > ack && ack > prompt && prompt > start);
 const selection = await readFile(new URL('../../NYC CC APP/permitext/Views/NativeChapterSelection.swift', import.meta.url), 'utf8');
 const model = selection.slice(selection.indexOf('struct NativeChapterSelectionAddress:'),selection.indexOf('struct NativeChapterSelectionTarget:'));
 assert.ok(model.includes('final class NativePassageMenuSelection'));
+const models = await readFile(new URL('../../NYC CC APP/permitext/Models/ResearchNotebookModels.swift', import.meta.url), 'utf8');
+const request = models.match(/^struct ResearchSelectionRequest:[\s\S]*?^}/m);
+assert.ok(request);
 const fixture = `
 import Foundation
-struct ResearchSelectionRequest: Hashable { let text: String; var selectedText: String { text } }
+enum UserContentSyncCodeVersion { static func server(_ version: String) -> String { version } }
+${request[0]}
+extension ResearchSelectionRequest {
+ init(text: String) { self.init(sectionID: "12339", selectedText: text) }
+}
 ${model}
 let address = NativeChapterSelectionAddress(block: 1)
 func pos(_ n: Int) -> NativeChapterSelectionPosition { .init(address: address, offset: n) }
@@ -41,6 +48,20 @@ final class Library {
 let owner = Library()
 let first = ResearchSelectionRequest(text: "First paragraph")
 let second = ResearchSelectionRequest(text: "Second paragraph")
+let reference = ResearchSelectionRequest.sectionReference(id: 12339, codeVersion: "2022")
+precondition(reference.directAttachment == reference)
+var expected = first
+expected.includeOfficialFigures = true
+precondition(first.directAttachment == expected && first.includeOfficialFigures == nil)
+for guarded in [
+ ResearchSelectionRequest(sectionID: "1", selectedText: "text", selectionMode: "passage"),
+ ResearchSelectionRequest(sectionID: "1", selectedText: "text", codeVersion: "2022"),
+ ResearchSelectionRequest(sectionID: "1", selectedText: "text", savedItemID: "saved"),
+ ResearchSelectionRequest(sectionID: "1", selectedText: "text", richSourceIDs: ["table"]),
+ ResearchSelectionRequest(sectionID: "1", selectedText: "text", visualSourceIDs: ["map"]),
+ ResearchSelectionRequest(sectionID: "1", selectedText: "text", visualReviewConfirmed: false),
+ ResearchSelectionRequest(sectionID: "1", selectedText: "text", includeOfficialFigures: false)
+] { precondition(guarded.directAttachment == nil) }
 owner.sendToResearch(first)
 precondition(owner.selectedTab == .research)
 precondition(owner.pendingResearchSelections == [first])

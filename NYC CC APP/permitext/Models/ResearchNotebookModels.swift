@@ -58,6 +58,18 @@ struct ResearchSelectionRequest: Codable, Hashable, Sendable {
     var visualReviewConfirmed: Bool? = nil
     var includeOfficialFigures: Bool? = nil
 
+    // Create and add both validate the excerpt and resolve official figures on the server.
+    // Plain Reader passages use the same automatic figure policy as the review endpoint.
+    var directAttachment: Self? {
+        if selectionMode == "section_reference" { return self }
+        guard selectionMode == nil, codeVersion == nil, savedItemID == nil,
+              richSourceIDs == nil, visualSourceIDs == nil,
+              visualReviewConfirmed == nil, includeOfficialFigures == nil else { return nil }
+        var passage = self
+        passage.includeOfficialFigures = true
+        return passage
+    }
+
     static func sectionReference(id: Int64, codeVersion: String) -> Self {
         Self(sectionID: String(id), selectedText: "", selectionMode: "section_reference",
              codeVersion: UserContentSyncCodeVersion.server(codeVersion))
