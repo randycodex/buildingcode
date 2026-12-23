@@ -24,7 +24,7 @@ import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { bindSettingsDisclosureState } from "./settings-disclosure-state.js?v=1";
 import { settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=5";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2853";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261222-reader-v2854";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -45,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2853";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261222-reader-v2854";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261222-reader-v2853";
+} from "./settings-copy.js?v=20261222-reader-v2854";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261222-reader-v2853";
+} from "./offline-storage.js?v=20261222-reader-v2854";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -2809,8 +2809,8 @@ function openMobileMoreSheet() {
   projectLabel.textContent = "Workspaces";
   const projectList = document.createElement("div");
   projectList.className = "mobile-more-workspaces";
-  visibleWorkspaceRecords().forEach((workspace) => {
-    projectList.append(mobileMoreAction(workspace.name,
+  visibleWorkspaceRecords().forEach((workspace, index) => {
+    projectList.append(mobileMoreAction(`${index + 1}. ${workspace.name}`,
       () => void switchWorkspace(workspace.id, { focus: false }),
       { current: workspace.id === activeWorkspaceID }));
   });
@@ -2920,14 +2920,14 @@ async function openWorkspaceContextMenu(workspaceID, anchor, {actionLabel = "", 
     heading.textContent = actionLabel ? `Choose a workspace for ${actionLabel}` : "Workspaces";
     projectSection.append(heading);
   }
-  workspaces.forEach((candidate) => {
+  workspaces.forEach((candidate, index) => {
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("role", "menuitemradio");
     button.setAttribute("aria-checked", String(candidate.id === activeWorkspaceID));
     button.className = "workspace-context-switch";
     const label = document.createElement("span");
-    label.textContent = candidate.name;
+    label.textContent = `${index + 1}. ${candidate.name}`;
     button.append(label);
     button.addEventListener("click", () => {
       closeWorkspaceContextMenu();
@@ -8418,7 +8418,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2853");
+  return import("/web/account-verification-assets/account-verification.js?v=20261222-reader-v2854");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
