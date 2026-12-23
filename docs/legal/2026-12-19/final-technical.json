@@ -1,0 +1,1417 @@
+{
+  "601": {
+    "section": "414.2.5.1",
+    "title": "414.2.5.1 Below-grade storage of flammable or combustible mixtures accessory to Group M establishments.",
+    "draftTitle": "414.2.5.1 Below-grade storage of flammable or combustible mixtures accessory to Group M establishments.",
+    "code": "BC",
+    "chapter": 4,
+    "path": "code-sections/building-code/chapters/4.html",
+    "webSHA": "c45ff9fabb197d114d4f06a11a457e95eb988f351cec982b54662147afa8892b",
+    "nativeSHA": "8d9148093087a146b66b6b81495fbed214dd39860d0d5ad4028a032fd565490c",
+    "dashOffsets": {
+      "–": [
+        1370,
+        1583
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224216",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "121",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=63"
+          }
+        },
+        "context": "414.2.5.1 Below-grade storage of flammable or combustible mixtures accessory to Group M establishments."
+      }
+    ]
+  },
+  "1364": {
+    "section": "721.1",
+    "title": "721.1 General.",
+    "draftTitle": "721.1 General.",
+    "code": "BC",
+    "chapter": 7,
+    "path": "code-sections/building-code/chapters/7.html",
+    "webSHA": "a6ea8d9539781fa9af39e66376ec03313f718006d7cdbfc03d4b52d2fdf5be31",
+    "nativeSHA": "c58902500363a9ff0a92a3c27fbfa9f68b4ba9c9ec600232c665453bff89a673",
+    "dashOffsets": {
+      "—": [
+        2039,
+        2041,
+        2204,
+        2206,
+        2208,
+        2398,
+        2400,
+        2402,
+        2633,
+        2635,
+        2639,
+        2796,
+        2798,
+        2800,
+        3006,
+        3008,
+        3371,
+        3373,
+        3375,
+        3629,
+        3631,
+        3824,
+        3991,
+        3993,
+        3995,
+        4432,
+        4434,
+        4862,
+        4866,
+        4868,
+        5228,
+        5230,
+        5677,
+        5679,
+        5687,
+        6135,
+        6143,
+        6145,
+        6718,
+        6720,
+        6728,
+        7439,
+        7441,
+        7443,
+        8273,
+        8275,
+        8532,
+        8538,
+        8540,
+        10149,
+        10151,
+        10159,
+        11102,
+        11110,
+        11112,
+        11513,
+        11523,
+        11728,
+        11772,
+        11810,
+        15887,
+        15889,
+        15895,
+        16027,
+        16031,
+        16033,
+        16105,
+        16107,
+        16109,
+        16790,
+        16798,
+        16800,
+        17055,
+        17063,
+        17065,
+        17144,
+        17146,
+        17150,
+        17390,
+        17392,
+        17396,
+        17479,
+        17481,
+        17489,
+        17569,
+        17571,
+        17573,
+        17670,
+        17672,
+        17680,
+        17763,
+        17765,
+        17767,
+        18081,
+        18083,
+        18085,
+        18476,
+        18478,
+        18742,
+        18744,
+        18746,
+        18933,
+        18935,
+        18937,
+        19051,
+        19053,
+        19271,
+        19273,
+        19275,
+        19666,
+        19668,
+        19678,
+        19966,
+        19968,
+        19974,
+        20236,
+        20238,
+        20244,
+        20685,
+        20687,
+        20689,
+        21039,
+        21041,
+        21051,
+        21303,
+        21305,
+        21307,
+        21581,
+        21583,
+        21591,
+        21938,
+        21948,
+        21950,
+        22238,
+        22240,
+        22250,
+        22611,
+        22613,
+        22615,
+        22817,
+        22819,
+        22829,
+        23099,
+        23101,
+        23103,
+        23366,
+        23368,
+        23370,
+        24052,
+        24054,
+        24056,
+        24624,
+        24626,
+        24636,
+        24941,
+        24943,
+        24945,
+        25404,
+        25406,
+        25408,
+        25708,
+        25710,
+        25712,
+        25959,
+        25961,
+        25963,
+        26232,
+        26234,
+        26236,
+        26716,
+        26718,
+        26722,
+        26990,
+        26992,
+        26994,
+        27410,
+        27412,
+        27414,
+        27702,
+        27704,
+        27706,
+        28019,
+        28021,
+        28378,
+        28380,
+        28382,
+        29334,
+        29336,
+        29341,
+        30450,
+        30452,
+        30460,
+        31798,
+        31800,
+        31808,
+        32950,
+        32952,
+        32960,
+        33559,
+        33561,
+        33571,
+        34383,
+        34385,
+        34393,
+        35100,
+        35102,
+        35104,
+        35468,
+        35470,
+        35472,
+        35828,
+        35830,
+        35832,
+        36138,
+        36140,
+        36142,
+        36534,
+        36536,
+        36538,
+        37094,
+        37096,
+        37104,
+        37792,
+        37794,
+        37796,
+        38581,
+        38583,
+        38591,
+        39111,
+        39113,
+        39115,
+        39740,
+        39742,
+        39750,
+        40527,
+        40529,
+        40531,
+        41215,
+        41217,
+        41219,
+        41884,
+        41886,
+        41888,
+        46633,
+        46635,
+        46637,
+        46639,
+        46641,
+        46697,
+        46699,
+        46701,
+        46703,
+        46756,
+        46758,
+        46760,
+        46762,
+        46810,
+        46812,
+        46814,
+        46816,
+        47026,
+        47028,
+        47036,
+        47038,
+        47886,
+        47888,
+        47896,
+        47898,
+        47900,
+        47906,
+        48307,
+        48309,
+        48323,
+        48325,
+        48499,
+        48503,
+        48505,
+        48507,
+        48513,
+        48515,
+        48857,
+        48859,
+        48861,
+        48865,
+        48867,
+        48869,
+        49231,
+        49233,
+        49241,
+        49243,
+        49245,
+        49251,
+        49538,
+        49540,
+        49548,
+        49550,
+        49552,
+        49558,
+        49817,
+        49819,
+        49825,
+        49827,
+        49829,
+        49835,
+        49848,
+        49850,
+        49852,
+        49862,
+        49864,
+        49866,
+        49868,
+        50128,
+        50130,
+        50132,
+        50138,
+        50140,
+        50142,
+        50700,
+        50702,
+        50704,
+        50714,
+        50716,
+        50718,
+        51369,
+        51371,
+        51381,
+        51395,
+        52120,
+        52122,
+        52132,
+        52134,
+        52789,
+        52791,
+        52795,
+        52797,
+        52799,
+        52805,
+        53614,
+        53616,
+        53618,
+        53620,
+        53622,
+        53624,
+        53626,
+        53878,
+        53880,
+        53882,
+        53884,
+        53886,
+        53888,
+        53890,
+        54062,
+        54064,
+        54066,
+        54068,
+        54070,
+        54072,
+        54074,
+        54234,
+        54236,
+        54238,
+        54240,
+        54242,
+        54244,
+        54246,
+        55049,
+        55051,
+        55053,
+        55055,
+        55057,
+        55059,
+        55061,
+        55436,
+        55438,
+        55440,
+        55446,
+        55448,
+        55450,
+        55452,
+        55709,
+        55711,
+        55713,
+        55723,
+        55725,
+        55727,
+        55729,
+        56074,
+        56084,
+        56086,
+        56096,
+        56540,
+        56558,
+        56560,
+        56562,
+        56564,
+        56566,
+        57091,
+        57093,
+        57095,
+        57101,
+        57103,
+        57105,
+        58246,
+        58248,
+        58257,
+        58259,
+        58261,
+        58263,
+        58265,
+        59075,
+        59077,
+        59079,
+        59088,
+        59090,
+        59092,
+        59962,
+        59964,
+        59966,
+        59975,
+        59977,
+        59979,
+        60910,
+        60912,
+        60914,
+        60923,
+        60925,
+        60927,
+        61676,
+        61678,
+        61680,
+        61689,
+        61691,
+        61693,
+        62429,
+        62431,
+        62433,
+        62442,
+        62444,
+        62446,
+        63328,
+        63330,
+        63332,
+        63341,
+        63343,
+        63345,
+        64374,
+        64376,
+        64378,
+        64387,
+        64389,
+        64391,
+        65601,
+        65603,
+        65605,
+        65614,
+        65616,
+        65624,
+        66680,
+        66682,
+        66691,
+        66693,
+        66695,
+        66703,
+        67807,
+        67809,
+        67818,
+        67820,
+        67822,
+        67824
+      ],
+      "–": [
+        21078,
+        23403,
+        24968,
+        33271,
+        40353,
+        61166,
+        61933
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224256",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "134–135",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=71"
+          }
+        },
+        "context": "721.1 General."
+      }
+    ]
+  },
+  "1441": {
+    "section": "722.5.1",
+    "title": "722.5.1 Structural steel columns.",
+    "draftTitle": "722.5.1 Structural steel columns.",
+    "code": "BC",
+    "chapter": 7,
+    "path": "code-sections/building-code/chapters/7.html",
+    "webSHA": "d3826a78a6a1163326f6cdafea31d213fbeed47d57783073c5efa7aabe861c78",
+    "nativeSHA": "9ee3746d6d91bfd6e8810aa02b2dafcdd78d8bf5becba6d101fa7289b4c93f08",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224258",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "136",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=74"
+          }
+        },
+        "context": "722.5.1 Structural steel columns."
+      }
+    ]
+  },
+  "2921": {
+    "section": "1111.1",
+    "title": "1111.1 Signs.",
+    "draftTitle": "1111.1 Signs.",
+    "code": "BC",
+    "chapter": 11,
+    "path": "code-sections/building-code/chapters/11.html",
+    "webSHA": "e24e2ad3d0f90c78149be4f83c814409017eab154832861adf3248b341b93fa0",
+    "nativeSHA": "d9c288098e65cf42073568a0ee6918dddcdea25c91425158e1c5cbfe568ac3bd",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224314",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "166",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=93"
+          }
+        },
+        "context": "1111.1 Signs."
+      }
+    ]
+  },
+  "2932": {
+    "section": "1203.3",
+    "title": "1203.3 Unvented attic and unvented enclosed rafter assemblies.",
+    "draftTitle": "1203.3 Unvented attic and unvented enclosed rafter assemblies.",
+    "code": "BC",
+    "chapter": 12,
+    "path": "code-sections/building-code/chapters/12.html",
+    "webSHA": "df41985dc361b7d2a14b4f8fc6f3a3d63b1a57dffe514bf98172c94f0e7882e6",
+    "nativeSHA": "bc84b2ba0d72e6caa9aaea0080881f1c0eede847e7be287848bd4d7e75dd418d",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224316",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "167",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=94"
+          }
+        },
+        "context": "1203.3 Unvented attic and unvented enclosed rafter assemblies."
+      }
+    ]
+  },
+  "3438": {
+    "section": "1604.3",
+    "title": "1604.3 Serviceability.",
+    "draftTitle": "1604.3 Serviceability.",
+    "code": "BC",
+    "chapter": 16,
+    "path": "code-sections/building-code/chapters/16.html",
+    "webSHA": "b8bd0acc4d5cebb2088635d46c95023b4daeb51f6305837ca9bbb26d0a34ec19",
+    "nativeSHA": "b8cfc19423f2cda5217561055827c62640530b3906bfc27c5fc60549f2a33fd1",
+    "dashOffsets": {
+      "—": [
+        589,
+        646,
+        655,
+        685,
+        694,
+        719,
+        728,
+        792,
+        794,
+        831,
+        833,
+        865,
+        867,
+        884,
+        886,
+        907,
+        909
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224330",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "173",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=96"
+          }
+        },
+        "context": "1604.3 Serviceability."
+      }
+    ]
+  },
+  "3472": {
+    "section": "1607.1",
+    "title": "1607.1 General.",
+    "draftTitle": "1607.1 General.",
+    "code": "BC",
+    "chapter": 16,
+    "path": "code-sections/building-code/chapters/16.html",
+    "webSHA": "2f935091eeb8fd096a34dc3aa37c758e6f805f56d20ba56d8529ee5fc213d04a",
+    "nativeSHA": "f1872eb136eadf07cede09e35a3221258f017289294a0654672607730ff077c6",
+    "dashOffsets": {
+      "—": [
+        297,
+        299,
+        402,
+        422,
+        777,
+        813,
+        828,
+        942,
+        976,
+        978,
+        1065,
+        1260,
+        1334,
+        1372,
+        1724,
+        1726,
+        1937,
+        2088,
+        2090,
+        2176,
+        2230,
+        2512,
+        3626,
+        3904,
+        4127,
+        4171
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224336",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "176",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=96"
+          }
+        },
+        "context": "1607.1 General."
+      }
+    ]
+  },
+  "3697": {
+    "section": "1705.2",
+    "title": "1705.2 Steel construction.",
+    "draftTitle": "1705.2 Steel construction.",
+    "code": "BC",
+    "chapter": 17,
+    "path": "code-sections/building-code/chapters/17.html",
+    "webSHA": "c4a8927e7cc25ef7ad421947936566a6e2f80517edad06b030237c846e6b7fc3",
+    "nativeSHA": "8f65f4cca571c41124db14bfb8eb0a26c528603333b5955cb7abec6286664abf",
+    "dashOffsets": {
+      "—": [
+        2220,
+        2370,
+        2426,
+        2509,
+        2573,
+        2837,
+        2970,
+        3016,
+        3164,
+        3218,
+        3343,
+        3345,
+        3373,
+        3422,
+        3611,
+        3613,
+        3734,
+        3790,
+        3792,
+        3816,
+        3865,
+        3867,
+        3869,
+        3871,
+        3925,
+        3974,
+        4015,
+        4043,
+        4082,
+        4116,
+        4129,
+        4159,
+        4172,
+        4196,
+        4198,
+        4261,
+        4457,
+        4492,
+        4522,
+        4672,
+        4676,
+        4708,
+        4764
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224346",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "181",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=100"
+          }
+        },
+        "context": "1705.2 Steel construction."
+      }
+    ]
+  },
+  "3719": {
+    "section": "1705.3",
+    "title": "1705.3 Concrete construction.",
+    "draftTitle": "1705.3 Concrete construction.",
+    "code": "BC",
+    "chapter": 17,
+    "path": "code-sections/building-code/chapters/17.html",
+    "webSHA": "1641c7e20c1a221ac587b20979ec9b276da9be58bb06e8cae811e897f48db967",
+    "nativeSHA": "1f7ae5558f97633121d083b9ffd1816a99f1f6863bc6c84b808a1ae7bc307364",
+    "dashOffsets": {
+      "—": [
+        2088,
+        2235,
+        2237,
+        2311,
+        2642,
+        2644,
+        2897,
+        2899,
+        3054,
+        3606,
+        3738,
+        3772,
+        3872,
+        3892,
+        4065,
+        4089,
+        4187
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224352",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "184–185",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=104"
+          }
+        },
+        "context": "1705.3 Concrete construction."
+      }
+    ]
+  },
+  "3738": {
+    "section": "1705.6",
+    "title": "1705.6 Subsurface conditions.",
+    "draftTitle": "1705.6 Subsurface conditions.",
+    "code": "BC",
+    "chapter": 17,
+    "path": "code-sections/building-code/chapters/17.html",
+    "webSHA": "e40149438113d52496e53b307205991ce23ffc42fae60bc348072fd8c1f6a29b",
+    "nativeSHA": "3ff9cb4a68cd7f4bcc3d90313dc5f0a2d4381295be49f7dfe5898e2e29e4a83a",
+    "dashOffsets": {
+      "—": [
+        1346,
+        1606,
+        1786,
+        2048
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224366",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "192",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=110"
+          }
+        },
+        "context": "1705.6 Subsurface conditions."
+      }
+    ]
+  },
+  "4928": {
+    "section": "2304.10.1",
+    "title": "2304.10.1 Fastener requirements.",
+    "draftTitle": "2304.10.1 Fastener requirements.",
+    "code": "BC",
+    "chapter": 23,
+    "path": "code-sections/building-code/chapters/23.html",
+    "webSHA": "c25909925a2d51a56c57b8e6b61691bdfc9282b378965bf891fe5e19b91dc90f",
+    "nativeSHA": "a58fb46f11068a09f179db5a128d67390269a91e67176c5933134780e2e3adc5",
+    "dashOffsets": {
+      "–": [
+        5462,
+        6715,
+        7072,
+        7324,
+        7864,
+        7947
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224420",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "218",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=121"
+          }
+        },
+        "context": "2304.10.1 Fastener requirements."
+      }
+    ]
+  },
+  "4986": {
+    "section": "2306.2",
+    "title": "2306.2 Wood-frame diaphragms.",
+    "draftTitle": "2306.2 Wood-frame diaphragms.",
+    "code": "BC",
+    "chapter": 23,
+    "path": "code-sections/building-code/chapters/23.html",
+    "webSHA": "ecf2d6bebfb195ac1dccf569f2879c8fa6c805967bb0baa6fd934135989496ca",
+    "nativeSHA": "6b2299058ca2881d11c879b40ab575b251f9ab8fb83b5de4ed96b21efc4276aa",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224424",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "220",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=124"
+          }
+        },
+        "context": "2306.2 Wood-frame diaphragms ."
+      }
+    ]
+  },
+  "5074": {
+    "section": "2308.7.2",
+    "title": "2308.7.2 Rafter spans.",
+    "draftTitle": "2308.7.2 Rafter spans.",
+    "code": "BC",
+    "chapter": 23,
+    "path": "code-sections/building-code/chapters/23.html",
+    "webSHA": "58fdaa7378242e39934c0928ee510b7a381505fef27a9748777823984b09a54d",
+    "nativeSHA": "7ef7095f2b9dbf12f5b1186c83c89672e9664f97f607312e51f4f8908878037d",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224432",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "224–226",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=125"
+          }
+        },
+        "context": "2308.7.2 Rafter spans."
+      }
+    ]
+  },
+  "5857": {
+    "section": "3301.9.1.4",
+    "title": "3301.9.1.4 Project information panel specifications.",
+    "draftTitle": "3301.9.1.4 Project information panel specifications.",
+    "code": "BC",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "webSHA": "59be7caa2ecdee38718398117ad0dd0b005df84608fd59514553bdda179ad0dc",
+    "nativeSHA": "4d75bbbbf6562ed83304d9e3d5e8eeb7be1efce3b635e0dbd088d11aed57c078",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224500",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "259",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=133"
+          }
+        },
+        "context": "3301.9.1.4 Project information panel specifications."
+      }
+    ]
+  },
+  "6067": {
+    "section": "3304.4.1",
+    "title": "3304.4.1 Support of excavation construction documents.",
+    "draftTitle": "3304.4.1 Support of excavation construction documents.",
+    "code": "BC",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "webSHA": "87f66b52156795c4f04ab81b7945373ffda8693d86cc9c0df57db09d6e64a9d2",
+    "nativeSHA": "30f8584f518da5b7a7e62348493b0b7968318c9d7d935331b02a8660b77e720a",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224529",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "270",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=138"
+          }
+        },
+        "context": "3304.4.1 Support of excavation construction documents."
+      }
+    ]
+  },
+  "6863": {
+    "section": "3502",
+    "title": "SECTION 3502: Standards",
+    "draftTitle": "Section BC 3502: Standards",
+    "code": "BC",
+    "chapter": 35,
+    "path": "code-sections/building-code/chapters/35.html",
+    "webSHA": "239d0a239893095de71c64846960ecec961d65b222e9814ece4fd2164504a9cd",
+    "nativeSHA": "239d0a239893095de71c64846960ecec961d65b222e9814ece4fd2164504a9cd",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224587",
+        "sha": "554a0c38c1c673681be7fda1c866479b1cc5ababdc8f54dd106d25d16001b9bb",
+        "references": {
+          "2008/026": {
+            "clause": "10",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll26of2008.pdf#page=4"
+          },
+          "2011/021": {
+            "clause": "5",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll21of2011.pdf#page=4"
+          },
+          "2011/071": {
+            "clause": "7",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll71of2011.pdf#page=5"
+          },
+          "2011/075": {
+            "clause": "2",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll75of2011.pdf#page=2"
+          },
+          "2013/112": {
+            "clause": "4",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll112of2013.pdf#page=6"
+          },
+          "2014/051": {
+            "clause": "25",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll51of2014.pdf#page=17"
+          },
+          "2023/077": {
+            "clause": "294–295",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=147"
+          }
+        },
+        "context": "Section BC 3502: Standards"
+      }
+    ]
+  },
+  "7823": {
+    "section": "Q102.1",
+    "title": "Q102.1 General.",
+    "draftTitle": "Q102.1 General.",
+    "code": "BC",
+    "chapter": 55,
+    "path": "code-sections/building-code/chapters/Q.html",
+    "webSHA": "a0c423cd7c8dfe4865df0ffa1e3082bfda6b2ceb1b0498e85ad0be9a60115773",
+    "nativeSHA": "688b92a147882cd5cc51e8b190155c6aa3d25a1affb067ebf345abd799967552",
+    "dashOffsets": {
+      "–": [
+        12683,
+        15001,
+        15260
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224617",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "316",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=160"
+          }
+        },
+        "context": "Q102.1 General."
+      }
+    ]
+  },
+  "7828": {
+    "section": "Q107.1",
+    "title": "Q107.1 General.",
+    "draftTitle": "Q107.1 General.",
+    "code": "BC",
+    "chapter": 55,
+    "path": "code-sections/building-code/chapters/Q.html",
+    "webSHA": "f024f79379cee30348a2abe014bc32acc140b34942cb3db46a2ca175559c46dc",
+    "nativeSHA": "5db41117ad816a9cc09b5efd7621bfe7469f960c473950acadd7a6d6abd4b8d4",
+    "dashOffsets": {
+      "–": [
+        17830,
+        19484
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-224619",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "317",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=160"
+          }
+        },
+        "context": "Q107.1 General."
+      }
+    ]
+  },
+  "8473": {
+    "section": "503.5.4",
+    "title": "503.5.4 Chimney termination.",
+    "draftTitle": "503.5.4 Chimney termination.",
+    "code": "FGC",
+    "chapter": 70,
+    "path": "code-sections/fuel-gas-code/chapters/Chapter 5.html",
+    "webSHA": "9a42e44e7aa093e22745f29c16c081904f2914d3dce4302afd4ec93ae1352475",
+    "nativeSHA": "9a42e44e7aa093e22745f29c16c081904f2914d3dce4302afd4ec93ae1352475",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224720",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "361",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=178"
+          }
+        },
+        "context": "503.5.4 Chimney termination."
+      }
+    ]
+  },
+  "10421": {
+    "section": "403.3.1.1",
+    "title": "403.3.1.1 Outdoor airflow rate.",
+    "draftTitle": "403.3.1.1 Outdoor airflow rate.",
+    "code": "MC",
+    "chapter": 85,
+    "path": "code-sections/mechanical-code/chapters/Chapter 4.html",
+    "webSHA": "0b1ce178a7db8111bf552274edce1fac5d233165cb31c76dd4fc1c2ab90195da",
+    "nativeSHA": "b080d093451e09d83e91f97c38e6fa9a446ec5d4c04932b395ea18091942b7cb",
+    "dashOffsets": {
+      "—": [
+        3378,
+        3422,
+        3482,
+        3529,
+        3531,
+        3533,
+        3535,
+        3562,
+        3620,
+        3622,
+        3660,
+        3693,
+        3695,
+        3722,
+        3724,
+        3755,
+        3821,
+        3856,
+        3893,
+        3919,
+        3951,
+        3953,
+        3955,
+        3957,
+        3995,
+        4027,
+        4069,
+        4095,
+        4097,
+        4099,
+        4130,
+        4163,
+        4196,
+        4261,
+        4263,
+        4265,
+        4367,
+        4403,
+        4430,
+        4453,
+        4455,
+        4457,
+        4506,
+        4508,
+        4579,
+        4581,
+        4583,
+        4623,
+        4654,
+        4691,
+        4723,
+        4759,
+        4794,
+        4822,
+        4824,
+        4843,
+        4845,
+        4882,
+        4884,
+        4922,
+        4924,
+        4969,
+        5000,
+        5025,
+        5053,
+        5086,
+        5164,
+        5166,
+        5168,
+        5206,
+        5208,
+        5210,
+        5345,
+        5347,
+        5378,
+        5380,
+        5382,
+        5416,
+        5418,
+        5425,
+        5448,
+        5463,
+        5465,
+        5467,
+        5504,
+        5526,
+        5561,
+        5593,
+        5634,
+        5668,
+        5670,
+        5672,
+        5706,
+        5708,
+        5710,
+        5783,
+        5785,
+        5787,
+        5824,
+        5844,
+        5869,
+        5871,
+        5878,
+        5943,
+        5945,
+        5961,
+        5963,
+        5970,
+        5997,
+        5999,
+        6001,
+        6003,
+        6065,
+        6067,
+        6069,
+        6176,
+        6178,
+        6180,
+        6285,
+        6350,
+        6383,
+        6410,
+        6444,
+        6446,
+        6453,
+        6491,
+        6528,
+        6568,
+        6570,
+        6610,
+        6648,
+        6650,
+        6657,
+        6712,
+        6714,
+        6716,
+        6734,
+        6736,
+        6743,
+        6782,
+        6784,
+        6786,
+        6788,
+        6809,
+        6838,
+        6864,
+        6904,
+        6942,
+        6988,
+        7027,
+        7073,
+        7075,
+        7077,
+        7107,
+        7109,
+        7143,
+        7169
+      ],
+      "–": [
+        4567,
+        5695
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-193264",
+        "sha": "61a05490733c2cf75527c1378c777362c7d89c1f6181e13384f44e5df5316c8f",
+        "references": {
+          "2017/187": {
+            "clause": "12",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll187of2017.pdf#page=9"
+          }
+        },
+        "context": "403.3.1.1 Outdoor airflow rate."
+      }
+    ]
+  },
+  "11017": {
+    "section": "803.10.4",
+    "title": "803.10.4 Connector pass-through.",
+    "draftTitle": "803.10.4 Connector pass-through.",
+    "code": "MC",
+    "chapter": 89,
+    "path": "code-sections/mechanical-code/chapters/Chapter 8.html",
+    "webSHA": "0846aede328c53acd01ca2d6075f8fe7a6364fa780b51d65b6747fcf329391b0",
+    "nativeSHA": "45f574d537fd1ddd171eabd08e0fa1bb8834c2afbc1a3b620c5bacea21e88bfb",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224647",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "329",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=165"
+          }
+        },
+        "context": "803.10.4 Connector pass-through."
+      }
+    ]
+  },
+  "11240": {
+    "section": "1103.1",
+    "title": "1103.1 Refrigerant classification.",
+    "draftTitle": "1103.1 Refrigerant classification.",
+    "code": "MC",
+    "chapter": 92,
+    "path": "code-sections/mechanical-code/chapters/Chapter 11.html",
+    "webSHA": "e0a412869372c16bae55406d1f4dca8e76596c5b4c72ea903309af1b32fe099b",
+    "nativeSHA": "dfd92c9014161be2a61a6ededa1850918bfa4c3124eaea5b62e03033537f60f3",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224667",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": {
+            "clause": "338",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=169"
+          }
+        },
+        "context": "1103.1 Refrigerant classification."
+      }
+    ]
+  },
+  "25653": {
+    "section": "1502",
+    "title": "SECTION 1502: Standards",
+    "draftTitle": "Section MC 1502: Standards",
+    "code": "MC",
+    "chapter": 96,
+    "path": "code-sections/mechanical-code/chapters/Chapter 15.html",
+    "webSHA": "f627124a3ffbffd6c57b19965c7516e81d580e3cc2a07b851c3fe023a509c5e7",
+    "nativeSHA": "f627124a3ffbffd6c57b19965c7516e81d580e3cc2a07b851c3fe023a509c5e7",
+    "dashOffsets": {},
+    "notes": [
+      {
+        "drawer": "0-0-0-224695",
+        "sha": "bfbb9f5ad6cc3afcff86d698d57115852306d9c756dd5c81833312018f81ab75",
+        "references": {
+          "2023/077": {
+            "clause": "349",
+            "url": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=173"
+          }
+        },
+        "context": "Section MC 1502: Standards"
+      }
+    ]
+  },
+  "11909": {
+    "section": "403.1",
+    "title": "403.1 Minimum number of fixtures.",
+    "draftTitle": "403.1 Minimum number of fixtures.",
+    "code": "PC",
+    "chapter": 107,
+    "path": "code-sections/plumbing-code/chapters/Chapter 4.html",
+    "webSHA": "fcf007fc2672c89283f49b9e3fbc03baf401d5bd90ec09049f05417385dba76e",
+    "nativeSHA": "7f6e8d5ab2615d550e235b53999334a918525e40a7a35bc3bba1360a190dac36",
+    "dashOffsets": {
+      "—": [
+        1067,
+        1208,
+        1309,
+        1588,
+        1695,
+        1800,
+        2106,
+        2408,
+        2904,
+        3032,
+        3543,
+        3555,
+        3614,
+        3626,
+        3839,
+        3851,
+        4061,
+        4202,
+        4425,
+        4661
+      ]
+    },
+    "notes": [
+      {
+        "drawer": "0-0-0-161460",
+        "sha": "04a4b20a96ecc1c793fc158a73f8273aabdb0a5a53c014e1bc907cdc0865b042",
+        "references": {
+          "2014/051": {
+            "clause": "5",
+            "url": "https://www.nyc.gov/assets/buildings/local_laws/ll51of2014.pdf#page=2"
+          }
+        },
+        "context": "403.1 Minimum number of fixtures."
+      }
+    ]
+  }
+}

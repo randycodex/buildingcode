@@ -1,0 +1,3415 @@
+{
+  "715.5": {
+    "sectionID": 41001832,
+    "coordinates": [
+      [
+        4,
+        2
+      ]
+    ],
+    "baselineBlockSHA256": "455b8e2a4a9421ad4ed697b5988a6a558df4b4bcd1963d10590b0adbc1c246c8",
+    "table": {
+      "reference": "715.5",
+      "title": "FIRE WINDOW ASSEMBLY FIRE PROTECTION RATINGS",
+      "caption": "TABLE 715.5 — FIRE WINDOW ASSEMBLY FIRE PROTECTION RATINGS",
+      "rowCount": 7,
+      "columnCount": 4,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2,
+          "html": "<strong>TYPE OF ASSEMBLY</strong>",
+          "plainText": "TYPE OF ASSEMBLY",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "bottom",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>REQUIRED<br>ASSEMBLY RATING<br>(hours)</strong>",
+          "plainText": "REQUIRED ASSEMBLY RATING (hours)",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "bottom",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 0,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>MINIMUM FIRE WINDOW<br>ASSEMBLY RATING<br>(hours)</strong>",
+          "plainText": "MINIMUM FIRE WINDOW ASSEMBLY RATING (hours)",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "bottom",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "rowSpan": 4,
+          "columnSpan": 1,
+          "html": "Interior walls:",
+          "plainText": "Interior walls:",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Fire walls",
+          "plainText": "Fire walls",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "All",
+          "plainText": "All",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "NP<sup>a</sup>",
+          "plainText": "NP a",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Fire barriers",
+          "plainText": "Fire barriers",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "&gt; 1<br>1",
+          "plainText": "> 1 1",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "NP<sup>a</sup><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "NP a 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Smoke barriers",
+          "plainText": "Smoke barriers",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "1",
+          "plainText": "1",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<sup>3</sup>/<sub>4</sub>",
+          "plainText": "3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Fire partitions",
+          "plainText": "Fire partitions",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "1",
+          "plainText": "1",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<sup>3</sup>/<sub>4</sub>",
+          "plainText": "3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2,
+          "html": "Exterior walls",
+          "plainText": "Exterior walls",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "&gt;1<br>1",
+          "plainText": ">1 1",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "1<sup>1</sup>/<sub>2</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "1 1 / 2 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 2,
+          "html": "Party walls",
+          "plainText": "Party walls",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "All",
+          "plainText": "All",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "NP<sup>a</sup>",
+          "plainText": "NP a",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        }
+      ],
+      "footnotes": [
+        "a. Not permitted except as specified in Section 715.2 ."
+      ],
+      "sectionNumber": "715.5",
+      "id": "nyc-2014-table-bc-7-715-5",
+      "sourceWorkbookPath": "2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf",
+      "sourceSheetName": "Official PDF page 33",
+      "sourceRange": null,
+      "columnWidths": null,
+      "rowHeights": null,
+      "officialPDFProvenance": {
+        "sourceURL": "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf",
+        "sourceSHA256": "f943f5ff2ed95d15528e81e030066857b49c09f76bcac1718f81e616a3fcfd62",
+        "pdfPage": 33,
+        "pdfPages": [
+          33
+        ],
+        "extraction": "ICC semantic grid independently reconciled cell-by-cell and as a complete token set against Poppler and pdfplumber text from the official NYC DOB PDF"
+      },
+      "htmlStructureReference": {
+        "publisher": "International Code Council",
+        "url": "https://codes.iccsafe.org/content/NYNYCBC2014E1014/chapter-7-fire-and-smoke-protection-features#715.5",
+        "sourceSHA256": "608fbd9853e25ddb8f14e5a104249dbc9c8c95048719dc5326dfb294fe766553",
+        "role": "secondary semantic structure reference"
+      },
+      "verificationStatus": "cell-by-cell-verified-against-official-pdf",
+      "semanticCorrections": []
+    },
+    "block": {
+      "id": "nyc-2014-table-bc-7-715-5-block",
+      "kind": "table",
+      "tableID": "nyc-2014-table-bc-7-715-5",
+      "caption": "TABLE 715.5 — FIRE WINDOW ASSEMBLY FIRE PROTECTION RATINGS",
+      "html": "<table data-table-id=\"nyc-2014-table-bc-7-715-5\"><caption>TABLE 715.5 — FIRE WINDOW ASSEMBLY FIRE PROTECTION RATINGS</caption><tbody><tr><th scope=\"col\" colspan=\"2\"><strong>TYPE OF ASSEMBLY</strong></th><th scope=\"col\"><strong>REQUIRED<br>ASSEMBLY RATING<br>(hours)</strong></th><th scope=\"col\"><strong>MINIMUM FIRE WINDOW<br>ASSEMBLY RATING<br>(hours)</strong></th></tr><tr><td rowspan=\"4\">Interior walls:</td><td>Fire walls</td><td>All</td><td>NP<sup>a</sup></td></tr><tr><td>Fire barriers</td><td>&gt; 1<br>1</td><td>NP<sup>a</sup><br><sup>3</sup>/<sub>4</sub></td></tr><tr><td>Smoke barriers</td><td>1</td><td><sup>3</sup>/<sub>4</sub></td></tr><tr><td>Fire partitions</td><td>1</td><td><sup>3</sup>/<sub>4</sub></td></tr><tr><td colspan=\"2\">Exterior walls</td><td>&gt;1<br>1</td><td>1<sup>1</sup>/<sub>2</sub><br><sup>3</sup>/<sub>4</sub></td></tr><tr><td colspan=\"2\">Party walls</td><td>All</td><td>NP<sup>a</sup></td></tr></tbody></table><p class=\"code-table-footnote\">a. Not permitted except as specified in Section 715.2 .</p>",
+      "plainText": "TABLE 715.5 — FIRE WINDOW ASSEMBLY FIRE PROTECTION RATINGS\nTYPE OF ASSEMBLY\nREQUIRED ASSEMBLY RATING (hours)\nMINIMUM FIRE WINDOW ASSEMBLY RATING (hours)\nInterior walls:\nFire walls\nAll\nNP a\nFire barriers\n> 1 1\nNP a 3 / 4\nSmoke barriers\n1\n3 / 4\nFire partitions\n1\n3 / 4\nExterior walls\n>1 1\n1 1 / 2 3 / 4\nParty walls\nAll\nNP a\na. Not permitted except as specified in Section 715.2 .",
+      "reviewRequired": false,
+      "researchClaimEligible": true,
+      "verificationStatus": "cell-by-cell-verified-against-official-pdf",
+      "officialPDFProvenance": {
+        "sourceURL": "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf",
+        "sourceSHA256": "f943f5ff2ed95d15528e81e030066857b49c09f76bcac1718f81e616a3fcfd62",
+        "pdfPage": 33,
+        "pdfPages": [
+          33
+        ],
+        "extraction": "ICC semantic grid independently reconciled cell-by-cell and as a complete token set against Poppler and pdfplumber text from the official NYC DOB PDF"
+      },
+      "htmlStructureReference": {
+        "publisher": "International Code Council",
+        "url": "https://codes.iccsafe.org/content/NYNYCBC2014E1014/chapter-7-fire-and-smoke-protection-features#715.5",
+        "sourceSHA256": "608fbd9853e25ddb8f14e5a104249dbc9c8c95048719dc5326dfb294fe766553",
+        "role": "secondary semantic structure reference"
+      }
+    }
+  },
+  "1028.6.2": {
+    "sectionID": 41009698,
+    "coordinates": [
+      [
+        6,
+        0
+      ]
+    ],
+    "baselineBlockSHA256": "854dd880598fec316b8acc4d29e8d56d9148dd83e7224ff219b049b5753b5ae4",
+    "table": {
+      "reference": "1028.6.2",
+      "title": "WIDTH OF AISLES AND OTHER MEANS OF EGRESS FOR SMOKE-PROTECTED ASSEMBLY",
+      "caption": "TABLE 1028.6.2 — WIDTH OF AISLES AND OTHER MEANS OF EGRESS FOR SMOKE-PROTECTED ASSEMBLY",
+      "rowCount": 7,
+      "columnCount": 5,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 2,
+          "columnSpan": 1,
+          "html": "<strong>TOTAL NUMBER OF<br>SEATS IN THE SPACE EXPOSED<br>TO THE SAME SMOKE-<br>PROTECTED ENVIRONEMENT</strong>",
+          "plainText": "TOTAL NUMBER OF SEATS IN THE SPACE EXPOSED TO THE SAME SMOKE- PROTECTED ENVIRONEMENT",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 4,
+          "html": "<strong>INCHES OF CLEAR WIDTH PER SEAT SERVED</strong>",
+          "plainText": "INCHES OF CLEAR WIDTH PER SEAT SERVED",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>Stairs and aisle steps with<br>handrails within 30 inches</strong>",
+          "plainText": "Stairs and aisle steps with handrails within 30 inches",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>Stairs and aisle steps<br>without handrails<br>within 30 inches</strong>",
+          "plainText": "Stairs and aisle steps without handrails within 30 inches",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>Passageways, doorways<br>and ramps not steeper<br>than 1 in 10 in slope</strong>",
+          "plainText": "Passageways, doorways and ramps not steeper than 1 in 10 in slope",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>Ramps steeper<br>than 1 in 10 in slope</strong>",
+          "plainText": "Ramps steeper than 1 in 10 in slope",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Equal to or less than 5,000",
+          "plainText": "Equal to or less than 5,000",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.200",
+          "plainText": "0.200",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.250",
+          "plainText": "0.250",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.150",
+          "plainText": "0.150",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.165",
+          "plainText": "0.165",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "10,000",
+          "plainText": "10,000",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.130",
+          "plainText": "0.130",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.163",
+          "plainText": "0.163",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.100",
+          "plainText": "0.100",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.110",
+          "plainText": "0.110",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "15,000",
+          "plainText": "15,000",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.096",
+          "plainText": "0.096",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.120",
+          "plainText": "0.120",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.070",
+          "plainText": "0.070",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.077",
+          "plainText": "0.077",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "20,000",
+          "plainText": "20,000",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.076",
+          "plainText": "0.076",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.095",
+          "plainText": "0.095",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.056",
+          "plainText": "0.056",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 5,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.062",
+          "plainText": "0.062",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Equal to or greater than 25,000",
+          "plainText": "Equal to or greater than 25,000",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.060",
+          "plainText": "0.060",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.075",
+          "plainText": "0.075",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.044",
+          "plainText": "0.044",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 6,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "0.048",
+          "plainText": "0.048",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        }
+      ],
+      "footnotes": [
+        "For SI: 1 inch = 25.4 mm."
+      ],
+      "sectionNumber": "1028.6.2",
+      "id": "nyc-2014-table-bc-10-1028-6-2",
+      "sourceWorkbookPath": "2014CC_BC_Chapte_10_Means_of_Egress.pdf",
+      "sourceSheetName": "Official PDF page 56",
+      "sourceRange": null,
+      "columnWidths": null,
+      "rowHeights": null,
+      "officialPDFProvenance": {
+        "sourceURL": "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapte_10_Means_of_Egress.pdf",
+        "sourceSHA256": "cdac0477eb744ed215557e18d6ef6980625231dca533abd90a1f419b5aa5e3cb",
+        "pdfPage": 56,
+        "pdfPages": [
+          56
+        ],
+        "extraction": "ICC semantic grid independently reconciled cell-by-cell and as a complete token set against Poppler and pdfplumber text from the official NYC DOB PDF"
+      },
+      "htmlStructureReference": {
+        "publisher": "International Code Council",
+        "url": "https://codes.iccsafe.org/content/NYNYCBC2014E1014/chapter-10-means-of-egress#1028.6.2",
+        "sourceSHA256": "486c8cdc41b1d32b2614881ce8cc39b6047e744672d0df2c5591e867a6ff432f",
+        "role": "secondary semantic structure reference"
+      },
+      "verificationStatus": "cell-by-cell-verified-against-official-pdf",
+      "semanticCorrections": []
+    },
+    "block": {
+      "id": "nyc-2014-table-bc-10-1028-6-2-block",
+      "kind": "table",
+      "tableID": "nyc-2014-table-bc-10-1028-6-2",
+      "caption": "TABLE 1028.6.2 — WIDTH OF AISLES AND OTHER MEANS OF EGRESS FOR SMOKE-PROTECTED ASSEMBLY",
+      "html": "<table data-table-id=\"nyc-2014-table-bc-10-1028-6-2\"><caption>TABLE 1028.6.2 — WIDTH OF AISLES AND OTHER MEANS OF EGRESS FOR SMOKE-PROTECTED ASSEMBLY</caption><tbody><tr><th scope=\"col\" rowspan=\"2\"><strong>TOTAL NUMBER OF<br>SEATS IN THE SPACE EXPOSED<br>TO THE SAME SMOKE-<br>PROTECTED ENVIRONEMENT</strong></th><th scope=\"col\" colspan=\"4\"><strong>INCHES OF CLEAR WIDTH PER SEAT SERVED</strong></th></tr><tr><th scope=\"col\"><strong>Stairs and aisle steps with<br>handrails within 30 inches</strong></th><th scope=\"col\"><strong>Stairs and aisle steps<br>without handrails<br>within 30 inches</strong></th><th scope=\"col\"><strong>Passageways, doorways<br>and ramps not steeper<br>than 1 in 10 in slope</strong></th><th scope=\"col\"><strong>Ramps steeper<br>than 1 in 10 in slope</strong></th></tr><tr><td>Equal to or less than 5,000</td><td>0.200</td><td>0.250</td><td>0.150</td><td>0.165</td></tr><tr><td>10,000</td><td>0.130</td><td>0.163</td><td>0.100</td><td>0.110</td></tr><tr><td>15,000</td><td>0.096</td><td>0.120</td><td>0.070</td><td>0.077</td></tr><tr><td>20,000</td><td>0.076</td><td>0.095</td><td>0.056</td><td>0.062</td></tr><tr><td>Equal to or greater than 25,000</td><td>0.060</td><td>0.075</td><td>0.044</td><td>0.048</td></tr></tbody></table><p class=\"code-table-footnote\">For SI: 1 inch = 25.4 mm.</p>",
+      "plainText": "TABLE 1028.6.2 — WIDTH OF AISLES AND OTHER MEANS OF EGRESS FOR SMOKE-PROTECTED ASSEMBLY\nTOTAL NUMBER OF SEATS IN THE SPACE EXPOSED TO THE SAME SMOKE- PROTECTED ENVIRONEMENT\nINCHES OF CLEAR WIDTH PER SEAT SERVED\nStairs and aisle steps with handrails within 30 inches\nStairs and aisle steps without handrails within 30 inches\nPassageways, doorways and ramps not steeper than 1 in 10 in slope\nRamps steeper than 1 in 10 in slope\nEqual to or less than 5,000\n0.200\n0.250\n0.150\n0.165\n10,000\n0.130\n0.163\n0.100\n0.110\n15,000\n0.096\n0.120\n0.070\n0.077\n20,000\n0.076\n0.095\n0.056\n0.062\nEqual to or greater than 25,000\n0.060\n0.075\n0.044\n0.048\nFor SI: 1 inch = 25.4 mm.",
+      "reviewRequired": false,
+      "researchClaimEligible": true,
+      "verificationStatus": "cell-by-cell-verified-against-official-pdf",
+      "officialPDFProvenance": {
+        "sourceURL": "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapte_10_Means_of_Egress.pdf",
+        "sourceSHA256": "cdac0477eb744ed215557e18d6ef6980625231dca533abd90a1f419b5aa5e3cb",
+        "pdfPage": 56,
+        "pdfPages": [
+          56
+        ],
+        "extraction": "ICC semantic grid independently reconciled cell-by-cell and as a complete token set against Poppler and pdfplumber text from the official NYC DOB PDF"
+      },
+      "htmlStructureReference": {
+        "publisher": "International Code Council",
+        "url": "https://codes.iccsafe.org/content/NYNYCBC2014E1014/chapter-10-means-of-egress#1028.6.2",
+        "sourceSHA256": "486c8cdc41b1d32b2614881ce8cc39b6047e744672d0df2c5591e867a6ff432f",
+        "role": "secondary semantic structure reference"
+      }
+    }
+  },
+  "721.2.3(3)": {
+    "sectionID": 41001960,
+    "coordinates": [
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ],
+    "baselineBlockSHA256": "31f5efc7afe022795be8a1be30b247533946aaeb27e0c6b008c33e21231cf5bf",
+    "table": {
+      "reference": "721.2.3(3)",
+      "title": "MINIMUM COVER FOR MAIN REINFORCING BARS OF REINFORCED CONCRETE BEAMS c (APPLICABLE TO ALL TYPES OF STRUCTURAL CONCRETE)",
+      "caption": "TABLE 721.2.3(3) — MINIMUM COVER FOR MAIN REINFORCING BARS OF REINFORCED CONCRETE BEAMS c (APPLICABLE TO ALL TYPES OF STRUCTURAL CONCRETE)",
+      "rowCount": 4,
+      "columnCount": 7,
+      "cells": [
+        {
+          "row": 0,
+          "column": 0,
+          "rowSpan": 2,
+          "columnSpan": 1,
+          "html": "<strong>RESTRAINED OR<br>UNRESTRAINED<sup>a</sup></strong>",
+          "plainText": "RESTRAINED OR UNRESTRAINED a",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "bottom",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "rowSpan": 2,
+          "columnSpan": 1,
+          "html": "<strong>BEAM WIDTH<sup>b</sup><br>(inches)</strong>",
+          "plainText": "BEAM WIDTH b (inches)",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "bottom",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 0,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 5,
+          "html": "<strong>FIRE-RESISTANCE RATING (hours)</strong>",
+          "plainText": "FIRE-RESISTANCE RATING (hours)",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>1</strong>",
+          "plainText": "1",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>1<sup>1</sup>/<sub>2</sub></strong>",
+          "plainText": "1 1 / 2",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>2</strong>",
+          "plainText": "2",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 5,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>3</strong>",
+          "plainText": "3",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 1,
+          "column": 6,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<strong>4</strong>",
+          "plainText": "4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": "#F3F4F6",
+          "textColorHex": null,
+          "isBold": true,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Restrained",
+          "plainText": "Restrained",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "5<br>7<br>≥ 10",
+          "plainText": "5 7 ≥ 10",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "3 / 4 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "3 / 4 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "3 / 4 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 5,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "1<sup>a</sup><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "1 a 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 2,
+          "column": 6,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "1<sup>1</sup>/<sub>4</sub><sup>a</sup><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "1 1 / 4 a 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 0,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "Unrestrained",
+          "plainText": "Unrestrained",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "leading",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 1,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "5<br>7<br>≥ 10",
+          "plainText": "5 7 ≥ 10",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 2,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "<sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "3 / 4 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "1<br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "1 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 4,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "1<sup>1</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub>",
+          "plainText": "1 1 / 4 3 / 4 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 5,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "—<br>1<sup>3</sup>/<sub>4</sub><br>1",
+          "plainText": "— 1 3 / 4 1",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        },
+        {
+          "row": 3,
+          "column": 6,
+          "rowSpan": 1,
+          "columnSpan": 1,
+          "html": "—<br>3<br>1<sup>3</sup>/<sub>4</sub>",
+          "plainText": "— 3 1 3 / 4",
+          "borders": {
+            "top": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "right": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "bottom": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            },
+            "left": {
+              "isHidden": false,
+              "style": "solid",
+              "width": 1,
+              "colorHex": "#9CA3AF"
+            }
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "middle",
+          "backgroundColorHex": null,
+          "textColorHex": null,
+          "isBold": null,
+          "isItalic": null,
+          "fontSize": null,
+          "isWrapped": true
+        }
+      ],
+      "footnotes": [
+        "For SI: 1 inch = 25.4 mm, 1 foot = 304.8 mm.",
+        "a. Tabulated values for restrained assemblies apply to beams spaced more than 4 feet on center. For restrained beams spaced 4 feet or less on center, minimum cover of 3 / 4 inch is adequate for ratings of 4 hours or less.",
+        "b. For beam widths between the tabulated values, the minimum cover thickness can be determined by direct interpolation.",
+        "c. The cover for an individual reinforcing bar is the minimum thickness of concrete between the surface of the bar and the fire-exposed surface of the beam. For beams in which several bars are used, the cover for corner bars used in the calculation shall be reduced to one-half of the actual value. The cover for an individual bar must be not less than one-half of the value given in Table 721.2.3(3) nor less than 3 / 4 inch."
+      ],
+      "sectionNumber": "721.2.3",
+      "id": "nyc-2014-table-bc-7-721-2-3-3",
+      "sourceWorkbookPath": "2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf",
+      "sourceSheetName": "Official PDF page 74",
+      "sourceRange": null,
+      "columnWidths": null,
+      "rowHeights": null,
+      "officialPDFProvenance": {
+        "sourceURL": "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf",
+        "sourceSHA256": "f943f5ff2ed95d15528e81e030066857b49c09f76bcac1718f81e616a3fcfd62",
+        "pdfPage": 74,
+        "pdfPages": [
+          74
+        ],
+        "extraction": "ICC semantic grid independently reconciled cell-by-cell and as a complete token set against Poppler and pdfplumber text from the official NYC DOB PDF"
+      },
+      "htmlStructureReference": {
+        "publisher": "International Code Council",
+        "url": "https://codes.iccsafe.org/content/NYNYCBC2014E1014/chapter-7-fire-and-smoke-protection-features#721.2.3(3)",
+        "sourceSHA256": "608fbd9853e25ddb8f14e5a104249dbc9c8c95048719dc5326dfb294fe766553",
+        "role": "secondary semantic structure reference"
+      },
+      "verificationStatus": "cell-by-cell-verified-against-official-pdf",
+      "semanticCorrections": []
+    },
+    "block": {
+      "id": "nyc-2014-table-bc-7-721-2-3-3-block",
+      "kind": "table",
+      "tableID": "nyc-2014-table-bc-7-721-2-3-3",
+      "caption": "TABLE 721.2.3(3) — MINIMUM COVER FOR MAIN REINFORCING BARS OF REINFORCED CONCRETE BEAMS c (APPLICABLE TO ALL TYPES OF STRUCTURAL CONCRETE)",
+      "html": "<table data-table-id=\"nyc-2014-table-bc-7-721-2-3-3\"><caption>TABLE 721.2.3(3) — MINIMUM COVER FOR MAIN REINFORCING BARS OF REINFORCED CONCRETE BEAMS c (APPLICABLE TO ALL TYPES OF STRUCTURAL CONCRETE)</caption><tbody><tr><th scope=\"col\" rowspan=\"2\"><strong>RESTRAINED OR<br>UNRESTRAINED<sup>a</sup></strong></th><th scope=\"col\" rowspan=\"2\"><strong>BEAM WIDTH<sup>b</sup><br>(inches)</strong></th><th scope=\"col\" colspan=\"5\"><strong>FIRE-RESISTANCE RATING (hours)</strong></th></tr><tr><th scope=\"col\"><strong>1</strong></th><th scope=\"col\"><strong>1<sup>1</sup>/<sub>2</sub></strong></th><th scope=\"col\"><strong>2</strong></th><th scope=\"col\"><strong>3</strong></th><th scope=\"col\"><strong>4</strong></th></tr><tr><td>Restrained</td><td>5<br>7<br>≥ 10</td><td><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td><td><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td><td><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td><td>1<sup>a</sup><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td><td>1<sup>1</sup>/<sub>4</sub><sup>a</sup><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td></tr><tr><td>Unrestrained</td><td>5<br>7<br>≥ 10</td><td><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td><td>1<br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td><td>1<sup>1</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub><br><sup>3</sup>/<sub>4</sub></td><td>—<br>1<sup>3</sup>/<sub>4</sub><br>1</td><td>—<br>3<br>1<sup>3</sup>/<sub>4</sub></td></tr></tbody></table><p class=\"code-table-footnote\">For SI: 1 inch = 25.4 mm, 1 foot = 304.8 mm.</p><p class=\"code-table-footnote\">a. Tabulated values for restrained assemblies apply to beams spaced more than 4 feet on center. For restrained beams spaced 4 feet or less on center, minimum cover of 3 / 4 inch is adequate for ratings of 4 hours or less.</p><p class=\"code-table-footnote\">b. For beam widths between the tabulated values, the minimum cover thickness can be determined by direct interpolation.</p><p class=\"code-table-footnote\">c. The cover for an individual reinforcing bar is the minimum thickness of concrete between the surface of the bar and the fire-exposed surface of the beam. For beams in which several bars are used, the cover for corner bars used in the calculation shall be reduced to one-half of the actual value. The cover for an individual bar must be not less than one-half of the value given in Table 721.2.3(3) nor less than 3 / 4 inch.</p>",
+      "plainText": "TABLE 721.2.3(3) — MINIMUM COVER FOR MAIN REINFORCING BARS OF REINFORCED CONCRETE BEAMS c (APPLICABLE TO ALL TYPES OF STRUCTURAL CONCRETE)\nRESTRAINED OR UNRESTRAINED a\nBEAM WIDTH b (inches)\nFIRE-RESISTANCE RATING (hours)\n1\n1 1 / 2\n2\n3\n4\nRestrained\n5 7 ≥ 10\n3 / 4 3 / 4 3 / 4\n3 / 4 3 / 4 3 / 4\n3 / 4 3 / 4 3 / 4\n1 a 3 / 4 3 / 4\n1 1 / 4 a 3 / 4 3 / 4\nUnrestrained\n5 7 ≥ 10\n3 / 4 3 / 4 3 / 4\n1 3 / 4 3 / 4\n1 1 / 4 3 / 4 3 / 4\n— 1 3 / 4 1\n— 3 1 3 / 4\nFor SI: 1 inch = 25.4 mm, 1 foot = 304.8 mm.\na. Tabulated values for restrained assemblies apply to beams spaced more than 4 feet on center. For restrained beams spaced 4 feet or less on center, minimum cover of 3 / 4 inch is adequate for ratings of 4 hours or less.\nb. For beam widths between the tabulated values, the minimum cover thickness can be determined by direct interpolation.\nc. The cover for an individual reinforcing bar is the minimum thickness of concrete between the surface of the bar and the fire-exposed surface of the beam. For beams in which several bars are used, the cover for corner bars used in the calculation shall be reduced to one-half of the actual value. The cover for an individual bar must be not less than one-half of the value given in Table 721.2.3(3) nor less than 3 / 4 inch.",
+      "reviewRequired": false,
+      "researchClaimEligible": true,
+      "verificationStatus": "cell-by-cell-verified-against-official-pdf",
+      "officialPDFProvenance": {
+        "sourceURL": "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf",
+        "sourceSHA256": "f943f5ff2ed95d15528e81e030066857b49c09f76bcac1718f81e616a3fcfd62",
+        "pdfPage": 74,
+        "pdfPages": [
+          74
+        ],
+        "extraction": "ICC semantic grid independently reconciled cell-by-cell and as a complete token set against Poppler and pdfplumber text from the official NYC DOB PDF"
+      },
+      "htmlStructureReference": {
+        "publisher": "International Code Council",
+        "url": "https://codes.iccsafe.org/content/NYNYCBC2014E1014/chapter-7-fire-and-smoke-protection-features#721.2.3(3)",
+        "sourceSHA256": "608fbd9853e25ddb8f14e5a104249dbc9c8c95048719dc5326dfb294fe766553",
+        "role": "secondary semantic structure reference"
+      }
+    }
+  }
+}

@@ -1,0 +1,526 @@
+Code	Section	Record	Status	First pass	Search vs web	Note count	Finding	Next action
+AC	28-103.32.1	8887	hold	mixed or substantive annotation	exact	1	LL 190 has a five-year sunset clause. The note gives a calendar date.	Check enactment date and any extensions before changing historical visibility.
+AC	28-103.38	8899	hold	mixed or substantive annotation	exact	1	Rooftop reporting entry carries a duplicate-number warning.	Locate both enactments and preserve distinct section identities and links.
+AC	28-302.2	9497	hold	mixed or substantive annotation	exact	2	The body retains the five-year cycle superseded in LL 49 §2. DOB Chapter 3 shows revised intervals.	Compare both editions and initial inspection timing. Route to amendment review separately.
+AC	28-304.6.6.2	9538	hold	mixed or substantive annotation	exact	2	LL 42 §§152–153 amend the repair provision effective 2027-01-01.	Preserve both versions and check inspection and filing triggers.
+AC	28-304.8	9540	hold	mixed or substantive annotation	exact	2	LL 42 §§152–153 amend elevator fee language effective 2027-01-01.	Check affected reports and fees separately from repair deadlines.
+AC	28-312.6	9657	hold	mixed or substantive annotation	exact	2	Alarm replacement shares a number according to the annotation.	Trace both enactments and preserve the BC 908.10 link separately.
+AC	28-315.3.2	9674	hold	mixed or substantive annotation	exact	1	LL 132 §4 labels electrical sub-meters 28-315.3.1. The local .1 entry is lighting.	Trace later renumbering and retain both lookup paths pending reconciliation.
+AC	28-320.3.3	9731	hold	mixed or substantive annotation	exact	1	The entire body explains an editorial reservation.	Check later enactments for an active .3 provision. Keep historical ID intact.
+BC	202	113	hold	mixed or substantive annotation	exact	3	Two definition notes suggest 28-105.4.2 for minor alterations and ordinary repairs.	Verify both original references independently and preserve adjacent definitions.
+BC	908.10	1877	hold	mixed or substantive annotation	whitespace	1	Flammable gas provision shares a label also cited for alarms.	Resolve alarm and gas references by subject and enactment before linking.
+BC	1001.4	2122	hold	mixed or substantive annotation	search has following section heading	1	Proposed Article 109 target is an interpretation.	Check egress maintenance provision and cross-code scope.
+BC	1010.1.5	2261	hold	mixed or substantive annotation	whitespace	1	Local and DOB chapter show 186.9 mm. 7.75 inches converts to 196.85 mm.	Preserve printed values. Check errata and any amendment before adding a conversion note.
+BC	1204.2	2979	hold	mixed or substantive annotation	whitespace	2	LL 23 §4 amends 1204.2 and adds 1204.2.1 with a 2030-06-01 filing condition.	Check application date and exceptions before selecting text.
+BC	1406.4.2	3166	hold	mixed or substantive annotation	whitespace	1	The note questions a Table 503 citation within an itemized list.	Verify table history and affected list item without substituting a table.
+BC	1705.4.3	3727	hold	mixed or substantive annotation	dash and spacing	2	Numbering note cites LL 126 and LL 77.	Compare provision and adjacent table numbers in both laws.
+BC	1812.2.5	4151	hold	mixed or substantive annotation	whitespace	1	A concrete cover cross-reference targets Table 1803.13.	Confirm whether that table exists in the applicable edition. Do not guess a target.
+BC	2308.6.5.1	5044	hold	mixed or substantive annotation	whitespace	1	The body pairs 3/8 inch with 3.2 mm. Arithmetic gives 9.525 mm for 3/8 and 3.175 mm for 1/8.	Verify both material dimensions against enactment and Figure 2308.6.5.1.
+BC	2603.12.2	5280	hold	mixed or substantive annotation	search has following section heading	1	The proposed footnote d is tentative.	Check the table legend and each marked cell in the enacted edition.
+BC	3301.13.17	5907	hold	mixed or substantive annotation	whitespace	1	The suggested Article 428 citation adds a chapter qualifier.	Confirm chapter hierarchy and existing link before labeling.
+BC	3306.5.1	6231	hold	mixed or substantive annotation	entities or typography	2	A suggested 28-101.4.5 reference precedes another demolition item.	Check item boundaries and applicability. Preserve the following item.
+BC	3306.5.5	6243	hold	mixed or substantive annotation	whitespace	1	Proposed 28-101.4.5 target recurs in the same series.	Verify this subsection independently against Chapter 33.
+BC	3306.5.6	6244	hold	mixed or substantive annotation	whitespace	1	Proposed 28-101.4.5 target recurs in the same series.	Check this paragraph and its exceptions independently.
+BC	3306.12	6287	hold	mixed or substantive annotation	whitespace	1	Proposed 28-101.4.5 target also appears in adjacent provisions.	Check this provision independently before linking.
+BC	3308.6.2.5	6422	hold	mixed or substantive annotation	whitespace	1	Debris netting text combines area and linear dimensions. The note questions a squared unit.	Verify enacted amendment and unit superscripts separately from the area limit.
+BC	3314.20	6719	hold	mixed or substantive annotation	search has following section heading	1	The publisher combined state and city captions.	Compare 2016 state chapter 18 with LL 126 of 2021. Preserve both pending review.
+BC	3316.7.1	6741	hold	mixed or substantive annotation	whitespace	1	The proposed target is Article 405 of Chapter 4.	Trace the exact amended provision and article scope.
+BC	G104.6	7014	hold	mixed or substantive annotation	whitespace	1	Article 112 clarification precedes G105.	Check chapter qualifier and preserve the next section heading.
+BC	G307.2	7122	hold	mixed or substantive annotation	whitespace	2	LL 12 §3 adds G307.2.1. Section 7 sets 2028-01-01 for this change.	Check above-ground tank provision and new flood area subsection together.
+BC	G307.3	7123	hold	mixed or substantive annotation	whitespace	2	LL 12 §4 adds G307.3.1 effective 2028-01-01 under §7.	Verify inlet and vent requirements and linked maps.
+BC	G501.1	7164	hold	mixed or substantive annotation	exact	2	Article 324 clarification precedes additional technical material.	Check cross-reference and retain subsequent section and table content.
+BC	K101.1	7287	hold	mixed or substantive annotation	exact	9	Five substantive notes and four routine notes occur together.	Review four Article 304 references and one 28-304.6 reference separately from inspection text and tables.
+BC	R103.3	7843	hold	mixed or substantive annotation	exact	1	A tentative group designation appears between hanger detail figures.	Compare the enacted figure captions and group labels without changing artwork.
+MC	107.5	10248	hold	mixed or substantive annotation	whitespace	2	LL 12 §5 revises plan requirements effective 2028-01-01 under §7.	Compare plan items with both Appendix G changes.
+PC	403.2.1	11914	hold	mixed or substantive annotation	whitespace	2	The annotation proposes a different reading of two-family in the toilet facility exception.	Check LL 77 and subsequent corrections before interpreting the exception.
+AC	28-103.39	8900	hold	nonstandard note or link	exact	1	Hidden span inside label	Check hidden markup and rendering
+AC	28-104.7.6	8938	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-105.8.1	9011	hold	nonstandard note or link	exact	1	Hidden span inside label	Check hidden markup and rendering
+AC	28-112.2	9083	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-112.7.1	9102	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-112.7.2	9103	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-112.7.3	9104	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-112.7.4	9105	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-112.8	9106	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-204.6.11	9318	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-205.1.5	9331	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-209.2	9360	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-210.4.2	9372	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-211.3.1	9380	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-214.3.2	9421	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-215.8	9432	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-216.11	9461	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-217.1.7	9469	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-218.8	9478	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-305.5	9569	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-306.2	9571	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-307.3	9575	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+AC	28-308.4.1	9616	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-308.7	9620	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+AC	28-310.3	9646	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+AC	28-311.5	9651	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+AC	28-312.7	9658	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-313.3.3	9664	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+AC	28-315.12.3	9697	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-316.1	9698	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-317.7	9706	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-319.2	9721	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-320.11	9764	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-323.9.2	9790	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-324.3.5	9802	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-325.2.2	9807	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-401.15	9825	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+AC	28-402.3	9858	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-403.3	9862	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-404.4.3.	9878	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-405.6	9892	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-408.7	9925	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-410.8	9955	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-411.4	9959	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-412.6.1	9966	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-413.3	9969	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-415.6	9979	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-418.5.3	10003	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-419.7.6	10025	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-420.7	10033	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+AC	28-421.4	10038	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+AC	28-422.3	10041	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-423.4	10047	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-424.3	10050	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-425.5	10055	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-428.4	10067	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-429.1	10068	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.2	10069	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.3	10070	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.3.1	10071	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.4	10072	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.5	10073	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.5.1	10074	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.6	10075	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.7	10076	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.7.1	10077	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.7.2	10078	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.7.3	10079	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.7.4	10080	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.8	10081	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.9	10082	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-429.10	10083	hold	nonterminal or unexpected text	exact	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-430.1	10084	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.2	10085	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.3	10086	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.3.1	10087	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.4	10088	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.5	10089	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.5.1	10090	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.6	10091	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.7	10092	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.7.1	10093	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.8	10094	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.9	10095	candidate	nonstandard note or link	exact	1	Label space inside span	Verify legislation before publication
+AC	28-430.10	10096	hold	nonstandard note or link	exact	1	Document closing tags after note	Check full chapter boundary
+AC	28-504.1.2.2	10143	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-504.1.4	10151	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-504.1.5	10155	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-504.6	10160	hold	nonterminal or unexpected text	whitespace	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-505.3	10163	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-505.4	10164	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-505.5	10168	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-505.6	10169	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-505.7	10170	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+AC	28-505.8	10171	hold	nonterminal or unexpected text	whitespace	1	Heading after reference	Identify next heading and preserve it in full
+AC	28-506.1	10172	hold	nonterminal or unexpected text	whitespace	1	Heading after reference	Identify next heading and preserve it in full
+BC	101.4.6	10	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	106.8.2	37	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	106.8.3	38	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	107.2.1	43	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	107.6	48	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	107.7.1	50	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	107.9.2	59	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	107.11.3	73	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	107.13	75	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	110.3.7	96	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	310.3	178	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	310.4	179	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	402.3	194	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	406.2	340	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	406.4.10	358	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	406.9.8	413	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	407.4.4.3	436	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	408.3.8	464	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	410.3.5	505	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	414.2.5.1	601	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	427.7.3	802	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	427.7.6	805	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	504.3	846	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	505.2.3	852	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	507.4	881	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	509.1	928	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	510.1	935	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	510.2	936	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	510.3	937	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	510.4	938	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	510.6	940	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	510.7	941	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	510.7.1	942	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	602.4	951	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	705.12.3.1	1035	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	708.3	1086	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	712.1.9	1150	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	716.5.9	1258	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	718.2.6	1333	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	720.2	1356	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	721.1	1364	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	722.5.1	1441	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	902.1	1564	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.1.1	1566	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.2.7.2	1596	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.2.11.9	1621	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.2.11.10	1622	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.3.1.1	1630	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.3.1.1.1	1631	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.3.2	1636	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	903.3.3	1637	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	904.2	1668	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	904.2.1	1669	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	907.1	1745	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	907.1.1	1746	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	907.1.1.1	1747	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	907.2.2	1753	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	907.2.13.3	1801	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	907.3.5	1821	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	908.10.1	1878	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	908.10.2	1879	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	908.11	1880	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	908.12	1881	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	909.5	1896	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	909.10.6	1921	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	910.4	2008	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	911.1.6	2024	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	913.5	2058	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	915.1.1.1.2	2067	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1003.3.3	2131	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1008.2	2207	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1008.2.1	2208	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1008.2.3	2210	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1010.1.4.1	2255	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1010.3	2287	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1011.12.1	2331	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1016.3.2	2399	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1023.6	2438	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1027.7.3	2509	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1028.1.1	2513	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1029.1.1.1	2522	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1029.1.4	2526	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1029.13.2.2.1	2576	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1106.7.3	2685	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1107.2.2	2702	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1107.2.6	2735	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1109.7.2.2.1.1	2839	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1109.11.2.1	2875	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1111.1	2921	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1111.3	2923	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1203.3	2932	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1204.2.1	2980	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1213.1	3045	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1213.1.1	3046	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1213.1.2	3047	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1213.3	3049	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1301.1.1	3055	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1401.2	3057	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1402.1	3058	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1403.8	3071	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1403.8.1	3072	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1403.8.2	3073	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1403.8.3	3074	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1403.8.4	3075	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1409.16	3215	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1502.1	3218	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1503.4.3	3226	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1504.9	3243	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1507.3.9	3283	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1507.5.7	3296	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1507.8.8	3320	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1507.9.9	3331	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1510.2	3379	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1511.1	3403	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1512.2	3415	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1604.3	3438	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1605.2.1	3462	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1605.3.1.2	3466	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1607.1	3472	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1607.7	3483	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1607.11.1.4	3509	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1607.13.4	3520	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1618.4	3635	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1619.5	3667	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.2	3697	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.2.4	3711	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.2.6	3717	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.3	3719	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.5	3728	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.5.2.1	3731	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.5.3	3733	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.5.3.1	3734	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.6	3738	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.21.3	3801	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.25.3	3820	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.25.9	3837	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.29	3853	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.29.1	3854	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.30	3855	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.30.1	3856	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.30.1.1	3857	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.30.1.2	3858	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.30.1.3	3859	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.30.1.4	3860	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.30.1.5	3861	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1705.38.1.1	3874	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1802.3	3930	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1803.7	3945	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1811.7.3	4126	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1812.7.3.1.1	4183	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1817.3.1	4259	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1817.4	4265	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1817.6	4280	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1817.7	4286	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1817.7.1.1	4288	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1817.7.1.3	4290	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1817.10	4303	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1818.3	4306	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1818.4	4308	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1818.4.1	4309	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1905.3.1	4359	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1905.6.3.1	4384	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	1913.2	4557	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2110.1.1	4640	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2112.5	4675	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2204.2	4758	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2207.5	4801	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2303.4.1.1	4870	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2303.4.7	4886	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2304.10.1	4928	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2306.1	4981	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2306.2	4986	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.2	4993	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.5.4	5027	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.5.5.1	5029	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.7.2	5074	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.7.10	5084	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.7.11	5085	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.7.12	5086	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.7.13	5087	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2308.7.14	5088	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2406.2	5127	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2407.1.1	5140	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2409.4	5154	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2409.4.1	5155	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2501.1	5162	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2501.2	5163	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2501.3	5164	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2502.1	5165	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2506.3	5174	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	2603.4.1.1	5242	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3001.3	5411	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3002.4.1	5431	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3007.6	5499	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3101.1	5553	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3105	5606	hold	nonterminal or unexpected text	exact	1	Annotation only	Check parent and child provisions before any omission
+BC	3105.1	5607	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3105.3	5609	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3109.5	5645	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3110.2	5674	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3111.1	5678	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3111.3	5680	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3114.7	5697	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3114.8	5698	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3114.9	5699	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3114.10	5700	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3114.11	5701	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.1.6	5734	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.2.1	5736	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.2.1.2	5738	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.2.1.3	5741	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.2.1.4.7	5786	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.2.1.9	5812	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.2.3.1	5820	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.2.5	5823	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3202.3	5824	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.4.1	5838	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.5	5839	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.7.1	5847	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.9.1.4	5857	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.1	5885	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.2	5886	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.3	5887	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.6	5896	hold	nonterminal or unexpected text	whitespace	1	Missing terminal punctuation	Verify source and end of annotation
+BC	3301.13.7	5897	hold	nonterminal or unexpected text	whitespace	1	Missing terminal punctuation	Verify source and end of annotation
+BC	3301.13.8	5898	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.9	5899	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.10	5900	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.11	5901	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.12	5902	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3301.13.13	5903	hold	nonterminal or unexpected text	whitespace	1	Missing terminal punctuation	Verify source and end of annotation
+BC	3301.13.19	5909	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3302.1	5911	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3303.7.7	5978	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3303.7.7.12	5990	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3303.8	5991	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3303.10.2	6013	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3303.10.3	6014	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3303.16.1	6052	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3304.3.2	6060	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3304.4.1	6067	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3304.4.4	6080	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3305.2.4.3	6104	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3305.3.1.2.1	6119	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3305.8.4.2	6196	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3305.8.6.8	6206	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3305.8.7.5	6213	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3305.8.8	6218	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3306.3.2	6228	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3306.5	6230	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.2.6	6296	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.4.7	6305	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.6.2.1	6324	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.6.3	6325	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.6.4	6326	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.6.4.7	6336	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.6.4.8	6337	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.6.4.11	6341	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.7	6358	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3307.7.9	6369	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3308.5	6396	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3308.7.3	6435	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3309.10	6470	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.5	6484	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.8	6495	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.8.1	6496	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.8.2	6497	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.8.2.1.2	6500	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.8.3.1	6502	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.8.4.3	6509	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.9	6512	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3310.9.1	6513	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3314.4.4.1	6591	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3314.10.12	6660	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.2	6792	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.2.1	6793	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.2.2	6794	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.2.3	6795	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.4	6797	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.5	6798	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.8.1	6802	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.8.2	6803	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.8.3	6804	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.8.8	6809	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3319.10.1	6814	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	3502	6863	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+BC	G106.4	7025	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	G307.4.1.1	7126	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+BC	K201.1	7663	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+BC	K301.1	7690	hold	multiple or missing annotations	exact	2	Repeated annotations	Map each citation to its provision independently
+BC	M103.1	7810	hold	protected markup	exact	1	Protected img	Compare entire block and preserve all technical markup
+BC	Q102.1	7823	hold	nonterminal or unexpected text	dash and spacing	1	Heading after reference	Identify next heading and preserve it in full
+BC	Q104.1	7825	hold	nonterminal or unexpected text	dash and spacing	1	Heading after reference	Identify next heading and preserve it in full
+BC	Q105.1	7826	hold	nonterminal or unexpected text	whitespace	1	Heading after reference	Identify next heading and preserve it in full
+BC	Q107.1	7828	hold	nonterminal or unexpected text	entities or typography	1	Heading after reference	Identify next heading and preserve it in full
+FGC	101.4	7951	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	107.8	7992	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	201.3.1	8020	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	301.2	8024	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	302.3.3	8049	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	304.4.1	8085	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	304.4.2	8086	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	404.15	8255	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	406.4.5	8291	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	406.4.6	8292	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	501.12	8425	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	503.5.4	8473	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+FGC	503.5.6.4	8479	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	503.5.6.5	8480	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	503.8	8524	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	503.10.2.3.1	8541	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	503.10.2.3.2	8542	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	503.10.2.3.3	8543	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+FGC	504.3.20	8618	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+FGC	605.3	8647	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	107.8	10251	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	107.10	10253	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	201.3.1	10279	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	301.2	10282	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	302.3.2	10305	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	302.3.5	10308	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	303.3	10320	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	312.1	10381	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	401.4	10406	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	401.5	10408	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	403.3.1.1	10421	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	504.10	10602	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	507.6	10690	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	514.1	10741	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	603.9	10795	hold	no standalone prepared section	dash and spacing	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	604.1	10809	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	801.1.1.6	10949	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	803.10.4	11017	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	803.10.4.1	11018	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	804.2	11023	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	810.1	11046	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	810.2	11047	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	903.6	11070	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	905.5	11076	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	906.1	11078	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	908.9	11097	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	924.1	11155	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1011.3	11216	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1103.1	11240	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1104.3.1	11250	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1105.6.3.1	11266	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1105.11	11281	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1106.4	11286	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1204.1	11395	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1204.2	11396	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1210.6.5	11442	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1302.9.1	11516	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1302.9.2	11517	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1305.9.13	11596	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1305.11.1.2	11601	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1305.12.2	11608	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1305.15.3	11646	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+MC	1502	25653	hold	protected markup	exact	1	Protected table	Compare entire block and preserve all technical markup
+PC	101.2	11730	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	101.3	11731	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	107.4	11767	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	107.5	11768	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	107.6.3	11782	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	107.9	11785	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	107.10	11786	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	107.11	11787	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	201.3.1	11810	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	301.3	11814	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	301.6	11817	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	313.1	11889	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	314.2.2	11894	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	314.2.3	11895	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	403.1	11909	hold	search and web differ	dash and spacing	1	Fixture table has different dash and spacing	Check table cells against official source
+PC	429.1	12059	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	502.1	12072	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	606.5.4.1	12190	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	606.8	12204	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	606.9.3	12208	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	607.2	12212	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	607.2.1	12213	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	607.2.2	12216	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	608.16.2	12263	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	614.1.3	12299	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	701.7	12313	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	703.7.1	12332	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	704.7	12340	hold	no standalone prepared section	search has following section heading	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	708.1.10.2	12412	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	803.3.3	12496	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	1106.1	12682	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	1114.2.1	12710	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	1114.3.1	12718	hold	no standalone prepared section	entities or typography	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	1301.9	12757	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	1302.7.2	12789	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	1302.8.3	12795	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries
+PC	1501.2	12889	hold	no standalone prepared section	whitespace	1	No isolated HTML block	Locate chapter source and verify section boundaries

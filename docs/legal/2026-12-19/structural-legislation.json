@@ -1,0 +1,459 @@
+{
+  "9575": {
+    "title": "§ 28-307.3 Retaliation.",
+    "section": "28-307.3",
+    "code": "AC",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "webSHA": "e2e80f37b851ef7062054798906b25545804ff262ecea35ad35844bbad4b8509",
+    "nativeSHA": "e2e80f37b851ef7062054798906b25545804ff262ecea35ad35844bbad4b8509",
+    "notes": [
+      {
+        "drawer": "0-0-0-158264",
+        "context": "§ 28-307.3 Retaliation.",
+        "sha": "85e795b854d8044c41c08b0bed409dae8a0a0eca81220fe5e7f0b0896e953d18",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=180"
+        }
+      },
+      {
+        "drawer": "0-0-0-158266",
+        "context": "Article 308: Energy Audits and Retro-Commissioning of Base Building Systems",
+        "sha": "cee581c4ecd047300fe2b14393b20e75aed88dd605d4883b503d4493c9d7e159",
+        "references": {
+          "2009/087": "https://www.nyc.gov/assets/buildings/local_laws/ll87of2009.pdf#page=1"
+        }
+      }
+    ]
+  },
+  "9620": {
+    "title": "§ 28-308.7 Rules.",
+    "section": "28-308.7",
+    "code": "AC",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "webSHA": "89d79d50ef4d38aeefb5bdfe21417ea24903461f04161b275193aa277d47118f",
+    "nativeSHA": "89d79d50ef4d38aeefb5bdfe21417ea24903461f04161b275193aa277d47118f",
+    "notes": [
+      {
+        "drawer": "0-0-0-158417",
+        "context": "§ 28-308.7 Rules.",
+        "sha": "4f229c95b421a1e748e669d9fc4c6460acedd2a3a1303f5575f054a839f92766",
+        "references": {
+          "2009/087": "https://www.nyc.gov/assets/buildings/local_laws/ll87of2009.pdf#page=21",
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=192"
+        }
+      },
+      {
+        "drawer": "0-0-0-158420",
+        "context": "Article 309: Benchmarking Energy and Water Use and Disclosure of Energy Efficiency Scores and Grades",
+        "sha": "2b8e7364df921d3275b457df135e07b1d6829a2f35feaa0f9cae6c67a295e9f3",
+        "references": {
+          "2018/033": "https://www.nyc.gov/assets/buildings/local_laws/ll33of2018.pdf#page=1"
+        }
+      }
+    ]
+  },
+  "9646": {
+    "title": "§ 28-310.3 Upgrade of lighting systems of covered buildings required.",
+    "section": "28-310.3",
+    "code": "AC",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "webSHA": "e1113d252dce4c52b332d0a01d86cf928fdeab6f31e3669376b2161e3aeaae8c",
+    "nativeSHA": "e1113d252dce4c52b332d0a01d86cf928fdeab6f31e3669376b2161e3aeaae8c",
+    "notes": [
+      {
+        "drawer": "0-0-0-158555",
+        "context": "§ 28-310.3 Upgrade of lighting systems of covered buildings required.",
+        "sha": "8bedc87465caaa06a36503963340cabbd76a5d8985b6dd3276dba8cbd259be72",
+        "references": {
+          "2009/088": "https://www.nyc.gov/assets/buildings/local_laws/ll88of2009.pdf#page=3",
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=198"
+        }
+      },
+      {
+        "drawer": "0-0-0-158557",
+        "context": "Article 311: Installation of Electrical Sub-Meters In Tenant Spaces",
+        "sha": "403453028461a4e5c331fc8e4f8ebfaaf2f2ecf31116ace9aef7ac5d765318f4",
+        "references": {
+          "2009/088": "https://www.nyc.gov/assets/buildings/local_laws/ll88of2009.pdf#page=4"
+        }
+      }
+    ]
+  },
+  "9651": {
+    "title": "§ 28-311.5 Reports.",
+    "section": "28-311.5",
+    "code": "AC",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "webSHA": "f47f3faf3143b7dcc655fe5b1aec84be1143bc15121171188bd419f76ee52a13",
+    "nativeSHA": "f47f3faf3143b7dcc655fe5b1aec84be1143bc15121171188bd419f76ee52a13",
+    "notes": [
+      {
+        "drawer": "0-0-0-158580",
+        "context": "§ 28-311.5 Reports.",
+        "sha": "185c3013eb703b501eb1128d31a176fe7c4302ec633c1c92338791926f699204",
+        "references": {
+          "2009/088": "https://www.nyc.gov/assets/buildings/local_laws/ll88of2009.pdf#page=6"
+        }
+      },
+      {
+        "drawer": "0-0-0-158582",
+        "context": "Article 312: Carbon Monoxide, Smoke and Natural Gas Alarms",
+        "sha": "201e056c58021cde04351ab0ebe15845af87f87d79e2cddd414b665294d07daa",
+        "references": {
+          "2011/075": "https://www.nyc.gov/assets/buildings/local_laws/ll75of2011.pdf#page=1",
+          "2013/112": "https://www.nyc.gov/assets/buildings/local_laws/ll112of2013.pdf#page=6",
+          "2016/157": "https://www.nyc.gov/assets/buildings/local_laws/ll157of2016.pdf#page=6"
+        }
+      }
+    ]
+  },
+  "9664": {
+    "title": "§ 28-313.3.3 Waiver recommendation.",
+    "section": "28-313.3.3",
+    "code": "AC",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "webSHA": "ee1d0b02d8c648e179b5d70d9be96318b1f5cbcf64ee79bfc34019b25d376a67",
+    "nativeSHA": "ee1d0b02d8c648e179b5d70d9be96318b1f5cbcf64ee79bfc34019b25d376a67",
+    "notes": [
+      {
+        "drawer": "0-0-0-158648",
+        "context": "§ 28-313.3.3 Waiver recommendation.",
+        "sha": "b35685daccbbfd3cae58a69347d3ec5bf3c7c588c312c6c48ba6629aad25d449",
+        "references": {
+          "2019/122": "https://www.nyc.gov/assets/buildings/local_laws/ll122of2019.pdf#page=2"
+        }
+      },
+      {
+        "drawer": "0-0-0-158651",
+        "context": "Article 314: Reserved",
+        "sha": "8eda86667a77113449f159e4095266a42931826231043ce8b1075d9d6f4a9960",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=203"
+        }
+      }
+    ]
+  },
+  "9969": {
+    "title": "§ 28-413.3 Fitness to perform work.",
+    "section": "28-413.3",
+    "code": "AC",
+    "chapter": 77,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 4.html",
+    "webSHA": "95774863396fd3d1f0c839369b8ab2c5a1d69bcbc8a6e33526bf78ab7ed2c50c",
+    "nativeSHA": "95774863396fd3d1f0c839369b8ab2c5a1d69bcbc8a6e33526bf78ab7ed2c50c",
+    "notes": [
+      {
+        "drawer": "0-0-0-160018",
+        "context": "§ 28-413.3 Fitness to perform work.",
+        "sha": "85e795b854d8044c41c08b0bed409dae8a0a0eca81220fe5e7f0b0896e953d18",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=278"
+        }
+      }
+    ]
+  },
+  "10033": {
+    "title": "§ 28-420.7 Unlawful use of safety registration number.",
+    "section": "28-420.7",
+    "code": "AC",
+    "chapter": 77,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 4.html",
+    "webSHA": "6a8aed3a773c5002d42ee543cf5606c096c3bb92848859f039f60406cbf5b466",
+    "nativeSHA": "6a8aed3a773c5002d42ee543cf5606c096c3bb92848859f039f60406cbf5b466",
+    "notes": [
+      {
+        "drawer": "0-0-0-160228",
+        "context": "§ 28-420.7 Unlawful use of safety registration number.",
+        "sha": "85e795b854d8044c41c08b0bed409dae8a0a0eca81220fe5e7f0b0896e953d18",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=289"
+        }
+      },
+      {
+        "drawer": "0-0-0-160231",
+        "context": "Article 421: Elevator Agency Director License",
+        "sha": "8eda86667a77113449f159e4095266a42931826231043ce8b1075d9d6f4a9960",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=290"
+        }
+      }
+    ]
+  },
+  "10038": {
+    "title": "§ 28-421.4 Place of business.",
+    "section": "28-421.4",
+    "code": "AC",
+    "chapter": 77,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 4.html",
+    "webSHA": "871910e04d6c06516ca4124196408d93a17918cc79737eb073992b3986c049fe",
+    "nativeSHA": "871910e04d6c06516ca4124196408d93a17918cc79737eb073992b3986c049fe",
+    "notes": [
+      {
+        "drawer": "0-0-0-160253",
+        "context": "§ 28-421.4 Place of business.",
+        "sha": "cb99e9f3003dd25ae5b24f9e3c78893f7856c928a307a654665e42adc0763740",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=290",
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=44"
+        }
+      },
+      {
+        "drawer": "0-0-0-160256",
+        "context": "Article 422: Elevator Agency Inspector License",
+        "sha": "8eda86667a77113449f159e4095266a42931826231043ce8b1075d9d6f4a9960",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=290"
+        }
+      }
+    ]
+  },
+  "10041": {
+    "title": "§ 28-422.3 Restriction.",
+    "section": "28-422.3",
+    "code": "AC",
+    "chapter": 77,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 4.html",
+    "webSHA": "742e1e5c1a9653a82edc8fe3f9330516f4d682f79f5a6f9cb511a769c770a560",
+    "nativeSHA": "742e1e5c1a9653a82edc8fe3f9330516f4d682f79f5a6f9cb511a769c770a560",
+    "notes": [
+      {
+        "drawer": "0-0-0-160269",
+        "context": "§ 28-422.3 Restriction.",
+        "sha": "85e795b854d8044c41c08b0bed409dae8a0a0eca81220fe5e7f0b0896e953d18",
+        "references": {
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=291"
+        }
+      }
+    ]
+  },
+  "2208": {
+    "title": "1008.2.1 Illumination level under normal power.",
+    "section": "1008.2.1",
+    "code": "BC",
+    "chapter": 10,
+    "path": "code-sections/building-code/chapters/10.html",
+    "webSHA": "2f1677fefccf9e9ef742607fd5b485a875fabbe3cc2ff5e01855ae8a1ff2cab1",
+    "nativeSHA": "bc7a9ae0e39ad2dd4a396a9dce26896afd5bdd0d24713a3a4312fdf639346968",
+    "notes": [
+      {
+        "drawer": "0-0-0-173165",
+        "context": "1008.2.1 Illumination level under normal power.",
+        "sha": "26cf5297a773a8da25d8c2ae148023e0b3a2d9671616b65e492f139f88db71e5",
+        "references": {
+          "2010/047": "https://www.nyc.gov/assets/buildings/local_laws/ll47of2010.pdf#page=2"
+        }
+      }
+    ]
+  },
+  "3058": {
+    "title": "1402.1 Definitions.",
+    "section": "1402.1",
+    "code": "BC",
+    "chapter": 14,
+    "path": "code-sections/building-code/chapters/14.html",
+    "webSHA": "58bdc5d9028561da56043d51a687c23a7bd38b4f01c53639331218ef39686a4b",
+    "nativeSHA": "27619745eac153f0f82bf815d3092ece6c036b9f611292f3563042f64033754e",
+    "notes": [
+      {
+        "drawer": "0-0-0-176080",
+        "context": "1402.1 Definitions.",
+        "sha": "10ad259a0bd87c12ad27adcdd8a357850c3527f387c6c22c6df213860bd10e2d",
+        "references": {
+          "2020/015": "https://www.nyc.gov/assets/buildings/local_laws/ll15of2020.pdf#page=1"
+        }
+      }
+    ]
+  },
+  "3218": {
+    "title": "1502.1 Definitions.",
+    "section": "1502.1",
+    "code": "BC",
+    "chapter": 15,
+    "path": "code-sections/building-code/chapters/15.html",
+    "webSHA": "952f7ac7c99436ba6ea26063a312ce16ed5028920fc9e21745911d566a3b17d3",
+    "nativeSHA": "8d9ec81afdd50037ef0474b50ed0edda345cd1afd98fce7e50002f5402ef286f",
+    "notes": [
+      {
+        "drawer": "0-0-0-224324",
+        "context": "1502.1 Definitions.",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=95"
+        }
+      }
+    ]
+  },
+  "3509": {
+    "title": "1607.11.1.4 Flat slab and flat plate construction.",
+    "section": "1607.11.1.4",
+    "code": "BC",
+    "chapter": 16,
+    "path": "code-sections/building-code/chapters/16.html",
+    "webSHA": "1255e84156b39b1d720ca1357dda0aff3c980d9e309dc0308f60df33ec00d28f",
+    "nativeSHA": "723ea05610e9874ff9a325638952275158099f6b637773bad391bd7bf3e6f83a",
+    "notes": [
+      {
+        "drawer": "0-0-0-224340",
+        "context": "1607.11.1.4 Flat slab and flat plate construction.",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=99"
+        }
+      }
+    ]
+  },
+  "5165": {
+    "title": "2502.1 Definitions.",
+    "section": "2502.1",
+    "code": "BC",
+    "chapter": 25,
+    "path": "code-sections/building-code/chapters/25.html",
+    "webSHA": "d6513bef6119a2978aba3fa6f3b3624d76d343edf1c931cef76f7ed798ab822d",
+    "nativeSHA": "7bce22c2b9d82e79910ad17fc1f6c4ab791d8bf02f2a990f199b987ebaf30040",
+    "notes": [
+      {
+        "drawer": "0-0-0-182898",
+        "context": "2502.1 Definitions.",
+        "sha": "6c5a3d8656475cc1148f52ccbf9fc94051c184039cdd30bd1a3ef5a965154fec",
+        "references": {
+          "2014/013": "https://www.nyc.gov/assets/buildings/local_laws/ll13of2014.pdf#page=1"
+        }
+      }
+    ]
+  },
+  "6792": {
+    "title": "3319.2 Personnel.",
+    "section": "3319.2",
+    "code": "BC",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "webSHA": "531f3c3d7bb0ca5d735fcaa3cfbccf51e16e1ddb734564dae419719b56983fc9",
+    "nativeSHA": "030e4ccda02a75752b67117d59589b33c028e8387f3c360d4dafb3a29ed2bbe6",
+    "notes": [
+      {
+        "drawer": "0-0-0-187695",
+        "context": "3319.2 Personnel.",
+        "sha": "4d0347b92de1889457806e3c61ae0e44f67038b9cab0beaef7f9e6968341d142",
+        "references": {
+          "2018/014": "https://www.nyc.gov/assets/buildings/local_laws/ll14of2018.pdf#page=3"
+        }
+      }
+    ]
+  },
+  "7663": {
+    "title": "K201.1 General.",
+    "section": "K201.1",
+    "code": "BC",
+    "chapter": 48,
+    "path": "code-sections/building-code/chapters/K.html",
+    "webSHA": "7741a28e0d210e10a86cb0bd1d41f82b03aceb2913db87b11868b909e7d19666",
+    "nativeSHA": "7741a28e0d210e10a86cb0bd1d41f82b03aceb2913db87b11868b909e7d19666",
+    "notes": [
+      {
+        "drawer": "0-0-0-224598",
+        "context": "Section 6.11",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=150"
+        }
+      },
+      {
+        "drawer": "0-0-0-224600",
+        "context": "Section 6.12",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=150"
+        }
+      }
+    ]
+  },
+  "7690": {
+    "title": "K301.1 Retroactive requirements for existing elevators and escalators.",
+    "section": "K301.1",
+    "code": "BC",
+    "chapter": 49,
+    "path": "code-sections/building-code/chapters/K.html",
+    "webSHA": "a267a0761f88689316351739945e707db76e8804a9f75368185f004b0bb7c9ff",
+    "nativeSHA": "a267a0761f88689316351739945e707db76e8804a9f75368185f004b0bb7c9ff",
+    "notes": [
+      {
+        "drawer": "0-0-0-224594",
+        "context": "5.1.4 Antislide device",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=150"
+        }
+      },
+      {
+        "drawer": "0-0-0-224609",
+        "context": "Part X Scope",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=156"
+        }
+      }
+    ]
+  },
+  "8647": {
+    "title": "605.3 Combustion Air Supply.",
+    "section": "605.3",
+    "code": "FGC",
+    "chapter": 71,
+    "path": "code-sections/fuel-gas-code/chapters/Chapter 6.html",
+    "webSHA": "25e33d8878471eb06f06ec5c697b837ab774755d31b8aae91e5e586267ea0ab7",
+    "nativeSHA": "990856a718ac8226b3bd36a4081e5c62c5410b873f3980e8fc8817423c230986",
+    "notes": [
+      {
+        "drawer": "0-0-0-199150",
+        "context": "605.3 Combustion Air Supply.",
+        "sha": "2aa5c8f94e61ba1ceb0719baacb7e3c2860eb2d33d69e54e855cb1358ea6b2fa",
+        "references": {
+          "2009/085": "https://www.nyc.gov/assets/buildings/local_laws/ll85of2009.pdf#page=16"
+        }
+      }
+    ]
+  },
+  "10406": {
+    "title": "401.4 Intake opening location.",
+    "section": "401.4",
+    "code": "MC",
+    "chapter": 85,
+    "path": "code-sections/mechanical-code/chapters/Chapter 4.html",
+    "webSHA": "a4b230aaaadbd5c7d80c1163504dd7291a1ab42a179262ff9463392c5bc40044",
+    "nativeSHA": "27ab5a2869c187ff794b6113614b486db48ed7f6d042ca4b33651b5aea2f103c",
+    "notes": [
+      {
+        "drawer": "0-0-0-224639",
+        "context": "401.4 Intake opening location.",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=162"
+        }
+      }
+    ]
+  },
+  "10602": {
+    "title": "504.10 Common multistory exhaust systems for clothes dryers.",
+    "section": "504.10",
+    "code": "MC",
+    "chapter": 86,
+    "path": "code-sections/mechanical-code/chapters/Chapter 5.html",
+    "webSHA": "f5bd767e2828ef65173e16d302d097dbb9ba51623bb440092d264cce31622d13",
+    "nativeSHA": "e7d67b3219da5871c630afbcbd15e6916b483dabee627ee0c812855fe501e835",
+    "notes": [
+      {
+        "drawer": "0-0-0-224641",
+        "context": "504.10 Common multistory exhaust systems for clothes dryers.",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=163"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,388 @@
+Code	Section	Record	Disposition	Search vs web	Chapter	Mirror	Body start
+AC	28-504.1.2.2	10143	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		77505
+AC	28-504.1.4	10151	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		89209
+AC	28-504.1.5	10155	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		95260
+AC	28-505.3	10163	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		110843
+AC	28-505.4	10164	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		117580
+AC	28-505.5	10168	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		122066
+AC	28-505.6	10169	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		123994
+AC	28-505.7	10170	candidate	whitespace	code-sections/general-administrative-provisions/chapters/Chapter 5.html		126212
+BC	101.4.6	10	search and web differ	search has following section heading	code-sections/building-code/chapters/1.html	chapters/1.html	11493
+BC	106.8.2	37	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	42964
+BC	106.8.3	38	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	45493
+BC	107.2.1	43	candidate	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	56705
+BC	107.6	48	candidate	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	64969
+BC	107.7.1	50	candidate	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	70956
+BC	107.9.2	59	candidate	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	80849
+BC	107.11.3	73	candidate	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	106086
+BC	107.13	75	candidate	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	110421
+BC	110.3.7	96	candidate	whitespace	code-sections/building-code/chapters/1.html	chapters/1.html	133751
+BC	310.3	178	search and web differ	dash and spacing	code-sections/building-code/chapters/3.html	chapters/3.html	340068
+BC	310.4	179	candidate	whitespace	code-sections/building-code/chapters/3.html	chapters/3.html	345306
+BC	402.3	194	candidate	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	13478
+BC	406.2	340	candidate	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	170616
+BC	406.4.10	358	chapter body differs	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	192254
+BC	406.9.8	413	chapter body differs	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	272115
+BC	407.4.4.3	436	candidate	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	314580
+BC	408.3.8	464	candidate	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	349968
+BC	410.3.5	505	candidate	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	403408
+BC	414.2.5.1	601	protected technical markup	dash and spacing	code-sections/building-code/chapters/4.html	chapters/4.html	589237
+BC	427.7.3	802	candidate	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	1008441
+BC	427.7.6	805	candidate	whitespace	code-sections/building-code/chapters/4.html	chapters/4.html	1013638
+BC	504.3	846	protected technical markup	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	22420
+BC	505.2.3	852	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	459917
+BC	507.4	881	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	892970
+BC	509.1	928	protected technical markup	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1080253
+BC	510.1	935	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1110065
+BC	510.2	936	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1111984
+BC	510.3	937	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1117531
+BC	510.4	938	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1121638
+BC	510.6	940	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1124092
+BC	510.7	941	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1125900
+BC	510.7.1	942	candidate	whitespace	code-sections/building-code/chapters/5.html	chapters/5.html	1127891
+BC	602.4	951	candidate	whitespace	code-sections/building-code/chapters/6.html	chapters/6.html	69772
+BC	705.12.3.1	1035	candidate	whitespace	code-sections/building-code/chapters/7.html	chapters/7.html	154053
+BC	708.3	1086	candidate	whitespace	code-sections/building-code/chapters/7.html	chapters/7.html	227854
+BC	712.1.9	1150	candidate	whitespace	code-sections/building-code/chapters/7.html	chapters/7.html	290005
+BC	716.5.9	1258	candidate	whitespace	code-sections/building-code/chapters/7.html	chapters/7.html	488686
+BC	718.2.6	1333	candidate	whitespace	code-sections/building-code/chapters/7.html	chapters/7.html	614840
+BC	720.2	1356	candidate	whitespace	code-sections/building-code/chapters/7.html	chapters/7.html	658411
+BC	721.1	1364	protected technical markup	entities or typography	code-sections/building-code/chapters/7.html	chapters/7.html	669170
+BC	722.5.1	1441	protected technical markup	entities or typography	code-sections/building-code/chapters/7.html	chapters/7.html	1630006
+BC	902.1	1564	search and web differ	search has following section heading	code-sections/building-code/chapters/9.html	chapters/9.html	35324
+BC	903.1.1	1566	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	63947
+BC	903.2.7.2	1596	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	115473
+BC	903.2.11.9	1621	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	149348
+BC	903.2.11.10	1622	protected technical markup	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	151057
+BC	903.3.1.1	1630	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	211852
+BC	903.3.1.1.1	1631	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	213524
+BC	903.3.2	1636	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	220226
+BC	903.3.3	1637	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	222938
+BC	904.2	1668	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	260846
+BC	904.2.1	1669	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	262638
+BC	907.1	1745	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	354886
+BC	907.1.1	1746	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	356758
+BC	907.1.1.1	1747	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	361791
+BC	907.2.2	1753	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	372901
+BC	907.2.13.3	1801	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	443790
+BC	907.3.5	1821	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	471695
+BC	908.10.1	1878	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	549459
+BC	908.10.2	1879	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	550608
+BC	908.11	1880	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	551730
+BC	908.12	1881	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	553133
+BC	909.5	1896	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	573523
+BC	909.10.6	1921	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	608637
+BC	910.4	2008	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	713869
+BC	911.1.6	2024	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	727286
+BC	913.5	2058	search and web differ	search has following section heading	code-sections/building-code/chapters/9.html	chapters/9.html	760216
+BC	915.1.1.1.2	2067	candidate	whitespace	code-sections/building-code/chapters/9.html	chapters/9.html	772852
+BC	1003.3.3	2131	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	38851
+BC	1008.2	2207	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	207635
+BC	1008.2.1	2208	heading not unique or different	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	
+BC	1008.2.3	2210	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	214860
+BC	1010.1.4.1	2255	protected technical markup	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	289736
+BC	1010.3	2287	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	384484
+BC	1011.12.1	2331	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	446228
+BC	1016.3.2	2399	search and web differ	search has following section heading	code-sections/building-code/chapters/10.html	chapters/10.html	552605
+BC	1023.6	2438	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	666104
+BC	1027.7.3	2509	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	770962
+BC	1028.1.1	2513	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	784223
+BC	1029.1.1.1	2522	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	798838
+BC	1029.1.4	2526	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	806655
+BC	1029.13.2.2.1	2576	candidate	whitespace	code-sections/building-code/chapters/10.html	chapters/10.html	903540
+BC	1106.7.3	2685	protected technical markup	whitespace	code-sections/building-code/chapters/11.html	chapters/11.html	89302
+BC	1107.2.2	2702	candidate	whitespace	code-sections/building-code/chapters/11.html	chapters/11.html	119209
+BC	1107.2.6	2735	candidate	whitespace	code-sections/building-code/chapters/11.html	chapters/11.html	162747
+BC	1109.7.2.2.1.1	2839	heading not unique or different	whitespace	code-sections/building-code/chapters/11.html	chapters/11.html	
+BC	1109.11.2.1	2875	candidate	whitespace	code-sections/building-code/chapters/11.html	chapters/11.html	358873
+BC	1111.1	2921	protected technical markup	whitespace	code-sections/building-code/chapters/11.html	chapters/11.html	421346
+BC	1111.3	2923	candidate	whitespace	code-sections/building-code/chapters/11.html	chapters/11.html	432654
+BC	1203.3	2932	protected technical markup	whitespace	code-sections/building-code/chapters/12.html	chapters/12.html	8814
+BC	1204.2.1	2980	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/12.html	chapters/12.html	92163
+BC	1213.1	3045	candidate	whitespace	code-sections/building-code/chapters/12.html	chapters/12.html	195167
+BC	1213.1.1	3046	candidate	whitespace	code-sections/building-code/chapters/12.html	chapters/12.html	199492
+BC	1213.1.2	3047	candidate	whitespace	code-sections/building-code/chapters/12.html	chapters/12.html	200891
+BC	1213.3	3049	candidate	whitespace	code-sections/building-code/chapters/12.html	chapters/12.html	203784
+BC	1301.1.1	3055	chapter or structural boundary	whitespace	code-sections/building-code/chapters/13.html	chapters/13.html	2018
+BC	1401.2	3057	search and web differ	search has following section heading	code-sections/building-code/chapters/14.html	chapters/14.html	2054
+BC	1402.1	3058	heading not unique or different	search has following section heading	code-sections/building-code/chapters/14.html	chapters/14.html	
+BC	1403.8	3071	candidate	whitespace	code-sections/building-code/chapters/14.html	chapters/14.html	29091
+BC	1403.8.1	3072	candidate	whitespace	code-sections/building-code/chapters/14.html	chapters/14.html	30420
+BC	1403.8.2	3073	candidate	whitespace	code-sections/building-code/chapters/14.html	chapters/14.html	33621
+BC	1403.8.3	3074	candidate	whitespace	code-sections/building-code/chapters/14.html	chapters/14.html	34981
+BC	1403.8.4	3075	candidate	whitespace	code-sections/building-code/chapters/14.html	chapters/14.html	36351
+BC	1409.16	3215	search and web differ	search has following section heading	code-sections/building-code/chapters/14.html	chapters/14.html	238458
+BC	1502.1	3218	heading not unique or different	search has following section heading	code-sections/building-code/chapters/15.html	chapters/15.html	
+BC	1503.4.3	3226	candidate	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	21092
+BC	1504.9	3243	search and web differ	search has following section heading	code-sections/building-code/chapters/15.html	chapters/15.html	48344
+BC	1507.3.9	3283	candidate	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	159279
+BC	1507.5.7	3296	candidate	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	191284
+BC	1507.8.8	3320	candidate	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	247192
+BC	1507.9.9	3331	candidate	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	280928
+BC	1510.2	3379	candidate	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	349517
+BC	1511.1	3403	candidate	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	377307
+BC	1512.2	3415	chapter or structural boundary	whitespace	code-sections/building-code/chapters/15.html	chapters/15.html	392253
+BC	1604.3	3438	protected technical markup	dash and spacing	code-sections/building-code/chapters/16.html	chapters/16.html	53325
+BC	1605.2.1	3462	protected technical markup	whitespace	code-sections/building-code/chapters/16.html	chapters/16.html	143166
+BC	1605.3.1.2	3466	protected technical markup	whitespace	code-sections/building-code/chapters/16.html	chapters/16.html	168094
+BC	1607.1	3472	protected technical markup	dash and spacing	code-sections/building-code/chapters/16.html	chapters/16.html	191376
+BC	1607.7	3483	candidate	whitespace	code-sections/building-code/chapters/16.html	chapters/16.html	340704
+BC	1607.11.1.4	3509	heading not unique or different	whitespace	code-sections/building-code/chapters/16.html	chapters/16.html	
+BC	1607.13.4	3520	candidate	whitespace	code-sections/building-code/chapters/16.html	chapters/16.html	415255
+BC	1618.4	3635	candidate	whitespace	code-sections/building-code/chapters/16.html	chapters/16.html	989147
+BC	1619.5	3667	candidate	whitespace	code-sections/building-code/chapters/16.html	chapters/16.html	1035125
+BC	1705.2	3697	protected technical markup	entities or typography	code-sections/building-code/chapters/17.html	chapters/17.html	43051
+BC	1705.2.4	3711	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	102495
+BC	1705.2.6	3717	protected technical markup	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	110363
+BC	1705.3	3719	protected technical markup	dash and spacing	code-sections/building-code/chapters/17.html	chapters/17.html	164937
+BC	1705.5	3728	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	332954
+BC	1705.5.2.1	3731	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	336419
+BC	1705.5.3	3733	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	340964
+BC	1705.5.3.1	3734	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	342514
+BC	1705.6	3738	protected technical markup	dash and spacing	code-sections/building-code/chapters/17.html	chapters/17.html	370764
+BC	1705.21.3	3801	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	495983
+BC	1705.25.3	3820	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	517408
+BC	1705.25.9	3837	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	537139
+BC	1705.29	3853	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	556366
+BC	1705.29.1	3854	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	558828
+BC	1705.30	3855	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	561087
+BC	1705.30.1	3856	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	564036
+BC	1705.30.1.1	3857	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	566149
+BC	1705.30.1.2	3858	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	567702
+BC	1705.30.1.3	3859	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	569143
+BC	1705.30.1.4	3860	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	570336
+BC	1705.30.1.5	3861	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	571554
+BC	1705.38.1.1	3874	candidate	whitespace	code-sections/building-code/chapters/17.html	chapters/17.html	599594
+BC	1802.3	3930	protected technical markup	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	23718
+BC	1803.7	3945	search and web differ	search has following section heading	code-sections/building-code/chapters/18.html	chapters/18.html	68622
+BC	1811.7.3	4126	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	430781
+BC	1812.7.3.1.1	4183	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	496344
+BC	1817.3.1	4259	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	585812
+BC	1817.4	4265	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	601099
+BC	1817.6	4280	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	615742
+BC	1817.7	4286	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	623041
+BC	1817.7.1.1	4288	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	628209
+BC	1817.7.1.3	4290	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	630296
+BC	1817.10	4303	search and web differ	search has following section heading	code-sections/building-code/chapters/18.html	chapters/18.html	641294
+BC	1818.3	4306	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	645542
+BC	1818.4	4308	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	647950
+BC	1818.4.1	4309	candidate	whitespace	code-sections/building-code/chapters/18.html	chapters/18.html	649268
+BC	1905.3.1	4359	candidate	whitespace	code-sections/building-code/chapters/19.html	chapters/19.html	58893
+BC	1905.6.3.1	4384	candidate	whitespace	code-sections/building-code/chapters/19.html	chapters/19.html	96964
+BC	1913.2	4557	chapter or structural boundary	whitespace	code-sections/building-code/chapters/19.html	chapters/19.html	268085
+BC	2110.1.1	4640	search and web differ	search has following section heading	code-sections/building-code/chapters/21.html	chapters/21.html	112366
+BC	2112.5	4675	search and web differ	search has following section heading	code-sections/building-code/chapters/21.html	chapters/21.html	175595
+BC	2204.2	4758	candidate	whitespace	code-sections/building-code/chapters/22.html	chapters/22.html	9433
+BC	2207.5	4801	candidate	whitespace	code-sections/building-code/chapters/22.html	chapters/22.html	45446
+BC	2303.4.1.1	4870	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	62135
+BC	2303.4.7	4886	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	79962
+BC	2304.10.1	4928	protected technical markup	entities or typography	code-sections/building-code/chapters/23.html	chapters/23.html	282564
+BC	2306.1	4981	search and web differ	dash and spacing	code-sections/building-code/chapters/23.html	chapters/23.html	654035
+BC	2306.2	4986	heading not unique or different	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	
+BC	2308.2	4993	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	879590
+BC	2308.5.4	5027	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	1943379
+BC	2308.5.5.1	5029	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	1946175
+BC	2308.7.2	5074	protected technical markup	entities or typography	code-sections/building-code/chapters/23.html	chapters/23.html	2390802
+BC	2308.7.10	5084	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	4058625
+BC	2308.7.11	5085	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	4060556
+BC	2308.7.12	5086	protected technical markup	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	4061943
+BC	2308.7.13	5087	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	4134354
+BC	2308.7.14	5088	candidate	whitespace	code-sections/building-code/chapters/23.html	chapters/23.html	4135732
+BC	2406.2	5127	protected technical markup	whitespace	code-sections/building-code/chapters/24.html	chapters/24.html	86162
+BC	2407.1.1	5140	candidate	whitespace	code-sections/building-code/chapters/24.html	chapters/24.html	124064
+BC	2409.4	5154	candidate	whitespace	code-sections/building-code/chapters/24.html	chapters/24.html	139985
+BC	2409.4.1	5155	search and web differ	search has following section heading	code-sections/building-code/chapters/24.html	chapters/24.html	141531
+BC	2501.1	5162	candidate	whitespace	code-sections/building-code/chapters/25.html	chapters/25.html	1357
+BC	2501.2	5163	candidate	whitespace	code-sections/building-code/chapters/25.html	chapters/25.html	2669
+BC	2501.3	5164	search and web differ	search has following section heading	code-sections/building-code/chapters/25.html	chapters/25.html	4546
+BC	2502.1	5165	search and web differ	search has following section heading	code-sections/building-code/chapters/25.html	chapters/25.html	6448
+BC	2506.3	5174	search and web differ	search has following section heading	code-sections/building-code/chapters/25.html	chapters/25.html	30768
+BC	2603.4.1.1	5242	candidate	whitespace	code-sections/building-code/chapters/26.html	chapters/26.html	18274
+BC	3001.3	5411	candidate	whitespace	code-sections/building-code/chapters/30.html	chapters/30.html	4869
+BC	3002.4.1	5431	candidate	whitespace	code-sections/building-code/chapters/30.html	chapters/30.html	32501
+BC	3007.6	5499	candidate	whitespace	code-sections/building-code/chapters/30.html	chapters/30.html	102437
+BC	3101.1	5553	search and web differ	search has following section heading	code-sections/building-code/chapters/31.html	chapters/31.html	1331
+BC	3105.1	5607	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	66727
+BC	3105.3	5609	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	70163
+BC	3109.5	5645	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	109455
+BC	3110.2	5674	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	141024
+BC	3111.1	5678	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	145420
+BC	3111.3	5680	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	148511
+BC	3114.7	5697	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	168191
+BC	3114.8	5698	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	170145
+BC	3114.9	5699	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	171712
+BC	3114.10	5700	candidate	whitespace	code-sections/building-code/chapters/31.html	chapters/31.html	173159
+BC	3114.11	5701	search and web differ	search has following section heading	code-sections/building-code/chapters/31.html	chapters/31.html	174616
+BC	3202.1.6	5734	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	22282
+BC	3202.2.1	5736	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	26175
+BC	3202.2.1.2	5738	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	30884
+BC	3202.2.1.3	5741	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	35957
+BC	3202.2.1.4.7	5786	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	54587
+BC	3202.2.1.9	5812	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	69489
+BC	3202.2.3.1	5820	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	78967
+BC	3202.2.5	5823	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	82313
+BC	3202.3	5824	candidate	whitespace	code-sections/building-code/chapters/32.html	chapters/32.html	87453
+BC	3301.4.1	5838	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	8466
+BC	3301.5	5839	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	10320
+BC	3301.7.1	5847	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	18870
+BC	3301.9.1.4	5857	protected technical markup	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	33877
+BC	3301.13.1	5885	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	72672
+BC	3301.13.2	5886	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	75408
+BC	3301.13.3	5887	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	78656
+BC	3301.13.8	5898	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	97105
+BC	3301.13.9	5899	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	100211
+BC	3301.13.10	5900	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	102598
+BC	3301.13.11	5901	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	105020
+BC	3301.13.12	5902	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	107313
+BC	3301.13.19	5909	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	120921
+BC	3302.1	5911	search and web differ	search has following section heading	code-sections/building-code/chapters/33.html	chapters/33.html	125326
+BC	3303.7.7	5978	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	244563
+BC	3303.7.7.12	5990	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	257257
+BC	3303.8	5991	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	259481
+BC	3303.10.2	6013	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	286696
+BC	3303.10.3	6014	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	289963
+BC	3303.16.1	6052	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	330781
+BC	3304.3.2	6060	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	347578
+BC	3304.4.1	6067	protected technical markup	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	357637
+BC	3304.4.4	6080	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	389537
+BC	3305.2.4.3	6104	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	415394
+BC	3305.3.1.2.1	6119	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	427745
+BC	3305.8.4.2	6196	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	513071
+BC	3305.8.6.8	6206	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	525606
+BC	3305.8.7.5	6213	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	531890
+BC	3305.8.8	6218	search and web differ	search has following section heading	code-sections/building-code/chapters/33.html	chapters/33.html	539125
+BC	3306.3.2	6228	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	552424
+BC	3306.5	6230	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	555747
+BC	3307.2.6	6296	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	646221
+BC	3307.4.7	6305	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	657453
+BC	3307.6.2.1	6324	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	677867
+BC	3307.6.3	6325	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	679425
+BC	3307.6.4	6326	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	684043
+BC	3307.6.4.7	6336	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	707326
+BC	3307.6.4.8	6337	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	709279
+BC	3307.6.4.11	6341	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	717872
+BC	3307.7	6358	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	738642
+BC	3307.7.9	6369	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	757076
+BC	3308.5	6396	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	794639
+BC	3308.7.3	6435	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	838797
+BC	3309.10	6470	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	896798
+BC	3310.5	6484	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	927892
+BC	3310.8	6495	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	943802
+BC	3310.8.1	6496	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	945714
+BC	3310.8.2	6497	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	947299
+BC	3310.8.2.1.2	6500	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	956460
+BC	3310.8.3.1	6502	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	958552
+BC	3310.8.4.3	6509	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	971652
+BC	3310.9	6512	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	974704
+BC	3310.9.1	6513	hidden or unexpected markup	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	976587
+BC	3314.4.4.1	6591	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1081111
+BC	3314.10.12	6660	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1187879
+BC	3319.2	6792	heading not unique or different	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	
+BC	3319.2.1	6793	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1464101
+BC	3319.2.2	6794	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1465653
+BC	3319.2.3	6795	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1467281
+BC	3319.4	6797	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1472279
+BC	3319.5	6798	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1475833
+BC	3319.8.1	6802	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1485569
+BC	3319.8.2	6803	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1490802
+BC	3319.8.3	6804	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1494137
+BC	3319.8.8	6809	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1507315
+BC	3319.10.1	6814	candidate	whitespace	code-sections/building-code/chapters/33.html	chapters/33.html	1515231
+BC	G106.4	7025	candidate	whitespace	code-sections/building-code/chapters/G.html	chapters/G.html	91255
+BC	G307.4.1.1	7126	candidate	whitespace	code-sections/building-code/chapters/G.html	chapters/G.html	221682
+FGC	101.4	7951	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 1.html		12649
+FGC	107.8	7992	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 1.html		60028
+FGC	201.3.1	8020	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 2.html		4364
+FGC	301.2	8024	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 3.html		3218
+FGC	302.3.3	8049	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 3.html		27489
+FGC	304.4.1	8085	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 3.html		72493
+FGC	304.4.2	8086	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 3.html		74228
+FGC	404.15	8255	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 4.html		1670655
+FGC	406.4.5	8291	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 4.html		1716459
+FGC	406.4.6	8292	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 4.html		1717821
+FGC	501.12	8425	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html		44849
+FGC	503.5.6.4	8479	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html		129956
+FGC	503.5.6.5	8480	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html		132555
+FGC	503.8	8524	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html		194690
+FGC	503.10.2.3.1	8541	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html		210267
+FGC	503.10.2.3.2	8542	protected technical markup	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html		213769
+FGC	504.3.20	8618	candidate	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html		6454053
+FGC	605.3	8647	search and web differ	search has following section heading	code-sections/fuel-gas-code/chapters/Chapter 6.html		14447
+MC	107.8	10251	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 1.html		51162
+MC	107.10	10253	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 1.html		58360
+MC	201.3.1	10279	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 2.html		4358
+MC	301.2	10282	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 3.html		2036
+MC	302.3.2	10305	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 3.html		25882
+MC	302.3.5	10308	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 3.html		30111
+MC	303.3	10320	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 3.html		42033
+MC	312.1	10381	search and web differ	search has following section heading	code-sections/mechanical-code/chapters/Chapter 3.html		192189
+MC	401.4	10406	heading not unique or different	whitespace	code-sections/mechanical-code/chapters/Chapter 4.html		
+MC	401.5	10408	protected technical markup	whitespace	code-sections/mechanical-code/chapters/Chapter 4.html		13200
+MC	403.3.1.1	10421	protected technical markup	entities or typography	code-sections/mechanical-code/chapters/Chapter 4.html		33937
+MC	504.10	10602	heading not unique or different	search has following section heading	code-sections/mechanical-code/chapters/Chapter 5.html		
+MC	507.6	10690	search and web differ	search has following section heading	code-sections/mechanical-code/chapters/Chapter 5.html		330886
+MC	514.1	10741	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 5.html		422402
+MC	603.9	10795	search and web differ	dash and spacing	code-sections/mechanical-code/chapters/Chapter 6.html		89927
+MC	604.1	10809	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 6.html		106585
+MC	801.1.1.6	10949	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 8.html		17469
+MC	803.10.4	11017	protected technical markup	entities or typography	code-sections/mechanical-code/chapters/Chapter 8.html		118514
+MC	803.10.4.1	11018	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 8.html		128680
+MC	804.2	11023	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 8.html		158536
+MC	810.1	11046	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 8.html		186997
+MC	810.2	11047	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 8.html		189873
+MC	903.6	11070	search and web differ	search has following section heading	code-sections/mechanical-code/chapters/Chapter 9.html		14874
+MC	905.5	11076	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 9.html		21500
+MC	906.1	11078	search and web differ	search has following section heading	code-sections/mechanical-code/chapters/Chapter 9.html		24206
+MC	908.9	11097	search and web differ	search has following section heading	code-sections/mechanical-code/chapters/Chapter 9.html		42515
+MC	924.1	11155	search and web differ	search has following section heading	code-sections/mechanical-code/chapters/Chapter 9.html		101480
+MC	1011.3	11216	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 10.html		95709
+MC	1103.1	11240	protected technical markup	entities or typography	code-sections/mechanical-code/chapters/Chapter 11.html		27009
+MC	1104.3.1	11250	protected technical markup	whitespace	code-sections/mechanical-code/chapters/Chapter 11.html		372356
+MC	1105.6.3.1	11266	search and web differ	entities or typography	code-sections/mechanical-code/chapters/Chapter 11.html		410654
+MC	1105.11	11281	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 11.html		427835
+MC	1106.4	11286	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 11.html		435492
+MC	1204.1	11395	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 12.html		64236
+MC	1204.2	11396	search and web differ	search has following section heading	code-sections/mechanical-code/chapters/Chapter 12.html		65859
+MC	1210.6.5	11442	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 12.html		121209
+MC	1302.9.1	11516	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 13.html		31749
+MC	1302.9.2	11517	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 13.html		33120
+MC	1305.9.13	11596	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 13.html		120295
+MC	1305.11.1.2	11601	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 13.html		131815
+MC	1305.12.2	11608	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 13.html		144009
+MC	1305.15.3	11646	candidate	whitespace	code-sections/mechanical-code/chapters/Chapter 13.html		203541
+PC	101.2	11730	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 1.html		2199
+PC	101.3	11731	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 1.html		4134
+PC	107.4	11767	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 1.html		48308
+PC	107.5	11768	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 1.html		54885
+PC	107.6.3	11782	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 1.html		83573
+PC	107.9	11785	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 1.html		87068
+PC	107.10	11786	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 1.html		88804
+PC	107.11	11787	search and web differ	search has following section heading	code-sections/plumbing-code/chapters/Chapter 1.html		90065
+PC	201.3.1	11810	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 2.html		5701
+PC	301.3	11814	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 3.html		2774
+PC	301.6	11817	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 3.html		7686
+PC	313.1	11889	search and web differ	search has following section heading	code-sections/plumbing-code/chapters/Chapter 3.html		114744
+PC	314.2.2	11894	protected technical markup	whitespace	code-sections/plumbing-code/chapters/Chapter 3.html		122870
+PC	314.2.3	11895	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 3.html		131336
+PC	429.1	12059	chapter or structural boundary	whitespace	code-sections/plumbing-code/chapters/Chapter 4.html		332128
+PC	502.1	12072	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 5.html		15712
+PC	606.5.4.1	12190	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 6.html		189024
+PC	606.8	12204	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 6.html		213707
+PC	606.9.3	12208	search and web differ	search has following section heading	code-sections/plumbing-code/chapters/Chapter 6.html		220252
+PC	607.2	12212	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 6.html		225322
+PC	607.2.1	12213	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 6.html		227281
+PC	607.2.2	12216	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 6.html		232576
+PC	608.16.2	12263	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 6.html		341586
+PC	614.1.3	12299	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 6.html		397615
+PC	701.7	12313	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 7.html		12525
+PC	703.7.1	12332	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 7.html		74504
+PC	704.7	12340	search and web differ	search has following section heading	code-sections/plumbing-code/chapters/Chapter 7.html		93815
+PC	708.1.10.2	12412	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 7.html		198485
+PC	803.3.3	12496	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 8.html		41684
+PC	1106.1	12682	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 11.html		102719
+PC	1114.2.1	12710	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 11.html		248200
+PC	1114.3.1	12718	search and web differ	entities or typography	code-sections/plumbing-code/chapters/Chapter 11.html		259969
+PC	1301.9	12757	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 13.html		30967
+PC	1302.7.2	12789	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 13.html		100092
+PC	1302.8.3	12795	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 13.html		108283
+PC	1501.2	12889	candidate	whitespace	code-sections/plumbing-code/chapters/Chapter 15.html		2245

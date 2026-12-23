@@ -1,0 +1,138 @@
+{
+  "10050": {
+    "section": "28-424.3",
+    "title": "§ 28-424.3 Qualifications.",
+    "code": "AC",
+    "chapter": 77,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 4.html",
+    "webSHA": "c6aeb7d99daca10b40f77119bb4965fcfdebeb7cd9e438b3824740ba227c3b15",
+    "nativeSHA": "c6aeb7d99daca10b40f77119bb4965fcfdebeb7cd9e438b3824740ba227c3b15",
+    "notes": [
+      {
+        "drawer": "0-0-0-160333",
+        "sha": "b35fdb95962863f1f8bcfb875d65b07950aaa62152d6a563a02271694ca8ce49",
+        "references": {
+          "2018/014": "https://www.nyc.gov/assets/buildings/local_laws/ll14of2018.pdf#page=2",
+          "2021/126": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=294"
+        },
+        "context": "§ 28-424.3 Qualifications."
+      }
+    ]
+  },
+  "881": {
+    "section": "507.4",
+    "title": "507.4 Sprinklered, one-story buildings.",
+    "code": "BC",
+    "chapter": 5,
+    "path": "code-sections/building-code/chapters/5.html",
+    "webSHA": "ca55dd3bae70a4281830e8520a36da08e02164ae1673e56c1291f19c41cddaaa",
+    "nativeSHA": "e04f71efc3d35512a151268082250dbb72b33ef3c24ef618d3abc4811c36850c",
+    "notes": [
+      {
+        "drawer": "0-0-0-168593",
+        "sha": "1a2489562824c612ec92b9bb878f95172098110b2e19c8cd88dac38fded472f7",
+        "references": {
+          "2008/026": "https://www.nyc.gov/assets/buildings/local_laws/ll26of2008.pdf#page=3"
+        },
+        "context": "507.4 Sprinklered, one-story buildings."
+      }
+    ]
+  },
+  "2839": {
+    "section": "1109.7.2.2.1.1",
+    "title": "- 1109.7.2.2.1.1 Upon activation.",
+    "code": "BC",
+    "chapter": 11,
+    "path": "code-sections/building-code/chapters/11.html",
+    "webSHA": "85b140217b4424f476b8d8a31ae14b3d96afc58111a4cd714b8a354323d514c5",
+    "nativeSHA": "5d6de180c3b416aff1df7ff4e9869179e40f80597faf6b626509cfacd8bf5862",
+    "notes": [
+      {
+        "drawer": "0-0-0-224310",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=92"
+        },
+        "context": "- 1109.7.2.2.1.1 Upon activation."
+      }
+    ]
+  },
+  "358": {
+    "section": "406.4.10",
+    "title": "406.4.10 Electric vehicle supply equipment (EVSE).",
+    "code": "BC",
+    "chapter": 4,
+    "path": "code-sections/building-code/chapters/4.html",
+    "webSHA": "1a35ebbddb2b092fb5261fd772b5a07122425c8466c2a9f4380d4b6b537b54aa",
+    "nativeSHA": "e81fa29d8f7e0371a2f253449bb9ac298fc56c54b3df5cfed940ced390e908ad",
+    "notes": [
+      {
+        "drawer": "0-0-0-235916",
+        "sha": "245d287ddd1834aa95750e175924f48039583cd78ed4dfbab172f56fab53ef90",
+        "references": {
+          "2013/130": "https://www.nyc.gov/assets/buildings/local_laws/ll130of2013.pdf#page=3",
+          "2024/055": "https://home4.nyc.gov/assets/buildings/local_laws/ll55of2024.pdf#page=4"
+        },
+        "context": "406.4.10 Electric vehicle supply equipment (EVSE)."
+      }
+    ]
+  },
+  "413": {
+    "section": "406.9.8",
+    "title": "406.9.8 Electric vehicle supply equipment (EVSE).",
+    "code": "BC",
+    "chapter": 4,
+    "path": "code-sections/building-code/chapters/4.html",
+    "webSHA": "69f8076f7e249ba8ad7596bc5ea65beadbbce312d82fec1a52c4d25a0a3df75e",
+    "nativeSHA": "10d9b1cc8bf30eab88289f9126a421b02c1575082047f39f3c69bcb2734bcd52",
+    "notes": [
+      {
+        "drawer": "0-0-0-235923",
+        "sha": "245d287ddd1834aa95750e175924f48039583cd78ed4dfbab172f56fab53ef90",
+        "references": {
+          "2013/130": "https://www.nyc.gov/assets/buildings/local_laws/ll130of2013.pdf#page=3",
+          "2024/055": "https://home4.nyc.gov/assets/buildings/local_laws/ll55of2024.pdf#page=5"
+        },
+        "context": "406.9.8 Electric vehicle supply equipment (EVSE)."
+      }
+    ]
+  },
+  "11266": {
+    "section": "1105.6.3.1",
+    "title": "1105.6.3.1 Quantity-normal ventilation.",
+    "code": "MC",
+    "chapter": 92,
+    "path": "code-sections/mechanical-code/chapters/Chapter 11.html",
+    "webSHA": "a08ada1afc5ce56901b83790531e6cf980e846e193d701425cad2831eb8f6db8",
+    "nativeSHA": "c38682ae25450b220a1a7a8b92ce3a634087280bd17821fbbfacefcda5c56e7a",
+    "notes": [
+      {
+        "drawer": "0-0-0-224671",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=169"
+        },
+        "context": "1105.6.3.1 Quantity-normal ventilation."
+      }
+    ]
+  },
+  "12718": {
+    "section": "1114.3.1",
+    "title": "1114.3.1 Runoff rate.",
+    "code": "PC",
+    "chapter": 114,
+    "path": "code-sections/plumbing-code/chapters/Chapter 11.html",
+    "webSHA": "63c564d09ef52191054e4b983fe3f987919666d89effb37366afa696845c51ae",
+    "nativeSHA": "eda232b140db4c9a6d255b73e69ac37a76bd378bd89729bff714df3c9b3ae7e3",
+    "notes": [
+      {
+        "drawer": "0-0-0-224191",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=54"
+        },
+        "context": "1114.3.1 Runoff rate."
+      }
+    ]
+  }
+}

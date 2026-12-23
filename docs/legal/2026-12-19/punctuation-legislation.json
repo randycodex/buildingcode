@@ -1,0 +1,115 @@
+{
+  "178": {
+    "section": "310.3",
+    "title": "310.3 Residential Group R-1.",
+    "code": "BC",
+    "chapter": 3,
+    "path": "code-sections/building-code/chapters/3.html",
+    "webSHA": "7406bc9c93153be5291dd398df5e09f18c45b254522e9d8c175b8dee56286d70",
+    "nativeSHA": "318ad519bea8004a5ea389ac62f2d27153ee2c23c231af398fc72f437db1f7f6",
+    "webEnDashOffsets": [
+      577
+    ],
+    "notes": [
+      {
+        "drawer": "0-0-0-224206",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=60"
+        },
+        "context": "310.3 Residential Group R-1."
+      }
+    ],
+    "basis": "§116, residential group R-1"
+  },
+  "4981": {
+    "section": "2306.1",
+    "title": "2306.1 Allowable stress design.",
+    "code": "BC",
+    "chapter": 23,
+    "path": "code-sections/building-code/chapters/23.html",
+    "webSHA": "cec59a157e3a55d68dce72858962cf5c28b58451e100ae722035b203e298750d",
+    "nativeSHA": "b910b25d755e892a5997014a684adf568753e9ff976c3e6f00c131f81ec235a6",
+    "webEnDashOffsets": [
+      594
+    ],
+    "notes": [
+      {
+        "drawer": "0-0-0-224422",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=123"
+        },
+        "context": "2306.1 Allowable stress design."
+      }
+    ],
+    "basis": "§219, allowable stress design"
+  },
+  "7825": {
+    "section": "Q104.1",
+    "title": "Q104.1 General.",
+    "code": "BC",
+    "chapter": 55,
+    "path": "code-sections/building-code/chapters/Q.html",
+    "webSHA": "eb2038e68899598a111c86d68879ac576e009a95b8615bf9480054f3c4c035b0",
+    "nativeSHA": "31506435272814e635d2773b8e9ffadde30e3ea59c01b1e1b0e9a13a6c0cea74",
+    "webEnDashOffsets": [
+      1774
+    ],
+    "notes": [
+      {
+        "drawer": "0-0-0-224613",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=157"
+        },
+        "context": "Q104.1 General."
+      }
+    ],
+    "basis": "§309, Appendix Q 104 modification 3.3.9"
+  },
+  "7826": {
+    "section": "Q105.1",
+    "title": "Q105.1 General.",
+    "code": "BC",
+    "chapter": 55,
+    "path": "code-sections/building-code/chapters/Q.html",
+    "webSHA": "d863b21cf677f0230af6d087d891be11b9164ec8b1d0f7c398820d4463a868d8",
+    "nativeSHA": "fcb7c8ab39dedcc9c31956f9bc4d259ca2a840a6ee4a4a9e4cecbfd090455d42",
+    "webEnDashOffsets": [],
+    "notes": [
+      {
+        "drawer": "0-0-0-224615",
+        "sha": "605c329117a637d0d57a0ac93fa4debde175b5c551aae8fe6e59b474bafdc3bd",
+        "references": {
+          "2023/077": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=157"
+        },
+        "context": "Q105.1 General."
+      }
+    ],
+    "basis": "§§310–315, Appendix Q 105 modifications 4.6.2.1, 5.3.3, 6.4.5.2, 7.2.3.1, 7.5.1 and 7.9.1, pp. 157–160"
+  },
+  "10795": {
+    "section": "603.9",
+    "title": "603.9 Joints, seams and connections.",
+    "code": "MC",
+    "chapter": 87,
+    "path": "code-sections/mechanical-code/chapters/Chapter 6.html",
+    "webSHA": "5f57e36315a1a7f49cf9cf71c4d94957a37331854ef2c39a30aee1a1c3d3af1c",
+    "nativeSHA": "12009ffd21abbae07b0cfb4668f5cc80e7630688202a29f174bd0da0ed0c7e57",
+    "webEnDashOffsets": [
+      178
+    ],
+    "notes": [
+      {
+        "drawer": "0-0-0-194344",
+        "sha": "2aa5c8f94e61ba1ceb0719baacb7e3c2860eb2d33d69e54e855cb1358ea6b2fa",
+        "references": {
+          "2009/085": "https://www.nyc.gov/assets/buildings/local_laws/ll85of2009.pdf#page=20"
+        },
+        "context": "603.9 Joints, seams and connections."
+      }
+    ],
+    "basis": "§24, duct joints, seams and connections, pp. 19–20"
+  }
+}

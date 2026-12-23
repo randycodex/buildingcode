@@ -1,0 +1,595 @@
+{
+  "8938": {
+    "code": "AC",
+    "section": "28-104.7.6",
+    "title": "§ 28-104.7.6 City Datum.",
+    "chapter": 74,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+    "drawer": "0-0-0-156072",
+    "laws": [
+      "2021/126",
+      "2023/077"
+    ],
+    "sources": {
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=43",
+        "commencement": "Section 5, pp. 2889–2890"
+      },
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=6",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "c37183b9696995ce8c3530a457602b9ac65c62c3f79447c82736aa70edb085a4",
+    "webSHA": "c37183b9696995ce8c3530a457602b9ac65c62c3f79447c82736aa70edb085a4",
+    "webStart": 4210,
+    "searchStart": 4210
+  },
+  "9083": {
+    "code": "AC",
+    "section": "28-112.2",
+    "title": "§ 28-112.2 Schedule of permit fees.",
+    "chapter": 74,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+    "drawer": "0-0-0-156655",
+    "laws": [
+      "2008/008",
+      "2021/126",
+      "2023/077",
+      "2024/128"
+    ],
+    "sources": {
+      "2008/008": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll8of2008.pdf#page=4",
+        "commencement": "§212"
+      },
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=76",
+        "commencement": "Section 5, pp. 2889–2890"
+      },
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=9",
+        "commencement": "§372"
+      },
+      "2024/128": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll128of2024.pdf#page=6",
+        "commencement": "§29"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "22718ba8c6c6e17dd9ccc949b1f23f25bbed711f72ebc2827d00ba5f0a7e361e",
+    "webSHA": "22718ba8c6c6e17dd9ccc949b1f23f25bbed711f72ebc2827d00ba5f0a7e361e",
+    "webStart": 21308,
+    "searchStart": 21308
+  },
+  "9102": {
+    "code": "AC",
+    "section": "28-112.7.1",
+    "title": "§ 28-112.7.1 Fees for the testing, approval, inspection and use of power-operated cranes, derricks and cableways.",
+    "chapter": 74,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+    "drawer": "0-0-0-156710",
+    "laws": [
+      "2021/126"
+    ],
+    "sources": {
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=92",
+        "commencement": "Section 5, pp. 2889–2890"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "3e768c74a42896a87fc4f677558d3ac20436185219da70c1fed1fae790c8a4ed",
+    "webSHA": "3e768c74a42896a87fc4f677558d3ac20436185219da70c1fed1fae790c8a4ed",
+    "webStart": 4049,
+    "searchStart": 4049
+  },
+  "9103": {
+    "code": "AC",
+    "section": "28-112.7.2",
+    "title": "§ 28-112.7.2 Report filing fees.",
+    "chapter": 74,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+    "drawer": "0-0-0-156717",
+    "laws": [
+      "2008/008",
+      "2021/126"
+    ],
+    "sources": {
+      "2008/008": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll8of2008.pdf#page=8",
+        "commencement": "§212"
+      },
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=95",
+        "commencement": "Section 5, pp. 2889–2890"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "5177cba2565bb4a3042c38539f47b3e16a08a795380191bee265f4b6aeeba1b2",
+    "webSHA": "5177cba2565bb4a3042c38539f47b3e16a08a795380191bee265f4b6aeeba1b2",
+    "webStart": 718,
+    "searchStart": 718
+  },
+  "9104": {
+    "code": "AC",
+    "section": "28-112.7.3",
+    "title": "§ 28-112.7.3 Other inspection fees.",
+    "chapter": 74,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+    "drawer": "0-0-0-156722",
+    "laws": [
+      "2021/126"
+    ],
+    "sources": {
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=95",
+        "commencement": "Section 5, pp. 2889–2890"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "758780bc9953aa5d1aacc8fe61c357a809c8b939519b7fa49e4e939e7ddf4f89",
+    "webSHA": "758780bc9953aa5d1aacc8fe61c357a809c8b939519b7fa49e4e939e7ddf4f89",
+    "webStart": 1088,
+    "searchStart": 1088
+  },
+  "9105": {
+    "code": "AC",
+    "section": "28-112.7.4",
+    "title": "§ 28-112.7.4 Equipment inspection fees.",
+    "chapter": 74,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+    "drawer": "0-0-0-156728",
+    "laws": [
+      "2021/126"
+    ],
+    "sources": {
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=96",
+        "commencement": "Section 5, pp. 2889–2890"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "f65f060da354aef356b63a58442d574b1ba90914f54e70393133991bbed06f63",
+    "webSHA": "f65f060da354aef356b63a58442d574b1ba90914f54e70393133991bbed06f63",
+    "webStart": 471,
+    "searchStart": 471
+  },
+  "9106": {
+    "code": "AC",
+    "section": "28-112.8",
+    "title": "§ 28-112.8 Special fees.",
+    "chapter": 74,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+    "drawer": "0-0-0-156735",
+    "laws": [
+      "2008/008",
+      "2021/126",
+      "2023/077",
+      "2024/128"
+    ],
+    "sources": {
+      "2008/008": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll8of2008.pdf#page=8",
+        "commencement": "§212"
+      },
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=96",
+        "commencement": "Section 5, pp. 2889–2890"
+      },
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=28",
+        "commencement": "§372"
+      },
+      "2024/128": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll128of2024.pdf#page=7",
+        "commencement": "§29"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "7772be627d26661de9c11917077d26a36f5d9416e9eb299d21fdd44b86dc9285",
+    "webSHA": "7772be627d26661de9c11917077d26a36f5d9416e9eb299d21fdd44b86dc9285",
+    "webStart": 4521,
+    "searchStart": 4521
+  },
+  "9616": {
+    "code": "AC",
+    "section": "28-308.4.1",
+    "title": "§ 28-308.4.1 Due dates.",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "drawer": "0-0-0-158408",
+    "laws": [
+      "2009/087",
+      "2021/126"
+    ],
+    "sources": {
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=188",
+        "commencement": "Section 5, pp. 2889–2890"
+      },
+      "2009/087": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll87of2009.pdf#page=15",
+        "commencement": "§5"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "241d83c63729ba149c3998d538a5a38a99554234050f3711e9131d25316a6177",
+    "webSHA": "241d83c63729ba149c3998d538a5a38a99554234050f3711e9131d25316a6177",
+    "webStart": 2248,
+    "searchStart": 2248
+  },
+  "9825": {
+    "code": "AC",
+    "section": "28-401.15",
+    "title": "§ 28-401.15 Schedule of fees.",
+    "chapter": 77,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 4.html",
+    "drawer": "0-0-0-159412",
+    "laws": [
+      "2008/008",
+      "2018/014",
+      "2021/126",
+      "2024/128"
+    ],
+    "sources": {
+      "2008/008": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll8of2008.pdf#page=13",
+        "commencement": "§212"
+      },
+      "2021/126": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=10437878&GUID=0E171CF9-85D8-44C4-84B8-02E1F8782226#page=242",
+        "commencement": "Section 5, pp. 2889–2890"
+      },
+      "2024/128": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll128of2024.pdf#page=11",
+        "commencement": "§29"
+      },
+      "2018/014": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll14of2018.pdf#page=1",
+        "commencement": "§9"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "7a20addde8fffd096118616bb149f45f4126ebfce134c339d3357a6b8727a0ee",
+    "webSHA": "7a20addde8fffd096118616bb149f45f4126ebfce134c339d3357a6b8727a0ee",
+    "webStart": 3878,
+    "searchStart": 3878
+  },
+  "846": {
+    "code": "BC",
+    "section": "504.3",
+    "title": "504.3 Height in feet and number of stories.",
+    "chapter": 5,
+    "path": "code-sections/building-code/chapters/5.html",
+    "drawer": "0-0-0-168430",
+    "laws": [
+      "2011/020"
+    ],
+    "sources": {
+      "2011/020": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll20of2011.pdf#page=2",
+        "commencement": "§5"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "0b009f92ac3bdb44ad3ad15c02f54bfa39a00c30924df2a5a16ce701e1c288f4",
+    "webSHA": "ff36c3b0bb18ad4539be5c7ecb3a611d253bb868fd6c907961ac7afa4c44d584",
+    "webStart": 5021,
+    "searchStart": 6182
+  },
+  "928": {
+    "code": "BC",
+    "section": "509.1",
+    "title": "509.1 General.",
+    "chapter": 5,
+    "path": "code-sections/building-code/chapters/5.html",
+    "drawer": "0-0-0-224224",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=65",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "21cfe23e52f2be6b122e241eefdd09235ab33cdf9bb7a7322a082d96e2c5e95b",
+    "webSHA": "1afd1f5e6aeda0b05cd6fb304120f2b5cf962f32ae3d93ddeac8c3ca88ff23c7",
+    "webStart": 3818,
+    "searchStart": 3943
+  },
+  "1622": {
+    "code": "BC",
+    "section": "903.2.11.10",
+    "title": "903.2.11.10 Other buildings, occupancies and areas.",
+    "chapter": 9,
+    "path": "code-sections/building-code/chapters/9.html",
+    "drawer": "0-0-0-224262",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=79",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "f6f0f86ec46d454fcb9710931da7f94bba25231925973e0a09de0ca83441929d",
+    "webSHA": "e1d9d70dd18b578848ee2153ab997cd8e3efd6aaada040212484ba753c1c547f",
+    "webStart": 4925,
+    "searchStart": 5249
+  },
+  "2255": {
+    "code": "BC",
+    "section": "1010.1.4.1",
+    "title": "1010.1.4.1 Revolving doors.",
+    "chapter": 10,
+    "path": "code-sections/building-code/chapters/10.html",
+    "drawer": "0-0-0-224282",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=86",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "9d35c135dc02a625e3386bc7a869f6c42c25b5e76978fdb1ed0b206d8dd266e2",
+    "webSHA": "23cb3eac9d6e9cc1596fbc6ff7b70cfa8c7c776f98da2f122cf52a0ebd443975",
+    "webStart": 2112,
+    "searchStart": 2229
+  },
+  "2685": {
+    "code": "BC",
+    "section": "1106.7.3",
+    "title": "1106.7.3 Valet and attended parking.",
+    "chapter": 11,
+    "path": "code-sections/building-code/chapters/11.html",
+    "drawer": "0-0-0-224304",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=91",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "1ce6b7d9425fb2c5e1476263bb44ed04faba55a99f270074708b9a99dec22370",
+    "webSHA": "6ceddd712f71c28195b284fe6bf050595ae4746da852562cce1b442db49b437a",
+    "webStart": 706,
+    "searchStart": 768
+  },
+  "3462": {
+    "code": "BC",
+    "section": "1605.2.1",
+    "title": "1605.2.1 Other loads.",
+    "chapter": 16,
+    "path": "code-sections/building-code/chapters/16.html",
+    "drawer": "0-0-0-224332",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=96",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "b7114858d3fbfc09015408bf7c3dec24986f4933245e038e474fad29795a9cb0",
+    "webSHA": "f589e4ae4832ab355c01078256bf51f1fcb8fe8dd045870bca2455f34b29b88f",
+    "webStart": 1264,
+    "searchStart": 1323
+  },
+  "3466": {
+    "code": "BC",
+    "section": "1605.3.1.2",
+    "title": "1605.3.1.2 Other loads.",
+    "chapter": 16,
+    "path": "code-sections/building-code/chapters/16.html",
+    "drawer": "0-0-0-224334",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=96",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "dfe7d856fe8b85afdae238be72836e66950b5b186bcee4cd94bbe727ddeaca66",
+    "webSHA": "d74784051059c6f00ba31a70160fcfab68e0113bf507d365e08c0fa82ba39900",
+    "webStart": 1290,
+    "searchStart": 1335
+  },
+  "3717": {
+    "code": "BC",
+    "section": "1705.2.6",
+    "title": "1705.2.6 Cold-formed steel construction.",
+    "chapter": 17,
+    "path": "code-sections/building-code/chapters/17.html",
+    "drawer": "0-0-0-178288",
+    "laws": [
+      "2021/148",
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=102",
+        "commencement": "§372"
+      },
+      "2021/148": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll148of2021.pdf#page=1",
+        "commencement": "§3"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "5017e379e6661e6bafb439e1db8961b00c1b5b5c40f58a218941bbb19a2db3e5",
+    "webSHA": "18bf1e37e21fdbc3f2f7c1b44d65debb68769a0d7218e0270cf50ff2fd091c1d",
+    "webStart": 3282,
+    "searchStart": 3432
+  },
+  "5086": {
+    "code": "BC",
+    "section": "2308.7.12",
+    "title": "2308.7.12 Roof planking.",
+    "chapter": 23,
+    "path": "code-sections/building-code/chapters/23.html",
+    "drawer": "0-0-0-224438",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=126",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "e791e05c313b7ee565075a72475c37f9937a455a804b2e5977c75a3224ae5282",
+    "webSHA": "f062735c65ab0bdd531acb0f6a51a14e5288de9de3e997ac30fb4c29a42dec82",
+    "webStart": 2436,
+    "searchStart": 2802
+  },
+  "5127": {
+    "code": "BC",
+    "section": "2406.2",
+    "title": "2406.2 Impact test.",
+    "chapter": 24,
+    "path": "code-sections/building-code/chapters/24.html",
+    "drawer": "0-0-0-224444",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=128",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "38403d98f832c371a250d756b37980d1bfcdc53c8a8ff030a16bd1018b8be3c8",
+    "webSHA": "9ac2f5f8c9b689a9932e244703778c8147ad719a924ae681602a470e1c2c806f",
+    "webStart": 1616,
+    "searchStart": 1740
+  },
+  "8542": {
+    "code": "FGC",
+    "section": "503.10.2.3.2",
+    "title": "503.10.2.3.2 Low-heat appliances.",
+    "chapter": 70,
+    "path": "code-sections/fuel-gas-code/chapters/Chapter 5.html",
+    "drawer": "0-0-0-224743",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=182",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "2c603738074e1879d4e2dfd1537d65f775749c60736f350637ad9264fc231167",
+    "webSHA": "3fa14e70c65cb17a69f9ebf0811171c0d8ed33db975ac9fb1ab83141bbb496b8",
+    "webStart": 673,
+    "searchStart": 719
+  },
+  "8543": {
+    "code": "FGC",
+    "section": "503.10.2.3.3",
+    "title": "503.10.2.3.3 Medium-heat appliances.",
+    "chapter": 70,
+    "path": "code-sections/fuel-gas-code/chapters/Chapter 5.html",
+    "drawer": "0-0-0-224745",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=182",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "6ffdb4a88fc2a52f88ab294645a099bed74c1d4aa97f308fd8173438f8f6b23c",
+    "webSHA": "6ffdb4a88fc2a52f88ab294645a099bed74c1d4aa97f308fd8173438f8f6b23c",
+    "webStart": 1365,
+    "searchStart": 1365
+  },
+  "10408": {
+    "code": "MC",
+    "section": "401.5",
+    "title": "401.5 Intake opening protection.",
+    "chapter": 85,
+    "path": "code-sections/mechanical-code/chapters/Chapter 4.html",
+    "drawer": "0-0-0-193208",
+    "laws": [
+      "2014/051"
+    ],
+    "sources": {
+      "2014/051": {
+        "source": "https://www.nyc.gov/assets/buildings/local_laws/ll51of2014.pdf#page=17",
+        "commencement": "§35"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "efd8eb7dc27efa12432e65edb389410193fb70b254d773ff350dc129dcd8ec19",
+    "webSHA": "1964901cebdd7cf8171548c76115f496d408a029ef8ea7f0bb69bbe293952acb",
+    "webStart": 856,
+    "searchStart": 873
+  },
+  "11250": {
+    "code": "MC",
+    "section": "1104.3.1",
+    "title": "1104.3.1 Air-conditioning for human comfort.",
+    "chapter": 92,
+    "path": "code-sections/mechanical-code/chapters/Chapter 11.html",
+    "drawer": "0-0-0-224669",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=169",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "b6da10b3ba029139bb780f479e54e6d7311c407559302575da59bd7f079e0059",
+    "webSHA": "5846f7b4216d0e4e2a21d695984647e6072fdc9dcd73da0e45531703a40b067f",
+    "webStart": 1092,
+    "searchStart": 1194
+  },
+  "11894": {
+    "code": "PC",
+    "section": "314.2.2",
+    "title": "314.2.2 Drain pipe materials and sizes.",
+    "chapter": 106,
+    "path": "code-sections/plumbing-code/chapters/Chapter 3.html",
+    "drawer": "0-0-0-224156",
+    "laws": [
+      "2023/077"
+    ],
+    "sources": {
+      "2023/077": {
+        "source": "https://legistar.council.nyc.gov/View.ashx?M=F&ID=12212866&GUID=AFBAB5B0-CC64-4C1F-8105-73F3D7F9DA09#page=50",
+        "commencement": "§372"
+      }
+    },
+    "decision": "verified",
+    "nativeSHA": "1c42ce4d089ddce3c35e5cc0f5c222f8c9da250736e07b5af8ccb6a00f4e9705",
+    "webSHA": "10ff9f4f59ec671bb2c65687924030bfb39632d190dbc950ac2cf5ad2c848a15",
+    "webStart": 1304,
+    "searchStart": 1339
+  }
+}

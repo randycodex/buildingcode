@@ -1,0 +1,33 @@
+Code	Section	Record	Outcome	Finding	Search vs web	Next headings	Note count	Source chapter
+AC	28-307.3	9575	Hold for separate citation checks	Second note follows next article heading	exact	Article 308: Energy Audits and Retro-Commissioning of Base Building Systems	2	code-sections/general-administrative-provisions/chapters/Chapter 3.html
+AC	28-308.7	9620	Hold for separate citation checks	Second note follows next article heading	exact	Article 309: Benchmarking Energy and Water Use and Disclosure of Energy Efficiency Scores and Grades	2	code-sections/general-administrative-provisions/chapters/Chapter 3.html
+AC	28-310.3	9646	Hold for separate citation checks	Second note follows next article heading	exact	Article 311: Installation of Electrical Sub-Meters In Tenant Spaces	2	code-sections/general-administrative-provisions/chapters/Chapter 3.html
+AC	28-311.5	9651	Hold for separate citation checks	Second note follows next article heading	exact	Article 312: Carbon Monoxide, Smoke and Natural Gas Alarms	2	code-sections/general-administrative-provisions/chapters/Chapter 3.html
+AC	28-313.3.3	9664	Hold for separate citation checks	Second note follows next article heading	exact	Article 314: Reserved | Article 315: Retroactive Requirements	2	code-sections/general-administrative-provisions/chapters/Chapter 3.html
+AC	28-413.3	9969	Isolated pending legislative review	Two subsequent headings including reserved heading	exact	Article 414: Reserved | Article 415: Sign Hanger License	1	code-sections/general-administrative-provisions/chapters/Chapter 4.html
+AC	28-420.7	10033	Hold for separate citation checks	Second note follows next article heading	exact	Article 421: Elevator Agency Director License	2	code-sections/general-administrative-provisions/chapters/Chapter 4.html
+AC	28-421.4	10038	Hold for separate citation checks	Second note follows next article heading	exact	Article 422: Elevator Agency Inspector License	2	code-sections/general-administrative-provisions/chapters/Chapter 4.html
+AC	28-422.3	10041	Isolated pending legislative review	Inline span splits Restriction after R	exact	Article 423: Qualification for Gas Work	1	code-sections/general-administrative-provisions/chapters/Chapter 4.html
+AC	28-424.3	10050	Hold for hierarchy check	Four subitems 2.1 through 2.4 marked as draft headings	exact	Article 425: Elevator Agency Technician License	1	code-sections/general-administrative-provisions/chapters/Chapter 4.html
+BC	310.3	178	Hold for text reconciliation	Residency dash	dash and spacing		1	code-sections/building-code/chapters/3.html
+BC	406.4.10	358	Hold for text reconciliation	EVSE apostrophe	whitespace		1	code-sections/building-code/chapters/4.html
+BC	406.9.8	413	Hold for text reconciliation	EVSE apostrophe	whitespace		1	code-sections/building-code/chapters/4.html
+BC	507.4	881	Hold for hierarchy check	Subitems 2.1 and 2.2 also have catalog IDs 882 and 883	whitespace		1	code-sections/building-code/chapters/5.html
+BC	1008.2.1	2208	Isolated pending legislative review	Inline formatting separates final period	whitespace		1	code-sections/building-code/chapters/10.html
+BC	1109.7.2.2.1.1	2839	Hold for hierarchy check	Catalog hyphen corresponds to seventh draft delimiter. Preserve nested level.	whitespace		1	code-sections/building-code/chapters/11.html
+BC	1402.1	3058	Isolated pending legislative review	Inline formatting separates final period	search has following section heading	Section BC 1403: Performance Requirements	1	code-sections/building-code/chapters/14.html
+BC	1502.1	3218	Isolated pending legislative review	Inline formatting separates final period	search has following section heading	Section BC 1503: Weather Protection	1	code-sections/building-code/chapters/15.html
+BC	1607.11.1.4	3509	Isolated pending legislative review	Inline formatting separates final period	whitespace		1	code-sections/building-code/chapters/16.html
+BC	2306.1	4981	Hold for text reconciliation	Product name dash	dash and spacing		1	code-sections/building-code/chapters/23.html
+BC	2502.1	5165	Isolated pending legislative review	Two subsequent headings including reserved heading	search has following section heading	Section BC 2503: Reserved | Section BC 2504: Vertical and Horizontal Assemblies	1	code-sections/building-code/chapters/25.html
+BC	3319.2	6792	Isolated pending legislative review	Inline formatting separates final period	whitespace		1	code-sections/building-code/chapters/33.html
+BC	K201.1	7663	Hold for separate citation checks	Distinct Appendix K amendments	exact		2	code-sections/building-code/chapters/K.html
+BC	K301.1	7690	Hold for separate citation checks	Distinct Appendix K amendments	exact		2	code-sections/building-code/chapters/K.html
+BC	Q104.1	7825	Hold for text reconciliation	Appendix Q punctuation	dash and spacing	Section BC Q105: Installation of Standpipe and Hose Systems	1	code-sections/building-code/chapters/Q.html
+BC	Q105.1	7826	Hold for text reconciliation	Appendix Q punctuation	whitespace	Section BC Q106: Installation of Stationary Fire Pumps	1	code-sections/building-code/chapters/Q.html
+FGC	605.3	8647	Isolated pending legislative review	Two subsequent headings including reserved heading	search has following section heading	Section FGC 606: Reserved | Section FGC 607: Commercial-Industrial Incinerators and Crematories	1	code-sections/fuel-gas-code/chapters/Chapter 6.html
+MC	401.4	10406	Isolated pending legislative review	Inline formatting separates final period	whitespace		1	code-sections/mechanical-code/chapters/Chapter 4.html
+MC	504.10	10602	Isolated pending legislative review	Inline formatting separates final period	search has following section heading	Section MC 505: Domestic Kitchen Exhaust Equipment	1	code-sections/mechanical-code/chapters/Chapter 5.html
+MC	603.9	10795	Hold for text reconciliation	Duct category dash	dash and spacing		1	code-sections/mechanical-code/chapters/Chapter 6.html
+MC	1105.6.3.1	11266	Hold for text reconciliation	Multiplication sign	entities or typography		1	code-sections/mechanical-code/chapters/Chapter 11.html
+PC	1114.3.1	12718	Hold for text reconciliation	Multiplication and summation signs	entities or typography		1	code-sections/plumbing-code/chapters/Chapter 11.html

@@ -1,0 +1,16 @@
+# Fuel Gas Code §304 redistribution review
+
+**Internal decision — leave all eight files unchanged.** No applicable grant or documented independent legal clearance was found for the current files or four proposed replacements. The [file register](fuel-gas-rights.tsv) identifies each local SHA-256 and corresponding DOB image object. The DOB hashes cover PyMuPDF extract_image output and exclude captions and adjacent notes. Each pair shares one DOB candidate. Keep the existing seven channel holds in [rights.tsv](rights.tsv). They do not disable delivery.
+
+## Evidence
+
+* The [provenance register](provenance.tsv) links four referenced files to American Legal export copies. Four alternate files have no chapter references but are included in the asset inventory. None of the eight matches the corresponding DOB raster in both dimensions and decoded RGB pixels. An export link alone establishes no permission. Targeted searches of the project, connected Drive filenames and project-related correspondence located no applicable license. Agreements held elsewhere remain possible.
+* [Local Law 126 pp. 2719–2722](https://home4.nyc.gov/assets/buildings/local_laws/int_no_2261-A-2021.pdf#page=2719) and [DOB pp. 7–9](https://home4.nyc.gov/assets/buildings/codes-pdf/cons_codes_2022/2022FGC_Chapter3_GenRegsWB.pdf#page=7) support the newer artwork. Verify any future replacement as a complete figure, including the separate conversion note for 304.6.1(2). See the [comparison](source-23.md).
+* The [2022 NYC edition notice](https://shop.iccsafe.org/media/wysiwyg/material/5096L22-TOC.pdf#page=1) reserves publication rights, identifies the 2015 model code and credits the American Gas Association for IFGS material. The [2015 contents](https://shop.iccsafe.org/media/wysiwyg/material/3600S15-TOC.pdf) classify §304 as IFGS. The NYC heading omits that designation. These credits identify parties to consult without establishing who drew or controls each NYC panel.
+* [NYC terms §IV](https://www.nyc.gov/main/terms-of-use) direct City IP requests to the agency. [ICC v. UpCodes](https://www.copyright.gov/fair-use/summaries/intlcodecouncil-upcodes-sdny2020.pdf) supports evaluating faithful free publication of enacted law. Counsel should separately assess older artwork, duplicate files, commercial access, offline copies and exports. This review makes no finding of infringement.
+
+## Unsent request for confirmation
+
+Ask [ICC Publications](https://www.iccsafe.org/copyright-permission-request-form/) whether it administers illustration rights for NYC 2022 Figures 304.5.3 and 304.6.1(1)–(3), including AGA contributions. Confirm any retained rights with [AGA General Counsel](https://www.aga.org/terms-and-conditions/) and NYC modifications with DOB. Check acquisition terms with American Legal if retaining its copies.
+
+Request explicit scope for paid and free web display, iOS bundling, offline storage, PDF/DOCX exports and onward sharing. Separately address promotional use and research processing if needed. Confirm edition, figure identifiers, source files, territory, duration, attribution and permitted formatting. Record the grant or counsel's use-specific determination against each covered file before lifting any hold. No contact was made.

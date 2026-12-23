@@ -1,0 +1,354 @@
+{
+  "9497": {
+    "title": "§ 28-302.2 Inspection requirements.",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "code": "AC",
+    "section": "28-302.2",
+    "notes": [
+      "34aa624365fc6e73d9fef285aca9e3a3f8a8d619fa8eafdeb52e3b95f933e1f3",
+      "32ab2c68ec7fa9b6af713510614a6a32bc80fb4c25b0a659959a33513bd0a782"
+    ],
+    "stars": 0,
+    "native": "0467cf5d44b7921f68572fa5b45bb5aed284d3bd0a2d1cf98ced852b095a65aa",
+    "web": "0467cf5d44b7921f68572fa5b45bb5aed284d3bd0a2d1cf98ced852b095a65aa"
+  },
+  "9674": {
+    "title": "§ 28-315.3.2 Electrical sub-meters.",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "code": "AC",
+    "section": "28-315.3.2",
+    "notes": [
+      "9868eefb844f05ca5f96335c1ba23a636bbe41503f8b82dac5156e112784b399"
+    ],
+    "stars": 0,
+    "native": "e63ee216ac81d5b500ec6660be2a8d103ac105384b08ba6966a0251b8499e233",
+    "web": "e63ee216ac81d5b500ec6660be2a8d103ac105384b08ba6966a0251b8499e233"
+  },
+  "113": {
+    "title": "SECTION 202: Definitions",
+    "chapter": 2,
+    "path": "code-sections/building-code/chapters/2.html",
+    "code": "BC",
+    "section": "202",
+    "notes": [
+      "796621ac5982196b719f39426361442d55d271fd48307d27651915796aa165ab",
+      "796621ac5982196b719f39426361442d55d271fd48307d27651915796aa165ab",
+      "e20376de4006456ed37b1bfb403f70a75b62e779d9dc32757e30ffd69c257c2c"
+    ],
+    "stars": 4,
+    "native": "c17226eda52646349494317cf439cb00ea15041c04f7a5c59ef2da53929103f9",
+    "web": "c17226eda52646349494317cf439cb00ea15041c04f7a5c59ef2da53929103f9"
+  },
+  "2122": {
+    "title": "1001.4 Fire protection and emergency preparedness plans.",
+    "chapter": 10,
+    "path": "code-sections/building-code/chapters/10.html",
+    "code": "BC",
+    "section": "1001.4",
+    "notes": [
+      "a9659beb5683492081d8bfd5b9c17deff2baff5265b4d414edf5dea860861e4a"
+    ],
+    "stars": 2,
+    "native": "7ce212d53b64463558f051f290d0ff3fc0a614c466db4148f8cdb9e427cadd13",
+    "web": "818e56b90ddcbd20726a22688988fa0c613a9bcf4478e396eb8fc7c19c23ae42"
+  },
+  "2261": {
+    "title": "1010.1.5 Floor elevation.",
+    "chapter": 10,
+    "path": "code-sections/building-code/chapters/10.html",
+    "code": "BC",
+    "section": "1010.1.5",
+    "notes": [
+      "dcc665934376f5f024d916c7eae5185cfdcc6747af7570738fb46eb4727045ec"
+    ],
+    "stars": 2,
+    "native": "c2a28af4fb83d12f965d33abb0aca7751602d1f4f51e687297221adb43b49421",
+    "web": "2ea4a92a28571de5135d444e609f99ff2a5235bcc22d0f09c9a8a76361d1faa8"
+  },
+  "3166": {
+    "title": "1406.4.2 Appendages on Type III, IV and VA construction.",
+    "chapter": 14,
+    "path": "code-sections/building-code/chapters/14.html",
+    "code": "BC",
+    "section": "1406.4.2",
+    "notes": [
+      "e0df110991e5146755a4893980518616f4fe103596dd065347218e2209b1439d"
+    ],
+    "stars": 2,
+    "native": "b169886b400febde3d81fefc0da4a166e3e5288cce3130f98b6a093c4912c8ee",
+    "web": "3e97257c77a717418b6d42b64a3817f491f31fdc00b5dbb071213103e0aeebc2"
+  },
+  "4151": {
+    "title": "1812.2.5 Concrete and grout cover.",
+    "chapter": 18,
+    "path": "code-sections/building-code/chapters/18.html",
+    "code": "BC",
+    "section": "1812.2.5",
+    "notes": [
+      "89cac1c1fdb6c19c565d9fa1f09c2f0e9faabc934c7e88bc28e957354dbeb59c"
+    ],
+    "stars": 2,
+    "native": "5da325c8263474b6a9dedaf0b121c39b8840e7700b37b012b7f93c494e953d52",
+    "web": "7dbe11efbd20b436bc7af9889bd5c5734c64e8c18d1235e8e5c4eb4d0c6c7c60"
+  },
+  "5044": {
+    "title": "2308.6.5.1 Alternate braced wall (ABW).",
+    "chapter": 23,
+    "path": "code-sections/building-code/chapters/23.html",
+    "code": "BC",
+    "section": "2308.6.5.1",
+    "notes": [
+      "7900b1ef6a2f4ebb3b0e4bcc2052eb5adcfd0e318b787d0c0d94499471189651"
+    ],
+    "stars": 2,
+    "native": "69993e0ac5aff7713c9514f50a2dbd082fcaccd6830441d6ed9980fb23787c99",
+    "web": "79536585c14fa1896ba5d1b7b2ec665ceea589efd5f854b507b2c45b6b65b8d8"
+  },
+  "5907": {
+    "title": "3301.13.17 Licensing of construction superintendents.",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "code": "BC",
+    "section": "3301.13.17",
+    "notes": [
+      "6dff935dc538ff1462ec7aaa08e3dd3f9412e104b3def2fb8cd195e0c9736142"
+    ],
+    "stars": 2,
+    "native": "04d2023dc38cc87f33a1445d8a11f6f082ba914dbb49a237febae15cc89b944b",
+    "web": "16e10b3bf7ab709818c46fa71608c928e68c179b8543e5ae16842703f3befc4b"
+  },
+  "6231": {
+    "title": "3306.5.1 Required documents.",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "code": "BC",
+    "section": "3306.5.1",
+    "notes": [
+      "d4f059f9c2ab8151cec91b17894823af471b4a0df823e0100ab53a2cecc349cd",
+      "ebfa7b230df09f63ba4a253fabc6ee2a16bfa559ac731c043e0c0e0b26222c1f"
+    ],
+    "stars": 2,
+    "native": "07d1d70b02b4802954dd43c8cc6207da345c48b3a64e8f7af7b44c56bc02b025",
+    "web": "9cb94eb23eacb0b3ca0d011fb534809fc33685c28b9f219a91ba308be226acfb"
+  },
+  "6243": {
+    "title": "3306.5.5 Assessment of adjoining structures.",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "code": "BC",
+    "section": "3306.5.5",
+    "notes": [
+      "d4f059f9c2ab8151cec91b17894823af471b4a0df823e0100ab53a2cecc349cd"
+    ],
+    "stars": 2,
+    "native": "ff4f7b0a924e708e6a100cf099b5b60e119e598ea1e45dda7436872e820abb73",
+    "web": "bc7df99f45dc86f967feb1f8a79db6594ba9c544b89811bc8840436200d57aa4"
+  },
+  "6244": {
+    "title": "3306.5.6 Review of pertinent plans and records.",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "code": "BC",
+    "section": "3306.5.6",
+    "notes": [
+      "d4f059f9c2ab8151cec91b17894823af471b4a0df823e0100ab53a2cecc349cd"
+    ],
+    "stars": 2,
+    "native": "b6f22bee2c328a9698ee90d2b97a247bbfde0da8d723863e5bfff2dfeed2e391",
+    "web": "e5f1c2048e7c7980d6a72d01d25ffa0b1ab7c39cd20d638e6da9543ea2d731eb"
+  },
+  "6287": {
+    "title": "3306.12 Monitoring of adjoining structures during demolition.",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "code": "BC",
+    "section": "3306.12",
+    "notes": [
+      "d4f059f9c2ab8151cec91b17894823af471b4a0df823e0100ab53a2cecc349cd"
+    ],
+    "stars": 2,
+    "native": "647efffd9e3596515f5d10b30466b62716307638a712ebd2372d31c9ebd63e97",
+    "web": "01face123b4a974d2b31289c4edd141a02f010c27d554eba856dce95ab81f5df"
+  },
+  "6422": {
+    "title": "3308.6.2.5 Size of debris net openings.",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "code": "BC",
+    "section": "3308.6.2.5",
+    "notes": [
+      "a1ff35ceffe9c68098757f267b71747f8506a58459eea4fe692db3e2f7e4fad2"
+    ],
+    "stars": 1,
+    "native": "1f586583ac4ae84a1b5c95a435b4d09eefe67d8106d5e541aa5b2bf5b87e92bc",
+    "web": "d9621a5e2cf46bcb43e452c873a2986dd847672d79cf1ace7b8876f48e11a974"
+  },
+  "6741": {
+    "title": "3316.7.1 Operators and signalpersons.",
+    "chapter": 33,
+    "path": "code-sections/building-code/chapters/33.html",
+    "code": "BC",
+    "section": "3316.7.1",
+    "notes": [
+      "c97c54f6795be6ea1a5b0c0e2c4e679fbecc887b178d4878655b0bda818784c9"
+    ],
+    "stars": 2,
+    "native": "771afb509d89d2702ab76945c9d7458739488695779c3b267de431d7e50a2258",
+    "web": "b46c4905edf9a1e7652c53d3e61dcd5af1fb148eadcce212d967dd41f1f1aed6"
+  },
+  "7014": {
+    "title": "G104.6 Reinstatement.",
+    "chapter": 42,
+    "path": "code-sections/building-code/chapters/G.html",
+    "code": "BC",
+    "section": "G104.6",
+    "notes": [
+      "49ff6c74602a00298596136a1bf9f02ee869f850db92f53c4f11217b9d611707"
+    ],
+    "stars": 2,
+    "native": "3ab80aac42f15e1372b7c10b30f6683c79c3d8984554f2732367216346715311",
+    "web": "d28074a9a4281b974c5437aa8e162556380a82e3965fb5507cdb5b364d3db3d9"
+  },
+  "7164": {
+    "title": "G501.1 Amendments to ASCE 24-14.",
+    "chapter": 42,
+    "path": "code-sections/building-code/chapters/G.html",
+    "code": "BC",
+    "section": "G501.1",
+    "notes": [
+      "ff969d33da8fa3ff0861d48bf86f18c1fc91280594b1d4c4103577855115db15",
+      "53125c4e4ad825779e47714ce4266e6ddcf51700f95495dc3f4d9f5884c6c646"
+    ],
+    "stars": 2,
+    "native": "560e9db4d8489bec9feed6688059f16e78f25b258577227442310a3a514a0797",
+    "web": "560e9db4d8489bec9feed6688059f16e78f25b258577227442310a3a514a0797"
+  },
+  "7287": {
+    "title": "K101.1 General.",
+    "chapter": 47,
+    "path": "code-sections/building-code/chapters/K.html",
+    "code": "BC",
+    "section": "K101.1",
+    "notes": [
+      "ebfa7b230df09f63ba4a253fabc6ee2a16bfa559ac731c043e0c0e0b26222c1f",
+      "ebfa7b230df09f63ba4a253fabc6ee2a16bfa559ac731c043e0c0e0b26222c1f",
+      "ebfa7b230df09f63ba4a253fabc6ee2a16bfa559ac731c043e0c0e0b26222c1f",
+      "5f1f6541fb1b16bb42ac8f7cc2de9f0fbb6a231f94dc4dec6f93b20b4e4eb2ba",
+      "5f1f6541fb1b16bb42ac8f7cc2de9f0fbb6a231f94dc4dec6f93b20b4e4eb2ba",
+      "5f1f6541fb1b16bb42ac8f7cc2de9f0fbb6a231f94dc4dec6f93b20b4e4eb2ba",
+      "5f1f6541fb1b16bb42ac8f7cc2de9f0fbb6a231f94dc4dec6f93b20b4e4eb2ba",
+      "4303c02686d2c226e85c8affa8e11a3e0ee1bea1ec4b5b6740b87970e76aa962",
+      "ebfa7b230df09f63ba4a253fabc6ee2a16bfa559ac731c043e0c0e0b26222c1f"
+    ],
+    "stars": 10,
+    "native": "88de936303b8faf21a85e95937cecf34adf76ce41bb05a5c1bc674b1b674489e",
+    "web": "88de936303b8faf21a85e95937cecf34adf76ce41bb05a5c1bc674b1b674489e"
+  },
+  "7843": {
+    "title": "R103.3 ASTM C 636, Figure 1.",
+    "chapter": 56,
+    "path": "code-sections/building-code/chapters/R.html",
+    "code": "BC",
+    "section": "R103.3",
+    "notes": [
+      "d0ef87c3bb3b6f791d389dbda3f85b6d5bfa3d70414525410a266e4cd2edb629"
+    ],
+    "stars": 2,
+    "native": "910ddb972ab1a9533110caaac9ed8bd6dc9a8da00c7ac5135adcc20249242722",
+    "web": "910ddb972ab1a9533110caaac9ed8bd6dc9a8da00c7ac5135adcc20249242722"
+  },
+  "11914": {
+    "title": "403.2.1 Family or assisted-use toilet facilities serving as separate facilities.",
+    "chapter": 107,
+    "path": "code-sections/plumbing-code/chapters/Chapter 4.html",
+    "code": "PC",
+    "section": "403.2.1",
+    "notes": [
+      "ebfa7b230df09f63ba4a253fabc6ee2a16bfa559ac731c043e0c0e0b26222c1f",
+      "2e24ce59f0240868f45755fee88b7639d12ac21a7c13553f2c94f16ec0ece622"
+    ],
+    "stars": 2,
+    "native": "3be825ebd26c6c920d88b44722c4ae509d8293329379a8a5cbdd1e6e3472942d",
+    "web": "19d809eac32cca30175477e2b0310110085e30427668b415e179dcf0bc7ff99a"
+  },
+  "10171": {
+    "title": "§ 28-505.8 Request for stop-work or rescission.",
+    "chapter": 78,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 5.html",
+    "code": "AC",
+    "section": "28-505.8",
+    "notes": [
+      "cce87353db7d37725351f903a5055135a1e1611e34e5d11adc84a6532a91fae5"
+    ],
+    "stars": 0,
+    "native": "8b63c29e2da7b2eb455b82fa77bbd46f552a43e7d7278950963b64ff87ada3c3",
+    "web": "432ba55d7fcf664ace032cf3f3772f2b3ec400c2a267634218731e8290dd62ac"
+  },
+  "10": {
+    "title": "101.4.6 Energy.",
+    "chapter": 1,
+    "path": "code-sections/building-code/chapters/1.html",
+    "code": "BC",
+    "section": "101.4.6",
+    "notes": [
+      "8a17156d845bddacb9bc68dfcd88054af344df0adf9ee157916f79893297785d"
+    ],
+    "stars": 0,
+    "native": "d28f44b730a74183c6d1cde376bd973f4b0d37a09917358d63387c73f8e8388b",
+    "web": "dc5a3f7293a79f5c16714d1d77da0123ae18f2e8fa64dc718275102aab8be633"
+  },
+  "3930": {
+    "title": "1802.3 Material classification.",
+    "chapter": 18,
+    "path": "code-sections/building-code/chapters/18.html",
+    "code": "BC",
+    "section": "1802.3",
+    "notes": [
+      "ebfa7b230df09f63ba4a253fabc6ee2a16bfa559ac731c043e0c0e0b26222c1f"
+    ],
+    "stars": 0,
+    "native": "e00b2d69f28ae5aa3c4dc35148b972b815597de5cf801f42b153a6d36d9d7cb1",
+    "web": "1ed30f363d35fedad07a5042c8db7cf10f6de45ea930ec9885467f478d71afc0"
+  },
+  "9731": {
+    "title": "§ 28-320.3.3 [Reserved.]*",
+    "chapter": 76,
+    "path": "code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+    "code": "AC",
+    "section": "28-320.3.3",
+    "notes": [
+      "9ae5ce118c93837754a951b3b434d0e4b00e23686a5e6f153f2c51bb585e7b6f"
+    ],
+    "stars": 1,
+    "native": "9ae5ce118c93837754a951b3b434d0e4b00e23686a5e6f153f2c51bb585e7b6f",
+    "web": "9ae5ce118c93837754a951b3b434d0e4b00e23686a5e6f153f2c51bb585e7b6f"
+  },
+  "1877": {
+    "title": "908.10 Flammable gas.*",
+    "chapter": 9,
+    "path": "code-sections/building-code/chapters/9.html",
+    "code": "BC",
+    "section": "908.10",
+    "notes": [
+      "0d804233385dff37f4af6931fbb4b177362c3ae6ea8ea6cb5e18f8d3e0699d4c"
+    ],
+    "stars": 1,
+    "native": "fa04045196f21295013c9ad7b489f5a59050315b8b01e8e08e4d85606613dafe",
+    "web": "8a4990da40b31b00f9a374d1669aa2e87c4a05616dd3259cc43fa95424e162f5"
+  },
+  "5606": {
+    "title": "SECTION 3105: Awnings, Canopies And Sun Control Devices",
+    "chapter": 31,
+    "path": "code-sections/building-code/chapters/31.html",
+    "code": "BC",
+    "section": "3105",
+    "notes": [
+      "16efac0541feb41af0503cd58133230ae16f9f4eab4edd4242a0b52d4ec59579"
+    ],
+    "stars": 0,
+    "native": "16efac0541feb41af0503cd58133230ae16f9f4eab4edd4242a0b52d4ec59579",
+    "web": "16efac0541feb41af0503cd58133230ae16f9f4eab4edd4242a0b52d4ec59579"
+  }
+}

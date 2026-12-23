@@ -1,0 +1,606 @@
+{
+  "beforeImages": {
+    "2014-construction-codes/chapters/bc-7.html": [
+      {
+        "accessibilityText": "FIGURE 705.7",
+        "assetExists": true,
+        "caption": "FIGURE 705.7",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0008-figure-01.png",
+        "source": "../assets/2014-bc-7-p0008-figure-01.png",
+        "sourceOrder": 266
+      },
+      {
+        "accessibilityText": "TABLE 720.1(1)",
+        "assetExists": true,
+        "caption": "TABLE 720.1(1)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0046-table-review-01.png",
+        "source": "../assets/2014-bc-7-p0046-table-review-01.png",
+        "sourceOrder": 2319
+      },
+      {
+        "accessibilityText": "Official PDF table \u2014 transcription requires review",
+        "assetExists": true,
+        "caption": "Official PDF table \u2014 transcription requires review",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0049-table-review-01.png",
+        "source": "../assets/2014-bc-7-p0049-table-review-01.png",
+        "sourceOrder": 2687
+      },
+      {
+        "accessibilityText": "Official PDF table \u2014 transcription requires review",
+        "assetExists": true,
+        "caption": "Official PDF table \u2014 transcription requires review",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0052-table-review-01.png",
+        "source": "../assets/2014-bc-7-p0052-table-review-01.png",
+        "sourceOrder": 2690
+      },
+      {
+        "accessibilityText": "Official PDF table \u2014 transcription requires review",
+        "assetExists": true,
+        "caption": "Official PDF table \u2014 transcription requires review",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0054-table-review-01.png",
+        "source": "../assets/2014-bc-7-p0054-table-review-01.png",
+        "sourceOrder": 2723
+      },
+      {
+        "accessibilityText": "FIGURE 721.2.1.2",
+        "assetExists": true,
+        "caption": "FIGURE 721.2.1.2",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0065-figure-01.png",
+        "source": "../assets/2014-bc-7-p0065-figure-01.png",
+        "sourceOrder": 2930
+      },
+      {
+        "accessibilityText": "FIGURE 721.2.1.3.1",
+        "assetExists": true,
+        "caption": "FIGURE 721.2.1.3.1",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0067-figure-01.png",
+        "source": "../assets/2014-bc-7-p0067-figure-01.png",
+        "sourceOrder": 3113
+      },
+      {
+        "accessibilityText": "FIGURE 721.2.2.1.2",
+        "assetExists": true,
+        "caption": "FIGURE 721.2.2.1.2",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0070-figure-01.png",
+        "source": "../assets/2014-bc-7-p0070-figure-01.png",
+        "sourceOrder": 3354
+      },
+      {
+        "accessibilityText": "FIGURE 721.2.2.1.3",
+        "assetExists": true,
+        "caption": "FIGURE 721.2.2.1.3",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0071-figure-01.png",
+        "source": "../assets/2014-bc-7-p0071-figure-01.png",
+        "sourceOrder": 3365
+      },
+      {
+        "accessibilityText": "FIGURE 721.2.2.2",
+        "assetExists": true,
+        "caption": "FIGURE 721.2.2.2",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0071-figure-02.png",
+        "source": "../assets/2014-bc-7-p0071-figure-02.png",
+        "sourceOrder": 3372
+      },
+      {
+        "accessibilityText": "FIGURE 721.2.2.3(1)",
+        "assetExists": true,
+        "caption": "FIGURE 721.2.2.3(1)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0072-figure-01.png",
+        "source": "../assets/2014-bc-7-p0072-figure-01.png",
+        "sourceOrder": 3380
+      },
+      {
+        "accessibilityText": "FIGURE 721.2.2.3(2)",
+        "assetExists": true,
+        "caption": "FIGURE 721.2.2.3(2)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0073-figure-01.png",
+        "source": "../assets/2014-bc-7-p0073-figure-01.png",
+        "sourceOrder": 3383
+      },
+      {
+        "accessibilityText": "FIGURE 721.5.1(1)",
+        "assetExists": true,
+        "caption": "FIGURE 721.5.1(1)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0082-figure-01.png",
+        "source": "../assets/2014-bc-7-p0082-figure-01.png",
+        "sourceOrder": 4795
+      },
+      {
+        "accessibilityText": "FIGURE 721.5.1(2)",
+        "assetExists": true,
+        "caption": "FIGURE 721.5.1(2)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0082-figure-02.png",
+        "source": "../assets/2014-bc-7-p0082-figure-02.png",
+        "sourceOrder": 4798
+      },
+      {
+        "accessibilityText": "FIGURE 721.5.1(3)",
+        "assetExists": true,
+        "caption": "FIGURE 721.5.1(3)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0083-figure-01.png",
+        "source": "../assets/2014-bc-7-p0083-figure-01.png",
+        "sourceOrder": 4801
+      },
+      {
+        "accessibilityText": "FIGURE 721.5.1(4)",
+        "assetExists": true,
+        "caption": "FIGURE 721.5.1(4)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0083-figure-02.png",
+        "source": "../assets/2014-bc-7-p0083-figure-02.png",
+        "sourceOrder": 4804
+      },
+      {
+        "accessibilityText": "FIGURE 721.5.1(5)",
+        "assetExists": true,
+        "caption": "FIGURE 721.5.1(5)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0084-figure-01.png",
+        "source": "../assets/2014-bc-7-p0084-figure-01.png",
+        "sourceOrder": 4807
+      },
+      {
+        "accessibilityText": "FIGURE 721.5.1(6)",
+        "assetExists": true,
+        "caption": "FIGURE 721.5.1(6)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0084-figure-02.png",
+        "source": "../assets/2014-bc-7-p0084-figure-02.png",
+        "sourceOrder": 4810
+      },
+      {
+        "accessibilityText": "FIGURE 721.5.1(7)",
+        "assetExists": true,
+        "caption": "FIGURE 721.5.1(7)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0084-figure-03.png",
+        "source": "../assets/2014-bc-7-p0084-figure-03.png",
+        "sourceOrder": 4813
+      },
+      {
+        "accessibilityText": "FIGURE 721 .6.3(1)",
+        "assetExists": true,
+        "caption": "FIGURE 721 .6.3(1)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0102-figure-01.png",
+        "source": "../assets/2014-bc-7-p0102-figure-01.png",
+        "sourceOrder": 8241
+      },
+      {
+        "accessibilityText": "FIGURE 721.6.3(2)",
+        "assetExists": true,
+        "caption": "FIGURE 721.6.3(2)",
+        "element": "img",
+        "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0103-figure-01.png",
+        "source": "../assets/2014-bc-7-p0103-figure-01.png",
+        "sourceOrder": 8244
+      }
+    ]
+  },
+  "files": {
+    "assets/2014-bc-7-p0046-table-720-1-1.png": "d321a99882a515dacd5c0a9a23b518d3c24fba268c1a6cbe69b07e16d5bb33f6",
+    "assets/2014-bc-7-p0047-table-720-1-1.png": "528d3b40135db8c6cfcafd6e3685ae2ac7fb99a8c37ea7c2fe78b2ce04654a3c",
+    "assets/2014-bc-7-p0048-table-720-1-1.png": "9bccf7c11f410bd96ec5b9092c7777dc918e6afef501c9a3cea1207c80c127b9",
+    "assets/2014-bc-7-p0049-table-720-1-1.png": "8c636335a2c892272aee6f57b3b080e4d145235c59ea4e605e484006be616771",
+    "assets/2014-bc-7-p0049-table-720-1-2.png": "3befe9f85c0da3e7fe844ed9fecc38ce378d79bcef20e7eb61aa2f5433adbba9",
+    "assets/2014-bc-7-p0050-table-720-1-2.png": "7799453aa654a9a227d6983d007f689acf1d50b7340011b598e7de783c03169f",
+    "assets/2014-bc-7-p0051-table-720-1-2.png": "8cc7d4ae57b0dce5afa9dcfb95407f16c1ed0a6c07d9c544c28e61f2cceed50d",
+    "assets/2014-bc-7-p0052-table-720-1-2.png": "c963d0f9302af4644025e954c71c514f9f97630c739177efc3d69902459e0d5d",
+    "assets/2014-bc-7-p0053-table-720-1-2.png": "c9f7eb1891e2abe15129d028007ff0a4d412ccc1b23783671304a2b83634805c",
+    "assets/2014-bc-7-p0054-table-720-1-2.png": "ecc472ee9407726d3580abbac0749984c42952e63dedd2fee3eff51c9a3193bb",
+    "assets/2014-bc-7-p0055-table-720-1-2.png": "9aab30c46a1336db4fa836f2519b58a3ea5f9d2e8feca8c129f1287d87fd4da1",
+    "assets/2014-bc-7-p0056-table-720-1-2.png": "da5dd1a994cb2c552b6d15164e8ab93135a9c500732a1188b560738a1d271f58",
+    "assets/2014-bc-7-p0056-table-720-1-3.png": "718503aa74ebd3d4f1bb68d74ff92734dfe8681ba4d2f1d6a0910814b565156e",
+    "assets/2014-bc-7-p0057-table-720-1-3.png": "32df19fd6f2b9bd8fee89ccb05b8ab8c1898338060977144420cfe510098dd55",
+    "assets/2014-bc-7-p0058-table-720-1-3.png": "2b4a8c03428b86f6d9f95c948c8e28a751540f6af7e030bae12d62fb87e5d1af",
+    "assets/2014-bc-7-p0059-table-720-1-3.png": "8f98f4af602f905e6a0eaa1500fcb8ba3a43e9cd23eda9692239d9787d71738e",
+    "assets/2014-bc-7-p0060-table-720-1-3.png": "525f1f40805b658af8e32f130be3e40229f1e63bd783ae01a13a2b0b9078fd21",
+    "assets/2014-bc-7-p0061-table-720-1-3.png": "2d56a8eabb49ef45e6bed206052b5fff0c90894dd54788ecd3adb01eb71e117c",
+    "assets/2014-bc-7-p0062-table-720-1-3.png": "679d40c3d57576491b9f1c27f95105772473d72b9797516847417b141251390d",
+    "assets/2014-bc-7-p0063-table-720-1-3.png": "b11e4e599e7fc4e93d3cd7aa20b1b57465fad5b10a89889f3c81e78ec986ab46",
+    "assets/2014-bc-7-p0065-equation-7-3.png": "4f4192415b8fc72ef6cebdbfe3fd9e15afb3b8b988b5a96116507820120559f0",
+    "assets/2014-bc-7-p0073-roof-complete.png": "95537009864f036b9a4b04cf573e9afdbff527466619682960b8ca669d52a29d",
+    "assets/2014-bc-7-p0085-equation-7-12.png": "77a3deb339be8848b95006437d99a02e55f4d13e65aab02a6cfec2e6b8fe086b",
+    "assets/2014-bc-7-p0086-equation-7-14.png": "ea2f9538ede6abd092eb7c15cd5e4c808cfc2dabae4d54e34eb7c20ee3e88c77",
+    "bundle.json": "5f36e367e2236236b58d2427722bb909596194d246922c8ac1fdc1481f0d7244",
+    "chapters/bc-10.html": "7edf5a328d317f8b87687e4d1e77518d182be694471e93e4f57182bf963a40b5",
+    "chapters/bc-7.html": "9060db4870d251376fe99dfba85f9c81b37950d535dd817f3070596e4da9dd6e",
+    "prepared/images.json": "9408b478ae9a5993ec9fe5e85458532123a6966582155cca26844ad0c9529f04",
+    "prepared/manifest.json": "7fdf38f0a3687ee136253210e0701d8272b0c3af832a7b628ba0ca303df1dd0b",
+    "prepared/native-reader-v1/chapters/4b9377e130113c3e756042e8611fc7be68cc84a1845df61845a9bb0d732ad06b.json.lzfse": "c4905e64721ebfdf463b5633f76a2ebbd4b3e8a0b65f042e7dba8514c2b95636",
+    "prepared/native-reader-v1/chapters/e00d856314545dba51bb78b08fc029ae52da3e9fe0344ea6636b8f79ad70154f.json.lzfse": "d71afc94a839ce11cb9f0c6856e32117759d841f5ebfe50a1aa9d6d926cee48f",
+    "prepared/searchIndex.json": "1d72b4e3d29d960bfda2662d7e059ff872b736ddaddccbe0058b410b1e1dae9d",
+    "prepared/searchText.utf8": "6d6fcc0786956b23e1d3eb5a197aa48322c1c6db986461db198b8b4f8cd18a51",
+    "prepared/searchTextIndex.json": "2bbd303fcb7980949e03b588f5b374206ea4def677cadcface866c060e266396",
+    "prepared/searchTextManifest.json": "3165a18272258b313132d1bea9463c15e86f1de546c1ace1a9cc5dabf0656047",
+    "prepared/sections/41001925.json": "7729f01caf27e0b5902c0da6336a40ba1a45666cddca9a3608f530a2477eb8e2",
+    "prepared/sections/41001930.json": "0d5f9acc2d8ab639ae4fa288eed94291438eb3838473c7bf47a4773a0d9d6d1f",
+    "prepared/sections/41001939.json": "eb38ba36e2409e4b8e6f34b9839d9fb40d2c3a55be096e8a70517153357964df",
+    "prepared/sections/41001942.json": "9947ceebb657016f146470b6f04349f42d8aa5cca8c8c23319e86e50c3843d71",
+    "prepared/sections/41001947.json": "fa98ec0337e81d05b2605d274ba68df7cd85d1c47593b5544509e8fc53e21713",
+    "prepared/sections/41001957.json": "5e74628e4c5304d53a5952c77ccf8b133c4e7e35c18dcb639dc4dcea3602dc3e",
+    "prepared/sections/41002007.json": "afbed47480e1b037b373b8132b7afe3fb48c0fde78b45e3f5b6a7a2630043c14",
+    "prepared/sections/41002013.json": "e630a06c756942c85cd27bdf73ecdcfcb12a19e85127d96f946bd8e9d40f4a7e",
+    "prepared/sections/41002024.json": "4f57af17c7f834a6c70fc42a1cdc18db163605bcc66e42c0211e9a7ba6e0cf71",
+    "prepared/sections/41009573.json": "17d377b908509f38e1ffaa7a10a98300f356d342ded7190b6ebbd5aeeca8a9da",
+    "source-manifest.json": "16c01cf13296c9b03d625df54f1cf2d3209894e4dabadc6e8a5da456d74c56ae"
+  },
+  "inventory": "2ee711859bab298e60647890e8964c452968881ed00b2c84bfe2d5ac2faf80d5",
+  "native": "48f10277951b8c0b8c4955e4bfcadcc48e65747bbc366ece3082d0f32925f52d",
+  "newImages": [
+    {
+      "accessibilityText": "TABLE 720.1(1)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(1)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0046-table-720-1-1.png",
+      "source": "../assets/2014-bc-7-p0046-table-720-1-1.png",
+      "sourceOrder": 2319
+    },
+    {
+      "accessibilityText": "TABLE 720.1(1)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(1)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0047-table-720-1-1.png",
+      "source": "../assets/2014-bc-7-p0047-table-720-1-1.png",
+      "sourceOrder": 2322
+    },
+    {
+      "accessibilityText": "TABLE 720.1(1)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(1)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0048-table-720-1-1.png",
+      "source": "../assets/2014-bc-7-p0048-table-720-1-1.png",
+      "sourceOrder": 2325
+    },
+    {
+      "accessibilityText": "TABLE 720.1(1)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(1)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0049-table-720-1-1.png",
+      "source": "../assets/2014-bc-7-p0049-table-720-1-1.png",
+      "sourceOrder": 2328
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0049-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0049-table-720-1-2.png",
+      "sourceOrder": 2331
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0050-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0050-table-720-1-2.png",
+      "sourceOrder": 2334
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0051-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0051-table-720-1-2.png",
+      "sourceOrder": 2337
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0052-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0052-table-720-1-2.png",
+      "sourceOrder": 2340
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0053-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0053-table-720-1-2.png",
+      "sourceOrder": 2343
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0054-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0054-table-720-1-2.png",
+      "sourceOrder": 2346
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0055-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0055-table-720-1-2.png",
+      "sourceOrder": 2349
+    },
+    {
+      "accessibilityText": "TABLE 720.1(2)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0056-table-720-1-2.png",
+      "source": "../assets/2014-bc-7-p0056-table-720-1-2.png",
+      "sourceOrder": 2352
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0056-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0056-table-720-1-3.png",
+      "sourceOrder": 2355
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0057-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0057-table-720-1-3.png",
+      "sourceOrder": 2358
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0058-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0058-table-720-1-3.png",
+      "sourceOrder": 2361
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0059-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0059-table-720-1-3.png",
+      "sourceOrder": 2364
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0060-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0060-table-720-1-3.png",
+      "sourceOrder": 2367
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0061-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0061-table-720-1-3.png",
+      "sourceOrder": 2370
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0062-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0062-table-720-1-3.png",
+      "sourceOrder": 2373
+    },
+    {
+      "accessibilityText": "TABLE 720.1(3)",
+      "assetExists": true,
+      "caption": "TABLE 720.1(3)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0063-table-720-1-3.png",
+      "source": "../assets/2014-bc-7-p0063-table-720-1-3.png",
+      "sourceOrder": 2376
+    },
+    {
+      "accessibilityText": "Equation 7-3",
+      "assetExists": true,
+      "caption": "Equation 7-3",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0065-equation-7-3.png",
+      "source": "../assets/2014-bc-7-p0065-equation-7-3.png",
+      "sourceOrder": 2495
+    },
+    {
+      "accessibilityText": "FIGURE 721.2.2.3(2)",
+      "assetExists": true,
+      "caption": "FIGURE 721.2.2.3(2)",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0073-roof-complete.png",
+      "source": "../assets/2014-bc-7-p0073-roof-complete.png",
+      "sourceOrder": 2955
+    },
+    {
+      "accessibilityText": "Equation 7-12",
+      "assetExists": true,
+      "caption": "Equation 7-12",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0085-equation-7-12.png",
+      "source": "../assets/2014-bc-7-p0085-equation-7-12.png",
+      "sourceOrder": 7457
+    },
+    {
+      "accessibilityText": "Equation 7-14",
+      "assetExists": true,
+      "caption": "Equation 7-14",
+      "element": "img",
+      "resolvedAssetPath": "2014-construction-codes/assets/2014-bc-7-p0086-equation-7-14.png",
+      "source": "../assets/2014-bc-7-p0086-equation-7-14.png",
+      "sourceOrder": 7493
+    }
+  ],
+  "tables": {
+    "nyc-2014-table-bc-10-1016-1": "45e037fa257bc4a369a35235f12515cdebc85cdd81ba1dec9082f3d396a905c2",
+    "nyc-2014-table-bc-7-p0049-02": null,
+    "nyc-2014-table-bc-7-p0053-01": null,
+    "nyc-2014-table-bc-7-p0055-01": null,
+    "nyc-2014-table-bc-7-p0056-01": null,
+    "nyc-2014-table-bc-7-p0062-01": null
+  },
+  "webAssets": {
+    "2014-bc-7-p0046-table-720-1-1.png": {
+      "bytes": 386007,
+      "rootId": "2014-construction-codes",
+      "sha256": "d321a99882a515dacd5c0a9a23b518d3c24fba268c1a6cbe69b07e16d5bb33f6"
+    },
+    "2014-bc-7-p0047-table-720-1-1.png": {
+      "bytes": 525270,
+      "rootId": "2014-construction-codes",
+      "sha256": "528d3b40135db8c6cfcafd6e3685ae2ac7fb99a8c37ea7c2fe78b2ce04654a3c"
+    },
+    "2014-bc-7-p0048-table-720-1-1.png": {
+      "bytes": 462340,
+      "rootId": "2014-construction-codes",
+      "sha256": "9bccf7c11f410bd96ec5b9092c7777dc918e6afef501c9a3cea1207c80c127b9"
+    },
+    "2014-bc-7-p0049-table-720-1-1.png": {
+      "bytes": 234662,
+      "rootId": "2014-construction-codes",
+      "sha256": "8c636335a2c892272aee6f57b3b080e4d145235c59ea4e605e484006be616771"
+    },
+    "2014-bc-7-p0049-table-720-1-2.png": {
+      "bytes": 225544,
+      "rootId": "2014-construction-codes",
+      "sha256": "3befe9f85c0da3e7fe844ed9fecc38ce378d79bcef20e7eb61aa2f5433adbba9"
+    },
+    "2014-bc-7-p0050-table-720-1-2.png": {
+      "bytes": 510934,
+      "rootId": "2014-construction-codes",
+      "sha256": "7799453aa654a9a227d6983d007f689acf1d50b7340011b598e7de783c03169f"
+    },
+    "2014-bc-7-p0051-table-720-1-2.png": {
+      "bytes": 497493,
+      "rootId": "2014-construction-codes",
+      "sha256": "8cc7d4ae57b0dce5afa9dcfb95407f16c1ed0a6c07d9c544c28e61f2cceed50d"
+    },
+    "2014-bc-7-p0052-table-720-1-2.png": {
+      "bytes": 445024,
+      "rootId": "2014-construction-codes",
+      "sha256": "c963d0f9302af4644025e954c71c514f9f97630c739177efc3d69902459e0d5d"
+    },
+    "2014-bc-7-p0053-table-720-1-2.png": {
+      "bytes": 487276,
+      "rootId": "2014-construction-codes",
+      "sha256": "c9f7eb1891e2abe15129d028007ff0a4d412ccc1b23783671304a2b83634805c"
+    },
+    "2014-bc-7-p0054-table-720-1-2.png": {
+      "bytes": 582341,
+      "rootId": "2014-construction-codes",
+      "sha256": "ecc472ee9407726d3580abbac0749984c42952e63dedd2fee3eff51c9a3193bb"
+    },
+    "2014-bc-7-p0055-table-720-1-2.png": {
+      "bytes": 592361,
+      "rootId": "2014-construction-codes",
+      "sha256": "9aab30c46a1336db4fa836f2519b58a3ea5f9d2e8feca8c129f1287d87fd4da1"
+    },
+    "2014-bc-7-p0056-table-720-1-2.png": {
+      "bytes": 147733,
+      "rootId": "2014-construction-codes",
+      "sha256": "da5dd1a994cb2c552b6d15164e8ab93135a9c500732a1188b560738a1d271f58"
+    },
+    "2014-bc-7-p0056-table-720-1-3.png": {
+      "bytes": 314833,
+      "rootId": "2014-construction-codes",
+      "sha256": "718503aa74ebd3d4f1bb68d74ff92734dfe8681ba4d2f1d6a0910814b565156e"
+    },
+    "2014-bc-7-p0057-table-720-1-3.png": {
+      "bytes": 397085,
+      "rootId": "2014-construction-codes",
+      "sha256": "32df19fd6f2b9bd8fee89ccb05b8ab8c1898338060977144420cfe510098dd55"
+    },
+    "2014-bc-7-p0058-table-720-1-3.png": {
+      "bytes": 400098,
+      "rootId": "2014-construction-codes",
+      "sha256": "2b4a8c03428b86f6d9f95c948c8e28a751540f6af7e030bae12d62fb87e5d1af"
+    },
+    "2014-bc-7-p0059-table-720-1-3.png": {
+      "bytes": 363604,
+      "rootId": "2014-construction-codes",
+      "sha256": "8f98f4af602f905e6a0eaa1500fcb8ba3a43e9cd23eda9692239d9787d71738e"
+    },
+    "2014-bc-7-p0060-table-720-1-3.png": {
+      "bytes": 386879,
+      "rootId": "2014-construction-codes",
+      "sha256": "525f1f40805b658af8e32f130be3e40229f1e63bd783ae01a13a2b0b9078fd21"
+    },
+    "2014-bc-7-p0061-table-720-1-3.png": {
+      "bytes": 449013,
+      "rootId": "2014-construction-codes",
+      "sha256": "2d56a8eabb49ef45e6bed206052b5fff0c90894dd54788ecd3adb01eb71e117c"
+    },
+    "2014-bc-7-p0062-table-720-1-3.png": {
+      "bytes": 574704,
+      "rootId": "2014-construction-codes",
+      "sha256": "679d40c3d57576491b9f1c27f95105772473d72b9797516847417b141251390d"
+    },
+    "2014-bc-7-p0063-table-720-1-3.png": {
+      "bytes": 304739,
+      "rootId": "2014-construction-codes",
+      "sha256": "b11e4e599e7fc4e93d3cd7aa20b1b57465fad5b10a89889f3c81e78ec986ab46"
+    },
+    "2014-bc-7-p0065-equation-7-3.png": {
+      "bytes": 58997,
+      "rootId": "2014-construction-codes",
+      "sha256": "4f4192415b8fc72ef6cebdbfe3fd9e15afb3b8b988b5a96116507820120559f0"
+    },
+    "2014-bc-7-p0073-roof-complete.png": {
+      "bytes": 140093,
+      "rootId": "2014-construction-codes",
+      "sha256": "95537009864f036b9a4b04cf573e9afdbff527466619682960b8ca669d52a29d"
+    },
+    "2014-bc-7-p0085-equation-7-12.png": {
+      "bytes": 53458,
+      "rootId": "2014-construction-codes",
+      "sha256": "77a3deb339be8848b95006437d99a02e55f4d13e65aab02a6cfec2e6b8fe086b"
+    },
+    "2014-bc-7-p0086-equation-7-14.png": {
+      "bytes": 39143,
+      "rootId": "2014-construction-codes",
+      "sha256": "ea2f9538ede6abd092eb7c15cd5e4c808cfc2dabae4d54e34eb7c20ee3e88c77"
+    }
+  },
+  "webDocuments": {
+    "41001925": "410159b738f12ea1dd8ed169a7a27d0ed7d17680fff25c140428eed5e2193aba",
+    "41001930": "8ce0d3187b188cd241e27ac8dc24e12f3d5cbded24e0ca8b780fd95fb7f818b9",
+    "41001939": "5bf4dc42355f292974a8a03b4c012d107cbcfea30a8417e38b63dda884f50eb6",
+    "41001942": "b1f8ce236d173d066a9a2929923cb7efbb898ca64c2a0768ed5845bbf949150d",
+    "41001947": "d006935e6495bb4416e7d2ba2c40d6c68178b09b331f0210bb0d0aa49147eead",
+    "41002007": "9da74aa878bee8609ad6dadaa0b092ef5efd6014aa82b31903da5066ed3a09af",
+    "41002013": "1dec471966c38c37c8b0204cfeb7764756f13baf279ffc3418913c2f5473eed3",
+    "41002024": "7268a31e1839524066c568ca386ea258a7b703d9f5696c02ee9c929ba265fa9a",
+    "41009573": "3d812aafe416a74c0bf1761b342213b3b053da35a48e72f5ce99ef1ab0ae223c"
+  },
+  "webManifest": "c443a5dd6ea9d495865cba63b940f2f35b495138dd009879d227ecad5767d2e5",
+  "webParts": "58fc8a3e8e04ec277c663a5f0b98110b7846cfe68ddb8464ac8bdf8b9e9e1712"
+}

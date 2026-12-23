@@ -1,0 +1,975 @@
+{
+  "current": "95f8e72fa6ac7ca1ea9d937513247dbe52b03c2bad25a34084d481852ad5db66",
+  "files": {
+    "2014-construction-codes/chapters/bc-7.html": [
+      "9060db4870d251376fe99dfba85f9c81b37950d535dd817f3070596e4da9dd6e",
+      "b8ad1245efa7dda0df268571aedfcf0d851575d745f04de444668dcdf10e1ffe"
+    ],
+    "2014-construction-codes/prepared/native-reader-v1/chapters/e00d856314545dba51bb78b08fc029ae52da3e9fe0344ea6636b8f79ad70154f.json.lzfse": [
+      "d71afc94a839ce11cb9f0c6856e32117759d841f5ebfe50a1aa9d6d926cee48f",
+      "b0261d7249286afe590dd1b4fd876cd55d02c6eebb66b23b6e68ae071cb50590"
+    ],
+    "2014-construction-codes/prepared/searchIndex.json": [
+      "1d72b4e3d29d960bfda2662d7e059ff872b736ddaddccbe0058b410b1e1dae9d",
+      "b6f06a7bec6d3545d1a55fed3efb2404fbf880488e260a77afc173ea4f99fc31"
+    ],
+    "2014-construction-codes/prepared/searchText.utf8": [
+      "6d6fcc0786956b23e1d3eb5a197aa48322c1c6db986461db198b8b4f8cd18a51",
+      "057c92885e9ead357b182e2b9885f92c5493906ed9fc3fa4fe2340dd739090cb"
+    ],
+    "2014-construction-codes/prepared/searchTextIndex.json": [
+      "2bbd303fcb7980949e03b588f5b374206ea4def677cadcface866c060e266396",
+      "2b2c2d64e0dc3ebaee2309273cab80c8dfefb6bcd477ec4cd839c3c68235596b"
+    ],
+    "2014-construction-codes/prepared/searchTextManifest.json": [
+      "3165a18272258b313132d1bea9463c15e86f1de546c1ace1a9cc5dabf0656047",
+      "4667ab14cea55f6dc6ee54fe2213514150d6a80a5d1b96fcfde2b4d5b6d4f086"
+    ],
+    "2014-construction-codes/prepared/sections/41001985.json": [
+      "90a96bf0357840bb68b713cd04e82744c50891d9c1beedb0a99a9f01af44293d",
+      "72d575bb593b512cd6ebadc01a644833356ad25b0e0b9da46e92a0f952cc7178"
+    ],
+    "2014-construction-codes/prepared/sections/41001994.json": [
+      "db0db5f7b51896e545801fadb45d893d79802001a9256265d436f48f8d2b1355",
+      "4238e51ee52347a59a9bae678c83d26e006cc840b44a4489ea70e167435cde1e"
+    ],
+    "2014-construction-codes/prepared/sections/41001995.json": [
+      "16d4382d164de8bbb53a6a713330e00d1a005e46a28b02be870a6749c6df18d7",
+      "97b5ccef52d6da0a1ce5a816a5875022e9e9643c94246f37a122026b9cad2b88"
+    ],
+    "2014-construction-codes/prepared/sections/41001997.json": [
+      "1e044eae231c1d823b4f2a52bf4b0dcd6c4087c0c76b484de7a687cb4232fcd3",
+      "3997760fc78993201680361b496d1729a987790d4c59e33b1eda3e59fe218465"
+    ],
+    "2014-construction-codes/prepared/sections/41002018.json": [
+      "609268f3fe50f3874623bcb624dc5c9c03f5731c7b81caa2c5d1afba97eafe8b",
+      "6c4ddce2fc1235b8d2b34cce5730b2c1c33f7a216d940447e24973590ac3604e"
+    ],
+    "2022-construction-codes/chapters/10.html": [
+      "910cba791388020f6607e99421a519045f608d4b46654ecc4214229edabfe6fa",
+      "7d1dab9f2ba4163681a4fb2f932201cba03116737ff6de4633d580201076971b"
+    ],
+    "2022-construction-codes/code-sections/building-code/chapters/10.html": [
+      "606d00a565f4572fed0d0fbe260c7ab2eaa37dd9f2b9b752261fdbc8a272eed9",
+      "3e7fd355348fecbbf96fc763d949d6c5c39947d4cc9693891b5e851da4742e68"
+    ],
+    "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 1.html": [
+      "391822f0a60fe33d2f601209e9dc48591401bb69c8fb1f0d17c1f3cad78290fa",
+      "a0c86558a673392f372b6f67f4b7c0743597bef68ef921484c064b8f0018b8a5"
+    ],
+    "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 2.html": [
+      "00ed8e354cf9fe5ab19667e21ef753769b34fb3fb0059f6cdb74acd0319e9bfe",
+      "8ddddfe0fe25a7a4c1df113fc18162565dd85594f1f62f69bb84eeb32987dd9c"
+    ],
+    "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 3.html": [
+      "4a71bc42998848cfc3c3ed8ddde56b88a7b720ca9b9c449e7deffa1fcfaadce8",
+      "3b22583360cfc0eccf97caa9ffd1c531405d5465c52a39e374c57af515b05bf7"
+    ],
+    "2022-construction-codes/prepared/chapters/10.json": [
+      "f875dc6d40aa1a3b0aede36954c937dfb61ca89c8181a866b831d740ee6c508a",
+      "d64435dc80fe845b69931d3be280a806c1d6d7395b1c6a24f50c60aeb80ab979"
+    ],
+    "2022-construction-codes/prepared/chapters/74.json": [
+      "9e1b5cc9fdadf3e4567c69e7bd0202cf11edf3263c74dd0a4718e45fcb78c701",
+      "19040b8775e403eaf515a4f92c9ed9e48a19c2d3f6b0d2306a5657a62a0e9d45"
+    ],
+    "2022-construction-codes/prepared/chapters/75.json": [
+      "d34963b26afb852bd1de1de5af65102b31b56d11fe4ccfdbd755f501d7007110",
+      "9b0291bb94263311ee775bb77aca0f27744a86f64b6d2698c741316f4a4ffe4f"
+    ],
+    "2022-construction-codes/prepared/chapters/76.json": [
+      "cb18b49e8d4df6c74c45017241601f6bb50ad02f18a695ad611c532e493d724b",
+      "29a0923ec6146189a270b0adfb5428b205ea51641aa2ae4ec2e44d7522932e10"
+    ],
+    "2022-construction-codes/prepared/native-reader-v1/chapters/16ef78ca6f679332ec52f9a573dedae3cf8007261cd9cde0b04fbe362ea9f8bb.json.lzfse": [
+      "58b96b0db42df263a171cccbc7039c0c05ad177a1ce10c8e95df07725a98fba7",
+      "3abf5ba7b8a589cdefd667085ec27ca101fc7f00a70701e9b561f2da75fd2691"
+    ],
+    "2022-construction-codes/prepared/native-reader-v1/chapters/a248b4c1d53053a7ce70900526575000bf32d7b93b697d2085c0fcf65a56943b.json.lzfse": [
+      "b2b3450154abf7b50ceaac59e362715bf9dbc738b64903a8c5c1cff3bd0be776",
+      "dc701064598c1a396046b3b474eb70e6dcfa38de98526376eda261d2f0f8fda3"
+    ],
+    "2022-construction-codes/prepared/native-reader-v1/chapters/bced4685a9893d76720760899541c07ac8293db3103f4c2b7c8b735530489007.json.lzfse": [
+      "cd1e87bcadd9c32d3c98a83884cde923a83b4cc28eba0ee1c9b8363e140cb2f0",
+      "3b511113aa66605301269373ae73999ddc164c7a88db06bc7216294f6839dddd"
+    ],
+    "2022-construction-codes/prepared/native-reader-v1/chapters/d6d08b1adde9fa5ce91646946aa42a78c34cfa6dd0bc1c4ea65b6b92fea60260.json.lzfse": [
+      "eb2484ed333bae39ace220b750b76dd7f0a06c0b5c33a781dd41215a6bbfc787",
+      "21c1bc07c727209b5debbd5bafd0c4bd943cfa205255238646860544af304070"
+    ],
+    "2022-construction-codes/prepared/native-reader-v1/chapters/ee077be7319ca1668e45193c0a878f9bd6e677da83f219ee657da3fb73c7c7c2.json.lzfse": [
+      "a85d8c3a98bd028c707fc81b09763e036ece016b0bacf4c344592158952aa5d6",
+      "600bef753febc14a6d466f58124001dbfb7f1d784aeda8f2ec27618984af24da"
+    ],
+    "2022-construction-codes/prepared/searchIndex.json": [
+      "7475a052cd04272b6d9e9c8e49f7dd2ece80b026e0871423ea795fdb19d1675b",
+      "b971f8e5c004bb946eb25186de01abd9cb159665b6c768f48d8498b95a5a3f2f"
+    ],
+    "2022-construction-codes/prepared/searchText.utf8": [
+      "8a1be3612ba8ca08c3b6a04933f6a8923120a6482ad5418308d2389165b74486",
+      "ee8c5dd60e17e5f85d1a89702810ebd631492cd0aafdb7f4a6e6d20a602b43e6"
+    ],
+    "2022-construction-codes/prepared/searchTextIndex.json": [
+      "69ee8f4a20d3794cd5b74383014487c3ef8aa4fa5f013de1990e22433757df9b",
+      "f33c640d8c5e2042294abcc3de52b4aadba255c2313712d155362442e60befce"
+    ],
+    "2022-construction-codes/prepared/searchTextManifest.json": [
+      "70345174c4f8a2e73aa30284a82a6c680746d0f40a56760dd561d5511889a930",
+      "1e138d1f4449a604ff4f67cddb2e2ae81b494444f9e0fb9c81fc11d5057ecf5b"
+    ],
+    "2022-construction-codes/prepared/sections/8841.json": [
+      "258a02f4f98699275de69016580d3ac2f47266d22588733895a4ab1c1e02c71d",
+      "90c82f66358a8d16280054e5d60450a51c74d0084ebdb5024987a9d8e8818c36"
+    ],
+    "2022-construction-codes/prepared/sections/9260.json": [
+      "fa399c9ed3a038c934462b2ae7d8959a71261f4cc7fe0f2e1af81c1d8245a02a",
+      "dbf7ea4c823f0399e7493a0fff3991016734344fbdf68e09991ca0eb0518b8e5"
+    ],
+    "2022-construction-codes/prepared/sections/9684.json": [
+      "ccdcc44ffef51eb2cabd7337f669657c85addfb22e1b8fcd5016f19877d519e3",
+      "e3891c77bd201dfa78f42f94ca9a630f1ae98bfb09547c949afc202403b1a9ab"
+    ],
+    "2022-construction-codes/prepared/sections/9704.json": [
+      "a3a86616c5a4fafbe1560600c02d113856a73ec346b327414cf532cce126a7e5",
+      "c570aebd15c06e5be0c071541e697c920f51977d391a51f65f7c330c92697108"
+    ],
+    "2025-specialty-codes/chapters/32000003.html": [
+      "01884eafc6290e93e60027899f88247311b479bb40ee45ad34df12b8f7b04a11",
+      "7ca4316ac1884683fc1b5a753d870a946b1ac3a2b24b75a5317a6facbc2e73a8"
+    ],
+    "2025-specialty-codes/chapters/32000009.html": [
+      "ecfb35c7fa039d54d55f97b22446665022a10965ce1269b49c12eb56f441ca83",
+      "e634187846c130bd759a252805b20a125a94e2450f885926f051c07b748cf47e"
+    ],
+    "2025-specialty-codes/chapters/32000010.html": [
+      "b02a77d5d5359370292643777fa170bf1efd1c54326e03096434a0a2de1544df",
+      "d9cd9add1a41d4ef1d9c59e29bb45bec09f9d5b8f138f444a642744899fa2ca7"
+    ],
+    "2025-specialty-codes/chapters/32000013.html": [
+      "04b326010afbf452d5c7ff07f8a6930202292bd4388bc4eb721a9503cd615a74",
+      "2aa448946c020c6e6be24c818247bcd771b0bbadc1bd307ca1d19a692458a7c5"
+    ],
+    "2025-specialty-codes/prepared/native-reader-v1/chapters/559e6061b28f6714e68f45f65a61c6f10b5dda59970b8bba9744fca0a1643ae2.json.lzfse": [
+      "3a160a693dd98764e258a6f507f548de1e539010494a496f5d550a8393bd839f",
+      "6d9defadd8651d9afd4e8adc130a60c922b08f6054e88c9f76b923e51c4e7e3a"
+    ],
+    "2025-specialty-codes/prepared/native-reader-v1/chapters/8b45857c808f35f18e72063ea7b1c189edbace1f0fe46dbe56c30faff44d2edd.json.lzfse": [
+      "a9642d8c0884f7371b4ec361663fc1b37f0584b4da9cf34f429b28fef320bb4e",
+      "ae240a67e8efe3b0852ce75729990040c90659e6195dac19da80c8b0a5359443"
+    ],
+    "2025-specialty-codes/prepared/native-reader-v1/chapters/97c69c75b0afcf7bc746043d9657123b3d20192f9608888b5619fe0b55068bfa.json.lzfse": [
+      "d006592b597c3916babed4bc9de62f06f8c078e225ff5f20ad0c6054298340bb",
+      "fc0f135562991783077e5dcd38593369bc0750f65da1782c85dd2e4122571520"
+    ],
+    "2025-specialty-codes/prepared/native-reader-v1/chapters/aef72b3e8670349715ea155b71c0ee3d26e0556c58b2571dc998fdc939bbdbca.json.lzfse": [
+      "0fecdc8da503be8aae7f12193903631e65c661885a0ec1cfdd80ed98f3764c9a",
+      "396fd3c2e4d0451a354af6df3220e2936cd04b816dd8d0ef7a4b5a69c5668388"
+    ],
+    "2025-specialty-codes/prepared/searchIndex.json": [
+      "7439e242dba69f645ca29b06d989b824fbc774e39da13514a16c90fd4c01b830",
+      "ea0bd3032c28a8d2fa8f18b63b9819fa86e58edab7bb6b4394a261cf4c0ba41b"
+    ],
+    "2025-specialty-codes/prepared/searchText.utf8": [
+      "d87801aa21f92b8817e7e453efe65bb6e6d69f97c848b615ebbd4727c0c84947",
+      "3520d7b2ef9c0dbd6191b9f5bf69fac2250f9e059fef8620393bfcb7cba0214c"
+    ],
+    "2025-specialty-codes/prepared/searchTextIndex.json": [
+      "7b01e587e1a323b37906069c5167e30998110607b6521c892569f904be512ae8",
+      "6bb95b1a2fb0690ddfca9085925cd9dbe8a5faa31e994f276c65e7e9152ac597"
+    ],
+    "2025-specialty-codes/prepared/searchTextManifest.json": [
+      "c60b30f57df7a89e6439d9f5ae58069ff09a6526561db6c6a790a87c3630e772",
+      "f6f4ec83f1e439b0dfc512e218d40947172a96d3f7f4f26d0d65906acaf4c7dc"
+    ],
+    "2025-specialty-codes/prepared/sections/33000007.json": [
+      "e3f64fa437018f7f23db6446360007676b84fd1060adf587d25e66fec122daf1",
+      "40416361c0192d86f3c61e67ead233a607563bbd38bb80fa5102758f1d943e89"
+    ],
+    "2025-specialty-codes/prepared/sections/33000031.json": [
+      "8b203ed6d989d9f5aedcb4a5acf313dcab6f141c42419483876bd71c7f35b417",
+      "1bb3423c5ba93d3383da6942193ccf0bdfba5901040a42942a579077686f54f2"
+    ],
+    "2025-specialty-codes/prepared/sections/33000038.json": [
+      "f1bccaf54b329301e17094860584fcbeae44b29d5c33f24dff4710f797099df3",
+      "4f07479f4abe57a2d6408f280542f767f66a03f3b98bd1fbf01b9ac0c70f136d"
+    ],
+    "2025-specialty-codes/prepared/sections/33000041.json": [
+      "46f322e81ed18c91ce13913cdc4701bf416668a7c6a81875ddef89dcabb9d95e",
+      "fb7949d33f3665b31b643ed78900b2474c53516b2abdf528e8fa407716600c76"
+    ],
+    "2025-specialty-codes/prepared/sections/33000049.json": [
+      "85ba9c348f02337f5b61c25c0ca2e8968deeddaf611e98fde97af20af67fcb44",
+      "c3ef97ac6318e1519acebf9871e92950796c0b150ff8a8396da7c9b24ace147b"
+    ],
+    "2025-specialty-codes/prepared/sections/33000063.json": [
+      "e31cc48e7b33039af5d2375f70288573e714b4bc9e706beb1e6a8ab6c39b809c",
+      "4ba32283bb51ff54d8c522e4cc78cfc815c8939d15ab934cdfbcd1484be239c9"
+    ],
+    "2025-specialty-codes/prepared/sections/33000065.json": [
+      "73c4e607ae13840119601fdf255b51567fc84d1bf06ebe33845a4093beac92bf",
+      "b69770a2b8ca0f8bc7e4ee9a5a43c95586ac51b4aa7feaf9f3ed1628fac9be11"
+    ],
+    "2025-specialty-codes/prepared/sections/33000067.json": [
+      "94005c161846cb1daccf8695d09456d8af391e8790dc7a01f174f1c4a7d6025c",
+      "59691edcb0350fa70d789a7cc154bb26cf2574eb6da51402f1b701422759c77a"
+    ],
+    "2026-enacted-administrative-code/chapters/30000012.html": [
+      "4e66940092220dbdf2426f9e0165993c17f5bd14e8b5ec6a9c7ae5f8d33ee3bf",
+      "3ebe6005557787cfeffcfa40194318a7512fa3f59ba9bd88e282fd295350e86c"
+    ],
+    "2026-enacted-administrative-code/chapters/30000021.html": [
+      "3cc36664cfa01d538a8cdbd144185ac1778e94220c9ef069b2ada6db06cac5ab",
+      "f7755800e6c1f9d26a2c76646cb6981917bf02ef4d80fb0c30bb00d69c58290e"
+    ],
+    "2026-enacted-administrative-code/chapters/30000022.html": [
+      "a64f32174db67f78a76a5307ef171d278f98c0b0f384c9e3b84f5edf00a4e106",
+      "117e7d89410617f105e0864742e811f8dbfcd416177e4e581da2b1e6d2958b5b"
+    ],
+    "2026-enacted-administrative-code/chapters/30000025.html": [
+      "b0ceef041e32d15422e67e661f27ff15add1bee484f02ba46039a1814c6c800b",
+      "7223b3f0141811990a5d8bc463686b1dc0c5223a0829f3760ca4ddfba85579cf"
+    ],
+    "2026-enacted-administrative-code/chapters/30000045.html": [
+      "71b2911888d15134f0017f1b4f854d4337dcc01c6e4d94ede358b9c485a4edb3",
+      "14d23b007091fe0de2f67ccd8f0999d6fa988011c41e11b29a4fb2088476076a"
+    ],
+    "2026-enacted-administrative-code/chapters/30000082.html": [
+      "8279efad48d8079e9d3459e1d685710b3bbf75998eeda0ecceff437644e306ea",
+      "a17ed3b8c3ab53c6a39ccd4b3df3ac4efd644afc86cb542820f941c119ba71bf"
+    ],
+    "2026-enacted-administrative-code/chapters/30000083.html": [
+      "7cea96983124e5739524400bb7665df8a7f9f365ed6935e5a72cf835ccc23f7d",
+      "8c89c8eca2e73145eadac8925255908451779c51886a1da90b6ecce479cdf290"
+    ],
+    "2026-enacted-administrative-code/chapters/30000084.html": [
+      "f6b389e21ac626e792f8158321345573ae139c51594481ca467614ebb483221a",
+      "db37eda35def0a31172cdfafa8f00e17832b493210ea4b81432dac8cefb0f5cb"
+    ],
+    "2026-enacted-administrative-code/chapters/30000088.html": [
+      "ed7b4ae0514256ac70bf0697f3b92f4e0fb9234ea5d3802eff806d1f0978f5f1",
+      "5a69fd771fb2c65793a690205926dd812071fffc8573c8a25acf26b4b545576a"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/10e1bf41a9ce19752d017b69dec36658d97e8738b737aefefd504ce213b3b47d.json.lzfse": [
+      "4ad0a3951f14c28b50c0fc5057068372fdee0d7af4c291c87346a2384fea6433",
+      "fdd53d9389c8cccbcad1325c99b05cb91faa087a5839dfbdaab3ffadf6706b0b"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/30156a72c2cc591346d833fbfaaa7cc85afd067ef85a3a034809c34862c98b71.json.lzfse": [
+      "5362cab50f8b0b8a276c9bd1786f1fd0fd8a5eec27c0d8d0d0f6f0f1e59c8138",
+      "81d8bb86c9c2647d5fbc5d0d82c3df830b0e89b7b1185ed09af956d18df42f57"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/3f0a7f363b93b39f97ff4613e2fc21f34c0fbf6a5dd91af5f17c8e0e5fd955e4.json.lzfse": [
+      "f0363f4e6a4d4e9dcbbf23bd35965b420636412e8c5071e083abb1988b937488",
+      "bf323f79d9c8c1f4cef9af0d5000a8cd53af28ad17926288a86911b7dd545406"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/53ef68ac045a99c4559db3a7dc90d8cadb75f92e63b0dcf580199a34fb8cbdee.json.lzfse": [
+      "bb71205a7741be3e53519f3eb27e1607e8a1761ece633386fa54f769ce445d81",
+      "beb27bcadd7138496f16aaaedb0c3536d16e236a9ca1883b619389c2b234bcdc"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/715bbd13cb306c2cbadcc62207b84c8869e7b1f3730068104c91bcd9c0385791.json.lzfse": [
+      "db158d7b7a9b1b50c6862e4f75234197164e77543203209a5882d028afbeccd0",
+      "6dd9141e31a7a6bfdc8f5269a7422f0981a8692818c8b7c7d74533ac6b0d1031"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/b2187b83dfb8e6e39b8562dd2de26af33c56edc9914aefbde908f3b71cc67a26.json.lzfse": [
+      "bfb7315c38d8098137c4e67aaa955dec1831872263ca2ce098db1726a9db4c38",
+      "00b4864586f17928af895264689664901552722e76b53f269571f03c147fc0c1"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/b32c3826855ea693195d7d0c62a4c0532ee0be56b279a1355254e444574d56f8.json.lzfse": [
+      "0b0e80772052fe55e86c6dafb0e886ea71c541c1bb96b268285889c8bf128f29",
+      "a9327d18a59294b4a7e513654c7ea99c0cd17a998b1d5a1eb91d2764f0c2d156"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/c38f4b638ace682116dffc9bfd4be10ca12a3fc9a92c0fdd4bb652a52a959c79.json.lzfse": [
+      "fbdaba386cd03c059e985cd0340cf1b4dd50a581936bd3c6ba0115d3258f91c5",
+      "883da5049cd7d50842b6ed74f8d7b973b3a8bc43edc28ed20e15ceb3fcdf927c"
+    ],
+    "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/f22a9fea2f9693980816390280c2d87db32024b7136f0c143598880ccfe31090.json.lzfse": [
+      "4d9d4efda63441bef471a9f12b8d507709c8b31befbc58b3af1143bb62fdb7ba",
+      "3385e9edddc6c213c886336131799cb47efc4b8b09a76628ca38a658512a5972"
+    ],
+    "2026-enacted-administrative-code/prepared/searchIndex.json": [
+      "68f8eb0e9e89a36c2411684b25cb82749650de06a5d741d81109a602e501d559",
+      "ded087555267d0a43a1850151e51fb09e126e07d1f33a1d5a6fee1ce10ab44d7"
+    ],
+    "2026-enacted-administrative-code/prepared/searchText.utf8": [
+      "e5e0d87757a5498af2fd0dceb9d3c25b1de5841a826e5ce0ed6eaad0e1dedc0e",
+      "892bda62fe12daad7d7084b71bc0e5779c45f5560f98156e04e78459ba3c9c98"
+    ],
+    "2026-enacted-administrative-code/prepared/searchTextIndex.json": [
+      "41ccd809f90881be9997a7e1e9311c151068393e71d14c4d000225344d29d049",
+      "61cf30f9dae6e5f5ff9e8fd18e52b8d86f9980da52c7bb28fe7a7a3ce74cf106"
+    ],
+    "2026-enacted-administrative-code/prepared/searchTextManifest.json": [
+      "e100263348f009147f8945ddb76eb7dbd76f222e8d5a95cb5f326a2e6b605b0a",
+      "ca2a9394d107318dbacd4187431fe967889ed96bfd4527244bc83f4e58b50f34"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31000411.json": [
+      "9a659d84d3c2add5c85d55331bda946d1540c5305314a1ce8b27e8d938919f67",
+      "07d40f20a2531fd212da88ef132e908be29481d0896703ee27eeeb7cf870851c"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31000681.json": [
+      "faa67e4698b698de943665a54fc8a97df2a32407031d92b8a93c47a4a5f4ca10",
+      "5182596295446ad4297fd7288dd9e1c2db9678a92016520f2fae6ac09e67e83d"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31000707.json": [
+      "adcb1515c47e558346c4ef38e9ffa1430dca6c4466a36ed754891fd334364310",
+      "8130dce0fcb52d911ce35e090fe5067dd2e9af17ada093450f2f61c562565431"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31000732.json": [
+      "9f1f3b6b8ce9b33892f09e481dc6e2094502a8740ccd628f7058514b574b3e47",
+      "e7b0176e4a6426aab7a0a13054b9312cef50b47faf5247bbe1b3016505128bf4"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31000752.json": [
+      "ad9c8f702f57ddbf4ae4d517397f6af5ffb295126de8b00ae855dae737359ee8",
+      "fd8020c3ae48dfc9fef39a7b1faa5880c737dbca90a862395287d6f234e9fdeb"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31000831.json": [
+      "50dea6276b4f689d79a88741c6b593c58c20568a50b4463999a4a1ba3b0db14a",
+      "51bfac20a3ddba4f68d1304dca6dcf98c04c4575d9ee37f46c5f81df1af89afe"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31002112.json": [
+      "ead01c919235b3edaa63aaf990d7ec1d1dc8dbe5796fc15b3623471a53c7ca15",
+      "b1418d753d3fe8d8cb58b8362844deb504d9f4219c27e31af8921c73ebb0e2ad"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31002474.json": [
+      "49d80ff8dc4c623dab6c4e6a7480575b487646305d5e2087fd39ee2e1e996b1a",
+      "1f1364177c65f87033f07ac4cc7b413c29da62b888e64bddf2c39197e1741c3d"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31002682.json": [
+      "fd3aac4668b6fb3e8371e2d5640b77418d455896c2f6593ea36ebb3d16c5da31",
+      "cef849feafde6b5004cf41472d926e1622b467c192c9cad18baf9f0bc73d6b8b"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31002840.json": [
+      "607e0010b38047b48528f2f2d4dd21e311e19cbd78f817c42deae548a997c2ee",
+      "c11069328800e2ff3277d6ada3ffa341245f09295b618345cc9c472228680373"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31002860.json": [
+      "b5f858db7a470410755db97b07e66756bb3915b35a0ba36f043e0e9afa3b35f8",
+      "970767e6998b3d796609b1a412a4c3254ff31ff8cb5fa28868a5b59cfdddbde6"
+    ],
+    "2026-enacted-administrative-code/prepared/sections/31003613.json": [
+      "02fb844d187041abc545b80f3387c86687e33f1cfd0e732776224a8fa3ad0079",
+      "167c4bd052690196a45b940c62e344118228b9ad9a2016cd7c5289da7d278f53"
+    ],
+    "2026-existing-building-code/chapters/3.html": [
+      "276a79e369b70647246f99644c346819a9e9239ef4d0a00e131084327d6cecc5",
+      "f488d8aadd5202ae8498943f6006dd0d3f5abfd371d4f20fd2d209107067cbe2"
+    ],
+    "2026-existing-building-code/chapters/A1.html": [
+      "07290aef0d45e61173af514c95124fe1803c6c3bcb8561864eb6ad6eee8c3cb8",
+      "5be9b27199783165c70ad2ceb60ed610a050f0adcb0a064ad20339e140496696"
+    ],
+    "2026-existing-building-code/chapters/A3.html": [
+      "7413c7b6e516aaf97677a10615198bfade92e0a0bdd030ee0b749813792d2a4b",
+      "89166785673ac07280b2f42a2f780a9ebc61934d5e1a253114ef37f1a984fa2c"
+    ],
+    "2026-existing-building-code/chapters/A4.html": [
+      "d735f8fb62d294f4476e24984b49a680fb446d644b51f18fcfa62115716ab54f",
+      "e793114a40743d67a30593e799f3ee7f6e6aed389398676d97445077070cbae3"
+    ],
+    "2026-existing-building-code/chapters/H.html": [
+      "ea574c5ec87da777662b078eb45d7e295a98f3c3760d86838ec6a27b8790e2d0",
+      "35c0cd1b46d6373a068dafbd8dbc733df46363974c5382280966460744287349"
+    ],
+    "2026-existing-building-code/prepared/native-reader-v1/chapters/149b963e7ef14e1e958884dd2125b347c070d3d4249c834d516a95871612c9d3.json.lzfse": [
+      "3ca263ca78e7613b9122a8780581f8e597649a804e3bb68b556f113554e7adb4",
+      "91471deb50d2b09014d296cf2d8a221d21b15570770a96a10ec4d934635dd014"
+    ],
+    "2026-existing-building-code/prepared/native-reader-v1/chapters/3df5beda2e880f9a3ecff242b6017d2855547f56febea77ec42995d0d321a077.json.lzfse": [
+      "1930caf4adef59a220f358bf397cfd960dad0a2541ea426b2800d8ae14923e8a",
+      "c2c6d11bee2e80a8dd3e43057d6c996aebf78eeb858e54ba944881b0ebbedc9f"
+    ],
+    "2026-existing-building-code/prepared/native-reader-v1/chapters/6a1b7a067dc0767d70a250a8e873f7c148ed548411f3e7fe87e457b09c4d1f04.json.lzfse": [
+      "a04089744d78bcb50bdec8a2efe54b411f89c9a7be3c0f1276efb8f11115637c",
+      "5f2e09905e008945e4349a4e55798111e3a8dc99f71b68c582fef3b6ee16d540"
+    ],
+    "2026-existing-building-code/prepared/native-reader-v1/chapters/6c919400b8aaa32155e88ab48ba066e49b974a1673e7de20e7cd5eadc9f9ba50.json.lzfse": [
+      "91284dd2f503abb7c74173b6860be4bf049c7572668f67d42414fe3f6691f3f6",
+      "3ef45984774545df2c690da19c4299f0fa4ce940f75315936bf48021d5f7e897"
+    ],
+    "2026-existing-building-code/prepared/native-reader-v1/chapters/d52b78d22f67f5de870b284d7df6bcd22f46a6eb23ef90034fe67e3d20143be3.json.lzfse": [
+      "f1d3d57d40fc6c49343ec2850f930cb40e66046a2869e7012129e8763117628b",
+      "1a01d88ca2a1edb8c6be336157b9e849fc3196b2fefaa379d88b5a700b50a5b1"
+    ],
+    "2026-existing-building-code/prepared/searchIndex.json": [
+      "a9053503968c2d43f159a5230d3c983a130cd9df06ad23d151e081171a7055c1",
+      "77d6cfd648fbd915f4b8a43d441e019e97e9edf9048c6362dbd9122d1d0a528e"
+    ],
+    "2026-existing-building-code/prepared/searchText.utf8": [
+      "ce44ba108532509d9c857e5b9e5abf6bddf4652da8fe16ed951c3f501b4cb38b",
+      "be41e88307e688cec518b01b0c975febab6f005fa393e250b2ab8c55c7e33f56"
+    ],
+    "2026-existing-building-code/prepared/searchTextIndex.json": [
+      "6ed1d2ef54f865d6bc1f52122efbf3f434161456087207f63158fb29b2f2bdde",
+      "9f78577e531c5a7648c7cbfc087a983984635727187133b969f54a9e056e1e7e"
+    ],
+    "2026-existing-building-code/prepared/searchTextManifest.json": [
+      "643ca0b6645a9af2f0fd607a47082443f870b29b85245246f103c587958efbe1",
+      "0b4da00942a768b0ccd1d4d158b44fac431bb979d38892aa38cb96ab7147c119"
+    ],
+    "2026-existing-building-code/prepared/sections/26000022.json": [
+      "45e21261fa8bd766e7152f1cf167b0dedb1b5e84f6ae148e1dc9843733c0213a",
+      "c2897c31e9a01e159aa6d95eda9fa3db8e9d1ac905428494e87501d8234567d4"
+    ],
+    "2026-existing-building-code/prepared/sections/26000126.json": [
+      "c2a0021652164e76e0c55d5e71378a5de61fc0600b4db8e36253907c24241b56",
+      "f8b1fa010faf9f2c286f2ff5390a2cb28bf02d7e7babaa8edfbe5201c85133c9"
+    ],
+    "2026-existing-building-code/prepared/sections/26000129.json": [
+      "99332690a8760ad496b71e4163150906f5bac326dc484eb5ea91b6ded6c42274",
+      "f7aa6498b114a96dff6dc1c03773e0ad4873d5e4c0f7b786b6e0753122b584e8"
+    ],
+    "2026-existing-building-code/prepared/sections/26000131.json": [
+      "d5f2be30ae22de9b8eb1cfbf7830e6bce7852fe3d0f1ba276b2a3b09967a6209",
+      "12f0ff0436437f45501e888d4ed05452720a2832e0fb81239354313dffc4f2d0"
+    ],
+    "2026-existing-building-code/prepared/sections/26000168.json": [
+      "507f961d0a9a61c67b6122d5948ed8760680373c47b411b279660ad38fa7abfb",
+      "6201ea9428d9379fead7ee8ba4aadf77f7225b2ebcecf223e727b052e1c24bb7"
+    ],
+    "native-reader-index.json": [
+      "8df7c1a9e5560603c685a4f00470269bb31e6a6732f9e563b4deb40f2557ac91",
+      "1b2b1bf517807a0d150812819d785fe791441fede639aaa9cd5d3bd6f32dab1f"
+    ]
+  },
+  "inventory": [
+    "2ee711859bab298e60647890e8964c452968881ed00b2c84bfe2d5ac2faf80d5",
+    "929d8f788ff8daa3ba95c11e4b7053798287073b259ca58ab62e0d54ad5618d1"
+  ],
+  "native2014": "e89b2b15ac64f1885f50e29b7638aa8c4a44bdef5efe23f1993ffda36b18785e",
+  "previous": "f9a85d3535614020cf64e1e94747b57418870c42d19c9ec48e61efda33e8b69a",
+  "sections": {
+    "2260": [
+      "Amendment · Items 3 and 4 of BC 1010.1.4.4 were repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2022-construction-codes/chapters/10.html",
+      "",
+      ""
+    ],
+    "26000022": [
+      "Equation 3-1",
+      "https://legistar.council.nyc.gov/View.ashx?GUID=90ED7A3B-B000-43BE-ACC0-117D267BFBDE&ID=15436471&M=F#page=29",
+      "2026-existing-building-code/chapters/3.html",
+      "d4fab5a43649f517eaedaacafd63465759217be8a5ac92b72bed52300e1e33bc",
+      "fcff51ee655c85058382508f59bc00a58d749f8aca728a5f3cbabef4037de617"
+    ],
+    "26000126": [
+      "Official Appendix A drawings · Chapter A1 · Local Law 33 of 2026, PDF pages 175–180",
+      "https://legistar.council.nyc.gov/View.ashx?GUID=90ED7A3B-B000-43BE-ACC0-117D267BFBDE&ID=15436471&M=F#page=175",
+      "2026-existing-building-code/chapters/A1.html",
+      "a51777d7c011ef51a45da13789dd7720a5b91e93ad90703c25b72b62389899db",
+      "8d23342e13131e554f8c71edf45ec37c3be5b766c5ffc3f944fdd2cc8ca65b52"
+    ],
+    "26000129": [
+      "Official Appendix A drawings · Chapter A3 · Local Law 33 of 2026, PDF pages 182–187",
+      "https://legistar.council.nyc.gov/View.ashx?GUID=90ED7A3B-B000-43BE-ACC0-117D267BFBDE&ID=15436471&M=F#page=182",
+      "2026-existing-building-code/chapters/A3.html",
+      "51fb95f86952a79c07445abfc772933d2b41c0a9aefba277dafe4a06dd2c73cb",
+      "2c681b0d06a63f4f9ec1e5687ec0631cd628593f43a6505905c4e32f3f0c2d08"
+    ],
+    "26000131": [
+      "Official Appendix A drawings · Chapter A4 · Local Law 33 of 2026, PDF pages 189–194",
+      "https://legistar.council.nyc.gov/View.ashx?GUID=90ED7A3B-B000-43BE-ACC0-117D267BFBDE&ID=15436471&M=F#page=189",
+      "2026-existing-building-code/chapters/A4.html",
+      "29677807f0a1c3743e3b80f55c6cb6fe72582002bce6b4cb2bac1066cb014ae2",
+      "01dd729d4697f8b27d18fc0da5f523cb4270b0898fb7ba09122fa6730b76f829"
+    ],
+    "26000168": [
+      "Equation H-1",
+      "https://legistar.council.nyc.gov/View.ashx?GUID=90ED7A3B-B000-43BE-ACC0-117D267BFBDE&ID=15436471&M=F#page=260",
+      "2026-existing-building-code/chapters/H.html",
+      "5eb4e62a0e88f6afb10774c13cfed1aff7901249850eb558659c28b2d993780d",
+      "c936017b2639eda2260ba4ef0a00b6b665f754a6e72faca1f994af9c3a3eedd6"
+    ],
+    "31000411": [
+      "Amendment · Local Law 122 of 2026 changed § 25-102.2 effective October 28, 2026. See the updated posting requirements. Earlier text follows.",
+      "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-225125",
+      "2026-enacted-administrative-code/chapters/30000012.html",
+      "f0960fef1cd046001eeb148592a58a2e808284b39ebd4d502ee39aeb7fae360e",
+      "9e19ca7e08aeaba79397152820fd541b181ca2c6a1213369210cab2b7cc135e4"
+    ],
+    "31000681": [
+      "Amendment · Local Law 171 of 2026 amended § 26-405 retroactive to July 1, 2026. Consult the amended income provisions before using the earlier text below.",
+      "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-206052",
+      "2026-enacted-administrative-code/chapters/30000021.html",
+      "637a53a4168d31b447b0ef743652d90e3cf624495ec8b9ee7b19c427cf4cefe2",
+      "879ad2f118878080258a02124ef134df3b4846366bf260eae7c14c08890afc8f"
+    ],
+    "31000707": [
+      "Amendment · Local Law 171 of 2026 amended § 26-509 retroactive to July 1, 2026. Consult the amended income provisions before using the earlier text below.",
+      "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-47341",
+      "2026-enacted-administrative-code/chapters/30000022.html",
+      "0e87ea7760ad1a720e3743cf3ad33234e5b39ff354e3693630d0b39420a9f5f9",
+      "802492409948eb044e7bff389affab53c946e6b467782fbdab24d8fa51ccf13c"
+    ],
+    "31000732": [
+      "Amendment · Local Law 171 of 2026 amended § 26-601 retroactive to July 1, 2026. Consult the amended income provisions before using the earlier text below.",
+      "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-47538",
+      "2026-enacted-administrative-code/chapters/30000025.html",
+      "82e96d2c82da3e2d7706ebdd497fff8976294a75e8239dafda50948cd60259c5",
+      "b918d54269288571fa9fb2184456b64a2eff3a6a6d8c2dfa86af5a549f876e06"
+    ],
+    "31000752": [
+      "Amendment · Local Law 171 of 2026 amended § 26-617 retroactive to July 1, 2026. Consult the amended income provisions before using the earlier text below.",
+      "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-220008",
+      "2026-enacted-administrative-code/chapters/30000025.html",
+      "4e72f16f46aa0f7b5473f17e39f817896c5780653a5222964a6bdcc99d29412e",
+      "cebfb5632b083568d6e16c46b290e657d4efa59bf2d9b442c0e251fbf712bc5e"
+    ],
+    "31000831": [
+      "Amendment · Local Law 175 of 2026 added the veteran definition and § 26-2703 on Mitchell-Lama veteran preference reporting effective December 12, 2026. See the updated chapter. Earlier text follows.",
+      "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-114071",
+      "2026-enacted-administrative-code/chapters/30000045.html",
+      "137b3d118972f33834ac172e217998dff9117a6068e581937a58557f01e0986c",
+      "92bd017852e7127c4cb4d614bcd2522debc336fb2fba286f383879343463b61f"
+    ],
+    "31002112": [
+      "Amendment · Section 28-103.22 was repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2026-enacted-administrative-code/chapters/30000082.html",
+      "3d2d057d0f8926a9f4b17e5f9b0bbf12e1688cd3c1369e26334253a3fd7674dd",
+      "d2705209d2f96ecddbec4a6e803da0e0746960e592a3f26f40d7a92036436767"
+    ],
+    "31002474": [
+      "Amendment · Items 5 and 5.1 of § 28-201.2.2 were repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2026-enacted-administrative-code/chapters/30000083.html",
+      "a10e4ad17f423aa46af348b5a2bb93a2d306c928039a01142505c784d1940374",
+      "fdbb6f0ac7659d14b7ebc91d2dad6407c1fd53f96f95993b9f1b828483c21c82"
+    ],
+    "31002682": [
+      "Amendment · Local Law 49 of 2025, effective October 1, 2026. Section 28-302.2 now provides for inspection intervals of 6 to 12 years as set by rule and an initial examination in the eighth year for new buildings. See the amended section for conditions. Earlier text follows.",
+      "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-157995",
+      "2026-enacted-administrative-code/chapters/30000084.html",
+      "10e21e836c369c2cca85464a62334f7a4b73eb912d091f7db02f43fc9373df2b",
+      "50b35a85b7b29e20d03ac9575cb0f684a0cc522ba8a6b0617acd0be091fd0702"
+    ],
+    "31002840": [
+      "Amendment · Section 28-315.7.1 was repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2026-enacted-administrative-code/chapters/30000084.html",
+      "f5109ea19d29407f565137501921920cf3f7b72cdb1b71fe96fc0e454a52c484",
+      "fcc7ae15bd67c074d6b0dc87d1345933429c18b24546cf551e7244a4ff87d178"
+    ],
+    "31002860": [
+      "Amendment · New York Laws of 2026, chapter 206, effective November 3, 2026. Section 28-317.5 now requires biannual cooling tower certification in January and July, or on dates otherwise specified by department rules. Earlier text follows.",
+      "https://www.nysenate.gov/legislation/bills/2025/A9058/amendment/A",
+      "2026-enacted-administrative-code/chapters/30000084.html",
+      "31fccb2c095cda441a28f5453261b562504ae5917fd7e178b97a06baa0b3ad73",
+      "bf2d477b4f2cdc0dd2ec36d09e525a206456f10e77a14bb169d3879022879dd7"
+    ],
+    "31003613": [
+      "Amendment · Items 3 and 4 of BC 1010.1.4.4 were repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2026-enacted-administrative-code/chapters/30000088.html",
+      "1181242e055b592d03fa63413b33af1be59d394440952108c993c41daaaf0d4b",
+      "fd0e34b3e3260634938c9d047f6e7a04171b8c2e4486f33cd3ceb1655bc1ee53"
+    ],
+    "33000007": [
+      "Official DOB publication · Figure R301.1 · Climate zones",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nycecc_r3.pdf#page=1",
+      "2025-specialty-codes/chapters/32000003.html",
+      "b616290294d351d6976974d358b4efb13c847aebe9b8f8e980a9c4cceddd1d48",
+      "7c371984224c5ccc0f5b0369c95ddaf2a587beb229a94fd8d5b5fca4b352d81e"
+    ],
+    "33000031": [
+      "Official DOB publication · Figure C301.1 · Climate zones",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nycecc_c3.pdf#page=1",
+      "2025-specialty-codes/chapters/32000009.html",
+      "bf77aecdb5473337c8e67a5a129f0f9d50dad1524b3a167a2dd6257b98f66b9a",
+      "a9a5c000fd72ebcee8cdcc2ea116fc8c81098531c463581f92f3509875badc91"
+    ],
+    "33000038": [
+      "Official DOB publication · Figures C405.2.4.2(1)–(3), C405.2.4.3 and C405.2.4.4 · PDF pages 106–107",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nycecc_c4.pdf#page=106",
+      "2025-specialty-codes/chapters/32000010.html",
+      "16ff469af9c78c063a106290979e4bac917f8a8588c3e366beba03100bf0210b",
+      "42b74e69813ca4a6cf7a61d3972f7ea55c6a3f369b78012f03ccb2c81e0a4829"
+    ],
+    "33000041": [
+      "Official DOB publication · Figure C408.2.4 · Commissioning compliance checklist",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nycecc_c4.pdf#page=177",
+      "2025-specialty-codes/chapters/32000010.html",
+      "3a5c1082381a93c2439528f497d722269c593b9a0fa52928fdddf7a3d5eeaae8",
+      "43480d9885a52fc4d7e38b662cb05a4f7f704947098158555917ae61327b650c"
+    ],
+    "33000049": [
+      "Official DOB publication · NYC ASHRAE 90.1 figures · PDF page 8 onward",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nyc_ashrae.pdf#page=8",
+      "2025-specialty-codes/chapters/32000013.html",
+      "0939c42f0d1be589ff05ad2ffc45d464415bbc64564bbdb58ec75c9da8047641",
+      "ef3ceb6b65a09b6689be546a60834dda361a19ee1593a9a2be59b4e606285b95"
+    ],
+    "33000063": [
+      "Official DOB publication · NYC ASHRAE 90.1 · Figure A9.4.6.3",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nyc_ashrae.pdf#page=275",
+      "2025-specialty-codes/chapters/32000013.html",
+      "6445c50ea81682e68733957d5ca174718ac3efc19133d6f3b34183692787571c",
+      "e595a1aaacaef733d7cb538156ace16eb642afd39e55dec76ff0d1dca2e9b2d8"
+    ],
+    "33000065": [
+      "Official DOB publication · NYC ASHRAE 90.1 · Appendix K illustrations and Appendix L charts · PDF pages 370–388",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nyc_ashrae.pdf#page=370",
+      "2025-specialty-codes/chapters/32000013.html",
+      "8755e1c7cd2d31c8569fbfaf11e510aad4078c491d1f804d8da63a0005a7925a",
+      "72fb7ec21b542911f81620bb3bab0a787a38440d9bec6d3c8cc907ea33f206c0"
+    ],
+    "33000067": [
+      "Official DOB publication · NYC ASHRAE 90.1 · Figure C301.1",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/energy_code_2025/2025nyc_ashrae.pdf#page=405",
+      "2025-specialty-codes/chapters/32000013.html",
+      "d9c07fe90b623143ee75b4cce49956502ab7a3e3197d0f97a4e841a7dace04eb",
+      "e6a0e1e656f03384e6d91727b2b7b624a88873c82b1a2271b35fa67b05b1e288"
+    ],
+    "41001985": [
+      "Equation 7-7",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf#page=78",
+      "2014-construction-codes/chapters/bc-7.html",
+      "bab22d90d47048b59b7859139d11a3f385a44b9262a6fec99eedba1a50507a79",
+      "ff726e4693e69d5139751c4ebe902f81abe23c11b1f3cfa8cc343dfca2bee225"
+    ],
+    "41001994": [
+      "Equation 7-9",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf#page=80",
+      "2014-construction-codes/chapters/bc-7.html",
+      "5e4f6a0f2ec8cb33b7734018c7f3be38d2e9f99b330a8779505d6584877cd665",
+      "3d0abd9807634183ccea2904b55a53ec5cac23ab0a9c24ca75f0d25f9547f3af"
+    ],
+    "41001995": [
+      "Equation 7-10",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf#page=81",
+      "2014-construction-codes/chapters/bc-7.html",
+      "f596b4b513a37ba582b456a7ad7765c230594a9b79393b40cc2ee5e74047a554",
+      "5ce9ef9ec44b767a524a14bfa8b0971eddef8b3c6d6b5694bbe00fed6f60bded"
+    ],
+    "41001997": [
+      "Equation 7-11",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf#page=81",
+      "2014-construction-codes/chapters/bc-7.html",
+      "a5aefd7b6f2f27728be1bec0dc84172fb1a0730b2af6cfcaf41e1df8bd2caee4",
+      "f8372b65a5979ce4d0866deb858452bc30a6147d8131cfa0dcc4e628631d3efd"
+    ],
+    "41002018": [
+      "Equation 7-16",
+      "https://www.nyc.gov/assets/buildings/codes-pdf/cons_codes_2014/2014CC_BC_Chapter_7_Fire-Resistance-Rated_Construction.pdf#page=86",
+      "2014-construction-codes/chapters/bc-7.html",
+      "da80c55d539ae9fc5248cde7f64a36d48e7e75426c42aba9ce6fd8250476c510",
+      "b4ca435c1244da025ca206f96c68c74e98590031f5b3c215f8bdb8f66fe19cac"
+    ],
+    "8841": [
+      "Amendment · Section 28-103.22 was repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 1.html",
+      "35df8e5fbf17855860eba81013dc7def459334d64e951c6038fbeccb17dab1d2",
+      "475bb433c265fc93b38bf95f5f77f609763f18dffa6e08fa6ea965bf1ae42e6a"
+    ],
+    "9260": [
+      "Amendment · Items 5 and 5.1 of § 28-201.2.2 were repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 2.html",
+      "efe1b6b5c5ebe947f6fce23f91f93cc3cf9d7a18a60b27fa037f3fff79d301b6",
+      "60b46f5b38d627b110c3785a1aabe129a4af8f06311472f14791cee1d60de5d9"
+    ],
+    "9684": [
+      "Amendment · Section 28-315.7.1 was repealed by Local Law 123 of 2026, effective July 30, 2026. Earlier text follows.",
+      "https://www.nyc.gov/assets/buildings/local_laws/ll123of2026.pdf",
+      "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+      "baa173497bbb157a81bafa57eeea334ea361f41b2c886e9878f795a6e009a805",
+      "84b84c810cff87fad54cabaeae32babe329901055a8ad7ccd49623f61f99ffac"
+    ],
+    "9704": [
+      "Amendment · New York Laws of 2026, chapter 206, effective November 3, 2026. Section 28-317.5 now requires biannual cooling tower certification in January and July, or on dates otherwise specified by department rules. Earlier text follows.",
+      "https://www.nysenate.gov/legislation/bills/2025/A9058/amendment/A",
+      "2022-construction-codes/code-sections/general-administrative-provisions/chapters/Chapter 3.html",
+      "ae8845adcf332629328f25c1e16f134fcb7bf63b29d3cd1260b29b06b8ac612c",
+      "98c81c47fe686a6508c2ab6d1d5478d8dfdd979ca3bdc0489295f6b57d017684"
+    ]
+  },
+  "webDocuments": {
+    "2260": [
+      "6082f96551bacbc221b57c799f0503c7db535c40ed6ef9a574f4125ec0403a4a",
+      "6aed23e7d7bbcdac4338c8cebb185e0df906b432ca635a8ef0980086ed7c6f54"
+    ],
+    "26000022": [
+      "0c2a8d4eb05de502e72a05ba35e4d4cc9b1950fc5ca3dafab059d3c8bc534c0d",
+      "87524f5d9407c4be6ec0d412507cbd43ce1ad70448405740a8b12a2f3aa14630"
+    ],
+    "26000126": [
+      "cffcab1cf4189ce5098f3de184024526117a3d91455953351c415e7ac8741fef",
+      "c4dddf57b34dc407533b2a961531081bac4be02e4c05a300750ddd6b4506da75"
+    ],
+    "26000129": [
+      "dd4639000ae9d48fc29cdb42d2b0b65d512eb6a9cf09fc2317af3b7734ecc5b8",
+      "5edbb6eb99c655269e8d2f512969027fb5e9ec59a901f6d40863e53290510a80"
+    ],
+    "26000131": [
+      "5a73ad3988e207897d6efee7d50aefddc482a25f482f5bc7736ca039556641b9",
+      "862b2c3995c9f3838ef9c387d98a5052f98a25690e8840306b1ba04e3bbf6cd5"
+    ],
+    "26000168": [
+      "0d8a19bf64bcec876e9a4a3384b4d956b418714d91cfeb18b4dfb90e8b90405f",
+      "633a35083b3d9fb33af4df3a8336a7e92757a123a2f6ab59a7ead47b7881188d"
+    ],
+    "31000411": [
+      "5a38eed53def66f3d4a13544b5d28f5b22b8571a95ffe536c27c510ab223ecae",
+      "b1e42755b1a673022bf5adc7e21e10bc1352bbb48aef0fb5f9cee8f810c96ccc"
+    ],
+    "31000681": [
+      "8e0e051dbeb19297be7573b3dfc3a11ca09e7e422748622f669c2d535837f000",
+      "7f3ebe3ce96d418bd95b48b6a33d66a509ec76e7701c9a1754810db22bd5996b"
+    ],
+    "31000707": [
+      "8a6c2b5b8b8ed4fe98d2079b642c01a65af75447b9ae7d1d966747d974fb6094",
+      "cdb1b5398eb9457f50d6da247c2072bebadb2f60d80bc33223a26ad386824123"
+    ],
+    "31000732": [
+      "df3cff14d708020f9a57c519cbdaa91142444b0130ac3fbdd4209bc12f08e238",
+      "052119f3d83f2dda0d28549bccd2dc36a7428e89ab60e4a57bfecde5b4ab8476"
+    ],
+    "31000752": [
+      "fb899a3dfb0ef06d55ae0ebaa13e7e10452725ec72c23596e5a609a6ccd47a00",
+      "32ad0e9134b58d6c81485c14f3b69a26de7a9b12f5c7b24130a4fcdf9d4a3e20"
+    ],
+    "31000831": [
+      "3da8c244ddc4f55333a19f794058cda37cbe519852d19ef6efe2406e6c64f6e1",
+      "4971a1a64ee86a1dacb6e9cf0a6aface9c34db8001c5b88f2dc3230ca0699f1e"
+    ],
+    "31002112": [
+      "30e7101ecacaa9d1890aa2855528ec3a7944b2bffc9ccd225598ded188488fee",
+      "830d3e762748a9b60212ecf2a3aceab74e064d39bdeb7ba6eb7ca24f450a57c6"
+    ],
+    "31002474": [
+      "8df14772f6ac43290bf9d865dff79b70e4bd5e0417d13805ea65898bf1aea215",
+      "6b3dfcff6162dcfd9a9090729c50a8f3f23e15243b00b3881d8d2f327f551c87"
+    ],
+    "31002682": [
+      "8afd47b7a24b00bfb20c667769bb09521b433a9787932972ceb9ff966ef7e0ee",
+      "95985b5c73169d41a71d244c9e26e8f1f05de2ac65a230a1923849202a51377f"
+    ],
+    "31002840": [
+      "16ec64829cfdcdb8f9f69b9f1c5dceb8784472d06fdf922dd1a06d5fe7d60ddc",
+      "41f8b211760f7fd7751037ebb7c7c36e42109b1b8a8e8253608c581352aab9e7"
+    ],
+    "31002860": [
+      "8c6311914082f5b8bba753127252fbe829528161bd74e6aec00b3774cb793d55",
+      "fd157a1e2fa6c3cd189b4e17c64ba6748b054881f25c7563bcc518b9fab8be75"
+    ],
+    "31003613": [
+      "1fc910d349a9423a9e0d34dd49327f9a27c40dd666ca7d9271027bb218fe7057",
+      "cc90f5be5e2c68ae854b162e3e1d49a7a1123169fb3378465cc327a222d1da62"
+    ],
+    "33000007": [
+      "809f7643e79a97d3b5c14d7a092c2dcea67cfa3f8198440b8d4364c6149c5e17",
+      "ea5b0282a97d93cacb66a67aea7b72ace1ebc0c7f85aed80396da9375854b3d3"
+    ],
+    "33000031": [
+      "07faa64504a5146077ee1fe6fc4e0f87934d9f6700dc44e76a1ced62eade27a8",
+      "1cf648e72bcef367718dda0d5f87b7852dd2f18aee81e530988045c8e07820f9"
+    ],
+    "33000038": [
+      "b85c0d1792c59e237e743c9784e421836d7114581745955d24e4a7b912844d16",
+      "2d9adecc9912325fc3600c3f5aa46f6df78bbacf16b34b9a61ed372dcad8a651"
+    ],
+    "33000041": [
+      "8575e6d799f8ae07519a909243090c20382950e3aba1939638537fc1e0526f57",
+      "a7693da7feba0103ffd1629eef946b2f18a0f4f66d24870eefee103b4a43315c"
+    ],
+    "33000049": [
+      "6647dd3380c4f8401dbc0728657200421861a72c0fe2d0f19ad1a3a896dac0c2",
+      "7549cb7064a8f427e4de5d397edafe9aa9516f632e88db77fb2c25775983085d"
+    ],
+    "33000063": [
+      "0702bb71ea5aaa1e8b5ba26e212ca75e167af95c4dbdd2672da9f2c8ab57557e",
+      "df93d6b7853c9551bb727f382a60fffc96b52070fa51e2c2d7d29fee7e6507c2"
+    ],
+    "33000065": [
+      "7f75d3ac4f41af43e06e42ea52ac69932e6e385082dc0a9c95b539efe6ba22be",
+      "c12162a0ce22afa97012a341b543074599494c2f9df8b75acf0583f944368e4e"
+    ],
+    "33000067": [
+      "4956a69afa28a1257a18f7859ec4007a2c9f9e3a5c09f0b511147c535e3d3e32",
+      "b59a6d20468e2248e486e2cda15b0e8f32c346f49afbada22fa4ebccd6190b15"
+    ],
+    "41001985": [
+      "813e34194d46c6a2c4ed6800f4ddbf3c72c7e7a4ed4fc2ad807593fe143020b7",
+      "5aa06341329267047b0999963bc51e4d8b46dd0892cdce672551e0eb69dc9519"
+    ],
+    "41001994": [
+      "40ce7f205189ce1f74a13bb0d6cb268015c3bb58f93cafce337a7e0acbaca431",
+      "2878de4b47185739e6fba5ea738891f946a17e489e8bfc2a85f7f1fe99a1b9ea"
+    ],
+    "41001995": [
+      "dd122e5e44cd68048c4c690eb9fc6e9aa695fa6817ddcec229771e6f9a160be5",
+      "50f5cba203028d142cf63c4eaa79d4cf646b8efb35bfdb44c29f1c4cfaed68f2"
+    ],
+    "41001997": [
+      "8855577d43571829a57ee91547d079adf59610b7a0aacddf6e6a7bb2372fb12b",
+      "2339da57967a454f1d72530c956e772eaccb6bd6de7100ff7be3d3d69fdd36fc"
+    ],
+    "41002018": [
+      "73d2511de7be7740de7f0da6367f338b8e720ca8f6b70934373596d4e465500b",
+      "d898e034c80ef58e5465a3161dd987af9ea0fc5e62cbbb2d27a263dcab99d235"
+    ],
+    "8841": [
+      "9a89f8c91d81f6b5a2e8396bbde0f9bd524e8c9de8a340af4e6691ff75850595",
+      "3e771691560508788126c49bf156edc75d769e32829e69815953e8e3a0438903"
+    ],
+    "9260": [
+      "62a3bd2fd3d15a4f106f8fe8a3b862c14e12f265e8cbee184995f9064dbadb07",
+      "f9aa8f66980e4f377fa97cdc3256dd6e30991bb693d219dd7ac12ced07a99c6a"
+    ],
+    "9684": [
+      "a1dd4551b36dfc066c2b011f46f5aac5ee0c4a824b26f8d358a5275aa2504bda",
+      "47e3e1adf7f718646f648869bade88ceaffef192614f34b0dc62153dab964632"
+    ],
+    "9704": [
+      "ac0bb6af54e08043d460584e55a1d5a3bcacc80581b98e07efff05d426e13769",
+      "4ce035f23a41d37e57f76fd51d114fb3e7893197f28982e7dd2f40c14f6861e5"
+    ]
+  },
+  "webManifest": [
+    "c443a5dd6ea9d495865cba63b940f2f35b495138dd009879d227ecad5767d2e5",
+    "723f55b8dec876ea6b5714805b2b8c1b026dadc65463122ba337efaae8737530"
+  ],
+  "webParts": "8171a5b9929ff0e4f506454ea3b92d08d068d41137457f997fff29b85b07f3c3",
+  "webText": {
+    "2260": [
+      "a21e80862ef197b83ff63245e363d87ca9b62e92b62ace0eb374d07c677433f1",
+      "dd84a9f34f7f2273a485c44ee51d96baa0be55ea79ff08c8932109bed0b83998"
+    ],
+    "26000022": [
+      "d4fab5a43649f517eaedaacafd63465759217be8a5ac92b72bed52300e1e33bc",
+      "fcff51ee655c85058382508f59bc00a58d749f8aca728a5f3cbabef4037de617"
+    ],
+    "26000126": [
+      "a51777d7c011ef51a45da13789dd7720a5b91e93ad90703c25b72b62389899db",
+      "8d23342e13131e554f8c71edf45ec37c3be5b766c5ffc3f944fdd2cc8ca65b52"
+    ],
+    "26000129": [
+      "51fb95f86952a79c07445abfc772933d2b41c0a9aefba277dafe4a06dd2c73cb",
+      "2c681b0d06a63f4f9ec1e5687ec0631cd628593f43a6505905c4e32f3f0c2d08"
+    ],
+    "26000131": [
+      "29677807f0a1c3743e3b80f55c6cb6fe72582002bce6b4cb2bac1066cb014ae2",
+      "01dd729d4697f8b27d18fc0da5f523cb4270b0898fb7ba09122fa6730b76f829"
+    ],
+    "26000168": [
+      "5eb4e62a0e88f6afb10774c13cfed1aff7901249850eb558659c28b2d993780d",
+      "c936017b2639eda2260ba4ef0a00b6b665f754a6e72faca1f994af9c3a3eedd6"
+    ],
+    "31000411": [
+      "f0960fef1cd046001eeb148592a58a2e808284b39ebd4d502ee39aeb7fae360e",
+      "9e19ca7e08aeaba79397152820fd541b181ca2c6a1213369210cab2b7cc135e4"
+    ],
+    "31000681": [
+      "637a53a4168d31b447b0ef743652d90e3cf624495ec8b9ee7b19c427cf4cefe2",
+      "879ad2f118878080258a02124ef134df3b4846366bf260eae7c14c08890afc8f"
+    ],
+    "31000707": [
+      "0e87ea7760ad1a720e3743cf3ad33234e5b39ff354e3693630d0b39420a9f5f9",
+      "802492409948eb044e7bff389affab53c946e6b467782fbdab24d8fa51ccf13c"
+    ],
+    "31000732": [
+      "82e96d2c82da3e2d7706ebdd497fff8976294a75e8239dafda50948cd60259c5",
+      "b918d54269288571fa9fb2184456b64a2eff3a6a6d8c2dfa86af5a549f876e06"
+    ],
+    "31000752": [
+      "4e72f16f46aa0f7b5473f17e39f817896c5780653a5222964a6bdcc99d29412e",
+      "cebfb5632b083568d6e16c46b290e657d4efa59bf2d9b442c0e251fbf712bc5e"
+    ],
+    "31000831": [
+      "137b3d118972f33834ac172e217998dff9117a6068e581937a58557f01e0986c",
+      "92bd017852e7127c4cb4d614bcd2522debc336fb2fba286f383879343463b61f"
+    ],
+    "31002112": [
+      "3d2d057d0f8926a9f4b17e5f9b0bbf12e1688cd3c1369e26334253a3fd7674dd",
+      "d2705209d2f96ecddbec4a6e803da0e0746960e592a3f26f40d7a92036436767"
+    ],
+    "31002474": [
+      "a10e4ad17f423aa46af348b5a2bb93a2d306c928039a01142505c784d1940374",
+      "fdbb6f0ac7659d14b7ebc91d2dad6407c1fd53f96f95993b9f1b828483c21c82"
+    ],
+    "31002682": [
+      "10e21e836c369c2cca85464a62334f7a4b73eb912d091f7db02f43fc9373df2b",
+      "50b35a85b7b29e20d03ac9575cb0f684a0cc522ba8a6b0617acd0be091fd0702"
+    ],
+    "31002840": [
+      "f5109ea19d29407f565137501921920cf3f7b72cdb1b71fe96fc0e454a52c484",
+      "fcc7ae15bd67c074d6b0dc87d1345933429c18b24546cf551e7244a4ff87d178"
+    ],
+    "31002860": [
+      "31fccb2c095cda441a28f5453261b562504ae5917fd7e178b97a06baa0b3ad73",
+      "bf2d477b4f2cdc0dd2ec36d09e525a206456f10e77a14bb169d3879022879dd7"
+    ],
+    "31003613": [
+      "1181242e055b592d03fa63413b33af1be59d394440952108c993c41daaaf0d4b",
+      "fd0e34b3e3260634938c9d047f6e7a04171b8c2e4486f33cd3ceb1655bc1ee53"
+    ],
+    "33000007": [
+      "b616290294d351d6976974d358b4efb13c847aebe9b8f8e980a9c4cceddd1d48",
+      "7c371984224c5ccc0f5b0369c95ddaf2a587beb229a94fd8d5b5fca4b352d81e"
+    ],
+    "33000031": [
+      "bf77aecdb5473337c8e67a5a129f0f9d50dad1524b3a167a2dd6257b98f66b9a",
+      "a9a5c000fd72ebcee8cdcc2ea116fc8c81098531c463581f92f3509875badc91"
+    ],
+    "33000038": [
+      "16ff469af9c78c063a106290979e4bac917f8a8588c3e366beba03100bf0210b",
+      "42b74e69813ca4a6cf7a61d3972f7ea55c6a3f369b78012f03ccb2c81e0a4829"
+    ],
+    "33000041": [
+      "3a5c1082381a93c2439528f497d722269c593b9a0fa52928fdddf7a3d5eeaae8",
+      "43480d9885a52fc4d7e38b662cb05a4f7f704947098158555917ae61327b650c"
+    ],
+    "33000049": [
+      "0939c42f0d1be589ff05ad2ffc45d464415bbc64564bbdb58ec75c9da8047641",
+      "ef3ceb6b65a09b6689be546a60834dda361a19ee1593a9a2be59b4e606285b95"
+    ],
+    "33000063": [
+      "6445c50ea81682e68733957d5ca174718ac3efc19133d6f3b34183692787571c",
+      "e595a1aaacaef733d7cb538156ace16eb642afd39e55dec76ff0d1dca2e9b2d8"
+    ],
+    "33000065": [
+      "8755e1c7cd2d31c8569fbfaf11e510aad4078c491d1f804d8da63a0005a7925a",
+      "72fb7ec21b542911f81620bb3bab0a787a38440d9bec6d3c8cc907ea33f206c0"
+    ],
+    "33000067": [
+      "d9c07fe90b623143ee75b4cce49956502ab7a3e3197d0f97a4e841a7dace04eb",
+      "e6a0e1e656f03384e6d91727b2b7b624a88873c82b1a2271b35fa67b05b1e288"
+    ],
+    "41001985": [
+      "bab22d90d47048b59b7859139d11a3f385a44b9262a6fec99eedba1a50507a79",
+      "ff726e4693e69d5139751c4ebe902f81abe23c11b1f3cfa8cc343dfca2bee225"
+    ],
+    "41001994": [
+      "5e4f6a0f2ec8cb33b7734018c7f3be38d2e9f99b330a8779505d6584877cd665",
+      "3d0abd9807634183ccea2904b55a53ec5cac23ab0a9c24ca75f0d25f9547f3af"
+    ],
+    "41001995": [
+      "f596b4b513a37ba582b456a7ad7765c230594a9b79393b40cc2ee5e74047a554",
+      "5ce9ef9ec44b767a524a14bfa8b0971eddef8b3c6d6b5694bbe00fed6f60bded"
+    ],
+    "41001997": [
+      "a5aefd7b6f2f27728be1bec0dc84172fb1a0730b2af6cfcaf41e1df8bd2caee4",
+      "f8372b65a5979ce4d0866deb858452bc30a6147d8131cfa0dcc4e628631d3efd"
+    ],
+    "41002018": [
+      "da80c55d539ae9fc5248cde7f64a36d48e7e75426c42aba9ce6fd8250476c510",
+      "b4ca435c1244da025ca206f96c68c74e98590031f5b3c215f8bdb8f66fe19cac"
+    ],
+    "8841": [
+      "35df8e5fbf17855860eba81013dc7def459334d64e951c6038fbeccb17dab1d2",
+      "475bb433c265fc93b38bf95f5f77f609763f18dffa6e08fa6ea965bf1ae42e6a"
+    ],
+    "9260": [
+      "efe1b6b5c5ebe947f6fce23f91f93cc3cf9d7a18a60b27fa037f3fff79d301b6",
+      "60b46f5b38d627b110c3785a1aabe129a4af8f06311472f14791cee1d60de5d9"
+    ],
+    "9684": [
+      "baa173497bbb157a81bafa57eeea334ea361f41b2c886e9878f795a6e009a805",
+      "84b84c810cff87fad54cabaeae32babe329901055a8ad7ccd49623f61f99ffac"
+    ],
+    "9704": [
+      "ae8845adcf332629328f25c1e16f134fcb7bf63b29d3cd1260b29b06b8ac612c",
+      "98c81c47fe686a6508c2ab6d1d5478d8dfdd979ca3bdc0489295f6b57d017684"
+    ]
+  }
+}

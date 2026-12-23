@@ -1,0 +1,51 @@
+Code	Section	Record	Review outcome	Table tags	Cells	Image tags	Search vs web	Chapter	Primary section SHA256	References for verification	Findings
+AC	28-104.7.6	8938	Isolated pending legislation	5	100	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 1.html	fffa227c7fd48dede84f68c80ce36404a8e42476be424c2e336138644000d29b	2021/126, 2023/077	
+AC	28-112.2	9083	Isolated pending legislation	2	279	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 1.html	7656034f0c3fbd607e99a658c0f87a41dd098255f87f0a7fbf46126a7d55349b	2008/008, 2021/126, 2023/077, 2024/128	
+AC	28-112.7.1	9102	Isolated pending legislation	2	88	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 1.html	1c7aee22678aa6739def5cce8e5a23e0d94338898750a7e7f910f24fee6e1e97	2021/126	
+AC	28-112.7.2	9103	Isolated pending legislation	1	24	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 1.html	97c3704310af2a77bf41af5ff37232bcc454045840ec70199fcc907594861765	2008/008, 2021/126	
+AC	28-112.7.3	9104	Isolated pending legislation	1	24	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 1.html	f8e3d64984f5de86296e9bce6086fdfa7b903b546ebc7a5523d56ef7cd7d264d	2021/126	
+AC	28-112.7.4	9105	Isolated pending legislation	1	12	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 1.html	a6f419940822828a417ec85b7966d4bfd70db3b826a6129fd1c636520adc80e6	2021/126	
+AC	28-112.8	9106	Isolated pending legislation	2	174	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 1.html	5cd8204dec72530cfd9e4e096863ebe035005d2fd29579a62a3673e8c7c3db16	2008/008, 2021/126, 2023/077, 2024/128	
+AC	28-308.4.1	9616	Isolated pending legislation	1	22	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 3.html	0ac2105bdc5ce30c8b2d974f761d11e5bc8916c3ad8f653f86f8cd1daa6287a8	2009/087, 2021/126	
+AC	28-401.15	9825	Isolated pending legislation	2	136	0	exact	code-sections/general-administrative-provisions/chapters/Chapter 4.html	5600d26f27ffa8ad3d779587f09ce9e0ccbf7ff0cef4cee146e52ba62d93de8e	2008/008, 2018/014, 2021/126, 2024/128	
+BC	414.2.5.1	601	Hold	3	83	0	dash and spacing	code-sections/building-code/chapters/4.html	d7717785412f79be768e230a734de5077142782d6fae6ff32f4e6cdf3111beee	2023/077	dash and spacing, body mismatch
+BC	504.3	846	Isolated pending legislation	3	509	0	whitespace	code-sections/building-code/chapters/5.html	8bf4cfc754bcffb410904420a849f800ff5426c534aa1b472796f10e2497208d	2011/020	
+BC	509.1	928	Isolated pending legislation	2	50	0	whitespace	code-sections/building-code/chapters/5.html	eba5dcc6cb43f5a470006b0f040b9b75dea9e6df051f2c3d75bb25c271ef3f87	2023/077	
+BC	721.1	1364	Hold	6	1225	0	entities or typography	code-sections/building-code/chapters/7.html	d2e72a0312267f1ade1696bf518c08cc94b938f9c0dfbd9e3be19716be30acef	2023/077	entities or typography, body mismatch
+BC	722.5.1	1441	Hold	19	2317	7	entities or typography	code-sections/building-code/chapters/7.html	aed9dcf7a4cc19f6158c1c9e36d3c83be29066fe446a45337e97d8e36ccc2da4	2023/077	entities or typography, check figure rendering, body mismatch
+BC	903.2.11.10	1622	Isolated pending legislation	2	176	0	whitespace	code-sections/building-code/chapters/9.html	419cf19828e2a6f56078ae9ae7182cdad9939936c71f6c7933647bf69613454d	2023/077	
+BC	1010.1.4.1	2255	Isolated pending legislation	3	42	0	whitespace	code-sections/building-code/chapters/10.html	4b118168200c783f7ba33996e651b6bc7c365ba326027967932144d73f57d865	2023/077	
+BC	1106.7.3	2685	Isolated pending legislation	2	28	0	whitespace	code-sections/building-code/chapters/11.html	ce15035bb99e909aca9e17bf5d9c8d7cce17c620e648025442e0019f3866e1ec	2023/077	
+BC	1111.1	2921	Hold	0	0	1	whitespace	code-sections/building-code/chapters/11.html	e7fa2426fd73bfe7ce192b17af7327aeb94e7d040f9b82449792b14372190834	2023/077	check figure rendering
+BC	1203.3	2932	Hold	2	22	0	whitespace	code-sections/building-code/chapters/12.html	0992ced10d517a6f2c639b3956a263038d1371d6699f8a5f368bc5178837726a	2023/077	nested draft heading
+BC	1604.3	3438	Hold	2	72	0	dash and spacing	code-sections/building-code/chapters/16.html	2d87c376d0d37f1bb2a7f5db62aebfbef187efb3e0e87a1eb00bdea839f1e7b3	2023/077	dash and spacing, body mismatch
+BC	1605.2.1	3462	Isolated pending legislation	1	8	0	whitespace	code-sections/building-code/chapters/16.html	64024c7dde1ef3f1b35cc7e385b1404ec0a6a998241f4ffcb8423668b10fd7da	2023/077	
+BC	1605.3.1.2	3466	Isolated pending legislation	1	12	0	whitespace	code-sections/building-code/chapters/16.html	bfce63b45caeea610dcc22ebaaa267291248c69f3358645fda9df66d4f70f35b	2023/077	
+BC	1607.1	3472	Hold	2	283	0	dash and spacing	code-sections/building-code/chapters/16.html	6a04aa9f148e3b7d4d3d6c4dd9a22a9db1667f54b6a06d03549a6d87e0c14d5c	2023/077	dash and spacing, body mismatch
+BC	1705.2	3697	Hold	2	129	0	entities or typography	code-sections/building-code/chapters/17.html	9e470707f1e0699636b9c942f35fa7ed11d829e46b0ea3a6e50ce15a3ac36199	2023/077	entities or typography, body mismatch
+BC	1705.2.6	3717	Isolated pending legislation	2	115	0	whitespace	code-sections/building-code/chapters/17.html	7400a9394bdc4f1f0e24e49c318326a401006d154a511a08f45edf8ab06ebe51	2021/148, 2023/077	
+BC	1705.3	3719	Hold	2	121	0	dash and spacing	code-sections/building-code/chapters/17.html	4fdc34dfb1c6239580e66802af2d4ad74eea1fa45d8767603344d03f275a54e5	2023/077	dash and spacing, body mismatch
+BC	1705.6	3738	Hold	1	15	0	dash and spacing	code-sections/building-code/chapters/17.html	a5d8701c1e092450cf2b44691fc88aacb822ee13fecef50d34ae259fa06e7310	2023/077	dash and spacing, body mismatch
+BC	1802.3	3930	Hold	0	0	1	whitespace	code-sections/building-code/chapters/18.html	8f027a0527017668d9e31c30bbde88c26f614bded6b08df6c771e07ce62ad74c	2023/077	check figure rendering
+BC	2304.10.1	4928	Hold	2	205	0	entities or typography	code-sections/building-code/chapters/23.html	aaf6725690513217b23d975fb17c7a325150fcbd6e43ee051b88393945aa44f9	2023/077	entities or typography, body mismatch
+BC	2306.2	4986	Hold	4	280	2	whitespace	code-sections/building-code/chapters/23.html	2acdddc55f6388822d51822ed85cc1697476059442f5fe0aedc59b0ecc9b9c99	2023/077	heading differs, check figure rendering, draft heading
+BC	2308.7.2	5074	Hold	18	4692	0	entities or typography	code-sections/building-code/chapters/23.html	0bd1693bc6a9a110b380e3fdd3dee714274305940a4e253a58adb5a04c86e6f6	2023/077	entities or typography, body mismatch
+BC	2308.7.12	5086	Isolated pending legislation	2	135	0	whitespace	code-sections/building-code/chapters/23.html	1a0350966623ce8094cecd619c903c5fa076710a0b697f4649090101a24a707b	2023/077	
+BC	2406.2	5127	Isolated pending legislation	2	33	0	whitespace	code-sections/building-code/chapters/24.html	645fab2a861ff20641ce1bbef77824e838a0f999b054f41e3432ef65a3815bde	2023/077	
+BC	3301.9.1.4	5857	Hold	0	0	3	whitespace	code-sections/building-code/chapters/33.html	c9ec22a038e879a2401361ab5553943826f03f96ed4bd361760a2020a3f91ef3	2023/077	check figure rendering
+BC	3304.4.1	6067	Hold	1	10	0	whitespace	code-sections/building-code/chapters/33.html	94e1b7bbfa0132f872e196dfdc5833e47989bcafd808a4d73fc0bf1d272726fd	2023/077	nested draft heading
+BC	3502	6863	Hold	74	2274	0	exact	code-sections/building-code/chapters/35.html	7c3a83fea8a9cf0f4989ac93de632752f04ea03fac765a74f498422db019ac76	2008/026, 2011/021, 2011/071, 2011/075, 2013/112, 2014/051, 2023/077	heading differs
+BC	M103.1	7810	Hold	0	0	2	exact	code-sections/building-code/chapters/M.html	cd5ba473e6cb5898609516a660efdbf34e0b860344cda2402ac6526955968bcd	2023/077	missing mirror target in active package, check figure rendering
+BC	Q102.1	7823	Hold	1	7	0	dash and spacing	code-sections/building-code/chapters/Q.html	22899fbf501512d7f41c0e79270fa532c02e582bdd7177b95de38f6cb9074412	2023/077	dash and spacing, body mismatch
+BC	Q107.1	7828	Hold	2	20	0	entities or typography	code-sections/building-code/chapters/Q.html	d7685c098435524165bda91ada273e4fabf71a1f6e5e6ca0debb2be8a4231f2a	2023/077	entities or typography, body mismatch
+FGC	503.5.4	8473	Hold	3	21	1	exact	code-sections/fuel-gas-code/chapters/Chapter 5.html	f7da6371010be07c6d9a98a93ea2f853581b9757dfe8d56fe5d3b83a488f691e	2023/077	check figure rendering
+FGC	503.10.2.3.2	8542	Isolated pending legislation	1	12	0	whitespace	code-sections/fuel-gas-code/chapters/Chapter 5.html	8be6352c1afa152f34dc8c0c4d93962446e5fd55110085c70c0e7f905ce5cf75	2023/077	
+FGC	503.10.2.3.3	8543	Isolated pending legislation	1	16	0	exact	code-sections/fuel-gas-code/chapters/Chapter 5.html	dcc3e1b1cb3bb14a19d279b309bc9f9458bec8790a2ce10643b458fa74ea7978	2023/077	
+MC	401.5	10408	Isolated pending legislation	1	6	0	whitespace	code-sections/mechanical-code/chapters/Chapter 4.html	551d2b5b380a615cd8395e7d914cba661e842fc7c0ce149d4e23e12edf151774	2014/051	
+MC	403.3.1.1	10421	Hold	2	600	0	entities or typography	code-sections/mechanical-code/chapters/Chapter 4.html	98d436e8e860c77b932455a085b7b85e27f4cf74f702cd96664f40bbfb83c5e3	2017/187	entities or typography, body mismatch
+MC	803.10.4	11017	Hold	1	8	0	entities or typography	code-sections/mechanical-code/chapters/Chapter 8.html	3bdc0904f2ca5d65518ce647a06f64e35045fdfe3c69c3ae28f30e3e60cb20db	2023/077	entities or typography, body mismatch
+MC	1103.1	11240	Hold	2	1020	0	entities or typography	code-sections/mechanical-code/chapters/Chapter 11.html	6ce1e8ea4b1f903aa8780f1920cbef91c184efdf3f24f95d4e00e2bb9ef0a6e7	2023/077	entities or typography, body mismatch
+MC	1104.3.1	11250	Isolated pending legislation	2	47	0	whitespace	code-sections/mechanical-code/chapters/Chapter 11.html	e36cd8053efbd1614c07571e6a2f8b969025e2f719cf55b7cc6665a9558dfab5	2023/077	
+MC	1502	25653	Hold	30	924	0	exact	code-sections/mechanical-code/chapters/Chapter 15.html	02d5946bb6fbd3160524b3f58bcf9f9d68724fd91bd19156a493474750864c88	2023/077	heading differs
+PC	314.2.2	11894	Isolated pending legislation	1	12	0	whitespace	code-sections/plumbing-code/chapters/Chapter 3.html	cce666cfdedf3128d5fccd6416940936e5c8c13c60e3402892ca023a7cdd3a5e	2023/077	
+PC	403.1	11909	Hold	2	239	0	dash and spacing	code-sections/plumbing-code/chapters/Chapter 4.html	03f26c9fa7a49eeaec5714c44d150de246bded9ec911c5ab40c86f449cf5c685	2014/051	dash and spacing, no prepared HTML
