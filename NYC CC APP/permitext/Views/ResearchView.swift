@@ -565,7 +565,7 @@ private struct ResearchSessionView: View {
     @State private var historyLegacySummaries: [ResearchConversationSummary]?
     @State private var isLoadingMoreHistory = false
     @State private var historyLoadedFilterKey: String?
-    @State private var historyLastNetworkLoad: (filterKey: String, completedAt: Date)?
+    @State private var historyNetworkFilterKey: String?
     @State private var preparedAllowanceSession: UUID?
     @State private var conversation: ResearchConversation?
     private struct FactReply: Identifiable {
@@ -861,12 +861,6 @@ private struct ResearchSessionView: View {
                     await openActiveConversationIfNeeded()
                 }
                 await allowance
-            }
-            .task(id: "\(library.hasResearchAccess):\(historyFilterKey)") {
-                guard isCurrentOwner, library.hasResearchAccess, !Task.isCancelled else { return }
-                if let last = historyLastNetworkLoad, last.filterKey == historyFilterKey,
-                   historyLoadedFilterKey == historyFilterKey, Date().timeIntervalSince(last.completedAt) < 60 { return }
-                await loadHistory()
             }
             .task(id: offlineHistoryPage, priority: .background) {
                 await prepareOfflineHistory(offlineHistoryPage)
@@ -1417,6 +1411,23 @@ private struct ResearchSessionView: View {
         .contentMargins(.top, CodeScreenMetrics.contentSpacingBelowTitle, for: .scrollContent)
         .contentMargins(.bottom, floatingNavigationClearance, for: .scrollContent)
         .refreshable { await loadHistory(forceNetwork: true) }
+        .task(id: visibleHistoryKey) {
+            guard let key = visibleHistoryKey else { return }
+            await refreshVisibleHistory()
+            while !Task.isCancelled, library.isNetworkAvailable {
+                do { try await Task.sleep(for: .seconds(max(30, ActivitySyncGate.interval - 60))) }
+                catch { return }
+                guard !Task.isCancelled, visibleHistoryKey == key else { return }
+                if ActivitySyncGate.interval > 0 { await refreshVisibleHistory() }
+            }
+        }
+    }
+
+    private var visibleHistoryKey: String? {
+        guard scenePhase == .active, library.selectedTab == .research,
+              isCurrentOwner, canPresentResearch, conversationRoute.wrappedValue == nil,
+              !openingReaderPassages else { return nil }
+        return "\(historyFilterKey):\(library.isNetworkAvailable)"
     }
 
     private var historyProjectID: String? {
@@ -2225,11 +2236,80 @@ private struct ResearchSessionView: View {
         }
     }
 
+    private var canRefreshHistory: Bool {
+        !isLoadingHistory && !isLoadingMoreHistory && !isSelectingHistory && !isDeletingHistoryBatch &&
+            deletingConversationID == nil && pendingDeletion == nil && pendingHistoryPins.isEmpty && !showingRename
+    }
+
+    private func refreshVisibleHistory() async {
+        guard let key = visibleHistoryKey, let owner, !Task.isCancelled else { return }
+        guard historyLoadedFilterKey == historyFilterKey, let loadID = historyLoadID else {
+            await loadHistory()
+            return
+        }
+        guard library.isNetworkAvailable, canRefreshHistory else { return }
+        let previous = summaries
+        func stillCurrent() -> Bool {
+            !Task.isCancelled && visibleHistoryKey == key && historyLoadID == loadID &&
+                canRefreshHistory && summaries == previous
+        }
+        // Keep the displayed pages and cursor intact until the replacement is complete.
+        let depth = max(NativeResearchHistory.pageSize, previous.count)
+        var rows: [ResearchConversationSummary] = []
+        var cursor: String?
+        do {
+            while true {
+                let page = try await library.researchConversationPage(
+                    limit: min(100, depth - rows.count), cursor: cursor, query: "", projectID: historyProjectID
+                )
+                guard stillCurrent() else { return }
+                let loaded = NativeResearchHistory.filtered(page.conversations, query: "", projectID: historyProjectID)
+                let count = rows.count
+                rows = NativeResearchHistory.appending(loaded, to: rows)
+                if page.hasMore == true, let next = page.nextCursor, rows.count < previous.count {
+                    guard next != cursor, rows.count > count else { return }
+                    // Avoid walking a long history every tick when the head hasn't changed.
+                    if cursor == nil, historyLegacySummaries == nil, previous.starts(with: rows) { return }
+                    cursor = next
+                    continue
+                }
+                if rows == previous, page.hasMore == historyHasMore, page.nextCursor == historyNextCursor,
+                   historyLegacySummaries == nil, historyErrorMessage == nil { return }
+                publishHistory(rows, page: page, depth: depth, accountID: owner.accountID)
+                return
+            }
+        } catch {
+            guard stillCurrent() else { return }
+            if NativePrivateCachePolicy.requiresInvalidation(after: error) {
+                invalidateHistoryCache(accountID: owner.accountID)
+                historyErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func publishHistory(_ rows: [ResearchConversationSummary], page: ResearchConversationListResponse,
+                                depth: Int, accountID: String) {
+        // Older servers return the full list and need local paging.
+        historyLegacySummaries = page.hasMore == nil ? rows : nil
+        summaries = page.hasMore == nil ? Array(rows.prefix(depth)) : rows
+        historyNextCursor = page.nextCursor
+        historyHasMore = page.hasMore == nil ? rows.count > summaries.count : page.hasMore == true && page.nextCursor != nil
+        cacheHistory(rows, accountID: accountID, replacingAll: page.hasMore != true)
+        historyLoadedFilterKey = historyFilterKey
+        historyNetworkFilterKey = historyFilterKey
+        historyErrorMessage = nil
+        offlineHistoryPage = summaries
+        let visibleIDs = Set(summaries.map(\.id))
+        historyPreviews = historyPreviews.filter { visibleIDs.contains($0.key) }
+        historyPreviewRevisions = historyPreviewRevisions.filter { visibleIDs.contains($0.key) }
+    }
+
     private func loadHistory(forceNetwork: Bool = false, allowDuringDeletion: Bool = false) async {
         guard isCurrentOwner, let owner, !isDeletingHistoryBatch || allowDuringDeletion else { return }
         let loadID = UUID()
         let filterKey = historyFilterKey
         offlineHistoryPage = []
+        historyNetworkFilterKey = nil
         historyLoadID = loadID
         isLoadingHistory = true
         isLoadingMoreHistory = false
@@ -2240,9 +2320,6 @@ private struct ResearchSessionView: View {
         defer {
             if isCurrentOwner && historyLoadID == loadID {
                 isLoadingHistory = false
-                let visibleIDs = Set(summaries.map(\.id))
-                historyPreviews = historyPreviews.filter { visibleIDs.contains($0.key) }
-                historyPreviewRevisions = historyPreviewRevisions.filter { visibleIDs.contains($0.key) }
             }
         }
         if !forceNetwork || summaries.isEmpty, let cached = try? cache.load(
@@ -2259,24 +2336,7 @@ private struct ResearchSessionView: View {
             let page = try await library.researchConversationPage(limit: NativeResearchHistory.pageSize, cursor: nil, query: "", projectID: historyProjectID)
             guard isCurrentOwner, historyLoadID == loadID, historyFilterKey == filterKey, !Task.isCancelled else { return }
             let loaded = NativeResearchHistory.filtered(page.conversations, query: "", projectID: historyProjectID)
-            if page.hasMore == nil {
-                // Older servers return the full list; keep filtering and paging
-                // useful locally until the matching backend is deployed.
-                historyLegacySummaries = loaded
-                summaries = Array(loaded.prefix(NativeResearchHistory.pageSize))
-                historyHasMore = loaded.count > summaries.count
-                cacheHistory(loaded, accountID: owner.accountID, replacingAll: true)
-            } else {
-                historyLegacySummaries = nil
-                summaries = loaded
-                historyNextCursor = page.nextCursor
-                historyHasMore = page.hasMore == true && page.nextCursor != nil
-                cacheHistory(loaded, accountID: owner.accountID, replacingAll: page.hasMore == false)
-            }
-            historyLoadedFilterKey = filterKey
-            historyLastNetworkLoad = (filterKey, Date())
-            historyErrorMessage = nil
-            offlineHistoryPage = summaries
+            publishHistory(loaded, page: page, depth: NativeResearchHistory.pageSize, accountID: owner.accountID)
         } catch {
             guard isCurrentOwner, historyLoadID == loadID, historyFilterKey == filterKey, !Task.isCancelled else { return }
             if !NativePrivateCachePolicy.permitsOfflineFallback(after: error) {
@@ -2303,7 +2363,7 @@ private struct ResearchSessionView: View {
             summaries = Array(legacy.prefix(summaries.count + NativeResearchHistory.pageSize))
             historyHasMore = legacy.count > summaries.count
             cacheHistory(summaries, accountID: owner.accountID)
-            if historyLastNetworkLoad?.filterKey == historyFilterKey { offlineHistoryPage = summaries }
+            if historyNetworkFilterKey == historyFilterKey { offlineHistoryPage = summaries }
             return
         }
         guard let cursor = historyNextCursor else { return }
@@ -2333,12 +2393,10 @@ private struct ResearchSessionView: View {
     private func refreshFromWeb() async {
         guard let identity = requestIdentity() else { return }
         async let allowance: Void = library.refreshResearchTurnAllowance(showsErrors: false)
-        async let history: Void = loadHistory(forceNetwork: true)
         if let id = identity.conversationID, isCurrent(identity) {
             await loadConversation(id: id, identity: identity, useCache: false)
         }
         await allowance
-        await history
     }
 
     private func prepareResearchAllowanceIfNeeded() async {

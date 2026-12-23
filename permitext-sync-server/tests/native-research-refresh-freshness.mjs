@@ -25,10 +25,13 @@ function declaration(name) {
  return models.slice(start,models.indexOf('\n}',start)+2);
 }
 assert.match(source, /onChange\(of: library.activeResearchConversationID\)[\s\S]*?conversationLoadID = nil\s+isLoadingConversation = false/, 'Changing routes must release the previous detail loading state');
+assert.match(source, /\.task\(id: visibleHistoryKey\) \{[\s\S]*?await refreshVisibleHistory\(\)[\s\S]*?Task\.sleep[\s\S]*?ActivitySyncGate.interval > 0 \{ await refreshVisibleHistory\(\) \}/, 'Visible history must refresh immediately and periodically');
 const fixture = `import Foundation
+enum Phase { case active, background }
+enum Tab { case research, reader }
 struct Account: Equatable { var accountID = "fixture" }
 struct NativeResearchRequestIdentity: Equatable { var account = Account(); var conversationID: String? = "conversation" }
-struct ResearchConversationSummary: Codable, Hashable, Sendable { let id: String; var title = ""; var primaryProjectID: String?; var starterQuestion: String? }
+struct ResearchConversationSummary: Codable, Hashable, Sendable { let id: String; var title = ""; var primaryProjectID: String?; var starterQuestion: String?; var isPinned = false }
 ${declaration('ResearchConversationListResponse')}
 ${declaration('NativeResearchHistory')}
 ${declaration('ResearchNotebookHandoffPresentation')}
@@ -58,6 +61,7 @@ enum ResearchComposerDraftCache { static func load(cache: Cache, accountID: Stri
 struct PermitextBackendHTTPError: Error { var statusCode: Int? }
 ${policy[0]}
 @MainActor final class Library {
+ var selectedTab = Tab.research; var isNetworkAvailable = true
  struct NotebookAnswerOpening { let conversation: ResearchConversation }
  var notebookAnswerOpening: NotebookAnswerOpening?
  var privateRequestIdentity: Account? = Account()
@@ -89,7 +93,14 @@ ${policy[0]}
  var selectedHistoryIDs: Set<String> = []; var isDeletingHistoryBatch = false
  var historyHasMore = false; var historyLegacySummaries: [ResearchConversationSummary]?
  var isLoadingMoreHistory = false; var historyLoadedFilterKey: String?
- var historyLastNetworkLoad: (filterKey: String, completedAt: Date)?
+ var historyNetworkFilterKey: String?
+ var scenePhase = Phase.active; var canPresentResearch = true; var openingReaderPassages = false
+ struct Route { var wrappedValue: String? }
+ var conversationRoute = Route()
+ var pendingHistoryPins: [String: Bool] = [:]; var pendingDeletion: String?; var deletingConversationID: String?
+ var isSelectingHistory = false; var showingRename = false
+ ${property('visibleHistoryKey')}
+ ${property('canRefreshHistory')}
  ${property('historyProjectID')}
  ${property('historyFilterKey')}
  var isLoadingHistory = false; var isLoadingConversation = false
@@ -106,6 +117,8 @@ ${policy[0]}
  ${method('invalidateHistoryCache(accountID:')}
  func publish(_ c: ResearchConversation) { conversation = c; cacheConversation(c) }
  ${method('loadHistory(forceNetwork:')}
+ ${method('refreshVisibleHistory()')}
+ ${method('publishHistory(_ rows:')}
  ${method('loadMoreHistory()')}
  ${method('retainQuestionOnServer(_ attempt:')}
  func publishLoadedConversation(_ loaded: ResearchConversation) { conversation = loaded }
@@ -115,6 +128,68 @@ ${policy[0]}
 @main struct Main {
  static func page(_ values: [ResearchConversationSummary], next: String? = nil, more: Bool? = false) -> ResearchConversationListResponse { ResearchConversationListResponse(conversations: values, nextCursor: next, hasMore: more) }
  static func row(_ id: String, _ question: String = "Ramp question", project: String? = nil) -> ResearchConversationSummary { ResearchConversationSummary(id: id, title: "Title " + id, primaryProjectID: project, starterQuestion: question) }
+ @MainActor static func verifyVisibleHistory() async {
+  let h = Harness()
+  h.projectFolderID = 1; h.scopedProjectID = "qa"
+  h.question = "Unsent draft"
+  h.library.selectedTab = .reader
+  await h.refreshVisibleHistory()
+  h.library.selectedTab = .research; h.conversationRoute.wrappedValue = "chat"
+  await h.refreshVisibleHistory()
+  h.conversationRoute.wrappedValue = nil; h.scenePhase = .background
+  await h.refreshVisibleHistory()
+  precondition(h.library.historyRequests.isEmpty, "No history polling in a chat, another tab or the background")
+  h.scenePhase = .active
+  let first = Task { await h.refreshVisibleHistory() }
+  while h.library.historyReads.isEmpty { await Task.yield() }
+  h.library.historyReads[0].resume(returning: page([])); await first.value
+  let web = row("web", project: "qa")
+  let returned = Task { await h.refreshVisibleHistory() }
+  while h.library.historyReads.count < 2 { await Task.yield() }
+  precondition(h.library.historyRequests[1].projectID == "qa")
+  h.library.historyReads[1].resume(returning: page([web, row("other", project: "other")]))
+  await returned.value
+  precondition(h.summaries == [web] && h.cache.history == [web] && h.offlineHistoryPage == [web],
+               "A new web conversation must appear immediately on return, within the current project")
+  let writes = h.cache.historyWrites
+  for outcome in ["unchanged", "rename", "pin", "pending", "cancel", "background", "offline", "timeout"] {
+   let index = h.library.historyReads.count
+   let tick = Task { await h.refreshVisibleHistory() }
+   while h.library.historyReads.count <= index { await Task.yield() }
+   if outcome == "rename" { h.summaries[0].title = "Renamed" }
+   if outcome == "pin" { h.summaries[0].isPinned = true }
+   if outcome == "pending" { h.pendingHistoryPins[web.id] = true }
+   if outcome == "cancel" { tick.cancel() }
+   if outcome == "background" { h.scenePhase = .background }
+   if outcome == "offline" { h.library.isNetworkAvailable = false }
+   let expected = h.summaries
+   if outcome == "timeout" { h.library.historyReads[index].resume(throwing: URLError(.timedOut)) }
+   else { h.library.historyReads[index].resume(returning: page(outcome == "unchanged" ? [web] : [])) }
+   await tick.value
+   precondition(h.summaries == expected && h.cache.historyWrites == writes && h.historyErrorMessage == nil,
+                "Unchanged, failed or stale reads must not overwrite a local edit or rewrite the cache")
+   h.pendingHistoryPins = [:]; h.scenePhase = .active; h.library.isNetworkAvailable = true
+  }
+  precondition(h.question == "Unsent draft" && h.library.reads.isEmpty, "List refresh must leave the composer alone")
+  h.summaries = (0..<120).map { row(String($0), project: "qa") }
+  h.historyNextCursor = "old"; h.historyHasMore = true
+  let index = h.library.historyReads.count
+  let refresh = Task { await h.refreshVisibleHistory() }
+  while h.library.historyReads.count <= index { await Task.yield() }
+  let updated = [web] + h.summaries.dropLast()
+  precondition(h.library.historyRequests[index].limit == 100)
+  h.library.historyReads[index].resume(returning: page(Array(updated.prefix(100)), next: "second", more: true))
+  while h.library.historyReads.count <= index + 1 { await Task.yield() }
+  precondition(h.summaries.count == 120 && h.historyNextCursor == "old" && h.library.historyRequests[index+1].cursor == "second")
+  h.library.historyReads[index+1].resume(returning: page(Array(updated.suffix(20)), next: "later", more: true))
+  await refresh.value
+  precondition(h.summaries == updated && h.historyNextCursor == "later", "Refresh must retain paging depth and replace the cursor atomically")
+  let revoked = Task { await h.refreshVisibleHistory() }
+  while h.library.historyReads.count <= index + 2 { await Task.yield() }
+  h.library.historyReads[index+2].resume(throwing: PermitextBackendHTTPError(statusCode: 403)); await revoked.value
+  precondition(h.summaries.isEmpty && h.cache.history == nil, "Revoked access must also clear cached history on a tick")
+  print("PASS: visible history sync, project scope, pin/rename and draft protection, paging, cancellation and revocation")
+ }
  @MainActor static func verifyHistory() async {
   let mixed = [row("a", "Door width", project: "project-a"), row("b", "Ramp slope"), row("c", "Ramp slope", project: "")]
   precondition(NativeResearchHistory.filtered(mixed, query: "  rAMP  ", projectID: nil).map(\\.id) == ["b", "c"])
@@ -257,6 +332,7 @@ ${policy[0]}
   }
  }
  @MainActor static func main() async {
+  await verifyVisibleHistory()
   await verifyHistory()
   let old = ResearchConversation(updatedAt: "2026-10-08T10:00:00Z",messages: ["old answer"])
   let fresh = ResearchConversation(updatedAt: "2026-10-08T10:01:00Z",messages: ["old answer", "new answer"])
