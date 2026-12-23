@@ -699,18 +699,13 @@ private struct ProjectNotebookSessionView: View {
                 // Saving already cached this document. Resolve its draft before routing.
                 // On first launch we still need the project role to configure the editor.
                 if hasResolvedAccess {
-                    refreshLocalDrafts()
-                    editorRoute = noteRoute(for: opening.cardID, openingID: opening.id)
-                    library.completeNotebookCardOpening(opening)
+                    presentNotebookOpening(opening)
                     return
                 }
             }
             await loadCards(openingList: opening == nil)
             guard !Task.isCancelled, isCurrentOwner else { return }
-            if let opening, library.notebookCardOpening == opening, library.selectedTab == .notes {
-                editorRoute = noteRoute(for: opening.cardID, openingID: opening.id)
-                library.completeNotebookCardOpening(opening)
-            }
+            if let opening { presentNotebookOpening(opening) }
             if !hasPresentedInitialCard, initialCardID != nil || startNewNote {
                 if let initialCardID { directEditorID = noteRoute(for: initialCardID).id }
                 hasPresentedInitialCard = true
@@ -750,8 +745,11 @@ private struct ProjectNotebookSessionView: View {
             Task { await loadCards() }
             onChanged?()
         }
-        .navigationDestination(item: $editorRoute) { route in
-            Group {
+        .navigationDestination(isPresented: Binding(
+            get: { editorRoute != nil },
+            set: { if !$0 { editorRoute = nil } }
+        )) {
+            if let route = editorRoute {
                 NotebookCardEditorView(
                     projectID: projectID,
                     projectName: projectName,
@@ -770,10 +768,24 @@ private struct ProjectNotebookSessionView: View {
                     cache: cache
                 )
                 .id(route)
+                // The list's task is suspended under a pushed editor. Replace its
+                // contents in place when another tab hands us a different Note.
+                .onChange(of: listLoadKey, initial: true) {
+                    guard acceptsNoteHandoffs, let opening = library.notebookCardOpening else { return }
+                    presentNotebookOpening(opening)
+                }
                 .environmentObject(library)
                 .background { DetailNavigationOpening() }
             }
         }
+    }
+
+    private func presentNotebookOpening(_ opening: CodeLibraryViewModel.NotebookCardOpening) {
+        guard isCurrentOwner, opening.projectID == projectID, library.selectedTab == .notes,
+              library.notebookCardOpening == opening else { return }
+        refreshLocalDrafts()
+        editorRoute = noteRoute(for: opening.cardID, openingID: opening.id)
+        library.completeNotebookCardOpening(opening)
     }
 
     private func openEditor(_ route: NativeNotebookEditorRoute) {

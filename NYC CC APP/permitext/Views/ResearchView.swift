@@ -676,6 +676,19 @@ private struct ResearchSessionView: View {
 
     var body: some View {
         researchNavigation
+            // Keep a single TextField mounted across the push from Reader review
+            // to the saved conversation so keystrokes and keyboard focus survive.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if openingNewReaderChat || conversationRoute.wrappedValue != nil {
+                    researchComposer
+                        .padding(.bottom, floatingNavigationClearance)
+                        .onChange(of: openingNewReaderChat, initial: true) {
+                            if openingNewReaderChat && library.selectedTab == .research {
+                                isComposerFocused = true
+                            }
+                        }
+                }
+            }
             .background {
                 TabBarReselectListener(selectedIconColor: nil, onReselect: researchTabReselectAction)
             }
@@ -902,7 +915,7 @@ private struct ResearchSessionView: View {
                 renameConversationID = nil
                 isUpdatingProjectContext = false
                 showingAssignmentConfirmation = false
-                if !openingSelection { isComposerFocused = false }
+                if !openingSelection && !openingNewReaderChat { isComposerFocused = false }
                 conversationScrollTarget = nil
                 if !openingSelection { question = "" }
                 draftTitle = ""
@@ -953,13 +966,6 @@ private struct ResearchSessionView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        // A new chat has no earlier draft to restore. Allow typing while
-                        // review and attachment run, but never send an unreviewed passage.
-                        if library.activeResearchConversationID == nil {
-                            researchComposer.padding(.bottom, floatingNavigationClearance)
-                        }
-                    }
                 } else if canPresentResearch {
                     historyView
                 } else {
@@ -1035,6 +1041,10 @@ private struct ResearchSessionView: View {
                 section: .plan
             )
         }
+    }
+
+    private var openingNewReaderChat: Bool {
+        openingReaderPassages && library.activeResearchConversationID == nil
     }
 
     private var openingReaderPassages: Bool {
@@ -1492,10 +1502,6 @@ private struct ResearchSessionView: View {
             .codeTransparentBottomScrollEdge()
             .codePinnedTopBar { researchConversationHeader(conversation) }
             .workspaceBackSwipe(library, enabled: library.previousVisit?.destination == .research)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                researchComposer
-                    .padding(.bottom, floatingNavigationClearance)
-            }
             .onChange(of: pendingQuestionAttempt?.id) { _, id in
                 if let id { conversationScrollTarget = .question("pending:\(id)") }
             }

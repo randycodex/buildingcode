@@ -10,11 +10,57 @@ const research = await readFile(new URL('../../NYC CC APP/permitext/Views/Resear
 const start = models.indexOf('enum ResearchNotebookHandoffPresentation {');
 assert.ok(start >= 0);
 const actual = models.slice(start, models.indexOf('\n}\n', start) + 3);
+const route = notebook.match(/    private func presentNotebookOpening\([\s\S]*?\n    \}/)?.[0];
+assert.ok(route);
+const destination = notebook.slice(notebook.indexOf('.navigationDestination(isPresented: Binding('), notebook.indexOf(route));
+assert.match(destination, /\.onChange\(of: listLoadKey, initial: true\)[\s\S]*presentNotebookOpening\(opening\)/);
 const temporary = await mkdtemp(join(tmpdir(), 'permitext-notebook-handoff-'));
 try {
   const source = join(temporary, 'main.swift');
   const executable = join(temporary, 'handoff');
   await writeFile(source, `import Foundation\n${actual}\n
+enum Tab { case notes, research }
+final class CodeLibraryViewModel {
+    struct NotebookCardOpening: Equatable {
+        let id = UUID()
+        let projectID: String
+        let cardID: String
+    }
+    var selectedTab = Tab.research
+    var notebookCardOpening: NotebookCardOpening?
+    func completeNotebookCardOpening(_ opening: NotebookCardOpening) {
+        precondition(opening == notebookCardOpening)
+        notebookCardOpening = nil
+    }
+}
+struct Route { let cardID: String; let openingID: UUID }
+final class Session {
+    let library = CodeLibraryViewModel()
+    let projectID = "project"
+    var isCurrentOwner = true
+    var editorRoute = Route(cardID: "previous", openingID: UUID())
+    var refreshed = false
+    func refreshLocalDrafts() { refreshed = true }
+    func noteRoute(for cardID: String, openingID: UUID) -> Route {
+        precondition(refreshed)
+        return Route(cardID: cardID, openingID: openingID)
+    }
+    ${route}
+    func open(_ request: CodeLibraryViewModel.NotebookCardOpening) { presentNotebookOpening(request) }
+}
+let session = Session()
+let request = CodeLibraryViewModel.NotebookCardOpening(projectID: "project", cardID: "answer")
+session.library.notebookCardOpening = request
+session.open(request)
+session.library.selectedTab = .notes
+session.open(.init(projectID: "project", cardID: "superseded"))
+session.isCurrentOwner = false
+session.open(request)
+precondition(session.editorRoute.cardID == "previous" && !session.refreshed)
+session.isCurrentOwner = true
+session.open(request)
+precondition(session.editorRoute.cardID == "answer" && session.editorRoute.openingID == request.id)
+precondition(session.library.notebookCardOpening == nil)
 let questions = ["Short question", String(repeating: "a", count: 2000), String(repeating: "👩🏽‍💻", count: 500), String(repeating: "e\\u{301}", count: 700)]
 for question in questions {
     let label = ResearchNotebookHandoffPresentation.boundedText(question, maximumUTF16Count: 2_000)

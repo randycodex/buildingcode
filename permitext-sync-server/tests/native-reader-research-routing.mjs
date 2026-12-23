@@ -28,11 +28,13 @@ target.expand(to: full, content: .init(text:"One word or more", citations:[.init
 precondition(originalAction() == (full, "One word or more", "One word or more"))
 target.expand(to: full, content: .init(text:"One word or more", citations:[.init(text:"word")]))
 precondition(target.noteContent == nil, "Never insert an excerpt whose citations disagree with the highlighted text")
-enum Tab { case reader, research }
+enum Tab { case reader, research, bookmarks }
 final class Library {
  weak var sharedAccountLibrary: Library?
  var activeResearchConversationID: String?
  var selectedTab = Tab.reader
+ var researchDestinationChoice: [ResearchSelectionRequest] = []
+ func follow(_ tab: Tab, from title: String?) { selectedTab = tab }
  var pendingResearchSelections: [ResearchSelectionRequest] = []
  ${source.slice(start, prompt) + source.slice(ack, end)}
 }
@@ -48,18 +50,27 @@ owner.selectedTab = .reader
 owner.sendToResearch(second)
 precondition(owner.selectedTab == .reader)
 precondition(owner.activeResearchConversationID == "open-conversation")
-precondition(owner.pendingResearchSelections == [second])
-owner.sendToResearch(second)
+precondition(owner.pendingResearchSelections.isEmpty)
+precondition(owner.researchDestinationChoice == [second])
+owner.attachSelections(owner.researchDestinationChoice)
+owner.researchDestinationChoice = []
+owner.attachSelections([second])
+precondition(owner.selectedTab == .research && owner.activeResearchConversationID == "open-conversation")
 precondition(owner.pendingResearchSelections == [second])
 owner.acknowledgePendingResearchSelections([second])
+owner.selectedTab = .reader
 let independent = Library()
 independent.sharedAccountLibrary = owner
 independent.sendToResearch(first)
-precondition(owner.pendingResearchSelections == [first])
-precondition(independent.pendingResearchSelections.isEmpty)
+precondition(owner.researchDestinationChoice == [first])
+precondition(independent.pendingResearchSelections.isEmpty && owner.pendingResearchSelections.isEmpty)
 precondition(owner.selectedTab == .reader && independent.selectedTab == .reader)
-owner.acknowledgePendingResearchSelections([first])
 owner.activeResearchConversationID = nil
+owner.attachSelections(owner.researchDestinationChoice)
+owner.researchDestinationChoice = []
+precondition(owner.selectedTab == .research && owner.pendingResearchSelections == [first])
+owner.acknowledgePendingResearchSelections([first])
+owner.selectedTab = .reader
 independent.sendToResearch(second)
 precondition(owner.selectedTab == .research)
 precondition(owner.pendingResearchSelections == [second])
