@@ -675,20 +675,7 @@ private struct ResearchSessionView: View {
     }
 
     var body: some View {
-        researchNavigation
-            // Keep a single TextField mounted across the push from Reader review
-            // to the saved conversation so keystrokes and keyboard focus survive.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if openingNewReaderChat || conversationRoute.wrappedValue != nil {
-                    researchComposer
-                        .padding(.bottom, floatingNavigationClearance)
-                        .onChange(of: openingNewReaderChat, initial: true) {
-                            if openingNewReaderChat && library.selectedTab == .research {
-                                isComposerFocused = true
-                            }
-                        }
-                }
-            }
+        chatWorkspace
             .background {
                 TabBarReselectListener(selectedIconColor: nil, onReselect: researchTabReselectAction)
             }
@@ -951,6 +938,25 @@ private struct ResearchSessionView: View {
                     conversationScrollTarget = nil
                 }
             }
+    }
+
+    // Reserve the composer's actual height outside the stack. A navigation
+    // push can ignore an inherited safe-area inset and cover the last answer.
+    private var chatWorkspace: some View {
+        VStack(spacing: 0) {
+            researchNavigation
+            // Keep the same field mounted while Reader review becomes a chat.
+            if openingNewReaderChat || conversationRoute.wrappedValue != nil {
+                researchComposer
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, floatingNavigationClearance)
+                    .onChange(of: openingNewReaderChat, initial: true) {
+                        if openingNewReaderChat && library.selectedTab == .research {
+                            isComposerFocused = true
+                        }
+                    }
+            }
+        }
     }
 
     private var researchNavigation: some View {
