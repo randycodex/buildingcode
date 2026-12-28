@@ -604,6 +604,7 @@ private struct ResearchSessionView: View {
     }
     @State private var conversationScrollTarget: ConversationScrollTarget?
     @State private var conversationViewportHeight: CGFloat = 0
+    @State private var composerHeight: CGFloat = CodeScreenMetrics.bottomControlHeight + CodeScreenMetrics.sectionSpacingBelowEyebrow
     @State private var isLoadingHistory = true
     @State private var isLoadingConversation = false
     @State private var offlineHistoryPage: [ResearchConversationSummary] = []
@@ -950,15 +951,17 @@ private struct ResearchSessionView: View {
             }
     }
 
-    // Reserve the composer's actual height outside the stack. A navigation
-    // push can ignore an inherited safe-area inset and cover the last answer.
+    // Let messages scroll under the glass. Reserve space inside the pushed
+    // scroll view so the last message can still rest above the controls.
     private var chatWorkspace: some View {
-        VStack(spacing: 0) {
-            researchNavigation
+        researchNavigation.overlay(alignment: .bottom) {
             // Keep the same field mounted while Reader review becomes a chat.
             if openingNewReaderChat || conversationRoute.wrappedValue != nil {
                 researchComposer
                     .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        composerHeight = height
+                    }
                     .padding(.bottom, floatingNavigationClearance)
                     .onChange(of: openingNewReaderChat, initial: true) {
                         if openingNewReaderChat && library.selectedTab == .research {
@@ -1489,7 +1492,7 @@ private struct ResearchSessionView: View {
                     ForEach(visibleMessages) { message in
                         messageView(message, sources: conversation.sources)
                             .frame(minHeight: conversationScrollTarget?.linkedAnswerID == message.id && message.id == visibleMessages.last?.id
-                                ? conversationViewportHeight : nil, alignment: .topLeading)
+                                ? max(0, conversationViewportHeight - composerHeight - floatingNavigationClearance) : nil, alignment: .topLeading)
                             .id(message.id)
                     }
                     if let pendingQuestionAttempt {
@@ -1521,6 +1524,7 @@ private struct ResearchSessionView: View {
                 .codeTabAlignedHorizontalPadding()
                 .padding(.bottom, CodeScreenMetrics.contentSpacingBelowTitle)
             }
+            .contentMargins(.bottom, composerHeight + floatingNavigationClearance, for: .scrollContent)
             .defaultScrollAnchor(visibleMessages.isEmpty ? .top : .bottom)
             .scrollIndicators(.hidden, axes: .vertical)
             .scrollDismissesKeyboard(.interactively)
