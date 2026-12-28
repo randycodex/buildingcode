@@ -1690,6 +1690,12 @@ private struct ResearchSessionView: View {
                 .padding(.trailing, 4)
                 .padding(.vertical, 4)
                 .frame(minHeight: CodeScreenMetrics.bottomControlHeight)
+                .background {
+                    GlassInputBacking(
+                        shape: RoundedRectangle(cornerRadius: CodeScreenMetrics.researchComposerCornerRadius, style: .continuous),
+                        isFocused: isComposerFocused
+                    )
+                }
                 .codeLiquidGlassRoundedRectangle(cornerRadius: CodeScreenMetrics.researchComposerCornerRadius)
             }
             .accessibilityElement(children: .contain)

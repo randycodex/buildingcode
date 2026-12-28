@@ -289,12 +289,30 @@ struct HistoryListOptionsIcon: View {
     }
 }
 
+// Back only the active input, leaving the glass rim and surrounding content visible.
+struct GlassInputBacking<S: InsettableShape>: View {
+    let shape: S
+    let isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        shape.inset(by: 1)
+            .fill(Color(uiColor: .systemBackground))
+            .opacity(isFocused ? (reduceTransparency ? 1 : 0.65) : 0)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isFocused)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 struct CodeSearchBar<Field: View>: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let showsClearButton: Bool
     let clearTitle: String
     let clear: () -> Void
+    let isFocused: Bool
     var whiteForegroundInDarkMode = false
     @ViewBuilder let field: (Color?) -> Field
 
@@ -320,6 +338,7 @@ struct CodeSearchBar<Field: View>: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: CodeScreenMetrics.bottomControlHeight)
+        .background { GlassInputBacking(shape: Capsule(), isFocused: isFocused) }
         .codeLiquidGlassCapsule()
         .accessibilityElement(children: .contain)
     }

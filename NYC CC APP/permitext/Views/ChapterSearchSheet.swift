@@ -302,7 +302,7 @@ struct ChapterSearchSheet: View {
 
     private var searchHeader: some View {
         HStack(spacing: 12) {
-            CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear chapter search", clear: { query = "" }) { _ in
+            CodeSearchBar(showsClearButton: !query.isEmpty, clearTitle: "Clear chapter search", clear: { query = "" }, isFocused: isSearchFocused) { _ in
                 TextField("Search this chapter", text: $query)
                     .focused($isSearchFocused)
             }
@@ -518,6 +518,7 @@ struct ChapterFindControls: View {
                 controls
                     .padding(.horizontal, 4)
                     .frame(minHeight: CodeScreenMetrics.bottomControlHeight)
+                    .background { GlassInputBacking(shape: Capsule(), isFocused: isFocused) }
                     .codeLiquidGlassCapsule()
             } else {
                 controls
