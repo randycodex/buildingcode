@@ -1204,15 +1204,6 @@ private struct ResearchSessionView: View {
                     closeConversation()
                 }
             }
-            if conversation.primaryProjectID != nil {
-                Toggle("Include project context and facts", isOn: Binding(
-                    get: { conversation.assistantScope?.projectContextMode != "excluded" },
-                    set: { include in
-                        Task { await setProjectContextIncluded(include, conversationID: conversation.id) }
-                    }
-                ))
-                .disabled(isUpdatingProjectContext || isLoadingConversation || isSending || isRefreshingSources || isConfirmingProjectContext)
-            }
             if projectFolderID == nil {
                 Menu {
                     Button("Unassigned") { requestAssignment(nil) }
@@ -1268,7 +1259,7 @@ private struct ResearchSessionView: View {
                 researchHistoryBackButton
             }
             Spacer(minLength: 0)
-            if projectFolderID == nil || conversation.primaryProjectID != nil {
+            if projectFolderID == nil || library.previousVisit?.destination == .research {
                 researchConversationMenu(conversation).codeLiquidGlassCircle()
             }
         }
@@ -1605,7 +1596,17 @@ private struct ResearchSessionView: View {
                             isComposerFocused = false
                             passagePicker = mode
                         } label: { Label(mode.rawValue, systemImage: mode.icon) }
-                        .disabled(mode == .reader && stagedPassages.count >= 24)
+                        .disabled(isSending || isGenerating || researchSendIsBlocked || (mode == .reader && stagedPassages.count >= 24))
+                    }
+                    if let conversation = currentConversation, conversation.primaryProjectID != nil {
+                        Divider()
+                        Toggle("Include project context and facts", isOn: Binding(
+                            get: { conversation.assistantScope?.projectContextMode != "excluded" },
+                            set: { include in
+                                Task { await setProjectContextIncluded(include, conversationID: conversation.id) }
+                            }
+                        ))
+                        .disabled(isUpdatingProjectContext || isLoadingConversation || isSending || isRefreshingSources || isConfirmingProjectContext)
                     }
                 } label: {
                     Image(systemName: "plus").font(.title3.weight(.semibold))
@@ -1617,7 +1618,7 @@ private struct ResearchSessionView: View {
                 .buttonStyle(.plain)
                 .padding(.bottom, 4)
                 .accessibilityLabel("Add attachment")
-                .disabled(isSending || isGenerating || researchSendIsBlocked)
+                .disabled(isSending || isGenerating || (researchSendIsBlocked && currentConversation?.primaryProjectID == nil))
                 .sheet(item: $passagePicker) { mode in
                     if mode == .notes {
                         AssistantNotesPicker(library: library,

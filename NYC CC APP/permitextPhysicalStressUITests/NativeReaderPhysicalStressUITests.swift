@@ -45,14 +45,14 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(newResearch.waitForExistence(timeout: 15))
         newResearch.tap()
 
-        let actions = app.buttons["Assistant actions"]
+        let actions = app.buttons["Add attachment"]
         let toggle = app.descendants(matching: .any).matching(identifier: "Include project context and facts").firstMatch
         XCTAssertTrue(element(in: app, identifier: "research-composer").waitForExistence(timeout: 15))
         let back = app.buttons["Assistant history"]
         XCTAssertTrue(back.waitForExistence(timeout: 10))
         XCTAssertTrue(actions.waitForExistence(timeout: 10))
-        XCTAssertFalse(toggle.exists, "Project context should only appear inside Assistant actions.")
-        assertFloatingMenuWidth(back.frame.union(actions.frame), in: app)
+        XCTAssertFalse(toggle.exists, "Project context should only appear inside the attachment menu.")
+        XCTAssertEqual(back.frame.minX, actions.frame.minX, accuracy: 1)
         keepScreenshot(named: "Assistant conversation aligned to the floating menu", from: app)
         XCTAssertFalse(app.buttons["Review included Project context and facts"].exists)
         XCTAssertFalse(app.buttons["Include Project context and facts…"].exists)
@@ -673,7 +673,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertLessThan(userMessage.frame.minY, initialMessageY - 90)
         keepScreenshot(named: "Soft edge above scrolled conversation", from: app)
 
-        let actions = app.buttons["Assistant actions"]
+        let actions = app.buttons["Add attachment"]
         XCTAssertTrue(actions.exists, app.debugDescription)
         let screen = app.coordinate(withNormalizedOffset: .zero)
         screen.withOffset(CGVector(dx: actions.frame.midX, dy: actions.frame.midY)).tap()
