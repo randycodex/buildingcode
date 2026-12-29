@@ -69,10 +69,16 @@ case "$action" in
     if [[ "$action" == test-ui-simulator ]]; then
       test_scheme=permitextPhysicalStress
     fi
+    # Prefer a dedicated test device when present, keeping personal and
+    # screenshot simulators out of routine test runs.
+    test_device="iPhone 17 Pro"
+    if xcrun simctl list devices available | grep -F '    Per Codes UI Tests (' >/dev/null; then
+      test_device="Per Codes UI Tests"
+    fi
     xcodebuild test \
       -project "$project_path" \
       -scheme "$test_scheme" \
-      -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+      -destination "platform=iOS Simulator,name=${test_device}" \
       -derivedDataPath "$derived_data_path" \
       -parallel-testing-enabled NO \
       -parallel-testing-worker-count 1 \

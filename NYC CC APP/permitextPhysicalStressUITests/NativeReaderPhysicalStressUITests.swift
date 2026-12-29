@@ -3968,6 +3968,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             composer.tap()
             XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
             composer.typeText("Synthetic keyboard behavior question")
+            keepScreenshot(named: "Assistant typing", from: app)
             app.buttons["Send message"].tap()
             let disclosure = app.buttons["Allow sharing with OpenAI"]
             if disclosure.waitForExistence(timeout: 1) {
@@ -4004,6 +4005,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [positioned], timeout: 4), .completed,
                 "A short reply should keep its actions close to the composer. Answer: \(answer.frame), composer: \(composer.frame)")
+            keepScreenshot(named: hideKeyboard ? "Assistant resting" : "Assistant focused", from: app)
             app.terminate()
         }
     }
@@ -4730,6 +4732,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         let field = app.textFields["Find in this chapter"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.typeText("maintenance demolition")
+        keepScreenshot(named: "Chapter search typing", from: app)
         let matches = app.buttons["Show chapter matches"]
         XCTAssertTrue(matches.waitForExistence(timeout: 10))
         XCTAssertEqual(scope.identifier, groupID, "Typing a query must retain the grouped text view.")
