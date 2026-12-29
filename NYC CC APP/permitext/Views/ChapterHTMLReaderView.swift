@@ -587,6 +587,7 @@ struct ChapterHTMLReaderView: View {
         }
         .environmentObject(library)
         .environment(\.usesFloatingPassageSurface, true)
+        .presentationBackground(Color(uiColor: .systemBackground))
         .presentationDragIndicator(.visible)
     }
 
