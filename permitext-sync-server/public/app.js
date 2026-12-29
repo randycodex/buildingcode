@@ -23,7 +23,7 @@ import { calculationProjectSync } from "./calculation-project-sync.js?v=5";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2867";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2868";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -44,7 +44,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2867";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2868";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -118,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261223-workspace-v2867";
+} from "./settings-copy.js?v=20261223-workspace-v2868";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -189,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261223-workspace-v2867";
+} from "./offline-storage.js?v=20261223-workspace-v2868";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8426,7 +8426,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2867");
+  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2868");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -8640,6 +8640,7 @@ function openWebWarning({
   signal = null,
   choices = [],
   alternatives = [],
+  useSettingsButtons = false,
   choiceLabel = "Destination Report"
 }) {
   if (signal?.aborted) return Promise.resolve(false);
@@ -8680,13 +8681,13 @@ function openWebWarning({
   if (cancellable) {
     cancelButton = document.createElement("button");
     cancelButton.type = "button";
-    cancelButton.className = "web-warning-button web-warning-cancel";
+    cancelButton.className = useSettingsButtons ? "settings-link-button" : "web-warning-button web-warning-cancel";
     cancelButton.textContent = cancelLabel;
     actions.append(cancelButton);
   }
   const confirmButton = document.createElement("button");
   confirmButton.type = "button";
-  confirmButton.className = "web-warning-button web-warning-confirm";
+  confirmButton.className = useSettingsButtons ? "settings-primary-button" : "web-warning-button web-warning-confirm";
   confirmButton.textContent = confirmLabel;
   actions.append(confirmButton);
   dialog.append(heading, body);
@@ -8710,13 +8711,18 @@ function openWebWarning({
     activeWebWarningClose = close;
     signal?.addEventListener("abort", cancel, { once: true });
     cancelButton?.addEventListener("click", cancel);
+    const options = alternatives.length ? document.createElement("div") : null;
+    if (options) {
+      options.className = "web-warning-options";
+      dialog.insertBefore(options, actions);
+    }
     for (const {label, value} of alternatives) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "web-warning-button web-warning-cancel";
+      button.className = "settings-secondary-button";
       button.textContent = label;
       button.addEventListener("click", () => close(value));
-      actions.insertBefore(button, confirmButton);
+      options.append(button);
     }
     confirmButton.addEventListener("click", () => close(choice ? choice.value : true));
     backdrop.addEventListener("keydown", (event) => {
@@ -11058,8 +11064,8 @@ function replaceFreeReader(previous, reader) {
 async function chooseFreeReaderReplacement() {
   const readers = activePaneIDs().map(id => state.readers.find(r => paneIDForReader(r) === id)).filter(Boolean);
   if (readers.length !== freeReaderColumns) return null;
-  const choice = await confirmWebWarning("Free includes two Reader columns", "Choose which Reader to replace or upgrade to open more.", {
-    className: "reader-limit-choice", confirmLabel: "Upgrade to Pro", focusCancel: true,
+  const choice = await confirmWebWarning("Which Reader would you like to replace?", "Free includes two Readers. Upgrade to Pro to keep both open and add another.", {
+    className: "reader-limit-choice", useSettingsButtons: true, confirmLabel: "Upgrade to Pro", focusCancel: true,
     alternatives: readers.map((reader, index) => ({
       label: `Replace ${index ? "right" : "left"} · ${reader.codePrefix}`, value: reader
     }))
