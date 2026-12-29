@@ -856,7 +856,6 @@ struct ChapterSectionPicker: View {
                         .font(.subheadline.weight(row.isCurrent || row.depth <= 1 ? .semibold : .regular))
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
-                    if row.isCurrent { Image(systemName: "checkmark").font(.caption.bold()) }
                 }
                 .foregroundStyle(row.isCurrent ? accent : Color.primary)
                 .padding(.leading, searching ? 12 : (entry.hasChildren ? 0 : 44))
@@ -869,7 +868,7 @@ struct ChapterSectionPicker: View {
         .buttonStyle(.plain)
         .padding(.leading, searching ? 0 : CGFloat(min(entry.ancestors.count, 4)) * 12)
         .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 16))
-        .listRowBackground(row.isCurrent ? accent.opacity(0.12) : Color.clear)
+        .listRowBackground(Color.clear)
     }
 }
 
