@@ -2020,13 +2020,10 @@ async function main() {
     );
     assert(
       workspaceScript.text.includes("function enforceReaderPlanLimit") &&
-        workspaceScript.text.includes("if (isProAccount() || state.readers.length <= 1) return false") &&
-        workspaceScript.text.includes("const replacesReader = !pro && state.readers.length >= 1") &&
-        workspaceScript.text.includes('replacesReader ? "Choose another code for this Reader"') &&
-        workspaceScript.text.includes("disabled: !defaultActivePaneIDs().some(workflowPaneIsVisible)") &&
-        workspaceScript.text.includes("const canAddReader = isProAccount() || state.readers.length < 1") &&
-        workspaceScript.text.includes("isProAccount() || state.readers.length < 1"),
-      "Free web accounts must keep one Reader and replace its code instead of adding another column."
+        workspaceScript.text.includes("const freeReaderColumns = 2;") &&
+        workspaceScript.text.includes("state.readers.splice(freeReaderColumns)") &&
+        workspaceScript.text.includes("await chooseFreeReaderReplacement()"),
+      "Free web accounts support two Readers and explicit replacement."
     );
     assert(
       workspaceScript.text.includes("const defaultReaderPaneWidth = 630") &&

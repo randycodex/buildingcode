@@ -11,7 +11,7 @@ const actual = name => {
 let pro = false;
 const state = { readers: [{id:'first'}, {id:'second'}, {id:'third'}],
   paneWeights: {'reader:second':300}, paneOrder: ['reader:first','reader:second'],
-  searchLinkedReaders: {search:'second'}, utilities: {}, utilityInstances: [] };
+  searchLinkedReaders: {search:'third'}, utilities: {}, utilityInstances: [] };
 const c = vm.createContext({ state, isProAccount:()=>pro,
   paneIDForReader:r=>`reader:${r.id}`, searchLinkedReadersBySearch:()=>state.searchLinkedReaders });
 const blocked = ['createGeneralWorkspace', 'duplicateNamedWorkspace', 'openCalculatorColumn',
@@ -26,14 +26,14 @@ for (const name of ['toggleUtilityPane','focusUtility','focusRecentUtilityColumn
 }
 assert.equal(await c.switchWorkflowView('notebook'), false);
 assert.equal(await c.switchWorkflowView('project'), false);
-assert.deepEqual(Array.from(c.defaultActivePaneIDs()), ['reader:first']);
+assert.deepEqual(Array.from(c.defaultActivePaneIDs()), ['reader:first','reader:second']);
 assert.equal(c.workflowPaneIsVisible('utility:search'), false);
-assert.equal(c.workflowPaneIsVisible('reader:second'), false);
+assert.equal(c.workflowPaneIsVisible('reader:second'), true);
 assert.equal(c.workflowPaneIsVisible('reader:first'), true);
 assert.equal(c.enforceReaderPlanLimit(), true);
-assert.equal(state.readers.length, 1);
+assert.equal(state.readers.length, 2);
 assert.deepEqual(state.searchLinkedReaders, {});
-assert.equal(state.paneWeights['reader:second'], undefined);
+assert.equal(state.paneWeights['reader:second'], 300);
 assert.equal(c.enforceReaderPlanLimit(), false);
 c.workspaceColumnsRequireProject = () => false;
 const label = {};
@@ -41,8 +41,10 @@ const button = {id:'free-reader',dataset:{}, querySelector:()=>label, classList:
 c.syncReaderToolbarButton(button);
 assert.equal(button.disabled, false);
 assert.equal(button.hidden, false);
-assert.equal(label.textContent, 'Reader');
-assert.equal(button.title, 'Choose another code for this Reader');
+assert.equal(label.textContent, 'New reader');
+assert.equal(button.title, 'Choose a code to replace either Reader');
+assert.equal(c.paneCanCollapse('reader:first'), true);
+state.readers.pop();
 state.collapsedPaneIDs = ['reader:first'];
 assert.equal(c.paneCanCollapse('reader:first'), false);
 assert.equal(c.paneIsCollapsed('reader:first'), false, 'A restored Free Reader stays expanded');
@@ -73,6 +75,7 @@ assert.equal(planControls.getProButton.hidden, true, 'Closing Reader hides both 
 pro = true;
 planControls.updateReaderPlanControls();
 assert.equal(planControls.getProButton.hidden, true, 'Pro never shows an upgrade button');
+c.sourceResultReaderOwner = () => null;
 c.currentColumnWorkflowView = () => 'research';
 assert.equal(c.paneCanCollapse('reader:first'), true);
 state.readers = [{id:'first'}, {id:'second'}, {id:'third'}];
@@ -109,7 +112,7 @@ assert.equal(welcome.shouldShowFirstUseWelcome(), false);
 welcome.detachedProjectWindow = false;
 welcome.isProAccount = () => true;
 assert.equal(welcome.shouldShowFirstUseWelcome(), false, 'An existing Pro workspace keeps its own empty state');
-console.log('Free access passed: blocked tools and workspace actions, restored panes, one-reader limit, Pro readers, and return home after closing.');
+console.log('Free access passed: blocked tools and workspace actions, restored panes, two-reader limit, Pro readers, and return home after closing.');
 
 // Notebook reuses one Reader launcher as its open-state indicator. Research
 // Readers must not make that Notebook control look open.

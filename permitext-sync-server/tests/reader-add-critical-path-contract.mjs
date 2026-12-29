@@ -18,7 +18,7 @@ function fixture({pro=true,view='notebook',paneIDs=[],groups=[],hidden=[]}={}) {
   const rendering=new Promise(resolve=>{finishRender=resolve;});
   const pickers=[], scrolled=[];
   const c=vm.createContext({
-    readerTabs,addReaderTab,openRecentReaderTab,canAddReaderTab,maximumReaderTabs,rememberReaderTabPosition(){},retainReaderColumn(){},showWebNotice:async()=>{},
+    readerTabs,addReaderTab,openRecentReaderTab,canAddReaderTab,maximumReaderTabs,rememberReaderTabPosition(){},retainReaderColumn(){},showWebNotice:async()=>{},confirmWebWarning:async()=>false,
     ...syncIdentity,crypto:{randomUUID},state:{readers:[],paneOrder:[...paneIDs],columnGroups:groups,workflowNavigationGeneration:0},
     pendingLinkedPanePlacements:new Map(),
     CSS:{escape:value=>value},track:{dataset:{},querySelector:()=>null},workflowScrollStore:{capture(){},restore(){}},
@@ -39,7 +39,7 @@ function fixture({pro=true,view='notebook',paneIDs=[],groups=[],hidden=[]}={}) {
     readerShortcuts:{activePaneID:()=>c.activeColumn || ''},
     transitionWorkspace:()=>rendering,scrollPaneIntoView:id=>scrolled.push(id)
   });
-  vm.runInContext(readerLimit + ['newReaderState','requestLinkedPanePlacement','placePaneAfter','placePaneBefore','applyLinkedPanePlacements','activateNotebookReference','setNotebookReaderHidden','openReaderFromToolbar'].map(actual).join('\n'),c);
+  vm.runInContext(readerLimit + ['newReaderState','requestLinkedPanePlacement','placePaneAfter','placePaneBefore','applyLinkedPanePlacements','activateNotebookReference','setNotebookReaderHidden','replaceFreeReader','chooseFreeReaderReplacement','openReaderFromToolbar'].map(actual).join('\n'),c);
   return {c,pickers,scrolled,finishRender};
 }
 const code={prefix:'PC',version:'2022'};
@@ -66,7 +66,7 @@ for (const pro of [false,true]) {
   const f=fixture({pro,view:'research'});
   await Promise.all(Array.from({length:8}, () => f.c.openReaderFromToolbar({})));
   const pending=f.pickers.map(pick=>pick(code));
-  assert.equal(f.c.state.readers.length,pro?6:1);
+  assert.equal(f.c.state.readers.length,pro?6:2);
   assert.equal(new Set(f.c.state.readers.map(r=>r.id)).size,f.c.state.readers.length);
   f.c.view='report';f.finishRender();await Promise.all(pending);
   assert.equal(f.scrolled.length,0,'Late rendering must not reveal a pane over another selected view');
@@ -97,9 +97,22 @@ free.finishRender();await free.pickers[0](code);
 const readerID=free.c.state.readers[0].id;
 await free.c.openReaderFromToolbar({});
 await free.pickers[1]({prefix:'MC',version:'2022'});
-assert.equal(free.c.state.readers.length,1,'Switching codes reuses the single Free column');
+assert.equal(free.c.state.readers.length,2);
 assert.equal(free.c.state.readers[0].id,readerID);
-assert.equal(free.c.state.readers[0].codePrefix,'MC');
+assert.equal(free.c.state.readers[0].codePrefix,'PC');
+const second=free.c.state.readers[1];
+assert.equal(second.codePrefix,'MC');
+await free.c.openReaderFromToolbar({});
+free.c.confirmWebWarning=async()=>false;
+await free.pickers[2]({prefix:'BC',version:'2022'});
+assert.equal(free.c.state.readers[0].codePrefix,'PC');
+free.c.confirmWebWarning=async(title,message,{alternatives})=>alternatives[0].value;
+await free.c.openReaderFromToolbar({});
+await free.pickers[3]({prefix:'BC',version:'2022'});
+assert.equal(free.c.state.readers.length,2);
+assert.equal(free.c.state.readers[0].codePrefix,'BC');
+assert.equal(free.c.state.readers[0].id,readerID);
+assert.equal(free.c.state.readers[1],second);
 
 // Reader + always inserts first, regardless of the active column or delayed hydration.
 const adjacent=fixture({view:'research',paneIDs:['reader:left','utility:search:one','reader:right']});

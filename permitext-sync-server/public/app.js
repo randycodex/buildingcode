@@ -23,7 +23,7 @@ import { calculationProjectSync } from "./calculation-project-sync.js?v=5";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2865";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2867";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -44,7 +44,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2865";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2867";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -118,7 +118,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261223-workspace-v2865";
+} from "./settings-copy.js?v=20261223-workspace-v2867";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -189,7 +189,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261223-workspace-v2865";
+} from "./offline-storage.js?v=20261223-workspace-v2867";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -4854,14 +4854,15 @@ function changeSavedTextSize(delta) {
 }
 
 const maximumReaderColumns = 6;
+const freeReaderColumns = 2;
 
 function readerColumnLimitReached() {
-  return state.readers.length >= maximumReaderColumns;
+  return state.readers.length >= (isProAccount() ? maximumReaderColumns : freeReaderColumns);
 }
 
 function notifyReaderColumnLimit() {
   if (!readerColumnLimitReached()) return false;
-  void showWebNotice("Reader limit reached", `A workspace can have up to ${maximumReaderColumns} Reader columns. Close existing Readers to make room.`);
+  void showWebNotice("Reader limit reached", `A workspace can have up to ${isProAccount() ? maximumReaderColumns : freeReaderColumns} Reader columns. Close existing Readers to make room.`);
   return true;
 }
 
@@ -6317,7 +6318,7 @@ function workflowPaneAnchors() {
   return Object.fromEntries(Object.entries(sectionDetailAnchorsBySearch()).map(([id, anchor]) => [paneIDForSectionDetail(id), anchor]));
 }
 function workflowPaneIsVisible(paneID) {
-  if (!isProAccount()) return state.readers.slice(0, 1).some(reader => paneIDForReader(reader) === paneID);
+  if (!isProAccount()) return state.readers.slice(0, freeReaderColumns).some(reader => paneIDForReader(reader) === paneID);
   if (detachedProjectWindow) return true;
   const membership = state.workflowMembership?.[paneID];
   if (paneID.startsWith('reader:') && state.notebookReaderHidden &&
@@ -6453,7 +6454,7 @@ async function switchWorkflowView(view, {initialize = true} = {}) {
 }
 
 function defaultActivePaneIDs() {
-  if (!isProAccount()) return state.readers.slice(0, 1).map(paneIDForReader);
+  if (!isProAccount()) return state.readers.slice(0, freeReaderColumns).map(paneIDForReader);
   if (workspaceColumnsRequireProject()) return [];
   if (detachedProjectWindow && detachedProject) {
     return [paneIDForProjectWorkboard(detachedProject)];
@@ -8425,7 +8426,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2865");
+  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2867");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -8638,6 +8639,7 @@ function openWebWarning({
   focusCancel = false,
   signal = null,
   choices = [],
+  alternatives = [],
   choiceLabel = "Destination Report"
 }) {
   if (signal?.aborted) return Promise.resolve(false);
@@ -8708,6 +8710,14 @@ function openWebWarning({
     activeWebWarningClose = close;
     signal?.addEventListener("abort", cancel, { once: true });
     cancelButton?.addEventListener("click", cancel);
+    for (const {label, value} of alternatives) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "web-warning-button web-warning-cancel";
+      button.textContent = label;
+      button.addEventListener("click", () => close(value));
+      actions.insertBefore(button, confirmButton);
+    }
     confirmButton.addEventListener("click", () => close(choice ? choice.value : true));
     backdrop.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
@@ -10951,9 +10961,9 @@ function isProAccount() {
 function syncReaderToolbarButton(button) {
   const pro = isProAccount();
   const requiresProject = workspaceColumnsRequireProject();
-  const replacesReader = !pro && state.readers.length >= 1;
+  const replacesReader = !pro && readerColumnLimitReached();
   const newReaderButton = button.id === 'add-reader';
-  const readerLabel = newReaderButton ? "New reader" : "Reader";
+  const readerLabel = !pro || newReaderButton ? "New reader" : "Reader";
   const notebookButton = button.id === 'add-notebook-reader';
   const notebookReader = notebookButton && pro && state.readers.some(reader => state.workflowMembership?.[`reader:${reader.id}`]?.includes('notebook'));
   const notebookOpen = notebookReader && !state.notebookReaderHidden;
@@ -10964,7 +10974,7 @@ function syncReaderToolbarButton(button) {
   button.hidden = button.id === "free-reader" ? pro || state.readers.length === 0 : !pro;
   button.disabled = atLimit;
   const limitLabel = `Maximum ${maximumReaderColumns} Reader columns`;
-  button.title = atLimit ? `${limitLabel}. Close existing Readers to make room.` : requiresProject ? "Choose a workspace first to open Reader" : notebookButton ? notebookOpen ? 'Close Notebook Reader' : 'Open Notebook Reader' : replacesReader ? "Choose another code for this Reader" : pro ? "Open a Reader as the first column" : "Choose a code for Reader";
+  button.title = atLimit ? `${limitLabel}. Close existing Readers to make room.` : requiresProject ? "Choose a workspace first to open Reader" : notebookButton ? notebookOpen ? 'Close Notebook Reader' : 'Open Notebook Reader' : replacesReader ? "Choose a code to replace either Reader" : pro ? "Open a Reader as the first column" : "Open a new Reader";
   button.classList.toggle("has-open-reader", !newReaderButton && (notebookButton ? Boolean(notebookOpen) : state.readers.length > 0));
   button.setAttribute("aria-label", atLimit ? `${readerLabel} · ${limitLabel}` : readerLabel);
 }
@@ -11039,6 +11049,25 @@ async function setNotebookReaderHidden(reader, hidden) {
   return true;
 }
 
+function replaceFreeReader(previous, reader) {
+  reader.id = previous.id;
+  state.readers[state.readers.indexOf(previous)] = reader;
+  state.collapsedPaneIDs = (state.collapsedPaneIDs || []).filter(id => id !== paneIDForReader(reader));
+}
+
+async function chooseFreeReaderReplacement() {
+  const readers = activePaneIDs().map(id => state.readers.find(r => paneIDForReader(r) === id)).filter(Boolean);
+  if (readers.length !== freeReaderColumns) return null;
+  const choice = await confirmWebWarning("Free includes two Reader columns", "Choose which Reader to replace or upgrade to open more.", {
+    className: "reader-limit-choice", confirmLabel: "Upgrade to Pro", focusCancel: true,
+    alternatives: readers.map((reader, index) => ({
+      label: `Replace ${index ? "right" : "left"} · ${reader.codePrefix}`, value: reader
+    }))
+  });
+  if (choice === true) getProButton?.click();
+  return !isProAccount() && readers.includes(choice) && state.readers.includes(choice) ? choice : null;
+}
+
 async function openReaderFromToolbar(button) {
   if (notifyProjectRequiredForColumn()) return false;
   const identity = captureAccountRequest();
@@ -11067,23 +11096,23 @@ async function openReaderFromToolbar(button) {
       if (isCurrent()) scrollPaneIntoView(paneID);
       return;
     }
-    // Replace the free Reader synchronously, including overlapping picker clicks.
+    // Check again after selection because another picker can fill the last slot.
     const pro = isProAccount();
     if (pro && notifyReaderColumnLimit()) return;
     if (!pro) enforceReaderPlanLimit();
-    const previous = !pro ? state.readers[0] : null;
-    const reader = newReaderState({
-      codePrefix: code.prefix, codeVersion: codeOptionVersion(code),
-      ...(previous ? { id: previous.id } : {})
-    });
+    const replacing = !pro && readerColumnLimitReached();
+    const previous = replacing ? await chooseFreeReaderReplacement() : null;
+    if (replacing && (!previous || !isCurrent())) return;
+    const reader = newReaderState({codePrefix: code.prefix, codeVersion: codeOptionVersion(code)});
     if (view === 'notebook') activateNotebookReference('reader');
-    if (previous) state.readers = [reader];
+    if (previous) replaceFreeReader(previous, reader);
     else state.readers.push(reader);
     state.workflowMembership = linkPaneToView(state.workflowMembership, paneIDForReader(reader), view);
     if (!previous) {
       const paneID = paneIDForReader(reader);
       const firstColumn = activePaneIDs().find(id => id !== paneID && workflowPaneIsVisible(id));
-      placePaneBefore(firstColumn, paneID);
+      if (!pro && firstColumn) placePaneAfter(firstColumn, paneID);
+      else placePaneBefore(firstColumn, paneID);
     }
     saveWorkspaceState();
     await transitionWorkspace("utility", { refreshPaneIDs: [paneIDForReader(reader)] });
@@ -11093,10 +11122,8 @@ async function openReaderFromToolbar(button) {
 }
 
 function enforceReaderPlanLimit() {
-  if (isProAccount() || state.readers.length <= 1) return false;
-  const reader = state.readers[0] || newReaderState();
-  const removedReaderIDs = new Set(state.readers.slice(1).map((item) => item.id));
-  state.readers = [reader];
+  if (isProAccount() || state.readers.length <= freeReaderColumns) return false;
+  const removedReaderIDs = new Set(state.readers.splice(freeReaderColumns).map((item) => item.id));
   Object.entries(searchLinkedReadersBySearch()).forEach(([searchID, readerID]) => {
     if (removedReaderIDs.has(readerID)) delete state.searchLinkedReaders[searchID];
   });
@@ -20631,8 +20658,8 @@ function bindReferenceActions(trigger, reader, target) {
       menu.append(button);
     };
     add("Preview " + trigger.textContent.trim(), "preview");
+    add("Open in another Reader", "column");
     if (isProAccount()) {
-      add("Open in another Reader", "column");
       add("Open in new tab", "tab", !canAddReaderTab(reader));
       if (researchWorkspaceProjectID() && target.kind !== "chapter") {
         if (hasCapability("notebook")) add("Add to Note", "note");
@@ -20724,8 +20751,15 @@ async function handleReaderReference(reader, detail, context, trigger, action, c
     }
   }
   if (action === "tab" || action === "column") {
-    if (!isProAccount()) return;
+    if (!isProAccount() && action === "tab") return;
     const destination = newReaderState(fields);
+    if (!isProAccount() && readerColumnLimitReached()) {
+      const previous = await chooseFreeReaderReplacement();
+      if (!previous || !valid()) return;
+      replaceFreeReader(previous, destination);
+      await openReferenceInReaderTab(destination, detail, context, true);
+      return;
+    }
     if (action === "column") {
       if (notifyReaderColumnLimit()) return;
       initializeReaderTabs(destination);
@@ -21003,8 +21037,15 @@ async function openReferenceInAdjacentReader(sourceReader, detail, navigation = 
     scrollPaneIntoView(paneIDForReader(targetReader), "auto");
     return;
   }
-  const canAddReader = isProAccount() || state.readers.length < 1;
-  if (!targetReader && canAddReader) {
+  const canAddReader = isProAccount() || !readerColumnLimitReached();
+  if (!canAddReader) {
+    const previous = await chooseFreeReaderReplacement();
+    if (!previous || !isCurrent() || !activeCodeSourcesController.isCurrent(context)) return;
+    const destination = newReaderState(readerFieldsForSectionDetail(detail));
+    replaceFreeReader(previous, destination);
+    return openReferenceInReaderTab(destination, detail, context, true);
+  }
+  if (!targetReader) {
     if (notifyReaderColumnLimit()) return;
     targetReader = newReaderState({
       ...readerFieldsForSectionDetail(detail),
@@ -39433,7 +39474,7 @@ async function confirmSearchReaderReplacement(reader, detail, anchorPaneID = "")
     : null;
   return confirmWebWarning(
     `Replace ${readerLabel}?`,
-    `Free includes one Reader and it is in use. Opening ${nextSource} will replace ${currentSource} in ${readerLabel}.`,
+    `Both Free Readers are in use. Opening ${nextSource} will replace ${currentSource} in ${readerLabel}.`,
     {
       confirmLabel: `Replace ${readerLabel}`,
       container
@@ -39757,7 +39798,7 @@ async function openSourceInReader(item, anchorPaneID = "", options = {}) {
     reader = columns.find(candidate => paneIDForReader(candidate) === (readerShortcuts?.activeReaderPaneID?.() || readerShortcuts?.activePaneID())) || columns[0] || null;
   }
   if (!reader) {
-    if (isProAccount() || state.readers.length < 1) {
+    if (isProAccount() || !readerColumnLimitReached()) {
       if (notifyReaderColumnLimit()) return null;
       if ((fromSearch || fromSaved) && !options.forceNewReader && currentColumnWorkflowView() === "research" && track._researchColumnLayout?.manual) {
         // Automatic widths can refit the list and detail together. Preserve user-resized widths.
@@ -42917,7 +42958,7 @@ async function restoreSavedColumnGroup(groupID) {
   for (const oldID of missing) {
     const column = JSON.parse(JSON.stringify(group.columns[oldID]));
     let id = oldID;
-    if (!isProAccount() && (column.kind !== 'reader' || state.readers.length >= 1)) continue;
+    if (!isProAccount() && (column.kind !== 'reader' || readerColumnLimitReached())) continue;
     if (column.kind === 'reader') {
       if (readerColumnLimitReached()) continue;
       state.readers.push(column.value);
@@ -44135,7 +44176,8 @@ function openColumnGroupEditor(panel, existing = null) {
 // Collapse keeps the live column DOM (including unsaved editors) in place.
 function paneCanCollapse(paneID) {
   if (paneID.startsWith('project:notes-index:')) return false;
-  if (paneID.startsWith("reader:") && (!isProAccount() || sourceResultReaderOwner(paneID))) return false;
+  if (paneID.startsWith("reader:") && !isProAccount()) return state.readers.length > 1;
+  if (paneID.startsWith("reader:") && sourceResultReaderOwner(paneID)) return false;
   return currentColumnWorkflowView() !== "notebook";
 }
 
@@ -48704,7 +48746,7 @@ function workspacePaneDescriptors(options = {}) {
   if (detachedProjectWindow && detachedProject) {
     addWorkboard(detachedProject, () => window.close());
     foundationScope.release("");
-    return isProAccount() ? descriptors : descriptors.filter(item => state.readers.slice(0, 1).some(reader => paneIDForReader(reader) === item.id));
+    return isProAccount() ? descriptors : descriptors.filter(item => state.readers.slice(0, freeReaderColumns).some(reader => paneIDForReader(reader) === item.id));
   }
   if (genericWorkboardIsOpen()) addWorkboard(genericWorkboardIdentity, closeGenericWorkboard);
   const notebookProject = workspaceProject();
@@ -48776,7 +48818,7 @@ function workspacePaneDescriptors(options = {}) {
     });
   }
   foundationScope.release("");
-  return isProAccount() ? descriptors : descriptors.filter(item => state.readers.slice(0, 1).some(reader => paneIDForReader(reader) === item.id));
+  return isProAccount() ? descriptors : descriptors.filter(item => state.readers.slice(0, freeReaderColumns).some(reader => paneIDForReader(reader) === item.id));
 }
 
 async function mountWorkspacePanesIndependently(context, options = {}) {
@@ -49218,9 +49260,7 @@ async function focusRecentUtilityColumn(key) {
 
 function workspaceCommandDefinitions() {
   if (!isProAccount()) return [
-    ...(state.readers.length < 1
-      ? [{ label: "New Reader", hint: "Open a code column", run: () => readerToolbarButtonForCurrentView().click() }]
-      : []),
+    { label: "New Reader", hint: "Open a code column", run: () => readerToolbarButtonForCurrentView().click() },
     { label: "Open Settings", hint: "Account and plan", run: () => focusUtility("settings") },
     { label: "Reset Layout", hint: "Restore default column sizes and order", run: () => resetVisibleColumnWidths() }
   ];
