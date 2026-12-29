@@ -10971,6 +10971,22 @@ extension EntitlementAndSyncContractTests {
 final class TabBarReselectNavigationTests: XCTestCase {
     private final class NavigationDelegate: NSObject, UITabBarControllerDelegate {}
 
+    func testProjectIconUsesProjectColorBeforeAppearanceCompletes() {
+        let tabs = UITabBarController()
+        let listener = TabBarReselectListener.ListenerViewController()
+        let coordinator = TabBarReselectListener.Coordinator(selectedIconColor: .systemTeal) {}
+        listener.coordinator = coordinator
+        tabs.viewControllers = [listener]
+        tabs.tabBar.standardAppearance = UITabBarAppearance()
+        tabs.tabBar.scrollEdgeAppearance = UITabBarAppearance()
+        listener.viewWillAppear(false)
+        XCTAssertEqual(tabs.tabBar.standardAppearance.stackedLayoutAppearance.selected.iconColor, .systemTeal)
+        tabs.tabBar.scrollEdgeAppearance = UITabBarAppearance()
+        listener.viewIsAppearing(false)
+        XCTAssertEqual(tabs.tabBar.scrollEdgeAppearance?.stackedLayoutAppearance.selected.iconColor, .systemTeal)
+        coordinator.detach()
+    }
+
     func testSearchObserverDoesNotReplaceNavigationDelegateAcrossUpdatesAndDismissal() {
         let tabs = UITabBarController()
         let navigationDelegate = NavigationDelegate()

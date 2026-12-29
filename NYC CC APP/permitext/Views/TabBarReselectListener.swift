@@ -53,7 +53,9 @@ struct TabBarReselectListener: UIViewControllerRepresentable {
                 controller.tabBar.addGestureRecognizer(tap)
             }
             listenerViewController = listener
-            applySelectedIconColor(to: controller.tabBar)
+            UIView.performWithoutAnimation {
+                applySelectedIconColor(to: controller.tabBar)
+            }
         }
 
         private func applySelectedIconColor(to tabBar: UITabBar) {
@@ -126,6 +128,19 @@ struct TabBarReselectListener: UIViewControllerRepresentable {
 
     final class ListenerViewController: UIViewController {
         weak var coordinator: Coordinator?
+
+        // SwiftUI can update the listener before it has a tab controller.
+        // Apply the project color before the first frame, then recheck once
+        // UIKit has installed the bar's appearance in the window.
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            attachIfNeeded()
+        }
+
+        override func viewIsAppearing(_ animated: Bool) {
+            super.viewIsAppearing(animated)
+            attachIfNeeded()
+        }
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
