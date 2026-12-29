@@ -621,7 +621,7 @@ struct ChapterFindMatchRow: Identifiable {
     let detail: String?
 }
 
-private struct ChapterListBackground: ViewModifier {
+struct ChapterListBackground: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
