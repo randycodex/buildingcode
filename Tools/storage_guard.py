@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import plistlib
 import shutil
 import stat
 import subprocess
@@ -56,7 +57,7 @@ def fail(error):
     raise error
 
 
-def inspect_tree(path, cutoff):
+def inspect_tree(path, cutoff, *, simulator=False):
     """Reject redirects, mounted trees, recent writes, and mixed evidence."""
     if path.resolve(strict=True) != path or not path.is_dir() or path.is_mount():
         raise ValueError("unexpected root")
@@ -75,7 +76,20 @@ def inspect_tree(path, cutoff):
                 raise ValueError("unexpected file type, owner or device")
             if s.st_mtime > cutoff:
                 raise ValueError("recent")
-            if name.startswith(".env") or name in {".git", ".keep"} or (name and p.suffix in EVIDENCE):
+            if simulator and name and p.suffix == ".app" and p.parent == path:
+                expected = {"permitext.app": "com.randycodex.permitext",
+                            "permitextPhysicalStressUITests-Runner.app":
+                                "com.randycodex.permitextPhysicalStressUITests.xctrunner"}
+                info = p / "Info.plist"
+                if name not in expected or p.is_symlink() or info.is_symlink() or not info.is_file():
+                    raise ValueError("unrecognized simulator product")
+                try:
+                    metadata = plistlib.loads(info.read_bytes())
+                except Exception as exc:
+                    raise ValueError("invalid simulator product") from exc
+                if not isinstance(metadata, dict) or metadata.get("CFBundleIdentifier") != expected[name]:
+                    raise ValueError("unexpected bundle identifier")
+            elif name.startswith(".env") or name in {".git", ".keep"} or (name and p.suffix in EVIDENCE):
                 raise ValueError("protected content")
             if name:
                 size += s.st_blocks * 512
@@ -139,9 +153,10 @@ def targets(weekly, pressure, after_install=False):
                 yield profile / sub, 1, 250_000_000 if pressure else GB, {"Google Chrome", "Codex"}
 
 
-def clean_one(path, days, limit, busy, dry):
-    cutoff = time.time() - days * DAY
-    size, identity = inspect_tree(path, cutoff)
+def clean_one(path, days, limit, busy, dry, *, simulator=False, cutoff=None):
+    if cutoff is None:
+        cutoff = time.time() - days * DAY
+    size, identity = inspect_tree(path, cutoff, simulator=simulator)
     if size < limit:
         return "below threshold"
     processes, handles = activity()
@@ -149,7 +164,7 @@ def clean_one(path, days, limit, busy, dry):
         return "busy"
     if dry:
         return f"eligible ({size} bytes)"
-    if inspect_tree(path, cutoff)[1] != identity:
+    if inspect_tree(path, cutoff, simulator=simulator)[1] != identity:
         return "changed"
     # macOS Python may implement rmtree using path traversal. Never follow links.
     if not shutil.rmtree.avoids_symlink_attacks:
@@ -233,7 +248,19 @@ def write(name, data):
     os.replace(f.name, STATE / name)
 
 
-def execute(mode):
+def permitext_outputs():
+    build = DD / "PermitextShared/Build"
+    signature = build / "Products/Release-iphoneos/permitext.app/_CodeSignature/CodeResources"
+    if not signature.is_file() or signature.resolve() != signature:
+        return
+    cutoff = min(time.time(), signature.stat().st_mtime)
+    yield build / "Products/Debug-iphonesimulator", True, cutoff
+    for name in ("NYC CC APP.build", "Clerk.build", "Nuke.build", "PhoneNumberKit.build",
+                 "SwiftExplicitPrecompiledModules"):
+        yield build / "Intermediates.noindex" / name, False, cutoff
+
+
+def execute(mode, permitext=False):
     now = datetime.datetime.now()
     month = now.strftime("%Y-%m")
     weekly_key = now.strftime("%G-%V")
@@ -257,6 +284,18 @@ def execute(mode):
             result = "retained: " + str(exc)
             report["errors"].append(str(exc))
         report["targets"][str(path)] = result
+    if permitext and mode == "--after-install":
+        for path, simulator, cutoff in permitext_outputs():
+            if not path.exists():
+                continue
+            try:
+                result = clean_one(path, 0, 0, BUILDERS | {"permitext", "permitextPhysicalStressUITests-Runner"},
+                                   False, simulator=simulator, cutoff=cutoff)
+            except (ValueError, OSError) as exc:
+                result = "retained: " + str(exc)
+                if isinstance(exc, OSError):
+                    report["errors"].append(str(exc))
+            report["targets"][str(path)] = result
     if "removed" in report["targets"].values():
         time.sleep(3)
     after = free()
@@ -291,7 +330,11 @@ def main():
     options = parser.add_mutually_exclusive_group()
     for mode in ("audit", "clean", "scheduled", "after-install", "scratch", "review"):
         options.add_argument("--"+mode, action="store_const", const="--"+mode, dest="mode")
-    mode = parser.parse_args().mode or "--audit"
+    parser.add_argument("--permitext", action="store_true", help="Verified Per Codes installation only")
+    args = parser.parse_args()
+    mode = args.mode or "--audit"
+    if args.permitext and mode != "--after-install":
+        parser.error("--permitext requires --after-install")
     os.umask(0o077)
     if mode == "--audit":
         return execute(mode)
@@ -306,7 +349,7 @@ def main():
             write("review.json", review())
             print(STATE / "review.json")
             return 0
-        return execute(mode)
+        return execute(mode, permitext=args.permitext)
 
 
 if __name__ == "__main__":

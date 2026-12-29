@@ -64,3 +64,46 @@ class GuardTests(unittest.TestCase):
     def test_levels(self):
         self.assertEqual([g.severity(n*g.GB) for n in (29, 30, 45, 60)],
                          ["urgent", "low", "pressure", "normal"])
+
+    def test_verified_permitext_install(self):
+        build = self.root / 'PermitextShared/Build'
+        release = build / 'Products/Release-iphoneos/permitext.app/_CodeSignature/CodeResources'
+        debug = build / 'Products/Debug-iphonesimulator'
+        info = debug / 'permitext.app/Info.plist'
+        objects = build / 'Intermediates.noindex/NYC CC APP.build'
+        for folder in (release.parent, info.parent, objects):
+            folder.mkdir(parents=True)
+        info.write_bytes(g.plistlib.dumps({'CFBundleIdentifier': 'com.randycodex.permitext'}))
+        release.write_text('signature')
+        with patch.object(g, 'DD', self.root), patch.object(g, 'STATE', self.root), \
+             patch.object(g, 'targets', return_value=[]), patch.object(g.time, 'sleep'), \
+             patch.object(g, 'activity', return_value=(set(), [str(info)])) as activity, \
+             patch('builtins.print'):
+            g.execute('--after-install')
+            self.assertTrue(objects.exists())
+            g.execute('--after-install', permitext=True)
+            self.assertFalse(objects.exists())
+            self.assertTrue(info.exists())
+            activity.return_value = (set(), [])
+            g.execute('--after-install', permitext=True)
+            self.assertFalse(debug.exists())
+            self.assertTrue(release.exists())
+
+    def test_simulator_protections(self):
+        app = self.job / 'permitext.app'
+        app.mkdir()
+        info = app / 'Info.plist'
+        info.write_bytes(g.plistlib.dumps({'CFBundleIdentifier': 'other'}))
+        with self.assertRaises(ValueError):
+            g.inspect_tree(self.job, g.time.time(), simulator=True)
+        info.write_bytes(g.plistlib.dumps({'CFBundleIdentifier': 'com.randycodex.permitext'}))
+        with self.assertRaises(ValueError):
+            g.inspect_tree(self.job, g.time.time())
+        with self.assertRaises(ValueError):
+            g.inspect_tree(self.job, 1, simulator=True)
+        for name in ('keep.dSYM', 'keep.sqlite', 'keep.xcresult', 'other.app'):
+            item = self.job / name
+            item.mkdir()
+            with self.assertRaises(ValueError):
+                g.inspect_tree(self.job, g.time.time(), simulator=True)
+            item.rmdir()

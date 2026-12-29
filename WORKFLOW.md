@@ -87,7 +87,13 @@ Start a new thread when:
 The daily local Codex automation runs a private installed copy, independent of
 Git checkouts. After testing a guard upgrade, refresh the copy with
 `install -m 700 Tools/storage_guard.py "$HOME/.local/share/project-storage/guard.py"`.
-Use `--after-install` after verifying the replacement on the device.
+For every Per Codes iPhone install use
+`./Tools/permitext_xcode.sh install-physical <device-identifier> <expected-build>`
+after building once. This reuses the signed Release, checks its version on the
+phone and verifies launch before automatically running `--after-install --permitext`.
+If the phone is locked, unlock and verify the installed version and running app
+before retrying cleanup directly. Keep the Release product and all symbols.
+Use plain `--after-install` for other projects.
 The guard checks disposable scratch daily, idle debug output and oversized
 caches weekly, and writes a monthly inventory to
 `~/.local/share/project-storage/review.json`. Below 60 GB it checks caches

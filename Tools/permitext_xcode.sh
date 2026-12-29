@@ -15,6 +15,7 @@ usage() {
   print '  ./Tools/permitext_xcode.sh test-simulator [xcodebuild arguments]'
   print '  ./Tools/permitext_xcode.sh test-ui-simulator [xcodebuild arguments]'
   print '  ./Tools/permitext_xcode.sh build-simulator [xcodebuild arguments]'
+  print '  ./Tools/permitext_xcode.sh install-physical <device-identifier> <expected-build>'
   print '  ./Tools/permitext_xcode.sh build-physical <device-identifier> [xcodebuild arguments]'
   print '  ./Tools/permitext_xcode.sh capture-simulator <simulator-identifier> [xcodebuild arguments]'
   print '  ./Tools/permitext_xcode.sh test-physical <device-identifier> [xcodebuild arguments]'
@@ -46,6 +47,33 @@ mkdir -p "$derived_data_path"
 readonly action="${1:-}"
 if (( $# > 0 )); then
   shift
+fi
+
+# Keep the same build lock through install, verification and cleanup.
+if [[ "$action" == install-physical ]]; then
+  set -e
+  [[ $# == 2 && -n "$1" && "$2" == <-> ]] || { usage; exit 2; }
+  readonly device_identifier="$1" expected_build="$2"
+  readonly app="$derived_data_path/Build/Products/Release-iphoneos/permitext.app"
+  readonly bundle=com.randycodex.permitext
+  readonly guard="$HOME/.local/share/project-storage/guard.py"
+  [[ -f "$guard" && ! -L "$app" ]] || exit 2
+  [[ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" == "$bundle" &&
+     "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" == "$expected_build" ]] || {
+    print -u2 "Release product does not match the requested build."
+    exit 2
+  }
+  codesign --verify "$app"
+  xcrun devicectl device install app --device "$device_identifier" "$app"
+  xcrun devicectl device info apps --device "$device_identifier" --bundle-id "$bundle" |
+    awk -v id="$bundle" -v version="$expected_build" 'NF >= 3 && $(NF-2)==id && $NF==version {ok=1} END {exit !ok}'
+  xcrun devicectl device process launch --device "$device_identifier" "$bundle"
+  sleep 2
+  xcrun devicectl device info processes --device "$device_identifier" |
+    grep -F '/permitext.app/permitext'
+  print "Verified Per Codes build $expected_build. Running post-install cleanup."
+  /usr/bin/python3 -I "$guard" --after-install --permitext
+  exit 0
 fi
 
 # Generate a separate resource tree before Xcode signs or copies any content.
