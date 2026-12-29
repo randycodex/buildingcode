@@ -3025,13 +3025,14 @@ struct ProjectView: View {
             return "BBL " + lot.value + (lot.updatedAt.map { " · " + $0.formatted(date: .abbreviated, time: .omitted) } ?? "")
         case .calculator: return latestCalculation ?? "Loading drafts…"
         case .reports:
-            guard let snapshot = projectHubSnapshot else { return isProjectHubLoading ? "Loading…" : "Version history" }
+            guard let snapshot = projectHubSnapshot else { return isProjectHubLoading ? "" : "Version history" }
             return snapshot.reports.max(by: { $0.createdAt < $1.createdAt }).map { "V\($0.reportVersion) · \($0.title)" } ?? "No saved versions"
         }
     }
 
     private func projectSectionLink(_ route: ProjectSectionRoute, compact: Bool) -> some View {
         let label = route.section.cardLabel
+        let summary = tileSummary(route.section)
         let minimumHeight: CGFloat = dynamicTypeSize.isAccessibilitySize ? 140 : (compact ? 64 : 104)
         let tile = VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
@@ -3040,7 +3041,9 @@ struct ProjectView: View {
                 .accessibilityHidden(true)
                 Text(label.title).font(.headline)
             }
-            Text(tileSummary(route.section)).font(.caption).foregroundStyle(projectInk.secondary).lineLimit(compact ? 1 : 2)
+            if !summary.isEmpty {
+                Text(summary).font(.caption).foregroundStyle(projectInk.secondary).lineLimit(compact ? 1 : 2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(projectInk.primary)
@@ -3052,7 +3055,7 @@ struct ProjectView: View {
         .cardZoomSource(id: route, in: sectionTileNamespace, reduceMotion: reduceMotion)
         return Button { selectSection(route) } label: { tile }
             .accessibilityLabel(label.title)
-            .accessibilityValue(tileSummary(route.section))
+            .accessibilityValue(summary)
             .accessibilityIdentifier("project-section-\(route.section.rawValue)")
     }
 
