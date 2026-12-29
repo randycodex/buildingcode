@@ -63,6 +63,7 @@ struct NativeChapterTextReaderView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var failureMessage: String?
     @State private var hasRequestedFallback = false
+    @State private var sectionExpansion = ChapterExpansion()
     @State private var isJumpPickerPresented = false
     @State private var linkedNote: ReaderNotebookHandoff?
     @State private var notebookHandoff: ReaderNotebookSelectionHandoff?
@@ -1588,19 +1589,22 @@ struct NativeChapterTextReaderView: View {
         proxy: ScrollViewProxy,
         document: NativeReaderRuntimeDocument
     ) -> some View {
-        ChapterSectionPicker(onClose: { isJumpPickerPresented = false }) {
-            ForEach(sectionTargets) { target in
-                ChapterSectionPickerRow(
-                    title: target.menuLabel,
-                    depth: target.pickerDepth,
-                    isCurrent: sectionPresentation.index.map { sectionTargets[$0].id == target.id } ?? false,
-                    accent: accentColor
-                ) {
-                    if isEvidenceReaderCard { LocalPerformanceRecorder.record(.evidenceChapterJumpRequested) }
-                    isJumpPickerPresented = false
-                    scroll(to: target.blockID, proxy: proxy, document: document)
-                }
+        let selectedID = sectionPresentation.index.flatMap { sectionTargets.indices.contains($0) ? sectionTargets[$0].id : nil }
+        let rows = sectionTargets.map { target in
+            return ChapterSectionPickerRow(
+                id: String(describing: target.id),
+                number: target.sectionNumber,
+                title: target.menuLabel,
+                depth: target.pickerDepth,
+                isCurrent: target.id == selectedID
+            ) {
+                if isEvidenceReaderCard { LocalPerformanceRecorder.record(.evidenceChapterJumpRequested) }
+                isJumpPickerPresented = false
+                scroll(to: target.blockID, proxy: proxy, document: document)
             }
+        }
+        return ChapterSectionPicker(chapter: chapter, rows: rows, accent: accentColor, expansion: $sectionExpansion) {
+            isJumpPickerPresented = false
         }
     }
 

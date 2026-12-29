@@ -27,7 +27,7 @@ const parser = between('enum NativeReaderSectionNavigator {', '    static func t
  + between('    static func sectionNumber(from heading:', '\nstruct NativeReaderSearchMatch:');
 const resolver = between('enum NativeReaderBookmarkTargetResolver {', '\nenum NativeReaderSearchIndex');
 const header = between('private struct NativeReaderTrackedChapterTitle:', '\nprivate struct NativeReaderRestorationLease');
-assert.match(header, /\.sourceProblemReporting\(sectionID: sectionID\)/);
+assert.match(header, /\.sourceProblemReporting\(sectionID: sectionID, planningURL: isRestoring ?\? nil : current\?\.planningURL\)/);
 const selectionStart = header.indexOf('        let index = presentation.index');
 const selectionEnd = header.indexOf('        ReaderChapterTitle(', selectionStart);
 assert.ok(selectionStart >= 0 && selectionEnd > selectionStart);

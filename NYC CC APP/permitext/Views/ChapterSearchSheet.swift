@@ -708,32 +708,168 @@ struct ChapterReaderToolbarActions: ToolbarContent {
     }
 }
 
-struct ChapterSectionPicker<Rows: View>: View {
-    var chapter: CodeChapter? = nil
+struct ChapterExpansion {
+    var chapterID: Int64?
+    var expanded = Set<String>()
+}
+
+struct ChapterOutline {
+    struct Entry: Identifiable {
+        let row: ChapterSectionPickerRow
+        let ancestors: [String]
+        let hasChildren: Bool
+        var id: String { row.id }
+    }
+
+    let entries: [Entry]
+    let current: Entry?
+
+    init(rows: [ChapterSectionPickerRow]) {
+        var stack: [ChapterSectionPickerRow] = []
+        var result: [Entry] = []
+        for (index, row) in rows.enumerated() {
+            while let parent = stack.last, parent.depth >= row.depth { stack.removeLast() }
+            let hasChildren = index + 1 < rows.count && rows[index + 1].depth > row.depth
+            result.append(Entry(row: row, ancestors: stack.map(\.id), hasChildren: hasChildren))
+            stack.append(row)
+        }
+        entries = result
+        current = result.first { $0.row.isCurrent }
+    }
+
+    func visible(expanded: Set<String>, query: String) -> [Entry] {
+        entries.filter { entry in
+            if query.isEmpty { return entry.ancestors.allSatisfy(expanded.contains) }
+            return entry.row.title.localizedStandardContains(query)
+                || entry.row.number?.localizedStandardContains(query) == true
+        }
+    }
+}
+
+struct ChapterSectionPicker: View {
+    let chapter: CodeChapter
+    let rows: [ChapterSectionPickerRow]
+    let accent: Color
+    @Binding var expansion: ChapterExpansion
     let onClose: () -> Void
-    @ViewBuilder let rows: () -> Rows
+    @State private var search = ""
 
     var body: some View {
+        let header = rows.first.flatMap { row in
+            row.depth == 0 && (row.title == chapter.title || row.title.lowercased().hasPrefix("chapter ") || row.title.lowercased().hasPrefix("appendix ")) ? row : nil
+        }
+        let outline = ChapterOutline(rows: header == nil ? rows : Array(rows.dropFirst()))
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let visible = outline.visible(expanded: expansion.expanded, query: query)
         NavigationStack {
-            List {
-                if let chapter {
-                    Text(chapter.title.isEmpty ? chapter.displayLabel : "\(chapter.displayLabel): \(chapter.title)")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                        .listRowBackground(Color.clear)
+            VStack(spacing: 0) {
+                let label = chapter.title.isEmpty ? chapter.displayLabel : "\(chapter.displayLabel) · \(chapter.title)"
+                Button { header?.action() } label: {
+                    Text(header?.title ?? label)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(header?.isCurrent == true ? accent : Color.primary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                        .padding(.vertical, 6)
                 }
-                rows()
+                .buttonStyle(.plain)
+                .disabled(header == nil)
+                .accessibilityAddTraits(.isHeader)
+                HStack {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Find a section", text: $search)
+                        .autocorrectionDisabled()
+                    if !search.isEmpty {
+                        Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .accessibilityLabel("Clear search")
+                    }
+                }
+                .padding(10)
+                .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                ScrollViewReader { proxy in
+                    List(visible) { entry in
+                        sectionRow(entry, searching: !query.isEmpty)
+                            .id(entry.id)
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
+                    .accessibilityIdentifier("chapter-sections-list")
+                    .overlay {
+                        if visible.isEmpty && !query.isEmpty { Text("No matching sections").foregroundStyle(.secondary) }
+                    }
+                    .task(id: query) {
+                        if query.isEmpty {
+                            if expansion.chapterID != chapter.id { expansion = ChapterExpansion(chapterID: chapter.id) }
+                            expansion.expanded.formUnion(outline.current?.ancestors ?? [])
+                        }
+                        // Let the List register newly expanded descendants before scrolling.
+                        try? await Task.sleep(for: .milliseconds(60))
+                        guard !Task.isCancelled else { return }
+                        if query.isEmpty, let current = outline.current {
+                            proxy.scrollTo(current.id, anchor: .center)
+                        } else if let first = visible.first {
+                            proxy.scrollTo(first.id, anchor: .top)
+                        }
+                    }
+                }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
             .navigationTitle("Sections")
             .navigationBarTitleDisplayMode(.inline)
-            .accessibilityIdentifier("chapter-sections-list")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: onClose) { Image(systemName: "xmark") }
+                        .accessibilityLabel("Close sections")
+                }
+            }
             .accessibilityAction(.escape, onClose)
         }
         .modifier(ChapterListBackground())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func sectionRow(_ entry: ChapterOutline.Entry, searching: Bool) -> some View {
+        let expanded = expansion.expanded.contains(entry.id)
+        let row = entry.row
+        return HStack(spacing: 0) {
+            if !searching && entry.hasChildren {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        if expanded { expansion.expanded.remove(entry.id) }
+                        else { expansion.expanded.insert(entry.id) }
+                    }
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.bold())
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel((expanded ? "Collapse " : "Expand ") + row.title)
+            }
+            Button(action: row.action) {
+                HStack {
+                    Text(row.title)
+                        .font(.subheadline.weight(row.isCurrent || row.depth <= 1 ? .semibold : .regular))
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    if row.isCurrent { Image(systemName: "checkmark").font(.caption.bold()) }
+                }
+                .foregroundStyle(row.isCurrent ? accent : Color.primary)
+                .padding(.leading, searching ? 12 : (entry.hasChildren ? 0 : 44))
+                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityValue(row.isCurrent ? "Current section" : "")
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, searching ? 0 : CGFloat(min(entry.ancestors.count, 4)) * 12)
+        .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 16))
+        .listRowBackground(row.isCurrent ? accent.opacity(0.12) : Color.clear)
     }
 }
 
@@ -754,34 +890,13 @@ extension View {
     }
 }
 
-struct ChapterSectionPickerRow: View {
+struct ChapterSectionPickerRow: Identifiable {
+    let id: String
+    let number: String?
     let title: String
     let depth: Int
     let isCurrent: Bool
-    let accent: Color
     let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: isCurrent ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isCurrent ? accent : .secondary)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(depth == 0 ? .headline : .subheadline.weight(depth == 1 ? .semibold : .regular))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-            }
-            .padding(.leading, CGFloat(depth) * 16)
-            .padding(.vertical, depth < 2 ? 6 : 3)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(isCurrent ? "Current section" : "")
-        .listRowBackground(Color.clear)
-    }
 
     nonisolated static func depth(title: String, sectionNumber: String?, fallback: Int) -> Int {
         let headingWord = title.split(whereSeparator: \.isWhitespace).first?.uppercased()
@@ -790,7 +905,7 @@ struct ChapterSectionPickerRow: View {
         // Some authored chapters use the same HTML heading level for the
         // chapter, section groups, provisions and subprovisions.
         let numberDepth = sectionNumber?.split { $0 == "." || $0 == "(" }.count ?? 0
-        if numberDepth >= 2 { return min(numberDepth, 4) }
+        if numberDepth >= 2 { return numberDepth }
         switch headingWord {
         case "SECTION", "ARTICLE", "SUBCHAPTER", "SUBARTICLE", "PART", "EBC", "BC", "PC", "MC", "FGC":
             return 1

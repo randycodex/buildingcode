@@ -32,6 +32,7 @@ struct ChapterReaderView: View {
     @State private var expandedInlineImage: UIImage?
     @State private var duplicateHeadingSectionIDs: Set<Int64> = []
     @State private var hasActiveTextSelection = false
+    @State private var sectionExpansion = ChapterExpansion()
     @State private var isJumpPickerPresented = false
     @State private var pendingFocusedSectionID: Int64?
     @State private var scrollPositionSectionID: Int64?
@@ -356,19 +357,21 @@ struct ChapterReaderView: View {
     }
 
     private func jumpPickerSheet(proxy: ScrollViewProxy) -> some View {
-        ChapterSectionPicker(chapter: chapter, onClose: { isJumpPickerPresented = false }) {
-            ForEach(visibleJumpBlocks) { block in
-                let title = jumpSheetLabel(for: block)
-                ChapterSectionPickerRow(
-                    title: title,
-                    depth: ChapterSectionPickerRow.depth(title: title, sectionNumber: block.sectionNumber, fallback: 2),
-                    isCurrent: selectedJumpSectionID == block.id,
-                    accent: accentColor
-                ) {
-                    jumpToSection(id: block.id, with: proxy)
-                    isJumpPickerPresented = false
-                }
+        let rows = visibleJumpBlocks.map { block in
+            let title = jumpSheetLabel(for: block)
+            return ChapterSectionPickerRow(
+                id: String(describing: block.id),
+                number: block.sectionNumber,
+                title: title,
+                depth: ChapterSectionPickerRow.depth(title: title, sectionNumber: block.sectionNumber, fallback: 2),
+                isCurrent: selectedJumpSectionID == block.id
+            ) {
+                jumpToSection(id: block.id, with: proxy)
+                isJumpPickerPresented = false
             }
+        }
+        return ChapterSectionPicker(chapter: chapter, rows: rows, accent: accentColor, expansion: $sectionExpansion) {
+            isJumpPickerPresented = false
         }
     }
 

@@ -45,7 +45,7 @@ const legacy = String.raw`enum LegacyNavigator {
 }`;
 const fixtures = String.raw`
 enum BlockKind { case heading, paragraph }
-struct Block { let id:String; let kind:BlockKind; let anchorIDs:[String]; let plainText:String; let sourceOrder:Int; let headingLevel:Int? }
+struct Block { let id:String; let kind:BlockKind; let anchorIDs:[String]; let plainText:String; let sourceOrder:Int; let headingLevel:Int?; var planningSourceURL:URL? = nil }
 struct Anchor { let blockID:String; let id:String }
 struct Metadata { let chapterNumber:String; let chapterTitle:String?; let chapterIdentifier:String }
 struct NativeReaderRuntimeDocument { let blocks:[Block]; let anchors:[Anchor]; let metadata:Metadata }
@@ -55,7 +55,7 @@ struct NativeReaderDisplayBlock {
 }
 struct NativeReaderSectionTarget {
  let id:String; let blockID:String; let sourceBlockID:String; let sourceOrder:Int
- let sectionNumber:String?; let title:String; let anchorID:String?; let level:Int
+ let sectionNumber:String?; let title:String; let anchorID:String?; let level:Int; var planningURL:URL? = nil
 }
 enum NativeReaderLinkResolver {
  enum Kind { case section, chapter }

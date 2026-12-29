@@ -115,6 +115,7 @@ struct ChapterHTMLReaderView: View {
     @State private var anchors: [PublishedHTMLAnchor] = []
     @State private var openedSection: CodeSectionSummary?
     @State private var hasActivatedHTMLReader = true
+    @State private var sectionExpansion = ChapterExpansion()
     @State private var isJumpPickerPresented = false
     @State private var cachedBookmarkedAnchorIDs: Set<String> = []
     @State private var cachedBookmarkedSectionNumbers: Set<String> = []
@@ -787,24 +788,28 @@ struct ChapterHTMLReaderView: View {
     }
 
     private var jumpPickerSheet: some View {
-        ChapterSectionPicker(chapter: chapter, onClose: { isJumpPickerPresented = false }) {
-            ForEach(jumpTargets) { target in
-                ChapterSectionPickerRow(
-                    title: target.menuLabel,
-                    depth: ChapterSectionPickerRow.depth(title: target.title, sectionNumber: target.sectionNumber, fallback: target.level <= 2 ? 1 : 2),
-                    isCurrent: selectedAnchor.map {
-                        target.anchorID == $0.anchorID ||
-                            normalizedSectionNumber(target.sectionNumber) == normalizedSectionNumber($0.sectionNumber)
-                    } ?? false,
-                    accent: accentColor
-                ) {
-                    chapterSearchScrollQuery = nil
-                    chapterSearchScrollRequestID &+= 1
-                    selectedAnchor = target.publishedAnchor
-                    targetAnchorID = target.scrollTarget
-                    isJumpPickerPresented = false
-                }
+        let targets = jumpTargets
+        let selectedID = selectedAnchor.flatMap { anchor in
+            targets.first { $0.anchorID != nil && $0.anchorID == anchor.anchorID }?.id
+                ?? targets.first { normalizedSectionNumber($0.sectionNumber) == normalizedSectionNumber(anchor.sectionNumber) }?.id
+        }
+        let rows = targets.map { target in
+            return ChapterSectionPickerRow(
+                id: String(describing: target.id),
+                number: target.sectionNumber,
+                title: target.menuLabel,
+                depth: ChapterSectionPickerRow.depth(title: target.title, sectionNumber: target.sectionNumber, fallback: target.level <= 2 ? 1 : 2),
+                isCurrent: target.id == selectedID
+            ) {
+                chapterSearchScrollQuery = nil
+                chapterSearchScrollRequestID &+= 1
+                selectedAnchor = target.publishedAnchor
+                targetAnchorID = target.scrollTarget
+                isJumpPickerPresented = false
             }
+        }
+        return ChapterSectionPicker(chapter: chapter, rows: rows, accent: accentColor, expansion: $sectionExpansion) {
+            isJumpPickerPresented = false
         }
     }
 
