@@ -20,6 +20,7 @@ Object.assign(process.env,{NODE_ENV:'test',OPENAI_API_KEY:'offline-project-conte
  PERMITEXT_RESEARCH_INPUT_USD_PER_MILLION_TOKENS:'.1',PERMITEXT_RESEARCH_CACHED_INPUT_USD_PER_MILLION_TOKENS:'.01',PERMITEXT_RESEARCH_OUTPUT_USD_PER_MILLION_TOKENS:'.5',PERMITEXT_RESEARCH_PRICING_VERSION:'offline-context-test'});
 if(postgres)process.env.PERMITEXT_SYNC_DATABASE_URL=postgres.connectionString;
 const nativeFetch=globalThis.fetch;let server,calls=0,figureCounts=0,figureCalls=0,figureHash,providerGate,failProvider=false;
+let photos, observedPhotos;
 function assertSelectedFigure(parts){
  const images=parts.filter(part=>part.type==='input_image');
  assert.equal(images.length,1,'Only the selected Reader figure reaches the provider');
@@ -33,6 +34,10 @@ globalThis.fetch=async(url,options)=>{
   figureCounts++;
   const request=JSON.parse(options.body);
   assert.equal(request.model,'gpt-6-luna');
+  if (photos) {
+   assert.equal(request.input[0].content.length, photos.length);
+   return Response.json({object:'response.input_tokens',input_tokens:1900});
+  }
   assertSelectedFigure(request.input[0].content);
   assert.equal(request.input[0].content.length,1,'Token counting only needs the public image');
   return Response.json({object:'response.input_tokens',input_tokens:950});
@@ -54,7 +59,11 @@ globalThis.fetch=async(url,options)=>{
    const packet=JSON.parse(body.input[0].content);
    if(packet.attachedNotes) observedNotes=packet;
   }
-  if(Array.isArray(body.input[0].content)){
+  if(photos && Array.isArray(body.input[0].content)){
+   observedPhotos=body.input[0].content.filter(part=>part.type==='input_image').map(part=>part.image_url);
+   output=text('Two user photographs are attached.');
+  }
+  else if(Array.isArray(body.input[0].content)){
    figureCalls++;
    const content=body.input[0].content;
    assertSelectedFigure(content);
@@ -256,5 +265,20 @@ try{
  assert.equal(calls,countAfter);
  console.log('PASS separate notes: exact 100,000 characters plus 2,000 question, invalid inputs, retries and changed-note conflict.');
  if(production){const usage=await postgres.sql`SELECT count(*)::int AS n FROM permitext_research_usage WHERE user_id=${userID} AND mode='openai'`;assert(Number(usage[0].n)>0,'Hosted Assistant uses durable application accounting');}
+ const {default:sharp}=await import('sharp');
+ photos=await Promise.all(['red','blue'].map(async id=>({id,dataBase64:(await sharp({create:{width:64,height:64,channels:3,background:id}}).jpeg().toBuffer()).toString('base64')})));
+ const fresh=(await post('/research/conversations/create',{analysisMode:'conversation_only'},201)).conversation;
+ const imageTurn={...input,conversationID:fresh.id,expectedRevision:fresh.revision,expectedEvidenceSetVersion:fresh.evidenceSetVersion||1,
+   requestID:'two-images',imageAttachments:photos};
+ for(const bad of [[...photos,...photos,photos[0]],[photos[0],photos[0]],[{id:'invalid',dataBase64:'YWJj'}],[{id:'large',dataBase64:'a'.repeat(220004)}]])
+   await post(path,{...imageTurn,imageAttachments:bad},400);
+ const sent=await post(path,imageTurn);
+ assert.deepEqual(observedPhotos,photos.map(p=>'data:image/jpeg;base64,'+p.dataBase64));
+ assert.deepEqual(sent.conversation.messages.at(-2).imageAttachments,photos);
+ const afterPhotos=calls;
+ await post(path,imageTurn);
+ await post(path,{...imageTurn,imageAttachments:photos.slice(1)},409);
+ assert.equal(calls,afterPhotos);
+ console.log('PASS: two private photos, long notes, full question, validation and replay');
  console.log('PASS Assistant HTTP: selected official chapter image reaches the multimodal request, with token counting, citation and replay; default engine and text flows also pass. No paid calls.');
 }finally{globalThis.fetch=nativeFetch;server?.closeAllConnections();if(server)await new Promise(resolve=>server.close(resolve));await rm(directory,{recursive:true,force:true});await postgres?.close();}
