@@ -24744,7 +24744,9 @@ export function searchTextMatchesExactQuery(values, query) {
 }
 
 async function handleWebIndex(_request, response) {
-  sendHTML(response, await readFile(join(webPublicPath, "index.html"), "utf8"));
+  sendHTML(response, await readFile(join(webPublicPath, "index.html"), "utf8"), {
+    extraHeaders: {"permissions-policy": "camera=(self), microphone=(), geolocation=()"}
+  });
 }
 
 async function handlePrivacyPolicy(_request, response) {

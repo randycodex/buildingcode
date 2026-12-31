@@ -5,6 +5,7 @@ import {researchV2RetryContext} from '../public/research-v2.js';
 import {createResearchOperationGate} from '../public/research-operation-gate.js';
 const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
 const actual=name=>{const start=source.search(new RegExp(`(?:async )?function ${name}\\(`));assert(start>=0,name);return source.slice(start,source.indexOf('\n}',start)+2);};
+const imageAttachments=[{id:'first',dataBase64:'YQ=='},{id:'second',dataBase64:'Yg=='}];
 function harness(instanceMode=false){
  const calls={requests:[],loading:0,disposed:0,created:0,layout:0,contentSwaps:0,commits:0},header={},rail={scrollTop:83,contains:()=>false,querySelector:()=>null};
  const content={children:[],querySelector:()=>content.children.length?rail:null,replaceChildren(...children){calls.contentSwaps++;this.children=children;}};
@@ -14,7 +15,7 @@ function harness(instanceMode=false){
  const track={querySelector:selector=>selector.includes('.research-v2-panel')?panel:null};panel.parentNode=track;
  const conversations={a:{id:'a',primaryProjectID:'project-a',title:'Question A',messages:[],sources:[]},b:{id:'b',primaryProjectID:'project-a',title:'Question B',messages:[],sources:[]}};
  let accountCurrent=true, options;
- const context=vm.createContext({researchV2RetryContext,state,track,CSS:{escape:v=>v},researchOperations:createResearchOperationGate(),researchOperationScope:()=> 'owner:workspace',researchDraftPaneIDs:new Set(),researchNewChatDrafts:new Map(),supplementalResearchConversations:new Map(),activeResearchConversation:conversations.a,
+ const context=vm.createContext({researchV2RetryContext,state,track,CSS:{escape:v=>v},researchOperations:createResearchOperationGate(),researchOperationScope:()=> 'owner:workspace',researchDraftPaneIDs:new Set(),researchNewChatDrafts:new Map(),researchPhotoDrafts:new Map(),supplementalResearchConversations:new Map(),activeResearchConversation:conversations.a,
   researchHistoryShowing:false,researchConversationPaneOpened:true,activeWorkspaceID:'workspace',activeAccount:()=>({userID:'owner'}),captureAccountRequest:()=>1,isCurrentAccountRequest:()=>accountCurrent,
   paneIDForUtilityInstance:i=>'instance:'+i.id,renderUtility:()=>{calls.created++;return panel;},analysisTemplate:{},showColumnLoadingStatus(){calls.loading++;},
   postResearch:async(path,body)=>{calls.requests.push(path);if(path.endsWith('/list'))return{conversations:Object.values(conversations),nextCursor:null,hasMore:false};if(path.endsWith('/get'))return{conversation:conversations[body.conversationID]};throw Error(path);},
@@ -132,13 +133,13 @@ for(const mode of [false,true]){
   {id:'question-new',role:'user',question:'State the rule.'},
   {id:'answer-new',role:'assistant',answer:{answerText:'The saved, checked answer. [S1]'}}
  ],sources:[]},usage:{used:1}};
- Object.assign(f.context,{postResearchWithProgress:async()=>result,
+ Object.assign(f.context,{postResearchWithProgress:async request=>{assert.deepEqual(request.imageAttachments,imageAttachments);return result;},
   researchConversationList:[{id:'a',title:'Question A'}],researchHistoryPageReaders:new Map(),
   readResearchConversationList:{invalidate(){invalidated++;}},refreshResearchUsage:{invalidate(){invalidated++;}},
   saveWorkspaceState(){saved++;},supplementalResearchConversationIDs:[],sessionStorage:{getItem:()=>null,removeItem(){}}});
  await f.context.renderResearchV2Pane(paneID,{available:true});
  f.options.onDraft('State the rule.');
- await f.options.onSend({question:'State the rule.',requestID:'unique-request',signal:new AbortController().signal});
+ await f.options.onSend({question:'State the rule.',imageAttachments,requestID:'unique-request',signal:new AbortController().signal});
  assert.equal(f.calls.requests.length,2,'Completion does not refetch the history or the just-saved answer');
  assert.equal(f.calls.loading,1,'Completion never restores the column loading screen');
  assert.equal(f.calls.created,1,'The column and header survive the answer');
@@ -215,10 +216,11 @@ console.log('Stopped turn retry, draft preservation, phone pin refresh and delay
  await f.context.renderResearchV2Pane('utility:analysis',{available:true});
  f.context.postResearch=async(path,body)=>{
   assert.equal(path,'/research/conversations/retain-interrupted-question');
+  assert.deepEqual(body.imageAttachments,imageAttachments);
   assert.equal(body.requestID,'same-question');retained++;return {conversation:f.conversations.a};
  };
  const sending=f.options.onSend({question:cancelled.question,requestID:cancelled.researchRequestID,
-  preserveDraft:true,signal:controller.signal,onProgress:()=>queueMicrotask(()=>controller.abort('assistant-stop'))});
+  imageAttachments,preserveDraft:true,signal:controller.signal,onProgress:()=>queueMicrotask(()=>controller.abort('assistant-stop'))});
  await sending;
  assert.equal(attempts,1,'Stop during backoff cancels all remaining requests');
  assert.equal(retained,1);

@@ -1,3 +1,4 @@
+import {photoComposer, photoStrip} from "./assistant-photos.js?v=1";
 import {attachResearchQuestionRail, attachResearchHistoryTitleScroll} from "./research-question-rail.js?v=9";
 import {revealResearchAnswer} from "./research-answer-reveal.js?v=1";
 import {researchInlineRuns} from "./research-inline-format.js?v=1";
@@ -223,12 +224,13 @@ export function createResearchV2View(options) {
   let exchange;
   let latestEditButton;
   if(!messages.length){
-    const welcome=node('div','rv2-welcome');welcome.append(node('h3','','What are you researching?'),node('p','','Ask a question or attach a passage from Reader.'));
+    const welcome=node('div','rv2-welcome');welcome.append(node('h3','','What are you researching?'),node('p','','Ask a question, attach images or add a passage from Reader.'));
     thread.append(welcome);
   }
   messages.forEach(message=>{
     if(message.role==='user'){
       const bubble=node('div','rv2-user',message.question||'');bubble.setAttribute('aria-label','Your question');thread.append(bubble);
+      if (message.imageAttachments?.length) bubble.append(photoStrip(message.imageAttachments));
       exchange=[bubble];
       exchanges.set(message,exchange);
       if (options.canEditLatestQuestion && message === lastQuestion && message.id) {
@@ -278,7 +280,7 @@ export function createResearchV2View(options) {
           const question=(message.question||'').trim();
           lastRequest={question,requestID:sameContext&&(message.requestID||message.researchRequestID)||crypto.randomUUID(),
             startedAt:new Date().toISOString(),preserveDraft:true};
-          void sendQuestion({submittedDraft:question,retry:sameContext?message:null});
+          void sendQuestion({submittedDraft:question,retry:sameContext?message:null,images:message.imageAttachments || []});
         },'rv2-text-action'));
         thread.append(failure);
         exchange.push(failure);
@@ -377,6 +379,10 @@ export function createResearchV2View(options) {
     update();
   },'rv2-text-action');cancel.hidden=true;
   controls.append(cancel,send);composer.append(chips,input,controls);
+  const attachments = options.photoDraft && photoComposer({
+    composer,input,initial:options.photoDraft.read(),notice,update,current:()=>isCurrent() && composer.isConnected,
+    change:photos=>{lastRequest=null;options.photoDraft.write(photos);}
+  });
   composer.addEventListener('click',event=>{
     if(event.target===composer||event.target===controls)input.focus({preventScroll:true});
   });
@@ -417,7 +423,8 @@ export function createResearchV2View(options) {
     if(changed)options.onSourcesRailChange?.(sourcesExpanded,sourcesRail);
   }
   const operationPending=()=>chatTransitionPending||Boolean(options.operationGate?.status());
-  function update(){if(disposed)return;resizeInput();const pending=operationPending();input.disabled=busy||chatTransitionPending||Boolean(options.operationGate?.blocksInput?.());send.disabled=busy||includeBusy||revealBusy||pending||!input.value.trim();cancel.hidden=!busy;root.setAttribute('aria-busy',String(busy||includeBusy||revealBusy||pending));
+  function update(){if(disposed)return;resizeInput();const pending=operationPending();input.disabled=busy||chatTransitionPending||Boolean(options.operationGate?.blocksInput?.());send.disabled=attachments?.processing||busy||includeBusy||revealBusy||pending||!input.value.trim();cancel.hidden=!busy;root.setAttribute('aria-busy',String(busy||includeBusy||revealBusy||pending));
+    attachments?.sync(input.disabled||includeBusy||revealBusy||pending,busy && !lastRequest?.preserveDraft && !lastRequest?.editQuestionID);
     if(newChat)newChat.disabled=includeBusy||pending;
     if(latestEditButton)latestEditButton.disabled=busy||includeBusy||revealBusy||pending;
     cancel.disabled=Boolean(controller?.signal.aborted);
@@ -606,14 +613,16 @@ export function createResearchV2View(options) {
       },'rv2-text-action');more.hidden=!nextCursor;content.append(more);
     }catch(error){if(valid(attempt))notice(error.message,true);}
   }
-  function showPendingTurn(question) {
+  function showPendingTurn(question, photos) {
     thread.querySelector('.rv2-welcome')?.setAttribute('hidden','');
     pendingTurn?.remove();
     pendingTurn = node('div','rv2-pending-turn');
     const turnStatus = node('p','rv2-status rv2-turn-status');
     turnStatus.setAttribute('role','status');
     turnStatus.setAttribute('aria-live','polite');
-    pendingTurn.append(node('div','rv2-user',question),turnStatus);
+    const bubble=node('div','rv2-user',question);
+    if (photos?.length) bubble.append(photoStrip(photos));
+    pendingTurn.append(bubble,turnStatus);
     thread.append(pendingTurn);
     return turnStatus;
   }
@@ -623,13 +632,18 @@ export function createResearchV2View(options) {
     showPendingTurn(lastRequest.question).textContent = 'Stopped.';
   }
 
-  async function sendQuestion({submittedDraft = input.value, editQuestionID, retry} = {}) {
+  async function sendQuestion({submittedDraft = input.value, editQuestionID, retry, images} = {}) {
     const question = submittedDraft.trim();
-    if (busy || includeBusy || revealBusy || operationPending() || !question) return false;
-    if (!lastRequest || lastRequest.question !== question || lastRequest.editQuestionID !== editQuestionID || lastRequest.stopped || lastRequest.contextChanged) {
+    if (attachments?.processing || busy || includeBusy || revealBusy || operationPending() || !question) return false;
+    const photos = images ?? (editQuestionID ? lastQuestion?.imageAttachments : attachments?.photos);
+    if (photos?.length && question.length < 3) { notice('Enter a question with your images.',true); return false; }
+    const photoIDs = photos?.map(photo=>photo.id).join(',') || '';
+    if (!lastRequest || (lastRequest.photoIDs || "") !== photoIDs && !images || lastRequest.question !== question || lastRequest.editQuestionID !== editQuestionID || lastRequest.stopped || lastRequest.contextChanged) {
       lastRequest = {question,requestID:crypto.randomUUID(),startedAt:new Date().toISOString(),
         ...(editQuestionID ? {editQuestionID} : {})};
     }
+    // Only retain identifiers in session storage. The JPEGs stay in this draft until sent.
+    if (photoIDs) lastRequest.photoIDs = photoIDs;
     options.requestStore?.write(lastRequest);
     const attempt = ++generation;
     busy = true;
@@ -643,7 +657,7 @@ export function createResearchV2View(options) {
     const replaced = exchanges.get(editQuestionID ? lastQuestion : retry)?.filter(element=>!element.hidden) || [];
     for (const element of replaced) element.hidden=true;
     const preserveDraft=Boolean(editQuestionID || lastRequest.preserveDraft);
-    const turnStatus = showPendingTurn(question);
+    const turnStatus = showPendingTurn(question, photos);
     const turnNotice = (text,error=false) => {
       turnStatus.hidden=!text;turnStatus.textContent=text;turnStatus.classList.toggle('is-error',error);onStatus?.(text);
     };
@@ -652,12 +666,12 @@ export function createResearchV2View(options) {
     turnNotice('Preparing your answer…');
     thread.scrollTop=thread.scrollHeight;
     try {
-      await onSend({...lastRequest,signal,onProgress:event=>{
+      await onSend({...lastRequest,...(photos?.length ? {imageAttachments:photos} : {}),signal,onProgress:event=>{
         if(valid(attempt) && !signal.aborted)turnNotice(event.stage==='waiting_for_stop'?'Waiting for the previous request to stop…':event.stage==='checking_citation_support'?'Checking the answer against the sources…':/search|retriev|discover/.test(event.stage)?'Finding relevant code for your question…':'Developing your answer…');
       }});
       if (valid(attempt)) {
         turnNotice(signal.aborted ? 'Stopped.' : '');
-        if (!preserveDraft) onDraft('');
+        if (!preserveDraft) { onDraft(''); attachments?.clear(); }
         lastRequest = null;
         options.requestStore?.write(null);
       }
@@ -754,8 +768,8 @@ export function createResearchV2View(options) {
       onDone:()=>{revealBusy=false;update();}});
   };
   if(!presentation)commit();
-  return {element:root,commit,capturePresentation:()=>({root,chat,thread,sources:{conversationID:conversation?.id,messageID:sourcesMessage?.id,snapshot:sourcesSnapshot,expanded:sourcesExpanded,selectedCitationID,scrollTop:sourcesBody.scrollTop}}),dispose(){if(disposed)return;disposed=true;sourcesGeneration++;sourceFocusAnimation?.cancel();stopObservingOperations?.();options.historyManagement?.dispose();generation++;controller?.abort();initialScroll?.disconnect();composerResize?.disconnect();revealController?.dispose();questionRail.dispose();historyTitles.dispose();},focus(){input.focus({preventScroll:true});},
-    canRefreshConversation:()=>!disposed&&!busy&&!includeBusy&&!operationPending()&&!historyLocked()&&!thread.querySelector('.rv2-edit-question'),
+  return {element:root,commit,capturePresentation:()=>({root,chat,thread,sources:{conversationID:conversation?.id,messageID:sourcesMessage?.id,snapshot:sourcesSnapshot,expanded:sourcesExpanded,selectedCitationID,scrollTop:sourcesBody.scrollTop}}),dispose(){if(disposed)return;disposed=true;attachments?.dispose();sourcesGeneration++;sourceFocusAnimation?.cancel();stopObservingOperations?.();options.historyManagement?.dispose();generation++;controller?.abort();initialScroll?.disconnect();composerResize?.disconnect();revealController?.dispose();questionRail.dispose();historyTitles.dispose();},focus(){input.focus({preventScroll:true});},
+    canRefreshConversation:()=>!disposed&&!attachments?.processing&&!busy&&!includeBusy&&!operationPending()&&!historyLocked()&&!thread.querySelector('.rv2-edit-question'),
     replaceHistory(items,hasMore){
       if(!isCurrent()||!root.isConnected||historyLocked())return false;
       const focusedID=list.contains?.(document.activeElement) && document.activeElement?.dataset.conversationId;

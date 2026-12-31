@@ -13,7 +13,7 @@ import { readerTabs, initializeReaderTabs, activateReaderTab, addReaderTab, open
 import { generatedNoteTitle } from "./notebook-titles.js?v=1";
 import { notebookContentText, tableDisplayCells } from "./notebook-content.js?v=9";
 import { createResearchV2Rollout } from "./research-v2-rollout.js?v=2";
-import { createResearchV2View, researchV2RetryContext } from "./research-v2.js?v=66";
+import { createResearchV2View, researchV2RetryContext } from "./research-v2.js?v=67";
 import { attachResearchHistoryTitleScroll } from "./research-question-rail.js?v=9";
 import {createResearchOperationGate} from "./research-operation-gate.js?v=2";
 import {createRequestRateLimit} from "./request-rate-limit.js?v=2";
@@ -24,7 +24,7 @@ import { calculationProjectSync } from "./calculation-project-sync.js?v=5";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261231-workspace-v2869";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261231-workspace-v2870";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -45,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261231-workspace-v2869";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261231-workspace-v2870";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261231-workspace-v2869";
+} from "./settings-copy.js?v=20261231-workspace-v2870";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261231-workspace-v2869";
+} from "./offline-storage.js?v=20261231-workspace-v2870";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -903,6 +903,7 @@ let researchConversationPaneOpened = false;
 let researchHistoryShowing = false;
 const researchDraftPaneIDs = new Set();
 const researchNewChatDrafts = new Map();
+const researchPhotoDrafts = new Map();
 const researchThreadScrollPositions = new Map();
 const researchConversationOpeningAttempts = new Map();
 const pendingGroupReaderPositions = new Map();
@@ -1948,6 +1949,7 @@ function restoreResearchWorkspaceState() {
   researchDraftPaneIDs.clear();
   for (const id of saved.draftPaneIDs || []) researchDraftPaneIDs.add(id);
   researchNewChatDrafts.clear();
+  researchPhotoDrafts.clear();
   for (const [id, text] of Object.entries(saved.drafts || {})) researchNewChatDrafts.set(id, text);
   researchConversationPaneOpened = saved.conversationOpen === true;
   researchHistoryShowing = saved.historyShowing === true;
@@ -2121,6 +2123,7 @@ function clearWorkspaceTransientRuntime({preservePresentation = false} = {}) {
   activeResearchConversation = null;
   researchDraftPaneIDs.clear();
   researchNewChatDrafts.clear();
+  researchPhotoDrafts.clear();
   researchQuestionDraft = "";
   activeEvidenceDiscovery = null;
   closeActiveCustomSelect();
@@ -5818,6 +5821,7 @@ function clearProjectSpecificResearch(project) {
   researchOpenGeneration += 1;
   researchDraftPaneIDs.clear();
   researchNewChatDrafts.clear();
+  researchPhotoDrafts.clear();
   researchQuestionDraft = "";
   if (
     !activeEvidenceDiscovery?.projectID ||
@@ -8427,7 +8431,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261231-workspace-v2869");
+  return import("/web/account-verification-assets/account-verification.js?v=20261231-workspace-v2870");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -11255,6 +11259,7 @@ function clearResearchAccountRuntime() {
   researchUsage = null;
   researchDraftPaneIDs.clear();
   researchNewChatDrafts.clear();
+  researchPhotoDrafts.clear();
   researchQuestionDraft = "";
   activeEvidenceDiscovery = null;
   dismissedLinkedResearchDecisionKeys.clear();
@@ -28204,10 +28209,16 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
     const open = id => openResearchConversation(id, { instance, refreshList:true });
     let view, retryingRequestID="";
     let recoveryKey = `permitext:research-v2-request:${activeAccount()?.userID}:${workspaceID}:${conversationID || paneID}`;
+    const movePhotos = nextKey => {
+      if (nextKey === recoveryKey || !researchPhotoDrafts.has(recoveryKey)) return;
+      researchPhotoDrafts.set(nextKey, researchPhotoDrafts.get(recoveryKey));
+      researchPhotoDrafts.delete(recoveryKey);
+    };
     const publish = async (result, {revealAnswer = false} = {}) => {
       if (!ownsPanel()) return;
       const next = result?.conversation;
       if (!next?.id || !Array.isArray(next.messages) || !Array.isArray(next.sources)) throw new Error("The completed conversation could not be displayed. Reopen it to recover its saved answer.");
+      if (!conversationID) movePhotos(`permitext:research-v2-request:${activeAccount()?.userID}:${workspaceID}:${next.id}`);
       const previousIDs = new Set((conversation?.messages || []).map(message => message.id));
       const revealAnswerID = revealAnswer ? next.messages.filter(message => message.role === "assistant" && !previousIDs.has(message.id)).at(-1)?.id : "";
       const owner = currentInstance();
@@ -28329,6 +28340,14 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
         blocksInput:()=>researchOperations.blocksInput(researchOperationScope(accountIdentity,workspaceID)),
         subscribe:listener=>researchOperations.subscribe(researchOperationScope(accountIdentity,workspaceID),listener)},
       draftKey,initialDraft:draft(), onDraft:saveDraft, isCurrent:current,
+      photoDraft: {
+        read: () => researchPhotoDrafts.get(recoveryKey) || [],
+        write: photos => {
+          if (!current()) return;
+          if (photos.length) researchPhotoDrafts.set(recoveryKey, photos);
+          else researchPhotoDrafts.delete(recoveryKey);
+        }
+      },
       requestStore:{ read:() => { try { return JSON.parse(sessionStorage.getItem(recoveryKey)); } catch { return null; } },
         write:value => { if (value) sessionStorage.setItem(recoveryKey, JSON.stringify(value)); else sessionStorage.removeItem(recoveryKey); } },
       onNew:async ({answerPending = false} = {}) => {
@@ -28387,7 +28406,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
         await publish(fresh);
       },
       onSendSettled:()=>{if(isCurrentAccountRequest(accountIdentity) && workspaceID===activeWorkspaceID)resumeActivityUpdate();},
-      onSend:async ({question,requestID,startedAt,editQuestionID,preserveDraft,signal,onProgress}) => {
+      onSend:async ({question,requestID,startedAt,editQuestionID,preserveDraft,signal,onProgress,imageAttachments}) => {
         if (researchOperations.status(researchOperationScope(accountIdentity,workspaceID))) throw new Error('Wait for the conversation update to finish before sending.');
         if (!researchWorkspaceProjectID()) throw new Error("Open a Project before asking a question.");
         if (!conversation) {
@@ -28404,6 +28423,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
           const savedRequest = sessionStorage.getItem(recoveryKey);
           if (savedRequest) sessionStorage.setItem(nextRecoveryKey,savedRequest);
           sessionStorage.removeItem(recoveryKey);
+          movePhotos(nextRecoveryKey);
           recoveryKey = nextRecoveryKey;
           const owner = currentInstance();
           if (owner) {
@@ -28430,6 +28450,7 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
         let result;
         try {
           const request = {conversationID:conversation.id,question,requestID,researchEngine:"v2",
+            ...(imageAttachments?.length ? {imageAttachments} : {}),
             analysisMode:"conversation_only",expectedRevision,
             expectedEvidenceSetVersion:Number(conversation.evidenceSetVersion || 1),
             ...(editQuestionID ? {editQuestionID} : {supportsExplicitStop:true})};
@@ -28461,11 +28482,13 @@ async function renderResearchV2Pane(paneID, configuration = null, retained = {})
           if (signal?.reason !== "assistant-stop" || editQuestionID || !isCurrentAccountRequest(accountIdentity)) throw error;
           result = await postResearch("/research/conversations/retain-interrupted-question", {
             conversationID:conversation.id, question, requestID, startedAt,
+            ...(imageAttachments?.length ? {imageAttachments} : {}),
             contextRevision:Number(conversation.contextRevision || 0), stoppedRevision:expectedRevision
           });
         }
         if (!ownsPanel()) return;
         if (!editQuestionID && !preserveDraft) {
+          researchPhotoDrafts.delete(recoveryKey);
           researchNewChatDrafts.delete(draftKey);
           if (currentInstance()) currentInstance().draft = "";
         }
