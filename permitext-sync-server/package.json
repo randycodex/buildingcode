@@ -311,7 +311,7 @@
     "@clerk/react": "6.22.3",
     "@clerk/shared": "4.55.0",
     "@mantine/core": "^9.9.1",
-    "@mantine/hooks": "^9.9.1",
+    "@mantine/hooks": "^9.9.2",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^3.0.0",
