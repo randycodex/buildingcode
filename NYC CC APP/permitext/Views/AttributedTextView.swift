@@ -952,7 +952,10 @@ struct ZoomableImageViewer: View {
     @State private var contentOffset: CGSize = .zero
     @State private var lastContentOffset: CGSize = .zero
 
-    init(image: UIImage, accessibilityText: String? = nil, assetURL: URL? = nil) {
+    let onPhotoSwipe: ((Int) -> Void)?
+
+    init(image: UIImage, accessibilityText: String? = nil, assetURL: URL? = nil, onPhotoSwipe: ((Int) -> Void)? = nil) {
+        self.onPhotoSwipe = onPhotoSwipe
         self.image = image
         self.accessibilityText = accessibilityText
         self.assetURL = assetURL
@@ -969,7 +972,7 @@ struct ZoomableImageViewer: View {
                     .scaleEffect(zoomScale)
                     .offset(contentOffset)
                     .frame(width: proxy.size.width, height: proxy.size.height)
-                    .gesture(dragGesture, including: zoomScale > 1.01 ? .all : .none)
+                    .gesture(dragGesture, including: zoomScale > 1.01 || onPhotoSwipe != nil ? .all : .none)
                     .simultaneousGesture(magnificationGesture)
                     .onTapGesture(count: 2) {
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -1018,8 +1021,15 @@ struct ZoomableImageViewer: View {
                     height: lastContentOffset.height + value.translation.height
                 )
             }
-            .onEnded { _ in
+            .onEnded { value in
                 lastContentOffset = contentOffset
+                guard zoomScale <= 1.01, let onPhotoSwipe else { return }
+                let delta = value.translation
+                if delta.height > 90 && delta.height > abs(delta.width) * 1.5 {
+                    dismiss()
+                } else if abs(delta.width) > 55 && abs(delta.width) > abs(delta.height) {
+                    onPhotoSwipe(delta.width < 0 ? 1 : -1)
+                }
             }
     }
 

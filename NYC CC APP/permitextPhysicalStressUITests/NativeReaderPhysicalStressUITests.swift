@@ -8333,3 +8333,37 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertEqual(composer.value as? String, question)
     }
 }
+
+extension NativeReaderPhysicalStressUITests {
+    func testAssistantPhotos() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk",
+                               "--phase3-seeded-selection-fixture", "--sent-attachments-fixture", "--assistant-photos-fixture"]
+        app.launch()
+        let sent = app.buttons["sent-attachments"].firstMatch
+        XCTAssertTrue(sent.waitForExistence(timeout: 60))
+        app.buttons["Add attachment"].tap()
+        XCTAssertTrue(app.buttons["Camera"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Photos"].exists)
+        app.buttons["Photos"].tap()
+        for editable in [true, false] {
+            let control = editable ? app.buttons["draft-paperclip"].firstMatch : sent
+            XCTAssertTrue(control.waitForExistence(timeout: 10))
+            control.tap()
+            let photo = app.buttons["review-photo"].firstMatch
+            XCTAssertTrue(photo.waitForExistence(timeout: 10))
+            photo.tap()
+            XCTAssertTrue(app.staticTexts["1 of 2"].waitForExistence(timeout: 5))
+            app.swipeLeft()
+            XCTAssertTrue(app.staticTexts["2 of 2"].waitForExistence(timeout: 5))
+            if editable {
+                app.buttons["Remove photo"].firstMatch.tap()
+                XCTAssertTrue(app.staticTexts["1 of 1"].waitForExistence(timeout: 5))
+            } else {
+                XCTAssertFalse(app.buttons["Remove photo"].exists)
+            }
+            app.buttons["Close image"].firstMatch.tap()
+            app.buttons["Close attachments"].tap()
+        }
+    }
+}

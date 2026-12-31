@@ -1,9 +1,12 @@
 import StoreKit
 import SwiftUI
 import UIKit
+import PhotosUI
+import AVFoundation
+import ImageIO
 
 enum ResearchDisclosureGate {
-    static let currentVersion = 2
+    static let currentVersion = 3
     private static let defaultsKeyPrefix = "permitext.research.disclosure.accepted-version"
 
     static func requiresAcknowledgement(completedVersion: Int) -> Bool {
@@ -40,6 +43,7 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
     var startedAt: String? = nil
     var stoppedRevision: Int? = nil
     var noteAttachments: [AssistantNoteAttachment]? = nil
+    var imageAttachments: [AssistantPhoto]? = nil
 
     var recoveryMessage: String {
         failure?.message ?? "Assistant was interrupted before an answer was saved. Retry to recover the same request. Your question is still here."
@@ -61,7 +65,7 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
         let presentation = failure.status == "cancelled"
             ? ResearchRequestFailurePresentation.resolve(URLError(.cancelled))
             : ResearchRequestFailurePresentation.resolve(PermitextBackendHTTPError.serverStatus(502, failure.message, code: failure.code))
-        return ResearchQuestionAttempt(id: requestID, question: question, failure: presentation, startedAt: message.createdAt, noteAttachments: message.noteAttachments)
+        return ResearchQuestionAttempt(id: requestID, question: question, failure: presentation, startedAt: message.createdAt, noteAttachments: message.noteAttachments, imageAttachments: message.imageAttachments)
     }
 
     static func recover(messages: [ResearchMessage], cached: ResearchQuestionAttempt?) -> ResearchQuestionAttempt? {
@@ -83,13 +87,13 @@ struct ResearchQuestionAttempt: Identifiable, Equatable, Codable, Sendable {
     }
 
     var retryAttempt: ResearchQuestionAttempt {
-        ResearchQuestionAttempt(id: id, question: question, contextRevision: contextRevision, startedAt: startedAt, noteAttachments: noteAttachments)
+        ResearchQuestionAttempt(id: id, question: question, contextRevision: contextRevision, startedAt: startedAt, noteAttachments: noteAttachments, imageAttachments: imageAttachments)
     }
 }
 
 enum ResearchTrustCopy {
-    static let composerPrivacyDisclosure = "Assistant sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Only note text you attach is included. Do not include confidential, regulated, or sensitive personal information."
-    static let firstUseDisclosure = "per codes sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Only note text you attach is included. Ordinary property information may be included when needed for the feature you request."
+    static let composerPrivacyDisclosure = "Assistant sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Attached photos and note text are also sent to OpenAI and saved with your conversation. Do not include confidential, regulated, or sensitive personal information."
+    static let firstUseDisclosure = "per codes sends your question, recent conversation, and selected Reader passages with any attached chapter figures to OpenAI. When enabled, Project context and facts are sent too. Attached photos and note text are also sent to OpenAI and saved with your conversation. Ordinary property information may be included when needed for the feature you request."
     static let visualEvidenceDisclosure = "Selected official images are sent to OpenAI for analysis."
     static let copyAnswerAction = "Copy answer"
     static let reportProblemAction = "Report a problem"
@@ -626,6 +630,12 @@ private struct ResearchSessionView: View {
     @State private var passagePicker: AssistantPassageMode?
     @State private var showingAttachments = false
     @State private var sentReview: SentReview?
+    @State private var stagedPhotos: [AssistantPhoto] = []
+    @State private var pickingPhotos = false
+    @State private var takingPhoto = false
+    @State private var photoSelection: [PhotosPickerItem] = []
+    @State private var importingPhotos = false
+    @State private var photoError: String?
     @State private var stagedNotes: [AssistantNoteAttachment] = []
     @State private var stagedPassages: [AssistantPassage] = []
     @State private var attachingPassage = false
@@ -894,6 +904,10 @@ private struct ResearchSessionView: View {
                     library.researchHistoryIsPresented = false
                 }
                 passagePicker = nil
+                stagedPhotos = []
+                photoSelection = []
+                takingPhoto = false
+                pickingPhotos = false
                 stagedNotes = []
                 stagedPassages = []
                 if conversation?.id != id { conversation = nil }
@@ -1572,6 +1586,9 @@ private struct ResearchSessionView: View {
         if !stagedPassages.isEmpty {
             parts.append(stagedPassages.count == 1 ? "1 passage" : "\(stagedPassages.count) passages")
         }
+        if !stagedPhotos.isEmpty {
+            parts.append(stagedPhotos.count == 1 ? "1 photo" : "\(stagedPhotos.count) photos")
+        }
         if !stagedNotes.isEmpty {
             parts.append(stagedNotes.count == 1 ? "1 note" : "\(stagedNotes.count) notes")
         }
@@ -1581,6 +1598,7 @@ private struct ResearchSessionView: View {
     private var researchComposer: some View {
         let isGenerating = pendingQuestionAttempt != nil
         return VStack(alignment: .leading, spacing: 8) {
+            if importingPhotos { ProgressView("Preparing photos…").font(.caption) }
             if let composerBlockMessage {
                 Text(composerBlockMessage)
                     .font(.caption)
@@ -1591,6 +1609,24 @@ private struct ResearchSessionView: View {
             }
             HStack(alignment: .bottom, spacing: 8) {
                 Menu {
+                    Group {
+                        Button("Camera", systemImage: "camera") {
+                            isComposerFocused = false
+                            openAssistantCamera()
+                        }
+                        Button("Photos", systemImage: "photo.on.rectangle") {
+                            isComposerFocused = false
+                            #if DEBUG
+                            if ProcessInfo.processInfo.arguments.contains("--assistant-photos-fixture") {
+                                stagedPhotos = AssistantPhoto.samples
+                                return
+                            }
+                            #endif
+                            pickingPhotos = true
+                        }
+                    }
+                    .disabled(researchSendIsBlocked || stagedPhotos.count >= AssistantPhoto.maximum)
+                    Divider()
                     ForEach(AssistantPassageMode.allCases) { mode in
                         Button {
                             isComposerFocused = false
@@ -1634,7 +1670,7 @@ private struct ResearchSessionView: View {
                         }
                     }
                 }
-                let attachmentCount = stagedNotes.count + stagedPassages.count
+                let attachmentCount = stagedNotes.count + stagedPassages.count + stagedPhotos.count
                 if attachmentCount > 0 {
                     Button { showingAttachments = true } label: {
                         Text(String(attachmentCount))
@@ -1702,18 +1738,35 @@ private struct ResearchSessionView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("research-composer-bar")
         }
+        .photosPicker(isPresented: $pickingPhotos, selection: $photoSelection,
+                      maxSelectionCount: max(1, AssistantPhoto.maximum - stagedPhotos.count),
+                      selectionBehavior: .ordered, matching: .images)
+        .onChange(of: photoSelection) { _, items in
+            guard !items.isEmpty else { return }
+            photoSelection = []
+            importAssistantPhotos(items)
+        }
+        .fullScreenCover(isPresented: $takingPhoto) {
+            AssistantCamera { image in
+                takingPhoto = false
+                if let image { importAssistantPhotos([], camera: image) }
+            }.ignoresSafeArea()
+        }
+        .alert("Photos", isPresented: Binding(get: { photoError != nil }, set: { if !$0 { photoError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(photoError ?? "") }
         .sheet(item: $sentReview) { review in
-            AssistantAttachmentReview(sent: review, stagedNotes: .constant(review.notes), stagedPassages: .constant([]))
+            AssistantAttachmentReview(sent: review, photos: .constant(review.photos), stagedNotes: .constant(review.notes), stagedPassages: .constant([]))
         }
         .sheet(isPresented: $showingAttachments) {
-            AssistantAttachmentReview(stagedNotes: $stagedNotes, stagedPassages: $stagedPassages)
+            AssistantAttachmentReview(photos: $stagedPhotos, stagedNotes: $stagedNotes, stagedPassages: $stagedPassages)
         }
         .codeTabAlignedHorizontalPadding()
         .padding(.bottom, CodeScreenMetrics.sectionSpacingBelowEyebrow)
     }
 
     private var researchSendIsBlocked: Bool {
-        openingReaderPassages || attachingPassage || isConsumingPendingSelection || retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
+        importingPhotos || openingReaderPassages || attachingPassage || isConsumingPendingSelection || retainingInterruptedIdentities.contains(where: { $0 == requestIdentity() }) ||
         isLoadingConversation || isUpdatingProjectContext ||
         library.researchTurnAllowance?.purchaseRequired == true ||
             conversation?.sourceStatus == "changed" ||
@@ -1940,7 +1993,7 @@ private struct ResearchSessionView: View {
                   !(source.selectedText ?? "").isEmpty else { return false }
             return previous.map { $0.createdAt < added } ?? true
         }
-        return SentReview(notes: message.noteAttachments ?? [], passages: passages)
+        return SentReview(notes: message.noteAttachments ?? [], passages: passages, photos: message.imageAttachments ?? [])
     }
 
     private func evidenceSummary(_ sources: [ResearchSource]) -> some View {
@@ -2054,6 +2107,11 @@ private struct ResearchSessionView: View {
 
     private func pendingQuestionView(_ attempt: ResearchQuestionAttempt) -> some View {
         VStack(alignment: .trailing, spacing: 8) {
+            if let photos = attempt.imageAttachments, !photos.isEmpty {
+                Button { sentReview = SentReview(notes: [], passages: [], photos: photos) } label: {
+                    Label(photos.count == 1 ? "1 photo" : "\(photos.count) photos", systemImage: "photo")
+                }
+            }
             ForEach(attempt.noteAttachments ?? []) { note in
                 Label(note.title, systemImage: "note.text").font(.caption)
             }
@@ -2072,6 +2130,11 @@ private struct ResearchSessionView: View {
 
     private func failedQuestionView(_ attempt: ResearchQuestionAttempt) -> some View {
         VStack(alignment: .trailing, spacing: 8) {
+            if let photos = attempt.imageAttachments, !photos.isEmpty {
+                Button { sentReview = SentReview(notes: [], passages: [], photos: photos) } label: {
+                    Label(photos.count == 1 ? "1 photo" : "\(photos.count) photos", systemImage: "photo")
+                }
+            }
             ForEach(attempt.noteAttachments ?? []) { note in
                 Label(note.title, systemImage: "note.text").font(.caption)
             }
@@ -2697,7 +2760,7 @@ private struct ResearchSessionView: View {
         guard isCurrentOwner, activeResearchRequestTask == nil, !researchSendIsBlocked else { return }
         let normalized = composedQuestion
         guard question.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3, normalized.utf16.count <= 2000 else { return }
-        let attempt = ResearchQuestionAttempt(id: UUID().uuidString, question: normalized, contextRevision: conversation?.contextRevision ?? 0, startedAt: ISO8601DateFormatter().string(from: Date()), noteAttachments: stagedNotes.isEmpty ? nil : stagedNotes)
+        let attempt = ResearchQuestionAttempt(id: UUID().uuidString, question: normalized, contextRevision: conversation?.contextRevision ?? 0, startedAt: ISO8601DateFormatter().string(from: Date()), noteAttachments: stagedNotes.isEmpty ? nil : stagedNotes, imageAttachments: stagedPhotos.isEmpty ? nil : stagedPhotos)
         startQuestionRequest(attempt)
     }
 
@@ -2760,7 +2823,8 @@ private struct ResearchSessionView: View {
             }
             return
         }
-        if composedQuestion == attempt.question, stagedNotes == (attempt.noteAttachments ?? []) {
+        if composedQuestion == attempt.question, stagedNotes == (attempt.noteAttachments ?? []), stagedPhotos == (attempt.imageAttachments ?? []) {
+            stagedPhotos = []
             stagedNotes = []
             question = ""
         }
@@ -2816,7 +2880,7 @@ private struct ResearchSessionView: View {
                 requestID: attempt.id,
                 expectedRevision: conversation?.revision ?? 0,
                 expectedEvidenceSetVersion: conversation?.evidenceSetVersion ?? 1,
-                noteAttachments: attempt.noteAttachments
+                noteAttachments: attempt.noteAttachments, imageAttachments: attempt.imageAttachments
             )
             try Task.checkCancellation()
             guard isCurrent(identity) else { return }
@@ -4222,11 +4286,14 @@ private struct SentReview: Identifiable {
     let id = UUID()
     let notes: [AssistantNoteAttachment]
     let passages: [ResearchSource]
-    var count: Int { notes.count + passages.count }
+    var photos: [AssistantPhoto] = []
+    var count: Int { notes.count + passages.count + photos.count }
 }
 
 private struct AssistantAttachmentReview: View {
     var sent: SentReview? = nil
+    @Binding var photos: [AssistantPhoto]
+    @State private var selectedPhoto: AssistantPhoto?
     @Binding var stagedNotes: [AssistantNoteAttachment]
     @Binding var stagedPassages: [AssistantPassage]
     @Environment(\.dismiss) private var dismiss
@@ -4255,8 +4322,13 @@ private struct AssistantAttachmentReview: View {
                     if count > 0 { preview }
                 }
         }
-        .onChange(of: count) { _, remaining in
-            if remaining == 0 { dismiss() }
+        .fullScreenCover(item: $selectedPhoto, onDismiss: {
+            if count + photos.count == 0 { dismiss() }
+        }) { selected in
+            AssistantGallery(photos: $photos, initial: selected.id, editable: sent == nil)
+        }
+        .onChange(of: count + photos.count) { _, remaining in
+            if remaining == 0 && selectedPhoto == nil { dismiss() }
         }
     }
 
@@ -4318,6 +4390,26 @@ private struct AssistantAttachmentReview: View {
 
     private var attachmentCards: some View {
         LazyVStack(spacing: 8) {
+            ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
+                HStack {
+                    Button { selectedPhoto = photo } label: {
+                        HStack {
+                            if let image = photo.image {
+                                Image(uiImage: image).resizable().scaledToFill()
+                                    .frame(width: 76, height: 60).clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                            Text("Photo \(index + 1)").font(.subheadline.weight(.semibold))
+                            Spacer()
+                        }.contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("review-photo")
+                    if sent == nil {
+                        Button { photos.removeAll { $0.id == photo.id } } label: {
+                            Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                        }.accessibilityLabel("Remove photo")
+                    }
+                }.buttonStyle(.plain)
+            }
             ForEach(Array(stagedNotes.enumerated()), id: \.element.id) { index, note in
                 attachmentCard(title: note.title, text: note.text, isNote: true, index: index)
             }
@@ -4930,3 +5022,186 @@ private struct AssistantNotePreview: View {
         }
     }
 }
+
+private extension ResearchSessionView {
+    func openAssistantCamera() {
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+            photoError = "Camera unavailable. Choose Photos instead."
+            return
+        }
+        guard let identity = requestIdentity() else { return }
+        Task {
+            let allowed = await AVCaptureDevice.requestAccess(for: .video)
+            guard isCurrent(identity) else { return }
+            if allowed { takingPhoto = true }
+            else { photoError = "Allow camera access in Settings or choose Photos." }
+        }
+    }
+
+    func importAssistantPhotos(_ items: [PhotosPickerItem], camera: UIImage? = nil) {
+        guard !importingPhotos, let identity = requestIdentity() else { return }
+        importingPhotos = true
+        Task {
+            defer { importingPhotos = false }
+            do {
+                var photos = [AssistantPhoto]()
+                if let camera {
+                    let photo = try await Task.detached(priority: .userInitiated) {
+                        guard let data = camera.jpegData(compressionQuality: 0.95) else { throw CocoaError(.fileReadCorruptFile) }
+                        return try AssistantPhoto.prepare(data)
+                    }.value
+                    photos.append(photo)
+                }
+                for item in items {
+                    guard isCurrent(identity) else { return }
+                    guard let data = try await item.loadTransferable(type: Data.self) else { throw CocoaError(.fileReadCorruptFile) }
+                    let photo = try await Task.detached(priority: .userInitiated) { try AssistantPhoto.prepare(data) }.value
+                    photos.append(photo)
+                }
+                guard isCurrent(identity) else { return }
+                guard stagedPhotos.count + photos.count <= AssistantPhoto.maximum else {
+                    photoError = "Attach up to four photos per question."
+                    return
+                }
+                stagedPhotos.append(contentsOf: photos)
+            } catch {
+                if isCurrent(identity) { photoError = "Couldn’t prepare the selected photos. Please try again." }
+            }
+        }
+    }
+}
+
+extension AssistantPhoto {
+    var image: UIImage? { Data(base64Encoded: dataBase64).flatMap { UIImage(data: $0) } }
+
+    // ImageIO can add APP1 and APP13 even to a new bitmap. Remove those
+    // segments from our encoder output while preserving the compressed scan.
+    nonisolated private static func withoutMetadata(_ jpeg: Data) throws -> Data {
+        var result = Data(jpeg.prefix(2))
+        var offset = 2
+        while offset + 4 <= jpeg.count, jpeg[offset] == 0xff {
+            let marker = jpeg[offset + 1]
+            if marker == 0xda {
+                result.append(jpeg[offset...])
+                return result
+            }
+            let length = Int(jpeg[offset + 2]) * 256 + Int(jpeg[offset + 3])
+            let end = offset + length + 2
+            guard length >= 2, end <= jpeg.count else { break }
+            if marker != 0xe1 && marker != 0xed { result.append(jpeg[offset..<end]) }
+            offset = end
+        }
+        throw CocoaError(.fileReadCorruptFile)
+    }
+
+    nonisolated static func prepare(_ data: Data) throws -> AssistantPhoto {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { throw CocoaError(.fileReadCorruptFile) }
+        for dimension in [1920, 1440, 1080, 800, 600, 400] {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: dimension
+            ]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { break }
+            guard let canvas = CGContext(data: nil, width: image.width, height: image.height,
+                bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { break }
+            let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+            canvas.setFillColor(gray: 1, alpha: 1)
+            canvas.fill(rect)
+            canvas.draw(image, in: rect)
+            guard let pixels = canvas.makeImage() else { break }
+            for quality in [0.86, 0.7, 0.53] {
+                // Encode only the oriented pixels, never the original GPS or camera metadata.
+                let bytes = NSMutableData()
+                guard let writer = CGImageDestinationCreateWithData(bytes, "public.jpeg" as CFString, 1, nil) else { continue }
+                CGImageDestinationAddImage(writer, pixels, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+                if CGImageDestinationFinalize(writer), bytes.length <= 165_000 {
+                    return AssistantPhoto(id: UUID().uuidString, dataBase64: try withoutMetadata(bytes as Data).base64EncodedString())
+                }
+            }
+        }
+        throw CocoaError(.fileReadCorruptFile)
+    }
+}
+
+private struct AssistantCamera: UIViewControllerRepresentable {
+    let finish: (UIImage?) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(finish) }
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let finish: (UIImage?) -> Void
+        init(_ finish: @escaping (UIImage?) -> Void) { self.finish = finish }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { finish(nil) }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            finish(info[.originalImage] as? UIImage)
+        }
+    }
+}
+
+private struct AssistantGallery: View {
+    @Binding var photos: [AssistantPhoto]
+    let editable: Bool
+    @State private var selection: String
+    @Environment(\.dismiss) private var dismiss
+
+    init(photos: Binding<[AssistantPhoto]>, initial: String, editable: Bool) {
+        _photos = photos
+        _selection = State(initialValue: initial)
+        self.editable = editable
+    }
+
+    var body: some View {
+        ZStack {
+            if let index = photos.firstIndex(where: { $0.id == selection }), let image = photos[index].image {
+                ZoomableImageViewer(image: image, accessibilityText: "Attached photo") { offset in
+                    let next = index + offset
+                    guard photos.indices.contains(next) else { return }
+                    withAnimation(.easeInOut(duration: 0.18)) { selection = photos[next].id }
+                }
+                .id(selection)
+                .transition(.opacity)
+            } else {
+                Button("Close image") { dismiss() }.foregroundStyle(.white)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom) {
+            if let index = photos.firstIndex(where: { $0.id == selection }) {
+                HStack {
+                    Text("\(index + 1) of \(photos.count)").monospacedDigit()
+                    if editable {
+                        Spacer()
+                        Button("Remove photo", systemImage: "trash") {
+                            if photos.count == 1 { dismiss() }
+                            else { selection = photos[index == photos.count - 1 ? index - 1 : index + 1].id }
+                            photos.remove(at: index)
+                        }
+                    }
+                }.padding().foregroundStyle(.white).background(Color.black)
+            }
+        }
+    }
+}
+
+#if DEBUG
+extension AssistantPhoto {
+    static var samples: [AssistantPhoto] {
+        [UIColor.red, .blue].compactMap { color in
+            let sample = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 200)).image { ctx in
+                color.setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+            }
+            return sample.pngData().flatMap { try? prepare($0) }
+        }
+    }
+}
+#endif

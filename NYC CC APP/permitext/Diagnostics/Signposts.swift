@@ -475,7 +475,7 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         try await transport.researchRetainInterrupted(ResearchRetainInterruptedRequest(
             auth: authContext(for: account), conversationID: conversationID, requestID: attempt.id,
             question: attempt.question, contextRevision: contextRevision, startedAt: attempt.startedAt,
-            stoppedRevision: attempt.stoppedRevision, noteAttachments: attempt.noteAttachments
+            stoppedRevision: attempt.stoppedRevision, noteAttachments: attempt.noteAttachments, imageAttachments: attempt.imageAttachments
         )).conversation
     }
 
@@ -571,7 +571,8 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
         requestID: String,
         expectedRevision: Int,
         expectedEvidenceSetVersion: Int,
-        noteAttachments: [AssistantNoteAttachment]? = nil
+        noteAttachments: [AssistantNoteAttachment]? = nil,
+        imageAttachments: [AssistantPhoto]? = nil
     ) async throws -> ResearchConversation {
         try await transport.researchConversationMessage(
             ResearchConversationMessageRequest(
@@ -581,7 +582,7 @@ struct PermitextBackendClient: AccountBackendClient, UserContentSyncBackend {
                 requestID: requestID,
                 expectedRevision: expectedRevision,
                 expectedEvidenceSetVersion: expectedEvidenceSetVersion,
-                noteAttachments: noteAttachments
+                noteAttachments: noteAttachments, imageAttachments: imageAttachments
             )
         ).conversation
     }

@@ -4046,7 +4046,8 @@ actor LocalPermitextBackendTransport: PermitextBackendTransport {
                     kind: "selection", sectionNumber: "101", selectedText: "Full sent passage")]
                 conversation.messages = [ResearchMessage(id: "sent-question", role: "user",
                     question: "Review these attachments?", createdAt: phase3ResearchTimestamp(adding: 1),
-                    noteAttachments: [AssistantNoteAttachment(id: "sent-note", title: "Sent note", text: "Full sent note")])]
+                    noteAttachments: [AssistantNoteAttachment(id: "sent-note", title: "Sent note", text: "Full sent note")],
+                    imageAttachments: ProcessInfo.processInfo.arguments.contains("--assistant-photos-fixture") ? AssistantPhoto.samples : nil)]
             }
             if ProcessInfo.processInfo.arguments.contains("--research-server-failure-fixture") {
                 conversation.messages = [ResearchMessage(id: "server-only-question", role: "user",
@@ -5917,7 +5918,8 @@ protocol AccountBackendClient {
         requestID: String,
         expectedRevision: Int,
         expectedEvidenceSetVersion: Int,
-        noteAttachments: [AssistantNoteAttachment]?
+        noteAttachments: [AssistantNoteAttachment]?,
+        imageAttachments: [AssistantPhoto]?
     ) async throws -> ResearchConversation
     func researchProjectSnapshot(account: SignedInAccount, conversationID: String) async throws -> ResearchProjectSnapshot
     func updateResearchProjectSnapshot(account: SignedInAccount, conversationID: String, include: Bool, snapshotHash: String?) async throws -> ResearchConversation
