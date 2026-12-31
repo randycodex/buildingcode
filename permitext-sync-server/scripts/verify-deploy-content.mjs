@@ -86,6 +86,7 @@ await Promise.all([
   requiredFile(join(enactedAdministrativeRoot, "source-manifest.json")),
   requiredFile(join(enactedAdministrativeRoot, "prepared", "manifest.json")),
   requiredFile(join(enactedAdministrativeRoot, "prepared", "searchIndex.json")),
+  requiredFile(join(enactedAdministrativeRoot, "prepared", "sections", "31005299.json")), // § 26-2703
   requiredFile(join(specialtyCodeRoot, "bundle.json")),
   requiredFile(join(specialtyCodeRoot, "source-manifest.json")),
   requiredFile(join(specialtyCodeRoot, "prepared", "manifest.json")),
@@ -130,7 +131,7 @@ if (
       `${zoningAssetFiles} assets.`
   );
 }
-if (enactedAdministrativeChapterFiles !== 134 || enactedAdministrativeSectionFiles !== 5_299) {
+if (enactedAdministrativeChapterFiles !== 134 || enactedAdministrativeSectionFiles !== 5_300) {
   throw new Error(
     "Deploy content has an incomplete enacted Administrative Code package: " +
       `${enactedAdministrativeChapterFiles} chapters, ` +
