@@ -24,7 +24,7 @@ import { calculationProjectSync } from "./calculation-project-sync.js?v=5";
 import { openProfilePreferenceMenu } from "./profile-preference-menu.js?v=4";
 import { contentGroups, workspaceGroup, settingsSavedContentSnapshot, createSettingsSavedContent } from "./settings-saved-content.js?v=6";
 import { bindAssistantComposerHint } from "./assistant-composer-hint.js?v=2";
-import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261223-workspace-v2868";
+import {webAppVersion, webSyncProtocol, webSyncProtocolHeader, webUpdateRequiredCode} from "./web-client-version.js?v=20261231-workspace-v2869";
 import {createWebAppUpdatePrompt} from "./web-app-update.js?v=20261206-homepage-brand-v2770";
 import {createResearchHistoryManagement} from "./research-delete-controls.js?v=15";
 import {createRelatedProvisionReview} from "./research-related-provisions.js?v=3";
@@ -45,7 +45,7 @@ import { createOccupantLoadCard, calculateOccupantLoad, occupantLoadSource, occu
 import { notebookQuestionsText, normalizeNotebookQuestions } from "./notebook-questions.js?v=3";
 import { prependWorkspaceButtonIcon } from "./workspace-button-icons.js?v=20261118-sync-refresh-v1386";
 import { normalizeVisitedWorkflowViews, initialReportOutlineHidden } from "./minimal-workflow.js";
-import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261223-workspace-v2868";
+import { createNotebookNoteMenu, createNotebookToolbarMenu } from "./notebook-note-menu.js?v=20261231-workspace-v2869";
 import { createNotebookReferenceTransition } from "./notebook-reference-transition.js?v=2";
 import { normalizeNotebookColumns, notebookColumnPaneID, createNotebookMountRegistry, createNotebookCatalogCache } from "./notebook-columns.js?v=20261202-catalog-cache-v6";
 import { createSettingsColumnResizers, normalizeSettingsColumnWidths } from "./settings-columns.js?v=3";
@@ -119,7 +119,7 @@ import {
   settingsResearchAllowanceSummary,
   webProMonthlyPrice,
   webStripePriceDisclosure
-} from "./settings-copy.js?v=20261223-workspace-v2868";
+} from "./settings-copy.js?v=20261231-workspace-v2869";
 import {
   clearResearchRequestRecoveries,
   readResearchRequestRecovery,
@@ -190,7 +190,7 @@ import {
   saveNotebookProjectSnapshot,
   saveOfflineSyncSnapshot,
   stageNotebookImage
-} from "./offline-storage.js?v=20261223-workspace-v2868";
+} from "./offline-storage.js?v=20261231-workspace-v2869";
 import {
   accountArtifactRevisionKey,
   normalizeAccountArtifactRevisionEnvelope,
@@ -8427,7 +8427,7 @@ async function deleteCapturedAccount(account, identity) {
 }
 
 function loadAccountVerification() {
-  return import("/web/account-verification-assets/account-verification.js?v=20261223-workspace-v2868");
+  return import("/web/account-verification-assets/account-verification.js?v=20261231-workspace-v2869");
 }
 
 async function prepareAccountDeletionIdentity(account, identity) {
@@ -9637,24 +9637,51 @@ function renderReaderSourceRecovery(menu, message = "This code could not be open
   menu.append(status);
 }
 
+// Keep source metadata and search ranking independent of Reader display order.
+function readerLibraryGroups() {
+  const layout = [
+    ["Construction Codes", ["BC", "PC", "MC", "FGC", "BC68", "EBC"]],
+    ["Specialty Codes", ["ECC", "EC", "FC", "HMC"]],
+    ["Zoning & Planning", ["ZR", "T25"]],
+    ["Administrative & Regulatory", ["T28", "AC", "LL", "T24", "T26"]]
+  ];
+  const groups = new Map();
+  const remaining = new Set(codeOptions);
+  for (const [title, prefixes] of layout) {
+    const books = prefixes.flatMap(prefix => codeOptions.filter(code => code.prefix === prefix));
+    // Keep the four technical books together for each edition.
+    if (title === "Construction Codes") {
+      const edition = code => code.codeVersion === historicalConstructionSyncCodeVersion ? 2014
+        : ["BC68", "EBC"].includes(code.prefix) ? 0 : 2022;
+      books.sort((a, b) => edition(b) - edition(a));
+    }
+    groups.set(title, books);
+    books.forEach(book => remaining.delete(book));
+  }
+  if (remaining.size) groups.set("Other Codes", [...remaining]);
+  return groups;
+}
+
+function readerLibraryLabel(code) {
+  if (code.prefix === "AC") return code.codeVersion === historicalConstructionSyncCodeVersion
+    ? "General Administrative Provisions (2014)" : "General Administrative Provisions (2022)";
+  if (code.prefix === "T28") return "Title 28 — Consolidated Construction Codes";
+  return readerCodeOptionLabel(code).replace(/^Administrative Code Title /, "Title ");
+}
+
 function populateCodeSelect(panel, reader) {
   const codeSelect = panel.querySelector(".code-select");
   if (!codeSelect) return;
   clear(codeSelect);
   reader.codePrefix = reader.codePrefix || "BC";
-  const optionsByGroup = new Map();
-  codeOptions.forEach((code) => {
-    const group = code.group || "Other Enacted Codes";
-    if (!optionsByGroup.has(group)) optionsByGroup.set(group, []);
-    optionsByGroup.get(group).push(code);
-  });
-  optionsByGroup.forEach((codes, groupLabel) => {
+  readerLibraryGroups().forEach((codes, groupLabel) => {
+    if (!codes.length) return;
     const group = document.createElement("optgroup");
     group.label = groupLabel;
     codes.forEach((code) => {
       const option = document.createElement("option");
       option.value = codeOptionValue(code);
-      option.textContent = readerCodeOptionLabel(code);
+      option.textContent = readerLibraryLabel(code);
       group.append(option);
     });
     codeSelect.append(group);
@@ -9692,34 +9719,28 @@ function openReaderCodePicker(anchor, onSelect) {
   const close = () => { controller.abort(); menu.remove(); anchor.setAttribute("aria-expanded", "false"); };
   menu._close = close;
   anchor.setAttribute("aria-expanded", "true");
-  let currentGroup = "";
-  codeOptions.forEach((code) => {
-    const group = code.group || "Other Enacted Codes";
-    if (group !== currentGroup) {
-      const heading = document.createElement("h3");
-      heading.textContent = group;
-      menu.append(heading);
-      currentGroup = group;
+  readerLibraryGroups().forEach((codes, group) => {
+    if (!codes.length) return;
+    const heading = document.createElement("h3");
+    heading.textContent = group;
+    menu.append(heading);
+    for (const code of codes) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = readerLibraryLabel(code);
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const projection = await enabledReaderBrowseProjection([code]);
+          if (!menu.isConnected) return;
+          if (!projection.codes.length) { renderReaderSourceRecovery(menu); return; }
+          close();
+          await onSelect(code);
+        } catch (error) { await showWebNotice("Reader not opened", error.message); }
+        finally { button.disabled = false; }
+      });
+      menu.append(button);
     }
-    const button = document.createElement("button");
-    button.type = "button";
-    const fullLabel = readerCodeOptionLabel(code);
-    const groupYear = group.match(/^\d{4}\b/)?.[0];
-    button.textContent = fullLabel.replace(/ \((\d{4})(?: edition)?\)$/, (suffix, year) =>
-      year === groupYear ? "" : suffix);
-    if (button.textContent !== fullLabel) button.setAttribute("aria-label", fullLabel);
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      try {
-        const projection = await enabledReaderBrowseProjection([code]);
-        if (!menu.isConnected) return;
-        if (!projection.codes.length) { renderReaderSourceRecovery(menu); return; }
-        close();
-        await onSelect(code);
-      } catch (error) { await showWebNotice("Reader not opened", error.message); }
-      finally { button.disabled = false; }
-    });
-    menu.append(button);
   });
   document.body.append(menu);
   if (!centered) {

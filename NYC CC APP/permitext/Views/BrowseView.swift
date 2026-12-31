@@ -2,15 +2,72 @@ import SwiftUI
 import os.signpost
 import UIKit
 
-enum ReaderCodeMenuSectionTitle {
-    static let construction2022 = "2022 Construction Codes"
-    static let construction2014 = "2014 Construction Codes (Historical)"
-    static let codes2025 = "2025 Codes"
-    static let existingAndHistorical = "Existing and Historical Building Codes"
-    static let fireAndHousing = "Fire and Housing"
-    static let administrative = "Administrative Code"
-    static let localLaws = "Local Laws"
-    static let landUseAndZoning = "Land Use and Zoning"
+// Menu labels are presentation only. Navigation and source preferences use
+// the original category name and edition, including historical versions.
+struct ReaderLibraryGroup: Identifiable {
+    struct Choice: Identifiable {
+        let version: BundledCodeVersion
+        let name: String
+        let label: String
+        var id: String { version.fileName + ":" + name }
+    }
+
+    let title: String
+    let choices: [Choice]
+    var id: String { title }
+
+    static func catalog(_ versions: [BundledCodeVersion]) -> [Self] {
+        func edition(_ fragment: String) -> BundledCodeVersion? {
+            versions.first { $0.codeVersion.localizedCaseInsensitiveContains(fragment) }
+        }
+        let current = versions.first { UserContentSyncCodeVersion.server($0.codeVersion) == UserContentSyncCodeVersion.canonicalNYC2022 }
+        let historical = versions.first { UserContentSyncCodeVersion.server($0.codeVersion) == UserContentSyncCodeVersion.canonicalNYC2014 }
+        let admin = edition("enacted administrative code")
+        let specialty = edition("energy conservation and electrical")
+        func book(_ version: BundledCodeVersion?, _ name: String, _ label: String? = nil) -> Choice? {
+            version.map { Choice(version: $0, name: name, label: label ?? name) }
+        }
+        func construction(_ version: BundledCodeVersion?, _ year: String) -> [Choice] {
+            ["Building Code", "Plumbing Code", "Mechanical Code", "Fuel Gas Code"].compactMap {
+                book(version, $0, "\($0) (\(year))")
+            }
+        }
+        return [
+            Self(title: "Construction Codes", choices:
+                construction(current, "2022") + construction(historical, "2014") + [
+                    book(admin, "1968 Building Code", "1968 Building Code (historical)"),
+                    book(edition("existing building"), "Existing Building Code", "Existing Building Code (effective July 17, 2027)")
+                ].compactMap { $0 }),
+            Self(title: "Specialty Codes", choices: [
+                book(specialty, "2025 Energy Conservation Code", "Energy Conservation Code (2025)"),
+                book(specialty, "2025 Electrical Code — NYC Amendments", "Electrical Code — NYC Amendments (2025)"),
+                book(admin, "Fire Code", "Fire Code (2022)"),
+                book(admin, "Housing Maintenance Code")
+            ].compactMap { $0 }),
+            Self(title: "Zoning & Planning", choices: [
+                book(edition("zoning"), "Zoning Resolution"),
+                book(admin, "Administrative Code Title 25", "Title 25 — Land Use")
+            ].compactMap { $0 }),
+            Self(title: "Administrative & Regulatory", choices: [
+                book(admin, "Administrative Code Title 28", "Title 28 — Consolidated Construction Codes"),
+                book(current, "General Administrative Code", "General Administrative Provisions (2022)"),
+                book(historical, "General Administrative Code", "General Administrative Provisions (2014)"),
+                book(admin, "Construction-Related Local Laws"),
+                book(admin, "Administrative Code Title 24", "Title 24 — Environmental Protection"),
+                book(admin, "Administrative Code Title 26", "Title 26 — Housing and Buildings")
+            ].compactMap { $0 })
+        ]
+    }
+
+    @MainActor
+    static func enabled(in library: CodeLibraryViewModel) -> [Self] {
+        catalog(library.availableVersions).compactMap { group in
+            let visible = group.choices.filter {
+                library.isBrowseSourceEnabled(version: $0.version, categoryName: $0.name)
+            }
+            return visible.isEmpty ? nil : Self(title: group.title, choices: visible)
+        }
+    }
 }
 
 enum ReaderCodePickerIdentity {
@@ -476,36 +533,20 @@ struct BrowseView: View {
 
     @ViewBuilder
     private var readerCodeLibraryChoices: some View {
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.construction2022,
-            choices: constructionCodeSectionNames.map {
-                ReaderCodePickerChoice(version: constructionCodeVersion, name: $0)
-            })
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.construction2014,
-            choices: constructionCodeSectionNames.map {
-                ReaderCodePickerChoice(version: historicalConstructionCodeVersion, name: $0)
-            })
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.codes2025, choices: [
-            ReaderCodePickerChoice(version: specialtyCodeVersion, name: "2025 Energy Conservation Code"),
-            ReaderCodePickerChoice(version: specialtyCodeVersion, name: "2025 Electrical Code — NYC Amendments")
-        ])
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.existingAndHistorical, choices: [
-            ReaderCodePickerChoice(version: existingBuildingCodeVersion, name: "Existing Building Code"),
-            ReaderCodePickerChoice(version: enactedAdministrativeCodeVersion, name: "1968 Building Code")
-        ])
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.fireAndHousing, choices: [
-            ReaderCodePickerChoice(version: enactedAdministrativeCodeVersion, name: "Fire Code"),
-            ReaderCodePickerChoice(version: enactedAdministrativeCodeVersion, name: "Housing Maintenance Code")
-        ])
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.administrative,
-            choices: enactedAdministrativeCodeSectionNames.map {
-                ReaderCodePickerChoice(version: enactedAdministrativeCodeVersion, name: $0)
-            })
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.localLaws, choices: [
-            ReaderCodePickerChoice(version: enactedAdministrativeCodeVersion, name: "Construction-Related Local Laws")
-        ])
-        readerCodePickerSection(ReaderCodeMenuSectionTitle.landUseAndZoning, choices: [
-            ReaderCodePickerChoice(version: zoningResolutionVersion, name: "Zoning Resolution")
-        ])
+        ForEach(ReaderLibraryGroup.enabled(in: library)) { group in
+            Section(group.title) {
+                ForEach(group.choices) { choice in
+                    Button {
+                        selectReaderCode(version: choice.version, codeSectionName: choice.name)
+                    } label: {
+                        codeSectionPickerLabel(choice.label,
+                            isSelected: isReaderCodeSelected(version: choice.version, codeSectionName: choice.name))
+                    }
+                    .accessibilityIdentifier("reader-code-\(choice.version.fileName)-\(choice.name)")
+                    .accessibilityHint("Open this code")
+                }
+            }
+        }
         Section {
             Button("Manage code sources…", systemImage: "slider.horizontal.3") {
                 if showsReaderCodeLibrary { showsPickerCodeSources = true }
@@ -515,105 +556,12 @@ struct BrowseView: View {
         }
     }
 
-    private var constructionCodeSectionNames: [String] {
-        [
-            "Building Code",
-            "General Administrative Code",
-            "Plumbing Code",
-            "Mechanical Code",
-            "Fuel Gas Code"
-        ]
-    }
-
-    private struct ReaderCodePickerChoice {
-        let version: BundledCodeVersion?
-        let name: String
-    }
-
-    @ViewBuilder
-    private func readerCodePickerSection(_ title: String, choices: [ReaderCodePickerChoice]) -> some View {
-        let enabled = choices.filter {
-            library.isBrowseSourceEnabled(version: $0.version, categoryName: $0.name)
-        }
-        if !enabled.isEmpty {
-            Section(title) {
-                ForEach(enabled, id: \.name) { choice in
-                    readerCodePickerButton(version: choice.version, codeSectionName: choice.name)
-                }
-            }
-        }
-    }
-
-    private var constructionCodeVersion: BundledCodeVersion? {
-        library.availableVersions.first { version in
-            UserContentSyncCodeVersion.server(version.codeVersion) ==
-                UserContentSyncCodeVersion.canonicalNYC2022
-        }
-    }
-
-    private var historicalConstructionCodeVersion: BundledCodeVersion? {
-        library.availableVersions.first { version in
-            UserContentSyncCodeVersion.server(version.codeVersion) ==
-                UserContentSyncCodeVersion.canonicalNYC2014
-        }
-    }
-
-    private var existingBuildingCodeVersion: BundledCodeVersion? {
-        library.availableVersions.first { version in
-            version.codeVersion.localizedCaseInsensitiveContains("existing building")
-        }
-    }
-
-    private var specialtyCodeVersion: BundledCodeVersion? {
-        library.availableVersions.first { version in
-            version.codeVersion.localizedCaseInsensitiveContains("energy conservation and electrical")
-        }
-    }
-
-    private var enactedAdministrativeCodeVersion: BundledCodeVersion? {
-        library.availableVersions.first { version in
-            version.codeVersion.localizedCaseInsensitiveContains("enacted administrative code")
-        }
-    }
-
-    private var enactedAdministrativeCodeSectionNames: [String] {
-        [
-            "Administrative Code Title 24",
-            "Administrative Code Title 25",
-            "Administrative Code Title 26",
-            "Administrative Code Title 28"
-        ]
-    }
-
-    private var zoningResolutionVersion: BundledCodeVersion? {
-        library.availableVersions.first { version in
-            version.codeVersion.localizedCaseInsensitiveContains("zoning")
-        }
-    }
-
     private func isReaderCodeSelected(
         version: BundledCodeVersion?,
         codeSectionName: String
     ) -> Bool {
         guard version?.fileName == library.selectedVersionFileName else { return false }
         return normalizedReaderCodeName(selectedCodeSectionName) == normalizedReaderCodeName(codeSectionName)
-    }
-
-    @ViewBuilder
-    private func readerCodePickerButton(
-        version: BundledCodeVersion?,
-        codeSectionName: String
-    ) -> some View {
-        if let version {
-            Button {
-                selectReaderCode(version: version, codeSectionName: codeSectionName)
-            } label: {
-                codeSectionPickerLabel(codeSectionName,
-                    isSelected: isReaderCodeSelected(version: version, codeSectionName: codeSectionName))
-            }
-            .accessibilityIdentifier("reader-code-\(version.fileName)-\(codeSectionName)")
-            .accessibilityHint("Open this code")
-        }
     }
 
     private func selectReaderCode(

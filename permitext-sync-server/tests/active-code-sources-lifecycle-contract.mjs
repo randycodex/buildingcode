@@ -204,7 +204,9 @@ enum UserContentSyncCodeVersion { static func server(_ value: String) -> String 
  var submissions: [(UUID, String)] = []
  func searchAllEditions(query: String) { submissions.append((activeCodeSourceRevision, query)) }
 }
+${view.split("\n").find(line => line.startsWith("private let searchTypingDelay:"))}
 @MainActor final class Scheduler {
+ var searchesProject = false
  let library = Library()
  var sessionScope = "owner"
  var restoredSessionScope: String? = "owner"

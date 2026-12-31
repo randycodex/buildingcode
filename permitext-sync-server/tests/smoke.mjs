@@ -733,9 +733,9 @@ async function main() {
     assert(
       !webRoot.text.includes('id="add-zoning-reader"') &&
         !webRoot.text.includes('>ZR</button>') &&
-        workspaceScript.text.includes('const optionsByGroup = new Map();') &&
+        workspaceScript.text.includes('readerLibraryGroups().forEach((codes, groupLabel)') &&
         workspaceScript.text.includes('group.label = groupLabel;') &&
-        workspaceScript.text.includes("codeOptions.forEach((code) => {") &&
+        workspaceScript.text.includes("readerLibraryGroups().forEach((codes, group)") &&
         !workspaceScript.text.includes("codeOptions.filter((code) => code.prefix !== zoningCodePrefix)") &&
         workspaceScript.text.includes("const syncDisabledState = () => {") &&
         workspaceScript.text.includes("const disabled = select.disabled;") &&
@@ -743,10 +743,9 @@ async function main() {
         !workspaceScript.text.includes("const addZoningReaderButton") &&
         !workspaceScript.text.includes('label: "Open ZR Reader"') &&
         workspaceScript.text.includes('item.classList.toggle("is-indented", indented)') &&
-        (webOnly || (iosBrowseSource.includes('readerCodePickerSection(ReaderCodeMenuSectionTitle.construction2022,') &&
-        iosBrowseSource.includes('readerCodePickerSection(ReaderCodeMenuSectionTitle.codes2025,') &&
-        iosBrowseSource.includes('readerCodePickerSection(ReaderCodeMenuSectionTitle.existingAndHistorical,') &&
-        iosBrowseSource.includes('ReaderCodePickerChoice(version: zoningResolutionVersion, name: "Zoning Resolution")') &&
+        (webOnly || (iosBrowseSource.includes('ReaderLibraryGroup.enabled(in: library)') &&
+        ["Construction Codes", "Specialty Codes", "Zoning & Planning", "Administrative & Regulatory"].every(title =>
+          iosBrowseSource.includes('Self(title: "' + title + '"') && workspaceScript.text.includes('["' + title + '", [')) &&
         iosBrowserContextSource.includes("storedVersionFileName") &&
         iosBrowserContextSource.includes("persistVersionFileName"))),
       "Web Reader pickers should organize all enacted code collections, including Zoning Resolution."

@@ -3028,6 +3028,17 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         let bundles = Set(library.availableVersions.compactMap { $0.authoredHTMLBundlePath?.components(separatedBy: "/").last })
         XCTAssertEqual(bundles, ["2014-construction-codes", "2022-construction-codes", "2025-specialty-codes",
                                  "2026-enacted-administrative-code", "2026-existing-building-code", "2026-zoning-resolution"])
+        let groups = ReaderLibraryGroup.enabled(in: library)
+        XCTAssertEqual(groups.map(\.title), ["Construction Codes", "Specialty Codes", "Zoning & Planning", "Administrative & Regulatory"])
+        XCTAssertEqual(groups.map { $0.choices.count }, [10, 4, 2, 6])
+        let books = groups.flatMap(\.choices)
+        XCTAssertEqual(Set(books.map(\.id)).count, 22)
+        for version in library.availableVersions {
+            let categories = try CodeLibraryViewModel.searchCategoryMetadata(version: version)
+            let expected = categories.map { ReaderCodePickerIdentity.normalizedName(CodeLibraryViewModel.displayName(forCodeSectionName: $0.name)) }
+            let actual = books.filter { $0.version == version }.map { ReaderCodePickerIdentity.normalizedName($0.name) }
+            XCTAssertEqual(actual.sorted(), expected.sorted(), version.codeVersion)
+        }
         let options = try await library.activeCodeSourceOptions()
         XCTAssertTrue(options.allSatisfy { library.activeCodeSources?.isEnabled($0.id) == true })
         let historical = try XCTUnwrap(options.first { $0.id.canonicalEdition == UserContentSyncCodeVersion.canonicalNYC2014 && $0.categoryLabel == "Building Code" })
@@ -3037,13 +3048,10 @@ final class EntitlementAndSyncContractTests: XCTestCase {
         XCTAssertFalse(library.isBrowseSourceEnabled(version: version, categoryName: "Building Code"))
         XCTAssertFalse(try ActiveCodeSourcePreferences(defaults: defaults).load(accountID: nil).isEnabled(historical.id))
         XCTAssertTrue(library.isBrowseSourceEnabled(version: version, categoryName: "Plumbing Code"))
-    }
-
-    func testReaderCodeMenuGroupsConstructionCodesByEditionYear() {
-        XCTAssertEqual(ReaderCodeMenuSectionTitle.construction2022, "2022 Construction Codes")
-        XCTAssertEqual(ReaderCodeMenuSectionTitle.codes2025, "2025 Codes")
-        XCTAssertEqual(ReaderCodeMenuSectionTitle.existingAndHistorical, "Existing and Historical Building Codes")
-        XCTAssertEqual(ReaderCodeMenuSectionTitle.landUseAndZoning, "Land Use and Zoning")
+        let remaining = ReaderLibraryGroup.enabled(in: library).flatMap(\.choices)
+        XCTAssertEqual(remaining.count, 21)
+        XCTAssertFalse(remaining.contains { $0.label == "Building Code (2014)" })
+        XCTAssertTrue(remaining.contains { $0.label == "Building Code (2022)" })
     }
 
     @MainActor

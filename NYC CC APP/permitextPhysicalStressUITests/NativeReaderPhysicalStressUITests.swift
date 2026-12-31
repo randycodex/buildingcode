@@ -382,7 +382,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["project-workspace-name"].exists)
         picker.tap()
         // Both editions remain available through the bottom capsule’s library.
-        let historicalBuilding = app.buttons.matching(NSPredicate(format: "label == %@", "Building Code")).element(boundBy: 1)
+        let historicalBuilding = app.buttons["Building Code (2014)"]
         XCTAssertTrue(historicalBuilding.isHittable)
         historicalBuilding.tap()
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
@@ -402,8 +402,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         historical.tap()
         app.buttons["active-sources-close"].tap()
         for _ in 0..<4 { app.collectionViews.firstMatch.swipeDown() }
-        XCTAssertFalse(app.buttons["Building Code (off)"].exists)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Building Code")).count, 1,
+        XCTAssertFalse(historicalBuilding.exists)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Building Code (2022)")).count, 1,
             "Only the enabled 2022 Building Code should appear after disabling the 2014 source")
         keepScreenshot(named: "Reader picker shows enabled sources only", from: app)
         for _ in 0..<12 where !manage.isHittable { app.collectionViews.firstMatch.swipeUp() }
@@ -415,7 +415,8 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         historical.tap()
         app.buttons["active-sources-close"].tap()
         for _ in 0..<4 { app.collectionViews.firstMatch.swipeDown() }
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Building Code")).count, 2)
+        XCTAssertTrue(historicalBuilding.exists)
+        XCTAssertTrue(app.buttons["Building Code (2022)"].exists)
         historicalBuilding.tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             picker.label.localizedCaseInsensitiveContains("2014")
@@ -525,7 +526,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         XCTAssertTrue(browser.waitForExistence(timeout: 10))
         primary.tap()
         XCTAssertTrue(app.navigationBars["Code Library"].waitForExistence(timeout: 10))
-        app.buttons.matching(NSPredicate(format: "label == %@", "Building Code")).firstMatch.tap()
+        app.buttons["Building Code (2022)"].tap()
         XCTAssertTrue(chapter.waitForExistence(timeout: 20))
         chapter.tap()
         XCTAssertTrue(element(in: app, identifier: "native-reader-ready").waitForExistence(timeout: 45))
@@ -635,7 +636,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         primary.tap()
         XCTAssertTrue(app.navigationBars["Code Library"].waitForExistence(timeout: 10))
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@",
-                                        "reader-code-", "2025 Energy Conservation Code")).firstMatch.tap()
+                                        "reader-code-", "Energy Conservation Code (2025)")).firstMatch.tap()
         XCTAssertTrue(browser.waitForExistence(timeout: 20))
         assertSource("Energy Conservation Code · 2025", in: primary)
         assertSource("Mechanical Code", in: secondary)
@@ -730,7 +731,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         // Pick a known source using the bottom capsule only.
         app.buttons["reader-session-primary"].tap()
         XCTAssertTrue(app.navigationBars["Code Library"].waitForExistence(timeout: 10))
-        app.buttons.matching(NSPredicate(format: "label == %@", "Building Code")).firstMatch.tap()
+        app.buttons["Building Code (2022)"].tap()
         XCTAssertTrue(chapters.waitForExistence(timeout: 15))
         let headingY = chapters.frame.minY
         let firstChapter = browser.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chapter 1:")).firstMatch
@@ -5990,7 +5991,7 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
             XCTAssertTrue(picker.waitForExistence(timeout: 30))
             picker.tap()
             // The normal menu lists 2022 before 2014; use its first exact family label.
-            let building = app.collectionViews.buttons["Building Code"].firstMatch
+            let building = app.collectionViews.buttons["Building Code (2022)"].firstMatch
             XCTAssertTrue(building.waitForExistence(timeout: 10))
             building.tap()
             XCTAssertTrue(picker.waitForExistence(timeout: 30))
@@ -8227,7 +8228,7 @@ extension NativeReaderPhysicalStressUITests {
         XCTAssertEqual(composer.value as? String, question)
         plus.tap()
         app.buttons["Choose from Reader"].tap()
-        for predicate in ["label CONTAINS '2022'", "label ==[c] 'Building Code'", "label BEGINSWITH 'Chapter 11 ·'"] {
+        for predicate in ["label ==[c] 'Building Code (2022)'", "label BEGINSWITH 'Chapter 11 ·'"] {
             let row = app.buttons.matching(NSPredicate(format: predicate)).firstMatch
             if predicate.contains("Chapter 11"), !row.waitForExistence(timeout: 2) {
                 app.swipeUp(velocity: .slow)

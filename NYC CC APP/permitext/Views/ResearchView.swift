@@ -4258,16 +4258,6 @@ private struct AssistantSectionChoice: Hashable {
     let label: String
 }
 
-private extension BundledCodeVersion {
-    var pickerLines: [String] {
-        let name = codeVersion
-            .replacingOccurrences(of: "NYC ", with: "")
-            .replacingOccurrences(of: "CONSTRUCTION CODES", with: "Construction Codes")
-            .replacingOccurrences(of: " — ", with: " - ")
-        return name.components(separatedBy: " - ")
-    }
-}
-
 private extension View {
     func pickerClose(_ label: String, _ close: @escaping () -> Void) -> some View {
         codeNavigationTopScrollEdge()
@@ -4487,19 +4477,16 @@ private struct AssistantPassagePicker: View {
     var body: some View {
         VStack(spacing: 0) {
             NavigationStack {
-                List(library.availableVersions) { version in
-                    NavigationLink {
-                        AssistantEditionBrowser(library: library, version: version, staged: $staged,
-                                                close: { dismiss() }, attach: attach)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(version.pickerLines[0]).font(.body.weight(.medium))
-                            if version.pickerLines.count > 1 {
-                                Text(version.pickerLines.dropFirst().joined(separator: " · "))
-                                    .font(.footnote).foregroundStyle(.secondary)
+                List {
+                    ForEach(ReaderLibraryGroup.enabled(in: library)) { group in
+                        Section(group.title) {
+                            ForEach(group.choices) { choice in
+                                NavigationLink(choice.label) {
+                                    AssistantEditionBrowser(library: library, choice: choice, staged: $staged,
+                                                            close: { dismiss() }, attach: attach)
+                                }
                             }
                         }
-                        .padding(.vertical, 4)
                     }
                 }
                 .navigationTitle("Choose from Reader")
@@ -4513,7 +4500,8 @@ private struct AssistantPassagePicker: View {
 
 private struct AssistantEditionBrowser: View {
     let library: CodeLibraryViewModel
-    let version: BundledCodeVersion
+    let choice: ReaderLibraryGroup.Choice
+    private var version: BundledCodeVersion { choice.version }
     @Binding var staged: [AssistantPassage]
     let close: () -> Void
     let attach: (AssistantPassage) -> Void
@@ -4523,24 +4511,21 @@ private struct AssistantEditionBrowser: View {
     var body: some View {
         Group {
             if let reader {
-                List {
-                    if reader.codeSections.isEmpty {
-                        chapters(reader, category: nil)
-                    } else {
-                        ForEach(reader.codeSections) { category in
-                            if library.isBrowseSourceEnabled(version: version, categoryName: category.name) {
-                                NavigationLink(category.name) {
-                                    List { chapters(reader, category: category.id) }.navigationTitle(category.name).pickerClose("Close Reader", close)
-                                }
-                            }
-                        }
-                    }
+                if let category = reader.codeSections.first(where: {
+                    ReaderCodePickerIdentity.normalizedName(CodeLibraryViewModel.displayName(forCodeSectionName: $0.name)) ==
+                        ReaderCodePickerIdentity.normalizedName(choice.name)
+                }) {
+                    List { chapters(reader, category: category.id) }
+                } else if reader.codeSections.isEmpty {
+                    List { chapters(reader, category: nil) }
+                } else {
+                    ContentUnavailableView("Code unavailable", systemImage: "book.closed")
                 }
             } else if failed {
                 ContentUnavailableView("Edition unavailable", systemImage: "book.closed")
             } else { ProgressView() }
         }
-        .navigationTitle(version.pickerLines[0])
+        .navigationTitle(choice.label)
         .pickerClose("Close Reader", close)
         .task {
             guard reader == nil else { return }
