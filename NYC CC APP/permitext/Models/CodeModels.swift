@@ -472,6 +472,8 @@ enum UserContentSyncCodeVersion {
     static let canonicalNYCEnactedAdministrative =
         "CodeContent/authored/new-york-city/2026-enacted-administrative-code/bundle.json#1"
     static let localNYCEnactedAdministrative =
+        "NYC Enacted Administrative Code — December 12, 2026 amendments"
+    static let julyNYCEnactedAdministrative =
         "NYC Enacted Administrative Code — current through 2026-07-25"
     static let canonicalNYC2025Specialty =
         "CodeContent/authored/new-york-city/2025-specialty-codes/bundle.json#1"
@@ -513,6 +515,7 @@ enum UserContentSyncCodeVersion {
     private static let nycEnactedAdministrativeAliases = [
         "nyc-enacted-administrative-code",
         "NYC Enacted Administrative Code",
+        julyNYCEnactedAdministrative,
         localNYCEnactedAdministrative,
         canonicalNYCEnactedAdministrative
     ]
@@ -597,6 +600,7 @@ enum UserContentSyncCodeVersion {
         if isNYCEnactedAdministrativeAlias(candidate) {
             return [
                 localNYCEnactedAdministrative,
+                julyNYCEnactedAdministrative,
                 "NYC Enacted Administrative Code",
                 "nyc-enacted-administrative-code",
                 canonicalNYCEnactedAdministrative

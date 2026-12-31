@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "libraryID": "nyc-enacted-administrative-code",
-  "codeVersion": "NYC Enacted Administrative Code — current through 2026-07-25",
+  "codeVersion": "NYC Enacted Administrative Code — December 12, 2026 amendments",
   "sourceAuthority": "New York City Administrative Code",
   "sourcePublisher": "American Legal Publishing contracted code library",
   "overviewURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/overview",
@@ -878,7 +878,7 @@
       "prefix": "T26",
       "name": "Administrative Code Title 26 — Housing and Buildings",
       "chapterCount": 38,
-      "sectionCount": 228,
+      "sectionCount": 229,
       "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-46907"
     },
     {
@@ -916,5 +916,71 @@
       "sectionCount": 225,
       "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-115120"
     }
-  ]
+  ],
+  "reviewedAmendments": {
+    "archiveSHA256": "b965a08ce4a7e446c193f9baff4339fad00ebcaabc4a1fc0eeb638ed284a4abe",
+    "through": "2026-12-12",
+    "sections": {
+      "31000411": {
+        "section": "25-102.2",
+        "citation": "L.L. 2026/122, 7/30/2026, eff. 10/28/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-45639"
+      },
+      "31000831": {
+        "section": "26-2701",
+        "citation": "L.L. 2026/175, 12/12/2026, eff. 12/12/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-114071"
+      },
+      "31005299": {
+        "section": "26-2703",
+        "citation": "L.L. 2026/175, 12/12/2026, eff. 12/12/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-114071"
+      },
+      "31000707": {
+        "section": "26-509",
+        "citation": "L.L. 2026/171, 11/21/2026, retro. eff. 7/1/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-201924"
+      },
+      "31000681": {
+        "section": "26-405",
+        "citation": "L.L. 2026/171, 11/21/2026, retro. eff. 7/1/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-228764"
+      },
+      "31000732": {
+        "section": "26-601",
+        "citation": "L.L. 2026/171, 11/21/2026, retro. eff. 7/1/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-47537"
+      },
+      "31000752": {
+        "section": "26-617",
+        "citation": "L.L. 2026/171, 11/21/2026, retro. eff. 7/1/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-47537"
+      },
+      "31002474": {
+        "section": "28-201.2.2",
+        "citation": "L.L. 2026/123, 7/30/2026, eff. 7/30/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-157215"
+      },
+      "31002682": {
+        "section": "28-302.2",
+        "citation": "L.L. 2025/049, 4/17/2025, eff. 10/1/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-231478"
+      },
+      "31002840": {
+        "section": "28-315.7.1",
+        "citation": "L.L. 2021/126, 11/7/2021, eff. 11/7/2022; repealed L.L. 2026/123, 7/30/2026, eff. 7/30/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-231478"
+      },
+      "31002860": {
+        "section": "28-317.5",
+        "citation": "2026 N.Y. Laws Ch. 206, 8/5/2026, eff. 11/3/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-231478"
+      },
+      "31002112": {
+        "section": "28-103.22",
+        "citation": "L.L. 2020/080, 8/28/2020, eff. 8/28/2020; repealed L.L. 2026/123, 7/30/2026, eff. 7/30/2026",
+        "sourceURL": "https://codelibrary.amlegal.com/codes/newyorkcity/latest/NYCadmin/0-0-0-237170"
+      }
+    }
+  }
 }

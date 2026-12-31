@@ -1,6 +1,6 @@
 {
   "compression" : "lzfse",
-  "corpusSHA256" : "40189e0a2be5bbd377ae4dbc72dc7cb5294e0f0484ef2cc4753ffdd273f1810d",
+  "corpusSHA256" : "ddb3eae8a72b241f16a53d734c0f75d84ca82bb6a97a8b54193e0903ea644c56",
   "documentSchemaVersion" : 2,
   "entries" : [
     {
@@ -5761,12 +5761,12 @@
       "uncompressedByteCount" : 30321
     },
     {
-      "blockCount" : 202,
-      "compressedByteCount" : 29027,
-      "compressedSHA256" : "fdd53d9389c8cccbcad1325c99b05cb91faa087a5839dfbdaab3ffadf6706b0b",
+      "blockCount" : 206,
+      "compressedByteCount" : 29361,
+      "compressedSHA256" : "44620286fc769f4d4012f2f86aeea05e380c8b16c28b21577ecbb2b28c17373b",
       "documentID" : "10e1bf41a9ce19752d017b69dec36658d97e8738b737aefefd504ce213b3b47d",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/10e1bf41a9ce19752d017b69dec36658d97e8738b737aefefd504ce213b3b47d.json.lzfse",
-      "documentSHA256" : "947e5555604d552afe940bac81d44721fd7c38bcc8a69e149e7f34b43d32c5fd",
+      "documentSHA256" : "9886861d8f7339e114f0a14a697d28ce100f052368b31f6d39d3d3445f9f9c4f",
       "eligibility" : {
         "reasons" : [
 
@@ -5776,8 +5776,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000012.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "3ebe6005557787cfeffcfa40194318a7512fa3f59ba9bd88e282fd295350e86c",
-      "uncompressedByteCount" : 200958
+      "sourceSHA256" : "f6f3c44373dfc865246bec2dac1cbe7a5b995d8bc92edbbbc08c28472ba00780",
+      "uncompressedByteCount" : 204164
     },
     {
       "blockCount" : 104,
@@ -5932,12 +5932,12 @@
       "uncompressedByteCount" : 81285
     },
     {
-      "blockCount" : 349,
-      "compressedByteCount" : 73836,
-      "compressedSHA256" : "3385e9edddc6c213c886336131799cb47efc4b8b09a76628ca38a658512a5972",
+      "blockCount" : 348,
+      "compressedByteCount" : 73320,
+      "compressedSHA256" : "885df6bfa0b56526063f9f43412e1504b7e351eeb6602c5aa962c1cf3ddf52cd",
       "documentID" : "f22a9fea2f9693980816390280c2d87db32024b7136f0c143598880ccfe31090",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/f22a9fea2f9693980816390280c2d87db32024b7136f0c143598880ccfe31090.json.lzfse",
-      "documentSHA256" : "21d3174d13a27eefab93cb67cc70a28d7179e0a069267a3fa2380ecc35ece2f6",
+      "documentSHA256" : "b35386c00720be11a21ae29c37df70da6a328ce55889961cb6e992ae6223526e",
       "eligibility" : {
         "reasons" : [
 
@@ -5947,16 +5947,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000021.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "f7755800e6c1f9d26a2c76646cb6981917bf02ef4d80fb0c30bb00d69c58290e",
-      "uncompressedByteCount" : 538693
+      "sourceSHA256" : "0c4a1ca12ad2c3a7a3cc81e3b8ee0cfac3ddc6056552e3d832a1f0443e7c448c",
+      "uncompressedByteCount" : 535708
     },
     {
-      "blockCount" : 274,
-      "compressedByteCount" : 55944,
-      "compressedSHA256" : "00b4864586f17928af895264689664901552722e76b53f269571f03c147fc0c1",
+      "blockCount" : 273,
+      "compressedByteCount" : 55231,
+      "compressedSHA256" : "c30840a40d207aadbb669da0ca190e823ae9fce2a21616f3ea666cae28170ec7",
       "documentID" : "b2187b83dfb8e6e39b8562dd2de26af33c56edc9914aefbde908f3b71cc67a26",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/b2187b83dfb8e6e39b8562dd2de26af33c56edc9914aefbde908f3b71cc67a26.json.lzfse",
-      "documentSHA256" : "99839a1c960a43c13796c443c90cb31c68c50dcb0778c8dafb9163afa147e19d",
+      "documentSHA256" : "bf24cc4ce99c83275d2cb3d655bfd310de31ac23071cbbd0468c4b044bf5bffd",
       "eligibility" : {
         "reasons" : [
 
@@ -5966,8 +5966,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000022.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "117e7d89410617f105e0864742e811f8dbfcd416177e4e581da2b1e6d2958b5b",
-      "uncompressedByteCount" : 404596
+      "sourceSHA256" : "25279c960178f82106e65d62dfc8f83a9cc7fea8be3abcf1d4de8783ef00dae0",
+      "uncompressedByteCount" : 401513
     },
     {
       "blockCount" : 28,
@@ -6008,12 +6008,12 @@
       "uncompressedByteCount" : 6135
     },
     {
-      "blockCount" : 122,
-      "compressedByteCount" : 19877,
-      "compressedSHA256" : "883da5049cd7d50842b6ed74f8d7b973b3a8bc43edc28ed20e15ceb3fcdf927c",
+      "blockCount" : 120,
+      "compressedByteCount" : 19152,
+      "compressedSHA256" : "e82faa414be6b83ad4cb99c9f264442ed8ea52dce1d89e3d14544bfa2242adec",
       "documentID" : "c38f4b638ace682116dffc9bfd4be10ca12a3fc9a92c0fdd4bb652a52a959c79",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/c38f4b638ace682116dffc9bfd4be10ca12a3fc9a92c0fdd4bb652a52a959c79.json.lzfse",
-      "documentSHA256" : "9331388dbecdabf4ad5e6edf03a30da060025c5cf287b6a24e659693492fdf21",
+      "documentSHA256" : "9d09028640d74ac3e9ca6367aa827aabd71444785a00a8fe758a4e2e569aa72f",
       "eligibility" : {
         "reasons" : [
 
@@ -6023,8 +6023,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000025.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "7223b3f0141811990a5d8bc463686b1dc0c5223a0829f3760ca4ddfba85579cf",
-      "uncompressedByteCount" : 141446
+      "sourceSHA256" : "9372c58f0fbcb8f05e9493bc15fbb926c82b03ec224b1953aa65357419751dd6",
+      "uncompressedByteCount" : 137189
     },
     {
       "blockCount" : 35,
@@ -6388,12 +6388,12 @@
       "uncompressedByteCount" : 26568
     },
     {
-      "blockCount" : 19,
-      "compressedByteCount" : 3055,
-      "compressedSHA256" : "6dd9141e31a7a6bfdc8f5269a7422f0981a8692818c8b7c7d74533ac6b0d1031",
+      "blockCount" : 25,
+      "compressedByteCount" : 3464,
+      "compressedSHA256" : "46850107d4da1efdbc50dd391774dfd377c3feddaa1999d21aeb31e42e9683a2",
       "documentID" : "715bbd13cb306c2cbadcc62207b84c8869e7b1f3730068104c91bcd9c0385791",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/715bbd13cb306c2cbadcc62207b84c8869e7b1f3730068104c91bcd9c0385791.json.lzfse",
-      "documentSHA256" : "8a33762d00c8dee0301911fe42cfed360e7608a5508dd6ae7a8614c4d4fe10b6",
+      "documentSHA256" : "390c0551d9fd5c6096aa6fa1049859e5742a238601d6bbde0c7e446eeeb68012",
       "eligibility" : {
         "reasons" : [
 
@@ -6403,8 +6403,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000045.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "14d23b007091fe0de2f67ccd8f0999d6fa988011c41e11b29a4fb2088476076a",
-      "uncompressedByteCount" : 15107
+      "sourceSHA256" : "3271f25517141ab8b53d30abbbc8fbffa9e56f93fc8104482c3b669fa5b2f1fb",
+      "uncompressedByteCount" : 19190
     },
     {
       "blockCount" : 26,
@@ -7091,12 +7091,12 @@
       "uncompressedByteCount" : 486722
     },
     {
-      "blockCount" : 2250,
-      "compressedByteCount" : 258793,
-      "compressedSHA256" : "bf323f79d9c8c1f4cef9af0d5000a8cd53af28ad17926288a86911b7dd545406",
+      "blockCount" : 2248,
+      "compressedByteCount" : 258199,
+      "compressedSHA256" : "b27bdc5e84953bdc2faa29a55672e30c40b1faf73dcb77ea1b3b64fed74082d4",
       "documentID" : "3f0a7f363b93b39f97ff4613e2fc21f34c0fbf6a5dd91af5f17c8e0e5fd955e4",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/3f0a7f363b93b39f97ff4613e2fc21f34c0fbf6a5dd91af5f17c8e0e5fd955e4.json.lzfse",
-      "documentSHA256" : "0fd8bfb6d2af724daa1a9e9da0972b22c8db56ff8159e6b24ca6fbc7f248310e",
+      "documentSHA256" : "4856ce6683594549503290426d541b2ace44de81fca502c680ca17c5c29e9bcb",
       "eligibility" : {
         "reasons" : [
 
@@ -7106,16 +7106,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000082.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "a17ed3b8c3ab53c6a39ccd4b3df3ac4efd644afc86cb542820f941c119ba71bf",
-      "uncompressedByteCount" : 1777150
+      "sourceSHA256" : "92c348092944a0344aac0b637cb0d85f442963f372614e13caf11913ac675c66",
+      "uncompressedByteCount" : 1774440
     },
     {
-      "blockCount" : 743,
-      "compressedByteCount" : 98341,
-      "compressedSHA256" : "81d8bb86c9c2647d5fbc5d0d82c3df830b0e89b7b1185ed09af956d18df42f57",
+      "blockCount" : 740,
+      "compressedByteCount" : 97504,
+      "compressedSHA256" : "b4f2df11360d5c3f51eed38baca0c54a244ca6b22fd3e59236179fcc82acaeab",
       "documentID" : "30156a72c2cc591346d833fbfaaa7cc85afd067ef85a3a034809c34862c98b71",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/30156a72c2cc591346d833fbfaaa7cc85afd067ef85a3a034809c34862c98b71.json.lzfse",
-      "documentSHA256" : "2b5f3a4d730c1e3c7957e0e466e9d2b75b97fcde0632a1892a6810e846e27dca",
+      "documentSHA256" : "4ad5f936309f1d21f7264d5d00a441a4fd885905e5e16144e0c22d97c37573e1",
       "eligibility" : {
         "reasons" : [
 
@@ -7125,16 +7125,16 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000083.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "8c89c8eca2e73145eadac8925255908451779c51886a1da90b6ecce479cdf290",
-      "uncompressedByteCount" : 671578
+      "sourceSHA256" : "44f7b6285212f5fceb0e0a24e6b8196afbfaae66567fe070adfb3e5cc912e242",
+      "uncompressedByteCount" : 668277
     },
     {
-      "blockCount" : 1281,
-      "compressedByteCount" : 151121,
-      "compressedSHA256" : "beb27bcadd7138496f16aaaedb0c3536d16e236a9ca1883b619389c2b234bcdc",
+      "blockCount" : 1277,
+      "compressedByteCount" : 149888,
+      "compressedSHA256" : "7cff37ce00f076d4b75d976c1a18c0b5a0fcf4c348bb75dcd942d701a684e521",
       "documentID" : "53ef68ac045a99c4559db3a7dc90d8cadb75f92e63b0dcf580199a34fb8cbdee",
       "documentPath" : "2026-enacted-administrative-code/prepared/native-reader-v1/chapters/53ef68ac045a99c4559db3a7dc90d8cadb75f92e63b0dcf580199a34fb8cbdee.json.lzfse",
-      "documentSHA256" : "217bc86610a8315d4ca2f5b41d65743ca6e6d0775f433de6ba230a81c728184d",
+      "documentSHA256" : "296d605b6549fb51f2ea56f3d07d66593e8a8f921fbe616179d1f8a824d885bd",
       "eligibility" : {
         "reasons" : [
 
@@ -7144,8 +7144,8 @@
       "passesStructuralValidation" : true,
       "relativePath" : "2026-enacted-administrative-code/chapters/30000084.html",
       "rolloutTier" : "textOnly",
-      "sourceSHA256" : "db37eda35def0a31172cdfafa8f00e17832b493210ea4b81432dac8cefb0f5cb",
-      "uncompressedByteCount" : 1050821
+      "sourceSHA256" : "bc530d241a19a895f8a8daac53c266e0d839e13dc7ba18b57e6aca82bbfdc832",
+      "uncompressedByteCount" : 1045794
     },
     {
       "blockCount" : 1229,

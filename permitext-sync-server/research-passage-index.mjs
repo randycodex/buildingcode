@@ -592,8 +592,14 @@ function queryWeights(query, suppliedWeights) {
 }
 
 function explicitReferences(query) {
-  return [...String(query || "").matchAll(/\b(AC|BC|BC68|EBC|ECC|EC|FC|FGC|MC|PC|ZR)\s*(?:§\s*)?([A-Z]?\d+(?:-\d+)?(?:\.[0-9A-Za-z-]+)*)/gi)]
+  const references = [...String(query || "").matchAll(/\b(AC|BC|BC68|EBC|ECC|EC|FC|FGC|MC|PC|ZR)\s*(?:§\s*)?([A-Z]?\d+(?:-\d+)?(?:\.[0-9A-Za-z-]+)*)/gi)]
     .map(match => ({ codePrefix: match[1].toUpperCase(), number: match[2].replace(/\.$/, "") }));
+  if (!/\b(?:ZR|Zoning Resolution)\b/i.test(query)) {
+    for (const match of String(query).matchAll(/\b(24|25|26|28)-\d{3,4}(?:\.[0-9A-Za-z]+)*\b/g)) {
+      references.push({ codePrefix: "T" + match[1], number: match[0] });
+    }
+  }
+  return references;
 }
 
 /** Return distinct canonical-section hits, retaining their best exact passages. */

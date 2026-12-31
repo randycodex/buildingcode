@@ -6076,6 +6076,38 @@ final class NativeReaderPhysicalStressUITests: XCTestCase {
         keepScreenshot(named: "1968 Definitions chapter without generated term links", from: app)
     }
 
+    func testDecemberConsolidatedReader() throws {
+#if !DEBUG
+        throw XCTSkip("Requires the isolated Debug account fixture.")
+#else
+        let app = XCUIApplication()
+        app.launchArguments = ["--phase3-entitled-research-fixture", "--permitext-disable-clerk"]
+        app.launch()
+        XCTAssertTrue(element(in: app, identifier: "phase3-research-fixture-ready").waitForExistence(timeout: 60))
+        app.buttons["Search"].tap()
+        let field = app.textFields["Search codes"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        if app.buttons["Clear search"].exists { app.buttons["Clear search"].tap() }
+        field.tap()
+        field.typeText("26-2703\n")
+        if app.buttons["All Codes"].waitForExistence(timeout: 2) { app.buttons["All Codes"].tap() }
+        if app.buttons["Search All Codes"].exists { app.buttons["Search All Codes"].tap() }
+        let group = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search-group-' AND label CONTAINS[c] '26'")).firstMatch
+        if group.waitForExistence(timeout: 10), (group.value as? String)?.contains("Collapsed") == true { group.tap() }
+        let result = app.buttons.matching(NSPredicate(format: "label CONTAINS '26-2703'")).firstMatch
+        guard result.waitForExistence(timeout: 25) else { return XCTFail(app.debugDescription) }
+        result.tap()
+        let heading = passageHeading(for: "26-2703", in: app)
+        XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 30), app.debugDescription)
+        XCTAssertTrue(heading.label.localizedCaseInsensitiveContains("veteran preference"))
+        XCTAssertFalse(app.alerts["Native reader used HTML fallback"].exists)
+        keepScreenshot(named: "December consolidated Reader", from: app)
+        app.buttons["search-passage-back"].tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 15))
+        XCTAssertEqual(field.value as? String, "26-2703")
+#endif
+    }
+
     func testSearchFinds1968SectionAndOpensItsEdition() throws {
 #if !DEBUG
         throw XCTSkip("Requires the isolated Debug account fixture.")

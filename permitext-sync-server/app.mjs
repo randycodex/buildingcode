@@ -9104,6 +9104,7 @@ function researchCorpusReaders(corpus) {
     case "nyc-zoning-resolution":
       return { sections: zoningSectionCatalog, index: zoningSearchIndex };
     case "nyc-1968-building-code":
+    case "nyc-administrative-titles":
     case "nyc-2022-fire-code":
     case "nyc-2025-energy-code":
     case "nyc-2025-electrical-amendments": {
@@ -9512,7 +9513,7 @@ async function researchEvidenceForSectionIDs(sectionIDs, options = {}) {
       ? await existingBuildingChapterIndex()
       : summary.corpusID === "nyc-zoning-resolution"
       ? await zoningChapterIndex()
-      : summary.corpusID === "nyc-2022-fire-code"
+      : ["nyc-2022-fire-code", "nyc-administrative-titles"].includes(summary.corpusID)
       ? await researchEdition.enactedChapterIndex()
       : [];
     const chapterSummary = sourceChapterSummaries.find((chapter) =>

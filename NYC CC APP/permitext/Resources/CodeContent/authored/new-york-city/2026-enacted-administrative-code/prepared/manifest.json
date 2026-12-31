@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "libraryID": "nyc-enacted-administrative-code",
-  "codeVersion": "NYC Enacted Administrative Code — current through 2026-07-25",
+  "codeVersion": "NYC Enacted Administrative Code — December 12, 2026 amendments",
   "chapters": [
     {
       "chapterID": 30000001,
@@ -404,9 +404,9 @@
       "chapterNumber": "27",
       "codeSectionID": 3,
       "codePrefix": "T26",
-      "sectionCount": 2,
-      "preparedSectionCount": 2,
-      "blockCount": 2
+      "sectionCount": 3,
+      "preparedSectionCount": 3,
+      "blockCount": 3
     },
     {
       "chapterID": 30000046,

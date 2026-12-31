@@ -94,7 +94,7 @@ export function reportEvidenceEdition(item = {}) {
   if (version.includes('2026-zoning-resolution')) return 'NYC Zoning Resolution';
   if (/^NYC Zoning Resolution — text through \d{4}-\d{2}-\d{2}$/i.test(version)) return version;
   if (version.includes('2026-existing-building-code')) return 'NYC Existing Building Code — effective 2027-07-17';
-  if (version.includes('2026-enacted-administrative-code')) return 'NYC Administrative Code — through 2026-07-25';
+  if (version.includes('2026-enacted-administrative-code')) return 'NYC Administrative Code';
   const year = version.match(/(?:^|\/)(1968|2008|2014|2022|2025)-(?:construction|specialty|building)-codes?\b/i)?.[1];
   return year ? `${year} NYC Codes` : 'Edition not recorded';
 }

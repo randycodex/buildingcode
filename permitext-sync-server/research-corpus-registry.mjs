@@ -122,6 +122,18 @@ export function createResearchCorpusRegistry({
       aliases: ["nyc-fire-code", "2022 fire code", "fire code"]
     }),
     immutableCorpus({
+      id: "nyc-administrative-titles",
+      label: "NYC Administrative Code · Titles 24, 25, 26 and 28",
+      codeEdition: "NYC Administrative Code — December 12, 2026 amendments",
+      codeVersion: enactedAdministrativeCodeVersion,
+      codeYear: 2026,
+      codePrefixes: ["T24", "T25", "T26", "T28"],
+      applicabilityStatus: "current-consolidation",
+      automaticResearchEligible: true,
+      optInRequired: true,
+      aliases: ["nyc-administrative-titles"]
+    }),
+    immutableCorpus({
       id: "nyc-2014-construction-codes",
       label: "2014 NYC Construction Codes",
       codeEdition: "2014 NYC Construction Codes — DOB consolidated archive",
@@ -325,6 +337,12 @@ export function routeResearchCorpora({
   const fireRequested = fireCue.test(context);
   const zoningRequested = !buildingCodeOnlyScope && (zoningCue.test(researchZoningQuestionText(historicalRequested ? context.replace(/\b27-\d{3,4}\b/g, "") : context)) || projectZoningRequested);
   const requestedIDs = new Map();
+  const administrativeRequest = /\b(?:title\s+(?:24|25|26|28)\b|(?:24|25|26|28)-\d{3,4}\b|(?:SCRIE|DRIE)\b|Mitchell[- ]Lama\b|rent increase exemption|cooling tower certification)/i.test(currentQuestion);
+  if (administrativeRequest && !buildingCodeOnlyScope && !historicalRequested &&
+      !unsupported2008Requested && !historical2014ConstructionCue.test(currentQuestion) &&
+      !/\b(?:zoning resolution|ZR|2014|1968)\b/i.test(currentQuestion)) {
+    requestedIDs.set("nyc-administrative-titles", "Administrative Code title or provision requested");
+  }
   for (const request of specialtyRequests) requestedIDs.set(request.id, request.reason);
   if (unsupported2008Requested) requestedIDs.set("nyc-2008-construction-codes", "explicit unavailable 2008 code edition");
   if (constructionRequested) requestedIDs.set("nyc-2022-construction-codes", "construction-code cue");
