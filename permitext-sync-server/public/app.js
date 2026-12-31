@@ -1,3 +1,4 @@
+import { appendSupplement } from "./nyc-supplement.js";
 import { amendmentDisclosure } from "./code-amendments.js?v=1";
 import {applyReportTemplate} from './report-templates.js';
 import {mergeReportEdits,mappedReportOffset,reviewReportChanges,canEditSharedReport} from './report-collaboration.js?v=2';
@@ -19108,6 +19109,9 @@ function buildReaderChapterSection(panel, reader, section, groupLabelsByFirstSec
   }
   headingRow.append(sectionHeading);
   sectionWrapper.append(headingRow);
+  if (/\/(2022-construction-codes|2026-enacted-administrative-code|2025-specialty-codes)\//.test(sectionWrapper.dataset.codeVersion)) {
+    appendSupplement(sectionWrapper, section.id);
+  }
   if (sectionWrapper.dataset.codeVersion.includes("/2022-construction-codes/")) {
     const amendment = amendmentDisclosure(section, reader.codePrefix);
     if (amendment) sectionWrapper.append(amendment);

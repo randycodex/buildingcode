@@ -9,6 +9,15 @@ import WebKit
 @testable import permitext
 
 extension EntitlementAndSyncContractTests {
+    func testNYCSupplement() throws {
+        let entries = NYCSupplement.entries
+        XCTAssertEqual(entries.count, 19)
+        XCTAssertEqual(entries.filter { $0.ids.contains(33000002) }.count, 2)
+        XCTAssertTrue(entries.allSatisfy { $0.url.scheme == "https" })
+        XCTAssertTrue(entries.contains { $0.ids.contains(9175) && $0.date.contains("June 17, 2027") })
+        XCTAssertTrue(entries.contains { $0.ids.contains(31001996) && $0.date.contains("October 19, 2028") })
+    }
+
     @MainActor
     func testSettledReaderHistoryKeepsColdPassagePreviews() async throws {
         func makeLibrary() -> CodeLibraryViewModel {

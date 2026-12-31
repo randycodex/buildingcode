@@ -716,15 +716,32 @@ extension View {
 }
 
 /// Reporting stays secondary to the existing section navigation controls.
+struct NYCSupplement: Decodable {
+    let ids: [Int64]
+    let section, date: String
+    let url: URL
+    let paragraphs: [String]
+
+    static let entries: [Self] = {
+        guard let url = Bundle.main.url(forResource: "nyc-supplement", withExtension: "json", subdirectory: "CodeContent"),
+              let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode([Self].self, from: data)) ?? []
+    }()
+}
+
 private struct SourceProblemReportingModifier: ViewModifier {
     let sectionID: Int64?
     let planningURL: URL?
     @EnvironmentObject private var library: CodeLibraryViewModel
     @State private var showsReport = false
+    @State private var showsUpdates = false
 
     func body(content: Content) -> some View {
         content
             .contextMenu {
+                if let sectionID, NYCSupplement.entries.contains(where: { $0.ids.contains(sectionID) }) {
+                    Button("NYC updates and sources", systemImage: "book") { showsUpdates = true }
+                }
                 if let planningURL {
                     Link(destination: planningURL) {
                         Label("Official NYC Planning source", systemImage: "arrow.up.right.square")
@@ -738,6 +755,22 @@ private struct SourceProblemReportingModifier: ViewModifier {
             }
             .accessibilityAction(named: "Report a source problem") {
                 if sectionID != nil { showsReport = true }
+            }
+            .sheet(isPresented: $showsUpdates) {
+                NavigationStack {
+                    List(NYCSupplement.entries.filter { $0.ids.contains(sectionID ?? -1) }, id: \.section) { entry in
+                        Section {
+                            Text(entry.date)
+                            Link("Official source ↗", destination: entry.url)
+                            ForEach(entry.paragraphs.indices, id: \.self) { index in
+                                Text(entry.paragraphs[index]).textSelection(.enabled)
+                            }
+                        } header: { Text(entry.section) }
+                    }
+                    .navigationTitle("NYC updates")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("Done") { showsUpdates = false } }
+                }
             }
             .sheet(isPresented: $showsReport) {
                 if let sectionID {
